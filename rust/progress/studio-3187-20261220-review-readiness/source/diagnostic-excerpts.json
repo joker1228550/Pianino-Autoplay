@@ -1,0 +1,154 @@
+{
+  "commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/attempt_review_window.py",
+      "bytes": 19753,
+      "sha256": "ce9243f1bc6ec0eb7b53dd6fb894bf29213d49e8b2d9439398d94c04a0362246",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 92,
+          "last_line": 106,
+          "text": "        return self.ui.text(self.hwnd).split(\" | \")[-1].strip()\n\n    def review(self, key):\n        self.owned()\n        return self.ui.message(self.hwnd, REVIEW, key)\n\n    def call(self, label, op, **args):\n        self.waiting_for = label\n        return self.client.call(label, op, **args)\n\n    def invoke(self, label, identity):\n        self.call(label, \"invoke\", id=identity)\n\n    def launch(self, label):\n        self.label = label\n"
+        },
+        {
+          "first_line": 216,
+          "last_line": 238,
+          "text": "        self.invoke(\"record_play\", \"studio.play\")\n        self.wait(lambda: self.phase() == \"Playing\", \"attempt-review real playback\")\n        for ms in HIT_TIMES:\n            self.strike(ms)\n        self.observe(\"record_finished\", page=0, phase=\"Finished\")\n        require(self.metric(1) == 6 and self.metric(2) == 0 and self.metric(7) == 2\n                and self.metric(20) == 8, \"attempt-review short performance result\")\n        self.wait(lambda: (self.practice / \"practice.pnh\").exists(), \"attempt-review actual summary\")\n        self.preserve(\"finished\")\n        self.invoke(\"record_lesson\", \"studio.lesson\")\n        self.observe(\"live_review\", page=0, check=lambda nodes: \"review.save\" in nodes)\n        self.shot(\"review-live.png\")\n        self.invoke(\"save_details\", \"review.save\")\n        self.wait(lambda: self.review(1) == 0 and len(list((self.practice / \"AttemptReviews\").glob(\"*.pnreview\"))) == 1,\n                  \"attempt-review explicit detail saved\", 20)\n        self.retain(self.detail_path(), \"saved-detail.pnreview\")\n        self.evidence[\"detail_name\"] = self.detail_path().name\n        self.invoke(\"record_saved\", \"review.saved\")\n        self.observe(\"record_list\", page=1, check=lambda nodes: \"review.item.0\" in nodes)\n        self.invoke(\"record_open\", \"review.open\")\n        self.observe(\"saved_detail\", page=2, check=lambda nodes: \"review.context\" in nodes)\n        self.shot(\"review-saved.png\")\n        self.preserve(\"saved\")\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 26599,
+      "sha256": "2044a378684d014545967505dfa55bf1dfe1feef5c3cd052f10104350b0c3fa6",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 147,
+          "last_line": 175,
+          "text": "\n    static AutomationElement Find(string id)\n    {\n        if (id == \"pianino.studio\") return root;\n        AutomationElementCollection matches = root.FindAll(TreeScope.Descendants,\n            new PropertyCondition(AutomationElement.AutomationIdProperty, id));\n        if (matches.Count != 1)\n            throw new InvalidOperationException(\"Expected one live UIA element: \" + id + \" / \" + matches.Count);\n        return matches[0];\n    }\n\n    public static object Snapshot()\n    {\n        AutomationElementCollection all = root.FindAll(TreeScope.Subtree, Condition.TrueCondition);\n        if (all.Count < 2 || all.Count > 512)\n            throw new InvalidOperationException(\"Unbounded or empty accessible tree.\");\n        List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();\n        foreach (AutomationElement element in all)\n            if (element.Current.ProcessId == process && Ours(element.Current.AutomationId))\n                nodes.Add(Read(element));\n        Dictionary<string, object> result = Map();\n        result[\"process_id\"] = process;\n        result[\"nodes\"] = nodes.ToArray();\n        AutomationElement focused = AutomationElement.FocusedElement;\n        result[\"focused\"] = focused != null && focused.Current.ProcessId == process\n            ? focused.Current.AutomationId : \"\";\n        return result;\n    }\n\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "bytes": 25882,
+      "sha256": "f4c82b95dac14af33a58c64618da177f8c854b9cc82a28210fd801c4a032e192",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 350,
+          "last_line": 407,
+          "text": "}\nfn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) -> i32 {\n    if matches!(operation, actions::Operation::Focus) {\n        if bridge.hwnd == 0 {\n            return ffi::UNAVAILABLE;\n        }\n        // SetFocus may synchronously deliver WM_SETFOCUS/WM_KILLFOCUS. Establish\n        // native focus before borrowing App, then revalidate the element below.\n        unsafe {\n            if ffi::IsWindowEnabled(bridge.hwnd) == 0 {\n                return ffi::NOT_ENABLED;\n            }\n            if ffi::IsWindowVisible(bridge.hwnd) == 0 || ffi::IsIconic(bridge.hwnd) != 0 {\n                return ffi::INVALID_OPERATION;\n            }\n            if ffi::GetForegroundWindow() != bridge.hwnd {\n                ffi::SetForegroundWindow(bridge.hwnd);\n            }\n            ffi::SetFocus(bridge.hwnd);\n            if ffi::GetFocus() != bridge.hwnd || ffi::GetForegroundWindow() != bridge.hwnd {\n                return ffi::INVALID_OPERATION;\n            }\n        }\n    }\n    if matches!(operation, actions::Operation::Invoke) {\n        let posted = RUNTIME.with(|slot| {\n            let Ok(mut owner) = slot.try_borrow_mut() else {\n                return false;\n            };\n            let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {\n                return false;\n            };\n            if r.pending.len() >= 32 {\n                return false;\n            }\n            r.pending.push_back(Request {\n                ticket,\n                operation,\n                announced: false,\n            });\n            true\n        });\n        if !posted {\n            return ffi::REJECTED;\n        }\n        // SAFETY: no raw request pointer crosses the message queue. Closing\n        // drains the owned queue, and the message merely wakes its owner.\n        if unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) } == 0 {\n            return ffi::UNAVAILABLE;\n        }\n        return ffi::OK;\n    }\n    // Synchronous focus/value/selection calls are already marshaled to the\n    // owner STA. Refuse a reentrant mutation during an App borrow, never block.\n    let result = APP.with(|slot| {\n        let Ok(mut owned) = slot.try_borrow_mut() else {\n            return ffi::REJECTED;\n        };\n"
+        },
+        {
+          "first_line": 493,
+          "last_line": 513,
+          "text": "            t: (n.bounds.y - root.bounds.y) as i32,\n            r: (n.bounds.x - root.bounds.x + n.bounds.width) as i32,\n            b: (n.bounds.y - root.bounds.y + n.bounds.height) as i32,\n        })\n    })\n}\npub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {\n    RUNTIME.with(|slot| {\n        if let Some(r) = slot.borrow_mut().as_mut() {\n            let kind = if matches!(\n                msg,\n                0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318\n            ) {\n                CaptureKind::Transient\n            } else if msg == 0x113 && wp == 1 {\n                CaptureKind::TransportPoll\n            } else {\n                CaptureKind::Ordinary\n            };\n            r.capture.begin(kind);\n            if msg == 0x201 || msg == 0x08 {\n"
+        },
+        {
+          "first_line": 530,
+          "last_line": 564,
+          "text": "                    if let Some(r) = slot.borrow_mut().as_mut() {\n                        r.events.push(Event::Invoked(request.ticket.clone()));\n                        r.pending.push_front(request);\n                    }\n                });\n                unsafe {\n                    ffi::PostMessageW(hwnd, WAKE, 0, 0);\n                }\n                return Some(0);\n            }\n            execute_request(hwnd, app, request);\n        }\n        return Some(0);\n    }\n    if msg == 0x100\n        && lp & (1 << 30) == 0\n        && matches!(wp, 9 | 13 | 32)\n        && unsafe { GetKeyState(17) >= 0 && GetKeyState(18) >= 0 }\n    {\n        let current = RUNTIME.with(|slot| {\n            let owner = slot.borrow();\n            let r = owner.as_ref()?;\n            let t = r.focus.as_ref()?;\n            let state = r.bridge.lock();\n            let node = state.resolve(t)?;\n            Some((t.clone(), node.clone()))\n        });\n        if let Some((ticket, node)) = current {\n            if node.offscreen || !node.enabled {\n                // The current selected row can remain alive outside a scrolled\n                // viewport. Let the product's roving focus handle the next key.\n                product_focus();\n                return None;\n            }\n            if wp == 9 {\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "bytes": 36306,
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 39,
+          "last_line": 64,
+          "text": "    unsafe { p.as_ref()?.object.cast::<Object>().as_ref() }\n}\nfn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {\n    let o = object(p).ok_or(POINTER)?;\n    // SAFETY: a scalar thread query has no ownership side effects.\n    if unsafe { ffi::GetCurrentThreadId() } != o.bridge.thread {\n        return Err(WRONG_THREAD);\n    }\n    let mut node = o\n        .bridge\n        .lock()\n        .resolve(&o.ticket)\n        .cloned()\n        .ok_or(UNAVAILABLE)?;\n    if o.bridge.hwnd != 0 {\n        // Native modal dialogs disable the owner even while its App borrow is\n        // suspended inside the dialog's nested message loop.\n        node.enabled &= unsafe { ffi::IsWindowEnabled(o.bridge.hwnd) } != 0;\n        node.focused &= unsafe { ffi::GetFocus() } == o.bridge.hwnd;\n        node.focused &= unsafe { ffi::GetForegroundWindow() } == o.bridge.hwnd;\n        node.offscreen |= unsafe {\n            ffi::IsIconic(o.bridge.hwnd) != 0 || ffi::IsWindowVisible(o.bridge.hwnd) == 0\n        };\n    }\n    Ok((o, node))\n}\n"
+        },
+        {
+          "first_line": 493,
+          "last_line": 514,
+          "text": "}\nfn operation(p: *mut Interface, op: actions::Operation) -> Hr {\n    protect(|| {\n        let (o, node) = match live(p) {\n            Ok(v) => v,\n            Err(e) => return e,\n        };\n        o.bridge.record_callback(&o.ticket, &op);\n        let hr = actions::allowed(&node, &op);\n        if hr < 0 {\n            return hr;\n        }\n        super::request(&o.bridge, o.ticket.clone(), op)\n    })\n}\nextern \"system\" fn set_focus(p: *mut Interface) -> Hr {\n    operation(p, actions::Operation::Focus)\n}\nextern \"system\" fn invoke(p: *mut Interface) -> Hr {\n    operation(p, actions::Operation::Invoke)\n}\nextern \"system\" fn toggle(p: *mut Interface) -> Hr {\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 34085,
+      "sha256": "a5a830e3497705a9c9ece3466eec2afcdb3d7682e28d690f0d98f9673b44775a",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 130,
+          "last_line": 139,
+          "text": "    ffi::OK\n}\npub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 {\n    if !node.enabled {\n        return ffi::NOT_ENABLED;\n    }\n    match op {\n        Operation::Invoke if !node.invoke => ffi::NOT_SUPPORTED,\n        Operation::Toggle if node.toggle.is_none() => ffi::NOT_SUPPORTED,\n        Operation::Focus if !node.focusable || node.offscreen => ffi::NOT_SUPPORTED,\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews.rs",
+      "bytes": 18666,
+      "sha256": "35760101090bacee332658377b4b8ea7270c6fa79d84cbaa26220d9fc4fd229b",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 111,
+          "last_line": 126,
+          "text": "    }\n\n    pub fn enabled(&self, key: usize) -> bool {\n        if key == 27 || key == CURRENT {\n            return self.opened();\n        }\n        if self.busy() {\n            return false;\n        }\n        match (self.view, key) {\n            (View::Closed, SAVE | SAVED) => self.root.is_some(),\n            (View::List, PREVIOUS) => self.selected > 0,\n            (View::List, NEXT) => self.selected + 1 < self.rows.len(),\n            (View::List, OPEN) => self.rows.get(self.selected).is_some(),\n            (View::Detail, DELETE) => self.detail.is_some(),\n            (View::Detail, REPEAT) => self.problems.get(self.selected_problem).is_some(),\n"
+        },
+        {
+          "first_line": 139,
+          "last_line": 174,
+          "text": "\n    fn request(\n        &mut self,\n        text: &'static str,\n        action: impl FnOnce(Store) -> Result<Update, &'static str> + Send + 'static,\n    ) {\n        if self.busy() {\n            return;\n        }\n        let Some(root) = self.root.clone() else {\n            self.status = \"Папка подробных разборов недоступна\".into();\n            return;\n        };\n        let wake = crate::win::history_waker(self.ci);\n        match thread::Builder::new()\n            .name(\"Neon attempt review\".into())\n            .spawn(move || {\n                let result = Store::open(root).and_then(action);\n                wake();\n                result\n            }) {\n            Ok(job) => {\n                self.job = Some(job);\n                self.status = text.into();\n            }\n            Err(_) => self.status = \"Не удалось начать работу с разбором\".into(),\n        }\n        self.advance();\n    }\n\n    pub fn list(&mut self) {\n        self.view = View::List;\n        self.detail = None;\n        self.delete = None;\n        self.request(\n            \"Читаем сохранённые разборы…\",\n"
+        },
+        {
+          "first_line": 257,
+          "last_line": 294,
+          "text": "    }\n\n    pub fn poll(&mut self) -> bool {\n        if !self.job.as_ref().is_some_and(|job| job.is_finished()) {\n            return false;\n        }\n        let result = self\n            .job\n            .take()\n            .unwrap()\n            .join()\n            .unwrap_or(Err(\"Работа с разбором прервана\"));\n        self.complete(result);\n        true\n    }\n\n    fn complete(&mut self, result: Result<Update, &'static str>) {\n        match result {\n            Ok(Update::Listed(rows)) => {\n                self.rows = rows;\n                self.selected = self.selected.min(self.rows.len().saturating_sub(1));\n                self.status = if self.rows.is_empty() {\n                    \"Сохранённых разборов нет. В старой истории сохранена только сводка\".into()\n                } else {\n                    \"Выберите попытку. Подробности открываются только для просмотра\".into()\n                };\n            }\n            Ok(Update::Saved(receipt)) => {\n                self.saved = Some(receipt);\n                self.status = \"Разбор сохранён. Он доступен после повторного открытия\".into();\n            }\n            Ok(Update::Loaded(receipt, detail, problems)) => {\n                // Escape during a read must not reopen a dismissed panel.\n                if self.view == View::List {\n                    self.detail = Some((receipt, detail));\n                    self.problems = problems;\n                    self.event = 0;\n                    self.selected_problem = 0;\n"
+        },
+        {
+          "first_line": 361,
+          "last_line": 371,
+          "text": "    }\n\n    pub fn metric(&self, key: usize, context: &Context) -> isize {\n        match key {\n            0 => self.view as isize,\n            1 => self.busy() as isize,\n            2 => self\n                .detail\n                .as_ref()\n                .map_or(0, |(_, d)| d.snapshot.events.len() as isize),\n            3 => self.matches(context) as isize,\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/lesson.rs",
+      "bytes": 7727,
+      "sha256": "9e44af390f99e019648db3c3d7b496983fe62f8e06839ec0226015be5d0a45ed",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 29,
+          "last_line": 45,
+          "text": "                reviews::PROBLEM_PREVIOUS => \"review.problem.previous\".into(),\n                reviews::PROBLEM_NEXT => \"review.problem.next\".into(),\n                reviews::RETURN_REVIEW => \"review.return\".into(),\n                reviews::ITEM.. => format!(\"review.item.{}\", key - reviews::ITEM),\n                _ => format!(\"lesson.command.{key}\"),\n            };\n            let mut node = Node::button(id, name, bounds);\n            node.enabled = lesson::enabled(self.app, key);\n            node.focused = training.history_focus == Some(key)\n                && (training.panel().is_some()\n                    || self.app.focus.is_none()\n                    || self.app.focus == Some(key));\n            node.identity = format!(\"{}:{}:{key}\", panel.owner, panel.revision);\n            if key >= reviews::ITEM\n                && let Some(row) = panel.rows.get(key - reviews::ITEM)\n            {\n                node.help = format!(\n"
+        },
+        {
+          "first_line": 117,
+          "last_line": 126,
+          "text": "            }\n        } else {\n            self.status(if !training.reviews.status.is_empty() {\n                training.reviews.status.as_str()\n            } else {\n                \"Разбор и упражнение. Сохранение подробных событий выполняется только по выбранной команде\"\n            });\n        }\n    }\n}\n"
+        }
+      ]
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 77682,
+      "sha256": "49d3a44156462ebcdd5db1d5c96a836e550b347c5f779c91f4737655874eaa30",
+      "unchanged_from": "69d6383245a256201604f4cf366a566170e8d400",
+      "excerpts": [
+        {
+          "first_line": 813,
+          "last_line": 842,
+          "text": "const HISTORY_READY: u32 = 0x815c;\n\npub(crate) fn history_waker(ci: bool) -> impl Fn() + Send + 'static {\n    // SAFETY: capture the ID on the thread that owns the message loop.\n    let owner = unsafe { GetCurrentThreadId() };\n    let muted = ci && std::env::var_os(\"PIANINO_TEST_HISTORY_POLL_ONLY\").is_some();\n    move || {\n        if !muted {\n            // SAFETY: no HWND or borrowed data crosses threads. Queue failure\n            // or a modal loop consuming the hint leaves timer 1 as fallback.\n            unsafe {\n                PostThreadMessageW(owner, HISTORY_READY, 0, 0);\n            }\n        }\n    }\n}\n\nfn poll_history(hwnd: Handle, app: &mut App) -> bool {\n    app.practice.as_mut().is_some_and(|t| {\n        let before = t.history_status;\n        let pending = t.poll_history();\n        let reviews_changed = t.reviews.poll();\n        if reviews_changed {\n            t.history_focus = None;\n        }\n        if t.history_status != before || reviews_changed {\n            invalidate(hwnd);\n        }\n        pending || t.reviews.busy()\n    })\n"
+        },
+        {
+          "first_line": 2130,
+          "last_line": 2143,
+          "text": "                0 => break,\n                -1 => {\n                    finish_diagnostics(hwnd, crate::diagnostics::Kind::LoopFailed);\n                    return Err(\"Ошибка обработки сообщений\".into());\n                }\n                _ if m.hwnd == 0 && m.msg == HISTORY_READY => {\n                    // Drain only the in-process result channel. Never\n                    // treat the thread message itself as consent to clear.\n                    APP.with(|slot| {\n                        if let Some(app) = slot.borrow_mut().as_mut() {\n                            poll_history(hwnd, app);\n                        }\n                    });\n                }\n"
+        }
+      ]
+    }
+  ]
+}

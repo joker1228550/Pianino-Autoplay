@@ -1,0 +1,33 @@
+{
+  "schema": "pianino.rust-owner.transport.signatures.v1",
+  "commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "publisher_key_used": false,
+  "private_key_exported": false,
+  "outer_packages_signed": false,
+  "release_accepted": false,
+  "public": {
+    "file": "owner-public.bin",
+    "bytes": 384,
+    "sha256": "42a08ab535f2e9f3e2808cc89dd34e6bb40ee39ce16de468a88c10d621471c02"
+  },
+  "input": {
+    "file": "owner-signature-inputs.json",
+    "bytes": 989,
+    "sha256": "5cde43c582c55a56df437663f28fbcc976f4c9e74709a951032c63a1e831e70d"
+  },
+  "envelopes": [
+    {
+      "name": "C",
+      "manifest": {
+        "file": "owner-C.manifest",
+        "bytes": 339,
+        "sha256": "d606c8bdd84a24ce974ecd42bbe4c16c22bfff7443d3635577798c818cdbe20c"
+      },
+      "signature": {
+        "file": "owner-C.sig",
+        "bytes": 384,
+        "sha256": "f7016cf2a55eb918577462fa503945f64e3539eff43634ec09d68a5ab09f45d8"
+      }
+    }
+  ]
+}

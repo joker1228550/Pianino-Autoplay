@@ -1,0 +1,914 @@
+{
+  "schema": "pianino.retained-evidence.manifest.v1",
+  "source_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "file_count": 180,
+  "total_bytes": 1443177,
+  "manifest_self_excluded": true,
+  "report": {
+    "path": "../Studio-3187-20261220-FONTS15-DOWNLOAD-RESUME.md",
+    "bytes": 14875,
+    "sha256": "fd0fa362125b5ef0e073297efb14502df39ebd591463db014211da88bedc0c65"
+  },
+  "files": [
+    {
+      "path": "cache-cleanup.json",
+      "bytes": 1173,
+      "sha256": "c5db6b5597c9ce7242939c32b132ebbc5963d02db569edb782148e2918c3f502"
+    },
+    {
+      "path": "download/api-provenance.json",
+      "bytes": 20261,
+      "sha256": "f0b3e1e22dde9a2f0f4e0b918ce1655a47ffe05831150fe1c5c765482051b8e7"
+    },
+    {
+      "path": "download/artifact-readback.json",
+      "bytes": 221,
+      "sha256": "a99e506d05b8339d5c1fccc3d70a60e6436ac598e724b0e41909fabb7914098e"
+    },
+    {
+      "path": "download/independent-readback.json",
+      "bytes": 6616,
+      "sha256": "20e0f95a0c263e171e8a92b0693cfd512c74963bdf940d38181d46afa2883e5c"
+    },
+    {
+      "path": "download/linux-job.log.gz",
+      "bytes": 4152,
+      "sha256": "a00ec2caaa3c84dfc6b1336d9af2db922efa1887b47096e0bcc56bf6121b6977"
+    },
+    {
+      "path": "download/linux-results.json",
+      "bytes": 933,
+      "sha256": "4bd5343e95c986f55bad7e3ae886324fb803ea6636f9040e8197cb04628d75a9"
+    },
+    {
+      "path": "download/log-hashes.json",
+      "bytes": 543,
+      "sha256": "3afa567b4544580f16530953f0e7d9330d4ca15b212e0182464c9e8995193225"
+    },
+    {
+      "path": "download/retained/fixtures/artifact.json",
+      "bytes": 760,
+      "sha256": "705ddeb3c2d36b91850408ee586991aa69d2cdfc0d3108ff40e8d16fcdb2d597"
+    },
+    {
+      "path": "download/retained/fixtures/fixture.json",
+      "bytes": 598,
+      "sha256": "6bb69adba8b2c665171af34ef068edbe6f035759f8f003eaf1df587adcc05574"
+    },
+    {
+      "path": "download/retained/fixtures/pins.json",
+      "bytes": 554,
+      "sha256": "85c88800423acf2a818fef59a51981446eeae485a07640b1d8f4c5a3dcae5fac"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-A.manifest",
+      "bytes": 339,
+      "sha256": "475963ddfbd5ffcd833583ac94d1eeca86b37b4ea8592aff56f143fc3a0fe642"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-A.sig",
+      "bytes": 384,
+      "sha256": "a7610b1f5063106496a45ac63215e8a79f5d8ab119b3ccf0bcb3459b653ef466"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-B.manifest",
+      "bytes": 339,
+      "sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-B.sig",
+      "bytes": 384,
+      "sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-public.bin",
+      "bytes": 384,
+      "sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-signature-inputs.json",
+      "bytes": 1723,
+      "sha256": "097c5832b908df79e4fbdf06e7064b682ac94627454cf159870cf95b1d7ea482"
+    },
+    {
+      "path": "download/retained/fixtures/signatures/setup-signatures.json",
+      "bytes": 1353,
+      "sha256": "8ae52d26a9949cbecc37faa4e9ed3fd72ae4fe49a524c54d10335e807e96cd85"
+    },
+    {
+      "path": "download/retained/fixtures/upstream-proof.json",
+      "bytes": 208199,
+      "sha256": "b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082"
+    },
+    {
+      "path": "download/retained/helpers/compile.json",
+      "bytes": 521,
+      "sha256": "0ee92958d6fb1849315946083343c710d242915a093cffbc451dbf2a028560d3"
+    },
+    {
+      "path": "download/retained/helpers/internal-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    },
+    {
+      "path": "download/retained/helpers/ordinary-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    },
+    {
+      "path": "download/retained/helpers/rustc.txt",
+      "bytes": 201,
+      "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+    },
+    {
+      "path": "download/retained/http-requests.json",
+      "bytes": 19853,
+      "sha256": "c3b4c89ae67f79e862cdb8ba8dce6e48abfe070fac02151fbc22903593617a1e"
+    },
+    {
+      "path": "download/retained/profiles/download-B/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "download/retained/profiles/download-B/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "download/retained/profiles/download-B/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "download/retained/profiles/download-B/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "download/retained/profiles/download-B/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "download/retained/profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "download/retained/profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "download/retained/profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "download/retained/profiles/final/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "download/retained/profiles/final/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "download/retained/profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "download/retained/profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "download/retained/profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "download/retained/profiles/initial/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "download/retained/profiles/initial/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "download/retained/raw/download-B.log",
+      "bytes": 314,
+      "sha256": "c0690658a01c36011c429f1d6d939015f469ccc865dc66830adb217737fb7a2d"
+    },
+    {
+      "path": "download/retained/raw/download-B.ready",
+      "bytes": 139,
+      "sha256": "567b6f1a983b149c0d331d53c8168b6f8345a49e506da688f6e387de3251d1b1"
+    },
+    {
+      "path": "download/retained/raw/ordinary-helper.stderr",
+      "bytes": 244,
+      "sha256": "31e57f08c64ae551269f5015dcc7d3ce2bad7d031394629c04c3ee20f86efddc"
+    },
+    {
+      "path": "download/retained/raw/ordinary-helper.stdout",
+      "bytes": 459,
+      "sha256": "b4a7154e8fe7139a9debab4e77f0dff7c1aea5a8f45fc17dcfedfd5a5dc62a5a"
+    },
+    {
+      "path": "download/retained/retained/README_RU.txt",
+      "bytes": 21439,
+      "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+    },
+    {
+      "path": "download/retained/retained/SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "52e47b3f6a98113bf76a18679f18eae2982b553c34e9db9f35dfee3b91ac8518"
+    },
+    {
+      "path": "download/retained/retained/THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+    },
+    {
+      "path": "download/retained/retained/build.json",
+      "bytes": 48230,
+      "sha256": "723d9a7d763de34217c7f7cb07ea56a13549c5880d57de791fd61b16d42475b9"
+    },
+    {
+      "path": "download/retained/retained/fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "path": "download/retained/retained/fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "path": "download/retained/retained/fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "path": "download/retained/retained/setup.identity",
+      "bytes": 453,
+      "sha256": "eaa37ce6ffa23b132316b5bcc99e5c3930880682160513ac0db04ffa8a032975"
+    },
+    {
+      "path": "download/retained/retained/setup.intent",
+      "bytes": 453,
+      "sha256": "eaa37ce6ffa23b132316b5bcc99e5c3930880682160513ac0db04ffa8a032975"
+    },
+    {
+      "path": "download/retained/rust-setup-download-native.json",
+      "bytes": 93960,
+      "sha256": "9670f14073e83a56dd8d6fa5d00f93f383be705ed49b9f4e1801a5830fa4ea80"
+    },
+    {
+      "path": "download/retained/setup-download-reviewed.png",
+      "bytes": 31958,
+      "sha256": "aae2ab9d44b7af954c11f8c4fefcfb9813299aee167546eb3d3fb3ff2f480060"
+    },
+    {
+      "path": "download/retained/setup-download-unconfigured.png",
+      "bytes": 23648,
+      "sha256": "dfc148166cca36b8a63baa39cb81338f21713ecdeea3941a8f1b6b30689c35c4"
+    },
+    {
+      "path": "download/retained/states/download-B-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+    },
+    {
+      "path": "download/retained/states/download-B-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+      "bytes": 120,
+      "sha256": "d5e758515e57d91a9e7303c5a80223ecd718985d3672a74d7a630898633eed3c"
+    },
+    {
+      "path": "download/retained/states/download-B-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+    },
+    {
+      "path": "download/retained/states/download-B-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+    },
+    {
+      "path": "download/retained/states/download-B-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+    },
+    {
+      "path": "download/retained/states/download-B-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+    },
+    {
+      "path": "download/retained/states/download-B-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+      "bytes": 120,
+      "sha256": "d5e758515e57d91a9e7303c5a80223ecd718985d3672a74d7a630898633eed3c"
+    },
+    {
+      "path": "download/retained/states/download-B-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "0f7e4b44253fe230b6f3de29af3e9ea5fe4969249303dfe36c46f96f60a4c556"
+    },
+    {
+      "path": "download/retained/states/download-B-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+    },
+    {
+      "path": "download/retained/states/download-B-waiting/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+    },
+    {
+      "path": "download/retained/states/download-B-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "0f7e4b44253fe230b6f3de29af3e9ea5fe4969249303dfe36c46f96f60a4c556"
+    },
+    {
+      "path": "download/retained/states/download-B-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+    },
+    {
+      "path": "download/retained/ui/apply.txt",
+      "bytes": 1566,
+      "sha256": "fbdc46bee5c21e41ba4093949561e90c2a88bf2f6ab27b58072fb56cd0f77b0c"
+    },
+    {
+      "path": "download/retained/ui/auth.txt",
+      "bytes": 188,
+      "sha256": "468b8aa03b524f4a30113b29fc14360de34739a455581c9fa5f8824b6afa08f2"
+    },
+    {
+      "path": "download/retained/ui/bad-key.txt",
+      "bytes": 143,
+      "sha256": "84f7f86291fa8501c600e2c1b6bf9ec4fb9a7021fa7d681842d14269fd410f23"
+    },
+    {
+      "path": "download/retained/ui/bad-signature.txt",
+      "bytes": 143,
+      "sha256": "84f7f86291fa8501c600e2c1b6bf9ec4fb9a7021fa7d681842d14269fd410f23"
+    },
+    {
+      "path": "download/retained/ui/cancel.txt",
+      "bytes": 202,
+      "sha256": "7f9711b27da1085f0ff533d5c2fb1725fb1a0f8a75cd1bba3d07021845f22cd0"
+    },
+    {
+      "path": "download/retained/ui/deadline.txt",
+      "bytes": 153,
+      "sha256": "84df1733d91740c0a3e2b4517bfd8b1ef27034d0e0ba226eec2c1d25641cdcc0"
+    },
+    {
+      "path": "download/retained/ui/encoded.txt",
+      "bytes": 137,
+      "sha256": "86849feaaeeb4abcc33575e30e4a00fcfaf11182e6a0e43b4ea5b6c2d2f1fc74"
+    },
+    {
+      "path": "download/retained/ui/invalid-url.txt",
+      "bytes": 157,
+      "sha256": "f2e9a90dc8f30205f2407fa71551b64390bd0084de66397bdbefe22f64d14390"
+    },
+    {
+      "path": "download/retained/ui/ordinary.txt",
+      "bytes": 254,
+      "sha256": "c07e89a16786f3269654d3263e273754da193c21823e85c76ccfe4d70a629713"
+    },
+    {
+      "path": "download/retained/ui/oversized-manifest.txt",
+      "bytes": 155,
+      "sha256": "070935de1e8ce8f2a00b6537baf92c1a29e027ffd05e2cd9e3ac74da10f1ce42"
+    },
+    {
+      "path": "download/retained/ui/redirect.txt",
+      "bytes": 188,
+      "sha256": "60785f1c54ab0decd1eeee02aec9edd6d81b1ca94463983028c294697c697631"
+    },
+    {
+      "path": "download/retained/ui/review.txt",
+      "bytes": 1563,
+      "sha256": "9ed7983c0eafe46a497d57297d14865fea42114bb3c0e3178870f2c2d4faaa55"
+    },
+    {
+      "path": "download/retained/ui/truncated.txt",
+      "bytes": 630,
+      "sha256": "996efc530b4314918470418763a5fea696d536ecda89dbeb6c6143907493d438"
+    },
+    {
+      "path": "download/retained/ui/wrong-hash.txt",
+      "bytes": 111,
+      "sha256": "223437b873442c73224bd68e1f9cfd23c89455b2744a1546ddf23fd886c973ae"
+    },
+    {
+      "path": "download/retained/ui/wrong-length.txt",
+      "bytes": 155,
+      "sha256": "070935de1e8ce8f2a00b6537baf92c1a29e027ffd05e2cd9e3ac74da10f1ce42"
+    },
+    {
+      "path": "download/source-closure-readback.json",
+      "bytes": 16331,
+      "sha256": "b1ce05c240420ce0388205f841c01751c1a892f288f5f24600fdfc235eb60902"
+    },
+    {
+      "path": "download/windows-job.log.gz",
+      "bytes": 8726,
+      "sha256": "743fa0b5b5dc78d09e162cc07466a1719aef617e40c1f30f71ad6e772bcd7a51"
+    },
+    {
+      "path": "download/windows-results.json",
+      "bytes": 1869,
+      "sha256": "a798f8b7e1e2f027b655cde11a124049d344d16c20ccbb926f61b640a713debb"
+    },
+    {
+      "path": "read_artifacts.py",
+      "bytes": 14834,
+      "sha256": "a098f319c0fa7850216a84f57b95d582b997c4df8bd99d2e9fc6b2e51040f91c"
+    },
+    {
+      "path": "resume/api-provenance.json",
+      "bytes": 20248,
+      "sha256": "09b2cf70ebe6b27cf230a9e05fe2e64735d01d4175de2c757cc13c0272d7750f"
+    },
+    {
+      "path": "resume/artifact-readback.json",
+      "bytes": 219,
+      "sha256": "a5af29fc93860f6b73f2d0975807da01e1edc02c79306c0ba98178ece370cf03"
+    },
+    {
+      "path": "resume/independent-readback.json",
+      "bytes": 6626,
+      "sha256": "3ca1649e8f091840c25973846b2021384165098edd1b07e8d49d3452afde99c8"
+    },
+    {
+      "path": "resume/linux-job.log.gz",
+      "bytes": 4120,
+      "sha256": "44bc6b4655a585ce6fa9a08109b28f59cb2103239b17351d5f97b131304a4cdc"
+    },
+    {
+      "path": "resume/linux-results.json",
+      "bytes": 916,
+      "sha256": "13f1a78f92b3cbefabc386b850bdf10371c259e159710730a3f6f65ae2a5b280"
+    },
+    {
+      "path": "resume/log-hashes.json",
+      "bytes": 543,
+      "sha256": "151fd4826d6bad6c0752f5eb238a3c86ad19f9833a7c645d79b9cafdf3afe6b3"
+    },
+    {
+      "path": "resume/retained/fixtures/artifact.json",
+      "bytes": 760,
+      "sha256": "705ddeb3c2d36b91850408ee586991aa69d2cdfc0d3108ff40e8d16fcdb2d597"
+    },
+    {
+      "path": "resume/retained/fixtures/fixture.json",
+      "bytes": 596,
+      "sha256": "1c6f838f59bad1df1a4070c5190838f5a9c54c65f46c0b7b11be8f71a0693f3a"
+    },
+    {
+      "path": "resume/retained/fixtures/pins.json",
+      "bytes": 554,
+      "sha256": "85c88800423acf2a818fef59a51981446eeae485a07640b1d8f4c5a3dcae5fac"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-A.manifest",
+      "bytes": 339,
+      "sha256": "475963ddfbd5ffcd833583ac94d1eeca86b37b4ea8592aff56f143fc3a0fe642"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-A.sig",
+      "bytes": 384,
+      "sha256": "a7610b1f5063106496a45ac63215e8a79f5d8ab119b3ccf0bcb3459b653ef466"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-B.manifest",
+      "bytes": 339,
+      "sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-B.sig",
+      "bytes": 384,
+      "sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-public.bin",
+      "bytes": 384,
+      "sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-signature-inputs.json",
+      "bytes": 1723,
+      "sha256": "097c5832b908df79e4fbdf06e7064b682ac94627454cf159870cf95b1d7ea482"
+    },
+    {
+      "path": "resume/retained/fixtures/signatures/setup-signatures.json",
+      "bytes": 1353,
+      "sha256": "8ae52d26a9949cbecc37faa4e9ed3fd72ae4fe49a524c54d10335e807e96cd85"
+    },
+    {
+      "path": "resume/retained/fixtures/upstream-proof.json",
+      "bytes": 208199,
+      "sha256": "b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082"
+    },
+    {
+      "path": "resume/retained/helpers/compile.json",
+      "bytes": 519,
+      "sha256": "38701026bb379166273de75921115599598429ec2fd02d57c966084a6636de84"
+    },
+    {
+      "path": "resume/retained/helpers/internal-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    },
+    {
+      "path": "resume/retained/helpers/ordinary-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    },
+    {
+      "path": "resume/retained/helpers/rustc.txt",
+      "bytes": 201,
+      "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+    },
+    {
+      "path": "resume/retained/http-requests.json",
+      "bytes": 30538,
+      "sha256": "03fedf813b8c74e5a63e27a68acd99c349924884a5c9efc39a725563b9b401cf"
+    },
+    {
+      "path": "resume/retained/profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "resume/retained/profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "resume/retained/profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "resume/retained/profiles/final/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "resume/retained/profiles/final/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "resume/retained/profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "resume/retained/profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "resume/retained/profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "resume/retained/profiles/initial/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "resume/retained/profiles/initial/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "resume/retained/profiles/resume-E/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "resume/retained/profiles/resume-E/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "resume/retained/profiles/resume-E/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "resume/retained/profiles/resume-E/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "resume/retained/profiles/resume-E/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "resume/retained/raw/ordinary-helper.stderr",
+      "bytes": 244,
+      "sha256": "31e57f08c64ae551269f5015dcc7d3ce2bad7d031394629c04c3ee20f86efddc"
+    },
+    {
+      "path": "resume/retained/raw/ordinary-helper.stdout",
+      "bytes": 459,
+      "sha256": "b4a7154e8fe7139a9debab4e77f0dff7c1aea5a8f45fc17dcfedfd5a5dc62a5a"
+    },
+    {
+      "path": "resume/retained/raw/owner-after.bin",
+      "bytes": 54,
+      "sha256": "8d081a5747a525ff4f5edc1637825be4b02cc4e641eee08b3fb203dfd3dd10b4"
+    },
+    {
+      "path": "resume/retained/raw/owner-before.bin",
+      "bytes": 54,
+      "sha256": "8d081a5747a525ff4f5edc1637825be4b02cc4e641eee08b3fb203dfd3dd10b4"
+    },
+    {
+      "path": "resume/retained/raw/resume-E.log",
+      "bytes": 314,
+      "sha256": "a6fca418153fbab823b34a66bd47cfbbd08f72e78f93af0f0803176a62521d14"
+    },
+    {
+      "path": "resume/retained/raw/resume-E.ready",
+      "bytes": 139,
+      "sha256": "401fbd440d6f1e0b26610e5d3b2ea96027ee9c944aca2e2c2de236db2baa07f8"
+    },
+    {
+      "path": "resume/retained/retained/README_RU.txt",
+      "bytes": 21439,
+      "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+    },
+    {
+      "path": "resume/retained/retained/SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "52e47b3f6a98113bf76a18679f18eae2982b553c34e9db9f35dfee3b91ac8518"
+    },
+    {
+      "path": "resume/retained/retained/THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+    },
+    {
+      "path": "resume/retained/retained/build.json",
+      "bytes": 48230,
+      "sha256": "723d9a7d763de34217c7f7cb07ea56a13549c5880d57de791fd61b16d42475b9"
+    },
+    {
+      "path": "resume/retained/retained/fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "path": "resume/retained/retained/fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "path": "resume/retained/retained/fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "path": "resume/retained/retained/setup.identity",
+      "bytes": 445,
+      "sha256": "9668b96b35422d8569d79f1e75dfb92597c0f40d6fd0422d9d81417c39c8ef70"
+    },
+    {
+      "path": "resume/retained/retained/setup.intent",
+      "bytes": 445,
+      "sha256": "9668b96b35422d8569d79f1e75dfb92597c0f40d6fd0422d9d81417c39c8ef70"
+    },
+    {
+      "path": "resume/retained/rust-setup-resume-native.json",
+      "bytes": 83752,
+      "sha256": "313c9c2b28f410971ec075a03d71ec46705e801baca6a751764d724f2100ee91"
+    },
+    {
+      "path": "resume/retained/setup-resume-partial.png",
+      "bytes": 28423,
+      "sha256": "d52c860b2a0034c552ac1004b2156020ce248dd9096c635a5a4dccfcf21fb7bb"
+    },
+    {
+      "path": "resume/retained/setup-resume-plan.png",
+      "bytes": 31577,
+      "sha256": "6fc9904538e058177fe5eec15b99a48d4b46aa7e1081339147a15fdec2d0ca54"
+    },
+    {
+      "path": "resume/retained/states/resume-E-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "7532d6acac22e86d72077b39a3fb957eb7a5a41a1d8553976fdeaa1845979192"
+    },
+    {
+      "path": "resume/retained/states/resume-E-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+      "bytes": 120,
+      "sha256": "596195465f11e5e1172768ac5f97e9f4f65a1add982f59731cc7b2709dd5df7d"
+    },
+    {
+      "path": "resume/retained/states/resume-E-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+    },
+    {
+      "path": "resume/retained/states/resume-E-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+    },
+    {
+      "path": "resume/retained/states/resume-E-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "73651b16dc7134187b33b82304584db59ec1913616573db230ae5aded9ce5a2c"
+    },
+    {
+      "path": "resume/retained/states/resume-E-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "7532d6acac22e86d72077b39a3fb957eb7a5a41a1d8553976fdeaa1845979192"
+    },
+    {
+      "path": "resume/retained/states/resume-E-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+      "bytes": 120,
+      "sha256": "596195465f11e5e1172768ac5f97e9f4f65a1add982f59731cc7b2709dd5df7d"
+    },
+    {
+      "path": "resume/retained/states/resume-E-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "0c2049c264122a69dd5520d2abe791691e90b53390852620670bd1ee7deaff99"
+    },
+    {
+      "path": "resume/retained/states/resume-E-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "73651b16dc7134187b33b82304584db59ec1913616573db230ae5aded9ce5a2c"
+    },
+    {
+      "path": "resume/retained/states/resume-E-waiting/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+      "bytes": 122,
+      "sha256": "7532d6acac22e86d72077b39a3fb957eb7a5a41a1d8553976fdeaa1845979192"
+    },
+    {
+      "path": "resume/retained/states/resume-E-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "0c2049c264122a69dd5520d2abe791691e90b53390852620670bd1ee7deaff99"
+    },
+    {
+      "path": "resume/retained/states/resume-E-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "73651b16dc7134187b33b82304584db59ec1913616573db230ae5aded9ce5a2c"
+    },
+    {
+      "path": "resume/retained/ui/bad-range-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/bad-range-rejected.txt",
+      "bytes": 147,
+      "sha256": "b9cca49ae42b36931731ddeaeeb7d02bba738978284e483220da22fdc56845f2"
+    },
+    {
+      "path": "resume/retained/ui/deadline-partial.txt",
+      "bytes": 660,
+      "sha256": "e4bdd56a0c7b79f933bf1ac4b7b49fb8997cd7ddb6471f19b2ad00b4e0ba10ec"
+    },
+    {
+      "path": "resume/retained/ui/deadline-plan.txt",
+      "bytes": 1563,
+      "sha256": "baf5bf7ad3e52598b2a00eb2d5c3c036c3ce10e620aee34529c504466834f6b4"
+    },
+    {
+      "path": "resume/retained/ui/identity-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/identity-rejected.txt",
+      "bytes": 173,
+      "sha256": "d66a6ca72ae205b5abf5e64968cc160a760b2d01a28845164295f4185fcd74b0"
+    },
+    {
+      "path": "resume/retained/ui/ordinary.txt",
+      "bytes": 254,
+      "sha256": "c07e89a16786f3269654d3263e273754da193c21823e85c76ccfe4d70a629713"
+    },
+    {
+      "path": "resume/retained/ui/owner-edited.txt",
+      "bytes": 168,
+      "sha256": "7d38de258fedf576b97f24c5fb9a5c988edfba6c4acd77ac436ae2cd4690d80a"
+    },
+    {
+      "path": "resume/retained/ui/owner-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/range-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/range-plan.txt",
+      "bytes": 1561,
+      "sha256": "972977d5c67252a27b22f285de920338800f7fdc038fe545715636253556ed1a"
+    },
+    {
+      "path": "resume/retained/ui/restart-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/restart-plan.txt",
+      "bytes": 1561,
+      "sha256": "6d9d8054281d2fa6d8b608cb237b46499e11074797e908f2cdb1f65f3b9db933"
+    },
+    {
+      "path": "resume/retained/ui/stop-partial.txt",
+      "bytes": 633,
+      "sha256": "128077ef6677aa619141171c0adeec75dc48cecd6cfef04fa33208b55d7e1cd6"
+    },
+    {
+      "path": "resume/retained/ui/stop-rejected.txt",
+      "bytes": 202,
+      "sha256": "7f9711b27da1085f0ff533d5c2fb1725fb1a0f8a75cd1bba3d07021845f22cd0"
+    },
+    {
+      "path": "resume/source-closure-readback.json",
+      "bytes": 16325,
+      "sha256": "bdc356a5c460224130031258e917c222c9f756f4aa92a69b77be6e84aceecbe3"
+    },
+    {
+      "path": "resume/windows-job.log.gz",
+      "bytes": 8306,
+      "sha256": "72daa8d85267010dc8e5fd1e27ab36aedc358e0356baa1a0fa87a2169f109262"
+    },
+    {
+      "path": "resume/windows-results.json",
+      "bytes": 1874,
+      "sha256": "6e0039dcaccbef619eeeb6aa9ec99487d388961d1876cad77cb794d13e2813e9"
+    },
+    {
+      "path": "source/.github/scripts/rust_candidate_receipt.py",
+      "bytes": 64761,
+      "sha256": "52499d155c20ee0828cb0828950850a6bb16aa6f4e410345069d507b35aea7b7"
+    },
+    {
+      "path": "source/.github/scripts/rust_setup_download_receipt.py",
+      "bytes": 32139,
+      "sha256": "4d6ec7831fc3f4b905029dc4740f0cd2df399ddb8ca75393ea4121ddc7d8d064"
+    },
+    {
+      "path": "source/.github/scripts/rust_setup_receipt.py",
+      "bytes": 81270,
+      "sha256": "dda24cd5efd33420d609138f7f885082009a4d7511d9d4544d08787d3c221cd8"
+    },
+    {
+      "path": "source/.github/scripts/rust_setup_resume_receipt.py",
+      "bytes": 29622,
+      "sha256": "bdda101167a62385791f0f4c7c89d5b85ba41f595a42fe487333fecff6d9ab3a"
+    },
+    {
+      "path": "source/Release3187Package/rust_contract.py",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    },
+    {
+      "path": "source/rust/fixtures/attempt-review-short.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "source/rust/fixtures/t08-tail.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "source-reader-manifest.json",
+      "bytes": 1301,
+      "sha256": "c299b995497feb0a7a3de475c55312a1d4c1c8278cdba51384128818769f82bc"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 5898,
+      "sha256": "3e64e379f00c4b872e379badeacc926bd7e2b7f5c20ddf2819c9a470791f3b55"
+    },
+    {
+      "path": "visual-review.json",
+      "bytes": 2401,
+      "sha256": "4ccf92f1e01c680a55b643b16d5c92ccec6db30c17122804eb252fdcc8d43fda"
+    }
+  ]
+}

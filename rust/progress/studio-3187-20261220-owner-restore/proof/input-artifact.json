@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.rust-owner.transport.artifact.v1",
+  "proof_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50615684351,
+  "run_attempt": 1,
+  "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+  "source_status": "completed",
+  "source_conclusion": "success",
+  "artifact": {
+    "id": 17363400052,
+    "name": "windows-piano-proof-50615684351-1",
+    "source_run_id": 50615684351,
+    "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+    "bytes": 72670514,
+    "sha256": "3bf666f767f55681cd272b6faf437b21ee1c87dcaf9298857c271dd0c70cb764",
+    "api_digest": "sha256:3bf666f767f55681cd272b6faf437b21ee1c87dcaf9298857c271dd0c70cb764",
+    "expired": false
+  }
+}

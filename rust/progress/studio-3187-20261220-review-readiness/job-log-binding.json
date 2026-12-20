@@ -1,0 +1,15 @@
+{
+  "source": "GitHub fetch_workflow_job_logs",
+  "run_id": 50618692786,
+  "run_attempt": 1,
+  "job_id": 156191164903,
+  "full_log_bytes": 560224,
+  "full_log_sha256": "6807f99c81bdfc7f7bf0b785a4676d7896d1841342c4085f544ec567fae41d24",
+  "full_log_external_path": "/workspace/scratch/7814bd836ff3/evidence/main-2de13d0-review-failure/windows-job-live.log",
+  "excerpt_first_line": 6488,
+  "excerpt_last_line": 6523,
+  "excerpt_bytes": 3394,
+  "excerpt_sha256": "8ff834603a6e798f97071cf4e57b181ba1d19b5dd6bd74e601bdc5d118a09a04",
+  "live_log": true,
+  "limitation": "Fetched after step41 failed; does not contain final artifact upload tail. Final status is bound by attempt-specific API."
+}

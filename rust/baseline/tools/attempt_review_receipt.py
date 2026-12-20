@@ -43,6 +43,7 @@ STAGES = (
     ("record_ready", "record", 0, "Ready"),
     ("record_finished", "record", 0, "Finished"),
     ("live_review", "record", 0, "Finished"),
+    ("record_saved_ready", "record", 0, "Finished"),
     ("record_list", "record", 1, "Finished"),
     ("saved_detail", "record", 2, "Finished"),
     ("completed_exercise_setup", "record", 4, "Ready"),
@@ -471,6 +472,35 @@ def verify_transcript(root, report):
     return commands, owners, snapshots, actions
 
 
+def saved_action_ready(nodes, before):
+    """Read the completed save generation; an accepted Invoke only enqueues."""
+    node, status = nodes.get("review.saved", {}), nodes.get("screen.status", {})
+    old_identity = before.get("review.saved", {}).get("runtime_id")
+    return (node.get("automation_id") == "review.saved" and node.get("control_type") == 50000
+            and node.get("enabled") is True and node.get("offscreen") is False
+            and 10000 in node.get("patterns", []) and bool(node.get("runtime_id"))
+            and bool(old_identity) and node["runtime_id"] != old_identity
+            and status.get("name") == "Разбор сохранён. Он доступен после повторного открытия"
+            and status.get("control_type") == 50020 and status.get("offscreen") is False)
+
+
+def save_readiness(commands, snapshots, live, ready):
+    """Bind the final fresh read to one Save and the immediately following Open."""
+    save = [row["ordinal"] for row in commands if row.get("label") == "save_details"]
+    opened = [row["ordinal"] for row in commands if row.get("label") == "record_saved"]
+    require(len(save) == len(opened) == 1 and type(live) is int and type(ready) is int
+            and live in snapshots and ready in snapshots
+            and 0 < live < save[0] < ready < opened[0] <= len(commands)
+            and ready + 1 == opened[0], "attempt-review save readiness action order")
+    require(commands[live-1]["label"].startswith("live_review_snapshot_")
+            and all(row.get("request") == {"op": "snapshot"}
+                    and row.get("label", "").startswith("record_saved_ready_snapshot_")
+                    for row in commands[save[0]:ready]),
+            "attempt-review save readiness must use fresh read-only snapshots")
+    require(saved_action_ready(snapshots[ready], snapshots[live]),
+            "attempt-review saved action lacks a visible completed-save generation")
+
+
 def expected_actions():
     return [(label, "invoke", identity) for label, identity in (
         ("record_play", "studio.play"), ("record_lesson", "studio.lesson"),
@@ -682,6 +712,8 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
             require(review["4"] == 0 and "review.item.0" not in nodes
                     and report.get("remaining_details") == [], "attempt-review selected detail remains after deletion")
         by_step[step] = (row, nodes)
+    save_readiness(commands, snapshots, by_step["live_review"][0]["command"],
+                   by_step["record_saved_ready"][0]["command"])
     require(displayed == set(range(8)), "attempt-review reopened UI did not expose every saved event")
     require(by_step["completed_exercise_returned"][0]["values"] == by_step["saved_detail"][0]["values"]
             and by_step["completed_exercise_returned"][0]["review"] == by_step["saved_detail"][0]["review"],
@@ -730,7 +762,7 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                 summary_sha256=digest(before["summary"]), ranking_sha256=digest(before["record"]),
                 exercise_summary_sha256=digest(after_exercise), local_exercise_records=1,
                 exercise_prepared_without_autoplay=True, original_event_cursor_restored=True,
-                receipt_sha256=digest(path.read_bytes()))
+                saved_action_ready_observed=True, receipt_sha256=digest(path.read_bytes()))
 
 
 def encode_test_detail(detail):
@@ -791,7 +823,8 @@ def negative_controls(path, exe, bank, commit):
              "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin",
              "exercise_autoplay", "exercise_wrong_range", "exercise_return_score", "exercise_return_cursor",
              "exercise_wrong_owner", "exercise_source_dirty", "exercise_source_revision", "exercise_changed_history",
-             "overlapping_return_hud")
+             "overlapping_return_hud", "missing_save_readiness", "disabled_saved_action", "offscreen_saved_action",
+             "stale_save_readiness", "unfinished_save_status", "saved_action_without_invoke")
     result = []
     with tempfile.TemporaryDirectory(prefix="pianino-attempt-review-negative-") as directory:
         for case in cases:
@@ -865,6 +898,25 @@ def negative_controls(path, exe, bank, commit):
                 nodes = {row["automation_id"]: row for row in response["result"]["nodes"]}
                 x, y, _, _ = nodes["review.return"]["bounds"]
                 nodes["studio.hud"]["bounds"] = [x, y, 68, 36]
+                lines[ordinal] = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
+                report["commands"][ordinal - 1].update(response_bytes=len(lines[ordinal]), response_sha256=digest(lines[ordinal]))
+                replace(report["transcript"], b"".join(lines))
+            elif case == "missing_save_readiness":
+                report["observations"].remove(observations["record_saved_ready"])
+            elif case in ("disabled_saved_action", "offscreen_saved_action", "stale_save_readiness",
+                          "unfinished_save_status", "saved_action_without_invoke"):
+                ordinal = observations["record_saved_ready"]["command"]
+                lines = files[report["transcript"]["file"]].splitlines(keepends=True)
+                response = parse_json(lines[ordinal])
+                nodes = {row["automation_id"]: row for row in response["result"]["nodes"]}
+                if case == "disabled_saved_action": nodes["review.saved"]["enabled"] = False
+                elif case == "offscreen_saved_action": nodes["review.saved"]["offscreen"] = True
+                elif case == "unfinished_save_status": nodes["screen.status"]["name"] = "Сохраняем выбранный разбор…"
+                elif case == "saved_action_without_invoke": nodes["review.saved"]["patterns"] = []
+                else:
+                    earlier = parse_json(lines[observations["live_review"]["command"]])
+                    old = next(row for row in earlier["result"]["nodes"] if row["automation_id"] == "review.saved")
+                    nodes["review.saved"]["runtime_id"] = old["runtime_id"]
                 lines[ordinal] = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
                 report["commands"][ordinal - 1].update(response_bytes=len(lines[ordinal]), response_sha256=digest(lines[ordinal]))
                 replace(report["transcript"], b"".join(lines))
@@ -986,9 +1038,44 @@ def self_test():
         try: geometry(altered)
         except ValueError: rejected.append("overlapping_return_hud_" + str(enabled).lower())
         else: raise ValueError("attempt-review accepted the retained Return/HUD overlap")
+    # The old controller could see busy=0 before the queued Save began and a
+    # file after the worker wrote it. A separate live read must show the new,
+    # completed save generation before exactly one Saved action is invoked.
+    before = {"review.saved": dict(automation_id="review.saved", control_type=50000,
+        enabled=True, offscreen=False, patterns=[10000], runtime_id=[42, 123, 4, 42])}
+    ready = copy.deepcopy(before)
+    ready["review.saved"]["runtime_id"] = [42, 123, 4, 58]
+    ready["screen.status"] = dict(name="Разбор сохранён. Он доступен после повторного открытия",
+        control_type=50020, offscreen=False)
+    route = [dict(ordinal=1, label="live_review_snapshot_0", request=dict(op="snapshot")),
+        dict(ordinal=2, label="save_details", request=dict(op="invoke", id="review.save")),
+        dict(ordinal=3, label="record_saved_ready_snapshot_0", request=dict(op="snapshot")),
+        dict(ordinal=4, label="record_saved", request=dict(op="invoke", id="review.saved"))]
+    save_readiness(route, {1: before, 3: ready}, 1, 3)
+    readiness_cases = ("missing_button", "disabled", "offscreen", "wrong_role", "missing_invoke",
+                       "unfinished_status", "old_generation", "before_save", "after_open", "action_after_read")
+    for case in readiness_cases:
+        commands, observed, ordinal = copy.deepcopy(route), {1: before, 3: copy.deepcopy(ready)}, 3
+        node = observed[3]["review.saved"]
+        if case == "missing_button": observed[3].pop("review.saved")
+        elif case == "disabled": node["enabled"] = False
+        elif case == "offscreen": node["offscreen"] = True
+        elif case == "wrong_role": node["control_type"] = 50020
+        elif case == "missing_invoke": node["patterns"] = []
+        elif case == "unfinished_status": observed[3]["screen.status"]["name"] = "Сохраняем выбранный разбор…"
+        elif case == "old_generation": node["runtime_id"] = before["review.saved"]["runtime_id"]
+        elif case == "before_save": ordinal = 1
+        elif case == "after_open": ordinal = 4; observed[4] = observed[3]
+        elif case == "action_after_read":
+            commands[-1]["ordinal"] = 5
+            commands.insert(3, dict(ordinal=4, label="another_action", request=dict(op="invoke", id="review.save")))
+        try: save_readiness(commands, observed, 1, ordinal)
+        except ValueError: rejected.append("save_readiness_" + case)
+        else: raise ValueError("attempt-review accepted premature saved action: " + case)
     return dict(schema=SCHEMA, self_test=True, passed=True, native_window=False,
                 fixture_bytes=len(raw), fixture_sha256=digest(raw), event_count=8,
                 exercise_history_negatives=len(history_cases), geometry_negatives=2,
+                save_readiness_negatives=len(readiness_cases),
                 rejected=len(rejected), negative_controls=rejected)
 
 

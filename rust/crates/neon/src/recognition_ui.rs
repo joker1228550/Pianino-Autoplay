@@ -430,40 +430,184 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StudioResult {
+    Original,
+    Projection {
+        digest: String,
+        notes: u64,
+        merged: u64,
+    },
+    Drums,
+    LegacyProjection,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedResult {
+    pub digest: String,
+    /// Captured outcome identity binds both representations before an action.
+    /// Basic Pitch keeps the historical one-result CLI and receipt unchanged.
+    pub outcome: Option<String>,
+    pub studio: StudioResult,
+}
+
+impl VerifiedResult {
+    pub fn parse(text: &str, engine: Engine) -> Result<Self, &'static str> {
+        let value = |key: &str| -> Result<&str, &'static str> {
+            let prefix = format!("{key}=");
+            text.lines()
+                .find_map(|line| line.strip_prefix(&prefix))
+                .ok_or(BAD)
+        };
+        let number = |key: &str, limit: u64| -> Result<u64, &'static str> {
+            let raw = value(key)?;
+            let n: u64 = raw.parse().map_err(|_| BAD)?;
+            (n <= limit && n.to_string() == raw).then_some(n).ok_or(BAD)
+        };
+        let (note_limit, sample_limit) = match engine {
+            Engine::BasicPitch => (100_000, 22_050 * 1800),
+            Engine::Dettato => (200_000, 192_000 * 1800),
+        };
+        let notes = number("notes", note_limit)?;
+        let samples = number("samples", sample_limit)?;
+        let digest = hash(text, "result.sha256")?;
+        if notes == 0 || samples == 0 || digest == "0".repeat(64) {
+            return Err(BAD);
+        }
+        let mut canonical =
+            format!("status=verified\nnotes={notes}\nsamples={samples}\nresult.sha256={digest}\n");
+        let (outcome, studio) = if engine == Engine::Dettato {
+            let outcome = hash(text, "outcome.sha256")?;
+            if outcome == "0".repeat(64) {
+                return Err(BAD);
+            }
+            let mode = value("studio.mode")?;
+            let melodic = number("melodic.notes", notes)?;
+            let merged = number("studio.merged-unisons", melodic)?;
+            let count = number("studio.notes", notes)?;
+            let size = number("studio.bytes", 32 * 1024 * 1024)?;
+            let selected = hash(text, "studio.sha256")?;
+            let nonzero = size > 0 && selected != "0".repeat(64);
+            let unavailable = count == 0 && size == 0 && merged == 0 && selected == "0".repeat(64);
+            let studio = match mode {
+                "original"
+                    if melodic > 0
+                        && merged == 0
+                        && count == notes
+                        && nonzero
+                        && selected == digest =>
+                {
+                    StudioResult::Original
+                }
+                "projection"
+                    if melodic > 0
+                        && merged < melodic
+                        && count == melodic - merged
+                        && nonzero
+                        && selected != digest =>
+                {
+                    StudioResult::Projection {
+                        digest: selected.clone(),
+                        notes: count,
+                        merged,
+                    }
+                }
+                "unavailable-drums" if melodic == 0 && unavailable => StudioResult::Drums,
+                "unavailable-legacy-projection" if melodic > 0 && unavailable => {
+                    StudioResult::LegacyProjection
+                }
+                _ => return Err(BAD),
+            };
+            canonical.push_str(&format!("outcome.sha256={outcome}\nstudio.mode={mode}\nmelodic.notes={melodic}\nstudio.merged-unisons={merged}\nstudio.notes={count}\nstudio.bytes={size}\nstudio.sha256={selected}\n"));
+            (Some(outcome), studio)
+        } else {
+            (None, StudioResult::Original)
+        };
+        canonical.push_str("writes=none\n");
+        if canonical != text {
+            return Err(BAD);
+        }
+        Ok(Self {
+            digest,
+            outcome,
+            studio,
+        })
+    }
+
+    pub fn selected(&self) -> Option<(&'static str, &str)> {
+        match &self.studio {
+            StudioResult::Original => Some(("transcription.mid", &self.digest)),
+            StudioResult::Projection { digest, .. } => Some(("studio.mid", digest)),
+            StudioResult::Drums | StudioResult::LegacyProjection => None,
+        }
+    }
+
+    pub fn studio_notice(&self) -> Option<String> {
+        Some(match &self.studio {
+            StudioResult::Projection { notes, merged, .. } => format!("Для Студии: проекция для фортепиано · {notes} нот · объединено унисонов: {merged}. Полный MIDI сохранён отдельно."),
+            StudioResult::Drums => "В результате только ударные. Полный MIDI доступен для экспорта; партии для клавиш нет.".into(),
+            StudioResult::LegacyProjection => "Прежний многопортовый результат не содержит проекцию для Студии. Полный MIDI доступен для экспорта.".into(),
+            StudioResult::Original => return None,
+        })
+    }
+}
+
 /// The queue publishes a fixed, path-free receipt for the selected immutable
 /// result. The caller constructs the path under its captured queue root.
 pub struct StagedResult {
     pub digest: [u8; 32],
+    pub filename: &'static str,
     directory: String,
     copy: u32,
 }
 
 impl StagedResult {
-    pub fn parse(text: &str, job: &Job, expected: &str) -> Result<Self, &'static str> {
+    pub fn parse(text: &str, job: &Job, verified: &VerifiedResult) -> Result<Self, &'static str> {
+        let expected = &verified.digest;
+        let (filename, selected) = verified.selected().ok_or(BAD)?;
         let attempt = job.attempt.filter(|n| (1..=64).contains(n)).ok_or(BAD)?;
-        if job.phase != Phase::Ready || !hex(&job.id, 32) || !hex(expected, 64) {
+        if job.phase != Phase::Ready
+            || !hex(&job.id, 32)
+            || !hex(expected, 64)
+            || !hex(selected, 64)
+            || verified.outcome.is_none() && filename != "transcription.mid"
+        {
             return Err(BAD);
         }
         let receipt = hash(text, "receipt.sha256")?;
+        if verified
+            .outcome
+            .as_ref()
+            .is_some_and(|outcome| *outcome != receipt)
+        {
+            return Err(BAD);
+        }
         let copy = text
             .lines()
             .find_map(|line| line.strip_prefix("project-copy="))
             .and_then(|value| value.parse::<u32>().ok())
             .filter(|number| (1..=4096).contains(number))
             .ok_or(BAD)?;
-        let canonical = format!(
-            "status=studio-result-ready\njob={}\nattempt={attempt}\nresult.sha256={expected}\nreceipt.sha256={receipt}\ninput-audio=excluded\nproject-copy={copy}\nactivation=none\n",
+        let mut canonical = format!(
+            "status=studio-result-ready\njob={}\nattempt={attempt}\nresult.sha256={expected}\nreceipt.sha256={receipt}\ninput-audio=excluded\nproject-copy={copy}\n",
             job.id
         );
+        if verified.outcome.is_some() {
+            canonical.push_str(&format!(
+                "studio.file={filename}\nstudio.sha256={selected}\n"
+            ));
+        }
+        canonical.push_str("activation=none\n");
         if text != canonical {
             return Err(BAD);
         }
         let mut digest = [0; 32];
         for (n, byte) in digest.iter_mut().enumerate() {
-            *byte = u8::from_str_radix(&expected[n * 2..n * 2 + 2], 16).map_err(|_| BAD)?;
+            *byte = u8::from_str_radix(&selected[n * 2..n * 2 + 2], 16).map_err(|_| BAD)?;
         }
         Ok(Self {
             digest,
+            filename,
             directory: format!("{}-{attempt}-{expected}", job.id),
             copy,
         })
@@ -557,12 +701,17 @@ mod tests {
             phase: Phase::Ready,
         };
         let hash = "ab".repeat(32);
+        let verified = VerifiedResult {
+            digest: hash.clone(),
+            outcome: None,
+            studio: StudioResult::Original,
+        };
         let text = format!(
             "status=studio-result-ready\njob={}\nattempt=2\nresult.sha256={hash}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy=3\nactivation=none\n",
             job.id,
             "c".repeat(64)
         );
-        let staged = StagedResult::parse(&text, &job, &hash).unwrap();
+        let staged = StagedResult::parse(&text, &job, &verified).unwrap();
         assert_eq!(staged.digest, [0xab; 32]);
         assert_eq!(
             staged.working_directory(std::path::Path::new("queue")),
@@ -583,11 +732,11 @@ mod tests {
             format!("{text}result.sha256={hash}\n"),
             text.trim_end().to_owned(),
         ] {
-            assert!(StagedResult::parse(&altered, &job, &hash).is_err());
+            assert!(StagedResult::parse(&altered, &job, &verified).is_err());
         }
         let mut changed = job.clone();
         changed.phase = Phase::Queued;
-        assert!(StagedResult::parse(&text, &changed, &hash).is_err());
+        assert!(StagedResult::parse(&text, &changed, &verified).is_err());
     }
 
     const HEAD: &str = "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result\n";
@@ -841,5 +990,110 @@ mod tests {
         assert_eq!(hash(&s, "result.sha256").unwrap(), digest);
         assert!(hash(&format!("{s}{s}"), "result.sha256").is_err());
         assert!(hash(&s.to_uppercase(), "result.sha256").is_err());
+    }
+
+    fn projection_verified() -> String {
+        format!(
+            "status=verified\nnotes=21\nsamples=44100\nresult.sha256={}\noutcome.sha256={}\nstudio.mode=projection\nmelodic.notes=19\nstudio.merged-unisons=2\nstudio.notes=17\nstudio.bytes=256\nstudio.sha256={}\nwrites=none\n",
+            "a".repeat(64),
+            "c".repeat(64),
+            "b".repeat(64)
+        )
+    }
+
+    #[test]
+    fn dual_result_handoff_selects_projection_and_binds_the_captured_outcome() {
+        let text = projection_verified();
+        let verified = VerifiedResult::parse(&text, Engine::Dettato).unwrap();
+        assert_eq!(
+            verified.selected(),
+            Some(("studio.mid", "b".repeat(64).as_str()))
+        );
+        assert!(verified.studio_notice().unwrap().contains("17 нот"));
+        let job = Job {
+            id: ID.into(),
+            attempt: Some(2),
+            phase: Phase::Ready,
+        };
+        let staged = format!(
+            "status=studio-result-ready\njob={ID}\nattempt=2\nresult.sha256={}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy=1\nstudio.file=studio.mid\nstudio.sha256={}\nactivation=none\n",
+            "a".repeat(64),
+            "c".repeat(64),
+            "b".repeat(64)
+        );
+        let parsed = StagedResult::parse(&staged, &job, &verified).unwrap();
+        assert_eq!(parsed.filename, "studio.mid");
+        assert_eq!(parsed.digest, [0xbb; 32]);
+        for altered in [
+            staged.replace("studio.file=studio.mid", "studio.file=transcription.mid"),
+            staged.replace("studio.file=studio.mid", "studio.file=../studio.mid"),
+            staged.replace(&"b".repeat(64), &"a".repeat(64)),
+            staged.replace(&"c".repeat(64), &"d".repeat(64)),
+            staged.replace("attempt=2", "attempt=1"),
+        ] {
+            assert!(StagedResult::parse(&altered, &job, &verified).is_err());
+        }
+        for altered in [
+            text.replace("studio.notes=17", "studio.notes=18"),
+            text.replace("studio.notes=17", "studio.notes=200001"),
+            text.replace("studio.merged-unisons=2", "studio.merged-unisons=19"),
+            text.replace("studio.bytes=256", "studio.bytes=33554433"),
+            text.replace("studio.mode=projection", "studio.mode=original"),
+            text.replace(&"b".repeat(64), &"a".repeat(64)),
+            text.replace("samples=44100", "samples=044100"),
+            format!("{text}outcome.sha256={}\n", "d".repeat(64)),
+        ] {
+            assert!(VerifiedResult::parse(&altered, Engine::Dettato).is_err());
+        }
+        assert!(VerifiedResult::parse(&text, Engine::BasicPitch).is_err());
+    }
+
+    #[test]
+    fn unplayable_results_keep_the_original_identity_without_a_studio_target() {
+        for (mode, melodic, reason) in [
+            ("unavailable-drums", 0, "только ударные"),
+            ("unavailable-legacy-projection", 19, "не содержит проекцию"),
+        ] {
+            let text = projection_verified()
+                .replace("studio.mode=projection", &format!("studio.mode={mode}"))
+                .replace("melodic.notes=19", &format!("melodic.notes={melodic}"))
+                .replace("studio.merged-unisons=2", "studio.merged-unisons=0")
+                .replace("studio.notes=17", "studio.notes=0")
+                .replace("studio.bytes=256", "studio.bytes=0")
+                .replace(&"b".repeat(64), &"0".repeat(64));
+            let verified = VerifiedResult::parse(&text, Engine::Dettato).unwrap();
+            assert_eq!(verified.digest, "a".repeat(64));
+            assert!(verified.selected().is_none());
+            assert!(verified.studio_notice().unwrap().contains(reason));
+            let job = Job {
+                id: ID.into(),
+                attempt: Some(2),
+                phase: Phase::Ready,
+            };
+            assert!(StagedResult::parse("", &job, &verified).is_err());
+        }
+    }
+
+    #[test]
+    fn legacy_basic_pitch_verification_keeps_its_original_protocol() {
+        let text = format!(
+            "status=verified\nnotes=53\nsamples=220500\nresult.sha256={}\nwrites=none\n",
+            "a".repeat(64)
+        );
+        let parsed = VerifiedResult::parse(&text, Engine::BasicPitch).unwrap();
+        assert_eq!(parsed.outcome, None);
+        assert_eq!(
+            parsed.selected(),
+            Some(("transcription.mid", "a".repeat(64).as_str()))
+        );
+        assert!(parsed.studio_notice().is_none());
+        assert!(VerifiedResult::parse(&text, Engine::Dettato).is_err());
+        for changed in [
+            text.replace("notes=53", "notes=0"),
+            text.replace("samples=220500", "samples=39690001"),
+            text.replace('\n', "\r\n"),
+        ] {
+            assert!(VerifiedResult::parse(&changed, Engine::BasicPitch).is_err());
+        }
     }
 }

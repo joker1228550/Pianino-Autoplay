@@ -1,0 +1,87 @@
+{
+  "base_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "date": "2026-12-20",
+  "files": [
+    {
+      "bytes": 15336,
+      "name": "queue-tests.log",
+      "sha256": "ce97631ba8a73b5d63de468a0aa85ce1c9416a212e1c8ddd50cb9ca87d246704"
+    },
+    {
+      "bytes": 13480,
+      "name": "windows-clippy.log",
+      "sha256": "846f2af700c3cd3df16dcb09e2aca0bae76e60fc13ee419ad4e9196030a6a7c4"
+    },
+    {
+      "bytes": 14589,
+      "name": "fixture-exporter.log",
+      "sha256": "f754b381870c20c47428bf3ca025abb501dd08012941f00b0b13283ca2bafce9"
+    },
+    {
+      "bytes": 2394,
+      "name": "local-checks.json",
+      "sha256": "9d6d02055717cdf5d0ad74970bd585fdfc9542bbdeb2c2ca7ca71009e11e5d25"
+    },
+    {
+      "bytes": 741,
+      "name": "source-review.json",
+      "sha256": "8a152bdeb4736216d683ca87c7e32c6ea0f273d93bca5408055fced10eff1503"
+    }
+  ],
+  "fixture_exporter_cfg_test": true,
+  "fixture_exporter_executed": true,
+  "full_T18_accepted": false,
+  "inference": false,
+  "native_executed": false,
+  "native_scope": "Windows UI/runtime proof",
+  "production_release": false,
+  "schema": "pianino.dettato-dual-output.local-evidence.v1",
+  "source_files": [
+    {
+      "bytes": 8606,
+      "path": "rust/crates/neon/src/bin/profile/recognition_payload.rs",
+      "sha256": "4d7b27cfa7dd84aaf77fe00d8b32ef0beec5dd4b1538a99b3e6213b9edc8bc24"
+    },
+    {
+      "bytes": 42595,
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "sha256": "8b86e930ac4c97423c94e69a02479d5d39966a0f9e501171669876c1ce819f98"
+    },
+    {
+      "bytes": 14420,
+      "path": "rust/crates/neon/src/bin/profile/recognition_dettato.rs",
+      "sha256": "279cdf3edf2575324a677aa00883296f5ca97978fd27c91ece17b6e0679a1286"
+    },
+    {
+      "bytes": 9508,
+      "path": "rust/crates/neon/src/bin/profile/recognition_result.rs",
+      "sha256": "474fd6942a5fe840bf57420fb44413acb16a8659a1e85bce8e37b7c8ea073df4"
+    },
+    {
+      "bytes": 25862,
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "sha256": "810f1a8502c274c6808a254153eb13067277f922ae5ddba1bd2de66cca97aea7"
+    },
+    {
+      "bytes": 15764,
+      "path": "rust/crates/neon/src/bin/profile/recognition_result_tests.rs",
+      "sha256": "aa3d6668acbd6ecf660499ad804c37c327b186efc76e71057f409fdafa99b064"
+    },
+    {
+      "bytes": 43498,
+      "path": "rust/crates/neon/src/recognition_ui.rs",
+      "sha256": "30b964f6dcde172b82030cf33627e72b9b82c211ae4c99ebb8c27d4f1987f8e3"
+    },
+    {
+      "bytes": 59513,
+      "path": "rust/crates/neon/src/win/recognition.rs",
+      "sha256": "ed187025be92f51abf12f6862cd0f0268bf2b8c76f23896effc051c395776b2a"
+    },
+    {
+      "bytes": 18893,
+      "path": "rust/baseline/tools/dettato_queue_acceptance.py",
+      "sha256": "6ddf7ba4a765baa62195138f8324e17bbb69b4022b56045c5f4a6da5905c2afe"
+    }
+  ],
+  "source_snapshot_scope": "final reviewed implementation; individual execution scope is stated in local-checks.json"
+}

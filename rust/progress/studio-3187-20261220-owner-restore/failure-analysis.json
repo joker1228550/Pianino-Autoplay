@@ -1,0 +1,158 @@
+{
+  "schema": "pianino.owner-no-offer.failure-analysis.v1",
+  "proof_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "application_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50618692850,
+  "run_attempt": 1,
+  "job_id": 156191164842,
+  "workflow_conclusion": "failure",
+  "artifact_id": 17363281921,
+  "artifact_bytes": 33339762,
+  "artifact_sha256": "b8583c040ac61d17d251caaa803b17b76d00e1a40ec6143708d71d82f3045d79",
+  "native_passed": false,
+  "linux_readback": "skipped",
+  "first_error": "native child escapes client: 101",
+  "first_error_call_chain": [
+    "rust_owner_handoff_trial.py:311 capture owner-setup-shown.png",
+    "rust_setup_trial.py:199 capture -> geometry",
+    "rust_setup_receipt.py:634 child containment for control 101"
+  ],
+  "actual_observations": {
+    "bridge": {
+      "0": 1,
+      "1": 1,
+      "2": 3172,
+      "3": 3400,
+      "4": 5776,
+      "5": 1,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 1
+    },
+    "setup": {
+      "hwnd": 327726,
+      "pid": 3172,
+      "class": "PianinoNativeSetup1",
+      "caption": "Pianino Studio — установка и запуск",
+      "visible": true,
+      "iconic": false,
+      "enabled": true,
+      "controls": {
+        "203": false,
+        "204": false,
+        "208": false,
+        "209": true
+      }
+    },
+    "notice": "Связанный мастер установки открыт.",
+    "native_actions": [
+      {
+        "ordinal": 1,
+        "label": "minimize-first",
+        "pid": 3172,
+        "hwnd": 327726,
+        "message": "ShowWindow/SW_MINIMIZE",
+        "control_id": null,
+        "physical": false,
+        "iconic_after": true
+      },
+      {
+        "ordinal": 2,
+        "label": "show-first",
+        "pid": 5776,
+        "hwnd": 66124,
+        "message": "BM_CLICK",
+        "control_id": 1005,
+        "physical": false,
+        "control_hwnd": 66148,
+        "enabled": true
+      }
+    ],
+    "cleanup_errors": []
+  },
+  "visual_review": {
+    "all_available_frames_inspected": true,
+    "frames": [
+      {
+        "file": "proof/owner-updates-attached.png",
+        "bytes": 15928,
+        "sha256": "020cec87b1059c9515d01562c5e026ffa6fe0e3ef5a3713127e9dccde95dcd09",
+        "width": 720,
+        "height": 568
+      },
+      {
+        "file": "proof/owner-setup-shown.png",
+        "bytes": 3596,
+        "sha256": "4b3d2a2bf88b014755e6de5359f215dea3238dffe30feb24d496f6a981ef8091",
+        "width": 924,
+        "height": 665
+      }
+    ],
+    "attached_panel": "legible; owner available, no offer",
+    "restored_setup": "FAIL: almost blank 924x665 client; controls collapsed along left edge"
+  },
+  "root_cause": "External SW_MINIMIZE reaches WM_SIZE and layout with zero-sized client. show_owner executes SW_RESTORE from poll while holding RefCell<Window>; synchronous WM_SIZE cannot acquire try_borrow_mut and therefore does not restore child layout. The prior test held the borrow during minimization too, so it skipped the failure-producing WM_SIZE.",
+  "fix": {
+    "files": [
+      "Release3187Upgrade/Current/setup/ui.rs",
+      "Release3187Upgrade/Current/setup/ui/tests.rs"
+    ],
+    "changes": [
+      "Skip layout while iconic, GetClientRect fails or client width/height is non-positive.",
+      "Explicitly layout after SW_RESTORE, before Shown observation/response.",
+      "Extend the existing owner-show native test: minimize outside RefCell borrow, restore under the poll-equivalent borrow, measure all 19 actual HWND child bounds, containment/non-overlap and preserved stale-launch refusal."
+    ],
+    "native_test_names_unchanged": true,
+    "ui_test_count": 5,
+    "test_names": [
+      "software_owner_show_observes_same_busy_window_and_rejects_stale_launch",
+      "software_owner_cancelled_launch_cannot_show_or_restart_owner",
+      "native_buttons_keep_dialog_contract_and_render_states",
+      "native_setup_fits_actual_fonts_and_compact_bounds",
+      "high_contrast_button_branch_delegates_to_windows"
+    ],
+    "geometry_thresholds_changed": false,
+    "studio_client_changed": false,
+    "owner_protocol_changed": false,
+    "source_files": [
+      {
+        "file": "Release3187Upgrade/Current/setup/ui.rs",
+        "bytes": 41125,
+        "sha256": "53341314ac6bda29024d51d590d71a933e4d96631570d874c22388418637ec45"
+      },
+      {
+        "file": "Release3187Upgrade/Current/setup/ui/tests.rs",
+        "bytes": 17496,
+        "sha256": "19b0314f82beb7d03cb83b9bfa204a8a9dbfcd55a865b8b560d2d8a249feeb21"
+      }
+    ]
+  },
+  "local_check": {
+    "rustfmt": "PASS",
+    "windows_gnu_setup_test_metadata": "PASS",
+    "rustc": "1.88.0",
+    "warnings": "-Dwarnings",
+    "exit_code": 0,
+    "native_tests_executed_locally": false,
+    "actual_fixed_windows_rerun": "pending"
+  },
+  "limitations": [
+    "Only the first Show is observed. Full two-Show/Setup No/ordinary exit scenario did not complete.",
+    "No successful owner proof, prepared return, update or rollback is claimed.",
+    "Exact failure logs, screenshots, raw owner trace, partial report and small payloads are retained; C Portable is retained separately and not extracted again."
+  ],
+  "independent_source_review": {
+    "reviewer": "/root/acceptance_audit",
+    "result": "No concrete defect found in the two changed files",
+    "basis": [
+      "GetWindowRect followed by MapWindowPoints uses client coordinates, so owner movement does not alter expected child offsets.",
+      "Fixture WM_GETMINMAXINFO removes monitor clamp and fixture.size confirms 924x741.",
+      "External minimize and borrowed restore reproduce the actual reentrant poll route; explicit layout covers the skipped WM_SIZE.",
+      "All 19 real controls retain strict containment and non-overlap checks."
+    ],
+    "native_pass_claimed": false
+  }
+}

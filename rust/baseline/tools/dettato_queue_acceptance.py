@@ -256,6 +256,9 @@ def probe(work, worker, host, models=None, route_check=None):
     result = values(call("check-result", "--recognition-check-result", root, job_id, 2))
     midi = second_attempt / "transcription.mid"
     result_sha = sha_field(result["result.sha256"], "queue MIDI")
+    outcome_sha = sha_field(result["outcome.sha256"], "queue outcome")
+    require(digest(second_attempt / "outcome.manifest") == outcome_sha,
+            "Ready result is not bound to the current outcome")
     require(result["status"] == "verified" and int(result["notes"]) > 0
             and int(result["samples"]) == RATE*int(SECONDS)
             and digest(midi) == result_sha, "Native result verification failed")
@@ -263,10 +266,11 @@ def probe(work, worker, host, models=None, route_check=None):
     # Export only through the actual queue API. Check receipt and exact MIDI.
     export = work / "export"
     exported = values(call("export", "--recognition-export-result",
-                           root, job_id, 2, result_sha, export))
+                           root, job_id, 2, result_sha, export, outcome_sha))
     checked_export = values(call("check-export", "--recognition-check-export",
                                  export, sha_field(exported["receipt.sha256"], "export")))
     require(exported["status"] == "exported" and exported["input-audio"] == "excluded"
+            and exported["receipt.sha256"] == outcome_sha
             and exported["activation"] == "none" and checked_export["status"] == "verified-export"
             and checked_export["result.sha256"] == result_sha
             and digest(export / "transcription.mid") == result_sha

@@ -1,0 +1,27 @@
+{
+  "checks": [
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0,
+      "seconds": 3.92
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "evidence_origin": "root agent reported these completed checks and source review in the current session; no checks repeated for retention",
+  "inference": false,
+  "logs_read_by_root": [
+    "queue-tests.log",
+    "windows-clippy.log"
+  ],
+  "native_executed": false,
+  "reviewer": "root",
+  "schema": "pianino.dettato-dual-output.source-review.v1",
+  "source_review": {
+    "concrete_defects_found": false,
+    "frozen_source_files": 9,
+    "scope": "payload, queue/result publication, UI/win integration and five bounded storage cases"
+  }
+}

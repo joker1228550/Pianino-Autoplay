@@ -1,0 +1,45 @@
+{
+  "schema": "pianino.fonts15-acquisition.visual-review.v1",
+  "reviewed_date": "2026-12-20",
+  "method": "Assistant inspected each original PNG through view_image",
+  "scope": "Four retained Setup client frames, 924x665. Main labels, status text, and controls are readable with no observed overlap. No claim about other scales, hidden content, or complete Studio UI acceptance.",
+  "full_ui_acceptance": false,
+  "images": [
+    {
+      "path": "download/retained/setup-download-unconfigured.png",
+      "bytes": 23648,
+      "sha256": "dfc148166cca36b8a63baa39cb81338f21713ecdeea3941a8f1b6b30689c35c4",
+      "width": 924,
+      "height": 665,
+      "inspected": true,
+      "observation": "Обычный канал явно не настроен. План не разрешён, подтверждение и запуск недоступны."
+    },
+    {
+      "path": "download/retained/setup-download-reviewed.png",
+      "bytes": 31958,
+      "sha256": "aae2ab9d44b7af954c11f8c4fefcfb9813299aee167546eb3d3fb3ff2f480060",
+      "width": 924,
+      "height": 665,
+      "inspected": true,
+      "observation": "Внутренний CI-комплект явно обозначен. Показан проверенный план B, commit 8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33, номер 17; требуется отдельное подтверждение."
+    },
+    {
+      "path": "resume/retained/setup-resume-partial.png",
+      "bytes": 28423,
+      "sha256": "d52c860b2a0034c552ac1004b2156020ce248dd9096c635a5a4dccfcf21fb7bb",
+      "width": 924,
+      "height": 665,
+      "inspected": true,
+      "observation": "Показано прерванное получение и сохранённые 1 048 576 из 28 583 714 байт. Доступна команда «Продолжить»; текст сообщает, что установка не изменялась."
+    },
+    {
+      "path": "resume/retained/setup-resume-plan.png",
+      "bytes": 31577,
+      "sha256": "6fc9904538e058177fe5eec15b99a48d4b46aa7e1081339147a15fdec2d0ca54",
+      "width": 924,
+      "height": 665,
+      "inspected": true,
+      "observation": "После продолжения показан проверенный план того же B/8e/17 с той же суммой Portable; отдельное подтверждение остаётся обязательным."
+    }
+  ]
+}

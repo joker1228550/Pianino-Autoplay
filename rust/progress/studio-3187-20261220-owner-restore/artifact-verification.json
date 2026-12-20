@@ -1,0 +1,109 @@
+{
+  "artifact_id": 17363281921,
+  "zip_bytes": 33339762,
+  "zip_sha256": "b8583c040ac61d17d251caaa803b17b76d00e1a40ec6143708d71d82f3045d79",
+  "members": 794,
+  "selected_files": [
+    {
+      "file": "proof/accessibility-client-stderr.txt",
+      "bytes": 0
+    },
+    {
+      "file": "proof/accessibility-client-transcript.jsonl",
+      "bytes": 6314
+    },
+    {
+      "file": "proof/failure-logs/00000000-first.log",
+      "bytes": 314
+    },
+    {
+      "file": "proof/failure-logs/00000000-install-init.log",
+      "bytes": 324
+    },
+    {
+      "file": "proof/failure-logs/00000000-launch-installed.log",
+      "bytes": 255
+    },
+    {
+      "file": "proof/failure-logs/00000000-launch-installed.pnowner",
+      "bytes": 2526
+    },
+    {
+      "file": "proof/helpers/compile.json",
+      "bytes": 410
+    },
+    {
+      "file": "proof/helpers/rustc.txt",
+      "bytes": 201
+    },
+    {
+      "file": "proof/input-artifact.json",
+      "bytes": 826
+    },
+    {
+      "file": "proof/owner-inputs.json",
+      "bytes": 319
+    },
+    {
+      "file": "proof/owner-setup-shown.png",
+      "bytes": 3596
+    },
+    {
+      "file": "proof/owner-updates-attached.png",
+      "bytes": 15928
+    },
+    {
+      "file": "proof/profiles/accepted/User-preserved/opaque-new-format.json",
+      "bytes": 51
+    },
+    {
+      "file": "proof/profiles/accepted/User-preserved/original.txt",
+      "bytes": 88
+    },
+    {
+      "file": "proof/profiles/initial/User-preserved/opaque-new-format.json",
+      "bytes": 51
+    },
+    {
+      "file": "proof/profiles/initial/User-preserved/original.txt",
+      "bytes": 88
+    },
+    {
+      "file": "proof/raw/first-C.ready",
+      "bytes": 139
+    },
+    {
+      "file": "proof/rust-owner-handoff-native.json",
+      "bytes": 228835
+    },
+    {
+      "file": "proof/signatures/owner-signature-inputs.json",
+      "bytes": 989
+    },
+    {
+      "file": "proof/signatures/owner-signatures.json",
+      "bytes": 978
+    },
+    {
+      "file": "helpers/compile.json",
+      "bytes": 410
+    },
+    {
+      "file": "helpers/rustc.txt",
+      "bytes": 201
+    },
+    {
+      "file": "signatures/owner-signature-inputs.json",
+      "bytes": 989
+    },
+    {
+      "file": "signatures/owner-signatures.json",
+      "bytes": 978
+    },
+    {
+      "file": "input/artifact.json",
+      "bytes": 826
+    }
+  ],
+  "existing_C_not_extracted_again": true
+}

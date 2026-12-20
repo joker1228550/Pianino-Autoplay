@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.owner-restore.independent-review.v1",
+  "reviewer": "/root",
+  "source_review": "Two-file diff read; skip minimized/zero client and explicit post-SW_RESTORE layout precede Shown.",
+  "visual_review": [
+    {
+      "file": "proof/owner-updates-attached.png",
+      "width": 720,
+      "height": 568,
+      "observation": "Readable Updates controls; owner available without an offer. CI profile settings unavailable, so this frame does not prove persisted user settings."
+    },
+    {
+      "file": "proof/owner-setup-shown.png",
+      "width": 924,
+      "height": 665,
+      "observation": "FAIL: restored owner client almost blank; controls collapsed at left edge."
+    }
+  ],
+  "native_fixed_rerun": "pending",
+  "original_failure_preserved": true
+}

@@ -26,7 +26,7 @@ from draft_transfer_inputs import inventory as font_inventory
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from attempt_review_receipt import (FLAGS, FRAMES, HIT_TIMES, METRICS, REVIEW_KEYS, ROOT,
     SCHEMA, SIZE, SUBDIR, fixture_bytes, geometry, ranking_bytes, sources,
-    verify, negative_controls, summary)
+    verify, negative_controls, saved_action_ready, summary)
 
 REVIEW = 0x816a
 
@@ -223,13 +223,18 @@ class Proof(NativeProof):
         self.wait(lambda: (self.practice / "practice.pnh").exists(), "attempt-review actual summary")
         self.preserve("finished")
         self.invoke("record_lesson", "studio.lesson")
-        self.observe("live_review", page=0, check=lambda nodes: "review.save" in nodes)
+        live = self.observe("live_review", page=0, check=lambda nodes: "review.save" in nodes)
         self.shot("review-live.png")
         self.invoke("save_details", "review.save")
         self.wait(lambda: self.review(1) == 0 and len(list((self.practice / "AttemptReviews").glob("*.pnreview"))) == 1,
                   "attempt-review explicit detail saved", 20)
         self.retain(self.detail_path(), "saved-detail.pnreview")
         self.evidence["detail_name"] = self.detail_path().name
+        # UIA Invoke acknowledges a queued action. The file can appear before
+        # the main thread consumes its completion, so busy/file reads alone
+        # cannot authorize the next action. Retry only this fresh UIA read.
+        self.observe("record_saved_ready", page=0, phase="Finished",
+                     check=lambda nodes: saved_action_ready(nodes, live))
         self.invoke("record_saved", "review.saved")
         self.observe("record_list", page=1, check=lambda nodes: "review.item.0" in nodes)
         self.invoke("record_open", "review.open")

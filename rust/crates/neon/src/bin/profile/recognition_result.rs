@@ -1,11 +1,11 @@
 //! Export a confirmed native result without adopting the queue's live paths.
-//! Only the exact MIDI, path-free job specification and result receipt
-//! are included. A detached export verifies provenance metadata and MIDI,
+//! Exact full/projection MIDI, a path-free job specification and result receipt
+//! are included. A detached export verifies provenance metadata and both MIDI,
 //! not the source audio itself (which is intentionally not attached).
 use super::*;
 
 const MARKER: &str = "recognition-result.manifest";
-const MIDI: &str = "transcription.mid";
+const MIDI: &str = TRANSCRIPTION;
 const STUDIO: &str = "studio-results";
 const MAX_STUDIO_COPIES: u32 = 4096;
 
@@ -20,7 +20,10 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     id_ok(id)?;
     let spec = Spec::decode(&spec_bytes, id)?;
     let mut lines = std::str::from_utf8(receipt).map_err(|_| BAD)?.lines();
-    if lines.next() != Some("PIANINO-RECOGNITION-OUTCOME-1") {
+    if !matches!(
+        lines.next(),
+        Some("PIANINO-RECOGNITION-OUTCOME-1" | "PIANINO-RECOGNITION-OUTCOME-2")
+    ) {
         return Err(BAD.into());
     }
     let hash = sha256(&spec_bytes);
@@ -29,18 +32,16 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     }
     let n = number(field(&mut lines, "attempt=")?, MAX_ATTEMPTS as u64)? as u32;
     let result = Outcome::decode(receipt, hash, n, spec.engine)?;
-    let midi = read(&output.join(MIDI), MAX_MIDI)?;
-    if n == 0
-        || result.phase != Phase::Ready
-        || midi.len() as u64 != result.size
-        || sha256(&midi) != result.result
-        || pianino_midi::parse(&midi).map(|s| s.notes.len() as u64) != Ok(result.notes)
-    {
+    if n == 0 || result.phase != Phase::Ready {
         return Err(BAD.into());
     }
+    let files = ResultFiles::read(&result, output)?;
     let mut inventory = super::super::destination::Files::default();
     inventory.record("job.manifest", &spec_bytes)?;
-    inventory.record(MIDI, &midi)?;
+    inventory.record(MIDI, &files.transcription)?;
+    if let Some(projection) = &files.projection {
+        inventory.record(STUDIO_MIDI, projection)?;
+    }
     if marked {
         inventory.record(MARKER, receipt)?;
     }
@@ -48,7 +49,14 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     Ok(result)
 }
 
-pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Path) -> Result<()> {
+pub(super) fn export(
+    root: &Path,
+    id: &str,
+    n: u32,
+    expected: &str,
+    output: &Path,
+    expected_outcome: Option<&str>,
+) -> Result<()> {
     first_start::isolated(output)?;
     first_start::outside_lab(root, output)?;
     if state(output) != State::Missing {
@@ -60,9 +68,7 @@ pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Pat
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
     let result = attempt.ready()?;
-    if revision_check::hash(expected)? != result.result {
-        return Err("Выбранный результат изменился; повторите проверку.".into());
-    }
+    result.check_selected(job.hash, n, expected, expected_outcome)?;
     let receipt = publish(&queue, &job, &attempt, n, &result, output, false)?;
     println!(
         "status=exported\nreceipt.sha256={}\nresult.sha256={}\ninput-audio=excluded\nactivation=none",
@@ -85,10 +91,7 @@ fn publish(
     reuse: bool,
 ) -> Result<Vec<u8>> {
     job.input()?;
-    let midi = read(&attempt.path.join(MIDI), MAX_MIDI)?;
-    if sha256(&midi) != result.result {
-        return Err(BAD.into());
-    }
+    let files = ResultFiles::read(result, &attempt.path)?;
     let receipt = result.encode(job.hash, n);
     if reuse && state(output) != State::Missing {
         if read(&output.join(MARKER), 4096)? != receipt
@@ -107,7 +110,10 @@ fn publish(
     let parent = Directory::acquire(output.parent().ok_or(BAD)?)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let guard = Directory::acquire(output)?;
-    bundle::create(&output.join(MIDI), &midi)?;
+    bundle::create(&output.join(MIDI), &files.transcription)?;
+    if let Some(projection) = &files.projection {
+        bundle::create(&output.join(STUDIO_MIDI), projection)?;
+    }
     bundle::create(&output.join("job.manifest"), &job.spec.encode())?;
     if verified_files(output, &receipt, false)? != *result {
         return Err(BAD.into());
@@ -123,16 +129,25 @@ fn publish(
     Ok(receipt)
 }
 
-pub(super) fn stage(root: &Path, id: &str, n: u32, expected: &str) -> Result<()> {
+pub(super) fn stage(
+    root: &Path,
+    id: &str,
+    n: u32,
+    expected: &str,
+    expected_outcome: Option<&str>,
+) -> Result<()> {
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
     let result = attempt.ready()?;
-    if revision_check::hash(expected)? != result.result {
-        return Err("Выбранный результат изменился; повторите проверку.".into());
-    }
+    result.check_selected(job.hash, n, expected, expected_outcome)?;
+    let source_files = ResultFiles::read(&result, &attempt.path)?;
+    // Refuse drums-only/legacy multiport before creating any publication or
+    // working copy. Export remains independently available for the full MIDI.
+    source_files.selected()?;
+    drop(source_files);
     job.input()?;
     let parent = root.join(STUDIO);
     if state(&parent) == State::Missing {
@@ -154,20 +169,31 @@ pub(super) fn stage(root: &Path, id: &str, n: u32, expected: &str) -> Result<()>
         fs::create_dir(&sessions).map_err(|_| BAD)?;
     }
     let sessions_guard = Directory::acquire(&sessions)?;
-    let midi = read(&output.join(MIDI), MAX_MIDI)?;
-    if sha256(&midi) != result.result {
-        return Err(BAD.into());
-    }
+    let files = ResultFiles::read(&result, &output)?;
+    let (selected_name, selected_bytes) = files.selected()?;
     let mut copy = None;
     for number in 1..=MAX_STUDIO_COPIES {
         let working = sessions.join(format!("open-{number:08}"));
         match fs::create_dir(&working) {
             Ok(()) => {
                 let working_guard = Directory::acquire(&working)?;
-                bundle::create(&working.join(MIDI), &midi)?;
-                let mut inventory = super::super::destination::Files::default();
-                inventory.record(MIDI, &midi)?;
-                inventory.confirm_with(&working_guard, None, None)?;
+                if result.studio.is_some() {
+                    // A V2 working copy is self-contained: the original and
+                    // its receipt remain beside the selected editable source.
+                    bundle::create(&working.join(MIDI), &files.transcription)?;
+                    if let Some(projection) = &files.projection {
+                        bundle::create(&working.join(STUDIO_MIDI), projection)?;
+                    }
+                    bundle::create(&working.join("job.manifest"), &job.spec.encode())?;
+                    verified_files(&working, &receipt, false)?;
+                    publication::ready(&working_guard, &working, MARKER, &receipt)?;
+                    verified_files(&working, &receipt, true)?;
+                } else {
+                    bundle::create(&working.join(selected_name), selected_bytes)?;
+                    let mut inventory = super::super::destination::Files::default();
+                    inventory.record(selected_name, selected_bytes)?;
+                    inventory.confirm_with(&working_guard, None, None)?;
+                }
                 copy = Some(number);
                 break;
             }
@@ -184,10 +210,17 @@ pub(super) fn stage(root: &Path, id: &str, n: u32, expected: &str) -> Result<()>
     if attempt.ready()? != result {
         return Err(BAD.into());
     }
-    println!(
-        "status=studio-result-ready\njob={id}\nattempt={n}\nresult.sha256={expected}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy={copy}\nactivation=none",
+    let mut response = format!(
+        "status=studio-result-ready\njob={id}\nattempt={n}\nresult.sha256={expected}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy={copy}\n",
         hex(&sha256(&receipt))
     );
+    if job.spec.engine == EngineKind::Dettato && expected_outcome.is_some() {
+        response.push_str(&format!(
+            "studio.file={selected_name}\nstudio.sha256={}\n",
+            hex(&files.studio.result)
+        ));
+    }
+    println!("{response}activation=none");
     Ok(())
 }
 

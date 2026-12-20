@@ -1,0 +1,193 @@
+{
+  "schema": "pianino.fonts15-acquisition.summary.v1",
+  "source_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "passed": true,
+  "routes": {
+    "download": {
+      "run_id": 50618692811,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 156191164632,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 156191641975,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ],
+      "artifact": {
+        "id": 17363086723,
+        "bytes": 94503475,
+        "sha256": "36930eb4b7298abe274679e4a79cb3bf4b60ce6c79f405ff6bf3933e3bc4d3b0",
+        "whole_zip_verified": true
+      },
+      "native_cases": 16,
+      "actual_http_requests": 39,
+      "actual_ready_frames": 1,
+      "policy_tests": 6,
+      "reader_negative_controls": 41,
+      "referenced_files_verified": 143,
+      "source_files_verified": 70,
+      "all_15_payloads_byte_equal_original_B": true,
+      "original_internal_signatures_verified": true,
+      "journal_cleared": true,
+      "final_sequence": 17,
+      "trial": {
+        "studio_pid": 5172,
+        "helper_pid": 5244,
+        "manager_pid": 5948,
+        "manager_hwnd": 1376444,
+        "studio_exit": 0,
+        "helper_exit": 0,
+        "raw_label": "download-B"
+      }
+    },
+    "resume": {
+      "run_id": 50618692816,
+      "run_attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 156191164605,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 156191569586,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ],
+      "artifact": {
+        "id": 17363336739,
+        "bytes": 94513024,
+        "sha256": "d2925f422706f5038df635d3e2b5dae576de3394964b230d2d5bd7047391efd1",
+        "whole_zip_verified": true
+      },
+      "native_cases": 8,
+      "actual_http_requests": 51,
+      "actual_ready_frames": 1,
+      "policy_tests": 6,
+      "reader_negative_controls": 22,
+      "referenced_files_verified": 145,
+      "source_files_verified": 70,
+      "all_15_payloads_byte_equal_original_B": true,
+      "original_internal_signatures_verified": true,
+      "journal_cleared": true,
+      "final_sequence": 17,
+      "trial": {
+        "studio_pid": 6544,
+        "helper_pid": 4804,
+        "manager_pid": 5380,
+        "manager_hwnd": 1048704,
+        "studio_exit": 0,
+        "helper_exit": 0,
+        "raw_label": "resume-E"
+      }
+    }
+  },
+  "target": {
+    "source_commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+    "portable_bytes": 28583714,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "2e69a20620649ab0b52ea761a5d40190b8837573ef50b35950d1a4a3eed20e13",
+    "file_count": 15,
+    "inventory_header": "PNFILES3\n",
+    "font_asset_count": 7,
+    "payloads": [
+      {
+        "path": "Pianino_Studio.exe",
+        "bytes": 10392576,
+        "sha256": "b8b62ee96e9e374937e4950836766ad4e4aff90bed820ba76cb8aaa66f8843c5"
+      },
+      {
+        "path": "README_RU.txt",
+        "bytes": 21439,
+        "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "52e47b3f6a98113bf76a18679f18eae2982b553c34e9db9f35dfee3b91ac8518"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "build.json",
+        "bytes": 48230,
+        "sha256": "723d9a7d763de34217c7f7cb07ea56a13549c5880d57de791fd61b16d42475b9"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "bytes": 5069824,
+        "sha256": "a70639c2686985d953d49852ad5a58c2504d193f5167b700dec1d1373a7524e8"
+      }
+    ]
+  },
+  "visual_pngs_inspected": 4,
+  "profile_scope": {
+    "files_per_route": 5,
+    "stages_per_route": 3,
+    "byte_comparisons_per_route": 15,
+    "nine_file_setup_scope_claimed": false
+  },
+  "full_ci_reader_rerun_locally": false,
+  "new_native_execution_locally": false,
+  "publisher_signature_verified": false,
+  "production_download_channel": false,
+  "full_owner_handoff": false,
+  "release_accepted": false
+}

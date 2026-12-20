@@ -1,0 +1,207 @@
+{
+  "schema": "pianino.fonts15-acquisition.selective-readback.v1",
+  "kind": "resume",
+  "setup_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "run_id": 50618692816,
+  "run_attempt": 1,
+  "all_jobs_success": true,
+  "artifact": {
+    "id": 17363336739,
+    "bytes": 94513024,
+    "sha256": "d2925f422706f5038df635d3e2b5dae576de3394964b230d2d5bd7047391efd1",
+    "whole_zip_verified": true
+  },
+  "referenced_files_verified": 145,
+  "source_files_verified": 70,
+  "pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+        "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+        "run_id": 50586012727,
+        "run_attempt": 1,
+        "sequence": 16
+      },
+      "B": {
+        "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+        "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+        "run_id": 50612689036,
+        "run_attempt": 1,
+        "sequence": 17
+      }
+    }
+  },
+  "original_signatures_verified": true,
+  "signature_anchor": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+  "package": {
+    "source_commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+    "portable_bytes": 28583714,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "2e69a20620649ab0b52ea761a5d40190b8837573ef50b35950d1a4a3eed20e13",
+    "file_count": 15,
+    "inventory_header": "PNFILES3\n",
+    "font_asset_count": 7,
+    "payloads": [
+      {
+        "path": "Pianino_Studio.exe",
+        "bytes": 10392576,
+        "sha256": "b8b62ee96e9e374937e4950836766ad4e4aff90bed820ba76cb8aaa66f8843c5"
+      },
+      {
+        "path": "README_RU.txt",
+        "bytes": 21439,
+        "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "52e47b3f6a98113bf76a18679f18eae2982b553c34e9db9f35dfee3b91ac8518"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "build.json",
+        "bytes": 48230,
+        "sha256": "723d9a7d763de34217c7f7cb07ea56a13549c5880d57de791fd61b16d42475b9"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "bytes": 5069824,
+        "sha256": "a70639c2686985d953d49852ad5a58c2504d193f5167b700dec1d1373a7524e8"
+      }
+    ]
+  },
+  "native_cases": 8,
+  "actual_http_requests": 51,
+  "profile_files": 5,
+  "profile_stages": 3,
+  "profile_exact_byte_checks": 15,
+  "trial": {
+    "label": "resume-E",
+    "root": "main",
+    "slot": "B",
+    "mode": "first",
+    "terminal": "Accepted",
+    "pid": 6544,
+    "helper_pid": 4804,
+    "manager_pid": 5380,
+    "manager_hwnd": 1048704,
+    "manager_exit_code": null,
+    "helper_exit_code": 0,
+    "child_exit_code": 0,
+    "image_sha256": "b8b62ee96e9e374937e4950836766ad4e4aff90bed820ba76cb8aaa66f8843c5",
+    "log": {
+      "file": "raw/resume-E.log",
+      "bytes": 314,
+      "sha256": "a6fca418153fbab823b34a66bd47cfbbd08f72e78f93af0f0803176a62521d14"
+    },
+    "ready": {
+      "file": "raw/resume-E.ready",
+      "bytes": 139,
+      "sha256": "401fbd440d6f1e0b26610e5d3b2ea96027ee9c944aca2e2c2de236db2baa07f8"
+    }
+  },
+  "final_active": "B",
+  "final_sequence": 17,
+  "journal_cleared": true,
+  "pngs": [
+    {
+      "file": "setup-resume-partial.png",
+      "bytes": 28423,
+      "sha256": "d52c860b2a0034c552ac1004b2156020ce248dd9096c635a5a4dccfcf21fb7bb",
+      "label": "range-partial",
+      "pid": 5380,
+      "width": 924,
+      "height": 665
+    },
+    {
+      "file": "setup-resume-plan.png",
+      "bytes": 31577,
+      "sha256": "6fc9904538e058177fe5eec15b99a48d4b46aa7e1081339147a15fdec2d0ca54",
+      "label": "range-plan",
+      "pid": 5380,
+      "width": 924,
+      "height": 665
+    }
+  ],
+  "linux_ci_reader": {
+    "actual_http_requests": 51,
+    "actual_ready_frames": 1,
+    "application_commits": {
+      "A": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "B": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33"
+    },
+    "bounded_deadline": true,
+    "cancellation_discards_partial": true,
+    "explicit_confirmation": true,
+    "explicit_continuation": true,
+    "native_pngs": 2,
+    "native_resume_cases": 8,
+    "ordinary_channel_configured": false,
+    "owned_file_guards": 3,
+    "passed": true,
+    "policy_tests": 6,
+    "production_download_channel": false,
+    "release_accepted": false,
+    "restart_200_exact_zip": true,
+    "setup_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+    "signature_before_range": true,
+    "upstream_setup_commit": "69d6383245a256201604f4cf366a566170e8d400"
+  },
+  "full_ci_reader_rerun_locally": false,
+  "new_native_execution": false,
+  "publisher_signature_verified": false,
+  "production_download_channel": false,
+  "full_owner_handoff": false,
+  "release_accepted": false
+}

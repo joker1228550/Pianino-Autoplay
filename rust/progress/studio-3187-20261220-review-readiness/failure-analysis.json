@@ -1,0 +1,102 @@
+{
+  "schema": "pianino.attempt-review.readiness-diagnosis.v1",
+  "run_id": 50618692786,
+  "run_attempt": 1,
+  "commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "job_id": 156191164903,
+  "step": {
+    "name": "Check saved attempt details after restart and preserve existing scores",
+    "status": "completed",
+    "conclusion": "failure",
+    "number": 41
+  },
+  "native_result": "FAIL",
+  "source_binding_count": 680,
+  "facts": {
+    "commands": 8,
+    "observations": 3,
+    "captures": 1,
+    "clean_exits": 0,
+    "save_command_accepted": true,
+    "save_is_enqueued_not_completed": true,
+    "following_saved_invoke_failed": {
+      "ok": false,
+      "error": "System.Windows.Automation.ElementNotEnabledException",
+      "message": "Unrecognized error.",
+      "hresult": -2147220992,
+      "elapsed_ms": 14.486600000000001
+    },
+    "fresh_uia_read_between_save_and_saved": false,
+    "post_failure_state": {
+      "step": "record_saved",
+      "expected": {},
+      "child_exit": null,
+      "phase": "Finished",
+      "review": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": -1,
+        "7": -1,
+        "8": -1,
+        "9": -1,
+        "10": -1,
+        "11": -1,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0,
+        "17": 0,
+        "18": 0,
+        "19": 0
+      },
+      "values": {
+        "0": 238140,
+        "1": 6,
+        "2": 0,
+        "3": 600,
+        "5": 100,
+        "7": 2,
+        "8": 8,
+        "12": 1,
+        "14": 176400,
+        "15": 211680,
+        "18": 100,
+        "20": 8,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "315": 0,
+        "690": 0,
+        "695": 3,
+        "697": 1
+      }
+    },
+    "detail_name": "000000000000000018f2f39d82c36238.pnreview",
+    "detail_bytes": 948,
+    "detail_sha256": "2f54339d527fe306f474ee74d1bc08f04372a82284289cfb596ea5799735a1fd",
+    "detail_footer_and_filename_valid": true,
+    "partial_transcript_and_retained_payload_hashes_verified": true
+  },
+  "conclusion": "Controller lacks a fresh completed-save UIA readiness boundary before its next Invoke. Production UI regression is not established.",
+  "inferred_possible_interleaving": [
+    "busy=0 is read before queued Save begins",
+    "worker publishes the detail file while busy=1",
+    "file enumeration sees one detail before main-thread completion",
+    "following UIA Invoke observes disabled review.saved"
+  ],
+  "exact_internal_interleaving_observed": false,
+  "limitations": [
+    "failure_state is collected after the failed Invoke",
+    "only PNG was captured before Save",
+    "full scenario stopped before reopen/exercise/delete",
+    "new controller native execution and 28 actual negative controls remain pending"
+  ],
+  "fixed_portable_created": false,
+  "portable_d_pin_created": false,
+  "production_code_changed": false
+}

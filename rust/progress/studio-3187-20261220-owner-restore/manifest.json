@@ -1,0 +1,197 @@
+{
+  "schema": "pianino.owner-restore.evidence.v1",
+  "proof_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "application_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50618692850,
+  "run_attempt": 1,
+  "job_id": 156191164842,
+  "artifact_id": 17363281921,
+  "artifact_bytes": 33339762,
+  "artifact_sha256": "b8583c040ac61d17d251caaa803b17b76d00e1a40ec6143708d71d82f3045d79",
+  "native_passed": false,
+  "reader_complete": false,
+  "scope": "Compact diagnostic retention of the failed run; large Portable/helper/PDB and unused source payloads are not duplicated. Partial receipt references original artifact members and is not a complete independent receipt bundle.",
+  "decoded_log": {
+    "file": "windows-job.decoded.log.gz",
+    "provenance": "GitHub connector decoded job log, not a claim of original Windows log bytes.",
+    "uncompressed_bytes": 47049,
+    "uncompressed_sha256": "1845c5a8197cb93a30cbf91fff30e7294241a67fafa6bd8d7c92cd33426b93cc"
+  },
+  "files": [
+    {
+      "file": "api-artifacts.json",
+      "bytes": 896,
+      "sha256": "38362a9fdb3e48e39379a183efdcbb9c9531a61063559a641d970b956bfb0803"
+    },
+    {
+      "file": "api-jobs.json",
+      "bytes": 2693,
+      "sha256": "e5368affe42af79f0d4de98d06f0fb5f8c8f95821ccd4fdd0b595b6988029615"
+    },
+    {
+      "file": "api-run.json",
+      "bytes": 15078,
+      "sha256": "548e6e357187af1d3972641fa35a03727a9335c11e08feb6202126c4cf569269"
+    },
+    {
+      "file": "artifact-verification.json",
+      "bytes": 2386,
+      "sha256": "a419a81f95cd1403bacdeba64f4487dbbad2a49058ce13a75e6eaa10ab1ccf97"
+    },
+    {
+      "file": "authorized-cleanup.json",
+      "bytes": 2126,
+      "sha256": "da6c5655418b2c8b6b79e378ab96664601e6deff0dc27e83c439da8ef4744a99"
+    },
+    {
+      "file": "failure-analysis.json",
+      "bytes": 5825,
+      "sha256": "3b7368396c8cceda370e6d2d7cc4c1c0890ce737534eda71d4c10e627a24df47"
+    },
+    {
+      "file": "independent-review.json",
+      "bytes": 775,
+      "sha256": "9af018496f7336a2578bd76b7901e185a717bb9f292efd1b01ea6955118943ed"
+    },
+    {
+      "file": "input/artifact.json",
+      "bytes": 826,
+      "sha256": "ca257c11dbdecccb79e79de79db305c9aa5527e463b02f47a2d7b6a69388b00e"
+    },
+    {
+      "file": "proof/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "proof/accessibility-client-transcript.jsonl",
+      "bytes": 6314,
+      "sha256": "667ab9239438420ca593c26cb636ad4d6d42c7b03d454965f2980867ae19f761"
+    },
+    {
+      "file": "proof/failure-logs/00000000-first.log",
+      "bytes": 314,
+      "sha256": "6cac065714ec9741f1d5b5e72124f87baaf938caf17e24b2fadf01368a8279d0"
+    },
+    {
+      "file": "proof/failure-logs/00000000-install-init.log",
+      "bytes": 324,
+      "sha256": "6076029371fa2e035b973f2f599b05e61bc18ea2c7334680d0a07dd06027eaaa"
+    },
+    {
+      "file": "proof/failure-logs/00000000-launch-installed.log",
+      "bytes": 255,
+      "sha256": "080f70aa9975756ba900843b811427a60d28887fbf93cad44e2847e2b2c807f3"
+    },
+    {
+      "file": "proof/failure-logs/00000000-launch-installed.pnowner",
+      "bytes": 2526,
+      "sha256": "2b8fdbf48058a052807593c4f804d18ea6798a28ed19de5d6fdec164b26ade6a"
+    },
+    {
+      "file": "proof/helpers/compile.json",
+      "bytes": 410,
+      "sha256": "db0e6086c452889faab6767b103abb4310d93814ec06a8189937223fc4bf0d4c"
+    },
+    {
+      "file": "proof/helpers/rustc.txt",
+      "bytes": 201,
+      "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+    },
+    {
+      "file": "proof/input-artifact.json",
+      "bytes": 826,
+      "sha256": "ca257c11dbdecccb79e79de79db305c9aa5527e463b02f47a2d7b6a69388b00e"
+    },
+    {
+      "file": "proof/owner-inputs.json",
+      "bytes": 319,
+      "sha256": "aac9d13f40cb51d2f9cc198656615ee5060ad56e87248f44f2f48eeb91780eaa"
+    },
+    {
+      "file": "proof/owner-setup-shown.png",
+      "bytes": 3596,
+      "sha256": "4b3d2a2bf88b014755e6de5359f215dea3238dffe30feb24d496f6a981ef8091"
+    },
+    {
+      "file": "proof/owner-updates-attached.png",
+      "bytes": 15928,
+      "sha256": "020cec87b1059c9515d01562c5e026ffa6fe0e3ef5a3713127e9dccde95dcd09"
+    },
+    {
+      "file": "proof/raw/first-C.ready",
+      "bytes": 139,
+      "sha256": "d39d87b040fa7d4d14e00f58c089b77d99cf6304c71464bda7c1139f785d3f6b"
+    },
+    {
+      "file": "proof/rust-owner-handoff-native.json",
+      "bytes": 228835,
+      "sha256": "6f842a17da4dbcd3ef4d675b800dd7d3dfb7f8cdce95b7c347854d1a5b006cf0"
+    },
+    {
+      "file": "proof/signatures/owner-C.manifest",
+      "bytes": 339,
+      "sha256": "d606c8bdd84a24ce974ecd42bbe4c16c22bfff7443d3635577798c818cdbe20c"
+    },
+    {
+      "file": "proof/signatures/owner-C.sig",
+      "bytes": 384,
+      "sha256": "f7016cf2a55eb918577462fa503945f64e3539eff43634ec09d68a5ab09f45d8"
+    },
+    {
+      "file": "proof/signatures/owner-public.bin",
+      "bytes": 384,
+      "sha256": "42a08ab535f2e9f3e2808cc89dd34e6bb40ee39ce16de468a88c10d621471c02"
+    },
+    {
+      "file": "proof/signatures/owner-signature-inputs.json",
+      "bytes": 989,
+      "sha256": "5cde43c582c55a56df437663f28fbcc976f4c9e74709a951032c63a1e831e70d"
+    },
+    {
+      "file": "proof/signatures/owner-signatures.json",
+      "bytes": 978,
+      "sha256": "5a5878ecbd89f0ecd17e3f7fd7c9a9f92d752af0dc1fab451d897f4cb0ace5f5"
+    },
+    {
+      "file": "proof/source/.github/scripts/rust_owner_handoff_trial.py",
+      "bytes": 27751,
+      "sha256": "add70fefc11ef106145f403e7c5b3a32ca02313539d95b4f37f3fb48e4ec54cf"
+    },
+    {
+      "file": "proof/source/.github/scripts/rust_setup_receipt.py",
+      "bytes": 81270,
+      "sha256": "dda24cd5efd33420d609138f7f885082009a4d7511d9d4544d08787d3c221cd8"
+    },
+    {
+      "file": "proof/source/.github/scripts/rust_setup_trial.py",
+      "bytes": 36915,
+      "sha256": "82a66820ca0eafebaa8c8709d294ab037ee80d25155e607be269b58fbec06bf3"
+    },
+    {
+      "file": "proof/source/Release3187Upgrade/Current/setup/ui/layout.rs",
+      "bytes": 4182,
+      "sha256": "abef7ecc0cb4ca3ffba5e9fb5d64ae2fe5c91558ae26b6f4407c7697e4b1eac9"
+    },
+    {
+      "file": "proof/source/Release3187Upgrade/Current/setup/ui/tests.rs",
+      "bytes": 15454,
+      "sha256": "edbfca76468f02ff53eded1316e3ecd5efd74aef393840ddfcff971e42121b48"
+    },
+    {
+      "file": "proof/source/Release3187Upgrade/Current/setup/ui.rs",
+      "bytes": 40715,
+      "sha256": "29bffc977833198720739f36aa90ef81015517afcc741d633ed4b7bbb6a92e32"
+    },
+    {
+      "file": "restore-layout.patch",
+      "bytes": 5110,
+      "sha256": "f81c82cee0d06c64ee5a3e7cb6e5009d47fa49f7aca7852e89f952e7a0dcc773"
+    },
+    {
+      "file": "windows-job.decoded.log.gz",
+      "bytes": 12229,
+      "sha256": "a42367b6ff5f9d9e4158e300c68b76b719f194e75bf798e6db4d1bbf343ab8be"
+    }
+  ]
+}

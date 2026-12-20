@@ -91,6 +91,10 @@ const MAX_RUNTIME: Duration = Duration::from_secs(1800);
 type Digest = [u8; 32];
 type Result<T> = std::result::Result<T, String>;
 
+#[path = "recognition_payload.rs"]
+mod payload;
+use payload::{ResultFiles, STUDIO_MIDI, Studio, TRANSCRIPTION};
+
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
     Ok(verify::read_stable_limited(
         &probe(path.to_owned(), "recognition-queue"),
@@ -495,6 +499,9 @@ struct Outcome {
     notes: u64,
     size: u64,
     result: Digest,
+    // None preserves the exact historical V1 encoding. Only new ready
+    // Dettato results publish the separately bound representation metadata.
+    studio: Option<Studio>,
 }
 impl Outcome {
     fn empty(phase: Phase) -> Self {
@@ -504,18 +511,35 @@ impl Outcome {
             notes: 0,
             size: 0,
             result: [0; 32],
+            studio: None,
         }
     }
 
     fn encode(&self, job: Digest, n: u32) -> Vec<u8> {
-        format!("PIANINO-RECOGNITION-OUTCOME-1\njob.sha256={}\nattempt={n}\nstatus={}\nsamples={}\nnotes={}\nresult.bytes={}\nresult.sha256={}\n",
-            hex(&job), self.phase.text(), self.samples, self.notes, self.size, hex(&self.result)).into_bytes()
+        let version = if self.studio.is_some() { 2 } else { 1 };
+        let mut text = format!(
+            "PIANINO-RECOGNITION-OUTCOME-{version}\njob.sha256={}\nattempt={n}\nstatus={}\nsamples={}\nnotes={}\nresult.bytes={}\nresult.sha256={}\n",
+            hex(&job),
+            self.phase.text(),
+            self.samples,
+            self.notes,
+            self.size,
+            hex(&self.result)
+        );
+        if let Some(studio) = self.studio {
+            text.push_str(&studio.encode());
+        }
+        text.into_bytes()
     }
 
     fn decode(bytes: &[u8], job: Digest, n: u32, engine: EngineKind) -> Result<Self> {
         let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
-        if lines.next() != Some("PIANINO-RECOGNITION-OUTCOME-1")
-            || revision_check::hash(field(&mut lines, "job.sha256=")?)? != job
+        let v2 = match lines.next() {
+            Some("PIANINO-RECOGNITION-OUTCOME-1") => false,
+            Some("PIANINO-RECOGNITION-OUTCOME-2") if engine == EngineKind::Dettato => true,
+            _ => return Err(BAD.into()),
+        };
+        if revision_check::hash(field(&mut lines, "job.sha256=")?)? != job
             || number(field(&mut lines, "attempt=")?, MAX_ATTEMPTS as u64)? != n as u64
         {
             return Err(BAD.into());
@@ -538,6 +562,11 @@ impl Outcome {
             notes: number(field(&mut lines, "notes=")?, engine.note_limit())?,
             size: number(field(&mut lines, "result.bytes=")?, MAX_MIDI)?,
             result: revision_check::hash(field(&mut lines, "result.sha256=")?)?,
+            studio: if v2 {
+                Some(Studio::decode(&mut lines)?)
+            } else {
+                None
+            },
         };
         let valid = match value.phase {
             Phase::Ready => {
@@ -548,10 +577,34 @@ impl Outcome {
             }
             _ => value == Self::empty(value.phase),
         };
-        if !valid || value.encode(job, n) != bytes {
+        if !valid
+            || value.studio.is_some_and(|studio| !studio.valid(&value))
+            || value.encode(job, n) != bytes
+        {
             return Err(BAD.into());
         }
         Ok(value)
+    }
+
+    fn check_selected(
+        &self,
+        job: Digest,
+        n: u32,
+        expected: &str,
+        receipt: Option<&str>,
+    ) -> Result<()> {
+        if revision_check::hash(expected)? != self.result {
+            return Err("Выбранный результат изменился; повторите проверку.".into());
+        }
+        if self.studio.is_some() && receipt.is_none() {
+            return Err("Для двух результатов нужна актуальная проверка квитанции попытки.".into());
+        }
+        if let Some(receipt) = receipt
+            && revision_check::hash(receipt)? != sha256(&self.encode(job, n))
+        {
+            return Err("Квитанция результата изменилась; повторите проверку.".into());
+        }
+        Ok(())
     }
 }
 
@@ -651,14 +704,7 @@ impl Attempt {
                 return Err(BAD.into());
             }
             if outcome.phase == Phase::Ready {
-                let bytes = read(&self.path.join("transcription.mid"), MAX_MIDI)?;
-                if bytes.len() as u64 != outcome.size
-                    || sha256(&bytes) != outcome.result
-                    || pianino_midi::parse(&bytes).map(|song| song.notes.len() as u64)
-                        != Ok(outcome.notes)
-                {
-                    return Err("Сохранённый MIDI повреждён; результат не подтверждён.".into());
-                }
+                ResultFiles::read(&outcome, &self.path)?;
             }
             found = Some(outcome);
         }
@@ -711,7 +757,10 @@ impl Attempt {
         if started || self.pending("started") || self.pending("outcome") {
             return Ok((Phase::Running, None));
         }
-        if state(&self.path.join("transcription.mid")) != State::Missing {
+        if [TRANSCRIPTION, STUDIO_MIDI]
+            .iter()
+            .any(|name| state(&self.path.join(name)) != State::Missing)
+        {
             return Err(BAD.into());
         }
         Ok((Phase::Queued, None))
@@ -760,6 +809,11 @@ enum Analysis {
         samples: usize,
         notes: usize,
         midi: Vec<u8>,
+    },
+    Dettato {
+        samples: usize,
+        notes: usize,
+        output: writer::Dettato,
     },
     Empty {
         samples: usize,
@@ -928,6 +982,9 @@ fn run_context(
                 notes,
                 midi,
             } => {
+                if engine != EngineKind::BasicPitch {
+                    return Err(BAD.into());
+                }
                 if midi.len() as u64 > MAX_MIDI
                     || pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes)
                 {
@@ -939,11 +996,38 @@ fn run_context(
                     notes: notes as u64,
                     size: midi.len() as u64,
                     result: sha256(&midi),
+                    studio: None,
                 };
                 bundle::create(&attempt.path.join("transcription.mid"), &midi)?;
                 if read(&attempt.path.join("transcription.mid"), MAX_MIDI)? != midi {
                     return Err(BAD.into());
                 }
+                outcome
+            }
+            Analysis::Dettato {
+                samples,
+                notes,
+                output,
+            } => {
+                if engine != EngineKind::Dettato || output.transcription.len() as u64 > MAX_MIDI {
+                    return Err(BAD.into());
+                }
+                let mut outcome = Outcome {
+                    phase: Phase::Ready,
+                    samples: samples as u64,
+                    notes: notes as u64,
+                    size: output.transcription.len() as u64,
+                    result: sha256(&output.transcription),
+                    studio: None,
+                };
+                outcome.studio = Some(Studio::from_writer(&output, &outcome)?);
+                Outcome::decode(&outcome.encode(job.hash, n), job.hash, n, engine)?;
+                let files = ResultFiles::verify(&outcome, output.transcription, output.studio)?;
+                bundle::create(&attempt.path.join(TRANSCRIPTION), &files.transcription)?;
+                if let Some(projection) = &files.projection {
+                    bundle::create(&attempt.path.join(STUDIO_MIDI), projection)?;
+                }
+                ResultFiles::read(&outcome, &attempt.path)?;
                 outcome
             }
         }
@@ -1046,13 +1130,22 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
     let outcome = attempt.ready()?;
+    let files = ResultFiles::read(&outcome, &attempt.path)?;
     job.input()?;
-    println!(
-        "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\nwrites=none",
+    let mut text = format!(
+        "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\n",
         outcome.notes,
         outcome.samples,
         hex(&outcome.result)
     );
+    if job.spec.engine == EngineKind::Dettato {
+        text.push_str(&format!(
+            "outcome.sha256={}\n",
+            hex(&sha256(&outcome.encode(job.hash, n)))
+        ));
+        text.push_str(&files.studio.encode());
+    }
+    println!("{text}writes=none");
     Ok(())
 }
 
@@ -1080,7 +1173,11 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-dettato-checkpoints" => 4,
         _ => return None,
     };
-    if args.len() != count {
+    let extended = matches!(
+        command,
+        "--recognition-export-result" | "--recognition-stage-result"
+    ) && args.len() == count + 1;
+    if args.len() != count && !extended {
         return Some(Err(
             "Неверное число аргументов очереди распознавания.".into()
         ));
@@ -1129,10 +1226,21 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
         "--recognition-check-result" => check_result(root, text(2)?, n()?),
-        "--recognition-export-result" => {
-            result_export::export(root, text(2)?, n()?, text(4)?, Path::new(&args[5]))
-        }
-        "--recognition-stage-result" => result_export::stage(root, text(2)?, n()?, text(4)?),
+        "--recognition-export-result" => result_export::export(
+            root,
+            text(2)?,
+            n()?,
+            text(4)?,
+            Path::new(&args[5]),
+            if extended { Some(text(6)?) } else { None },
+        ),
+        "--recognition-stage-result" => result_export::stage(
+            root,
+            text(2)?,
+            n()?,
+            text(4)?,
+            if extended { Some(text(5)?) } else { None },
+        ),
         "--recognition-check-export" => result_export::check(root, text(2)?),
         _ => unreachable!(),
     })())

@@ -2,6 +2,8 @@
 //! stand-in for slow inference. The full Windows reference test separately
 //! runs the pinned model and compares the musical result byte for byte.
 use super::*;
+#[path = "recognition_result_tests.rs"]
+mod dual_result;
 use std::{
     process::{Child, Command, Stdio},
     sync::atomic::{AtomicUsize, Ordering as AtomicOrdering},
@@ -207,16 +209,16 @@ fn result_is_exact_and_ready_never_reuses_or_overwrites_attempt() {
     check_result(&f.queue, ID, 1).unwrap();
     assert_eq!(fs::read(&midi).unwrap(), expected);
     let out = f.root.join("Export");
-    assert!(result_export::export(&f.queue, ID, 1, &"0".repeat(64), &out).is_err());
+    assert!(result_export::export(&f.queue, ID, 1, &"0".repeat(64), &out, None).is_err());
     assert!(!out.exists());
     let digest = hex(&sha256(&expected));
-    result_export::export(&f.queue, ID, 1, &digest, &out).unwrap();
+    result_export::export(&f.queue, ID, 1, &digest, &out, None).unwrap();
     let receipt = hex(&sha256(
         &fs::read(out.join("recognition-result.manifest")).unwrap(),
     ));
     assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), expected);
     assert!(!out.join("input.wav").exists());
-    assert!(result_export::export(&f.queue, ID, 1, &digest, &out).is_err());
+    assert!(result_export::export(&f.queue, ID, 1, &digest, &out, None).is_err());
     fs::rename(&f.queue, f.root.join("Offline")).unwrap();
     result_export::check(&out, &receipt).unwrap();
     fs::write(out.join("transcription.mid"), b"damaged").unwrap();
@@ -263,7 +265,7 @@ fn real_second_process_cancel_and_forced_exit_recover_only_by_explicit_request()
 #[test]
 fn studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data() {
     let f = Fixture::new();
-    assert!(result_export::stage(&f.queue, ID, 1, &"0".repeat(64)).is_err());
+    assert!(result_export::stage(&f.queue, ID, 1, &"0".repeat(64), None).is_err());
     assert!(!f.queue.join("studio-results").exists());
     run_with(&f.queue, ID, 1, |_, _| recognized()).unwrap();
     let midi = fs::read(f.attempt(1).join("transcription.mid")).unwrap();
@@ -273,11 +275,11 @@ fn studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data() {
         (ID, 2, hash.clone()),
         (ID, 1, "0".repeat(64)),
     ] {
-        assert!(result_export::stage(&f.queue, id, n, &expected).is_err());
+        assert!(result_export::stage(&f.queue, id, n, &expected, None).is_err());
     }
     assert!(!f.queue.join("studio-results").exists());
     let terminal = fs::read(f.attempt(1).join("outcome.manifest")).unwrap();
-    result_export::stage(&f.queue, ID, 1, &hash).unwrap();
+    result_export::stage(&f.queue, ID, 1, &hash, None).unwrap();
     let out = f
         .queue
         .join("studio-results")
@@ -297,7 +299,7 @@ fn studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data() {
     let first = projects.join("open-00000001");
     assert_eq!(fs::read(first.join("transcription.mid")).unwrap(), midi);
     fs::write(first.join("transcription.pianino"), b"preserved user edits").unwrap();
-    result_export::stage(&f.queue, ID, 1, &hash).unwrap();
+    result_export::stage(&f.queue, ID, 1, &hash, None).unwrap();
     let second = projects.join("open-00000002");
     assert_eq!(fs::read(second.join("transcription.mid")).unwrap(), midi);
     assert!(!second.join("transcription.pianino").exists());
@@ -317,7 +319,7 @@ fn studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data() {
         receipt
     );
     fs::write(out.join("transcription.mid"), b"damaged").unwrap();
-    assert!(result_export::stage(&f.queue, ID, 1, &hash).is_err());
+    assert!(result_export::stage(&f.queue, ID, 1, &hash, None).is_err());
     assert!(!projects.join("open-00000003").exists());
     assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), b"damaged");
     assert_eq!(
@@ -541,12 +543,11 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
             drum: false,
             name: Some("Piano"),
         };
-        Analysis::Notes {
+        Analysis::Dettato {
             samples: source.frames(),
             notes: 1,
-            midi: writer::dettato(&[note], source.frames() as f64 / f64::from(source.rate()))
-                .unwrap()
-                .transcription,
+            output: writer::dettato(&[note], source.frames() as f64 / f64::from(source.rate()))
+                .unwrap(),
         }
     })
     .unwrap();

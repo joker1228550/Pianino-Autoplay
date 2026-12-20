@@ -163,22 +163,48 @@ impl Fixture {
 #[test]
 fn software_owner_show_observes_same_busy_window_and_rejects_stale_launch() {
     let fixture = Fixture::new();
-    let mut state = fixture.state.borrow_mut();
+    fixture.size(924, 741);
+    let hwnd = fixture.state.borrow().hwnd;
+    let child_bounds = |state: &Window| {
+        state
+            .controls
+            .iter()
+            .map(|(&id, &control)| {
+                let mut rect = Rect::default();
+                assert_ne!(unsafe { GetWindowRect(control, &mut rect) }, 0);
+                unsafe {
+                    MapWindowPoints(0, state.hwnd, &mut rect, 2);
+                }
+                (id, [rect.left, rect.top, rect.right, rect.bottom])
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = child_bounds(&fixture.state.borrow());
     let config = crate::owner::Config {
         seed: crate::update_owner_transport::LaunchSeed {
             owner_pid: std::process::id(),
-            owner_hwnd: state.hwnd,
+            owner_hwnd: hwnd,
             owner_nonce: 17,
             launch_nonce: 19,
             current_package: [3; 32],
         },
         offer: None,
     };
-    state.owner_launch = Some(config);
-    state.busy = true;
-    unsafe {
-        ShowWindow(state.hwnd, 6);
+    {
+        let mut state = fixture.state.borrow_mut();
+        state.owner_launch = Some(config);
+        state.busy = true;
     }
+    // A real external minimize reaches WM_SIZE without a borrow already held.
+    // The old test minimized under the borrow and missed the zero-client layout.
+    unsafe {
+        ShowWindow(hwnd, 6);
+    }
+    assert_ne!(unsafe { IsIconic(hwnd) }, 0);
+    assert_eq!(child_bounds(&fixture.state.borrow()), before);
+    // Restore under the same borrow as Window::poll. Its reentrant WM_SIZE
+    // cannot run the normal handler, so show_owner must finish the layout.
+    let state = fixture.state.borrow_mut();
     let (response, receiver) = mpsc::sync_channel(1);
     state.show_owner(crate::owner::ShowRequest {
         config,
@@ -190,11 +216,36 @@ fn software_owner_show_observes_same_busy_window_and_rejects_stale_launch() {
     assert_eq!(observed.hwnd, state.hwnd);
     assert!(observed.visible && !observed.iconic);
     assert!(state.busy);
+    let mut client = Rect::default();
+    assert_ne!(unsafe { GetClientRect(hwnd, &mut client) }, 0);
+    assert_eq!([client.right, client.bottom], [924, 741]);
+    let restored = child_bounds(&state);
+    assert_eq!(restored.len(), 19);
+    assert_eq!(restored, before);
+    for (index, (id, [left, top, right, bottom])) in restored.iter().enumerate() {
+        assert!(
+            *left >= 0
+                && *top >= 0
+                && right > left
+                && bottom > top
+                && *right <= client.right
+                && *bottom <= client.bottom,
+            "restored child outside client: {id}"
+        );
+        for (other, [x, y, end_x, end_y]) in &restored[..index] {
+            assert!(
+                right <= x || left >= end_x || bottom <= y || top >= end_y,
+                "restored children overlap: {id}/{other}"
+            );
+        }
+    }
+    drop(state);
     let mut stale = config;
     stale.seed.launch_nonce += 1;
     unsafe {
-        ShowWindow(state.hwnd, 6);
+        ShowWindow(hwnd, 6);
     }
+    let state = fixture.state.borrow_mut();
     let (response, receiver) = mpsc::sync_channel(1);
     state.show_owner(crate::owner::ShowRequest {
         config: stale,

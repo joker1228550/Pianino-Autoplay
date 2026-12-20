@@ -1,0 +1,95 @@
+{
+  "artifact_id": 17362829978,
+  "bytes": 43486272,
+  "sha256": "6e58a5e4fba98cc50a013a672f8a3705ccc667c28754640b52ddaf2a744cc311",
+  "verified_against_api": true,
+  "download": "bounded memory only; no outer ZIP retained",
+  "members": 2075,
+  "selected_files": [
+    {
+      "file": "logs/attempt-review.exit.txt",
+      "bytes": 13
+    },
+    {
+      "file": "logs/attempt-review.stderr.log",
+      "bytes": 1367
+    },
+    {
+      "file": "logs/attempt-review.stdout.log",
+      "bytes": 0
+    },
+    {
+      "file": "window/accessibility-check.json",
+      "bytes": 71487
+    },
+    {
+      "file": "window/attempt-review/accessibility-client-stderr.txt",
+      "bytes": 0
+    },
+    {
+      "file": "window/attempt-review/accessibility-client-transcript.jsonl",
+      "bytes": 12680
+    },
+    {
+      "file": "window/attempt-review/check.json",
+      "bytes": 136248
+    },
+    {
+      "file": "window/attempt-review/finished-record.bin",
+      "bytes": 1357
+    },
+    {
+      "file": "window/attempt-review/finished-record_backup.bin",
+      "bytes": 1357
+    },
+    {
+      "file": "window/attempt-review/finished-summary.bin",
+      "bytes": 296
+    },
+    {
+      "file": "window/attempt-review/original.mid",
+      "bytes": 126
+    },
+    {
+      "file": "window/attempt-review/parent-window-check.json",
+      "bytes": 1038650
+    },
+    {
+      "file": "window/attempt-review/review-live.png",
+      "bytes": 43390
+    },
+    {
+      "file": "window/attempt-review/saved-detail.pnreview",
+      "bytes": 948
+    },
+    {
+      "file": "window/browser-check.json",
+      "bytes": 39130
+    },
+    {
+      "file": "window/desktop-settings-check.json",
+      "bytes": 11681
+    },
+    {
+      "file": "window/diagnostic-check.json",
+      "bytes": 297
+    },
+    {
+      "file": "window/keyboard-timing-settings-check.json",
+      "bytes": 54312
+    },
+    {
+      "file": "window/midi-import-settings-check.json",
+      "bytes": 29581
+    },
+    {
+      "file": "window/preparation-settings-check.json",
+      "bytes": 22685
+    },
+    {
+      "file": "window/window-check.json",
+      "bytes": 1038650
+    }
+  ],
+  "fixed_portable_present": false
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.rust-setup-download.fixture.v1",
+  "upstream": {
+    "commit": "69d6383245a256201604f4cf366a566170e8d400",
+    "run_id": 50615684339,
+    "run_attempt": 1,
+    "artifact_id": 17361922633,
+    "artifact_bytes": 122738610,
+    "artifact_sha256": "fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f"
+  },
+  "anchor": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+  "prior_proof": {
+    "file": "upstream-proof.json",
+    "bytes": 208199,
+    "sha256": "b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082"
+  }
+}

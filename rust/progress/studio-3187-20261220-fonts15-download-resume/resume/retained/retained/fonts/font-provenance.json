@@ -1,0 +1,99 @@
+[
+  {
+    "name": "Manrope-Regular.ttf",
+    "bytes": 143112,
+    "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+    "git_blob": "573e38b06ea4b35dd9478fb27c0da3bd982a4e60",
+    "source": {
+      "repository_full_name": "googlefonts/manrope",
+      "path": "fonts/ttf/manrope-regular.ttf",
+      "encoding": "base64"
+    },
+    "cyrillic_complete": true,
+    "names": {
+      "1": "Manrope",
+      "2": "Regular",
+      "4": "Manrope Regular",
+      "6": "Manrope-Regular"
+    },
+    "weight": 400
+  },
+  {
+    "name": "Manrope-SemiBold.ttf",
+    "bytes": 145104,
+    "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+    "git_blob": "b045e51fef4906ffc49b7d80b5aef927a5ce95d3",
+    "source": {
+      "repository_full_name": "googlefonts/manrope",
+      "path": "fonts/ttf/manrope-semibold.ttf",
+      "encoding": "base64"
+    },
+    "cyrillic_complete": true,
+    "names": {
+      "1": "Manrope SemiBold",
+      "2": "Regular",
+      "4": "Manrope SemiBold",
+      "6": "Manrope-SemiBold"
+    },
+    "weight": 600
+  },
+  {
+    "name": "Manrope-Bold.ttf",
+    "bytes": 146104,
+    "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+    "git_blob": "96041ef3ecc651cc46bb777945bae9e4a26baa90",
+    "source": {
+      "repository_full_name": "googlefonts/manrope",
+      "path": "fonts/ttf/manrope-bold.ttf",
+      "encoding": "base64"
+    },
+    "cyrillic_complete": true,
+    "names": {
+      "1": "Manrope",
+      "2": "Bold",
+      "4": "Manrope Bold",
+      "6": "Manrope-Bold"
+    },
+    "weight": 700
+  },
+  {
+    "name": "Manrope-OFL.txt",
+    "bytes": 4387,
+    "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+    "git_blob": "e271172a9ed0cddc895aabb6509f1c7d880b492d",
+    "source": {
+      "repository_full_name": "googlefonts/manrope",
+      "path": "OFL.txt",
+      "encoding": "base64"
+    }
+  },
+  {
+    "name": "Unbounded-OFL.txt",
+    "bytes": 4383,
+    "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+    "git_blob": "b16da824f269a4a241bd6d271436943782613f0e",
+    "source": {
+      "repository_full_name": "w3f/unbounded",
+      "path": "OFL.txt",
+      "encoding": "base64"
+    }
+  },
+  {
+    "name": "Unbounded-Medium.ttf",
+    "bytes": 344508,
+    "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+    "git_blob": "b46bbaf8e49ed9173fda90c3220c821d39ae87a2",
+    "source": {
+      "repository_full_name": "w3f/unbounded",
+      "path": "TTF/Unbounded-Medium.ttf"
+    },
+    "cyrillic_complete": true,
+    "names": {
+      "1": "Unbounded Medium",
+      "2": "Regular",
+      "4": "Unbounded Medium",
+      "6": "Unbounded-Medium"
+    },
+    "weight": 500
+  }
+]

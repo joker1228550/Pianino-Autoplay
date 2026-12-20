@@ -1,0 +1,53 @@
+{
+  "authorization": "Parent /root explicitly authorized these three outer ZIPs and owned disposable exact-source checkpoint copies after preserving small proof.",
+  "removed": [
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/portable-c-69d6383.zip",
+      "bytes": 72670514,
+      "kind": "downloaded-outer-artifact-zip",
+      "source_commit": null,
+      "reproducible_from_retained_git_object": false
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-69d6383.zip",
+      "bytes": 7313802,
+      "kind": "downloaded-outer-artifact-zip",
+      "source_commit": null,
+      "reproducible_from_retained_git_object": false
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/owner-no-offer-2de13d0-failure.zip",
+      "bytes": 33339762,
+      "kind": "downloaded-outer-artifact-zip",
+      "source_commit": null,
+      "reproducible_from_retained_git_object": false
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/checkpoints/69d6383",
+      "bytes": 9803116,
+      "kind": "exact-source-checkpoint",
+      "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+      "reproducible_from_retained_git_object": true
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/checkpoints/69d6383-portable",
+      "bytes": 9793057,
+      "kind": "exact-source-checkpoint",
+      "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+      "reproducible_from_retained_git_object": true
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/checkpoints/8e0a05c",
+      "bytes": 9975823,
+      "kind": "exact-source-checkpoint",
+      "source_commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+      "reproducible_from_retained_git_object": true
+    }
+  ],
+  "removed_logical_bytes": 142896074,
+  "free_bytes_before": 251461632,
+  "free_bytes_after": 400498688,
+  "retained_C_portable": "/workspace/scratch/7814bd836ff3/evidence/portable-c-69d6383/Pianino_Studio_3.18.7_Rust_Portable.zip",
+  "retained_small_evidence": "/workspace/scratch/7814bd836ff3/evidence/owner-no-offer-2de13d0-failure",
+  "user_and_other_agent_files_touched": false
+}

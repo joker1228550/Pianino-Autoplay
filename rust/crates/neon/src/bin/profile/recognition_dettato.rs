@@ -381,10 +381,10 @@ pub(super) fn run(
             if pianino_midi::parse(&midi.transcription).map(|song| song.notes.len()) != Ok(notes) {
                 return Err(BAD.into());
             }
-            Ok(Analysis::Notes {
+            Ok(Analysis::Dettato {
                 samples,
                 notes,
-                midi: midi.transcription,
+                output: midi,
             })
         };
         match work() {

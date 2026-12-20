@@ -2,7 +2,9 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 mod theme;
-use crate::recognition_ui::{self as protocol, Action, Cache, Engine, Job, Progress};
+use crate::recognition_ui::{
+    self as protocol, Action, Cache, Engine, Job, Progress, VerifiedResult,
+};
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -95,7 +97,7 @@ enum Task {
     Open {
         root: PathBuf,
         job: Job,
-        hash: String,
+        verified: VerifiedResult,
     },
 }
 
@@ -129,7 +131,7 @@ struct Panel {
     font: Handle,
     needs_refresh: bool,
     proposal: Option<Proposal>,
-    verified: Option<(Job, String)>,
+    verified: Option<(Job, VerifiedResult)>,
     checked_cache: Option<(Job, Cache)>,
     last_poll: Instant,
 }
@@ -139,7 +141,7 @@ struct Transfer {
     window: Handle,
     root: PathBuf,
     job: Job,
-    hash: String,
+    verified: VerifiedResult,
     path: PathBuf,
     digest: [u8; 32],
 }
@@ -460,7 +462,10 @@ impl Panel {
                 && usable
                 && stopped
                 && !HANDOFF.with(|pending| pending.borrow().is_some())
-                && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
+                && self
+                    .verified
+                    .as_ref()
+                    .is_some_and(|(j, result)| Some(j) == row && result.selected().is_some()),
         );
         let detail = match row {
             Some(j) => format!(
@@ -637,29 +642,40 @@ impl Panel {
                 }
                 EXPORT => {
                     let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
-                    let (checked, hash) = self.verified.clone().ok_or("Проверьте результат.")?;
+                    let (checked, verified) =
+                        self.verified.clone().ok_or("Проверьте результат.")?;
                     if checked != job {
                         return Err("Выбрана другая попытка. Повторите проверку.".into());
                     }
                     let target = path(hwnd, OUTPUT)?;
                     let mut a = job_args("--recognition-export-result", &root, &job)?;
-                    a.push(hash.clone().into());
+                    a.push(verified.digest.clone().into());
                     a.push(target.as_os_str().to_owned());
+                    if let Some(outcome) = &verified.outcome {
+                        a.push(outcome.into());
+                    }
                     let exe = self.exe.clone();
                     let work = thread::Builder::new()
                         .name("recognition-export".into())
                         .spawn(move || {
                             let result = invoke(&exe, &a)?;
                             let receipt = protocol::hash(&result, "receipt.sha256")?;
+                            if verified
+                                .outcome
+                                .as_ref()
+                                .is_some_and(|expected| *expected != receipt)
+                            {
+                                return Err("Квитанция отделённого экспорта изменилась.".into());
+                            }
                             let mut check = args("--recognition-check-export", &target);
                             check.push(receipt.into());
-                            let verified = invoke(&exe, &check)?;
-                            if !verified.lines().any(|l| l == "status=verified-export")
-                                || protocol::hash(&verified, "result.sha256")? != hash
+                            let readback = invoke(&exe, &check)?;
+                            if !readback.lines().any(|l| l == "status=verified-export")
+                                || protocol::hash(&readback, "result.sha256")? != verified.digest
                             {
                                 return Err("Проверка отделённого экспорта не подтверждена.".into());
                             }
-                            Ok(verified)
+                            Ok(readback)
                         })
                         .map_err(|_| "Не удалось начать экспорт.")?;
                     self.pending = Some(Pending {
@@ -673,13 +689,29 @@ impl Panel {
                         return Err("Откройте очередь из главного окна Студии.".into());
                     }
                     let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
-                    let (checked, hash) = self.verified.clone().ok_or("Проверьте результат.")?;
+                    let (checked, verified) =
+                        self.verified.clone().ok_or("Проверьте результат.")?;
                     if checked != job {
                         return Err("Выбрана другая попытка. Повторите проверку.".into());
                     }
+                    if verified.selected().is_none() {
+                        return Err(verified
+                            .studio_notice()
+                            .unwrap_or_else(|| "Партия для Студии недоступна.".into()));
+                    }
                     let mut a = job_args("--recognition-stage-result", &root, &job)?;
-                    a.push(hash.clone().into());
-                    self.submit(Task::Open { root, job, hash }, a)?;
+                    a.push(verified.digest.clone().into());
+                    if let Some(outcome) = &verified.outcome {
+                        a.push(outcome.into());
+                    }
+                    self.submit(
+                        Task::Open {
+                            root,
+                            job,
+                            verified,
+                        },
+                        a,
+                    )?;
                     notice(hwnd, "Подготовка проверенного MIDI для Студии…");
                 }
                 _ => unreachable!(),
@@ -790,10 +822,16 @@ impl Panel {
                     }
                     _ => notice(hwnd, "План WAV не подтверждён."),
                 },
-                (Task::Verify(job), Ok(text)) => match protocol::hash(&text, "result.sha256") {
-                    Ok(hash) if text.lines().any(|l| l == "status=verified") => {
-                        notice(hwnd, &format!("MIDI проверен · SHA-256: {hash}"));
-                        self.verified = Some((job, hash));
+                (Task::Verify(job), Ok(text)) => match self
+                    .engine
+                    .and_then(|engine| VerifiedResult::parse(&text, engine).ok())
+                {
+                    Some(verified) => {
+                        let text = verified.studio_notice().unwrap_or_else(|| {
+                            format!("MIDI проверен · SHA-256: {}", verified.digest)
+                        });
+                        notice(hwnd, &text);
+                        self.verified = Some((job, verified));
                     }
                     _ => notice(hwnd, "Результат не подтверждён."),
                 },
@@ -823,24 +861,31 @@ impl Panel {
                         "Экспорт проверен. MIDI сохранён, воспроизведение не запущено.",
                     );
                 }
-                (Task::Open { root, job, hash }, Ok(text)) => {
+                (
+                    Task::Open {
+                        root,
+                        job,
+                        verified,
+                    },
+                    Ok(text),
+                ) => {
                     let result = (|| {
                         if self.root.as_ref() != Some(&root)
                             || self.row(hwnd) != Some(&job)
-                            || self.verified.as_ref() != Some(&(job.clone(), hash.clone()))
+                            || self.verified.as_ref() != Some(&(job.clone(), verified.clone()))
                             || path(hwnd, ROOT).ok().as_ref() != Some(&root)
                         {
                             return Err("Выбор изменился. Повторите открытие результата.".into());
                         }
-                        let staged = protocol::StagedResult::parse(&text, &job, &hash)?;
+                        let staged = protocol::StagedResult::parse(&text, &job, &verified)?;
                         let transfer = Transfer {
                             owner: self.owner,
                             window: hwnd,
-                            path: staged.working_directory(&root).join("transcription.mid"),
+                            path: staged.working_directory(&root).join(staged.filename),
                             digest: staged.digest,
                             root,
                             job,
-                            hash,
+                            verified,
                         };
                         HANDOFF.with(|pending| pending.replace(Some(transfer)));
                         // No pointer, path or data is accepted from a message.
@@ -1518,7 +1563,8 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
                 && panel.root.as_ref() == Some(&transfer.root)
                 && path(panel.hwnd, ROOT).ok().as_ref() == Some(&transfer.root)
                 && panel.row(panel.hwnd) == Some(&transfer.job)
-                && panel.verified.as_ref() == Some(&(transfer.job.clone(), transfer.hash.clone()))
+                && panel.verified.as_ref()
+                    == Some(&(transfer.job.clone(), transfer.verified.clone()))
                 && panel.pending.is_none()
                 && panel.worker.is_none()
                 && panel.fresh

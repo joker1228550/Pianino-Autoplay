@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 362, in <module>
+    main()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 341, in main
+    proof.run(Path(directory))
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 233, in run
+    self.invoke("record_saved", "review.saved")
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 103, in invoke
+    self.call(label, "invoke", id=identity)
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 100, in call
+    return self.client.call(label, op, **args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_window.py", line 93, in call
+    require(response.get("ok") is True, f"UIA {label}: {response}")
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: UIA record_saved: {'ok': False, 'error': 'System.Windows.Automation.ElementNotEnabledException', 'message': 'Unrecognized error.', 'hresult': -2147220992, 'elapsed_ms': 14.486600000000001}

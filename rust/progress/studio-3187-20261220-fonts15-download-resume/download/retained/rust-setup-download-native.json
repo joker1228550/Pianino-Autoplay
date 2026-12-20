@@ -1,0 +1,2691 @@
+{
+  "schema": "pianino.rust-setup-download.native.v1",
+  "passed": true,
+  "synthetic_profile": true,
+  "user_playlist_used": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "inference": false,
+  "publisher_signature_verified": false,
+  "ordinary_channel_configured": false,
+  "production_download_channel": false,
+  "automatic_update": false,
+  "runtime_trust_override": false,
+  "release_accepted": false,
+  "target_slot": "B",
+  "portable_schema": "pianino-rust-portable-15-v1",
+  "transport_fixture": "literal-loopback-http-compile-time-test-only",
+  "setup_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "application_commits": {
+    "A": "b256717b56b2148da06ae710f828b6b07e898fd0",
+    "B": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33"
+  },
+  "helpers": {
+    "ordinary": {
+      "file": "helpers/setup-ordinary.exe",
+      "bytes": 640000,
+      "sha256": "b9d3ca2a20f79a88d7c2afb7700cabccc8718d4cdf9fe2b20d2377278d1a97aa"
+    },
+    "internal": {
+      "file": "helpers/setup-internal.exe",
+      "bytes": 933376,
+      "sha256": "23985f2b614a9856b2473566b5492cddc162708ee733c31357f08f8dc5efc4d3"
+    }
+  },
+  "test_logs": {
+    "ordinary-policy": {
+      "file": "helpers/ordinary-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    },
+    "internal-policy": {
+      "file": "helpers/internal-policy.log",
+      "bytes": 446,
+      "sha256": "163a48b9fb8a1401513d195d64d16188d80b7f4621ecf1d469ce270bc72096e0"
+    }
+  },
+  "source_manifest": [
+    {
+      "path": ".github/scripts/rust_setup_receipt.py",
+      "file": "source/.github/scripts/rust_setup_receipt.py",
+      "bytes": 81270,
+      "sha256": "dda24cd5efd33420d609138f7f885082009a4d7511d9d4544d08787d3c221cd8"
+    },
+    {
+      "path": ".github/scripts/rust_setup_trial.py",
+      "file": "source/.github/scripts/rust_setup_trial.py",
+      "bytes": 36915,
+      "sha256": "82a66820ca0eafebaa8c8709d294ab037ee80d25155e607be269b58fbec06bf3"
+    },
+    {
+      "path": ".github/scripts/rust_setup_uia.py",
+      "file": "source/.github/scripts/rust_setup_uia.py",
+      "bytes": 3244,
+      "sha256": "69164be2aa642146819ab958a15bba3a6168c331d80d273b95e5450cb4be8d12"
+    },
+    {
+      "path": ".github/scripts/rust_setup_uia.ps1",
+      "file": "source/.github/scripts/rust_setup_uia.ps1",
+      "bytes": 8324,
+      "sha256": "5eb5d261f037019838e82a57db491b6bae559b4a2671643f78e0769661d2e003"
+    },
+    {
+      "path": ".github/scripts/rust_setup_signatures.ps1",
+      "file": "source/.github/scripts/rust_setup_signatures.ps1",
+      "bytes": 4087,
+      "sha256": "6f13359c141c11c1841d65095e15f58d03f813b26e7256bc0b3c708e9b45ab10"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup.yml",
+      "file": "source/.github/workflows/pianino-rust-setup.yml",
+      "bytes": 13031,
+      "sha256": "6774073cfd10b811773f4597a73d9c2ed469719eb4d47853812b8f2278130290"
+    },
+    {
+      "path": "Release3187Package/rust_setup_inputs.json",
+      "file": "source/Release3187Package/rust_setup_inputs.json",
+      "bytes": 554,
+      "sha256": "85c88800423acf2a818fef59a51981446eeae485a07640b1d8f4c5a3dcae5fac"
+    },
+    {
+      "path": "Release3187Upgrade/Current/SETUP_RU.md",
+      "file": "source/Release3187Upgrade/Current/SETUP_RU.md",
+      "bytes": 22793,
+      "sha256": "1ba755f2f3ace37b7ae9245408353fe14331eea4c60ec35eb3cf322ed2613377"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup.rs",
+      "file": "source/Release3187Upgrade/Current/setup.rs",
+      "bytes": 1473,
+      "sha256": "b1e9586c65d1ee3a513018c4ec88d99d386907659ed181caed3a2f9d0dd1cf85"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner.rs",
+      "file": "source/Release3187Upgrade/Current/owner.rs",
+      "bytes": 16225,
+      "sha256": "16b56490de786a45899b8b4939c8b24d1049ecbd9d530465deeb2c91a7762a59"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/model.rs",
+      "file": "source/Release3187Upgrade/Current/setup/model.rs",
+      "bytes": 6818,
+      "sha256": "7eced5c8dedf3e8a1ee06ff56afc6e75096e85e65facb22e9ab962e8922c93eb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/archive.rs",
+      "file": "source/Release3187Upgrade/Current/setup/archive.rs",
+      "bytes": 11336,
+      "sha256": "2b8037a229f4ae66570f53dd95ff4f5c900049d0f7a3c31c8dc620833e5a70ad"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/store.rs",
+      "file": "source/Release3187Upgrade/Current/setup/store.rs",
+      "bytes": 55683,
+      "sha256": "02dd0f2a86aa35b7d65efb93bb1bfc1af9c3cbb69ed47d48296f89a2e2a7298f"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui.rs",
+      "bytes": 40715,
+      "sha256": "29bffc977833198720739f36aa90ef81015517afcc741d633ed4b7bbb6a92e32"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/tests.rs",
+      "file": "source/Release3187Upgrade/Current/setup/tests.rs",
+      "bytes": 6280,
+      "sha256": "2c66ada4372b659179091b71d5cd5ffa36b91d33c1a452a48a929247c0b75762"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download.rs",
+      "bytes": 21739,
+      "sha256": "5634f9cca94c92eb0ebca992d9946293aa40f31ae29d9a7c18a3cd1e4672204f"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_file.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_file.rs",
+      "bytes": 5951,
+      "sha256": "0e2253cdbeaacdeb8c2e084194b2ee8d50a1a6c917004d89541cae09d2ff8d54"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_http.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_http.rs",
+      "bytes": 10957,
+      "sha256": "9a937bc7f097c135406791a5449215bcfc9b75ec1c2a3a4dba26f2ecc73faccb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_policy.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_policy.rs",
+      "bytes": 12239,
+      "sha256": "848f06546bb1a4cbcbcfdaafde624ffce9bedd2140bf37f2231a6a35c45f2f09"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/theme.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/theme.rs",
+      "bytes": 14052,
+      "sha256": "6c546f7f24de7edc599b7ac04139c481653100cca66422c3237c39b061692391"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/layout.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/layout.rs",
+      "bytes": 4182,
+      "sha256": "abef7ecc0cb4ca3ffba5e9fb5d64ae2fe5c91558ae26b6f4407c7697e4b1eac9"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/tests.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/tests.rs",
+      "bytes": 15454,
+      "sha256": "edbfca76468f02ff53eded1316e3ecd5efd74aef393840ddfcff971e42121b48"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip.rs",
+      "file": "source/rust/crates/neon/src/bundle/zip.rs",
+      "bytes": 17097,
+      "sha256": "adbdeed0538d71f0797c66d5fd0761a47adcc2cc4b19ecb68b8ee0b706ca8340"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip/tests.rs",
+      "file": "source/rust/crates/neon/src/bundle/zip/tests.rs",
+      "bytes": 15852,
+      "sha256": "fde3c62a1c6bc1942eb8c0e62c27270d40091bc8f338f3ff81f413c9cb7925d2"
+    },
+    {
+      "path": "rust/fixtures/attempt-review-short.pnreview",
+      "file": "source/rust/fixtures/attempt-review-short.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "rust/crates/neon/src/updates.rs",
+      "file": "source/rust/crates/neon/src/updates.rs",
+      "bytes": 7586,
+      "sha256": "beb89b64742cfc4ab3a8f859328796691133c6549bdf47cb452cb077869399a2"
+    },
+    {
+      "path": "rust/crates/neon/src/updates/preferences.rs",
+      "file": "source/rust/crates/neon/src/updates/preferences.rs",
+      "bytes": 4113,
+      "sha256": "7bf01920226a6cd3bd5c5258c12b318702abbc26e982aa23b6dd660a75bffa84"
+    },
+    {
+      "path": "rust/crates/midi/src/deflate.rs",
+      "file": "source/rust/crates/midi/src/deflate.rs",
+      "bytes": 7243,
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_receipt.py",
+      "file": "source/.github/scripts/rust_candidate_receipt.py",
+      "bytes": 64761,
+      "sha256": "52499d155c20ee0828cb0828950850a6bb16aa6f4e410345069d507b35aea7b7"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_trial.py",
+      "file": "source/.github/scripts/rust_candidate_trial.py",
+      "bytes": 50310,
+      "sha256": "4935b79237cb96c805e0e4499feb1842f4a0f5dbaea4443fab5053a52918cdb7"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_capture.py",
+      "file": "source/.github/scripts/rust_candidate_capture.py",
+      "bytes": 9734,
+      "sha256": "d30a6cc70d5d8c4e8bda260382ac178561b7d70499045e7311be0c435f18ef3a"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_signatures.ps1",
+      "file": "source/.github/scripts/rust_candidate_signatures.ps1",
+      "bytes": 4882,
+      "sha256": "0996bfb34caa89547d1479a17731f7c0da9c4bc2fd4e78873943710853e35b8e"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "file": "source/.github/workflows/pianino-rust-candidate.yml",
+      "bytes": 11691,
+      "sha256": "e50cfe9fe39d912f053ee98aca276f27e0cf3901b050eba39984c79a0f60cd55"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "file": "source/Release3187Package/rust_contract.py",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    },
+    {
+      "path": "Release3187Package/rust_candidate.py",
+      "file": "source/Release3187Package/rust_candidate.py",
+      "bytes": 13958,
+      "sha256": "d733a5acbc0b5be3622ede63eb899a20d328ea908fd6c3aa110829f10b500a70"
+    },
+    {
+      "path": "Release3187Package/rust_inputs.json",
+      "file": "source/Release3187Package/rust_inputs.json",
+      "bytes": 1285,
+      "sha256": "dd44dade7efc72651d79b35e67d22bd9e6f8227159e52f09a887caae5ed20c9c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/manifest.rs",
+      "file": "source/Release3187Upgrade/Current/manifest.rs",
+      "bytes": 15912,
+      "sha256": "daefd50478a313dd031b3d7fcd55fdebf1af12282a209c878a0dfa46ce47a0fb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/signed.rs",
+      "file": "source/Release3187Upgrade/Current/signed.rs",
+      "bytes": 10745,
+      "sha256": "95bc0087812bd512be4ed5dcddf836056c206fe038139d19523978d026f17f71"
+    },
+    {
+      "path": "Release3187Upgrade/Current/trial.rs",
+      "file": "source/Release3187Upgrade/Current/trial.rs",
+      "bytes": 10183,
+      "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+    },
+    {
+      "path": "Release3187Upgrade/Current/journal.rs",
+      "file": "source/Release3187Upgrade/Current/journal.rs",
+      "bytes": 8075,
+      "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+    },
+    {
+      "path": "Release3187Upgrade/Current/process.rs",
+      "file": "source/Release3187Upgrade/Current/process.rs",
+      "bytes": 33341,
+      "sha256": "6d4209ffe14c3bb223c44b2a402303e5e49d967e903177f33f92ebe9b6a6ce79"
+    },
+    {
+      "path": "Release3187Upgrade/Current/supervisor.rs",
+      "file": "source/Release3187Upgrade/Current/supervisor.rs",
+      "bytes": 18272,
+      "sha256": "a8ca35a26d826f61b98bdb497b58f5e2b16538f1df23f504101e34f55541be41"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment.rs",
+      "file": "source/Release3187Upgrade/Current/deployment.rs",
+      "bytes": 11963,
+      "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment_tests.rs",
+      "file": "source/Release3187Upgrade/Current/deployment_tests.rs",
+      "bytes": 9732,
+      "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/selector.rs",
+      "file": "source/Release3187Upgrade/Rust/selector.rs",
+      "bytes": 9748,
+      "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/liveness.rs",
+      "file": "source/Release3187Upgrade/Rust/liveness.rs",
+      "bytes": 1680,
+      "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+    },
+    {
+      "path": "rust/crates/midi/src/legacy/json/reader.rs",
+      "file": "source/rust/crates/midi/src/legacy/json/reader.rs",
+      "bytes": 9348,
+      "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+    },
+    {
+      "path": "rust/crates/neon/src/trial_receipt.rs",
+      "file": "source/rust/crates/neon/src/trial_receipt.rs",
+      "bytes": 1664,
+      "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "file": "source/rust/baseline/tools/recognition_window.py",
+      "bytes": 21724,
+      "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner.rs",
+      "file": "source/rust/crates/neon/src/update_owner.rs",
+      "bytes": 8948,
+      "sha256": "c94dab4afca85c5874bc269d874184f5546d0d16fd3c4816bf5c748824e6eb8b"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/codec.rs",
+      "file": "source/rust/crates/neon/src/update_owner/codec.rs",
+      "bytes": 10493,
+      "sha256": "05f3321e71c8d2ae422fb9ae7756b4f88789e76fcad9eeb34906dfcf1dca968b"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/owner.rs",
+      "file": "source/rust/crates/neon/src/update_owner/owner.rs",
+      "bytes": 11047,
+      "sha256": "2f0a0997e536259f83757649ef9967aa1124daaba8b19f10b14855a88cc17531"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/client.rs",
+      "file": "source/rust/crates/neon/src/update_owner/client.rs",
+      "bytes": 13219,
+      "sha256": "904dce08b8c53d1e3ce4caa98240aa9d41250695a1e3003575a30a9934ee883c"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/tests.rs",
+      "file": "source/rust/crates/neon/src/update_owner/tests.rs",
+      "bytes": 30119,
+      "sha256": "22403a6eeea21de1681c733ba58388e7d4a60a71e5038861b6026c604562cbb6"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport.rs",
+      "file": "source/rust/crates/neon/src/update_owner_transport.rs",
+      "bytes": 25945,
+      "sha256": "86905f80f78ff56727d838503c3ee7a47b871356bddc346afbe2137a723ea5c4"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport/tests.rs",
+      "file": "source/rust/crates/neon/src/update_owner_transport/tests.rs",
+      "bytes": 5042,
+      "sha256": "4b9ed580b334fb65e631948df0b72515ef173d3bf562d345a2bf3b22c7e997f9"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_disk.py",
+      "file": "source/rust/baseline/tools/diagnostic_disk.py",
+      "bytes": 7429,
+      "sha256": "5441f98c40c7f2bbae43279dd2c239b43fc3cd5eeedaf371d63c2143578c9ca7"
+    },
+    {
+      "path": "rust/baseline/tools/profile_plan.py",
+      "file": "source/rust/baseline/tools/profile_plan.py",
+      "bytes": 15470,
+      "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+    },
+    {
+      "path": "rust/fixtures/t08-tail.autoplay",
+      "file": "source/rust/fixtures/t08-tail.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "file": "source/rust/rust-toolchain.toml",
+      "bytes": 86,
+      "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "file": "source/Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_receipt.py",
+      "file": "source/.github/scripts/rust_setup_download_receipt.py",
+      "bytes": 32139,
+      "sha256": "4d6ec7831fc3f4b905029dc4740f0cd2df399ddb8ca75393ea4121ddc7d8d064"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_trial.py",
+      "file": "source/.github/scripts/rust_setup_download_trial.py",
+      "bytes": 17951,
+      "sha256": "5f19207e90b005c0e9161cd573dc944a93d2d5d4ce6ed471b237e86639c3353a"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup-download.yml",
+      "file": "source/.github/workflows/pianino-rust-setup-download.yml",
+      "bytes": 8683,
+      "sha256": "7a10b3a95db5b5008854532da3435c45ce47a966b8134aa635bc58048bc6efe6"
+    }
+  ],
+  "outcomes": [
+    {
+      "case": "ordinary",
+      "requests": 0,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 62
+    },
+    {
+      "case": "ordinary-helper",
+      "requests": 0,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "exit_code": 3,
+      "stdout": {
+        "file": "raw/ordinary-helper.stdout",
+        "bytes": 459,
+        "sha256": "b4a7154e8fe7139a9debab4e77f0dff7c1aea5a8f45fc17dcfedfd5a5dc62a5a"
+      },
+      "stderr": {
+        "file": "raw/ordinary-helper.stderr",
+        "bytes": 244,
+        "sha256": "31e57f08c64ae551269f5015dcc7d3ce2bad7d031394629c04c3ee20f86efddc"
+      }
+    },
+    {
+      "case": "bad-key",
+      "requests": 3,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 94
+    },
+    {
+      "case": "bad-signature",
+      "requests": 3,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 109
+    },
+    {
+      "case": "oversized-manifest",
+      "requests": 2,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 110
+    },
+    {
+      "case": "redirect",
+      "requests": 1,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 109
+    },
+    {
+      "case": "auth",
+      "requests": 1,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 93
+    },
+    {
+      "case": "encoded",
+      "requests": 1,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 47
+    },
+    {
+      "case": "wrong-length",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 157
+    },
+    {
+      "case": "truncated",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 157,
+      "retained_partial_before_close": {
+        "directory": "pianino-download-a4e871834a09dbbb3ac6cd6e90c31e9f",
+        "bytes": 1024,
+        "plan_button": "Продолжить",
+        "worker_pid": 0
+      }
+    },
+    {
+      "case": "wrong-hash",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 359
+    },
+    {
+      "case": "cancel",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 156,
+      "worker": {
+        "pid": 2484,
+        "before": null,
+        "wait_timeout_ms": 5000,
+        "after": 0,
+        "wait_elapsed_ms": 16,
+        "reported_pid_after": 0
+      }
+    },
+    {
+      "case": "deadline",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 12079,
+      "worker": {
+        "pid": 4432,
+        "before": null,
+        "wait_timeout_ms": 5000,
+        "after": 0,
+        "wait_elapsed_ms": 0,
+        "reported_pid_after": 0
+      }
+    },
+    {
+      "case": "invalid-url",
+      "requests": 0,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_after": [],
+      "elapsed_ms": 47
+    },
+    {
+      "case": "review",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_files": [
+        {
+          "path": "portable.zip",
+          "bytes": 28583714,
+          "sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da"
+        },
+        {
+          "path": "portable.zip.key",
+          "bytes": 384,
+          "sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+        },
+        {
+          "path": "portable.zip.pnup4",
+          "bytes": 339,
+          "sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384"
+        },
+        {
+          "path": "portable.zip.sig",
+          "bytes": 384,
+          "sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4"
+        }
+      ],
+      "confirmation_cancelled": true,
+      "edit_invalidates": true,
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "stage_after": []
+    },
+    {
+      "case": "apply",
+      "requests": 4,
+      "profile_before": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "root_exists": false,
+      "stage_files": [
+        {
+          "path": "portable.zip",
+          "bytes": 28583714,
+          "sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da"
+        },
+        {
+          "path": "portable.zip.key",
+          "bytes": 384,
+          "sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+        },
+        {
+          "path": "portable.zip.pnup4",
+          "bytes": 339,
+          "sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384"
+        },
+        {
+          "path": "portable.zip.sig",
+          "bytes": 384,
+          "sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4"
+        }
+      ],
+      "confirmation_accepted": true,
+      "profile_after": {
+        "PianinoStudio/NeonPreview/Music/music.pnlib": {
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        "PianinoStudio/NeonPreview/shortcuts.v1": {
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        "User-preserved/opaque-new-format.json": {
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        "User-preserved/original.txt": {
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      },
+      "stage_after": []
+    }
+  ],
+  "ui": [
+    {
+      "label": "ordinary",
+      "pid": 6648,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/ordinary.txt",
+        "bytes": 254,
+        "sha256": "c07e89a16786f3269654d3263e273754da193c21823e85c76ccfe4d70a629713"
+      },
+      "source": "http://127.0.0.1:49633/ordinary/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-ordinary",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "bad-key",
+      "pid": 4804,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/bad-key.txt",
+        "bytes": 143,
+        "sha256": "84f7f86291fa8501c600e2c1b6bf9ec4fb9a7021fa7d681842d14269fd410f23"
+      },
+      "source": "http://127.0.0.1:49633/bad-key/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-bad-key",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "bad-signature",
+      "pid": 1340,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/bad-signature.txt",
+        "bytes": 143,
+        "sha256": "84f7f86291fa8501c600e2c1b6bf9ec4fb9a7021fa7d681842d14269fd410f23"
+      },
+      "source": "http://127.0.0.1:49633/bad-signature/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-bad-signature",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "oversized-manifest",
+      "pid": 3296,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/oversized-manifest.txt",
+        "bytes": 155,
+        "sha256": "070935de1e8ce8f2a00b6537baf92c1a29e027ffd05e2cd9e3ac74da10f1ce42"
+      },
+      "source": "http://127.0.0.1:49633/oversized-manifest/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-oversized-manifest",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "redirect",
+      "pid": 5800,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/redirect.txt",
+        "bytes": 188,
+        "sha256": "60785f1c54ab0decd1eeee02aec9edd6d81b1ca94463983028c294697c697631"
+      },
+      "source": "http://127.0.0.1:49633/redirect/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-redirect",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "auth",
+      "pid": 2924,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/auth.txt",
+        "bytes": 188,
+        "sha256": "468b8aa03b524f4a30113b29fc14360de34739a455581c9fa5f8824b6afa08f2"
+      },
+      "source": "http://127.0.0.1:49633/auth/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-auth",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "encoded",
+      "pid": 6400,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/encoded.txt",
+        "bytes": 137,
+        "sha256": "86849feaaeeb4abcc33575e30e4a00fcfaf11182e6a0e43b4ea5b6c2d2f1fc74"
+      },
+      "source": "http://127.0.0.1:49633/encoded/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-encoded",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "wrong-length",
+      "pid": 7880,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/wrong-length.txt",
+        "bytes": 155,
+        "sha256": "070935de1e8ce8f2a00b6537baf92c1a29e027ffd05e2cd9e3ac74da10f1ce42"
+      },
+      "source": "http://127.0.0.1:49633/wrong-length/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-wrong-length",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "truncated",
+      "pid": 2736,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/truncated.txt",
+        "bytes": 630,
+        "sha256": "996efc530b4314918470418763a5fea696d536ecda89dbeb6c6143907493d438"
+      },
+      "source": "http://127.0.0.1:49633/truncated/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-truncated",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "wrong-hash",
+      "pid": 7764,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/wrong-hash.txt",
+        "bytes": 111,
+        "sha256": "223437b873442c73224bd68e1f9cfd23c89455b2744a1546ddf23fd886c973ae"
+      },
+      "source": "http://127.0.0.1:49633/wrong-hash/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-wrong-hash",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "cancel",
+      "pid": 6768,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/cancel.txt",
+        "bytes": 202,
+        "sha256": "7f9711b27da1085f0ff533d5c2fb1725fb1a0f8a75cd1bba3d07021845f22cd0"
+      },
+      "source": "http://127.0.0.1:49633/cancel/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-cancel",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 2
+    },
+    {
+      "label": "deadline",
+      "pid": 6252,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/deadline.txt",
+        "bytes": 153,
+        "sha256": "84df1733d91740c0a3e2b4517bfd8b1ef27034d0e0ba226eec2c1d25641cdcc0"
+      },
+      "source": "http://127.0.0.1:49633/deadline/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-deadline",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "invalid-url",
+      "pid": 1428,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/invalid-url.txt",
+        "bytes": 157,
+        "sha256": "f2e9a90dc8f30205f2407fa71551b64390bd0084de66397bdbefe22f64d14390"
+      },
+      "source": "http://localhost:49633/invalid-url/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Rejected-invalid-url",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "review",
+      "pid": 344,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/review.txt",
+        "bytes": 1563,
+        "sha256": "9ed7983c0eafe46a497d57297d14865fea42114bb3c0e3178870f2c2d4faaa55"
+      },
+      "source": "http://127.0.0.1:49633/review/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Reviewed-Only",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": true,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "apply",
+      "pid": 5948,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/apply.txt",
+        "bytes": 1566,
+        "sha256": "fbdc46bee5c21e41ba4093949561e90c2a88bf2f6ab27b58072fb56cd0f77b0c"
+      },
+      "source": "http://127.0.0.1:49633/apply/portable.zip",
+      "destination": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Downloaded-Studio",
+      "profile": "D:\\a\\_temp\\rust-setup-download\\proof-work\\Selected-Profile",
+      "apply_enabled": true,
+      "root_exists": false,
+      "clicks": 1
+    }
+  ],
+  "wizard_captures": [
+    {
+      "label": "ordinary",
+      "file": "setup-download-unconfigured.png",
+      "bytes": 23648,
+      "sha256": "dfc148166cca36b8a63baa39cb81338f21713ecdeea3941a8f1b6b30689c35c4",
+      "pid": 6648,
+      "capture": "PrintWindow-owned-client",
+      "geometry": {
+        "hwnd": 196678,
+        "pid": 6648,
+        "class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "origin": [
+          86,
+          95
+        ],
+        "dpi": 96,
+        "controls": [
+          {
+            "id": "101",
+            "hwnd": 197068,
+            "pid": 6648,
+            "class": "Edit",
+            "bounds": [
+              24,
+              117,
+              778,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "102",
+            "hwnd": 196858,
+            "pid": 6648,
+            "class": "Edit",
+            "bounds": [
+              24,
+              185,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "103",
+            "hwnd": 393262,
+            "pid": 6648,
+            "class": "Edit",
+            "bounds": [
+              24,
+              253,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "201",
+            "hwnd": 262596,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "202",
+            "hwnd": 196664,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242817,
+            "button_state": 0
+          },
+          {
+            "id": "203",
+            "hwnd": 524376,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "204",
+            "hwnd": 458800,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "205",
+            "hwnd": 655862,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "206",
+            "hwnd": 262222,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "207",
+            "hwnd": 196660,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "208",
+            "hwnd": 197014,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "209",
+            "hwnd": 131502,
+            "pid": 6648,
+            "class": "Button",
+            "bounds": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "300",
+            "hwnd": 524728,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              18,
+              880,
+              30
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "301",
+            "hwnd": 197064,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              56,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "302",
+            "hwnd": 197120,
+            "pid": 6648,
+            "class": "Edit",
+            "bounds": [
+              24,
+              375,
+              876,
+              212
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1344342084,
+            "button_state": null
+          },
+          {
+            "id": "303",
+            "hwnd": 459222,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              347,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "310",
+            "hwnd": 328122,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              90,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "311",
+            "hwnd": 131526,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              158,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "312",
+            "hwnd": 262206,
+            "pid": 6648,
+            "class": "Static",
+            "bounds": [
+              22,
+              226,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          }
+        ],
+        "default_id": 202,
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "width": 924,
+      "height": 665,
+      "colors": 276,
+      "theme": "neon",
+      "background_pixels": 270540,
+      "surface_pixels": 298481,
+      "accent_pixels": 556
+    },
+    {
+      "label": "review",
+      "file": "setup-download-reviewed.png",
+      "bytes": 31958,
+      "sha256": "aae2ab9d44b7af954c11f8c4fefcfb9813299aee167546eb3d3fb3ff2f480060",
+      "pid": 344,
+      "capture": "PrintWindow-owned-client",
+      "geometry": {
+        "hwnd": 1245436,
+        "pid": 344,
+        "class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "origin": [
+          92,
+          95
+        ],
+        "dpi": 96,
+        "controls": [
+          {
+            "id": "101",
+            "hwnd": 1310768,
+            "pid": 344,
+            "class": "Edit",
+            "bounds": [
+              24,
+              117,
+              778,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "102",
+            "hwnd": 1048628,
+            "pid": 344,
+            "class": "Edit",
+            "bounds": [
+              24,
+              185,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "103",
+            "hwnd": 1376344,
+            "pid": 344,
+            "class": "Edit",
+            "bounds": [
+              24,
+              253,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "201",
+            "hwnd": 1049088,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "202",
+            "hwnd": 1048632,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "203",
+            "hwnd": 1245230,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242817,
+            "button_state": 0
+          },
+          {
+            "id": "204",
+            "hwnd": 1049036,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "205",
+            "hwnd": 1180090,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "206",
+            "hwnd": 1114174,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "207",
+            "hwnd": 1048826,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "208",
+            "hwnd": 1376696,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "209",
+            "hwnd": 1049032,
+            "pid": 344,
+            "class": "Button",
+            "bounds": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "300",
+            "hwnd": 1048982,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              18,
+              880,
+              30
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "301",
+            "hwnd": 983470,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              56,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "302",
+            "hwnd": 1114564,
+            "pid": 344,
+            "class": "Edit",
+            "bounds": [
+              24,
+              375,
+              876,
+              212
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1344342084,
+            "button_state": null
+          },
+          {
+            "id": "303",
+            "hwnd": 983494,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              347,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "310",
+            "hwnd": 1507830,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              90,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "311",
+            "hwnd": 1311190,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              158,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "312",
+            "hwnd": 1114190,
+            "pid": 344,
+            "class": "Static",
+            "bounds": [
+              22,
+              226,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          }
+        ],
+        "default_id": 203,
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "width": 924,
+      "height": 665,
+      "colors": 288,
+      "theme": "neon",
+      "background_pixels": 269079,
+      "surface_pixels": 288206,
+      "accent_pixels": 626
+    }
+  ],
+  "observations": [
+    {
+      "step": "download-B-home",
+      "slot": "B",
+      "pid": 5172,
+      "client": [
+        960,
+        600
+      ],
+      "home": 1,
+      "notes": 0,
+      "frame": 0,
+      "audio": 0,
+      "library_open": 0,
+      "library_count": -1,
+      "library_rows": -1,
+      "library_marked": -1,
+      "library_current": -1,
+      "binding_error": 0,
+      "bindings": [
+        117,
+        115,
+        114
+      ]
+    },
+    {
+      "step": "download-B-library",
+      "slot": "B",
+      "pid": 5172,
+      "client": [
+        960,
+        600
+      ],
+      "home": 1,
+      "notes": 0,
+      "frame": 0,
+      "audio": 0,
+      "library_open": 1,
+      "library_count": 1,
+      "library_rows": 1,
+      "library_marked": 1,
+      "library_current": 0,
+      "binding_error": 0,
+      "bindings": [
+        117,
+        115,
+        114
+      ]
+    }
+  ],
+  "captures": [],
+  "states": [
+    {
+      "stage": "download-B-waiting",
+      "files": [
+        {
+          "path": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "file": "states/download-B-waiting/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "bytes": 122,
+          "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+        },
+        {
+          "path": "launch.pending",
+          "file": "states/download-B-waiting/launch.pending",
+          "bytes": 114,
+          "sha256": "0f7e4b44253fe230b6f3de29af3e9ea5fe4969249303dfe36c46f96f60a4c556"
+        },
+        {
+          "path": "profile.identity",
+          "file": "states/download-B-waiting/profile.identity",
+          "bytes": 76,
+          "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+        }
+      ]
+    },
+    {
+      "stage": "download-B-ready",
+      "files": [
+        {
+          "path": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "file": "states/download-B-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "bytes": 122,
+          "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+        },
+        {
+          "path": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+          "file": "states/download-B-ready/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+          "bytes": 120,
+          "sha256": "d5e758515e57d91a9e7303c5a80223ecd718985d3672a74d7a630898633eed3c"
+        },
+        {
+          "path": "launch.pending",
+          "file": "states/download-B-ready/launch.pending",
+          "bytes": 114,
+          "sha256": "0f7e4b44253fe230b6f3de29af3e9ea5fe4969249303dfe36c46f96f60a4c556"
+        },
+        {
+          "path": "profile.identity",
+          "file": "states/download-B-ready/profile.identity",
+          "bytes": 76,
+          "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+        }
+      ]
+    },
+    {
+      "stage": "download-B-finished",
+      "files": [
+        {
+          "path": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "file": "states/download-B-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.0.trial",
+          "bytes": 122,
+          "sha256": "60e3b11b0e0102e75e2d212bcade3438621703091658fe338c00a49d922b9fcb"
+        },
+        {
+          "path": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+          "file": "states/download-B-finished/c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da.1.trial",
+          "bytes": 120,
+          "sha256": "d5e758515e57d91a9e7303c5a80223ecd718985d3672a74d7a630898633eed3c"
+        },
+        {
+          "path": "deployment-00000000.record",
+          "file": "states/download-B-finished/deployment-00000000.record",
+          "bytes": 206,
+          "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+        },
+        {
+          "path": "deployment.enabled",
+          "file": "states/download-B-finished/deployment.enabled",
+          "bytes": 206,
+          "sha256": "7d4028db5a01a1925d2e26d12fbebc54aa9f8d5d8a8c891a4e00a3dbff330a84"
+        },
+        {
+          "path": "profile.identity",
+          "file": "states/download-B-finished/profile.identity",
+          "bytes": 76,
+          "sha256": "ea0bd1c349e8242fddb6c48b5a419b2dc89a657eb478efec4954d65e347739af"
+        }
+      ]
+    }
+  ],
+  "trials": [
+    {
+      "label": "download-B",
+      "root": "main",
+      "slot": "B",
+      "mode": "first",
+      "terminal": "Accepted",
+      "pid": 5172,
+      "helper_pid": 5244,
+      "manager_pid": 5948,
+      "manager_hwnd": 1376444,
+      "manager_exit_code": null,
+      "helper_exit_code": 0,
+      "child_exit_code": 0,
+      "image_sha256": "b8b62ee96e9e374937e4950836766ad4e4aff90bed820ba76cb8aaa66f8843c5",
+      "log": {
+        "file": "raw/download-B.log",
+        "bytes": 314,
+        "sha256": "c0690658a01c36011c429f1d6d939015f469ccc865dc66830adb217737fb7a2d"
+      },
+      "ready": {
+        "file": "raw/download-B.ready",
+        "bytes": 139,
+        "sha256": "567b6f1a983b149c0d331d53c8168b6f8345a49e506da688f6e387de3251d1b1"
+      }
+    }
+  ],
+  "clean_exits": [
+    {
+      "label": "download-B",
+      "slot": "B",
+      "pid": 5172,
+      "code": 0
+    }
+  ],
+  "profile_inventories": [
+    {
+      "stage": "initial",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/initial/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/initial/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "download-B",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/download-B/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/download-B/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/download-B/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/download-B/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/download-B/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "final",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/final/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/final/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    }
+  ],
+  "compiler": {
+    "file": "helpers/rustc.txt",
+    "bytes": 201,
+    "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+  },
+  "compile": {
+    "file": "helpers/compile.json",
+    "bytes": 521,
+    "sha256": "0ee92958d6fb1849315946083343c710d242915a093cffbc451dbf2a028560d3"
+  },
+  "fixture_port": 49633,
+  "http_log": {
+    "file": "http-requests.json",
+    "bytes": 19853,
+    "sha256": "c3b4c89ae67f79e862cdb8ba8dce6e48abfe070fac02151fbc22903593617a1e"
+  },
+  "retained": {
+    "files": [
+      {
+        "path": "Pianino_Studio.exe",
+        "file": "retained/Pianino_Studio.exe",
+        "bytes": 10392576,
+        "sha256": "b8b62ee96e9e374937e4950836766ad4e4aff90bed820ba76cb8aaa66f8843c5"
+      },
+      {
+        "path": "README_RU.txt",
+        "file": "retained/README_RU.txt",
+        "bytes": 21439,
+        "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "file": "retained/SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "52e47b3f6a98113bf76a18679f18eae2982b553c34e9db9f35dfee3b91ac8518"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "file": "retained/THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "file": "retained/WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "bank.bin",
+        "file": "retained/bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "build.json",
+        "file": "retained/build.json",
+        "bytes": 48230,
+        "sha256": "723d9a7d763de34217c7f7cb07ea56a13549c5880d57de791fd61b16d42475b9"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "file": "retained/fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "file": "retained/fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "file": "retained/fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "file": "retained/fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "file": "retained/fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "file": "retained/fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "file": "retained/fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "file": "retained/pianino-profile.exe",
+        "bytes": 5069824,
+        "sha256": "a70639c2686985d953d49852ad5a58c2504d193f5167b700dec1d1373a7524e8"
+      }
+    ],
+    "identity": {
+      "file": "retained/setup.identity",
+      "bytes": 453,
+      "sha256": "eaa37ce6ffa23b132316b5bcc99e5c3930880682160513ac0db04ffa8a032975"
+    },
+    "intent": {
+      "file": "retained/setup.intent",
+      "bytes": 453,
+      "sha256": "eaa37ce6ffa23b132316b5bcc99e5c3930880682160513ac0db04ffa8a032975"
+    },
+    "launcher": {
+      "file": "retained/Pianino_Studio_Setup.exe",
+      "bytes": 933376,
+      "sha256": "23985f2b614a9856b2473566b5492cddc162708ee733c31357f08f8dc5efc4d3"
+    }
+  }
+}

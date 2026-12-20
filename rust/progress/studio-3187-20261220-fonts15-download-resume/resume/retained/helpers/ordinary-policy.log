@@ -1,0 +1,8 @@
+
+running 3 tests
+test setup::download_policy::tests::download_plaintext_fixture_has_no_runtime_or_dns_alias_escape ... ok
+test setup::download_policy::tests::download_urls_have_one_explicit_transport_origin_and_zip_path ... ok
+test setup::download_policy::tests::download_lengths_refuse_ambiguous_encoded_unbounded_or_unsigned_bodies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+

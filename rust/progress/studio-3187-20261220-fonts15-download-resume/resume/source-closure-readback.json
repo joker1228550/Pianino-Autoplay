@@ -1,0 +1,422 @@
+[
+  {
+    "path": ".github/scripts/rust_setup_receipt.py",
+    "git_object": "191061b23b1bc29205ee4ed7ec1d35fd20d965b9",
+    "bytes": 81270,
+    "sha256": "dda24cd5efd33420d609138f7f885082009a4d7511d9d4544d08787d3c221cd8"
+  },
+  {
+    "path": ".github/scripts/rust_setup_trial.py",
+    "git_object": "a1449eeef4547f5a98fb9487fe13503abee25569",
+    "bytes": 36915,
+    "sha256": "82a66820ca0eafebaa8c8709d294ab037ee80d25155e607be269b58fbec06bf3"
+  },
+  {
+    "path": ".github/scripts/rust_setup_uia.py",
+    "git_object": "f4e381abda3024354a7f388bfaa4b16cbc61bf9f",
+    "bytes": 3244,
+    "sha256": "69164be2aa642146819ab958a15bba3a6168c331d80d273b95e5450cb4be8d12"
+  },
+  {
+    "path": ".github/scripts/rust_setup_uia.ps1",
+    "git_object": "540d1971c209719eaac98bd8b531f1bc5c77658a",
+    "bytes": 8324,
+    "sha256": "5eb5d261f037019838e82a57db491b6bae559b4a2671643f78e0769661d2e003"
+  },
+  {
+    "path": ".github/scripts/rust_setup_signatures.ps1",
+    "git_object": "2ad697aa9643257075ca1177d15259768fa0bda8",
+    "bytes": 4087,
+    "sha256": "6f13359c141c11c1841d65095e15f58d03f813b26e7256bc0b3c708e9b45ab10"
+  },
+  {
+    "path": ".github/workflows/pianino-rust-setup.yml",
+    "git_object": "13b4352520d1776c1a2725becb4fb48a9f291dbc",
+    "bytes": 13031,
+    "sha256": "6774073cfd10b811773f4597a73d9c2ed469719eb4d47853812b8f2278130290"
+  },
+  {
+    "path": "Release3187Package/rust_setup_inputs.json",
+    "git_object": "70c2dc883e2ca39749364b5992e0252a439e21d4",
+    "bytes": 554,
+    "sha256": "85c88800423acf2a818fef59a51981446eeae485a07640b1d8f4c5a3dcae5fac"
+  },
+  {
+    "path": "Release3187Upgrade/Current/SETUP_RU.md",
+    "git_object": "1352df8ef55677703c10789c4aff4d7fdbe09845",
+    "bytes": 22793,
+    "sha256": "1ba755f2f3ace37b7ae9245408353fe14331eea4c60ec35eb3cf322ed2613377"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup.rs",
+    "git_object": "2af4209962df1592e79ee8db356297739f02fba4",
+    "bytes": 1473,
+    "sha256": "b1e9586c65d1ee3a513018c4ec88d99d386907659ed181caed3a2f9d0dd1cf85"
+  },
+  {
+    "path": "Release3187Upgrade/Current/owner.rs",
+    "git_object": "953f58bf5d8959053b6cd53cb1e37c4ba2672f2a",
+    "bytes": 16225,
+    "sha256": "16b56490de786a45899b8b4939c8b24d1049ecbd9d530465deeb2c91a7762a59"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/model.rs",
+    "git_object": "ccade753f8bfc10d3cd9a9a461682eedf0a7143f",
+    "bytes": 6818,
+    "sha256": "7eced5c8dedf3e8a1ee06ff56afc6e75096e85e65facb22e9ab962e8922c93eb"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/archive.rs",
+    "git_object": "5288d7c1e5a2320c81457db3bc320164cfe52405",
+    "bytes": 11336,
+    "sha256": "2b8037a229f4ae66570f53dd95ff4f5c900049d0f7a3c31c8dc620833e5a70ad"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/store.rs",
+    "git_object": "2637f2e34287b2152668260d2207f885910caf74",
+    "bytes": 55683,
+    "sha256": "02dd0f2a86aa35b7d65efb93bb1bfc1af9c3cbb69ed47d48296f89a2e2a7298f"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/ui.rs",
+    "git_object": "96c53e3e6cab84fb4640f0c10b184fe77a8b7f56",
+    "bytes": 40715,
+    "sha256": "29bffc977833198720739f36aa90ef81015517afcc741d633ed4b7bbb6a92e32"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/tests.rs",
+    "git_object": "b5c7618e3d52e81a639d577cad9ea09379bf7e4f",
+    "bytes": 6280,
+    "sha256": "2c66ada4372b659179091b71d5cd5ffa36b91d33c1a452a48a929247c0b75762"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/download.rs",
+    "git_object": "bef69a8ae023f09d9cfbc13dca58d5a4a20ccb25",
+    "bytes": 21739,
+    "sha256": "5634f9cca94c92eb0ebca992d9946293aa40f31ae29d9a7c18a3cd1e4672204f"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/download_file.rs",
+    "git_object": "ef68586ebafa703a2d0dfb63150383fa7b03568f",
+    "bytes": 5951,
+    "sha256": "0e2253cdbeaacdeb8c2e084194b2ee8d50a1a6c917004d89541cae09d2ff8d54"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/download_http.rs",
+    "git_object": "c6ee9a8e40db2be7b51cde41bbc4a8082a29a2c2",
+    "bytes": 10957,
+    "sha256": "9a937bc7f097c135406791a5449215bcfc9b75ec1c2a3a4dba26f2ecc73faccb"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/download_policy.rs",
+    "git_object": "c2d7c2c8385d2f3014ac5f51e4419672210cb3b2",
+    "bytes": 12239,
+    "sha256": "848f06546bb1a4cbcbcfdaafde624ffce9bedd2140bf37f2231a6a35c45f2f09"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/ui/theme.rs",
+    "git_object": "35562eb4278bf28a4eed6d2625f3f1e8d1c520c9",
+    "bytes": 14052,
+    "sha256": "6c546f7f24de7edc599b7ac04139c481653100cca66422c3237c39b061692391"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/ui/layout.rs",
+    "git_object": "4e6d27123b5c744f37a5fca1174b79d572c1b5a0",
+    "bytes": 4182,
+    "sha256": "abef7ecc0cb4ca3ffba5e9fb5d64ae2fe5c91558ae26b6f4407c7697e4b1eac9"
+  },
+  {
+    "path": "Release3187Upgrade/Current/setup/ui/tests.rs",
+    "git_object": "399fb444cb0323c8ef1c98ffad85fb544fbbf223",
+    "bytes": 15454,
+    "sha256": "edbfca76468f02ff53eded1316e3ecd5efd74aef393840ddfcff971e42121b48"
+  },
+  {
+    "path": "rust/crates/neon/src/bundle/zip.rs",
+    "git_object": "003bd925181675ad3859cd260074a5f7588f8492",
+    "bytes": 17097,
+    "sha256": "adbdeed0538d71f0797c66d5fd0761a47adcc2cc4b19ecb68b8ee0b706ca8340"
+  },
+  {
+    "path": "rust/crates/neon/src/bundle/zip/tests.rs",
+    "git_object": "8b6efe2443533c0b8b6faa1859257d54148531e1",
+    "bytes": 15852,
+    "sha256": "fde3c62a1c6bc1942eb8c0e62c27270d40091bc8f338f3ff81f413c9cb7925d2"
+  },
+  {
+    "path": "rust/fixtures/attempt-review-short.pnreview",
+    "git_object": "1c0249ca9ea425c2e7d9c320e4b8ed205875ad2b",
+    "bytes": 948,
+    "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+  },
+  {
+    "path": "rust/crates/neon/src/updates.rs",
+    "git_object": "7def34f98719ff8fc0daa4d66a65277175e86379",
+    "bytes": 7586,
+    "sha256": "beb89b64742cfc4ab3a8f859328796691133c6549bdf47cb452cb077869399a2"
+  },
+  {
+    "path": "rust/crates/neon/src/updates/preferences.rs",
+    "git_object": "72831d7551eb421ca86284f3c2e04db2ad84cc18",
+    "bytes": 4113,
+    "sha256": "7bf01920226a6cd3bd5c5258c12b318702abbc26e982aa23b6dd660a75bffa84"
+  },
+  {
+    "path": "rust/crates/midi/src/deflate.rs",
+    "git_object": "f89cedcce75ed3faa942b2ac698ffcdb48d3fb24",
+    "bytes": 7243,
+    "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+  },
+  {
+    "path": ".github/scripts/rust_candidate_receipt.py",
+    "git_object": "749a6a50af56d4ab02f14efe95128f00dbfa11c1",
+    "bytes": 64761,
+    "sha256": "52499d155c20ee0828cb0828950850a6bb16aa6f4e410345069d507b35aea7b7"
+  },
+  {
+    "path": ".github/scripts/rust_candidate_trial.py",
+    "git_object": "3a6c99238374e7ac377d725df612138115c6bf1c",
+    "bytes": 50310,
+    "sha256": "4935b79237cb96c805e0e4499feb1842f4a0f5dbaea4443fab5053a52918cdb7"
+  },
+  {
+    "path": ".github/scripts/rust_candidate_capture.py",
+    "git_object": "b93a95d88720e48d7a9dbe6b5df2bdbed6916099",
+    "bytes": 9734,
+    "sha256": "d30a6cc70d5d8c4e8bda260382ac178561b7d70499045e7311be0c435f18ef3a"
+  },
+  {
+    "path": ".github/scripts/rust_candidate_signatures.ps1",
+    "git_object": "ddee3eebe15b5b81688d16a4931814e2b2b8f2c7",
+    "bytes": 4882,
+    "sha256": "0996bfb34caa89547d1479a17731f7c0da9c4bc2fd4e78873943710853e35b8e"
+  },
+  {
+    "path": ".github/workflows/pianino-rust-candidate.yml",
+    "git_object": "c6d63a78fb379ffa5315a79f8b8e29553795cbe0",
+    "bytes": 11691,
+    "sha256": "e50cfe9fe39d912f053ee98aca276f27e0cf3901b050eba39984c79a0f60cd55"
+  },
+  {
+    "path": "Release3187Package/rust_contract.py",
+    "git_object": "df5789b48d2d52508e97afa428f3043df647a40a",
+    "bytes": 18114,
+    "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+  },
+  {
+    "path": "Release3187Package/rust_candidate.py",
+    "git_object": "5b7f7b53fc385fdaf88908e6cedc4d983aff8a38",
+    "bytes": 13958,
+    "sha256": "d733a5acbc0b5be3622ede63eb899a20d328ea908fd6c3aa110829f10b500a70"
+  },
+  {
+    "path": "Release3187Package/rust_inputs.json",
+    "git_object": "ec0aee821eef8bc3dae6f9e34bbbdb03bc624a41",
+    "bytes": 1285,
+    "sha256": "dd44dade7efc72651d79b35e67d22bd9e6f8227159e52f09a887caae5ed20c9c"
+  },
+  {
+    "path": "Release3187Upgrade/Current/manifest.rs",
+    "git_object": "1319a6d60fe21237a60a153c0b1592566ab8ebd0",
+    "bytes": 15912,
+    "sha256": "daefd50478a313dd031b3d7fcd55fdebf1af12282a209c878a0dfa46ce47a0fb"
+  },
+  {
+    "path": "Release3187Upgrade/Current/signed.rs",
+    "git_object": "12286a09994ab9b016f7a7122365d6e82343c701",
+    "bytes": 10745,
+    "sha256": "95bc0087812bd512be4ed5dcddf836056c206fe038139d19523978d026f17f71"
+  },
+  {
+    "path": "Release3187Upgrade/Current/trial.rs",
+    "git_object": "71ebc259e3f9f6254221169f984f0bc7f7bb517a",
+    "bytes": 10183,
+    "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+  },
+  {
+    "path": "Release3187Upgrade/Current/journal.rs",
+    "git_object": "a81d5189549b7640ebf6fdecb243aa40642eb7e8",
+    "bytes": 8075,
+    "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+  },
+  {
+    "path": "Release3187Upgrade/Current/process.rs",
+    "git_object": "e2ffffb7744a9fbe3f33d156852edd67b4393788",
+    "bytes": 33341,
+    "sha256": "6d4209ffe14c3bb223c44b2a402303e5e49d967e903177f33f92ebe9b6a6ce79"
+  },
+  {
+    "path": "Release3187Upgrade/Current/supervisor.rs",
+    "git_object": "222005ec37df8407ff5ecdc3c3d670c9c961b2d3",
+    "bytes": 18272,
+    "sha256": "a8ca35a26d826f61b98bdb497b58f5e2b16538f1df23f504101e34f55541be41"
+  },
+  {
+    "path": "Release3187Upgrade/Current/deployment.rs",
+    "git_object": "130a18f318db0a45daefd7a6e7c47ee256ac7036",
+    "bytes": 11963,
+    "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+  },
+  {
+    "path": "Release3187Upgrade/Current/deployment_tests.rs",
+    "git_object": "3cbebd0cdda157f0dcac671d673920f14c537ba2",
+    "bytes": 9732,
+    "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+  },
+  {
+    "path": "Release3187Upgrade/Rust/selector.rs",
+    "git_object": "b3f0dbb7e68dba2fcef697819cf5e578ad9157b4",
+    "bytes": 9748,
+    "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+  },
+  {
+    "path": "Release3187Upgrade/Rust/liveness.rs",
+    "git_object": "68943f00eccbe0b1c20a8070885cf3dca5f49562",
+    "bytes": 1680,
+    "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+  },
+  {
+    "path": "rust/crates/midi/src/legacy/json/reader.rs",
+    "git_object": "bf1bf3da1abcf80b5d7a6730e2f0554c5df13e76",
+    "bytes": 9348,
+    "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+  },
+  {
+    "path": "rust/crates/neon/src/trial_receipt.rs",
+    "git_object": "2f2a9294f1ed81da65e66817716b5c15ea4802b0",
+    "bytes": 1664,
+    "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+  },
+  {
+    "path": "rust/baseline/tools/recognition_window.py",
+    "git_object": "b1ee01fea04cfdd9f8b14ba945fb0292fac6ba5c",
+    "bytes": 21724,
+    "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner.rs",
+    "git_object": "93cb2e441f4812c9466f9290bddcee61d8df60fe",
+    "bytes": 8948,
+    "sha256": "c94dab4afca85c5874bc269d874184f5546d0d16fd3c4816bf5c748824e6eb8b"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner/codec.rs",
+    "git_object": "837a493f8d1086af6c6d23b1570f19a3ff16b47d",
+    "bytes": 10493,
+    "sha256": "05f3321e71c8d2ae422fb9ae7756b4f88789e76fcad9eeb34906dfcf1dca968b"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner/owner.rs",
+    "git_object": "9cf69576e8001968f47a36a02d35171ab734abe6",
+    "bytes": 11047,
+    "sha256": "2f0a0997e536259f83757649ef9967aa1124daaba8b19f10b14855a88cc17531"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner/client.rs",
+    "git_object": "137ebae687bcc34942c81b7ce09e6722fd8801df",
+    "bytes": 13219,
+    "sha256": "904dce08b8c53d1e3ce4caa98240aa9d41250695a1e3003575a30a9934ee883c"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner/tests.rs",
+    "git_object": "25a981307dd5da467073e473cfdc925551bcedbf",
+    "bytes": 30119,
+    "sha256": "22403a6eeea21de1681c733ba58388e7d4a60a71e5038861b6026c604562cbb6"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner_transport.rs",
+    "git_object": "2436d827e1c4eb27f6e8788c418dda955bb39680",
+    "bytes": 25945,
+    "sha256": "86905f80f78ff56727d838503c3ee7a47b871356bddc346afbe2137a723ea5c4"
+  },
+  {
+    "path": "rust/crates/neon/src/update_owner_transport/tests.rs",
+    "git_object": "512c352e7682a45f43a134d18a318aac7277ebb1",
+    "bytes": 5042,
+    "sha256": "4b9ed580b334fb65e631948df0b72515ef173d3bf562d345a2bf3b22c7e997f9"
+  },
+  {
+    "path": "rust/baseline/tools/diagnostic_disk.py",
+    "git_object": "e7422a9b278dbf54a7c7c76939d099d341586faf",
+    "bytes": 7429,
+    "sha256": "5441f98c40c7f2bbae43279dd2c239b43fc3cd5eeedaf371d63c2143578c9ca7"
+  },
+  {
+    "path": "rust/baseline/tools/profile_plan.py",
+    "git_object": "3c25e27bdbbdbd92435bc41192616751af57729c",
+    "bytes": 15470,
+    "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+  },
+  {
+    "path": "rust/fixtures/t08-tail.autoplay",
+    "git_object": "bc87d73163cdfbc68bc8068e89b0554e3abb0fc2",
+    "bytes": 748,
+    "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+  },
+  {
+    "path": "rust/rust-toolchain.toml",
+    "git_object": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+    "bytes": 86,
+    "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+    "git_object": "96041ef3ecc651cc46bb777945bae9e4a26baa90",
+    "bytes": 146104,
+    "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+    "git_object": "e271172a9ed0cddc895aabb6509f1c7d880b492d",
+    "bytes": 4387,
+    "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+    "git_object": "573e38b06ea4b35dd9478fb27c0da3bd982a4e60",
+    "bytes": 143112,
+    "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+    "git_object": "b045e51fef4906ffc49b7d80b5aef927a5ce95d3",
+    "bytes": 145104,
+    "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+    "git_object": "b46bbaf8e49ed9173fda90c3220c821d39ae87a2",
+    "bytes": 344508,
+    "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+    "git_object": "b16da824f269a4a241bd6d271436943782613f0e",
+    "bytes": 4383,
+    "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+  },
+  {
+    "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+    "git_object": "d5a395478b2d2cb57fa90a487e3c251ddb309954",
+    "bytes": 2750,
+    "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+  },
+  {
+    "path": ".github/scripts/rust_setup_resume_receipt.py",
+    "git_object": "b7f49499bdb32326b39234da2a85eb17b380d02d",
+    "bytes": 29622,
+    "sha256": "bdda101167a62385791f0f4c7c89d5b85ba41f595a42fe487333fecff6d9ab3a"
+  },
+  {
+    "path": ".github/scripts/rust_setup_resume_trial.py",
+    "git_object": "3dfa2bbd76b3e0e7a2720f74a7fac17a09a46c84",
+    "bytes": 20778,
+    "sha256": "847035a7ec5757219f25b4064749bd3821d91a781b0ea4577d28563bb0f469f7"
+  },
+  {
+    "path": ".github/workflows/pianino-rust-setup-resume.yml",
+    "git_object": "e52c80f9b13756da1b87a44bd946003b79936834",
+    "bytes": 8618,
+    "sha256": "642707637e1c5264b49338674f6a813db73e50aa5970668fe2ade65d1f0b49a2"
+  }
+]

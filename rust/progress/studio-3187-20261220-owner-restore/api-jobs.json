@@ -1,0 +1,95 @@
+{
+  "jobs": [
+    {
+      "id": 156191164842,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 50618692850,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check the independent no-offer reader controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Fetch the exact successful native artifact with read-only GitHub APIs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Extract only the fixed Portable member and authenticate its bytes before signing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Create one fresh internal-test signature without exporting a private key",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Compile only the source-frozen native Setup helper",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Exercise same-owner Show, real Setup No and ordinary Studio completion",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 8
+        },
+        {
+          "name": "Read back actual owner frames, process exits, journal and profile bytes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9
+        },
+        {
+          "name": "Retain actual owner evidence and failures without claiming an upgrade",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        }
+      ]
+    },
+    {
+      "id": 156191483984,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 50618692850,
+      "logs_url": null,
+      "steps": null
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "scope": "proof controller and independent reader only",
+  "production_files_changed": false,
+  "files": [
+    {
+      "file": "rust/baseline/tools/attempt_review_window.py",
+      "bytes": 20153,
+      "sha256": "b9ecdee584290f6dcf982017d594e25ace3eb587f4c00cd86ed0b4c83b260638"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 68996,
+      "sha256": "b451f5e1ab5a21a9589d0cdd6d5c8765c37bced6cd731cdeed1d47925aa64d1a"
+    }
+  ],
+  "expected_observations": 31,
+  "expected_native_frames": 9,
+  "self_test_rejections": 65,
+  "save_readiness_self_test_rejections": 10,
+  "defined_actual_negative_controls": 28,
+  "actual_new_negative_controls_executed": false,
+  "actual_new_native_run": "pending",
+  "timeouts_changed": false,
+  "mutating_actions_retried": false,
+  "source_patch": {
+    "file": "readiness.patch",
+    "bytes": 12672,
+    "sha256": "40a41142b0a15549d786ef3b57cdb5acda647332961068068b62a4be09e7db2b"
+  }
+}

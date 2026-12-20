@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "python_ast": [
+    "attempt_review_window.py",
+    "attempt_review_receipt.py"
+  ],
+  "git_diff_check_exit": 0,
+  "self_test_file": "local-self-test.json",
+  "self_test_rejections": 65,
+  "new_native_execution": false,
+  "new_actual_negative_controls_executed": false
+}

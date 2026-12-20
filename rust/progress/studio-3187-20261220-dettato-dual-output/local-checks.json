@@ -1,0 +1,62 @@
+{
+  "basic_pitch_receipt": {
+    "command": "python3 rust/baseline/tools/recognition_studio_receipt.py --self-test",
+    "evidence": "observed local tool stdout; summary retained here, no process log",
+    "exit_code": 0,
+    "negative_controls": 33
+  },
+  "cargo_incremental": false,
+  "fixture_exporter": {
+    "cfg_test": true,
+    "command": "cargo test -p pianino-neon --bin pianino-profile plan::recognition_queue::tests::dual_result::publish_native_fixture -- --ignored --exact --nocapture",
+    "executed": true,
+    "exit_code": 0,
+    "failed": 0,
+    "inference": false,
+    "note": "This exporter run preceded final lint/decode-preflight/stage-compatibility edits; final queue tests and Windows cross-check include those edits. Fixture input and writer MIDI identities are unchanged.",
+    "passed": 1,
+    "platform": "linux",
+    "requires_new_absolute_env": "PIANINO_DUAL_RESULT_FIXTURE_DIR",
+    "retained_log": "fixture-exporter.log"
+  },
+  "format_and_syntax": {
+    "evidence": "observed tool exits and explicit source/hash/whitespace readback",
+    "python_py_compile": true,
+    "scoped_git_diff_check": true,
+    "scoped_rustfmt": true,
+    "source_hashes_rechecked": 9
+  },
+  "full_corpus_executed": false,
+  "inference": false,
+  "local_linux_rust_tests_executed": true,
+  "models_downloaded": false,
+  "native_executed": false,
+  "native_scope": "Windows UI/runtime proof",
+  "queue_tests": {
+    "command": "cargo test -p pianino-neon --bin pianino-profile plan::recognition_queue::tests::",
+    "exit_code": 0,
+    "failed": 0,
+    "ignored": 3,
+    "passed": 16,
+    "retained_log": "queue-tests.log",
+    "seconds": 1.81
+  },
+  "rust_toolchain": "1.88.0",
+  "schema": "pianino.dettato-dual-output.local-checks.v1",
+  "target_directory": "existing rust/target",
+  "tests_repeated_for_retention": false,
+  "ui_protocol": {
+    "command": "rustc --edition=2024 --test -D warnings rust/crates/neon/src/recognition_ui.rs; run compiled test executable",
+    "evidence": "observed local tool stdout; summary retained here, no process log",
+    "exit_code": 0,
+    "failed": 0,
+    "passed": 13
+  },
+  "windows_cross_clippy": {
+    "command": "cargo clippy -p pianino-neon --bins --tests --target x86_64-pc-windows-gnu --no-deps -- -D warnings",
+    "executed_windows_binary": false,
+    "exit_code": 0,
+    "retained_log": "windows-clippy.log",
+    "seconds": 42.39
+  }
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "file": "windows-job.log.gz",
+    "bytes": 8726,
+    "sha256": "743fa0b5b5dc78d09e162cc07466a1719aef617e40c1f30f71ad6e772bcd7a51",
+    "decoded_utf8_bytes": 36500,
+    "decoded_utf8_sha256": "b2b67859b27685ce51fd4596bc87fddeb27f6cf70cae727e526ba2113b44708a"
+  },
+  {
+    "file": "linux-job.log.gz",
+    "bytes": 4152,
+    "sha256": "a00ec2caaa3c84dfc6b1336d9af2db922efa1887b47096e0bcc56bf6121b6977",
+    "decoded_utf8_bytes": 14175,
+    "decoded_utf8_sha256": "796956410d9296077f2b6c321228298aa40afd0a87089ca0429261895cb87135"
+  }
+]

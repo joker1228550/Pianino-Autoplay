@@ -1,0 +1,31 @@
+{
+  "schema": "pianino.evidence-cache-cleanup.v1",
+  "date": "2026-12-20",
+  "authorization": "Parent explicitly allowed removal of these three owned reproducible outer artifact ZIPs after compact readback and PNG review.",
+  "removed": [
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/download-2de13d0.zip",
+      "bytes": 94503475,
+      "sha256": "36930eb4b7298abe274679e4a79cb3bf4b60ce6c79f405ff6bf3933e3bc4d3b0",
+      "allocated_bytes": 94507008
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/resume-2de13d0.zip",
+      "bytes": 94513024,
+      "sha256": "d2925f422706f5038df635d3e2b5dae576de3394964b230d2d5bd7047391efd1",
+      "allocated_bytes": 94515200
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/setup-69d6383.zip",
+      "bytes": 122738610,
+      "sha256": "fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f",
+      "allocated_bytes": 122740736
+    }
+  ],
+  "removed_file_bytes": 311755109,
+  "removed_allocated_bytes": 311762944,
+  "free_bytes_before": 398098432,
+  "free_bytes_after": 709861376,
+  "small_evidence_retained": true,
+  "application_Portable_archives_touched": false
+}

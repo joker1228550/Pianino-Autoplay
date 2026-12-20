@@ -478,6 +478,12 @@ impl Window {
         {
             unsafe {
                 ShowWindow(self.hwnd, 9);
+            }
+            // poll owns the RefCell borrow, so the synchronous WM_SIZE from
+            // SW_RESTORE cannot borrow Window again. Finish the actual child
+            // layout before acknowledging that this owner has been shown.
+            self.layout();
+            unsafe {
                 SetForegroundWindow(self.hwnd);
                 GetWindowThreadProcessId(self.hwnd, &mut observed.owner_pid);
                 observed.hwnd = self.hwnd;
@@ -692,8 +698,11 @@ impl Window {
 
     fn layout(&self) {
         let mut rect = Rect::default();
-        unsafe {
-            GetClientRect(self.hwnd, &mut rect);
+        if unsafe { IsIconic(self.hwnd) != 0 || GetClientRect(self.hwnd, &mut rect) == 0 }
+            || rect.right <= 0
+            || rect.bottom <= 0
+        {
+            return;
         }
         for (id, bounds) in self.measured_layout(rect.right, rect.bottom).controls {
             if let Some(&window) = self.controls.get(&id) {

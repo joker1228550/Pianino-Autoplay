@@ -1,0 +1,40 @@
+{
+  "commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "files": [
+    {
+      "path": ".github/scripts/rust_candidate_receipt.py",
+      "bytes": 64761,
+      "sha256": "52499d155c20ee0828cb0828950850a6bb16aa6f4e410345069d507b35aea7b7"
+    },
+    {
+      "path": ".github/scripts/rust_setup_receipt.py",
+      "bytes": 81270,
+      "sha256": "dda24cd5efd33420d609138f7f885082009a4d7511d9d4544d08787d3c221cd8"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_receipt.py",
+      "bytes": 32139,
+      "sha256": "4d6ec7831fc3f4b905029dc4740f0cd2df399ddb8ca75393ea4121ddc7d8d064"
+    },
+    {
+      "path": ".github/scripts/rust_setup_resume_receipt.py",
+      "bytes": 29622,
+      "sha256": "bdda101167a62385791f0f4c7c89d5b85ba41f595a42fe487333fecff6d9ab3a"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    },
+    {
+      "path": "rust/fixtures/attempt-review-short.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "rust/fixtures/t08-tail.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    }
+  ]
+}

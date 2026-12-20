@@ -1,0 +1,743 @@
+[
+  {
+    "case": "bad-key",
+    "suffix": ".key",
+    "path": "/bad-key/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "df8799f9cc383f87723a5802c5bef449ab82245b453038b986f1d49d0bcc8d40",
+    "index": 0
+  },
+  {
+    "case": "bad-key",
+    "suffix": ".pnup4",
+    "path": "/bad-key/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 1
+  },
+  {
+    "case": "bad-key",
+    "suffix": ".sig",
+    "path": "/bad-key/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 2
+  },
+  {
+    "case": "bad-signature",
+    "suffix": ".key",
+    "path": "/bad-signature/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 3
+  },
+  {
+    "case": "bad-signature",
+    "suffix": ".pnup4",
+    "path": "/bad-signature/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 4
+  },
+  {
+    "case": "bad-signature",
+    "suffix": ".sig",
+    "path": "/bad-signature/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "d838c0c82e1cd717ac0572393dbace6852b6e4f1ccf2ed4620c9226eea3f23ea",
+    "index": 5
+  },
+  {
+    "case": "oversized-manifest",
+    "suffix": ".key",
+    "path": "/oversized-manifest/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 6
+  },
+  {
+    "case": "oversized-manifest",
+    "suffix": ".pnup4",
+    "path": "/oversized-manifest/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 1025,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 7
+  },
+  {
+    "case": "redirect",
+    "suffix": ".key",
+    "path": "/redirect/portable.zip.key",
+    "method": "GET",
+    "status": 302,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 8
+  },
+  {
+    "case": "auth",
+    "suffix": ".key",
+    "path": "/auth/portable.zip.key",
+    "method": "GET",
+    "status": 401,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 9
+  },
+  {
+    "case": "encoded",
+    "suffix": ".key",
+    "path": "/encoded/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": "gzip",
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 10
+  },
+  {
+    "case": "wrong-length",
+    "suffix": ".key",
+    "path": "/wrong-length/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 11
+  },
+  {
+    "case": "wrong-length",
+    "suffix": ".pnup4",
+    "path": "/wrong-length/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 12
+  },
+  {
+    "case": "wrong-length",
+    "suffix": ".sig",
+    "path": "/wrong-length/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 13
+  },
+  {
+    "case": "wrong-length",
+    "suffix": "",
+    "path": "/wrong-length/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583715,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 1,
+    "body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    "index": 14
+  },
+  {
+    "case": "truncated",
+    "suffix": ".key",
+    "path": "/truncated/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 15
+  },
+  {
+    "case": "truncated",
+    "suffix": ".pnup4",
+    "path": "/truncated/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 16
+  },
+  {
+    "case": "truncated",
+    "suffix": ".sig",
+    "path": "/truncated/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 17
+  },
+  {
+    "case": "truncated",
+    "suffix": "",
+    "path": "/truncated/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 1024,
+    "body_sha256": "e70321d4deb7f3f97b5201946ece342dd659b77b901b12f3e327cae5c1a0834c",
+    "index": 18
+  },
+  {
+    "case": "wrong-hash",
+    "suffix": ".key",
+    "path": "/wrong-hash/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 19
+  },
+  {
+    "case": "wrong-hash",
+    "suffix": ".pnup4",
+    "path": "/wrong-hash/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 20
+  },
+  {
+    "case": "wrong-hash",
+    "suffix": ".sig",
+    "path": "/wrong-hash/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 21
+  },
+  {
+    "case": "wrong-hash",
+    "suffix": "",
+    "path": "/wrong-hash/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 28583714,
+    "body_sha256": "28f6a6861962a7678f7a4888b71a4225dd7d0f3b8c0e1d8530bb2f85cef7f469",
+    "index": 22
+  },
+  {
+    "case": "cancel",
+    "suffix": ".key",
+    "path": "/cancel/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 23
+  },
+  {
+    "case": "cancel",
+    "suffix": ".pnup4",
+    "path": "/cancel/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 24
+  },
+  {
+    "case": "cancel",
+    "suffix": ".sig",
+    "path": "/cancel/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 25
+  },
+  {
+    "case": "cancel",
+    "suffix": "",
+    "path": "/cancel/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 1,
+    "body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    "index": 26
+  },
+  {
+    "case": "deadline",
+    "suffix": ".key",
+    "path": "/deadline/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 27
+  },
+  {
+    "case": "deadline",
+    "suffix": ".pnup4",
+    "path": "/deadline/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 28
+  },
+  {
+    "case": "deadline",
+    "suffix": ".sig",
+    "path": "/deadline/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 29
+  },
+  {
+    "case": "deadline",
+    "suffix": "",
+    "path": "/deadline/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 59,
+    "body_sha256": "6e20a1199bf58ddb8fadbe63725f1dd9de8440153af062ca56b70d99a22c306e",
+    "index": 30
+  },
+  {
+    "case": "review",
+    "suffix": ".key",
+    "path": "/review/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 31
+  },
+  {
+    "case": "review",
+    "suffix": ".pnup4",
+    "path": "/review/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 32
+  },
+  {
+    "case": "review",
+    "suffix": ".sig",
+    "path": "/review/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 33
+  },
+  {
+    "case": "review",
+    "suffix": "",
+    "path": "/review/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 28583714,
+    "body_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+    "index": 34
+  },
+  {
+    "case": "apply",
+    "suffix": ".key",
+    "path": "/apply/portable.zip.key",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "index": 35
+  },
+  {
+    "case": "apply",
+    "suffix": ".pnup4",
+    "path": "/apply/portable.zip.pnup4",
+    "method": "GET",
+    "status": 200,
+    "content_length": 339,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 339,
+    "body_sha256": "de49da66d573caba34523683591205103dc9ecd6d3e93aee243779fccebe1384",
+    "index": 36
+  },
+  {
+    "case": "apply",
+    "suffix": ".sig",
+    "path": "/apply/portable.zip.sig",
+    "method": "GET",
+    "status": 200,
+    "content_length": 384,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 384,
+    "body_sha256": "ec8e64162ec42e630fc6ec4f40b48b6cb331e96d37604344d8bf3de3fb5a40c4",
+    "index": 37
+  },
+  {
+    "case": "apply",
+    "suffix": "",
+    "path": "/apply/portable.zip",
+    "method": "GET",
+    "status": 200,
+    "content_length": 28583714,
+    "content_encoding": null,
+    "request_headers": {
+      "authorization": null,
+      "proxy_authorization": null,
+      "cookie": null,
+      "accept_encoding": "identity",
+      "host": "127.0.0.1:49633"
+    },
+    "body_bytes": 28583714,
+    "body_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+    "index": 38
+  }
+]

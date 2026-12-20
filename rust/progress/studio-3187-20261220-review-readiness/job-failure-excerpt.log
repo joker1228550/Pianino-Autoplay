@@ -1,0 +1,36 @@
+2026-12-20T11:44:12.3520556Z     "exercise_wrong_hits",
+2026-12-20T11:44:12.3520721Z     "exercise_wrong_misses",
+2026-12-20T11:44:12.3520889Z     "exercise_wrong_points",
+2026-12-20T11:44:12.3521053Z     "exercise_wrong_rank",
+2026-12-20T11:44:12.3521223Z     "exercise_wrong_timestamp",
+2026-12-20T11:44:12.3521438Z     "exercise_noncanonical_timestamp",
+2026-12-20T11:44:12.3521647Z     "exercise_different_title",
+2026-12-20T11:44:12.3521824Z     "exercise_wrong_message",
+2026-12-20T11:44:12.3522006Z     "overlapping_return_hud_true",
+2026-12-20T11:44:12.3522196Z     "overlapping_return_hud_false"
+2026-12-20T11:44:12.3522365Z   ]
+2026-12-20T11:44:12.3522499Z }
+2026-12-20T11:44:19.6953720Z Traceback (most recent call last):
+2026-12-20T11:44:19.6956191Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 362, in <module>
+2026-12-20T11:44:19.6958191Z     main()
+2026-12-20T11:44:19.6958834Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 341, in main
+2026-12-20T11:44:19.6960823Z     proof.run(Path(directory))
+2026-12-20T11:44:19.6962243Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 233, in run
+2026-12-20T11:44:19.6963285Z     self.invoke("record_saved", "review.saved")
+2026-12-20T11:44:19.6964916Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 103, in invoke
+2026-12-20T11:44:19.6965412Z     self.call(label, "invoke", id=identity)
+2026-12-20T11:44:19.6967716Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\attempt_review_window.py", line 100, in call
+2026-12-20T11:44:19.6968714Z     return self.client.call(label, op, **args)
+2026-12-20T11:44:19.6970021Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-20T11:44:19.6971848Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_window.py", line 93, in call
+2026-12-20T11:44:19.6973093Z     require(response.get("ok") is True, f"UIA {label}: {response}")
+2026-12-20T11:44:19.6975148Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+2026-12-20T11:44:19.6976277Z     raise ValueError(reason)
+2026-12-20T11:44:19.6978407Z ValueError: UIA record_saved: {'ok': False, 'error': 'System.Windows.Automation.ElementNotEnabledException', 'message': 'Unrecognized error.', 'hresult': -2147220992, 'elapsed_ms': 14.486600000000001}
+2026-12-20T11:44:19.7608544Z [31;1mException: [0mD:\a\_temp\bd0f1afc-c2af-47e0-b3af-7f3a9d2b1397.ps1:12[0m
+2026-12-20T11:44:19.7609076Z [31;1m[0m[36;1mLine |[0m
+2026-12-20T11:44:19.7609609Z [31;1m[0m[36;1m[36;1m  12 | [0m … de -ne 0) { [36;1mthrow 'Saved review native route failed; retained transcr[0m …[0m
+2026-12-20T11:44:19.7610285Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-20T11:44:19.7610965Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mSaved review native route failed; retained transcript is authoritative[0m
+2026-12-20T11:44:19.7960506Z ##[error]Process completed with exit code 1.
+2026-12-20T11:44:19.8076253Z ##[group]Run $PSNativeCommandUseErrorActionPreference = $false

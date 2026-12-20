@@ -1,0 +1,31 @@
+[
+  {
+    "negative_controls": 22,
+    "passed": true,
+    "scope": "bounded-reader-only-no-native-claim"
+  },
+  {
+    "actual_http_requests": 51,
+    "actual_ready_frames": 1,
+    "application_commits": {
+      "A": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "B": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33"
+    },
+    "bounded_deadline": true,
+    "cancellation_discards_partial": true,
+    "explicit_confirmation": true,
+    "explicit_continuation": true,
+    "native_pngs": 2,
+    "native_resume_cases": 8,
+    "ordinary_channel_configured": false,
+    "owned_file_guards": 3,
+    "passed": true,
+    "policy_tests": 6,
+    "production_download_channel": false,
+    "release_accepted": false,
+    "restart_200_exact_zip": true,
+    "setup_commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+    "signature_before_range": true,
+    "upstream_setup_commit": "69d6383245a256201604f4cf366a566170e8d400"
+  }
+]

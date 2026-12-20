@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "scope": "Single original pre-save PNG; no claim about the UI at failed Invoke",
+  "reviewer": "independent child agent",
+  "file": "native/review-live.png",
+  "bytes": 43390,
+  "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+  "width": 880,
+  "height": 520,
+  "dpi": 96,
+  "observed": "6/8 result, 2 misses, Save and Saved controls readable; no blocking overlap of these actions",
+  "after_save_state_observed": false,
+  "all_nine_frames_reviewed": false
+}

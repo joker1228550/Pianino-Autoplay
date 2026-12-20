@@ -1,0 +1,8 @@
+{
+  "commit": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "passed": true,
+  "source_files": 680,
+  "method": "git cat-file --batch; exact commit blobs, not modified working tree",
+  "working_tree_used": false,
+  "full_bindings": "native/check.json"
+}
