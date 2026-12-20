@@ -103,7 +103,8 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
             node.parent = PROJECTS.into();
             node.selected = Some(panel.chosen(key));
             node.help = "Выбор проекта для отдельной рабочей копии. Музыка не запускается.".into();
-        } else if matches!(key, 12 | 16) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key)
+        } else if matches!(key, 12 | 16 | 25)
+            || panel.tab == 0 && !panel.draft && (6..=8).contains(&key)
         {
             node.role = Role::CheckBox;
             node.invoke = false;
@@ -142,6 +143,7 @@ impl Builder<'_> {
             .map(str::to_owned)
             .chain(panel.draft_summaries())
             .chain(panel.history_summaries())
+            .chain(panel.archive_summaries())
             .collect::<Vec<_>>()
             .join("\n");
         if !status.is_empty() {
@@ -236,5 +238,39 @@ mod tests {
         assert_eq!(refresh.0.role, Role::Button);
         assert!(refresh.0.selected.is_none() && refresh.0.toggle.is_none());
         assert!(!refresh.0.enabled);
+    }
+
+    #[test]
+    fn saved_archive_exposes_its_own_mode_and_complete_folder_without_destination() {
+        let mut panel = Panel::default();
+        panel.draft = true;
+        panel.archived = true;
+        let path = PathBuf::from("C:/Музыка 🎹/Проверенный архив без источника");
+        panel.from = Some(path.clone());
+        let layout = canvas::Layout::new(880, 520, 96);
+        let nodes = controls(&panel, &layout);
+        let mode = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.archive_mode")
+            .unwrap();
+        assert_eq!(mode.0.role, Role::CheckBox);
+        assert_eq!(mode.0.toggle, Some(true));
+        assert!(!mode.0.invoke);
+        let source = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.source")
+            .unwrap();
+        assert!(source.0.name.ends_with(path.to_str().unwrap()));
+        assert_eq!(source.0.help, path.to_string_lossy());
+        assert!(!nodes.iter().any(|(node, _)| matches!(
+            node.id.as_str(),
+            "import.destination" | "import.custom_profile"
+        )));
+        let inspect = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.proceed")
+            .unwrap();
+        assert!(inspect.0.enabled);
+        assert_eq!(inspect.0.name, "Проверить архив");
     }
 }

@@ -70,7 +70,7 @@ class Proof(NativeProof):
     def retain(self, path, name):
         self.retain_bytes(path.read_bytes(), name)
 
-    def launch(self, label, work, source=None, opened=None):
+    def launch(self, label, work, source=None, opened=None, *, saved_archive=None):
         self.work, self.label = work, label
         work.mkdir(parents=True, exist_ok=True)
         self.source = source or work / "old-profile"
@@ -84,6 +84,8 @@ class Proof(NativeProof):
             PIANINO_OFFLINE_METADATA="1", PIANINO_DRAFT_SOURCE=str(self.source),
             PIANINO_DRAFT_DESTINATION=str(self.destination), PIANINO_DRAFT_OPEN=str(self.target),
             PIANINO_DIRECT_CLIENT_FRAME=str(work / "direct.bgra"), PIANINO_CLIENT_FRAME=str(work / "submitted.bgra"))
+        if saved_archive is not None:
+            env["PIANINO_SAVED_DRAFT"] = str(saved_archive)
         args = [str(self.exe), "--ci", "--extended-keys", str(self.bank)]
         if opened is not None:
             args.append(str(opened))

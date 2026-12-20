@@ -2,6 +2,7 @@
 //! A preview authorizes only one explicit attempt with the same plan hash.
 use super::*;
 use std::ffi::OsString;
+mod archives;
 mod drafts;
 mod history;
 
@@ -16,6 +17,7 @@ pub(crate) struct Panel {
     pub tab: usize,
     pub draft: bool,
     pub history: bool,
+    pub archived: bool,
     pub skill: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
@@ -35,6 +37,7 @@ pub(crate) struct Panel {
     epoch: u64,
     drafts: drafts::State,
     history_state: history::State,
+    archive_state: Option<pianino_neon::saved_draft::Archive>,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -61,8 +64,11 @@ impl Panel {
     }
 
     pub fn visible(&self, key: usize) -> bool {
-        if key >= 25 {
+        if key >= 26 {
             return false;
+        }
+        if key == 25 {
+            return self.draft;
         }
         if key >= 16 {
             return self.history_visible(key);
@@ -89,6 +95,7 @@ impl Panel {
     fn reset(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         self.drafts.clear();
+        self.archive_state = None;
         self.selected = None;
         self.resume = false;
         self.plan = None;
@@ -464,6 +471,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             p.tab = key;
             p.draft = false;
             p.history = false;
+            p.archived = false;
             p.history_state = history::State::default();
             p.skill = false;
             p.from = None;
@@ -504,6 +512,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             p.reset();
             p.draft = !p.draft;
             p.history = false;
+            p.archived = false;
             p.history_state = history::State::default();
             p.from = None;
             p.profile = None;
@@ -524,6 +533,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 p.error(reason);
             }
         }
+        25 => p.toggle_archive(),
         _ => {}
     }
     invalidate(hwnd);
@@ -542,6 +552,9 @@ pub(super) fn route(
     }
     if app.ci && msg == 0x8152 && (860..=866).contains(&wp) {
         return Some(history::metric(app, wp));
+    }
+    if app.ci && msg == 0x8152 && (870..=871).contains(&wp) {
+        return Some(archives::metric(app, wp));
     }
     if msg == 0x113 && wp == TIMER && app.import.as_ref().is_some_and(|p| p.drafts.job.is_some()) {
         drafts::poll(hwnd, app);

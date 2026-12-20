@@ -33,7 +33,12 @@ impl Layout {
             9 => (l, bottom, 155, 45),
             11 => (l + 173, bottom, w - 445, 45),
             12 => (l + w - 268, t + 45, 268, 30),
-            16 => (l, t + 45, w - 280, 30),
+            16 | 25 => (
+                l + if index == 25 { (w - 292) / 2 + 12 } else { 0 },
+                t + 45,
+                (w - 292) / 2,
+                30,
+            ),
             13..=15 => (l + (third + 10) * (index as i32 - 13), t + 273, third, 34),
             _ => (l + w - 254, bottom, 254, 45),
         }
@@ -53,7 +58,12 @@ impl Layout {
             11 => (l + 173, t + 369, w - 445, 45),
             12 => (l + w - 268, t + 45, 268, 30),
             13..=15 => (l + (third + 10) * (index as i32 - 13), t + 280, third, 32),
-            16 => (l, t + 45, w - 280, 30),
+            16 | 25 => (
+                l + if index == 25 { (w - 292) / 2 + 12 } else { 0 },
+                t + 45,
+                (w - 292) / 2,
+                30,
+            ),
             17..=18 => (
                 l + (index_width + 10) * (index as i32 - 17),
                 t + 139,
@@ -70,14 +80,14 @@ impl Layout {
 
     pub fn import_hit(&self, panel: &Panel, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        (0..25).find(|&i| {
+        (0..26).find(|&i| {
             let (l, t, w, h) = self.import_rect(panel, i);
             panel.visible(i) && (l..l + w).contains(&x) && (t..t + h).contains(&y)
         })
     }
 
     pub fn accessible_import(&self, panel: &Panel) -> Vec<(usize, Bounds, String)> {
-        (0..25)
+        (0..26)
             .filter(|&key| panel.visible(key))
             .map(|key| {
                 let (x, y, w, h) = self.import_rect(panel, key);
@@ -157,6 +167,24 @@ impl Canvas<'_> {
                 1,
             );
         } else if p.draft {
+            if p.archive_mode() {
+                self.label(
+                    (l, t + 150, w),
+                    &p.archive_origin_summary(),
+                    14,
+                    500,
+                    WHITE,
+                    0,
+                );
+                self.label(
+                    (l, t + 171, w),
+                    "Выбор проекта не открывает его автоматически.",
+                    13,
+                    500,
+                    MUTED,
+                    0,
+                );
+            }
             if p.history_mode() {
                 self.label(
                     (l, t + 183, w),
@@ -194,7 +222,7 @@ impl Canvas<'_> {
             };
             self.label((l, t + 155, w), desc, 15, 600, MUTED, 0);
         }
-        for i in 0..25 {
+        for i in 0..26 {
             if !p.visible(i) {
                 continue;
             }
@@ -236,7 +264,7 @@ impl Canvas<'_> {
                 self.label((x + 16, cy, 151), &title, 15, 600, color, 0);
                 self.label((x + 174, cy, bw - 190), &text, 15, 500, MUTED, 0);
             } else {
-                let label = if i >= 6 && !matches!(i, 12 | 16) && chosen {
+                let label = if i >= 6 && !matches!(i, 12 | 16 | 25) && chosen {
                     format!("✓  {title}")
                 } else {
                     title
@@ -294,6 +322,7 @@ mod tests {
                     panel.draft = draft;
                     let keys: Vec<_> = (0..17)
                         .filter(|&key| if draft { key != 4 } else { key < 13 })
+                        .chain(draft.then_some(25))
                         .collect();
                     let areas: Vec<_> = keys
                         .iter()
@@ -341,6 +370,66 @@ mod tests {
     }
 
     #[test]
+    fn saved_archive_modes_origin_and_project_choices_fit_the_compact_layout() {
+        for (width, height) in [(850, 500), (880, 520), (1280, 720)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let mut panel = Panel::default();
+                panel.draft = true;
+                panel.archived = true;
+                let (l, t, w) = layout.import_area();
+                let mut areas: Vec<_> = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 25]
+                    .into_iter()
+                    .map(|key| {
+                        let (x, y, width, height) = layout.import_rect(&panel, key);
+                        (key, layout.accessible_rect(x, y, width, height))
+                    })
+                    .collect();
+                for (key, y, h) in [
+                    (100, 139, 18),
+                    (101, 161, 17),
+                    (102, 183, 16),
+                    (103, 249, 16),
+                    (104, 309, 52),
+                ] {
+                    areas.push((key, layout.accessible_rect(l, t + y, w, h)));
+                }
+                for (i, (key, bounds)) in areas.iter().enumerate() {
+                    assert!(
+                        bounds.x >= 0. && bounds.y >= 0. && bounds.width > 0. && bounds.height > 0.
+                    );
+                    assert!(
+                        bounds.x + bounds.width <= width as f64
+                            && bounds.y + bounds.height <= height as f64
+                    );
+                    for (other, rhs) in &areas[i + 1..] {
+                        assert!(
+                            bounds.x + bounds.width <= rhs.x
+                                || rhs.x + rhs.width <= bounds.x
+                                || bounds.y + bounds.height <= rhs.y
+                                || rhs.y + rhs.height <= bounds.y,
+                            "saved archive overlap {key}/{other} at {width}x{height} dpi={dpi}"
+                        );
+                    }
+                }
+                assert!(!panel.visible(5));
+                for key in [16, 25, 12] {
+                    let (x, y, w, h) = layout.import_rect(&panel, key);
+                    let bounds = layout.accessible_rect(x, y, w, h);
+                    assert_eq!(
+                        layout.import_hit(
+                            &panel,
+                            (bounds.x + bounds.width / 2.) as i32,
+                            (bounds.y + bounds.height / 2.) as i32
+                        ),
+                        Some(key)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn history_list_and_plan_fit_without_covering_rows_paging_status_or_actions() {
         for (width, height) in [(880, 520), (1024, 640), (1280, 720)] {
             for dpi in [96, 120, 144, 192] {
@@ -348,10 +437,12 @@ mod tests {
                 let (l, t, w) = layout.import_area();
                 for browsing in [true, false] {
                     let keys: &[usize] = if browsing {
-                        &[0, 1, 2, 3, 5, 9, 10, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+                        &[
+                            0, 1, 2, 3, 5, 9, 10, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+                        ]
                     } else {
                         &[
-                            0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+                            0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 25,
                         ]
                     };
                     let mut areas: Vec<_> = keys

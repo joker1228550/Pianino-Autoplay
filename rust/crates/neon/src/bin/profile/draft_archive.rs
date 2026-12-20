@@ -6,6 +6,9 @@
 #[cfg(test)]
 #[path = "draft_index_tests.rs"]
 mod index_tests;
+#[cfg(test)]
+#[path = "saved_archive_tests.rs"]
+mod saved_archive_tests;
 #[path = "draft_archive_v2.rs"]
 mod v2;
 #[cfg(test)]
@@ -584,6 +587,34 @@ fn load_checked(output: &Path, expected: &str) -> Result<Archive> {
 pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
     load_checked(output, expected)?;
     println!("Архив черновиков проверен, рабочий профиль не изменён.");
+    Ok(())
+}
+
+/// Reopen one operator-selected saved V2 archive without its old source.
+/// Its own bounded marker identifies the expected inventory; load_checked
+/// reconstructs the archive and checks every exact byte before reporting it.
+fn saved_report(output: &Path) -> Result<String> {
+    checked_path(output)?;
+    let guard = destination::Directory::acquire(output)?;
+    let manifest = read(&output.join(MARKER), MANIFEST_LIMIT)?;
+    let format = Format::parse(text(&manifest)?.lines().next())?;
+    if format == Format::V1 {
+        return Err(pianino_neon::saved_draft::V1_UNSUPPORTED.into());
+    }
+    let archive = load_checked(output, &hex(&sha256(&manifest)))?;
+    let report = pianino_neon::saved_draft::Archive::report(
+        &archive.manifest,
+        archive.files.get("history-index.json").map(Vec::as_slice),
+    )?;
+    // Neither a replacement directory nor a changed member after capture
+    // can turn the observed bytes into a successful new proposal.
+    archive.verify(output, true)?;
+    guard.check()?;
+    Ok(report)
+}
+
+pub(super) fn inspect_saved(output: &Path) -> Result<()> {
+    print!("{}", saved_report(output)?);
     Ok(())
 }
 

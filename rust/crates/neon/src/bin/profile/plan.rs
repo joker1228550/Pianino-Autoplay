@@ -653,7 +653,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         return Some(Ok(()));
     }
     let count = match command {
-        "--inspect-session" => 2,
+        "--inspect-session" | "--inspect-saved-draft" => 2,
         "--prepare-session" | "--resume-session" => 4,
         "--inspect-preparation" | "--plan-diagnostics" | "--plan-audio-evidence" => 4,
         "--export-audio-evidence" => 6,
@@ -698,6 +698,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     };
     Some((|| match command {
         "--inspect-session" => first_start::inspect_session(path),
+        "--inspect-saved-draft" => draft_archive::inspect_saved(path),
         "--prepare-session" => first_start::session(path, text(2)?, Some(text(3)?), true),
         "--resume-session" => first_start::session(path, text(2)?, Some(text(3)?), false),
         "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),

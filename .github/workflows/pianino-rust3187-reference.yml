@@ -21,6 +21,7 @@ on:
       - "rust/baseline/tools/draft_recovery*"
       - "rust/baseline/tools/draft_transfer*"
       - "rust/baseline/tools/history_transfer*"
+      - "rust/baseline/tools/saved_draft*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/playback_repeat*"
@@ -431,8 +432,28 @@ jobs:
           "exit_code=$historyReadCode" | Set-Content -Encoding utf8 "$historyLogs/history-transfer-readback.exit.txt"
           Get-Content -LiteralPath "$historyLogs/history-transfer-readback.stdout.log", "$historyLogs/history-transfer-readback.stderr.log"
           if ($historyReadCode -ne 0) { throw 'Portable history-transfer independent readback failed' }
+      - name: Reopen saved archives on the exact Portable executables
+        id: saved_draft
+        if: ${{ !cancelled() && steps.window.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $savedRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $savedBinary = (Resolve-Path 'rust/target/release').Path
+          $savedLogs = Join-Path $savedRoot 'proof/logs'
+          python -B rust/baseline/tools/saved_draft_window.py "$savedBinary/pianino-neon.exe" "$savedRoot/piano.bin" rust/fixtures/neon-etude.mid "$savedRoot/proof/window" $env:GITHUB_SHA 1> "$savedLogs/saved-draft.stdout.log" 2> "$savedLogs/saved-draft.stderr.log"
+          $savedCode = $LASTEXITCODE
+          "exit_code=$savedCode" | Set-Content -Encoding utf8 "$savedLogs/saved-draft.exit.txt"
+          Get-Content -LiteralPath "$savedLogs/saved-draft.stdout.log", "$savedLogs/saved-draft.stderr.log"
+          if ($savedCode -ne 0) { throw 'Portable saved-archive native verification failed' }
+          python -B rust/baseline/tools/saved_draft_receipt.py "$savedRoot/proof/window/saved-draft/check.json" "$savedBinary/pianino-neon.exe" "$savedBinary/pianino-profile.exe" $env:GITHUB_SHA 1> "$savedLogs/saved-draft-readback.stdout.log" 2> "$savedLogs/saved-draft-readback.stderr.log"
+          $savedReadCode = $LASTEXITCODE
+          "exit_code=$savedReadCode" | Set-Content -Encoding utf8 "$savedLogs/saved-draft-readback.exit.txt"
+          Get-Content -LiteralPath "$savedLogs/saved-draft-readback.stdout.log", "$savedLogs/saved-draft-readback.stderr.log"
+          if ($savedReadCode -ne 0) { throw 'Portable saved-archive independent readback failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -482,9 +503,11 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/draft-recovery/**
             ${{ runner.temp }}/reference3187/proof/window/draft-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/history-transfer/**
+            ${{ runner.temp }}/reference3187/proof/window/saved-draft/**
             ${{ runner.temp }}/reference3187/proof/bin/**
             ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/history-transfer*
+            ${{ runner.temp }}/reference3187/proof/logs/saved-draft*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**

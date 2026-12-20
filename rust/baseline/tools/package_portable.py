@@ -35,6 +35,7 @@ from settings_search_receipt import verify as verify_settings_search_receipt
 from draft_recovery_receipt import verify as verify_draft_recovery_receipt
 from draft_transfer_receipt import verify as verify_draft_transfer_receipt
 from history_transfer_receipt import verify as verify_history_transfer_receipt
+from saved_draft_receipt import verify as verify_saved_draft_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -284,6 +285,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     if any(history_transfer[key] != digest(raw) for key, raw in (
             ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact history-transfer proof")
+    saved_draft = verify_saved_draft_receipt(
+        receipt.parent / "saved-draft/check.json", exe_path, worker_path, commit)
+    if any(saved_draft[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact saved-archive proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -316,6 +322,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "draft_recovery": draft_recovery,
             "draft_transfer": draft_transfer,
             "history_transfer": history_transfer,
+            "saved_draft": saved_draft,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,
@@ -432,6 +439,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "Выберите одну версию по её ID, папку архива и проверьте предложение. "
             "Основной и резервный индексы не подменяют друг друга автоматически. "
             "После создания архива отдельно выберите основной или резервный проект и новое имя рабочей копии. "
+            "Для готового архива V2 включите «Сохранённый архив», выберите его папку и нажмите «Проверить архив». "
+            "Прежняя папка профиля для этого не нужна; проект и новый рабочий файл выбираются отдельно. "
             "Исходные файлы и архив сохраняются; незавершённый текст не применяется к партии автоматически. "
             "PageUp/PageDown меняют страницу списка, Enter выбирает строку, Esc возвращает из плана к списку.\n\n"
             "Для ручной диагностики WASAPI есть консольная команда pianino-profile.exe --capture-loopback "

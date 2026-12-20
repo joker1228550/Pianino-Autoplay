@@ -64,8 +64,13 @@ impl Panel {
     pub(super) fn advance_focus(&mut self, reverse: bool) {
         let keys = if self.history_mode() {
             [
-                0, 1, 2, 16, 12, 3, 4, 5, 17, 18, 24, 19, 20, 21, 22, 23, 6, 7, 8, 13, 14, 15, 9,
-                11, 10,
+                0, 1, 2, 16, 25, 12, 3, 4, 5, 17, 18, 24, 19, 20, 21, 22, 23, 6, 7, 8, 13, 14, 15,
+                9, 11, 10,
+            ]
+        } else if self.draft {
+            [
+                0, 1, 2, 16, 25, 12, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24,
+                9, 11, 10,
             ]
         } else {
             std::array::from_fn(|index| index)
@@ -85,7 +90,7 @@ impl Panel {
     }
 
     pub fn history_mode(&self) -> bool {
-        self.draft && self.history
+        self.draft && self.history && !self.archived
     }
 
     pub fn history_browsing(&self) -> bool {
@@ -245,6 +250,7 @@ impl Panel {
     pub(super) fn toggle_history(&mut self) {
         self.reset();
         self.history = !self.history;
+        self.archived = false;
         self.history_state = State::default();
         self.from = None;
         self.focus = 3;

@@ -3,17 +3,23 @@
 use super::*;
 use pianino_neon::draft_transfer::{Plan, Project};
 use pianino_neon::history_transfer::Index;
+use pianino_neon::saved_draft::Archive;
 use std::{fs, io::Read, thread::JoinHandle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
     List,
+    Inspect,
     Plan,
     Stage,
     Open,
 }
 enum Outcome {
     Listed(Index),
+    Inspected {
+        path: PathBuf,
+        archive: Archive,
+    },
     Planned(Plan),
     Staged(PathBuf),
     Open {
@@ -62,6 +68,7 @@ impl Panel {
         self.failed = false;
         self.note = match phase {
             Phase::List => "Читаем выбранный индекс истории…",
+            Phase::Inspect => "Проверяем сохранённый архив и все его файлы…",
             Phase::Plan => "Проверяем основную и резервную копии…",
             Phase::Stage => "Создаём и проверяем отдельный архив…",
             Phase::Open => "Проверяем выбранную копию перед открытием…",
@@ -73,6 +80,9 @@ impl Panel {
         Ok(())
     }
     pub(super) fn start_draft(&mut self, hwnd: Handle) -> Result<(), String> {
+        if self.archive_mode() {
+            return self.inspect_archive(hwnd);
+        }
         if self.history_mode() {
             return self.start_history(hwnd);
         }
@@ -113,6 +123,25 @@ impl Panel {
                 Ok(Outcome::Planned(Plan::parse(&report)?))
             })
         }
+    }
+    fn inspect_archive(&mut self, hwnd: Handle) -> Result<(), String> {
+        let path = self
+            .from
+            .clone()
+            .ok_or("Выберите папку сохранённого архива.")?;
+        let exe = recognition::companion()?;
+        self.reset();
+        self.spawn_draft(hwnd, Phase::Inspect, move || {
+            let report = recognition::invoke(
+                &exe,
+                &[
+                    "--inspect-saved-draft".into(),
+                    path.clone().into_os_string(),
+                ],
+            )?;
+            let archive = Archive::parse_report(&report)?;
+            Ok(Outcome::Inspected { path, archive })
+        })
     }
     pub(super) fn read_history(&mut self, hwnd: Handle) -> Result<(), String> {
         let from = self.from.clone().ok_or("Выберите папку истории.")?;
@@ -180,6 +209,9 @@ impl Panel {
         }
     }
     pub(super) fn open_draft(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if self.archive_mode() && !self.archive_verified() {
+            return Err("Повторите проверку сохранённого архива.".into());
+        }
         let plan = self.drafts.plan.clone().ok_or(BAD)?;
         let archive = self.drafts.archive.clone().ok_or(BAD)?;
         let selected = self
@@ -196,7 +228,11 @@ impl Panel {
         let Some(path) = path else {
             return Ok(());
         };
-        let source = self.from.clone();
+        let source = if self.archive_mode() {
+            None
+        } else {
+            self.from.clone()
+        };
         let exe = recognition::companion()?;
         self.spawn_draft(hwnd, Phase::Open, move || {
             let path = new_working_path(&path, &archive, source.as_deref())?;
@@ -297,6 +333,12 @@ pub(super) fn poll(hwnd: Handle, app: &mut App) {
             }
             None
         }
+        Ok(Outcome::Inspected { path, archive }) => {
+            if let Err(reason) = p.accept_saved_archive(path, archive) {
+                p.error(reason);
+            }
+            None
+        }
         Ok(Outcome::Planned(plan)) => {
             p.detail = if p.history_mode() {
                 p.history_selected_summary()
@@ -380,6 +422,9 @@ impl Panel {
         if self.busy() {
             return self.draft && key == 9 && self.drafts.cancellable();
         }
+        if self.archive_mode() && matches!(key, 6..=8 | 11 | 13..=15) && !self.archive_verified() {
+            return false;
+        }
         if self.history_mode() && (key == 10 || key >= 16) {
             return self.history_enabled(key);
         }
@@ -388,6 +433,7 @@ impl Panel {
                 6..=8 | 13..=15 => {
                     self.drafts.archive.is_some() && self.drafts.project(key).is_some()
                 }
+                10 if self.archive_mode() => self.from.is_some(),
                 10 => self.from.is_some() && self.to.is_some(),
                 11 => {
                     self.drafts.archive.is_some()
@@ -405,6 +451,7 @@ impl Panel {
     }
     pub fn chosen(&self, key: usize) -> bool {
         match key {
+            25 => self.archive_mode(),
             16..=24 => self.history_chosen(key),
             0..=2 => self.tab == key,
             12 => self.draft,
@@ -443,10 +490,14 @@ impl Panel {
             22 => "import.history.previous_page",
             23 => "import.history.next_page",
             24 => "import.history.refresh",
+            25 => "import.archive_mode",
             _ => "import.unknown",
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if let Some(title) = self.archive_title(key) {
+            return title;
+        }
         if let Some(title) = self.history_title(key) {
             return title;
         }
@@ -493,6 +544,9 @@ impl Panel {
             .map_or_else(Vec::new, |p| p.slots.iter().map(|s| s.summary()).collect())
     }
     pub(super) fn draft_visible(&self, key: usize) -> bool {
+        if self.archive_mode() && key == 5 {
+            return false;
+        }
         if key == 11 && self.history_browsing() {
             return false;
         }
@@ -504,7 +558,9 @@ impl Panel {
     }
     pub(super) fn pick_draft(&mut self, hwnd: Handle, ci: bool, key: usize) -> Result<(), String> {
         let path = if ci {
-            let name = if key == 3 {
+            let name = if key == 3 && self.archive_mode() {
+                "PIANINO_SAVED_DRAFT"
+            } else if key == 3 {
                 "PIANINO_DRAFT_SOURCE"
             } else {
                 "PIANINO_DRAFT_DESTINATION"
@@ -526,13 +582,18 @@ impl Panel {
         } else {
             self.to = Some(path);
         }
-        self.note = if self.history_mode() {
+        self.note = if self.archive_mode() {
+            "Проверим сохранённый архив. Прежняя папка профиля не требуется.".into()
+        } else if self.history_mode() {
             "Прочитайте выбранный индекс и выберите одну историческую версию.".into()
         } else {
             "Проверим обе копии черновика перед созданием архива.".into()
         };
     }
     pub(super) fn choose_draft(&mut self, key: usize) {
+        if self.archive_mode() && !self.archive_verified() {
+            return;
+        }
         if self.drafts.project(key).is_some() && self.drafts.archive.is_some() {
             self.epoch = self.epoch.wrapping_add(1);
             self.drafts.selected = Some(key);

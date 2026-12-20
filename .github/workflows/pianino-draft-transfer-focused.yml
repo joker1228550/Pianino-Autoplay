@@ -1,4 +1,4 @@
-name: Pianino legacy draft and history transfer focused Windows proof
+name: Pianino draft, history and saved archive focused Windows proof
 
 on:
   push:
@@ -7,14 +7,17 @@ on:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
       - rust/baseline/tools/history_transfer_*.py
+      - rust/baseline/tools/saved_draft_*.py
       - rust/baseline/tools/accessibility_client.cs
       - rust/baseline/tools/accessibility_client.ps1
       - rust/baseline/tools/portable_stock.py
       - rust/crates/neon/src/draft_transfer*
       - rust/crates/neon/src/draft_transfer/**
       - rust/crates/neon/src/history_transfer*.rs
+      - rust/crates/neon/src/saved_draft*.rs
       - rust/crates/neon/src/history_plan_tests.rs
       - rust/crates/neon/src/bin/profile/draft_archive*.rs
+      - rust/crates/neon/src/bin/profile/saved_archive_tests.rs
       - rust/crates/neon/src/bin/profile/plan.rs
       - rust/crates/neon/src/win/import.rs
       - rust/crates/neon/src/win/import/**
@@ -66,6 +69,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Independent draft-transfer reader controls failed' }
           python -B rust/baseline/tools/history_transfer_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Independent history-transfer reader controls failed' }
+          python -B rust/baseline/tools/saved_draft_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent saved-archive reader controls failed' }
       - name: Build the exact UI and companion for the bounded route
         id: build
         working-directory: rust
@@ -82,6 +87,7 @@ jobs:
           python -B rust/baseline/tools/draft_transfer_inputs.py $draftRoot $draftBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Draft-transfer pinned input verification failed' }
       - name: Exercise current primary and backup through the production native route
+        id: current_draft
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 5
@@ -100,6 +106,7 @@ jobs:
           Get-Content -LiteralPath "$draftLogs/readback.stdout.log", "$draftLogs/readback.stderr.log"
           if ($draftReadCode -ne 0) { throw 'Independent draft-transfer readback failed' }
       - name: Exercise one historical row and explicit index selection through the production native route
+        id: historical_draft
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 5
@@ -117,6 +124,24 @@ jobs:
           "exit_code=$historyReadCode" | Set-Content -Encoding utf8 "$historyLogs/history-transfer-readback.exit.txt"
           Get-Content -LiteralPath "$historyLogs/history-transfer-readback.stdout.log", "$historyLogs/history-transfer-readback.stderr.log"
           if ($historyReadCode -ne 0) { throw 'Independent history-transfer readback failed' }
+      - name: Reopen saved current and historical archives without the old sources
+        if: ${{ !cancelled() && steps.current_draft.outcome == 'success' && steps.historical_draft.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $savedRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          $savedLogs = Join-Path $savedRoot 'proof/logs'
+          python -B rust/baseline/tools/saved_draft_window.py rust/target/release/pianino-neon.exe "$savedRoot/piano.bin" rust/fixtures/neon-etude.mid "$savedRoot/proof/window" $env:GITHUB_SHA 1> "$savedLogs/saved-draft.stdout.log" 2> "$savedLogs/saved-draft.stderr.log"
+          $savedCode = $LASTEXITCODE
+          "exit_code=$savedCode" | Set-Content -Encoding utf8 "$savedLogs/saved-draft.exit.txt"
+          Get-Content -LiteralPath "$savedLogs/saved-draft.stdout.log", "$savedLogs/saved-draft.stderr.log"
+          if ($savedCode -ne 0) { throw 'Saved-archive native route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/saved_draft_receipt.py "$savedRoot/proof/window/saved-draft/check.json" "$savedRoot/proof/bin/pianino-neon.exe" "$savedRoot/proof/bin/pianino-profile.exe" $env:GITHUB_SHA 1> "$savedLogs/saved-draft-readback.stdout.log" 2> "$savedLogs/saved-draft-readback.stderr.log"
+          $savedReadCode = $LASTEXITCODE
+          "exit_code=$savedReadCode" | Set-Content -Encoding utf8 "$savedLogs/saved-draft-readback.exit.txt"
+          Get-Content -LiteralPath "$savedLogs/saved-draft-readback.stdout.log", "$savedLogs/saved-draft-readback.stderr.log"
+          if ($savedReadCode -ne 0) { throw 'Independent saved-archive readback failed' }
       - name: Retain bounded evidence and exact tested binaries
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

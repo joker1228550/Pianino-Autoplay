@@ -11,3 +11,4 @@ pub mod legacy_settings;
 pub mod maintenance;
 pub mod manual;
 pub mod notifications;
+pub mod saved_draft;

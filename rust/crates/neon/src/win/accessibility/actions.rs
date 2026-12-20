@@ -51,7 +51,8 @@ fn import_permission(
     }
     let selection = panel.draft && matches!(key, 6..=8 | 13..=15)
         || panel.history_mode() && (17..=21).contains(&key);
-    let toggle = matches!(key, 12 | 16) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
+    let toggle =
+        matches!(key, 12 | 16 | 25) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
     match operation {
         Operation::Focus => ffi::OK,
         Operation::Invoke if !toggle => ffi::OK,
@@ -590,6 +591,39 @@ mod import_tests {
         assert_eq!(
             import_permission(Some(&panel), 24, revision, &Operation::Invoke),
             ffi::NOT_ENABLED
+        );
+    }
+
+    #[test]
+    fn saved_archive_mode_is_a_toggle_and_never_authorizes_hidden_destination() {
+        let mut panel = import::Panel::default();
+        panel.draft = true;
+        panel.archived = true;
+        let revision = panel.accessibility_revision();
+        assert_eq!(
+            import_permission(Some(&panel), 25, revision, &Operation::Toggle),
+            ffi::OK
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 25, revision, &Operation::Invoke),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 5, revision, &Operation::Invoke),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 11, revision, &Operation::Invoke),
+            ffi::NOT_ENABLED
+        );
+        assert_eq!(
+            import_permission(
+                Some(&panel),
+                25,
+                revision.wrapping_add(1),
+                &Operation::Toggle
+            ),
+            ffi::UNAVAILABLE
         );
     }
 }
