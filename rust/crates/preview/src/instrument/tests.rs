@@ -2,6 +2,7 @@ use super::*;
 use crate::{Preview, State, bank::test_bank};
 use pianino_midi::{Edit, Project};
 
+mod bank_selection;
 mod controllers;
 mod stereo;
 

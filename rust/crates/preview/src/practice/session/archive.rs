@@ -667,9 +667,11 @@ mod tests {
         fresh.stage_exercise_timing(-12.3456789, 7).unwrap();
         fresh.advance(0, 2048).unwrap();
         assert_eq!(fresh.applied_offset_ms(), Some(-12.3456789));
+        assert_eq!(fresh.applied_timing(), Some((-12.3456789, 7)));
         fresh.restart(70).unwrap();
         fresh.advance(0, 2048).unwrap();
         assert_eq!(fresh.applied_offset_ms(), Some(-12.3456789));
+        assert_eq!(fresh.applied_timing(), Some((-12.3456789, 7)));
     }
 
     #[test]

@@ -379,6 +379,86 @@ def summary(raw):
     return rows
 
 
+def adaptive_binding(fragment=True):
+    """Independent known start settings; no hardware calibration is present."""
+    context = expected_context(fixture_bytes())
+    scan = (30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 51, 52, 16, 17, 18, 19, 20, 21, 22,
+            23, 24, 26, 27, 43, 41, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
+    keys = [(scan[pitch - 48], 0, pitch - 48) if 48 <= pitch <= 84 else None for pitch in range(128)]
+    return dict(source=context["source"], project=context["project"], layout=0, keys=keys, skill=None,
+                calibration=None, start=176400 if fragment else 0, end=211680 if fragment else 238140,
+                fragment=fragment, hints=True, timing=(0.0, 0), speed=100, ceiling=1, level=1,
+                assigned=[False] * 7 + [True] * 2 if fragment else [False] + [True] * 8)
+
+
+def adaptive_plan(binding):
+    """v2 identity preimage only; PNLEARN1's 23-field row format is unchanged."""
+    input_bytes = bytearray(b"PianinoStudio.AdaptiveInput.v1\0" + bytes((binding["layout"],)))
+    for key in binding["keys"]:
+        input_bytes.append(int(key is not None))
+        if key is not None: input_bytes += struct.pack("<iii", *key)
+    skill = binding["skill"]
+    input_bytes.append(int(skill is not None))
+    if skill is not None: input_bytes += struct.pack("<I", len(skill)) + skill
+    plan = bytearray(b"PianinoStudio.AdaptivePractice.v2\0" + binding["source"] + binding["project"]
+                     + sha256(input_bytes).digest())
+    calibration = binding["calibration"]
+    plan.append(int(calibration is not None))
+    if calibration is not None: plan += struct.pack("<qQ", *calibration)
+    plan += struct.pack("<QQBB", binding["start"], binding["end"], binding["fragment"], binding["hints"])
+    timing = binding["timing"]
+    plan.append(int(timing is not None))
+    if timing is not None:
+        offset_ms, identity = timing
+        plan += struct.pack("<dB", offset_ms, int(identity != 0))
+        if identity: plan += struct.pack("<Q", identity)
+    plan += bytes((binding["speed"], binding["ceiling"], binding["level"]))
+    plan += struct.pack("<Q", len(binding["assigned"])) + bytes(binding["assigned"])
+    return bytes(plan)
+
+
+def adaptive_mutations():
+    """Alter each bound fact, including absence versus measured zero."""
+    baseline = adaptive_binding()
+    changes = {
+        "source": ("source", sha256(b"different source").digest()),
+        "project": ("project", sha256(b"different project revision").digest()),
+        "layout": ("layout", 1),
+        "skill_presence": ("skill", b""),
+        "skill_identity": ("skill", b"synthetic skill identity A"),
+        "skill_revision": ("skill", b"synthetic skill identity B"),
+        "calibration_zero": ("calibration", (0, 7)),
+        "calibration_offset": ("calibration", (1, 7)),
+        "calibration_identity": ("calibration", (0, 8)),
+        "start": ("start", 176401), "end": ("end", 211681),
+        "fragment": ("fragment", False), "hints": ("hints", False),
+        "no_playback_frame": ("timing", None),
+        "applied_fraction": ("timing", (0.0000001, 0)),
+        "applied_negative_zero": ("timing", (-0.0, 0)),
+        "applied_calibration": ("timing", (0.0, 7)),
+        "applied_calibration_revision": ("timing", (0.0, 8)),
+        "speed": ("speed", 85), "ceiling": ("ceiling", 2), "level": ("level", 2),
+        "assignment": ("assigned", [False] * 6 + [True, False, True]),
+        "assignment_length": ("assigned", baseline["assigned"] + [False]),
+    }
+    variants = {}
+    for name, (field, value) in changes.items():
+        changed = copy.deepcopy(baseline)
+        changed[field] = value
+        variants[name] = adaptive_plan(changed)
+    for part, name in enumerate(("key_code", "key_modifier", "key_position")):
+        changed = copy.deepcopy(baseline)
+        key = list(changed["keys"][60]); key[part] += 1
+        changed["keys"][60] = tuple(key)
+        variants[name] = adaptive_plan(changed)
+    changed = copy.deepcopy(baseline); changed["keys"][60] = None
+    variants["missing_key"] = adaptive_plan(changed)
+    variants["legacy_domain"] = (b"PianinoStudio.AdaptivePractice.v1" + baseline["source"]
+        + struct.pack("<QQq", baseline["start"], baseline["end"], 0)
+        + bytes((100, 1, 1)) + bytes(baseline["assigned"]))
+    return variants
+
+
 def exercise_history(before, after):
     """The new local clip appends one real result without rewriting history."""
     original, current = summary(before), summary(after)
@@ -386,9 +466,7 @@ def exercise_history(before, after):
             and current[1]["id"] > original[0]["id"],
             "saved exercise replaced or duplicated the original summary")
     fields = current[1]["fields"]
-    plan = (b"PianinoStudio.AdaptivePractice.v1" + sha256(fixture_bytes()).digest()
-            + struct.pack("<QQq", 176400, 211680, 0) + bytes((100, 1, 1))
-            + bytes((0, 0, 0, 0, 0, 0, 0, 1, 1)))
+    plan = adaptive_plan(adaptive_binding())
     require(fields[1:7] == [original[0]["fields"][1], "Отрезок", "Завершено", "100", "Лёгкий", "Лёгкий"]
             and fields[7] == digest(plan)
             and fields[8:23] == ["176400", "211680", "0", "1", "2", "0", "0", "0", "2", "0", "0", "0", "0.00", "D", ""],
@@ -580,6 +658,8 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
     require(len(rows) == 1, "attempt-review expected one real local summary")
     fields = rows[0]["fields"]
     require(fields[2:5] == ["Пьеса", "Завершено", "100"] and fields[12] == "8"
+            and fields[7] == digest(adaptive_plan(adaptive_binding(False)))
+            and fields[8:12] == ["0", "238140", "0", "1"]
             and sum(map(int, fields[13:16])) == 6 and fields[16:18] == ["2", "0"],
             "attempt-review completed summary differs")
     score = detail["snapshot"]["score"]
@@ -818,13 +898,14 @@ def negative_controls(path, exe, bank, commit):
     origin_row = original["parent_proof"] if original["main_window_bound"] else original["focused_inputs"]
     rows = [origin_row, original["transcript"], *original["files"], *original["captures"]]
     files = {row["file"]: checked(path.parent, row) for row in rows}
+    adaptive_cases = {"adaptive_" + name: raw for name, raw in adaptive_mutations().items()}
     cases = ("physical_claim", "foreign_owner", "loaded_digest", "changed_context_as_exact",
              "replayed_live_session", "changed_saved_context", "changed_summary", "changed_ranking",
              "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin",
              "exercise_autoplay", "exercise_wrong_range", "exercise_return_score", "exercise_return_cursor",
              "exercise_wrong_owner", "exercise_source_dirty", "exercise_source_revision", "exercise_changed_history",
              "overlapping_return_hud", "missing_save_readiness", "disabled_saved_action", "offscreen_saved_action",
-             "stale_save_readiness", "unfinished_save_status", "saved_action_without_invoke")
+             "stale_save_readiness", "unfinished_save_status", "saved_action_without_invoke", *adaptive_cases)
     result = []
     with tempfile.TemporaryDirectory(prefix="pianino-attempt-review-negative-") as directory:
         for case in cases:
@@ -864,6 +945,12 @@ def negative_controls(path, exe, bank, commit):
                 replacement = encoded([altered], [altered])
                 replace_retained("deleted-record.bin", replacement)
                 replace_retained("deleted-record_backup.bin", replacement)
+            elif case in adaptive_cases:
+                altered = summary(files["exercise_finished-summary.bin"])
+                altered[1]["fields"][7] = digest(adaptive_cases[case])
+                replacement = encode_test_summary(altered)
+                for stage in ("exercise_finished", "exercise_returned", "mismatch", "deleted"):
+                    replace_retained(stage + "-summary.bin", replacement)
             elif case == "wrong_visible_event":
                 ordinal = observations["reopen_event_7"]["command"]
                 lines = files[report["transcript"]["file"]].splitlines(keepends=True)
@@ -994,16 +1081,41 @@ def self_test():
     require(event_name(detail["snapshot"]["events"][-1]) == "00:04.7 · Пропуск · ожидалось C4 · сыграно —"
             and "actual_frame=none" in event_help(detail["snapshot"]["events"][-1]),
             "attempt-review accessible miss fields")
-    # Literal independently fixed identity for the last 0.8 seconds: the
-    # saved source and exact range, with only attacks 7 and 8 assigned.
+    # The historical v1 row remains intact while the new v2 local clip binds
+    # its project, exact input, absent calibration, hints and final assignment.
     old = dict(id=1709164800000000000, fields=["1709164800000", "Attempt review", "Пьеса", "Завершено",
-        "100", "Лёгкий", "Лёгкий", "original-plan", "0", "238140", "0", "1", "8", "6", "0", "0",
+        "100", "Лёгкий", "Лёгкий", "c572c54b57c09519e86625c9e0fbd3d0a941cf054d70bc9a5dc8d3e8a772da34", "0", "238140", "0", "1", "8", "6", "0", "0",
         "2", "0", "600", "6", "75.00", "C", "original summary"])
     new = dict(id=1709164801000000000, fields=["1709164801000", "Attempt review", "Отрезок", "Завершено",
-        "100", "Лёгкий", "Лёгкий", "60b2419a1d1f1d593f2bd96e3c2f16b742bcf64e60c1980305019f58d8792438",
+        "100", "Лёгкий", "Лёгкий", "ce7bfa2b8ae648b70d8908c53e9228463c6ba7bb4c6f4df8af941f85bd958075",
         "176400", "211680", "0", "1", "2", "0", "0", "0", "2", "0", "0", "0", "0.00", "D", ""])
     before, after = encode_test_summary([old]), encode_test_summary([old, new])
+    require(summary(before) == [old] and after[:len(before)-32] == before[:-32],
+            "v2 append changed the legacy PNLEARN1 row bytes")
+    require(digest(adaptive_plan(adaptive_binding(False))) ==
+            "068385c050d12760b51ea34f78f8c43fe8bb5b6732a6c61e7fb0751fc4729b8b",
+            "whole-song v2 identity fixture differs")
+    # Encoding vectors only: these identities do not certify any equipment.
+    timing_vectors = (
+        ((0, 7), (0.0, 7), "462c18f7317664dcc08a863584d8c572318a74fc6e4d0105f83a00e90cb7774d"),
+        ((0, 8), (0.0, 7), "a1ca1c5f3faad773051cf3cb4adb40afd40e37c30b83dad809accd045d1836c8"),
+        ((1, 7), (0.0, 7), "a2b3d973bb4e2ab19f9a82306c9eb619e7281ede850775c112b27a19bea44c4d"),
+        ((0, 7), (0.0, 8), "e42f0d84013c6bc4e815d55f8ddc3e85bd936bb86d08a1d9bc6175f344bcfc95"),
+        ((125, 7), (-12.3456789, 7), "14301f5bb8dac1946b953cfedf6af345a28f80a84a1184c206f0c0b4b61f00ee"),
+        ((125, 7), (0.0, 0), "b544908eafceb4a5e77bebf3ca426fbc7a40124ed0e810f466c93ff45c80be00"),
+    )
+    for selected, applied, expected in timing_vectors:
+        binding = adaptive_binding()
+        binding.update(calibration=selected, timing=applied)
+        require(digest(adaptive_plan(binding)) == expected, "exact selected/applied timing identity vector differs")
     require(exercise_history(before, after) == new, "exercise summary independent positive fixture")
+    adaptive_cases = adaptive_mutations()
+    for name, raw_plan in adaptive_cases.items():
+        altered = copy.deepcopy([old, new])
+        altered[1]["fields"][7] = digest(raw_plan)
+        try: exercise_history(before, encode_test_summary(altered))
+        except ValueError: rejected.append("adaptive_" + name)
+        else: raise ValueError("exercise history accepted changed binding: " + name)
     history_cases = ("lost_original", "rewritten_original", "duplicate_id", "extra_record", "wrong_plan",
                      "wrong_start", "wrong_end", "wrong_speed", "wrong_hits", "wrong_misses", "wrong_points",
                      "wrong_rank", "wrong_timestamp", "noncanonical_timestamp", "different_title", "wrong_message")
@@ -1075,6 +1187,8 @@ def self_test():
     return dict(schema=SCHEMA, self_test=True, passed=True, native_window=False,
                 fixture_bytes=len(raw), fixture_sha256=digest(raw), event_count=8,
                 exercise_history_negatives=len(history_cases), geometry_negatives=2,
+                adaptive_binding_negatives=len(adaptive_cases), legacy_summary_preserved=True,
+                adaptive_timing_vectors=len(timing_vectors),
                 save_readiness_negatives=len(readiness_cases),
                 rejected=len(rejected), negative_controls=rejected)
 

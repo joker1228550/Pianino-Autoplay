@@ -1,7 +1,7 @@
 //! P06 blind audition on a shared time axis. Keep the original notes and the
 //! user's output volume untouched. Invalidate these results on any song,
 //! arrangement or bank change, even when the duration stays the same.
-use crate::{Preview, Tone, bank::Bank, wav};
+use crate::{BankSelection, Preview, Tone, bank::Bank, wav};
 use pianino_midi::Song;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -19,23 +19,39 @@ impl Levels {
     }
 }
 
-fn prepare<'a>(song: &Song, bank: &'a Bank, tone: Tone) -> Result<Preview<'a>, String> {
-    if let Some(issue) = crate::bank_issue(song) {
+fn prepare<'a>(
+    song: &Song,
+    bank: &'a Bank,
+    tone: Tone,
+    selection: BankSelection,
+) -> Result<Preview<'a>, String> {
+    if selection == BankSelection::Requested
+        && let Some(issue) = crate::bank_issue(song)
+    {
         return Err(issue.to_string());
     }
-    Preview::prepare_tone(song, bank, 100, None, None, tone).map_err(String::from)
+    Preview::prepare_selected_bank(song, bank, 100, None, None, tone, selection).map_err(String::from)
 }
 
 /// Worker thread only. Measure both complete performances over the same
 /// number of frames so the longer pedal tail contributes to matched RMS.
 pub fn analyze(song: &Song, bank: &Bank, cancel: &AtomicBool) -> Result<Levels, String> {
-    analyze_channels(song, bank, cancel, false)
+    analyze_channels(song, bank, cancel, false, BankSelection::Requested)
 }
 
 /// Measure both actual output channels, retaining the mono API for stored
 /// offline comparisons. Native stereo audition/export uses this entry point.
 pub fn analyze_stereo(song: &Song, bank: &Bank, cancel: &AtomicBool) -> Result<Levels, String> {
-    analyze_channels(song, bank, cancel, true)
+    analyze_stereo_selected_bank(song, bank, cancel, BankSelection::Requested)
+}
+
+pub fn analyze_stereo_selected_bank(
+    song: &Song,
+    bank: &Bank,
+    cancel: &AtomicBool,
+    selection: BankSelection,
+) -> Result<Levels, String> {
+    analyze_channels(song, bank, cancel, true, selection)
 }
 
 fn analyze_channels(
@@ -43,12 +59,13 @@ fn analyze_channels(
     bank: &Bank,
     cancel: &AtomicBool,
     stereo: bool,
+    selection: BankSelection,
 ) -> Result<Levels, String> {
     let build = |tone| {
         if cancel.load(Ordering::Acquire) {
             return Err(wav::CANCELLED.into());
         }
-        prepare(song, bank, tone)
+        prepare(song, bank, tone, selection)
     };
     let mut classic = build(Tone::Classic)?;
     let mut expressive = build(Tone::Expressive)?;
@@ -72,7 +89,17 @@ pub fn plan<'a>(
     levels: Levels,
     tone: Tone,
 ) -> Result<Preview<'a>, String> {
-    let mut preview = prepare(song, bank, tone)?;
+    plan_selected_bank(song, bank, levels, tone, BankSelection::Requested)
+}
+
+pub fn plan_selected_bank<'a>(
+    song: &Song,
+    bank: &'a Bank,
+    levels: Levels,
+    tone: Tone,
+    selection: BankSelection,
+) -> Result<Preview<'a>, String> {
+    let mut preview = prepare(song, bank, tone, selection)?;
     let index = usize::from(tone == Tone::Expressive);
     let gain = levels.gains[index];
     if preview.status().duration != levels.frames[index] || !(0.0..=1.0).contains(&gain) {

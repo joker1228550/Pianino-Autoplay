@@ -2,7 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
-use crate::win::sound::{BUFFER_PROFILE, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, BUILTIN_BANK, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -92,7 +92,7 @@ impl Area {
         }
         buttons
     }
-    fn buttons(self) -> [Button; 14] {
+    fn buttons(self) -> [Button; 15] {
         let w = self.w;
         let y = self.row(84);
         let ht = self.row(44) - self.top;
@@ -102,6 +102,7 @@ impl Area {
             Button(APPLY, w - 252, self.foot - 21, 216, 42),
             Button(WAV, 202, self.foot - 21, 176, 42),
             Button(OUTPUT, 390, self.foot - 21, 170, 42),
+            Button(BUILTIN_BANK, w - 590, self.heading() - 18, 186, 36),
             Button(SOURCE, w - 392, self.heading() - 18, 161, 36),
             Button(HIDE, w - 219, self.heading() - 18, 183, 36),
             Button(A, 36, self.top, half - 44, ht),
@@ -266,7 +267,7 @@ impl Canvas<'_> {
             if s.midi_output.is_some() {
                 "MIDI-выход   ·   запуск из студии"
             } else {
-                "Штатный банк   ·   стерео"
+                s.bank_label()
             },
             14,
             600,
@@ -277,7 +278,13 @@ impl Canvas<'_> {
             self.output_picker(a, p, p.remember, &s.status);
             return;
         }
-        let room = if summary { w - 72 } else { w - 448 };
+        let room = if summary {
+            w - 72
+        } else if s.bank_choice_visible() {
+            w - 646
+        } else {
+            w - 448
+        };
         self.label((36, a.heading(), room), &app.title, 23, 500, WHITE, 0);
         if summary {
             self.wav_summary(a, app);
@@ -353,6 +360,10 @@ impl Canvas<'_> {
                     source = s.source.to_string();
                     &source
                 }
+                BUILTIN_BANK if s.bank_selection == pianino_preview::BankSelection::Builtin => {
+                    "Банк: штатный"
+                }
+                BUILTIN_BANK => "Штатный банк",
                 HIDE if s.blind => "Показать имена",
                 HIDE => "Вслепую",
                 PAUSE if s.phase == Phase::Paused => "Продолжить",
@@ -380,6 +391,7 @@ impl Canvas<'_> {
                 match key {
                     APPLY => BG,
                     HIDE if s.blind => CYAN,
+                    BUILTIN_BANK if s.bank_selection == pianino_preview::BankSelection::Builtin => CYAN,
                     SOURCE => PURPLE,
                     _ => WHITE,
                 }

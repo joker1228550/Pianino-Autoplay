@@ -7,6 +7,7 @@ import struct
 import unittest
 import wave
 import zipfile
+from unittest.mock import patch
 
 from recognition_options_receipt import (BASIC_CUSTOM, BASIC_DEFAULT, DETTATO_DEFAULT,
     P06_INPUT_BYTES, P06_MODEL_SAMPLES, P06_SOURCE_FRAMES, P06_SOURCE_RATE, parse_options)
@@ -263,22 +264,38 @@ class OptionsReaderTests(unittest.TestCase):
                 snapshots_contract(changed, *args)
 
     def test_bounded_snapshots_refuse_links_paths_duplicate_members_and_non_zip(self):
-        def archive(names):
+        def archive(names, creator):
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w") as out:
                 for name, mode in names:
-                    item = zipfile.ZipInfo(name)
-                    item.create_system = 3; item.external_attr = mode << 16
+                    item = zipfile.ZipInfo("member")
+                    # Encode the exact hostile spelling on every host. Passing
+                    # it to ZipInfo(name) would repair backslashes on Windows.
+                    item.filename = item.orig_filename = name
+                    item.create_system = creator; item.external_attr = mode << 16
                     out.writestr(item, b"test")
-            return buf.getvalue()
+            raw = buf.getvalue()
+            with zipfile.ZipFile(io.BytesIO(raw)) as saved:
+                self.assertEqual([item.orig_filename for item in saved.infolist()],
+                                 [name for name, _ in names])
+            return raw
         regular = stat.S_IFREG | 0o600
-        self.assertEqual(read_zip(archive([("jobs/abc/job.manifest", regular)])), {"jobs/abc/job.manifest": b"test"})
         bad = [[("../outside", regular)], [("/outside", regular)], [("drive:path", regular)],
                [("jobs/a", regular), ("jobs/A", regular)], [("link", stat.S_IFLNK | 0o777)],
-               [("a\\b", regular)], [("a/./b", regular)]]
-        for names in bad:
-            with self.assertRaises((ValueError, AssertionError)):
-                read_zip(archive(names))
+               [("a\\b", regular)], [("a/./b", regular)], [("a\0hidden", regular)]]
+        # Exercise the standard library's actual Windows/POSIX normalization
+        # even when this memory-only test runs on the other platform.
+        for separator, alternate in (("/", None), ("\\", "/")):
+            for creator in (0, 3):
+                with self.subTest(separator=separator, creator=creator), \
+                        patch.multiple(zipfile.os, sep=separator, altsep=alternate):
+                    self.assertEqual(read_zip(archive([("jobs/abc/job.manifest", regular)], creator)),
+                                     {"jobs/abc/job.manifest": b"test"})
+                    for names in bad:
+                        with self.subTest(names=names):
+                            raw = archive(names, creator)
+                            with self.assertRaises((ValueError, AssertionError)):
+                                read_zip(raw)
         with self.assertRaises(zipfile.BadZipFile):
             read_zip(b"not-a-zip")
 

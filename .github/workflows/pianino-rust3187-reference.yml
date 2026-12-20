@@ -30,6 +30,7 @@ on:
       - "rust/baseline/tools/text_scale*"
       - "rust/fixtures/text-scale-studio-125.json"
       - "rust/baseline/tools/midi_output*"
+      - "rust/baseline/tools/builtin_bank*"
       - "rust/baseline/tools/attempt_review*"
       - "rust/baseline/tools/update_settings*"
       - "rust/fixtures/attempt-review-short.pnreview"
@@ -84,6 +85,7 @@ on:
       - "rust/baseline/tools/recognition_window.py"
       - "rust/baseline/tools/recognition_audio*.py"
       - "rust/baseline/tools/recognition_selection*.py"
+      - "rust/baseline/tools/recognition_options*.py"
       - "rust/fixtures/p09/**"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
@@ -448,6 +450,25 @@ jobs:
           "exit_code=$draftReadCode" | Set-Content -Encoding utf8 "$draftLogs/draft-transfer-readback.exit.txt"
           Get-Content -LiteralPath "$draftLogs/draft-transfer-readback.stdout.log", "$draftLogs/draft-transfer-readback.stderr.log"
           if ($draftReadCode -ne 0) { throw 'Portable draft-transfer independent readback failed' }
+      - name: Check explicit built-in bank selection on the exact Portable executables
+        id: builtin_bank
+        if: ${{ !cancelled() && steps.window.outcome == 'success' && steps.draft_transfer.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $bankRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $bankLogs = Join-Path $bankRoot 'proof/logs'
+          $bankBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/builtin_bank_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Portable built-in bank reader controls failed' }
+          python -B rust/baseline/tools/builtin_bank_window.py "$bankBinary/pianino-neon.exe" "$bankRoot/piano.bin" rust/fixtures/neon-etude.mid "$bankRoot/proof/window" $env:GITHUB_SHA 1> "$bankLogs/builtin-bank.stdout.log" 2> "$bankLogs/builtin-bank.stderr.log"
+          $bankCode = $LASTEXITCODE
+          "exit_code=$bankCode" | Set-Content -Encoding utf8 "$bankLogs/builtin-bank.exit.txt"
+          Get-Content -LiteralPath "$bankLogs/builtin-bank.stdout.log", "$bankLogs/builtin-bank.stderr.log"
+          if ($bankCode -ne 0) { throw 'Portable built-in bank selection failed' }
+          python -B rust/baseline/tools/builtin_bank_receipt.py "$bankRoot/proof/window/builtin-bank" "$bankBinary/pianino-neon.exe" "$bankRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Portable built-in bank independent readback failed' }
       - name: Check explicitly selected historical versions on the exact Portable executables
         id: history_transfer
         if: ${{ !cancelled() && steps.window.outcome == 'success' && steps.draft_transfer.outcome == 'success' }}
@@ -643,7 +664,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Update settings independent readback failed' }
       - name: Package the exact tested portable binary
         id: portable
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.appearance.outcome == 'success' && steps.selection_tracks.outcome == 'success' && steps.text_scale.outcome == 'success' && steps.midi_output.outcome == 'success' && steps.attempt_review.outcome == 'success' && steps.update_settings.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.appearance.outcome == 'success' && steps.selection_tracks.outcome == 'success' && steps.text_scale.outcome == 'success' && steps.midi_output.outcome == 'success' && steps.builtin_bank.outcome == 'success' && steps.attempt_review.outcome == 'success' && steps.update_settings.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -728,6 +749,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/selection-tracks/**
             ${{ runner.temp }}/reference3187/proof/window/text-scale/**
             ${{ runner.temp }}/reference3187/proof/window/midi-output/**
+            ${{ runner.temp }}/reference3187/proof/window/builtin-bank/**
             ${{ runner.temp }}/reference3187/proof/window/attempt-review/**
             ${{ runner.temp }}/reference3187/proof/window/update-settings/**
             ${{ runner.temp }}/reference3187/proof/bin/**
@@ -740,6 +762,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/logs/selection-tracks*
             ${{ runner.temp }}/reference3187/proof/logs/text-scale*
             ${{ runner.temp }}/reference3187/proof/logs/midi-output*
+            ${{ runner.temp }}/reference3187/proof/logs/builtin-bank*
             ${{ runner.temp }}/reference3187/proof/logs/attempt-review*
             ${{ runner.temp }}/reference3187/proof/logs/update-settings*
             ${{ runner.temp }}/reference3187/proof/logs/portable-zip*

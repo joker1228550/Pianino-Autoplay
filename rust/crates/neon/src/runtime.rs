@@ -2,7 +2,9 @@
 use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State};
-use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed};
+use pianino_preview::{
+    BankSelection, Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed,
+};
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::sync::{
@@ -147,6 +149,7 @@ pub struct RepeatSnapshot {
 #[derive(Clone, Copy)]
 struct Sound {
     tone: Tone,
+    bank: BankSelection,
     gain: f32,
     anchor: u64,
 }
@@ -154,6 +157,7 @@ impl Default for Sound {
     fn default() -> Self {
         Self {
             tone: Tone::Classic,
+            bank: BankSelection::Requested,
             gain: 1.,
             anchor: 0,
         }
@@ -314,9 +318,13 @@ impl Player {
                             .and_then(|rx| Preview::manual(&bank, rx, end.clone(), sound.tone))
                     } else {
                         if queue {
-                            Preview::prepare_queue(&song, &bank, speed, sound.tone)
+                            Preview::prepare_queue_selected_bank(
+                                &song, &bank, speed, sound.tone, sound.bank,
+                            )
                         } else {
-                            Preview::prepare_tone(&song, &bank, speed, monitor, range, sound.tone)
+                            Preview::prepare_selected_bank(
+                                &song, &bank, speed, monitor, range, sound.tone, sound.bank,
+                            )
                         }
                         .and_then(|mut preview| {
                             if full {
@@ -330,7 +338,9 @@ impl Player {
                     };
                     let result = prepared
                         .map_err(|error| {
-                            pianino_preview::bank_issue(&song)
+                            (sound.bank == BankSelection::Requested)
+                                .then(|| pianino_preview::bank_issue(&song))
+                                .flatten()
                                 .map_or_else(|| error.to_string(), |issue| issue.to_string())
                         })
                         .and_then(|mut preview| {
@@ -574,9 +584,28 @@ impl Player {
     }
 
     pub fn set_sound(&mut self, tone: Tone, gain: f32, anchor: u64, length: u64) {
-        self.sound = Sound { tone, gain, anchor };
+        self.sound = Sound {
+            tone,
+            gain,
+            anchor,
+            bank: self.sound.bank,
+        };
         self.duration = length;
         self.studio_cue = 0;
+    }
+
+    /// A bank substitute belongs only to this idle player. New documents
+    /// create a new player with Requested, and a dispatched job owns its copy.
+    pub fn set_bank_selection(&mut self, selection: BankSelection) -> Result<(), &'static str> {
+        if self.read().0.busy() {
+            return Err("Остановите прослушивание перед сменой банка");
+        }
+        self.sound.bank = selection;
+        Ok(())
+    }
+
+    pub fn bank_selection(&self) -> BankSelection {
+        self.sound.bank
     }
 
     /// Position an idle Studio document without asking the worker to open an
@@ -1160,6 +1189,22 @@ mod tests {
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn explicit_bank_choice_is_idle_local_and_captured_without_starting_playback() {
+        let mut player = fixture();
+        assert_eq!(player.bank_selection(), BankSelection::Requested);
+        player.set_bank_selection(BankSelection::Builtin).unwrap();
+        player.set_sound(Tone::Expressive, 0.8, 0, player.duration);
+        assert_eq!(player.bank_selection(), BankSelection::Builtin);
+        assert!(player.run.is_none() && player.mailbox.take().is_none());
+        player.action(0);
+        let job = player.mailbox.take().unwrap();
+        assert_eq!(job.sound.bank, BankSelection::Builtin);
+        assert!(player.set_bank_selection(BankSelection::Requested).is_err());
+        assert_eq!(job.sound.bank, BankSelection::Builtin);
+        assert_eq!(fixture().bank_selection(), BankSelection::Requested);
     }
 
     #[test]

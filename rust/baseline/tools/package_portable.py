@@ -44,6 +44,7 @@ from appearance_receipt import verify as verify_appearance_receipt
 from selection_tracks_receipt import verify as verify_selection_tracks_receipt
 from text_scale_receipt import verify as verify_text_scale_receipt
 from midi_output_receipt import verify as verify_midi_output_receipt
+from builtin_bank_receipt import verify as verify_builtin_bank_receipt
 from attempt_review_receipt import verify as verify_attempt_review_receipt
 from update_settings_receipt import verify as verify_update_settings_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
@@ -427,6 +428,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             midi_output[key] != digest(raw) for key, raw in (
                 ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact MIDI output proof")
+    builtin_bank = verify_builtin_bank_receipt(
+        receipt.parent / "builtin-bank", exe_path, bank_path, commit)
+    if any(builtin_bank[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact built-in bank proof")
     attempt_review = verify_attempt_review_receipt(
         receipt.parent / "attempt-review", exe_path, bank_path, commit, require_main_window=True)
     if attempt_review.get("main_window_bound") is not True or any(
@@ -480,6 +486,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "selection_tracks": selection_tracks,
             "text_scale": text_scale,
             "midi_output": midi_output,
+            "builtin_bank": builtin_bank,
             "attempt_review": attempt_review,
             "update_settings": update_settings,
             "acapella_transfer": acapella_transfer,

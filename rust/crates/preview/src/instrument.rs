@@ -1,7 +1,7 @@
 //! The recorded piano remains unchanged. Other families and drums use the
 //! pinned 3.18.7 PianoPcmRenderer formulas (1439b74a… in sources.sha256).
 //! Tables are built before playback; voices never allocate while rendering.
-use crate::{RATE, RELEASE, Tone, bank};
+use crate::{BankSelection, RATE, RELEASE, Tone, bank};
 use pianino_midi::{ControlMessage, Note, Song};
 use std::{collections::BTreeMap, f64::consts::TAU, sync::Arc};
 
@@ -117,9 +117,10 @@ impl Builder {
         note: &Note,
         bank: &'a bank::Bank,
         tone: Tone,
+        selection: BankSelection,
     ) -> Result<Voice<'a>, &'static str> {
         let setup = self.setup(note);
-        if setup.bank != [0, 0] {
+        if setup.bank != [0, 0] && selection == BankSelection::Requested {
             return Err("Для выбранного в MIDI банка нет локального звукового набора");
         }
         let soft = if tone == Tone::Expressive && setup.soft {

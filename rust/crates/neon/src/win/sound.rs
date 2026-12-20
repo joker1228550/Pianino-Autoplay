@@ -6,7 +6,7 @@ use pianino_midi::{Project, Song};
 use pianino_output::latency::BufferProfile;
 use pianino_output::midi_output::{plan::Plan as MidiPlan, winmm};
 use pianino_preview::{
-    RATE, Tone,
+    BankSelection, RATE, Tone,
     compare::{self, Levels},
     scaled_frame, wav,
 };
@@ -28,6 +28,7 @@ pub(crate) const OUTPUT: usize = 0x701;
 pub(crate) const REMEMBER: usize = 0x702;
 pub(crate) const BUFFER_PROFILE: usize = 0x705;
 pub(crate) const LEGACY_PREVIEW: usize = 0x706;
+pub(crate) const BUILTIN_BANK: usize = 0x707;
 
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
@@ -78,6 +79,8 @@ pub struct Panel {
     pub phase: Phase,
     pub volume: u8,
     pub applied: Tone,
+    pub(crate) bank_selection: BankSelection,
+    bank_issue: Option<pianino_preview::BankIssue>,
     pub(crate) picker: Option<Picker>,
     pub(crate) endpoint: Option<String>,
     pub(crate) buffer_profile: BufferProfile,
@@ -130,6 +133,8 @@ impl Panel {
             settings_snapshot: None,
             legacy_preview: None,
             applied: Tone::Classic,
+            bank_selection: BankSelection::Requested,
+            bank_issue: None,
             play_version: true,
             game: None,
             base,
@@ -163,7 +168,7 @@ impl Panel {
             std::borrow::Cow::Borrowed(song)
         }
     }
-    fn restore(&mut self, volume: u8, midi: Option<MidiTarget>, anchor: u64) {
+    fn restore(&mut self, volume: u8, midi: Option<MidiTarget>, anchor: u64, bank: BankSelection) {
         self.advance();
         self.open = true;
         self.picker = None;
@@ -172,6 +177,8 @@ impl Panel {
         self.buffer_profile = route.profile;
         self.output_summary = None;
         self.midi_output = midi;
+        self.bank_selection = bank;
+        self.bank_issue = None;
         self.midi_notes = 0;
         self.focus = 13;
         self.error = false;
@@ -196,7 +203,20 @@ impl Panel {
         self.revision
     }
     pub(crate) fn visible(&self, key: usize) -> bool {
-        key == 27 || !self.exporting && (!self.confirm || key == 13)
+        (key != BUILTIN_BANK || self.bank_choice_visible())
+            && (key == 27 || !self.exporting && (!self.confirm || key == 13))
+    }
+    pub(crate) fn bank_choice_visible(&self) -> bool {
+        self.midi_output.is_none() && self.bank_issue.is_some()
+    }
+    pub(crate) fn bank_label(&self) -> &'static str {
+        if self.bank_selection == BankSelection::Builtin {
+            "Штатный банк выбран"
+        } else if self.bank_choice_visible() {
+            "Банк MIDI недоступен"
+        } else {
+            "Штатный банк · стерео"
+        }
     }
     pub(crate) fn enabled(&self, key: usize) -> bool {
         if let Some(picker) = &self.picker {
@@ -211,6 +231,7 @@ impl Panel {
         let midi = self.midi_output.is_some();
         match key {
             OUTPUT => !self.blind && !self.phase.busy(),
+            BUILTIN_BANK => self.bank_choice_visible() && !self.blind && !self.phase.busy(),
             0x53 => true,
             13 => {
                 !self.blind
@@ -268,7 +289,17 @@ impl Panel {
         self.midi_notes = 0;
         self.duration = 0;
         let song = self.song(project).into_owned();
+        self.bank_issue = pianino_preview::bank_issue(&song);
         let midi = self.midi_output.clone();
+        if midi.is_none()
+            && self.bank_selection == BankSelection::Requested
+            && let Some(issue) = self.bank_issue
+        {
+            self.fail(format!("{issue}. Выберите штатный банк."));
+            self.focus = BUILTIN_BANK;
+            return Ok(());
+        }
+        let selection = self.bank_selection;
         let bank = bank.clone();
         self.start(move |cancel| {
             if let Some(target) = midi {
@@ -281,7 +312,7 @@ impl Panel {
                     notes: plan.note_count(),
                 });
             }
-            compare::analyze_stereo(&song, &bank, cancel).map(Done::Measured)
+            compare::analyze_stereo_selected_bank(&song, &bank, cancel, selection).map(Done::Measured)
         })?;
         self.matching = true;
         Ok(())
@@ -312,6 +343,7 @@ impl Panel {
             None,
         )
         .map_err(|_| BUSY)?;
+        player.set_bank_selection(self.bank_selection)?;
         player.audition_output = Some(crate::runtime::Route {
             endpoint: self.endpoint.clone(),
             profile: self.buffer_profile,
@@ -372,8 +404,9 @@ impl Panel {
         let song = self.song(project).into_owned();
         let bank = bank.clone();
         let path = self.path.clone();
+        let selection = self.bank_selection;
         self.start(move |cancel| {
-            let preview = compare::plan(&song, &bank, levels, tone)?;
+            let preview = compare::plan_selected_bank(&song, &bank, levels, tone, selection)?;
             wav::export_stereo(&path, preview, cancel)?;
             Ok(Done::Saved)
         })?;
@@ -418,6 +451,8 @@ impl Panel {
                             "Прежняя громкость {}% и выбранный аудиовыход подготовлены. Нажмите «Применить».",
                             self.volume
                         );
+                    } else if self.bank_selection == BankSelection::Builtin {
+                        self.status = "Штатный банк подготовлен. Выберите A/B для прослушивания или «Применить»; исходный MIDI сохранён.".into();
                     }
                 }
                 Ok(Done::MidiReady { frames, notes }) => {
@@ -502,6 +537,8 @@ impl Panel {
                 .as_ref()
                 .map_or(0, |target| target.channels.mask() as isize),
             99 => self.midi_notes as isize,
+            100 => (self.bank_selection == BankSelection::Builtin) as isize,
+            101 => self.bank_choice_visible() as isize,
             _ => -1,
         }
     }
@@ -568,7 +605,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     };
     let s = &mut app.sound;
     s.game = app.game.active.clone();
-    s.restore(app.player.volume(), midi, anchor);
+    s.restore(app.player.volume(), midi, anchor, app.player.bank_selection());
     s.output_summary = app.player.output_summary().map(str::to_owned);
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);
@@ -619,6 +656,9 @@ fn close(hwnd: Handle, app: &mut App) {
 fn apply(app: &mut App) -> Result<(), String> {
     if !review_allows_sound(app.practice.as_ref()) {
         return Err(RETURN_FOR_SOUND.into());
+    }
+    if app.player.read().0.busy() {
+        return Err("Остановите прослушивание перед применением звучания".into());
     }
     let s = &app.sound;
     if let Some(source) = &s.legacy_preview {
@@ -688,7 +728,7 @@ fn apply(app: &mut App) -> Result<(), String> {
     }
     let prepared = if let Some(t) = &app.practice {
         let length = |song: &Song| {
-            Preview::prepare_tone(song, &app.bank, 100, None, None, tone)
+            Preview::prepare_selected_bank(song, &app.bank, 100, None, None, tone, s.bank_selection)
                 .map(|p| p.status().duration)
                 .map_err(|_| AGAIN)
         };
@@ -720,6 +760,7 @@ fn apply(app: &mut App) -> Result<(), String> {
         )
         .map_err(|_| BUSY)?;
         next.rehearse = app.player.rehearse;
+        next.set_bank_selection(s.bank_selection)?;
         next.set_sound(tone, levels.gains[i], 0, frames);
         Prepared::Ordinary {
             next: Box::new(next),
@@ -757,6 +798,7 @@ fn apply(app: &mut App) -> Result<(), String> {
                 .as_mut()
                 .expect("prepared training remains owned by this thread");
             t.length = frames;
+            app.player.set_bank_selection(s.bank_selection)?;
             app.player.set_sound(tone, gain, 0, frames);
             app.duration = scaled_frame(frames, t.session.speed());
         }
@@ -898,7 +940,21 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     }
     if key == 9 {
         let mut order = vec![
-            0x53, 0x48, 0x41, 0x42, 0x72, 0x73, 0x25, 0x27, 0x28, 0x26, 27, 0x57, OUTPUT, 13,
+            0x53,
+            BUILTIN_BANK,
+            0x48,
+            0x41,
+            0x42,
+            0x72,
+            0x73,
+            0x25,
+            0x27,
+            0x28,
+            0x26,
+            27,
+            0x57,
+            OUTPUT,
+            13,
         ];
         order.retain(|&key| s.enabled(key));
         if !order.is_empty() {
@@ -972,6 +1028,15 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         }
         0x53 => {
             s.edited = !s.edited;
+            s.bank_selection = BankSelection::Requested;
+            s.choose(&app.book.project, &app.bank)?;
+        }
+        BUILTIN_BANK => {
+            s.bank_selection = if s.bank_selection == BankSelection::Requested {
+                BankSelection::Builtin
+            } else {
+                BankSelection::Requested
+            };
             s.choose(&app.book.project, &app.bank)?;
         }
         0x48 => s.flip(RandomState::new().hash_one(s.anchor) & 1 != 0),

@@ -51,6 +51,16 @@ pub enum Tone {
     Expressive,
 }
 
+/// Local rendering only. Requested preserves the MIDI bank selection and
+/// refuses unavailable banks. Builtin is an explicit substitute using the
+/// same program in the bundled bank; source events and MIDI output stay intact.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BankSelection {
+    #[default]
+    Requested,
+    Builtin,
+}
+
 /// Scale absolute musical positions exactly once, with halves rounded up.
 /// Invalid speeds are rejected by the preflight before playback.
 pub fn scaled_frame(frame: u64, speed: u8) -> u64 {
@@ -134,14 +144,36 @@ impl<'a> Preview<'a> {
         range: Option<Range<u64>>,
         tone: Tone,
     ) -> Result<Self, &'static str> {
+        Self::prepare_selected_bank(
+            song,
+            bank,
+            speed,
+            receiver,
+            range,
+            tone,
+            BankSelection::Requested,
+        )
+    }
+
+    /// The caller must obtain an explicit bank choice before using Builtin.
+    /// The choice belongs to this prepared rendering, never to the source.
+    pub fn prepare_selected_bank(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        receiver: Option<live::Receiver>,
+        range: Option<Range<u64>>,
+        tone: Tone,
+        selection: BankSelection,
+    ) -> Result<Self, &'static str> {
         if let Some(range) = range {
-            let full = Self::compile(song, bank, 100, None, tone)?;
+            let full = Self::compile(song, bank, 100, None, tone, selection)?;
             return full.in_window(bank, speed, receiver, range);
         }
         if !matches!(speed, 50 | 70 | 85 | 100) {
             return Err("invalid practice speed");
         }
-        Self::compile(song, bank, speed, receiver, tone).map(Self::indexed)
+        Self::compile(song, bank, speed, receiver, tone, selection).map(Self::indexed)
     }
 
     /// Compile the whole song without a practice window or live input.
@@ -152,10 +184,20 @@ impl<'a> Preview<'a> {
         speed: u8,
         tone: Tone,
     ) -> Result<Self, &'static str> {
+        Self::prepare_queue_selected_bank(song, bank, speed, tone, BankSelection::Requested)
+    }
+
+    pub fn prepare_queue_selected_bank(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        tone: Tone,
+        selection: BankSelection,
+    ) -> Result<Self, &'static str> {
         if !valid_queue_speed(speed) {
             return Err("invalid queue speed");
         }
-        Self::compile(song, bank, speed, None, tone).map(Self::indexed)
+        Self::compile(song, bank, speed, None, tone, selection).map(Self::indexed)
     }
 
     fn compile(
@@ -164,6 +206,7 @@ impl<'a> Preview<'a> {
         speed: u8,
         receiver: Option<live::Receiver>,
         tone: Tone,
+        selection: BankSelection,
     ) -> Result<Self, &'static str> {
         let frame = |tick| {
             song.tempo_map
@@ -204,7 +247,7 @@ impl<'a> Preview<'a> {
                 frame(release)?
             };
             previous = start;
-            let voice = instruments.voice(n, bank, tone)?;
+            let voice = instruments.voice(n, bank, tone, selection)?;
             let end = voice.end(start, off);
             duration = duration.max(end);
             let release = voice.release();

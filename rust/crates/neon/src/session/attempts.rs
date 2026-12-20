@@ -15,6 +15,8 @@ pub(crate) mod format;
 #[path = "records.rs"]
 mod records;
 pub(crate) use records::ResultRow;
+#[path = "attempt_plan.rs"]
+pub(crate) mod plan;
 
 const MAGIC: &[u8; 8] = b"PNLEARN1";
 const LIMIT: usize = 500;
@@ -539,6 +541,90 @@ mod tests {
         fs::write(dir.join("practice.bak"), b"bad").unwrap();
         assert!(save(&dir, fixture(4)).is_err());
         assert_eq!(fs::read(path).unwrap(), b"broken");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn v2_append_preserves_legacy_row_bytes_backup_and_csv_fields() {
+        let dir = std::env::temp_dir().join(format!("practice-v2-{}", clock()));
+        fs::create_dir(&dir).unwrap();
+        let old = Row {
+            id: 1_709_164_800_000_000_000,
+            fields: [
+                "1709164800000",
+                "Attempt review",
+                "Пьеса",
+                "Завершено",
+                "100",
+                "Лёгкий",
+                "Лёгкий",
+                "c572c54b57c09519e86625c9e0fbd3d0a941cf054d70bc9a5dc8d3e8a772da34",
+                "0",
+                "238140",
+                "0",
+                "1",
+                "8",
+                "6",
+                "0",
+                "0",
+                "2",
+                "0",
+                "600",
+                "6",
+                "75.00",
+                "C",
+                "original summary",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        };
+        let original = encode(std::slice::from_ref(&old)).unwrap();
+        let path = dir.join("practice.pnh");
+        fs::write(&path, &original).unwrap();
+        let binding = plan::Binding {
+            source: [1; 32],
+            project: [2; 32],
+            input: plan::input_identity(0, &crate::keys::Mapping::Studio.record_keys(), None),
+            calibration: None,
+            range: 0..238_140,
+            fragment: false,
+            hints: true,
+        };
+        let plan = binding.encode(100, 1, 1, Some((0.0, 0)), &[false, true]);
+        let identity = hex(&sha256(&plan));
+        let mut fields = old.fields.clone();
+        fields.remove(7);
+        fields.remove(0);
+        let mut journal = Journal::open(dir.clone(), || {}).unwrap();
+        journal.append(fields, plan).unwrap();
+        journal.export().unwrap();
+        journal.close();
+        let current = fs::read(&path).unwrap();
+        assert_eq!(
+            &current[..original.len() - 32],
+            &original[..original.len() - 32]
+        );
+        assert_eq!(fs::read(dir.join("practice.bak")).unwrap(), original);
+        let rows = decode(&current).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0], old);
+        assert!(rows[1].id > old.id);
+        assert_eq!(rows[1].fields[7], identity);
+        assert_ne!(rows[1].fields[7], rows[0].fields[7]);
+        let csv_path = fs::read_dir(&dir)
+            .unwrap()
+            .map(Result::unwrap)
+            .find(|entry| entry.path().extension().is_some_and(|ext| ext == "csv"))
+            .unwrap()
+            .path();
+        let exported = fs::read_to_string(csv_path).unwrap();
+        assert_eq!(exported, csv(&rows));
+        assert!(exported.ends_with(
+            csv(std::slice::from_ref(&old))
+                .split_once("\r\n")
+                .unwrap()
+                .1
+        ));
         fs::remove_dir_all(dir).unwrap();
     }
 

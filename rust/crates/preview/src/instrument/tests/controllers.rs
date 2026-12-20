@@ -31,7 +31,9 @@ fn program_change_uses_exact_attack_order_and_independent_port_channel_routes() 
         [0, 40, 44, 72]
     );
     let first = &source.notes[0];
-    let mut voice = builder.voice(first, &bank, Tone::Classic).unwrap();
+    let mut voice = builder
+        .voice(first, &bank, Tone::Classic, BankSelection::Requested)
+        .unwrap();
     assert!(matches!(voice, Voice::Piano(..)));
     assert_eq!(
         voice.sample(333., 333),
@@ -39,7 +41,9 @@ fn program_change_uses_exact_attack_order_and_independent_port_channel_routes() 
     );
     for note in &source.notes[1..] {
         assert!(matches!(
-            builder.voice(note, &bank, Tone::Classic).unwrap(),
+            builder
+                .voice(note, &bank, Tone::Classic, BankSelection::Requested)
+                .unwrap(),
             Voice::Synth(_)
         ));
     }

@@ -5,7 +5,7 @@ use crate::{
     keys::{self, Held},
     model::Chart,
     runtime::{Phase, Player},
-    session::attempts::{Preview, Update},
+    session::attempts::{Preview, Update, plan as attempt_plan},
 };
 use pianino_midi::Song;
 use pianino_preview::{
@@ -55,6 +55,7 @@ pub struct Training {
     pub reviews: reviews::Panel,
     pub review_candidate: Option<ReviewDetail>,
     review_project: Option<[u8; 32]>,
+    attempt_binding: Option<attempt_plan::Binding>,
     saved_clip: Option<saved_clip::Visit>,
 }
 
@@ -102,6 +103,7 @@ impl Training {
             reviews: reviews::Panel::default(),
             review_candidate: None,
             review_project: None,
+            attempt_binding: None,
             saved_clip: None,
         })
     }
@@ -202,7 +204,7 @@ impl Training {
         let duration = scaled_frame(range.end - range.start, speed);
         chart.channels = [false; 16];
         chart.channels[..2].fill(true);
-        chart.retime(&self.original, speed, range);
+        chart.retime(&self.original, speed, range.clone());
         self.assign(chart, 0);
         self.last = None;
         self.next = 0;
@@ -211,7 +213,33 @@ impl Training {
         self.notice = None;
         self.active = false;
         self.session.set_hints(self.hints);
+        self.freeze_attempt(range);
         duration
+    }
+
+    fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {
+        self.attempt_binding = self
+            .review_project
+            .filter(|_| self.source != [0; 32])
+            .map(|project| {
+                let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
+                attempt_plan::Binding {
+                    source: self.source,
+                    project,
+                    input: attempt_plan::input_identity(
+                        match self.layout {
+                            keys::Mapping::Studio => 0,
+                            keys::Mapping::Virtual => 1,
+                        },
+                        &self.layout.record_keys(),
+                        skill.as_deref(),
+                    ),
+                    calibration: (self.timing.1 != 0).then_some(self.timing),
+                    range,
+                    fragment: self.desk.as_ref().is_some_and(|d| d.page == Page::Playing),
+                    hints: self.hints,
+                }
+            });
     }
     fn assign(&mut self, chart: &mut Chart, first: usize) {
         let mask = self.session.assigned();
@@ -653,22 +681,23 @@ impl Training {
         let Some(log) = &mut self.journal else {
             return;
         };
+        let Some(binding) = &self.attempt_binding else {
+            self.history_status = Some("Для истории недоступна точная версия партии");
+            return;
+        };
         let session = &self.session;
         let score = session.score();
         let results = score.results;
-        let clip = self.desk.as_ref().filter(|d| d.page == Page::Playing);
-        let range = clip.map_or(0..self.length, Desk::range);
+        let range = &binding.range;
         let offset = session.applied_offset_us();
-        let mut plan = b"PianinoStudio.AdaptivePractice.v1".to_vec();
-        plan.extend(self.source);
-        plan.extend(range.start.to_le_bytes());
-        plan.extend(range.end.to_le_bytes());
-        plan.extend(offset.unwrap_or(i64::MIN).to_le_bytes());
-        plan.push(session.speed());
-        plan.push(session.ceiling() as u8);
-        plan.push(session.level() as u8);
-        plan.extend(session.assigned().iter().copied().map(u8::from));
-        let mode = if clip.is_some() {
+        let plan = binding.encode(
+            session.speed(),
+            session.ceiling() as u8,
+            session.level() as u8,
+            session.applied_timing(),
+            session.assigned(),
+        );
+        let mode = if binding.fragment {
             "Отрезок"
         } else {
             "Пьеса"
@@ -697,7 +726,7 @@ impl Training {
             range.start.to_string(),
             range.end.to_string(),
             offset.map(|v| v.to_string()).unwrap_or_default(),
-            u8::from(self.hints).to_string(),
+            u8::from(binding.hints).to_string(),
             session.total().to_string(),
             results.perfect.to_string(),
             results.great.to_string(),
@@ -939,5 +968,101 @@ mod tests {
         assert_eq!(changed.source_digest, original.source_digest);
         assert_eq!(changed.input_digest, original.input_digest);
         assert!(!original.matches(&changed));
+    }
+
+    #[test]
+    fn summary_uses_start_binding_after_live_project_profile_and_hint_edits() {
+        let mut training = fixture();
+        training.calibrate(-125, 7);
+        let mut chart = Chart::new(&training.song);
+        let length = training.length;
+        training.reset_chart(&mut chart, 0..length);
+        training.session.stage_timing(-125, 7).unwrap();
+        training.session.advance(0, 2048).unwrap();
+        let binding = training.attempt_binding.clone().unwrap();
+        let plan = binding.encode(
+            training.session.speed(),
+            training.session.ceiling() as u8,
+            training.session.level() as u8,
+            training.session.applied_timing(),
+            training.session.assigned(),
+        );
+        let identity: String = pianino_midi::project_file::sha256(&plan)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        training.source[0] ^= 1;
+        training.review_project.as_mut().unwrap()[0] ^= 1;
+        training.layout = keys::Mapping::Virtual;
+        training.skill = Some(pianino_assist::fixed::Skill::default());
+        training.calibrate(48_000, 8);
+        training.hints = false;
+        training.length += 1;
+        assert_eq!(training.attempt_binding.as_ref(), Some(&binding));
+        let dir = std::env::temp_dir().join(format!(
+            "pianino-summary-binding-{}",
+            crate::session::attempts::clock()
+        ));
+        training.journal = crate::session::attempts::Journal::open(dir.clone(), || {});
+        training.record_attempt(false);
+        let mut journal = training.journal.take().unwrap();
+        journal.export().unwrap();
+        journal.close();
+        let path = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(Result::unwrap)
+            .find(|entry| entry.path().extension().is_some_and(|ext| ext == "csv"))
+            .unwrap()
+            .path();
+        let csv = std::fs::read_to_string(path).unwrap();
+        let fields: Vec<_> = csv.lines().nth(1).unwrap().split(';').collect();
+        assert_eq!(fields[8], format!("\"{identity}\""));
+        assert_eq!(fields[9], "\"0\"");
+        assert_eq!(fields[10], format!("\"{length}\""));
+        assert_eq!(fields[11], "\"'-125\"");
+        assert_eq!(fields[12], "\"1\"");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn summary_distinguishes_selected_calibration_from_endpoint_rejection() {
+        let mut training = fixture();
+        training.calibrate(125, 7);
+        let mut chart = Chart::new(&training.song);
+        training.reset_chart(&mut chart, 0..training.length);
+        let binding = training.attempt_binding.as_ref().unwrap().clone();
+        assert_eq!(binding.calibration, Some((125, 7)));
+        assert_eq!(training.session.applied_timing(), None);
+        // This is the real first-frame invalidation path's input, not a
+        // measured loopback or a synthetic calibration profile.
+        training.calibrate(0, 0);
+        training.session.stage_timing(0, 0).unwrap();
+        training.session.advance(0, 2048).unwrap();
+        assert_eq!(training.session.applied_timing(), Some((0.0, 0)));
+        assert_eq!(training.attempt_binding.as_ref(), Some(&binding));
+        training.calibrate(48_000, 8);
+        assert_eq!(training.session.applied_timing(), Some((0.0, 0)));
+        assert_eq!(training.attempt_binding.as_ref(), Some(&binding));
+    }
+
+    #[test]
+    fn summary_does_not_invent_a_missing_project_binding() {
+        let mut training = fixture();
+        training.review_project = None;
+        let mut chart = Chart::new(&training.song);
+        training.reset_chart(&mut chart, 0..training.length);
+        assert!(training.attempt_binding.is_none());
+        let dir = std::env::temp_dir().join(format!(
+            "pianino-summary-unbound-{}",
+            crate::session::attempts::clock()
+        ));
+        training.journal = crate::session::attempts::Journal::open(dir.clone(), || {});
+        training.record_attempt(false);
+        training.journal.take().unwrap().close();
+        assert_eq!(
+            training.history_status,
+            Some("Для истории недоступна точная версия партии")
+        );
+        assert!(!dir.exists());
     }
 }

@@ -383,11 +383,13 @@ fn t28_frames_stay_raw_and_each_signed_correction_is_applied_once() {
     for delay in [48_i64, -48, 220, -220, 0] {
         s.restart(100).unwrap();
         assert_eq!(s.applied_offset_us(), None);
+        assert_eq!(s.applied_timing(), None);
         s.stage_timing(delay * 1000, 3).unwrap();
         s.advance(0, 0).unwrap();
         s.stage_timing(13_000, 4).unwrap();
         assert!(s.stage_timing(i64::MIN, 4).is_err());
         assert_eq!(s.applied_offset_us(), Some(delay * 1000));
+        assert_eq!(s.applied_timing(), Some((delay as f64, 3)));
         s.set_paused(true);
         s.advance(at(1200), 0).unwrap();
         s.set_paused(false);
@@ -409,6 +411,7 @@ fn t28_frames_stay_raw_and_each_signed_correction_is_applied_once() {
         s.stage_timing(-240_000, 5).unwrap();
         assert_eq!(s.events(), before);
         assert_eq!(s.applied_offset_us(), Some(delay * 1000));
+        assert_eq!(s.applied_timing(), Some((delay as f64, 3)));
     }
 }
 

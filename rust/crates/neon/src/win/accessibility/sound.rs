@@ -1,7 +1,7 @@
 //! Sound controls use their actual canvas rectangles. Output/channel choices
 //! are drafts, and every retained action belongs to one panel revision.
 use super::*;
-use crate::win::sound::{BUFFER_PROFILE, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, BUILTIN_BANK, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
 
 impl Builder<'_> {
     pub(super) fn sound(&mut self) {
@@ -75,6 +75,10 @@ impl Builder<'_> {
                         .into(),
                     ),
                     OUTPUT => ("output", "Выход звука".into()),
+                    BUILTIN_BANK => (
+                        "builtin-bank",
+                        "Использовать штатный банк для этой композиции".into(),
+                    ),
                     0x57 => ("export", "Экспорт WAV".into()),
                     0x53 => ("source", format!("Версия для звучания: {}", panel.source)),
                     0x48 => ("blind", "Скрыть имена вариантов A и B".into()),
@@ -121,6 +125,12 @@ impl Builder<'_> {
                 node.role = Role::CheckBox;
                 node.invoke = false;
                 node.toggle = Some(panel.blind);
+            }
+            if key == BUILTIN_BANK {
+                node.role = Role::CheckBox;
+                node.invoke = false;
+                node.toggle = Some(panel.bank_selection == pianino_preview::BankSelection::Builtin);
+                node.help = "Явно заменяет недоступный банк только для местного прослушивания и WAV. Ноты и исходный MIDI сохраняются. Выбор не включает звук; «Применить» изменит текущий проигрыватель, «Отмена» сохранит прежний выбор. При открытии композиции или применении новой редакции выбор требуется заново.".into();
             }
             if key == 13 && panel.midi_output.is_some() {
                 node.help = "Применить выход и позицию только к этому проигрывателю. Для отправки MIDI затем явно нажмите «Слушать» в студии. При открытии другого проекта выход выбирается заново.".into();

@@ -10,6 +10,7 @@ on:
       - rust/baseline/tools/text_scale_*.py
       - rust/fixtures/text-scale-studio-125.json
       - rust/baseline/tools/midi_output_*.py
+      - rust/baseline/tools/builtin_bank_*.py
       - rust/crates/output/**
       - rust/crates/preview/**
       - rust/crates/midi/**
@@ -82,6 +83,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Pinned editor loader readback failed' }
           python -B rust/baseline/tools/draft_transfer_inputs.py $editorRoot $editorBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Editor exact input binding failed' }
+      - name: Check explicit built-in bank selection cancellation and identical WAV export
+        id: builtin_bank
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/builtin_bank_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Built-in bank reader controls failed' }
+          python -B rust/baseline/tools/builtin_bank_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" rust/fixtures/neon-etude.mid "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/builtin-bank.stdout.log" 2> "$editorLogs/builtin-bank.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/builtin-bank.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/builtin-bank.stdout.log", "$editorLogs/builtin-bank.stderr.log"
+          if ($editorCode -ne 0) { throw 'Native built-in bank selection failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/builtin_bank_receipt.py "$editorRoot/proof/window/builtin-bank" "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent built-in bank readback failed' }
       - name: Check real Home Studio and Source contrast palettes
         id: appearance
         if: ${{ !cancelled() && steps.assets.outcome == 'success' }}

@@ -54,6 +54,7 @@ struct LiveTake {
     session: Session,
     desk: Option<Desk>,
     review_candidate: Option<ReviewDetail>,
+    attempt_binding: Option<super::attempt_plan::Binding>,
     hints: bool,
     piano: usize,
     last: Option<(u64, Grade, Option<f64>)>,
@@ -226,6 +227,7 @@ impl Training {
             session: std::mem::replace(&mut self.session, session),
             desk: self.desk.replace(desk),
             review_candidate: self.review_candidate.take(),
+            attempt_binding: self.attempt_binding.take(),
             hints: std::mem::replace(&mut self.hints, hints),
             piano: self.piano,
             last: self.last,
@@ -281,6 +283,7 @@ impl Training {
         self.session = live.session;
         self.desk = live.desk;
         self.review_candidate = live.review_candidate;
+        self.attempt_binding = live.attempt_binding;
         self.hints = live.hints;
         self.piano = live.piano;
         self.last = live.last;
@@ -355,6 +358,8 @@ pub(super) mod tests {
             .unwrap()
             .encode()
             .unwrap();
+        training.freeze_attempt(0..training.length);
+        let original_binding = training.attempt_binding.clone();
         training.session.restart(50).unwrap();
         training.session.advance(0, 2048).unwrap();
         training.session.press(83, 0).unwrap();
@@ -406,6 +411,7 @@ pub(super) mod tests {
         assert_eq!(training.session.events(), old_events);
         assert_eq!(training.desk.as_ref().unwrap().cursor, 3);
         assert_eq!(training.history_focus, Some(27));
+        assert_eq!(training.attempt_binding, original_binding);
         assert!(training.restored);
         assert_eq!(training.reviews.view, reviews::View::Detail);
         assert_eq!(

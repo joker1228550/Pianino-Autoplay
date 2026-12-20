@@ -400,7 +400,10 @@ def producer_contract(root, report, fixture_exe, commit, values):
 def panel_contract(panel, stage, process):
     index = STAGES.index(stage)
     require(panel.get("pid") == process["pid"] and type(panel.get("hwnd")) is int and panel["hwnd"] > 0
-            and panel.get("owner_hwnd") == 0 and panel.get("class") == CLASS
+            and type(process.get("hwnd")) is int and process["hwnd"] > 0
+            and panel["hwnd"] != process["hwnd"]
+            and type(panel.get("owner_hwnd")) is int and panel["owner_hwnd"] == process["hwnd"]
+            and panel.get("class") == CLASS
             and panel.get("caption") == "Pianino Studio · Распознавание" and panel.get("visible") is True,
             "recognition actual hosted panel identity")
     geometry = panel.get("geometry", {})
@@ -672,7 +675,9 @@ def negative_controls(root, report, exe, bank, worker, commit, **kwargs):
                lambda v: v["observations"][10]["panel"]["controls"]["117"].update(text=CORRUPT_NOTICE),
                lambda v: v["observations"][12]["panel"]["controls"]["124"].update(enabled=True),
                lambda v: v["observations"][12]["panel"]["controls"]["116"].update(enabled=False),
-               lambda v: v["observations"][0]["panel"].update(owner_hwnd=v["process"]["hwnd"]),
+               lambda v: v["observations"][0]["panel"].update(owner_hwnd=0),
+               lambda v: v["observations"][0]["panel"].update(owner_hwnd=v["process"]["hwnd"] + 1),
+               lambda v: v["observations"][0]["panel"].update(owner_hwnd=v["observations"][0]["panel"]["hwnd"]),
                lambda v: v["observations"][0]["panel"].update(selection=-1),
                lambda v: v["native_actions"][2].update(id=110),
                lambda v: v["native_actions"].append(v["native_actions"][-1]),
@@ -760,7 +765,7 @@ def self_test():
     for ident, value in ((125, ""), (126, ""), (206, "От, с:"), (207, "До, с:"),
                          (208, "Пусто — вся запись")):
         controls[str(ident)]["text"] = value
-    panel = dict(pid=7, hwnd=9, owner_hwnd=0, visible=True, **{"class": CLASS},
+    panel = dict(pid=7, hwnd=9, owner_hwnd=process["hwnd"], visible=True, **{"class": CLASS},
                  caption="Pianino Studio · Распознавание", controls=controls,
                  child_inventory=list(CONTROL_IDS), list_count=1, selection=0, row=JOB + "  |  №1  |  Готово · нужна проверка",
                  geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=38,
@@ -780,6 +785,12 @@ def self_test():
             wrong = copy.deepcopy(item)
             wrong["controls"][str(ident)]["enabled"] = not wrong["controls"][str(ident)]["enabled"]
             reject(lambda wrong=wrong, stage=stage: panel_contract(wrong, stage, process))
+    for key, value in (("owner_hwnd", 0), ("owner_hwnd", process["hwnd"] + 100),
+                       ("owner_hwnd", item["hwnd"]), ("owner_hwnd", str(process["hwnd"])),
+                       ("hwnd", process["hwnd"]), ("hwnd", 0), ("pid", process["pid"] + 1)):
+        wrong = copy.deepcopy(item)
+        wrong[key] = value
+        reject(lambda wrong=wrong: panel_contract(wrong, "drums_exported", process))
     for ident in (125, 126, 206, 207, 208):
         missing = copy.deepcopy(item)
         del missing["controls"][str(ident)]

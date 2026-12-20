@@ -89,7 +89,10 @@ def read_zip(raw):
         require(0 < len(archive.infolist()) <= 160, "recognition snapshot member count")
         for member in archive.infolist():
             name = member.filename
-            require(not member.is_dir() and not member.flag_bits & 1
+            # ZipInfo normalizes separators on Windows and truncates NULs.
+            # Validate the archived spelling, never a repaired path alias.
+            require(name == member.orig_filename
+                    and not member.is_dir() and not member.flag_bits & 1
                     and member.compress_type in (0, 8)
                     and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", name)
                     and all(p not in (".", "..") for p in name.split("/"))

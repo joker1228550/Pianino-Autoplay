@@ -83,7 +83,7 @@ fn sound_permission(panel: &sound::Panel, key: usize, revision: u64, operation: 
         matches!(key, sound::REMEMBER | sound::BUFFER_PROFILE)
             || (sound::midi::CHANNEL..sound::midi::CHANNEL + 16).contains(&key)
     } else {
-        key == 0x48
+        matches!(key, 0x48 | sound::BUILTIN_BANK)
     };
     match operation {
         Operation::Focus => ffi::OK,

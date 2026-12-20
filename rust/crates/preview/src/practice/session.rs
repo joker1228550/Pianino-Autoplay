@@ -333,7 +333,16 @@ impl Session {
     }
 
     pub fn applied_offset_ms(&self) -> Option<f64> {
-        self.take.timing.map(|t| f64::from_bits(t.offset_bits))
+        self.applied_timing().map(|(offset_ms, _)| offset_ms)
+    }
+
+    /// Exact scoring offset and calibration identity frozen at first advance.
+    /// Identity zero denotes no confirmed calibration, including a software
+    /// fixture. Staging another profile never changes this take's provenance.
+    pub fn applied_timing(&self) -> Option<(f64, u64)> {
+        self.take
+            .timing
+            .map(|t| (f64::from_bits(t.offset_bits), t.identity))
     }
 
     pub fn set_hints(&mut self, hints: bool) {
