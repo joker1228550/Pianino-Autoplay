@@ -1,0 +1,8 @@
+{
+  "case": "markers-non-bmp",
+  "command": "--plan-legacy-draft-v2",
+  "expected_exit": 0,
+  "actual_exit": 0,
+  "stdout": "PIANINO-LEGACY-DRAFT-2\norigin=previous\npolicy=notation-only-legacy-text-v1\nprimary=review-markers\nprimary.editor=none\nprimary.markers=unsupported\nprimary.manual-count=0\nprimary.unmatched-count=0\nbackup=missing\nbackup.editor=none\nbackup.markers=unavailable\nbackup.manual-count=0\nbackup.unmatched-count=0\nfile=primary-midi.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb\nfile=primary-score.pianino;502;c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54\nfile=primary.json;1579;756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62\nactivation=none\nscope=detached-recovery\n\u0427\u0435\u0440\u043d\u043e\u0432\u0438\u043a\u0438 SHA-256: bb63e043cb0a9ea185d6f977a3c5fe785b8004de0b47b31e5b5b4edb039643c6\n\u0422\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d.\n",
+  "stderr": ""
+}

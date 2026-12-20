@@ -1,0 +1,37 @@
+{
+  "schema": "pianino.block-m.ledger-review.v1",
+  "reviewer": "independent",
+  "review_kind": "read-only source logic",
+  "source_commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "date": "2026-12-20",
+  "result": "No material unresolved gap found in the inspected evidence-binding chains.",
+  "reviewed_files": [
+    {
+      "file": "ledger/m_restore_evidence.py",
+      "bytes": 10678,
+      "sha256": "4c04a32921e7f70deeb2c6db3515862250a6d87117ef9b49a6a401af2f6cc25f"
+    },
+    {
+      "file": "ledger/m_finalize_evidence.py",
+      "bytes": 27129,
+      "sha256": "81ef6f652f1882320f15cd727e7f822aa38ab3d7d27cf73c3ede72ffb8099a82"
+    }
+  ],
+  "resolved_findings": [
+    "Read actual raw ZIP bytes against API size and SHA-256, then compare actual safe member descriptors with every stored inventory.",
+    "Bind full extracted artifact trees and exact required retained repository subset to those actual ZIP members.",
+    "Read actual Portable ZIP members, verify all seven internal checksums, and compare eight members with the already produced repack without executing the packer again.",
+    "Reproduce Cargo workspace totals using the published Python recount reader on exact retained metadata and decoded API logs; no Cargo execution.",
+    "Require complete Rust source snapshots even when the snapshot is entirely missing; bind source-closure rows and counts to actual ZIP bytes and Git.",
+    "Bind each artifact to the exact repository, role workflow, source SHA, run and attempt.",
+    "Bind setup Git pins and both setup payloads to the previous L pin and actual M Portable SHA/native run/attempt/sequence."
+  ],
+  "scope": {
+    "final_readback_run_passed_at_review": false,
+    "artifact_programs_executed": false,
+    "ci_rerun": false,
+    "tests_executed_by_reviewer": false,
+    "production_acceptance": false
+  },
+  "limitation": "Approval concerns the inspected script logic. Native/setup artifacts and the final execution result are separate evidence."
+}

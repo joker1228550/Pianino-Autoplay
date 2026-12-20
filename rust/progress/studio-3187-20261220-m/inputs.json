@@ -1,0 +1,129 @@
+{
+  "schema": "pianino.block-m.inputs.v1",
+  "application_source": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "setup_source": "5e191189281872472871176053d82bad4645d1d9",
+  "setup_sequence": 15,
+  "previous_application": {
+    "commit": "76db7892b7f1dbc75407989552b8834797809d31",
+    "portable_sha256": "c0b28d9187fa07e13276c572a57141cd22ab99bd3b1cd5d0a862dd3cf19fa0a4",
+    "run_id": 50562546520,
+    "run_attempt": 1,
+    "sequence": 14
+  },
+  "runs": {
+    "native": {
+      "id": 50580052730,
+      "workflow": ".github/workflows/pianino-rust3187-reference.yml",
+      "jobs": [
+        "verify"
+      ]
+    },
+    "focused": {
+      "id": 50580052725,
+      "workflow": ".github/workflows/pianino-draft-transfer-focused.yml",
+      "jobs": [
+        "focused"
+      ]
+    },
+    "rust": {
+      "id": 50580052764,
+      "workflow": ".github/workflows/pianino-rust3187.yml",
+      "jobs": [
+        "rust (windows-2022)",
+        "rust (ubuntu-24.04)",
+        "format",
+        "numeric-review"
+      ]
+    },
+    "versions": {
+      "id": 50580052769,
+      "workflow": ".github/workflows/pianino-versions-proof.yml",
+      "jobs": [
+        "diagnose"
+      ]
+    },
+    "accessibility": {
+      "id": 50580052735,
+      "workflow": ".github/workflows/pianino-studio-accessibility-focused.yml",
+      "jobs": [
+        "diagnose"
+      ]
+    },
+    "setup": {
+      "id": 50582051520,
+      "workflow": ".github/workflows/pianino-rust-setup.yml",
+      "jobs": [
+        "windows",
+        "readback"
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "artifact_id": 17347556505,
+      "filename": "block-m-17347556505.zip",
+      "kind": "focused"
+    },
+    {
+      "artifact_id": 17347685822,
+      "filename": "block-m-17347685822.zip",
+      "kind": "versions-diagnostic"
+    },
+    {
+      "artifact_id": 17347352701,
+      "filename": "block-m-17347352701.zip",
+      "kind": "accessibility-diagnostic"
+    },
+    {
+      "artifact_id": 17347418884,
+      "filename": "block-m-17347418884.zip",
+      "kind": "numeric"
+    },
+    {
+      "artifact_id": 17346832825,
+      "filename": "block-m-17346832825.zip",
+      "kind": "format"
+    },
+    {
+      "artifact_id": 17346828271,
+      "filename": "block-m-17346828271.zip",
+      "kind": "rust-linux"
+    },
+    {
+      "artifact_id": 17346789548,
+      "filename": "block-m-17346789548.zip",
+      "kind": "rust-windows"
+    },
+    {
+      "artifact_id": 17348500376,
+      "filename": "block-m-native.zip",
+      "kind": "native"
+    },
+    {
+      "artifact_id": 17347763735,
+      "filename": "block-m-17347763735.zip",
+      "kind": "setup"
+    },
+    {
+      "artifact_id": 17347689419,
+      "filename": "block-m-17347689419.zip",
+      "kind": "setup-kit"
+    }
+  ],
+  "required_artifact_kinds": [
+    "native",
+    "focused",
+    "setup",
+    "setup-kit",
+    "rust-windows",
+    "rust-linux",
+    "numeric",
+    "versions-diagnostic",
+    "accessibility-diagnostic",
+    "format"
+  ],
+  "scope": {
+    "artifact_programs_executed_locally": false,
+    "full_corpus_replayed": false
+  }
+}

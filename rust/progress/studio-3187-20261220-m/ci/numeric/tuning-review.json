@@ -1,0 +1,232 @@
+{
+  "schema": "pianino-dettato-tuning-review-v1",
+  "cases": [
+    {
+      "id": "flat-16k",
+      "active": true,
+      "mono_exact": true,
+      "policies": {
+        "native": {
+          "tuning_exact": false,
+          "retuned_exact": false
+        },
+        "portable": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        }
+      }
+    },
+    {
+      "id": "sharp-44100",
+      "active": true,
+      "mono_exact": true,
+      "policies": {
+        "native": {
+          "tuning_exact": false,
+          "retuned_exact": false
+        },
+        "portable": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        }
+      }
+    },
+    {
+      "id": "reference-48000",
+      "active": false,
+      "mono_exact": true,
+      "policies": {
+        "native": {
+          "tuning_exact": false,
+          "retuned_exact": true
+        },
+        "portable": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        }
+      }
+    },
+    {
+      "id": "silence-16k",
+      "active": false,
+      "mono_exact": true,
+      "policies": {
+        "native": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        },
+        "portable": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        }
+      }
+    },
+    {
+      "id": "short-16k",
+      "active": false,
+      "mono_exact": true,
+      "policies": {
+        "native": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        },
+        "portable": {
+          "tuning_exact": true,
+          "retuned_exact": true
+        }
+      }
+    }
+  ],
+  "portable_all_exact": true,
+  "plan_measurements": {
+    "linux": {
+      "trials": 7,
+      "build_median_ns": 260009,
+      "fresh_median_ns": 1514095,
+      "cached_median_ns": 1219691,
+      "exact": true,
+      "speedup": 1.2413758894670863
+    },
+    "windows": {
+      "trials": 7,
+      "build_median_ns": 556000,
+      "fresh_median_ns": 2199400,
+      "cached_median_ns": 1636000,
+      "exact": true,
+      "speedup": 1.3443765281173594
+    }
+  },
+  "native_resampler": true,
+  "production_math_changed": false,
+  "historical_midi_verified": false,
+  "inference": false,
+  "promoted": false,
+  "release_accepted": false,
+  "native_regression": {
+    "linux": {
+      "changed_components": [],
+      "frontend": [
+        {
+          "rate": 16000,
+          "frames": 272000,
+          "exact": true,
+          "contexts": [
+            {
+              "core": [
+                0,
+                256000
+              ],
+              "context": [
+                0,
+                272000
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            },
+            {
+              "core": [
+                256000,
+                272000
+              ],
+              "context": [
+                192000,
+                272000
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            }
+          ],
+          "scope": "unpadded-context-frontend-not-neural-trace"
+        },
+        {
+          "rate": 44100,
+          "frames": 88200,
+          "exact": true,
+          "contexts": [
+            {
+              "core": [
+                0,
+                88200
+              ],
+              "context": [
+                0,
+                88200
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            }
+          ],
+          "scope": "unpadded-context-frontend-not-neural-trace"
+        }
+      ],
+      "exact": true
+    },
+    "windows": {
+      "changed_components": [],
+      "frontend": [
+        {
+          "rate": 16000,
+          "frames": 272000,
+          "exact": true,
+          "contexts": [
+            {
+              "core": [
+                0,
+                256000
+              ],
+              "context": [
+                0,
+                272000
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            },
+            {
+              "core": [
+                256000,
+                272000
+              ],
+              "context": [
+                192000,
+                272000
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            }
+          ],
+          "scope": "unpadded-context-frontend-not-neural-trace"
+        },
+        {
+          "rate": 44100,
+          "frames": 88200,
+          "exact": true,
+          "contexts": [
+            {
+              "core": [
+                0,
+                88200
+              ],
+              "context": [
+                0,
+                88200
+              ],
+              "exact": true,
+              "first_different_stage": null,
+              "differing_stages": []
+            }
+          ],
+          "scope": "unpadded-context-frontend-not-neural-trace"
+        }
+      ],
+      "exact": true
+    }
+  },
+  "native_historical_controls_exact": true,
+  "commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+}

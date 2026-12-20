@@ -1,0 +1,51 @@
+{
+  "schema": "pianino.block-m.artifact-inventory.v1",
+  "artifact": {
+    "id": 17347418884,
+    "name": "dettato-numeric-review-50580052764-1",
+    "size_in_bytes": 3839,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17347418884",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17347418884/zip",
+    "expired": false,
+    "created_at": "2026-12-20T04:31:36Z",
+    "expires_at": "2026-12-27T04:31:35Z",
+    "updated_at": "2026-12-20T04:31:36Z",
+    "digest": "sha256:d8d6df281cd9593bde73c33b4249801dcb9b82b7bf3ed01e63e3b01e747512fc",
+    "workflow_run": {
+      "id": 50580052764,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "b064b10de240f94a02f046616e20f8f5d6cb39c4"
+    }
+  },
+  "archive": {
+    "file": "block-m-17347418884.zip",
+    "bytes": 3839,
+    "sha256": "d8d6df281cd9593bde73c33b4249801dcb9b82b7bf3ed01e63e3b01e747512fc"
+  },
+  "api_matched": true,
+  "api_digest_matched": true,
+  "members": [
+    {
+      "file": "numeric-review.json",
+      "bytes": 5600,
+      "sha256": "17aa17b0ddba7c85275c2935ae343bfd63befedb048f72f9a3d7f836b82521cd"
+    },
+    {
+      "file": "frontend-math-review.json",
+      "bytes": 5203,
+      "sha256": "437f11f066b671fc965527be95f0ef529cbd030d68df6584a0fae373c7a8363f"
+    },
+    {
+      "file": "tuning-review.json",
+      "bytes": 5305,
+      "sha256": "4b63522c84b38ec837f80e99f01cf0a0e87e05ec7705ee46ba36c1e1daafcf0b"
+    },
+    {
+      "file": "arithmetic-review.json",
+      "bytes": 9888,
+      "sha256": "7ce9f493e318d1845daea29118be5ec8da3b5b28e29d734f2cf5f1f0f4980598"
+    }
+  ]
+}

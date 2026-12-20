@@ -1,0 +1,318 @@
+﻿2026-12-20T04:18:35.1726677Z Current runner version: '2.338.2'
+2026-12-20T04:18:35.1754763Z ##[group]Runner Image Provisioner
+2026-12-20T04:18:35.1755736Z Hosted Compute Agent
+2026-12-20T04:18:35.1756478Z Version: 20261111.635
+2026-12-20T04:18:35.1757137Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-20T04:18:35.1757966Z Build Date: 2026-11-11T01:49:01Z
+2026-12-20T04:18:35.1758715Z Worker ID: {c8044ff1-c7f2-444f-b081-d169b662ff5f}
+2026-12-20T04:18:35.1759441Z Region: westus
+2026-12-20T04:18:35.1760049Z Cloud: Azure
+2026-12-20T04:18:35.1760604Z ##[endgroup]
+2026-12-20T04:18:35.1762772Z ##[group]Operating System
+2026-12-20T04:18:35.1763615Z Ubuntu
+2026-12-20T04:18:35.1764171Z 24.04.5
+2026-12-20T04:18:35.1764760Z LTS
+2026-12-20T04:18:35.1765286Z ##[endgroup]
+2026-12-20T04:18:35.1765923Z ##[group]Runner Image
+2026-12-20T04:18:35.1766709Z Image: ubuntu-24.04
+2026-12-20T04:18:35.1767302Z Version: 20261129.29.1
+2026-12-20T04:18:35.1768666Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-20T04:18:35.1770266Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-20T04:18:35.1771802Z ##[endgroup]
+2026-12-20T04:18:35.1773230Z ##[group]GITHUB_TOKEN Permissions
+2026-12-20T04:18:35.1775629Z Actions: read
+2026-12-20T04:18:35.1776318Z Contents: read
+2026-12-20T04:18:35.1776980Z Metadata: read
+2026-12-20T04:18:35.1777618Z ##[endgroup]
+2026-12-20T04:18:35.1779923Z Secret source: Actions
+2026-12-20T04:18:35.1781008Z Cache mode: write
+2026-12-20T04:18:35.1781812Z Prepare workflow directory
+2026-12-20T04:18:35.2158889Z Prepare all required actions
+2026-12-20T04:18:35.2211506Z Getting action download info
+2026-12-20T04:18:35.6855246Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-20T04:18:35.8601467Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-20T04:18:36.0858571Z Complete job name: format
+2026-12-20T04:18:36.1852353Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-20T04:18:36.1853613Z with:
+2026-12-20T04:18:36.1854150Z   persist-credentials: false
+2026-12-20T04:18:36.1854748Z   sparse-checkout: rust
+2026-12-20T04:18:36.1855339Z   repository: joker1228550/Pianino-Autoplay
+2026-12-20T04:18:36.1859509Z   token: ***
+2026-12-20T04:18:36.1860009Z   ssh-strict: true
+2026-12-20T04:18:36.1860514Z   ssh-user: git
+2026-12-20T04:18:36.1861006Z   clean: true
+2026-12-20T04:18:36.1861516Z   sparse-checkout-cone-mode: true
+2026-12-20T04:18:36.1862260Z   fetch-depth: 1
+2026-12-20T04:18:36.1862786Z   fetch-tags: false
+2026-12-20T04:18:36.1863313Z   show-progress: true
+2026-12-20T04:18:36.1863823Z   lfs: false
+2026-12-20T04:18:36.1864313Z   submodules: false
+2026-12-20T04:18:36.1864835Z   set-safe-directory: true
+2026-12-20T04:18:36.1865678Z ##[endgroup]
+2026-12-20T04:18:36.5066559Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-20T04:18:36.5069627Z ##[group]Getting Git version info
+2026-12-20T04:18:36.5070981Z Working directory is '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-20T04:18:36.5072679Z [command]/usr/bin/git version
+2026-12-20T04:18:36.5174827Z git version 2.56.1
+2026-12-20T04:18:36.5199742Z ##[endgroup]
+2026-12-20T04:18:36.5216307Z Temporarily overriding HOME='/home/runner/work/_temp/875854ae-0393-4471-9b38-06696a2cd1e1' before making global git config changes
+2026-12-20T04:18:36.5219066Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-20T04:18:36.5222823Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-20T04:18:36.5289370Z Deleting the contents of '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-20T04:18:36.5295075Z ##[group]Initializing the repository
+2026-12-20T04:18:36.5301276Z [command]/usr/bin/git init /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-20T04:18:36.5463991Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-20T04:18:36.5465647Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-20T04:18:36.5466720Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-20T04:18:36.5467520Z hint: call:
+2026-12-20T04:18:36.5467976Z hint:
+2026-12-20T04:18:36.5468562Z hint: 	git config --global init.defaultBranch <name>
+2026-12-20T04:18:36.5469246Z hint:
+2026-12-20T04:18:36.5469893Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-20T04:18:36.5470918Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-20T04:18:36.5471735Z hint:
+2026-12-20T04:18:36.5472501Z hint: 	git branch -m <name>
+2026-12-20T04:18:36.5473090Z hint:
+2026-12-20T04:18:36.5473796Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-20T04:18:36.5508647Z Initialized empty Git repository in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-20T04:18:36.5512783Z [command]/usr/bin/git remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-20T04:18:36.5576432Z ##[endgroup]
+2026-12-20T04:18:36.5578074Z ##[group]Disabling automatic garbage collection
+2026-12-20T04:18:36.5581507Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-20T04:18:36.5625836Z ##[endgroup]
+2026-12-20T04:18:36.5627539Z ##[group]Setting up auth
+2026-12-20T04:18:36.5636799Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T04:18:36.5688266Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-20T04:18:36.6155199Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T04:18:36.6209504Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-20T04:18:36.6474684Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-20T04:18:36.6530612Z ##[endgroup]
+2026-12-20T04:18:36.6531810Z ##[group]Fetching the repository
+2026-12-20T04:18:36.6547338Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +b064b10de240f94a02f046616e20f8f5d6cb39c4:refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-20T04:18:37.0493383Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-20T04:18:37.0496151Z  * [new ref]         b064b10de240f94a02f046616e20f8f5d6cb39c4 -> origin/implementation/neon-studio-20261207
+2026-12-20T04:18:37.0501927Z ##[endgroup]
+2026-12-20T04:18:37.0503515Z ##[group]Determining the checkout info
+2026-12-20T04:18:37.0505101Z ##[endgroup]
+2026-12-20T04:18:37.0506830Z ##[group]Setting up sparse checkout
+2026-12-20T04:18:37.0507950Z [command]/usr/bin/git sparse-checkout set rust
+2026-12-20T04:18:37.0587910Z ##[endgroup]
+2026-12-20T04:18:37.0590235Z ##[group]Checking out the ref
+2026-12-20T04:18:37.0595176Z [command]/usr/bin/git checkout --progress --force -B implementation/neon-studio-20261207 refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-20T04:18:43.5142682Z Updating files:   0% (1/5871)
+2026-12-20T04:18:43.5208409Z Updating files:   1% (59/5871)
+2026-12-20T04:18:43.5269007Z Updating files:   2% (118/5871)
+2026-12-20T04:18:43.5314218Z Updating files:   3% (177/5871)
+2026-12-20T04:18:43.5365527Z Updating files:   4% (235/5871)
+2026-12-20T04:18:43.5428006Z Updating files:   5% (294/5871)
+2026-12-20T04:18:43.5486497Z Updating files:   6% (353/5871)
+2026-12-20T04:18:43.5538375Z Updating files:   7% (411/5871)
+2026-12-20T04:18:43.5580625Z Updating files:   8% (470/5871)
+2026-12-20T04:18:43.5638545Z Updating files:   9% (529/5871)
+2026-12-20T04:18:43.5703307Z Updating files:  10% (588/5871)
+2026-12-20T04:18:43.5766170Z Updating files:  11% (646/5871)
+2026-12-20T04:18:43.5827492Z Updating files:  12% (705/5871)
+2026-12-20T04:18:43.5880651Z Updating files:  13% (764/5871)
+2026-12-20T04:18:43.5932825Z Updating files:  14% (822/5871)
+2026-12-20T04:18:43.5980990Z Updating files:  15% (881/5871)
+2026-12-20T04:18:43.6120233Z Updating files:  16% (940/5871)
+2026-12-20T04:18:43.6206311Z Updating files:  17% (999/5871)
+2026-12-20T04:18:43.6323187Z Updating files:  18% (1057/5871)
+2026-12-20T04:18:43.6426664Z Updating files:  19% (1116/5871)
+2026-12-20T04:18:43.6525477Z Updating files:  20% (1175/5871)
+2026-12-20T04:18:43.6715601Z Updating files:  21% (1233/5871)
+2026-12-20T04:18:43.6886490Z Updating files:  22% (1292/5871)
+2026-12-20T04:18:43.7053701Z Updating files:  23% (1351/5871)
+2026-12-20T04:18:43.7288415Z Updating files:  24% (1410/5871)
+2026-12-20T04:18:43.7394765Z Updating files:  25% (1468/5871)
+2026-12-20T04:18:43.7497211Z Updating files:  26% (1527/5871)
+2026-12-20T04:18:43.7809677Z Updating files:  27% (1586/5871)
+2026-12-20T04:18:43.7952497Z Updating files:  28% (1644/5871)
+2026-12-20T04:18:43.8065377Z Updating files:  29% (1703/5871)
+2026-12-20T04:18:43.8156687Z Updating files:  30% (1762/5871)
+2026-12-20T04:18:43.8266137Z Updating files:  31% (1821/5871)
+2026-12-20T04:18:43.8446496Z Updating files:  32% (1879/5871)
+2026-12-20T04:18:43.8553946Z Updating files:  33% (1938/5871)
+2026-12-20T04:18:43.8650909Z Updating files:  34% (1997/5871)
+2026-12-20T04:18:43.8732878Z Updating files:  35% (2055/5871)
+2026-12-20T04:18:43.8979788Z Updating files:  36% (2114/5871)
+2026-12-20T04:18:43.9047028Z Updating files:  37% (2173/5871)
+2026-12-20T04:18:43.9143384Z Updating files:  38% (2231/5871)
+2026-12-20T04:18:43.9196092Z Updating files:  39% (2290/5871)
+2026-12-20T04:18:43.9232987Z Updating files:  40% (2349/5871)
+2026-12-20T04:18:43.9268202Z Updating files:  41% (2408/5871)
+2026-12-20T04:18:43.9290289Z Updating files:  42% (2466/5871)
+2026-12-20T04:18:43.9311717Z Updating files:  43% (2525/5871)
+2026-12-20T04:18:43.9383064Z Updating files:  44% (2584/5871)
+2026-12-20T04:18:43.9577574Z Updating files:  45% (2642/5871)
+2026-12-20T04:18:43.9644935Z Updating files:  46% (2701/5871)
+2026-12-20T04:18:43.9681277Z Updating files:  47% (2760/5871)
+2026-12-20T04:18:43.9720761Z Updating files:  48% (2819/5871)
+2026-12-20T04:18:43.9759491Z Updating files:  49% (2877/5871)
+2026-12-20T04:18:43.9787177Z Updating files:  50% (2936/5871)
+2026-12-20T04:18:43.9808885Z Updating files:  51% (2995/5871)
+2026-12-20T04:18:43.9868843Z Updating files:  52% (3053/5871)
+2026-12-20T04:18:43.9901781Z Updating files:  53% (3112/5871)
+2026-12-20T04:18:43.9938618Z Updating files:  54% (3171/5871)
+2026-12-20T04:18:43.9963875Z Updating files:  55% (3230/5871)
+2026-12-20T04:18:43.9988997Z Updating files:  56% (3288/5871)
+2026-12-20T04:18:44.0024133Z Updating files:  57% (3347/5871)
+2026-12-20T04:18:44.0059882Z Updating files:  58% (3406/5871)
+2026-12-20T04:18:44.0098424Z Updating files:  59% (3464/5871)
+2026-12-20T04:18:44.0122726Z Updating files:  60% (3523/5871)
+2026-12-20T04:18:44.0144721Z Updating files:  61% (3582/5871)
+2026-12-20T04:18:44.0231410Z Updating files:  62% (3641/5871)
+2026-12-20T04:18:44.0264413Z Updating files:  63% (3699/5871)
+2026-12-20T04:18:44.0319402Z Updating files:  64% (3758/5871)
+2026-12-20T04:18:44.0353462Z Updating files:  65% (3817/5871)
+2026-12-20T04:18:44.0396964Z Updating files:  66% (3875/5871)
+2026-12-20T04:18:44.0424715Z Updating files:  67% (3934/5871)
+2026-12-20T04:18:44.0490022Z Updating files:  68% (3993/5871)
+2026-12-20T04:18:44.0511419Z Updating files:  69% (4051/5871)
+2026-12-20T04:18:44.0546726Z Updating files:  70% (4110/5871)
+2026-12-20T04:18:44.0578800Z Updating files:  71% (4169/5871)
+2026-12-20T04:18:44.0615250Z Updating files:  72% (4228/5871)
+2026-12-20T04:18:44.0651049Z Updating files:  73% (4286/5871)
+2026-12-20T04:18:44.0691807Z Updating files:  74% (4345/5871)
+2026-12-20T04:18:44.0714543Z Updating files:  75% (4404/5871)
+2026-12-20T04:18:44.0746906Z Updating files:  75% (4426/5871)
+2026-12-20T04:18:44.0771098Z Updating files:  76% (4462/5871)
+2026-12-20T04:18:44.0792201Z Updating files:  77% (4521/5871)
+2026-12-20T04:18:44.0855979Z Updating files:  78% (4580/5871)
+2026-12-20T04:18:44.1042703Z Updating files:  79% (4639/5871)
+2026-12-20T04:18:44.1142596Z Updating files:  80% (4697/5871)
+2026-12-20T04:18:44.1186301Z Updating files:  81% (4756/5871)
+2026-12-20T04:18:44.1211444Z Updating files:  82% (4815/5871)
+2026-12-20T04:18:44.1263505Z Updating files:  83% (4873/5871)
+2026-12-20T04:18:44.1290706Z Updating files:  84% (4932/5871)
+2026-12-20T04:18:44.1335293Z Updating files:  85% (4991/5871)
+2026-12-20T04:18:44.1378784Z Updating files:  86% (5050/5871)
+2026-12-20T04:18:44.1411484Z Updating files:  87% (5108/5871)
+2026-12-20T04:18:44.1438408Z Updating files:  88% (5167/5871)
+2026-12-20T04:18:44.1465764Z Updating files:  89% (5226/5871)
+2026-12-20T04:18:44.1507057Z Updating files:  90% (5284/5871)
+2026-12-20T04:18:44.1531407Z Updating files:  91% (5343/5871)
+2026-12-20T04:18:44.1577625Z Updating files:  92% (5402/5871)
+2026-12-20T04:18:44.1647971Z Updating files:  93% (5461/5871)
+2026-12-20T04:18:44.1682271Z Updating files:  94% (5519/5871)
+2026-12-20T04:18:44.1739480Z Updating files:  95% (5578/5871)
+2026-12-20T04:18:44.1779636Z Updating files:  96% (5637/5871)
+2026-12-20T04:18:44.1806501Z Updating files:  97% (5695/5871)
+2026-12-20T04:18:44.1833411Z Updating files:  98% (5754/5871)
+2026-12-20T04:18:44.1891474Z Updating files:  99% (5813/5871)
+2026-12-20T04:18:44.1892678Z Updating files: 100% (5871/5871)
+2026-12-20T04:18:44.1893257Z Updating files: 100% (5871/5871), done.
+2026-12-20T04:18:44.1991083Z Switched to a new branch 'implementation/neon-studio-20261207'
+2026-12-20T04:18:44.1996903Z branch 'implementation/neon-studio-20261207' set up to track 'origin/implementation/neon-studio-20261207'.
+2026-12-20T04:18:44.2035999Z ##[endgroup]
+2026-12-20T04:18:44.2093782Z [command]/usr/bin/git log -1 --format=%H
+2026-12-20T04:18:44.2133823Z b064b10de240f94a02f046616e20f8f5d6cb39c4
+2026-12-20T04:18:44.2146338Z ##[group]Removing auth
+2026-12-20T04:18:44.2150330Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T04:18:44.2199835Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-20T04:18:44.2481810Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T04:18:44.2523665Z http.https://github.com/.extraheader
+2026-12-20T04:18:44.2534876Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-20T04:18:44.2585901Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-20T04:18:44.2862388Z ##[endgroup]
+2026-12-20T04:18:44.3101198Z ##[group]Run python -B baseline/tools/dettato_eval.py self-test
+2026-12-20T04:18:44.3101833Z [36;1mpython -B baseline/tools/dettato_eval.py self-test[0m
+2026-12-20T04:18:44.3102449Z [36;1mpython -B baseline/tools/dettato_corpus.py self-test[0m
+2026-12-20T04:18:44.3102908Z [36;1mpython -B baseline/tools/dettato_queue_acceptance.py self-test[0m
+2026-12-20T04:18:44.3103395Z [36;1mpython -B baseline/tools/dettato_projection_lab.py self-test[0m
+2026-12-20T04:18:44.3103802Z [36;1mpython -B baseline/tools/p09_receipt.py[0m
+2026-12-20T04:18:44.3104176Z [36;1mpython -B baseline/tools/notifications_receipt.py[0m
+2026-12-20T04:18:44.3104535Z [36;1mpython -B baseline/tools/data_receipt.py[0m
+2026-12-20T04:18:44.3104879Z [36;1mpython -B baseline/tools/catalog_receipt.py[0m
+2026-12-20T04:18:44.3105268Z [36;1mpython -B baseline/tools/browser_receipt.py --self-test[0m
+2026-12-20T04:18:44.3105735Z [36;1mpython -B baseline/tools/document_loading_receipt.py --self-test[0m
+2026-12-20T04:18:44.3106305Z [36;1mpython -B baseline/tools/recognition_studio_receipt.py --self-test[0m
+2026-12-20T04:18:44.3106975Z [36;1mpython -B baseline/tools/legacy_recovery_receipt.py[0m
+2026-12-20T04:18:44.3107413Z [36;1mpython -B baseline/tools/catalog_material_receipt.py --self-test[0m
+2026-12-20T04:18:44.3107894Z [36;1mpython -B baseline/tools/catalog_virtual_receipt.py --self-test[0m
+2026-12-20T04:18:44.3108360Z [36;1mpython -B baseline/tools/catalog_virtual_oracle.py --self-test[0m
+2026-12-20T04:18:44.3108830Z [36;1mpython -B baseline/tools/catalog_download_receipt.py --self-test[0m
+2026-12-20T04:18:44.3109337Z [36;1mpython -B baseline/tools/catalog_virtual_download_receipt.py --self-test[0m
+2026-12-20T04:18:44.3109841Z [36;1mpython -B baseline/tools/catalog_sequence_oracle.py --self-test[0m
+2026-12-20T04:18:44.3158898Z shell: /usr/bin/bash -e {0}
+2026-12-20T04:18:44.3159187Z ##[endgroup]
+2026-12-20T04:18:44.5042609Z M1_DETTATO_EVALUATOR_SELF_TEST_PASS
+2026-12-20T04:18:44.8166403Z M1_DETTATO_LOCAL_STEM_MIX mix-test 2 stems 2 annotated notes
+2026-12-20T04:18:44.8167327Z M1_DETTATO_URMP_IMPORTED urmp-01-jupiter 2 instrument groups 4 annotated notes
+2026-12-20T04:18:44.8167994Z M1_DETTATO_MUSICNET_IMPORTED musicnet-1234-44100-793800 2 annotated notes
+2026-12-20T04:18:44.8168526Z M1_DETTATO_MUSICNET_PLAN 1234 1 clean annotated windows
+2026-12-20T04:18:44.8169040Z M1_DETTATO_MUSICNET_IMPORTED musicnet-1234-100-720000 3 annotated notes
+2026-12-20T04:18:44.8169536Z M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS
+2026-12-20T04:18:45.1708764Z M1_DETTATO_QUEUE_HARNESS_SELF_TEST_PASS
+2026-12-20T04:18:45.2191031Z M1_PANEL_LAB_SELF_TEST_PASS
+2026-12-20T04:18:45.2871897Z P09_RECEIPT_SELF_TEST_PASS
+2026-12-20T04:18:45.3634668Z NOTIFICATIONS_RECEIPT_SELF_TEST_PASS
+2026-12-20T04:18:45.6981955Z DATA_RECEIPT_SELF_TEST_PASS 107 checks; 450 mutations rejected; logical bytes only
+2026-12-20T04:18:45.8523549Z CATALOG_RECEIPT_SELF_TEST_PASS 107 observations, 8 frames, 10 files; rejects missing cache proof, scoped packaging and altered evidence
+2026-12-20T04:18:51.7314621Z BROWSER_RECEIPT_SELF_TEST_PASS 25 base + 6 lifecycle snapshots, 8 + 3 main snapshots, 6 + 3 frames, 5 files; 1295 rejected mutations; no native acceptance
+2026-12-20T04:18:52.0530889Z DOCUMENT_LOADING_RECEIPT_SELF_TEST_PASS 19 snapshots, 6 frames, 18 roundtrips; 331 altered receipts rejected; synthetic fixtures only
+2026-12-20T04:18:52.1507312Z RECOGNITION_STUDIO_RECEIPT_PASS exact package/source, repeated saves, explicit session, 33 negative checks
+2026-12-20T04:18:52.6036087Z LEGACY_RECOVERY_RECEIPT_SELF_TEST_PASS 31 native snapshots; 2 queue snapshots; 21 stages; 31 mutations rejected
+2026-12-20T04:18:52.7686639Z CATALOG_MATERIAL_RECEIPT_SELF_TEST_PASS 119 checks, 7 frames; 36 altered receipts rejected; synthetic fixtures only
+2026-12-20T04:18:52.9103870Z CATALOG_VIRTUAL_RECEIPT_SELF_TEST_PASS 101 checks, 6 frames; 42 altered receipts rejected; synthetic fixtures only
+2026-12-20T04:18:52.9996144Z CATALOG_VIRTUAL_ORACLE_SELF_TEST_PASS 24 cases; 38 altered receipts refused; validator fixtures only
+2026-12-20T04:18:53.2669155Z CATALOG_DOWNLOAD_RECEIPT_SELFTEST_PASS 184 checks, 7 frames, 63 rejected mutations; validator fixtures only
+2026-12-20T04:18:53.6206505Z CATALOG_VIRTUAL_DOWNLOAD_RECEIPT_SELFTEST_PASS 218 checks, 7 frames, 91 rejected mutations; validator fixtures only
+2026-12-20T04:18:53.6775081Z CATALOG_SEQUENCE_ORACLE_SELF_TEST_PASS 120/110 BPM; 44 altered receipts refused
+2026-12-20T04:18:53.6885117Z ##[group]Run cargo fmt --all
+2026-12-20T04:18:53.6885484Z [36;1mcargo fmt --all[0m
+2026-12-20T04:18:53.6885915Z [36;1mgit diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"[0m
+2026-12-20T04:18:53.6886396Z [36;1mecho 'PN_RUSTFMT_PATCH_BEGIN'[0m
+2026-12-20T04:18:53.6886688Z [36;1mcat "$RUNNER_TEMP/rustfmt.patch"[0m
+2026-12-20T04:18:53.6886980Z [36;1mecho 'PN_RUSTFMT_PATCH_END'[0m
+2026-12-20T04:18:53.6887270Z [36;1mgit diff --exit-code --stat -- '*.rs'[0m
+2026-12-20T04:18:53.6931295Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-20T04:18:53.6931844Z ##[endgroup]
+2026-12-20T04:18:53.7465744Z info: syncing channel updates for 1.88.0-x86_64-unknown-linux-gnu
+2026-12-20T04:18:53.8823238Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-20T04:18:53.8825733Z info: downloading 5 components
+2026-12-20T04:19:02.1512909Z warn: the missing active toolchain `1.88.0-x86_64-unknown-linux-gnu` has been auto-installed
+2026-12-20T04:19:02.1513797Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-20T04:19:02.1514740Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-20T04:19:05.4019121Z PN_RUSTFMT_PATCH_BEGIN
+2026-12-20T04:19:05.4032000Z PN_RUSTFMT_PATCH_END
+2026-12-20T04:19:05.4240249Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-20T04:19:05.4240685Z with:
+2026-12-20T04:19:05.4240898Z   name: pianino-format-50580052764-1
+2026-12-20T04:19:05.4241171Z   retention-days: 7
+2026-12-20T04:19:05.4241507Z   path: /home/runner/work/_temp/rustfmt.patch
+rust/crates/**/*.rs
+
+2026-12-20T04:19:05.4241874Z   if-no-files-found: warn
+2026-12-20T04:19:05.4242376Z   compression-level: 6
+2026-12-20T04:19:05.4242602Z   overwrite: false
+2026-12-20T04:19:05.4242826Z   include-hidden-files: false
+2026-12-20T04:19:05.4243068Z ##[endgroup]
+2026-12-20T04:19:05.6074916Z (node:2618) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-20T04:19:05.6075764Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-20T04:19:05.7984152Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-20T04:19:05.7987204Z The least common ancestor is /home/runner/work. This will be the root directory of the artifact
+2026-12-20T04:19:05.7988212Z With the provided path, there will be 590 files uploaded
+2026-12-20T04:19:05.7995573Z Artifact name is valid!
+2026-12-20T04:19:05.7996166Z Root directory input is valid!
+2026-12-20T04:19:06.1980665Z Beginning upload of artifact content to blob storage
+2026-12-20T04:19:06.7230135Z (node:2618) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-20T04:19:07.4451706Z Uploaded bytes 2470120
+2026-12-20T04:19:07.5187190Z Finished uploading artifact content to blob storage!
+2026-12-20T04:19:07.5188201Z SHA256 digest of uploaded artifact zip is f178694932ef30791ecbd8e066c2c8ea7f4b002d42ed3301604cc5bfd58dd2f1
+2026-12-20T04:19:07.5189943Z Finalizing artifact upload
+2026-12-20T04:19:07.8996512Z Artifact pianino-format-50580052764-1.zip successfully finalized. Artifact ID 17346832825
+2026-12-20T04:19:07.9002708Z Artifact pianino-format-50580052764-1 has been successfully uploaded! Final size is 2470120 bytes. Artifact ID is 17346832825
+2026-12-20T04:19:07.9004057Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50580052764/artifacts/17346832825
+2026-12-20T04:19:07.9330946Z Post job cleanup.
+2026-12-20T04:19:08.0253359Z [command]/usr/bin/git version
+2026-12-20T04:19:08.0300972Z git version 2.56.1
+2026-12-20T04:19:08.0374490Z Temporarily overriding HOME='/home/runner/work/_temp/8b408b0d-5224-40e7-acee-b040635686e7' before making global git config changes
+2026-12-20T04:19:08.0375822Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-20T04:19:08.0381218Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-20T04:19:08.0430285Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T04:19:08.0486214Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-20T04:19:08.0813549Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T04:19:08.0864320Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-20T04:19:08.1430896Z Cleaning up orphan processes
+2026-12-20T04:19:08.1857540Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

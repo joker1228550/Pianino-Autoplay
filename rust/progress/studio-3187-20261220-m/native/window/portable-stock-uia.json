@@ -1,0 +1,1021 @@
+{
+  "schema": "pianino.stock-transfer.keyboard.v1",
+  "commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "passed": true,
+  "exe_sha256": "87d85be0777d8bd4533460488cef381add75bc90b9f5c0f84d8f2b702e5560be",
+  "worker_sha256": "2e23d8d548a4ef7af0f9fdcf82b06a66ca3aeb2df1e7369380b4f95f26674745",
+  "portable_sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f",
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "Pianino128_bind",
+      "request": {
+        "op": "bind",
+        "hwnd": 6619226,
+        "pid": 196
+      },
+      "response_bytes": 428,
+      "response_sha256": "89fe5b88bca0268b68e5bef5f4fdb8a1c63e7792817c9c0bcfafe5fb85bfd1de"
+    },
+    {
+      "ordinal": 2,
+      "label": "Pianino128_tab_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.stock",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "9f7876e5c0a46d0a4f1a62cf414e96a4ce97c7af47d55a8894ea3a8314b14de8"
+    },
+    {
+      "ordinal": 3,
+      "label": "Pianino128_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5986,
+      "response_sha256": "702ddd0a86dfacad2ec7651e8fbd3c7621325340d70d861b151f1cfa86bed804"
+    },
+    {
+      "ordinal": 4,
+      "label": "Pianino128_source_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8f5154bf0046eaf27af8f30ab5788eff16893c9f516f9032bdadc00f5da1c430"
+    },
+    {
+      "ordinal": 5,
+      "label": "Pianino128_source",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3631,
+      "response_sha256": "20aa290321a21c00f8cf36480f367b19df354b4b75184ecce219e940b8e85bbc"
+    },
+    {
+      "ordinal": 6,
+      "label": "Pianino128_destination_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3690,
+      "response_sha256": "ba721b1693a400d8af4e0cdda5502b74b835070d2fa00d9197d6b120890a4d3b"
+    },
+    {
+      "ordinal": 7,
+      "label": "Pianino128_preview_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.proceed",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "b2a3569a01dc92cf603ac769b60a95bfb7eeb15821aeb64230cdda4313b02782"
+    },
+    {
+      "ordinal": 8,
+      "label": "Pianino128_preview",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3697,
+      "response_sha256": "ee24928a1f8729c4380c8d56b9e2fb3b1df966c3b5010601463c661fe9b0c76d"
+    },
+    {
+      "ordinal": 9,
+      "label": "Pianino128_preview_ready",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3752,
+      "response_sha256": "02ce39f0bd9fc44da513617fe179bfc6f845c3ed57b25af41b1cde34ccab9b48"
+    },
+    {
+      "ordinal": 10,
+      "label": "Pianino128_cancelled",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3704,
+      "response_sha256": "9590d1200132564a1d8b332b42e1fa310e4fb93cfc4583e6f0f4af05c4a5cad6"
+    },
+    {
+      "ordinal": 11,
+      "label": "Pianino128_proceed_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3697,
+      "response_sha256": "09b9ee52e068f2f2ee52ec261ff0c2bebba99b5108882da5d9b5ce135a4c7774"
+    },
+    {
+      "ordinal": 12,
+      "label": "Pianino128_copied",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3760,
+      "response_sha256": "425376b8dcb91659614c7bdf679e126c0dd32f519fedc571170aeea430a6d660"
+    },
+    {
+      "ordinal": 13,
+      "label": "Pianino128_overwrite_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.proceed",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7fb028fef50686e5f7e5a8d24274e07897b4ec938ffff74fbae193dea7a6b4e7"
+    },
+    {
+      "ordinal": 14,
+      "label": "Pianino128_overwrite",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3771,
+      "response_sha256": "a6cbc6ed9bbee0a28949dd40b4c4002126515904a148b60dba2f6a028e15e930"
+    },
+    {
+      "ordinal": 15,
+      "label": "Pianino128_overwrite_refused",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3697,
+      "response_sha256": "b1521a772f10937f224795ce4f43016a072f6c815077287e3ac4d2f85f70b694"
+    },
+    {
+      "ordinal": 16,
+      "label": "Pianino128_returned_home",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3412,
+      "response_sha256": "7a5a2d65932d069292f7cd9d69040364e03aab5617f380522b73ce4d9b685caa"
+    },
+    {
+      "ordinal": 17,
+      "label": "PianinoResults_bind",
+      "request": {
+        "op": "bind",
+        "hwnd": 3604716,
+        "pid": 5372
+      },
+      "response_bytes": 429,
+      "response_sha256": "363265da69955fda8fad880d61e4ed0d28b70cc857bb6295e2c31699cbef7979"
+    },
+    {
+      "ordinal": 18,
+      "label": "PianinoResults_tab_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.results",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "36651a6b257cf358dca304d9f63d998c5005065e3e53c23e569cd777384c7953"
+    },
+    {
+      "ordinal": 19,
+      "label": "PianinoResults_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 6004,
+      "response_sha256": "51831223339004107d02eef88ceaa80aa0b5359638a49fb87c0b6aab19100717"
+    },
+    {
+      "ordinal": 20,
+      "label": "PianinoResults_source_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "485fc3ae466a16b138e07cbcdf52bf3a95b374d356f69f9c460f8eae5e10e60a"
+    },
+    {
+      "ordinal": 21,
+      "label": "PianinoResults_source",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4022,
+      "response_sha256": "8716c2516fa7cea16d931983e560ff057f3d8383639c363ac8497527e14ec6bc"
+    },
+    {
+      "ordinal": 22,
+      "label": "PianinoResults_destination_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4093,
+      "response_sha256": "a5acfd6e3a1f49a7dd9077fc935bd57cb2e64e7f43707d8f894eb6104e13ad16"
+    },
+    {
+      "ordinal": 23,
+      "label": "PianinoResults_preview_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.proceed",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "81dbb1872d327a76662322cee5776b4a3c1ff33dc6ada00a6453539d85752cae"
+    },
+    {
+      "ordinal": 24,
+      "label": "PianinoResults_preview",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4101,
+      "response_sha256": "f2b9a6cbf5596dec01c7629b7827723b55b5c1d11539433c7b6ecb7417572cdd"
+    },
+    {
+      "ordinal": 25,
+      "label": "PianinoResults_preview_ready",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3790,
+      "response_sha256": "2cf4ac35c2b1a7e00ef044591f5fdc25534fc2e75e9580da8fd02acbfb74d3c3"
+    },
+    {
+      "ordinal": 26,
+      "label": "PianinoResults_cancelled",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4108,
+      "response_sha256": "5d3966180a9704c317897d87e4e66d3ec103e9213ba3caddb26c6e7ee19e1cea"
+    },
+    {
+      "ordinal": 27,
+      "label": "PianinoResults_proceed_tab",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4100,
+      "response_sha256": "a9e182c862476e06862f81c62faf909d2b61978eb5e9c621c1e271e0fea2f935"
+    },
+    {
+      "ordinal": 28,
+      "label": "PianinoResults_copied",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4191,
+      "response_sha256": "abbdfbfa331a855d00113dd022557c1c58b5c34ac71dbb5b779eaf348bb963aa"
+    },
+    {
+      "ordinal": 29,
+      "label": "PianinoResults_overwrite_focus",
+      "request": {
+        "op": "focus",
+        "id": "import.proceed",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "d0f0aa2b37095f6af685fd81ae626e362a55cdc44a51ad7f3b1aaf0a35b518de"
+    },
+    {
+      "ordinal": 30,
+      "label": "PianinoResults_overwrite",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4181,
+      "response_sha256": "b2b7066bb25dadae6f8edefff43c8d3006d3b2c3786d109e7e073d9c3954a2e9"
+    },
+    {
+      "ordinal": 31,
+      "label": "PianinoResults_overwrite_refused",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4077,
+      "response_sha256": "bc568082a6f59a7b8fc0364cfa2ca146d726d15992c4fd433873cd8cbc3c0627"
+    },
+    {
+      "ordinal": 32,
+      "label": "PianinoResults_returned_home",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3437,
+      "response_sha256": "2b23bae2129194864043b1ceed2ab4667e952518bdf7b32a05efed8e82369130"
+    },
+    {
+      "ordinal": 33,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "c0d907863dc34360474e0369a7fff839daf8ff4678361c4b253d944f80885e4a"
+    }
+  ],
+  "processes": [
+    {
+      "name": "Pianino128",
+      "tab": 1,
+      "pid": 196,
+      "hwnd": 6619226
+    },
+    {
+      "name": "PianinoResults",
+      "tab": 2,
+      "pid": 5372,
+      "hwnd": 3604716
+    }
+  ],
+  "observations": [
+    {
+      "name": "Pianino128",
+      "step": "tab",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 3,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 0
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "source",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 5,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "destination_tab",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 6,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "preview",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 8,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "preview_ready",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 9,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 1,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "cancelled",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 10,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "proceed_tab",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 11,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "copied",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 12,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 1,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "overwrite",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 14,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 1,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "overwrite_refused",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 15,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 1,
+        "321": 0,
+        "323": 1
+      }
+    },
+    {
+      "name": "Pianino128",
+      "step": "returned_home",
+      "pid": 196,
+      "hwnd": 6619226,
+      "command": 16,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 0,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 0
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "tab",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 19,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 0
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "source",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 21,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "destination_tab",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 22,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "preview",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 24,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "preview_ready",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 25,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 1,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "cancelled",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 26,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "proceed_tab",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 27,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "copied",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 28,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 1,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "overwrite",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 30,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 1,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "overwrite_refused",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 31,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 1,
+        "318": 0,
+        "319": 0,
+        "320": 1,
+        "321": 0,
+        "323": 2
+      }
+    },
+    {
+      "name": "PianinoResults",
+      "step": "returned_home",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "command": 32,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "315": 1,
+        "317": 0,
+        "318": 0,
+        "319": 0,
+        "320": 0,
+        "321": 0,
+        "323": 0
+      }
+    }
+  ],
+  "keyboard": [
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 27
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 9
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 13
+    },
+    {
+      "name": "Pianino128",
+      "pid": 196,
+      "hwnd": 6619226,
+      "key": 27
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 27
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 9
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 13
+    },
+    {
+      "name": "PianinoResults",
+      "pid": 5372,
+      "hwnd": 3604716,
+      "key": 27
+    }
+  ],
+  "clean_exits": 2,
+  "physical_input": false,
+  "physical_playback_verified": false,
+  "release_accepted": false,
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-portable-stock-transcript.jsonl",
+    "bytes": 90286,
+    "sha256": "78d315e5723894ff0183414829524a3d064122dbf0c0e85d8f7d856d86c56edb"
+  },
+  "stderr": {
+    "file": "accessibility-client-portable-stock-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

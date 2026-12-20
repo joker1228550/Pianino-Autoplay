@@ -1,0 +1,191 @@
+name: Pianino Rust Full Update candidate and native recovery
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-rust-candidate.yml'
+      - '.github/scripts/rust_candidate_*.py'
+      - '.github/scripts/rust_candidate_*.ps1'
+      - 'Release3187Package/rust_*.py'
+      - 'Release3187Package/test_rust_candidate*.py'
+      - 'Release3187Package/rust_inputs.json'
+      - 'Release3187Upgrade/Current/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check bounded package and readback refusal cases
+        run: |
+          python -B - <<'PY'
+          import unittest
+          suite = unittest.defaultTestLoader.discover('Release3187Package', pattern='test_rust_candidate*.py')
+          if not suite.countTestCases():
+              raise SystemExit('No candidate package tests were discovered')
+          if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
+              raise SystemExit(1)
+          PY
+          python -B .github/scripts/rust_candidate_receipt.py --self-test
+
+  windows:
+    needs: contract
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Parse the native signing controller before execution
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $parseErrors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path '.github/scripts/rust_candidate_signatures.ps1'),
+            [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count -ne 0) { throw ($parseErrors | Out-String) }
+      - name: Download the exact previous Windows Portable
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50390247911
+          name: windows-piano-proof-50390247911-1
+          path: ${{ runner.temp }}/rust-candidate/input/previous
+      - name: Download the exact tested candidate without rebuilding the application
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50404046599
+          name: windows-piano-proof-50404046599-1
+          path: ${{ runner.temp }}/rust-candidate/input/candidate
+      - name: Assemble distinct unsigned Full and Update software candidates
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content -Raw Release3187Package/rust_inputs.json | ConvertFrom-Json
+          $root = Join-Path $env:RUNNER_TEMP 'rust-candidate'
+          python -B Release3187Package/rust_candidate.py build `
+            --previous-zip "$root/input/previous/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --previous-sha $pins.previous.portable_sha256 --previous-commit $pins.previous.commit `
+            --candidate-zip "$root/input/candidate/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --candidate-sha $pins.candidate.portable_sha256 --candidate-commit $pins.candidate.commit `
+            --previous-sequence $pins.previous.release_sequence --candidate-sequence $pins.candidate.release_sequence `
+            --output "$root/packages"
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate assembly or exact input verification failed' }
+      - name: Create ephemeral internal PNUP4 controls without exporting the private key
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-candidate'
+          ./.github/scripts/rust_candidate_signatures.ps1 `
+            -PreviousFull "$root/packages/Previous_Full_CANDIDATE.zip" `
+            -Full "$root/packages/Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip" `
+            -Update "$root/packages/Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+      - name: Compile and check the native verifier and supervised launcher
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-candidate'
+          $helpers = New-Item -ItemType Directory -Path "$root/helpers"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust compiler unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs ../Release3187Upgrade/Current/signed.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper formatting differs' }
+          rustc --edition=2024 -Dwarnings ../Release3187Upgrade/Current/signed.rs -o "$root/helpers/current-signed.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'PNUP4 verifier compilation failed' }
+          rustc --edition=2024 -Dwarnings ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-normal.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary native supervisor compilation failed' }
+          rustc --edition=2024 -Dwarnings --cfg current_native_proof ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-supervisor.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Instrumented native supervisor compilation failed' }
+          rustc --edition=2024 -Dwarnings --cfg current_native_proof --cfg current_trial_fault ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-fault.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Native interruption controller compilation failed' }
+          rustc --edition=2024 -Dwarnings --test ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper tests failed to compile' }
+          & "$root/helpers/current-tests.exe" --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/native-tests.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper tests failed' }
+      - name: Exercise actual startup acknowledgements, interrupted helpers and rollback
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-candidate'
+          python -B .github/scripts/rust_candidate_trial.py `
+            --previous-full "$root/packages/Previous_Full_CANDIDATE.zip" `
+            --full "$root/packages/Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip" `
+            --update "$root/packages/Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip" `
+            --signatures "$root/signatures" --helper "$root/helpers/current-supervisor.exe" `
+            --ordinary-helper "$root/helpers/current-normal.exe" `
+            --verifier "$root/helpers/current-signed.exe" --fault-helper "$root/helpers/current-fault.exe" `
+            --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native candidate trial failed' }
+      - name: Independently validate the exact native receipt and packet contents
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-candidate'
+          python -B .github/scripts/rust_candidate_receipt.py `
+            --proof "$root/proof/rust-candidate-check.json" --packages "$root/packages" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native candidate readback failed' }
+      - name: Retain packets separately from test helpers and test authority
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-candidate-packages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-candidate/packages/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Retain native evidence and exact helper bytes, including failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-candidate-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-candidate/proof/
+            ${{ runner.temp }}/rust-candidate/helpers/
+          # The receipt pins its own .github scripts and workflow under source/.
+          # Upload only these evidence directories, including those exact files.
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  delivery:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download exactly the packets just verified on Windows
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-candidate-packages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-candidate/packages
+      - name: Download the matching native proof without executing its binaries
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-candidate-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-candidate
+      - name: Verify delivered ZIPs, signatures, nonce replies, profiles and PNG bytes offline
+        run: |
+          python -B .github/scripts/rust_candidate_receipt.py \
+            --proof "$RUNNER_TEMP/rust-candidate/proof/rust-candidate-check.json" \
+            --packages "$RUNNER_TEMP/rust-candidate/packages" --commit "$GITHUB_SHA"

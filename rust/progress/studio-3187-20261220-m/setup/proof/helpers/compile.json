@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.rust-setup.compile.v1",
+  "setup_commit": "5e191189281872472871176053d82bad4645d1d9",
+  "rustc": "1.88.0",
+  "target": "x86_64-pc-windows-msvc",
+  "ordinary_cfg": [
+    "current_setup"
+  ],
+  "ordinary_anchor": null,
+  "internal_cfg": [
+    "current_setup",
+    "current_setup_test",
+    "current_native_proof"
+  ],
+  "internal_anchor": "deb50f7222fb053379955ca8b60002be60ecdb448118d2bb496d95c29afd081d",
+  "publisher_key_used": false
+}

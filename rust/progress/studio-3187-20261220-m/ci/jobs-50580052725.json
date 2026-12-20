@@ -1,0 +1,130 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 156070981217,
+      "run_id": 50580052725,
+      "workflow_name": "Pianino draft, history and saved archive focused Windows proof",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50580052725",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkVo4uYQ",
+      "head_sha": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156070981217",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50580052725/job/156070981217",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T04:18:31Z",
+      "started_at": "2026-12-20T04:18:34Z",
+      "completed_at": "2026-12-20T04:21:47Z",
+      "name": "focused",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T04:18:35Z",
+          "completed_at": "2026-12-20T04:18:36Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T04:18:36Z",
+          "completed_at": "2026-12-20T04:18:46Z"
+        },
+        {
+          "name": "Recover pinned source piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T04:18:46Z",
+          "completed_at": "2026-12-20T04:19:07Z"
+        },
+        {
+          "name": "Check the independent editable-project reader on preserved small fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T04:19:07Z",
+          "completed_at": "2026-12-20T04:19:08Z"
+        },
+        {
+          "name": "Build the exact UI and companion for the bounded route",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-20T04:19:08Z",
+          "completed_at": "2026-12-20T04:20:56Z"
+        },
+        {
+          "name": "Prepare verified assets and retain tested executable identities",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-20T04:20:56Z",
+          "completed_at": "2026-12-20T04:20:57Z"
+        },
+        {
+          "name": "Exercise current primary and backup through the production native route",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-20T04:20:57Z",
+          "completed_at": "2026-12-20T04:21:14Z"
+        },
+        {
+          "name": "Exercise one historical row and explicit index selection through the production native route",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-20T04:21:14Z",
+          "completed_at": "2026-12-20T04:21:29Z"
+        },
+        {
+          "name": "Reopen saved current and historical archives without the old sources",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-20T04:21:29Z",
+          "completed_at": "2026-12-20T04:21:41Z"
+        },
+        {
+          "name": "Retain bounded evidence and exact tested binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-20T04:21:41Z",
+          "completed_at": "2026-12-20T04:21:44Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-20T04:21:44Z",
+          "completed_at": "2026-12-20T04:21:45Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-20T04:21:45Z",
+          "completed_at": "2026-12-20T04:21:45Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/156070981217",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003190,
+      "runner_name": "GitHub Actions 1000003190",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
+

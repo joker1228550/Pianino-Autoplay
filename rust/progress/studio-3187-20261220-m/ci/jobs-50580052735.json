@@ -1,0 +1,121 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 156070981340,
+      "run_id": 50580052735,
+      "workflow_name": "Pianino Studio settings and text focused Windows diagnosis",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50580052735",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkVo4u3A",
+      "head_sha": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156070981340",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50580052735/job/156070981340",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T04:18:31Z",
+      "started_at": "2026-12-20T04:18:34Z",
+      "completed_at": "2026-12-20T04:22:52Z",
+      "name": "diagnose",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T04:18:34Z",
+          "completed_at": "2026-12-20T04:18:35Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T04:18:35Z",
+          "completed_at": "2026-12-20T04:18:45Z"
+        },
+        {
+          "name": "Recover only the pinned source assets for the two isolated probes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T04:18:45Z",
+          "completed_at": "2026-12-20T04:19:03Z"
+        },
+        {
+          "name": "Build the exact Windows application without a Portable package",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T04:19:03Z",
+          "completed_at": "2026-12-20T04:21:03Z"
+        },
+        {
+          "name": "Prepare and read back the verified loader fonts and source piano",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-20T04:21:03Z",
+          "completed_at": "2026-12-20T04:21:04Z"
+        },
+        {
+          "name": "Diagnose real SAFEARRAY text-range ownership before cross-process clients",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-20T04:21:04Z",
+          "completed_at": "2026-12-20T04:22:27Z"
+        },
+        {
+          "name": "Diagnose settings search independently of the TextPattern result",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-20T04:22:27Z",
+          "completed_at": "2026-12-20T04:22:44Z"
+        },
+        {
+          "name": "Diagnose TextPattern independently of the settings search result",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-20T04:22:44Z",
+          "completed_at": "2026-12-20T04:22:48Z"
+        },
+        {
+          "name": "Always retain both diagnostic traces without a native acceptance claim",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-20T04:22:48Z",
+          "completed_at": "2026-12-20T04:22:49Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-20T04:22:49Z",
+          "completed_at": "2026-12-20T04:22:51Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-20T04:22:51Z",
+          "completed_at": "2026-12-20T04:22:51Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/156070981340",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003192,
+      "runner_name": "GitHub Actions 1000003192",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

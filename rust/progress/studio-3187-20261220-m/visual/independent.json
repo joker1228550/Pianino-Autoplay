@@ -1,0 +1,73 @@
+{
+  "schema": "pianino.studio3187.block-m-visual-review.v1",
+  "source_commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "source_run": 50580052730,
+  "source_artifact": 17348500376,
+  "scope": "native_saved_draft",
+  "reviewer": "independent",
+  "reviewer_agent": "/root/archive_ui",
+  "review_context": "Separate visual pass over all six main-native PNGs opened individually. The reviewer contributed to the UI implementation; this is not an external acceptance audit. Focused-run and earlier block-L observations were not substituted for these frames.",
+  "passed": true,
+  "blocking_findings": [],
+  "captures": [
+    {
+      "file": "native/window/saved-draft/saved-draft-verified.png",
+      "bytes": 42729,
+      "sha256": "4a6d2cb4821354f8c28a8dfa918c1cafaac2c347df1748d044459d48575a366b",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: Saved archive mode and the previous-version origin are legible. Primary and backup summaries have separate rows; the six project controls do not overlap them. The cyan verified message and separate-working-copy instruction fit above the bottom actions. Open is visually muted, while Check again remains distinct. The long archive-folder path ends with an ellipsis."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-wide.png",
+      "bytes": 63400,
+      "sha256": "3ac3ea61abca4e440c81d48795e3ddaed78921d87737bf0d4259463786053087",
+      "width": 1024,
+      "height": 640,
+      "reviewed": true,
+      "notes": "1024×640: the expanded layout keeps mode controls, project rows, status and bottom actions aligned and separated. The full archive path, including the Cyrillic folder name and Ω suffix, is visible in this frame. The decorative wave stays above the controls. Open remains visually muted; the verification and no-automatic-opening instructions are readable."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-opened.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the note editor displays the old raw text with a visible Saved status. Editor toolbar, text area, keyboard hints and bottom controls fit within the frame. The red unknown-character warning for Ч is fully readable below the editor. Apply is a separate visible action; the unparsed text and warning are not presented as successfully applied notation."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-history.png",
+      "bytes": 43040,
+      "sha256": "81a3bd26d5736f62ee3105c720d07c376806cc666cd326df2e426f032c511b6b",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the saved-version origin line, fixture version ID and Primary index label are visible together. Primary and backup project rows remain distinct, with the verified status and navigation below them. No control overlaps the origin or summaries. The archive path is ellipsized; Open is visually muted before a project is explicitly chosen."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-review.png",
+      "bytes": 43812,
+      "sha256": "41cce88c0a643117c9478fe71f7715a2a1d1ec00832df970b0bc0e03a2043119",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the saved-version origin and Primary index label fit on their line. The primary summary visibly begins with Needs review and the reason that manual markers were not found in the pause rules, but its long tail is ellipsized. The primary draft control is muted; score and MIDI controls are separately legible. The backup row, verified message and bottom actions remain clear and do not overlap."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-refused.png",
+      "bytes": 31122,
+      "sha256": "ff22545bf02b974e8cf511d2942a7ac0a9c076571a7b60de2d282d42031f8d33",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the archive is visibly marked as not yet verified and the project grid is absent. The red Catalog or revision file changed message is fully readable above the bottom controls. Back has a clear focus outline, Open is visually muted, and Check archive is distinct. No success message or project-open completion appears in this refusal frame."
+    }
+  ],
+  "limits": [
+    "This review covers the six actual main-native artifact PNGs at the recorded pixel sizes. The capture receipt reports 96 DPI and WM_PRINTCLIENT; this was a static image review, not an interactive Windows session.",
+    "Long folder paths in the compact frames and the long primary Needs review explanation are ellipsized. The wide frame shows its full folder path, but these screenshots do not certify access to every truncated string; UIA behavior is assessed by separate native receipts.",
+    "The visual review does not establish playback, file-write protection, stale-provider behavior, other monitor scaling, Narrator or IME behavior, physical audio/game operation, or production acceptance. Functional results belong to the corresponding native and independent-reader evidence."
+  ]
+}

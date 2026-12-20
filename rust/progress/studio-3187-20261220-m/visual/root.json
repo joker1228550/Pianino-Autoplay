@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.visual-review.v1",
+  "source_commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+  "reviewer": "root",
+  "method": "Direct visual inspection of all six exact main-native PNG files through view_image",
+  "result": "pass-with-limitations",
+  "frames": [
+    {
+      "file": "native/window/saved-draft/saved-draft-verified.png",
+      "bytes": 42729,
+      "sha256": "4a6d2cb4821354f8c28a8dfa918c1cafaac2c347df1748d044459d48575a366b",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Compact 880x520 archive route shows both project rows, separate Verify and Open controls, readable success status and disabled Open before explicit selection. No blocking overlap. Long folder path is ellipsized."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-wide.png",
+      "bytes": 63400,
+      "sha256": "3ac3ea61abca4e440c81d48795e3ddaed78921d87737bf0d4259463786053087",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "At 1024x640 all archive options and project rows fit; the Unicode folder path is visible in full. Open remains disabled before selection; the decorative header does not overlap content."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-opened.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "The working copy opens in the legacy text editor with the synthetic Unicode raw draft and its explicit invalid-character diagnostic. Editor, Save and navigation controls remain readable with no blocking overlap. This intentional fixture diagnostic is not an automatic application of raw text."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-history.png",
+      "bytes": 43040,
+      "sha256": "81a3bd26d5736f62ee3105c720d07c376806cc666cd326df2e426f032c511b6b",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "The full synthetic historical record ID and primary-index origin share a readable line. Both project rows and the success message fit at 880x520, while the folder path is ellipsized. No blocking overlap."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-review.png",
+      "bytes": 43812,
+      "sha256": "41cce88c0a643117c9478fe71f7715a2a1d1ec00832df970b0bc0e03a2043119",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "The review line begins with an explicit review requirement and the unmatched-manual-pause reason. Editor choices are disabled, the score option has the keyboard focus border, and Open remains disabled. The trailing secondary detail is ellipsized without covering any action or primary status."
+    },
+    {
+      "file": "native/window/saved-draft/saved-draft-refused.png",
+      "bytes": 31122,
+      "sha256": "ff22545bf02b974e8cf511d2942a7ac0a9c076571a7b60de2d282d42031f8d33",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "The archive is explicitly marked as not yet verified after mutation. The red revision-change refusal is fully visible; project rows are absent, Open is grey, and the turquoise Verify Archive control remains available. No blocking overlap."
+    }
+  ],
+  "blocking_findings": [],
+  "limitations": [
+    "Actual captures are 96 DPI on the CI Windows desktop at 880x520 and 1024x640; physical monitor DPI and manual Narrator behavior are not covered.",
+    "Long folder paths and secondary project details are deliberately ellipsized in the compact layout; full text is verified separately through UI Automation, not inferred from PNG.",
+    "The opened legacy text is an intentionally invalid synthetic raw draft; its character diagnostic is expected and preserved."
+  ]
+}

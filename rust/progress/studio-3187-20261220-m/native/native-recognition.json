@@ -1,0 +1,344 @@
+{
+  "passed": true,
+  "notes": 53,
+  "source_sha256": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f",
+  "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+  "attempts": 3,
+  "explicit_only": true,
+  "detached_input": true,
+  "stale_and_tamper_refused": true,
+  "native_ui": {
+    "passed": true,
+    "closed_cleanly": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 29,
+      "overlaps": 0,
+      "labels_fitted": 21,
+      "fonts_checked": 29,
+      "preview_only": false
+    },
+    "clicks": 15,
+    "neon_sha256": "87d85be0777d8bd4533460488cef381add75bc90b9f5c0f84d8f2b702e5560be",
+    "worker_sha256": "2e23d8d548a4ef7af0f9fdcf82b06a66ca3aeb2df1e7369380b4f95f26674745",
+    "exact_result": true,
+    "auto_activation": false,
+    "tamper_refused": true,
+    "external_recovery": true,
+    "inference_windows": 7,
+    "captures": [
+      {
+        "file": "recognition-queued.png",
+        "sha256": "1be1fb99b624509189c2661bef244bb8b808df3dc7d205ab7d0ede61a43c8927",
+        "width": 764,
+        "height": 570,
+        "colors": 374,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-ready.png",
+        "sha256": "496c3397dbeeff84d0720a989cd0a4a7e1c61aa14e418c8128e367df8e7cac81",
+        "width": 764,
+        "height": 570,
+        "colors": 384,
+        "theme": "neon",
+        "capture_flags": 3
+      }
+    ],
+    "checkpoint_music": {
+      "passed": true,
+      "restored": 1,
+      "computed": 6,
+      "total": 7,
+      "preserved_prefix": true
+    },
+    "layout_previews": [
+      {
+        "dpi": 96,
+        "layout_dpi": 96,
+        "client": [
+          764,
+          570
+        ],
+        "controls": 29,
+        "overlaps": 0,
+        "labels_fitted": 21,
+        "fonts_checked": 29,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 120,
+        "client": [
+          955,
+          712
+        ],
+        "controls": 29,
+        "overlaps": 0,
+        "labels_fitted": 21,
+        "fonts_checked": 29,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 144,
+        "client": [
+          1146,
+          855
+        ],
+        "controls": 29,
+        "overlaps": 0,
+        "labels_fitted": 21,
+        "fonts_checked": 29,
+        "preview_only": true
+      }
+    ]
+  },
+  "studio_result": {
+    "schema": "pianino.recognition-studio.v1",
+    "passed": true,
+    "additional_inference": 0,
+    "same_process": true,
+    "isolated_profile": true,
+    "neon_sha256": "87d85be0777d8bd4533460488cef381add75bc90b9f5c0f84d8f2b702e5560be",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "worker_sha256": "2e23d8d548a4ef7af0f9fdcf82b06a66ca3aeb2df1e7369380b4f95f26674745",
+    "project_files": {
+      "recognition-studio-project-first.pianino": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+      "recognition-studio-project-second.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88"
+    },
+    "saved_project_preserved": true,
+    "repeated_save": true,
+    "working_copies": 4,
+    "working_midi_sha256": [
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+    ],
+    "foreground_result": true,
+    "source_files": {
+      "job.manifest": "cd20d01f1d3e37744ae2f5b1b9cff4ffbc48bc9f08d9c70e92d25e71739790cc",
+      "recognition-result.manifest": "5a9169c67cf61696a8198300c9750b347c28c402b18cf9ed29728c5fa26948b3",
+      "transcription.mid": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+    },
+    "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+    "attempts_preserved": true,
+    "staging_preserved": true,
+    "repeat_reused": true,
+    "dirty_score_preserved": true,
+    "auto_playback": false,
+    "queue_close_kept_studio": true,
+    "clean_exit": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 29,
+      "overlaps": 0,
+      "labels_fitted": 21,
+      "fonts_checked": 29,
+      "preview_only": false
+    },
+    "snapshots": [
+      {
+        "installed": 1,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      },
+      {
+        "installed": 2,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      },
+      {
+        "installed": 3,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      }
+    ],
+    "captures": [
+      {
+        "file": "recognition-studio-ready.png",
+        "sha256": "ae6db2e2b0c410a50e65abb830946537b0e1d0618ca552996ed671ec1ef4da9e",
+        "width": 764,
+        "height": 570,
+        "colors": 369,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-studio-opened.png",
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "width": 1144,
+        "height": 691,
+        "colors": 3785,
+        "theme": "neon",
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "matched_pixels": 790504,
+        "same_owner_capture": true,
+        "foreground": true,
+        "visible": true
+      },
+      {
+        "file": "recognition-studio-edits-preserved.png",
+        "sha256": "a1e95e4f3bfe4a27b0637e4961ae90e1cae0a4444b3d9ea38039c41fbb242218",
+        "width": 764,
+        "height": 570,
+        "colors": 366,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-studio-resumed.png",
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "width": 1144,
+        "height": 691,
+        "colors": 3785,
+        "theme": "neon",
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "matched_pixels": 790504,
+        "same_owner_capture": true,
+        "foreground": true,
+        "visible": true
+      }
+    ],
+    "session": {
+      "explicit_library_save": true,
+      "confirmation_required": true,
+      "restarted": true,
+      "same_profile": true,
+      "saved_edits_restored": true,
+      "prior_pin_preserved": true,
+      "retained_projects": true,
+      "auto_playback": false,
+      "clean_exit": true,
+      "choice": {
+        "id": 1,
+        "sha256": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+        "frame": 0
+      },
+      "prior_pin": {
+        "sha256": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+        "link": null
+      },
+      "readback": {
+        "opened": {
+          "id": 1,
+          "sha256": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+          "frame": 0
+        },
+        "draft": {
+          "sha256": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+          "link": null
+        }
+      },
+      "snapshot": {
+        "installed": 1,
+        "active": 0,
+        "worker": 0,
+        "kind": 5,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0,
+        "edits": 1,
+        "velocity": 82,
+        "saved": 1,
+        "linked": 1,
+        "transport": "Ready"
+      },
+      "files": {
+        "recognition-studio-library.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+        "recognition-studio-session.pns": "984e50b0d7488715f2434363a94a3beb6f00b99abdc352a7c12c0141cf8de60a"
+      }
+    }
+  },
+  "checkpoint_probe": {
+    "passed": true,
+    "computed_windows": 1,
+    "restored_windows": 1,
+    "recomputed_windows": 0,
+    "tamper_refused": true,
+    "cache_sha256": "8abb2d875b7724ff60377867331a1d923855236a115c538c1d909393ae79e83c",
+    "source_unchanged": true,
+    "ui_new_and_resume": true,
+    "ui_tamper_refused": true
+  },
+  "dettato_ui_probe": {
+    "passed": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 29,
+      "overlaps": 0,
+      "labels_fitted": 21,
+      "fonts_checked": 29,
+      "preview_only": false
+    },
+    "native_rate": 48000,
+    "synthetic_receipt": true,
+    "real_model_inference": false,
+    "restart_and_retry": true,
+    "missing_weights_refused": true,
+    "tamper_refused": true,
+    "no_midi": true,
+    "closed_cleanly": true,
+    "neon_sha256": "87d85be0777d8bd4533460488cef381add75bc90b9f5c0f84d8f2b702e5560be",
+    "worker_sha256": "2e23d8d548a4ef7af0f9fdcf82b06a66ca3aeb2df1e7369380b4f95f26674745",
+    "source_sha256": "0a8f76d89c709043814cb74f331a4578d17ff61256303bd0019a263d053f86e8",
+    "checkpoint_sha256": "d66ed152d1d2cc0050e1ec38870db8986bb39e51a22d1c932847926d6a17ba34",
+    "captures": [
+      {
+        "file": "recognition-dettato-queued.png",
+        "sha256": "347c7fc849c41c04188ba29c7936e65b68c9d87e992b9ca256f8cfc54efaca12",
+        "width": 764,
+        "height": 570,
+        "colors": 385,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-dettato-cache.png",
+        "sha256": "76251cb04c3d565462ab77add98123e75ba0d4392989a7be1158e8f4626b4aa4",
+        "width": 764,
+        "height": 570,
+        "colors": 378,
+        "theme": "neon",
+        "capture_flags": 3
+      }
+    ]
+  }
+}

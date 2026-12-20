@@ -1,0 +1,102 @@
+{
+  "schema": "pianino-dettato-frontend-math-study-v1",
+  "scope": "fixed-clock-unpadded-no-retune",
+  "cases": [
+    {
+      "rate": 16000,
+      "frames": 32000,
+      "mono_frames": 32000,
+      "source_pcm": "8d8cea9c1b5016fe869502a13f5fa6c20e14af698f7fc541e2594ead8f112282",
+      "mono_pcm": "8d8cea9c1b5016fe869502a13f5fa6c20e14af698f7fc541e2594ead8f112282",
+      "values": 518400,
+      "policies": {
+        "native": {
+          "power": "9ecac088658011b0a7677002d7beec7ac20d73563f6d688fb901cb3744d6b09b",
+          "log": "43ab0ed4bb2d942e559300626a89b691e1fa238b04e3667373d92e3d47efed0b",
+          "group": "fb176760997f7e653dee10ed9de34b6d75696d9638bd029d3dec8555c6dc24f1",
+          "log_changed": 0,
+          "group_changed": 0,
+          "log_max_abs": 0,
+          "group_max_abs": 0
+        },
+        "log_only": {
+          "power": "9ecac088658011b0a7677002d7beec7ac20d73563f6d688fb901cb3744d6b09b",
+          "log": "0e8aa265a2b069ade2681a6b69ff86afdcc223b6cac21895a7d1fd2a303ff0ff",
+          "group": "d9646dd01ae6c29b138ea4f9b18d06e3b3e1b7fc8611b288ff2110c4e0c9559c",
+          "log_changed": 2550,
+          "group_changed": 15372,
+          "log_max_abs": 9.5367431640625e-07,
+          "group_max_abs": 5.245208740234375e-06
+        },
+        "power_only": {
+          "power": "9ecac088658011b0a7677002d7beec7ac20d73563f6d688fb901cb3744d6b09b",
+          "log": "43ab0ed4bb2d942e559300626a89b691e1fa238b04e3667373d92e3d47efed0b",
+          "group": "12abd1789f956d253be712e770655c91aa1c3a1482ee4694ab534dd293fb4362",
+          "log_changed": 0,
+          "group_changed": 4058,
+          "log_max_abs": 0,
+          "group_max_abs": 1.0728836059570312e-06
+        },
+        "all_portable": {
+          "power": "9ecac088658011b0a7677002d7beec7ac20d73563f6d688fb901cb3744d6b09b",
+          "log": "0e8aa265a2b069ade2681a6b69ff86afdcc223b6cac21895a7d1fd2a303ff0ff",
+          "group": "48bb0cfd07c9c440c069754da6e4afed8c84970cda337459683dd8fab047c793",
+          "log_changed": 2550,
+          "group_changed": 17325,
+          "log_max_abs": 9.5367431640625e-07,
+          "group_max_abs": 5.245208740234375e-06
+        }
+      }
+    },
+    {
+      "rate": 44100,
+      "frames": 132300,
+      "mono_frames": 48000,
+      "source_pcm": "2647d8143f35320a728dbe924d87ad24929453cda4ae95541ccc5937663640cf",
+      "mono_pcm": "48bf93c154866c45058cde5662fa726463ebdd5703f05d29380c0e238aa8af6d",
+      "values": 777600,
+      "policies": {
+        "native": {
+          "power": "3b431c984b9b5e9fe7946183ba8da347acf77d504063138bd0dcd83e0309ce9a",
+          "log": "bab52232f5dc2a3fbf341c4590fde3e4d1f28b9790a9c777e8770f158cf8d40c",
+          "group": "12852aa8bd625a82aba7458eee38f800e56218262bc5c6a692ccf4aa7bdb7be2",
+          "log_changed": 0,
+          "group_changed": 0,
+          "log_max_abs": 0,
+          "group_max_abs": 0
+        },
+        "log_only": {
+          "power": "3b431c984b9b5e9fe7946183ba8da347acf77d504063138bd0dcd83e0309ce9a",
+          "log": "c761960825facd262bde64ca3afb599ee2a1d7bfac52ee89ae0b47069e71f08f",
+          "group": "4e2e338b026108ec433eaf3bab87478722c23ef2f50c90de782775d40f9d472b",
+          "log_changed": 765,
+          "group_changed": 1770,
+          "log_max_abs": 9.5367431640625e-07,
+          "group_max_abs": 4.887580871582031e-06
+        },
+        "power_only": {
+          "power": "3b431c984b9b5e9fe7946183ba8da347acf77d504063138bd0dcd83e0309ce9a",
+          "log": "bab52232f5dc2a3fbf341c4590fde3e4d1f28b9790a9c777e8770f158cf8d40c",
+          "group": "95ba962a524e782aadd74f8687898aeabc8adb43f50438a97b086466c5eb508f",
+          "log_changed": 0,
+          "group_changed": 619,
+          "log_max_abs": 0,
+          "group_max_abs": 9.5367431640625e-07
+        },
+        "all_portable": {
+          "power": "3b431c984b9b5e9fe7946183ba8da347acf77d504063138bd0dcd83e0309ce9a",
+          "log": "c761960825facd262bde64ca3afb599ee2a1d7bfac52ee89ae0b47069e71f08f",
+          "group": "c69360ef57f7e7cb33259b34f50081f41a0e68077e38843bd90f718156311150",
+          "log_changed": 765,
+          "group_changed": 1774,
+          "log_max_abs": 9.5367431640625e-07,
+          "group_max_abs": 4.887580871582031e-06
+        }
+      }
+    }
+  ],
+  "repeatable": true,
+  "inference": false,
+  "promoted": false,
+  "release_accepted": false
+}
