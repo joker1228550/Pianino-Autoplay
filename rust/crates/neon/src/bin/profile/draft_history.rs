@@ -220,6 +220,49 @@ pub(in crate::plan) fn command(args: &[OsString]) -> Option<Result<()>> {
     Some(Request::parse(command, args).and_then(|request| request.run()))
 }
 
+/// Narrow adapter to the established initial-copy publisher. The caller has
+/// captured all selected archive bytes and the immutable outer proposal.
+/// This creates manual versions only; it cannot select a song or recovery
+/// offer, append to a running profile, or launch the application.
+pub(in crate::plan) fn publish_profile(
+    native_path: &Path,
+    native_hash: &str,
+    output: &Path,
+    plan: &pianino_neon::draft_profile::Plan,
+    projects: &[Vec<u8>],
+    recheck: impl Fn() -> Result<()>,
+) -> Result<Digest> {
+    plan.encode()?;
+    if projects.len() != plan.selections.len() {
+        return Err(BAD.into());
+    }
+    let mut app = Application::without_offer(native_path, native_hash)?;
+    let receipt = plan.applied_manifest(revision_check::hash(native_hash)?)?;
+    let mut archives = Vec::new();
+    for (selection, bytes) in plan.selections.iter().zip(projects) {
+        if bytes.len() as u64 != selection.bytes || sha256(bytes) != selection.project {
+            return Err(BAD.into());
+        }
+        // This validates the same recovery container accepted by Versions,
+        // including a text-only draft with an uncompiled editor state.
+        Book::recover_copy(Path::new(&selection.member), bytes)?;
+        let ordinal =
+            if let Some(index) = archives.iter().position(|hash| *hash == selection.archive) {
+                index + 1
+            } else {
+                archives.push(selection.archive);
+                archives.len()
+            };
+        let title = format!("Архив {ordinal:02} · {}", selection.label());
+        app.manuals.push(Manual {
+            title,
+            bytes: bytes.clone(),
+        });
+    }
+    publish(&app, native_path, output, &receipt, recheck, false)?;
+    Ok(sha256(&receipt))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

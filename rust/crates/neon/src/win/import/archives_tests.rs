@@ -97,7 +97,7 @@ fn archive_keyboard_traversal_skips_hidden_destination_and_reaches_project_selec
     panel.advance_focus(false);
     assert_eq!(panel.focus, 25);
     panel.advance_focus(false);
-    assert_eq!(panel.focus, 12);
+    assert_eq!(panel.focus, 26);
 }
 
 #[test]

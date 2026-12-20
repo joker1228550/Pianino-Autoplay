@@ -50,9 +50,11 @@ fn import_permission(
         return ffi::NOT_ENABLED;
     }
     let selection = panel.draft && matches!(key, 6..=8 | 13..=15)
-        || panel.history_mode() && (17..=21).contains(&key);
-    let toggle =
-        matches!(key, 12 | 16 | 25) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
+        || panel.history_mode() && (17..=21).contains(&key)
+        || panel.batch_mode() && (36..=38).contains(&key);
+    let toggle = matches!(key, 12 | 16 | 25 | 26)
+        || panel.batch_mode() && (28..=33).contains(&key)
+        || panel.tab == 0 && !panel.draft && !panel.batch_mode() && (6..=8).contains(&key);
     match operation {
         Operation::Focus => ffi::OK,
         Operation::Invoke if !toggle => ffi::OK,

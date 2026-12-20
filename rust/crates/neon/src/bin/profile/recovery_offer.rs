@@ -497,7 +497,7 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
 
 #[path = "recovery_apply.rs"]
 mod recovery_apply;
-pub(super) use recovery_apply::{apply, draft_history_command};
+pub(super) use recovery_apply::{apply, draft_history_command, publish_profile};
 
 #[cfg(test)]
 mod tests {

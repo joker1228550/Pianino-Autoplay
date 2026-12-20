@@ -16,6 +16,7 @@ const APPLIED_LIMIT: u64 = 16 * 1024;
 #[path = "draft_history.rs"]
 mod draft_history;
 pub(in crate::plan) use draft_history::command as draft_history_command;
+pub(in crate::plan) use draft_history::publish_profile;
 
 struct Manual {
     title: String,

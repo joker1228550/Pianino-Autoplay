@@ -3,8 +3,10 @@
 use super::*;
 use std::ffi::OsString;
 mod archives;
+mod batch;
 mod drafts;
 mod history;
+mod profile_launch;
 
 const TIMER: usize = 56;
 const BAD: &str = "Не удалось подтвердить результат. Проверьте выбранные папки.";
@@ -18,6 +20,7 @@ pub(crate) struct Panel {
     pub draft: bool,
     pub history: bool,
     pub archived: bool,
+    pub batched: bool,
     pub skill: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
@@ -38,6 +41,7 @@ pub(crate) struct Panel {
     drafts: drafts::State,
     history_state: history::State,
     archive_state: Option<pianino_neon::saved_draft::Archive>,
+    batch_state: batch::State,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -52,11 +56,13 @@ fn digest(text: &str, prefix: &str) -> Result<String, String> {
 
 impl Panel {
     pub fn busy(&self) -> bool {
-        self.job.is_some() || self.drafts.job.is_some()
+        self.job.is_some() || self.drafts.job.is_some() || self.batch_state.job.is_some()
     }
 
     pub fn ready(&self) -> bool {
-        if self.draft {
+        if self.batch_mode() {
+            self.batch_ready()
+        } else if self.draft {
             self.drafts.plan.is_some() && self.drafts.archive.is_none()
         } else {
             self.plan.is_some()
@@ -64,7 +70,16 @@ impl Panel {
     }
 
     pub fn visible(&self, key: usize) -> bool {
-        if key >= 26 {
+        if key >= 43 {
+            return false;
+        }
+        if key == 26 {
+            return self.tab == 0;
+        }
+        if self.batch_mode() {
+            return self.batch_visible(key);
+        }
+        if key > 26 {
             return false;
         }
         if key == 25 {
@@ -95,6 +110,7 @@ impl Panel {
     fn reset(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         self.drafts.clear();
+        self.batch_state.clear();
         self.archive_state = None;
         self.selected = None;
         self.resume = false;
@@ -390,6 +406,12 @@ impl Panel {
 // The child itself owns the lease even if the parent is terminated.
 pub(super) fn copy_lease() -> Result<Option<std::fs::File>, String> {
     use std::os::windows::fs::OpenOptionsExt;
+    if std::env::var_os("PIANINO_DRAFT_PROFILE").is_some() {
+        if std::env::var_os("PIANINO_COPY").is_some() {
+            return Err("Нельзя открыть два разных типа профиля в одном окне.".into());
+        }
+        return profile_launch::lease().map(Some);
+    }
     let Some(hash) = std::env::var_os("PIANINO_COPY") else {
         return Ok(None);
     };
@@ -443,6 +465,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         return;
     }
     p.focus = key;
+    if batch::activate(hwnd, app, key) {
+        invalidate(hwnd);
+        return;
+    }
+    let p = app.import.as_mut().unwrap();
     if p.draft && key == 9 && p.busy() {
         p.cancel_draft();
         invalidate(hwnd);
@@ -472,6 +499,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             p.draft = false;
             p.history = false;
             p.archived = false;
+            p.batched = false;
             p.history_state = history::State::default();
             p.skill = false;
             p.from = None;
@@ -509,8 +537,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             }
         }
         12 => {
+            let from_batch = p.batch_mode();
+            let current_draft = p.draft && !p.history_mode() && !p.archive_mode();
             p.reset();
-            p.draft = !p.draft;
+            p.draft = from_batch || !current_draft;
+            p.batched = false;
             p.history = false;
             p.archived = false;
             p.history_state = history::State::default();
@@ -524,7 +555,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 CHECK.into()
             };
         }
-        16 => p.toggle_history(),
+        16 => {
+            p.batched = false;
+            p.draft = true;
+            p.toggle_history();
+        }
         17 | 18 => p.choose_history_index(key),
         19..=21 => p.choose_history_entry(key),
         22 | 23 => p.page_history(key),
@@ -533,7 +568,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 p.error(reason);
             }
         }
-        25 => p.toggle_archive(),
+        25 => {
+            p.batched = false;
+            p.draft = true;
+            p.toggle_archive();
+        }
         _ => {}
     }
     invalidate(hwnd);
@@ -555,6 +594,19 @@ pub(super) fn route(
     }
     if app.ci && msg == 0x8152 && (870..=871).contains(&wp) {
         return Some(archives::metric(app, wp));
+    }
+    if app.ci && msg == 0x8152 && (880..=890).contains(&wp) {
+        return Some(batch::metric(app, wp));
+    }
+    if msg == 0x113
+        && wp == TIMER
+        && app
+            .import
+            .as_ref()
+            .is_some_and(|p| p.batch_state.job.is_some())
+    {
+        batch::poll(hwnd, app);
+        return Some(0);
     }
     if msg == 0x113 && wp == TIMER && app.import.as_ref().is_some_and(|p| p.drafts.job.is_some()) {
         drafts::poll(hwnd, app);
@@ -581,7 +633,13 @@ pub(super) fn route(
             }
         }
         0x10 if p.busy() => {
-            if p.draft && p.drafts.cancellable() {
+            if p.batch_mode() {
+                p.cancel_batch();
+                if p.busy() && !p.enabled(9) {
+                    p.note =
+                        "Дождитесь завершения создания или закройте отдельное окно профиля.".into();
+                }
+            } else if p.draft && p.drafts.cancellable() {
                 p.cancel_draft();
             } else {
                 p.note = "Дождитесь окончания записи перед закрытием.".into();
@@ -601,6 +659,9 @@ pub(super) fn route(
             27 => activate(hwnd, app, 9),
             33 | 34 if p.history_browsing() => {
                 activate(hwnd, app, if wp == 33 { 22 } else { 23 });
+            }
+            33 | 34 if p.batch_mode() && !p.batch_archive_view() => {
+                activate(hwnd, app, if wp == 33 { 39 } else { 40 });
             }
             _ => {}
         },

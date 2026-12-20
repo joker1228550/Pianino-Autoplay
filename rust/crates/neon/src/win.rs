@@ -637,6 +637,8 @@ impl App {
 fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
+    } else if std::env::var_os("PIANINO_DRAFT_PROFILE").is_some() {
+        wide("Pianino Studio · Отдельный профиль · Закройте окно для возврата")
     } else if std::env::var_os("PIANINO_COPY").is_some() {
         wide("Pianino Studio · Отдельная копия · Закройте окно для возврата")
     } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {

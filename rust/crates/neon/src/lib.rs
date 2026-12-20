@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod catalog_queue;
 pub mod catalog_sequence;
 pub mod catalog_virtual;
+pub mod draft_profile;
 pub mod draft_transfer;
 pub mod history_transfer;
 pub mod keys;

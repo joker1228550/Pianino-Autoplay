@@ -6,6 +6,7 @@ use crate::win::import::Panel;
 fn folder_label(panel: &Panel, key: usize) -> String {
     match [&panel.from, &panel.profile, &panel.to][key - 3] {
         Some(path) => path.to_string_lossy().into_owned(),
+        None if key == 4 && panel.batch_mode() => "Выбрать основу…".into(),
         None if key == 4 => "По умолчанию · App\\UserData".into(),
         None => "Выбрать папку…".into(),
     }
@@ -18,6 +19,14 @@ impl Layout {
     }
 
     fn import_rect(&self, panel: &Panel, index: usize) -> (i32, i32, i32, i32) {
+        if let Some(position) = [12, 16, 25, 26].iter().position(|key| *key == index) {
+            let (l, t, w) = self.import_area();
+            let quarter = (w - 30) / 4;
+            return (l + (quarter + 10) * position as i32, t + 45, quarter, 30);
+        }
+        if panel.batch_mode() {
+            return self.batch_import_rect(panel.batch_archive_view(), index);
+        }
         if panel.history_mode() {
             return self.history_import_rect(panel.history_browsing(), index);
         }
@@ -41,6 +50,36 @@ impl Layout {
             ),
             13..=15 => (l + (third + 10) * (index as i32 - 13), t + 273, third, 34),
             _ => (l + w - 254, bottom, 254, 45),
+        }
+    }
+
+    fn batch_import_rect(&self, archive: bool, index: usize) -> (i32, i32, i32, i32) {
+        let (l, t, w) = self.import_area();
+        let third = (w - 20) / 3;
+        let half = (w - 10) / 2;
+        match index {
+            0..=2 => (l + (third + 10) * index as i32, t, third, 40),
+            3 => (l, t + 87, w - 202, 41),
+            4 | 5 => (l + if index == 5 { half + 10 } else { 0 }, t + 87, half, 45),
+            9 => (l, t + 369, 155, 45),
+            10 => (l + w - 254, t + 369, 254, 45),
+            11 => (l + 173, t + 369, w - 445, 45),
+            27 if archive => (l, t + 285, 165, 32),
+            27 | 42 => (
+                l + if index == 42 { half + 10 } else { 0 },
+                t + 139,
+                half,
+                30,
+            ),
+            28..=30 => (l + (third + 10) * (index as i32 - 28), t + 183, third, 34),
+            31..=33 => (l + (third + 10) * (index as i32 - 31), t + 244, third, 34),
+            34 => (l + w - 192, t + 87, 192, 41),
+            35 => (l + w - 254, t + 285, 254, 32),
+            36..=38 => (l, t + 179 + (index as i32 - 36) * 36, w, 32),
+            39 => (l, t + 291, 150, 28),
+            40 => (l + w - 150, t + 291, 150, 28),
+            41 => (l + (w - 220) / 2, t + 291, 220, 28),
+            _ => (l, t, 0, 0),
         }
     }
 
@@ -80,20 +119,29 @@ impl Layout {
 
     pub fn import_hit(&self, panel: &Panel, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        (0..26).find(|&i| {
+        (0..43).find(|&i| {
             let (l, t, w, h) = self.import_rect(panel, i);
             panel.visible(i) && (l..l + w).contains(&x) && (t..t + h).contains(&y)
         })
     }
 
     pub fn accessible_import(&self, panel: &Panel) -> Vec<(usize, Bounds, String)> {
-        (0..26)
+        (0..43)
             .filter(|&key| panel.visible(key))
             .map(|key| {
                 let (x, y, w, h) = self.import_rect(panel, key);
                 let title = panel.title(key);
                 let label = if (3..=5).contains(&key) {
                     format!("{title} · {}", folder_label(panel, key))
+                } else if panel.batch_mode() && (28..=33).contains(&key) {
+                    format!(
+                        "{} · {title}",
+                        if key < 31 {
+                            "Основная копия"
+                        } else {
+                            "Резервная копия"
+                        }
+                    )
                 } else if panel.draft && matches!(key, 6..=8 | 13..=15) {
                     format!(
                         "{} · {title}",
@@ -115,7 +163,7 @@ impl Layout {
         let (l, t, w) = self.import_area();
         // The full accessible status also names the two summaries. Keep its
         // hit rectangle in the visible status strip, clear of selectable rows.
-        if panel.history_mode() {
+        if panel.history_mode() || panel.batch_mode() {
             self.accessible_rect(l, t + 326, w, 38)
         } else {
             self.accessible_rect(l, t + 309, w, 52)
@@ -147,7 +195,7 @@ impl Canvas<'_> {
                 "Выберите папку с neon-performance-results3187.json. Текущий рейтинг останется без изменений."
             },
         ];
-        if !p.visible(16) {
+        if p.tab != 0 && !p.visible(16) {
             self.label(
                 (l, t + 60, if p.tab == 0 { w - 280 } else { w }),
                 tips[p.tab],
@@ -157,7 +205,27 @@ impl Canvas<'_> {
                 0,
             );
         }
-        if p.history_browsing() {
+        if p.batch_mode() {
+            if p.batch_archive_view() {
+                self.label((l, t + 148, w), &p.batch_summary(), 14, 500, WHITE, 0);
+                self.label(
+                    (l, t + 169, w),
+                    "Основная копия · отметьте нужные проекты",
+                    13,
+                    500,
+                    MUTED,
+                    0,
+                );
+                self.label(
+                    (l, t + 230, w),
+                    "Резервная копия · выбирается отдельно",
+                    13,
+                    500,
+                    MUTED,
+                    0,
+                );
+            }
+        } else if p.history_browsing() {
             self.label(
                 (l + 160, t + 309, w - 320),
                 &p.history_page_summary(),
@@ -222,14 +290,27 @@ impl Canvas<'_> {
             };
             self.label((l, t + 155, w), desc, 15, 600, MUTED, 0);
         }
-        for i in 0..26 {
+        for i in 0..43 {
             if !p.visible(i) {
                 continue;
             }
             let (x, y, bw, bh) = self.layout.import_rect(p, i);
             let chosen = p.chosen(i);
             let enabled = p.enabled(i);
-            let primary = enabled && if p.draft && p.done { i == 11 } else { i == 10 };
+            let primary = enabled
+                && if p.batch_mode() {
+                    if p.batch_archive_view() {
+                        i == 35
+                    } else if p.done {
+                        i == 11
+                    } else {
+                        i == 10
+                    }
+                } else if p.draft && p.done {
+                    i == 11
+                } else {
+                    i == 10
+                };
             let line = if p.focus == i && enabled {
                 CYAN
             } else {
@@ -255,7 +336,7 @@ impl Canvas<'_> {
             };
             let title = p.title(i);
             let cy = y + bh / 2;
-            if p.history_mode() && matches!(i, 3 | 5) {
+            if p.history_mode() && matches!(i, 3 | 5) || p.batch_mode() && matches!(i, 4 | 5) {
                 let text = folder_label(p, i);
                 self.label((x + 12, y + 13, bw - 24), &title, 13, 600, color, 0);
                 self.label((x + 12, y + 32, bw - 24), &text, 13, 500, MUTED, 0);
@@ -264,7 +345,7 @@ impl Canvas<'_> {
                 self.label((x + 16, cy, 151), &title, 15, 600, color, 0);
                 self.label((x + 174, cy, bw - 190), &text, 15, 500, MUTED, 0);
             } else {
-                let label = if i >= 6 && !matches!(i, 12 | 16 | 25) && chosen {
+                let label = if i >= 6 && !matches!(i, 12 | 16 | 25 | 26) && chosen {
                     format!("✓  {title}")
                 } else {
                     title
@@ -275,7 +356,9 @@ impl Canvas<'_> {
                     if i >= 16 || i == 12 { 14 } else { 15 },
                     600,
                     color,
-                    if p.history_mode() && (19..=21).contains(&i) {
+                    if p.history_mode() && (19..=21).contains(&i)
+                        || p.batch_mode() && (36..=38).contains(&i)
+                    {
                         0
                     } else {
                         1
@@ -284,7 +367,7 @@ impl Canvas<'_> {
             }
         }
         let ink = if p.failed { 0xff929d } else { CYAN };
-        let note = t + if p.history_mode() {
+        let note = t + if p.history_mode() || p.batch_mode() {
             337
         } else if p.draft {
             328
@@ -292,8 +375,18 @@ impl Canvas<'_> {
             318
         };
         self.label((l, note, w), &p.note, 15, 600, ink, 0);
-        let detail = note + if p.history_mode() { 20 } else { 23 };
-        self.label((l, detail, w), &p.detail, 14, 500, MUTED, 0);
+        let detail = note
+            + if p.history_mode() || p.batch_mode() {
+                20
+            } else {
+                23
+            };
+        let summary = if p.batch_mode() && p.detail.is_empty() {
+            p.batch_summary()
+        } else {
+            p.detail.clone()
+        };
+        self.label((l, detail, w), &summary, 14, 500, MUTED, 0);
         if p.visible(11) {
             return;
         }
@@ -367,6 +460,65 @@ mod tests {
         let labels = Layout::new(880, 520, 96).accessible_import(&panel);
         let (_, _, label) = labels.iter().find(|(key, _, _)| *key == 3).unwrap();
         assert!(label.ends_with(path.to_str().unwrap()));
+    }
+
+    #[test]
+    fn batch_basket_archive_picker_and_all_mode_controls_fit_without_overlap() {
+        for (width, height) in [(850, 500), (880, 520), (1280, 720)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let mut panel = Panel::default();
+                panel.batched = true;
+                for archive in [false, true] {
+                    let keys: &[usize] = if archive {
+                        &[
+                            0, 1, 2, 3, 9, 12, 16, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+                        ]
+                    } else {
+                        &[
+                            0, 1, 2, 4, 5, 9, 10, 11, 12, 16, 25, 26, 27, 36, 37, 38, 39, 40, 41,
+                            42,
+                        ]
+                    };
+                    let mut areas: Vec<_> = keys
+                        .iter()
+                        .map(|key| {
+                            let (x, y, w, h) = if [12, 16, 25, 26].contains(key) {
+                                layout.import_rect(&panel, *key)
+                            } else {
+                                layout.batch_import_rect(archive, *key)
+                            };
+                            (*key, layout.accessible_rect(x, y, w, h))
+                        })
+                        .collect();
+                    let (l, t, w) = layout.import_area();
+                    areas.push((100, layout.accessible_rect(l, t + 326, w, 38)));
+                    if archive {
+                        for (key, y) in [(101, 140), (102, 161), (103, 222)] {
+                            areas.push((key, layout.accessible_rect(l, t + y, w, 16)));
+                        }
+                    }
+                    for (index, (key, area)) in areas.iter().enumerate() {
+                        assert!(
+                            area.x >= 0. && area.y >= 0. && area.width > 0. && area.height > 0.
+                        );
+                        assert!(
+                            area.x + area.width <= width as f64
+                                && area.y + area.height <= height as f64
+                        );
+                        for (other, rhs) in &areas[index + 1..] {
+                            assert!(
+                                area.x + area.width <= rhs.x
+                                    || rhs.x + rhs.width <= area.x
+                                    || area.y + area.height <= rhs.y
+                                    || rhs.y + rhs.height <= area.y,
+                                "batch overlap {key}/{other} at {width}x{height} dpi={dpi} archive={archive}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

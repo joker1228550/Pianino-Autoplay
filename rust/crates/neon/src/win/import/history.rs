@@ -62,18 +62,23 @@ fn hex(value: &[u8; 32]) -> String {
 
 impl Panel {
     pub(super) fn advance_focus(&mut self, reverse: bool) {
-        let keys = if self.history_mode() {
-            [
-                0, 1, 2, 16, 25, 12, 3, 4, 5, 17, 18, 24, 19, 20, 21, 22, 23, 6, 7, 8, 13, 14, 15,
-                9, 11, 10,
+        let keys: Vec<usize> = if self.batch_mode() {
+            vec![
+                0, 1, 2, 12, 16, 25, 26, 4, 5, 27, 42, 3, 34, 28, 29, 30, 31, 32, 33, 35, 36, 37,
+                38, 39, 41, 40, 9, 11, 10,
+            ]
+        } else if self.history_mode() {
+            vec![
+                0, 1, 2, 12, 16, 25, 26, 3, 4, 5, 17, 18, 24, 19, 20, 21, 22, 23, 6, 7, 8, 13, 14,
+                15, 9, 11, 10,
             ]
         } else if self.draft {
-            [
-                0, 1, 2, 16, 25, 12, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24,
-                9, 11, 10,
+            vec![
+                0, 1, 2, 12, 16, 25, 26, 3, 4, 5, 6, 7, 8, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23,
+                24, 9, 11, 10,
             ]
         } else {
-            std::array::from_fn(|index| index)
+            (0..27).collect()
         };
         let position = keys.iter().position(|key| *key == self.focus).unwrap_or(0);
         for offset in 1..=keys.len() {

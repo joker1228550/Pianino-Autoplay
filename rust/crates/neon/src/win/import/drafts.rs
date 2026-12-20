@@ -419,6 +419,9 @@ impl Panel {
         if !self.visible(key) {
             return false;
         }
+        if self.batch_mode() {
+            return self.batch_enabled(key);
+        }
         if self.busy() {
             return self.draft && key == 9 && self.drafts.cancellable();
         }
@@ -450,17 +453,23 @@ impl Panel {
         }
     }
     pub fn chosen(&self, key: usize) -> bool {
+        if self.batch_mode() {
+            return self.batch_chosen(key);
+        }
         match key {
             25 => self.archive_mode(),
             16..=24 => self.history_chosen(key),
             0..=2 => self.tab == key,
-            12 => self.draft,
+            12 => self.draft && !self.history_mode() && !self.archive_mode(),
             6..=8 | 13..=15 if self.draft => self.drafts.selected == Some(key),
             6..=8 => self.recover[key - 6],
             _ => false,
         }
     }
     pub fn id(&self, key: usize) -> &'static str {
+        if let Some(id) = self.batch_id(key) {
+            return id;
+        }
         match key {
             0 => "import.profile",
             1 => "import.stock",
@@ -495,6 +504,9 @@ impl Panel {
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if let Some(title) = self.batch_title(key) {
+            return title;
+        }
         if let Some(title) = self.archive_title(key) {
             return title;
         }
@@ -518,8 +530,8 @@ impl Panel {
             8 => "Рабочая область",
             9 if self.ready() || self.drafts.cancellable() => "Отмена   Esc",
             9 => "Назад   Esc",
-            12 if self.draft => "Черновики прежней версии ✓",
-            12 => "Черновики прежней версии",
+            12 if self.draft && !self.history_mode() && !self.archive_mode() => "Черновики ✓",
+            12 => "Черновики",
             _ if self.busy() => "Подождите…",
             11 if self.draft => "Открыть выбранную копию…",
             11 if self.skill => "Перейти к результатам",

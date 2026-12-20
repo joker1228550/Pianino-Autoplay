@@ -22,6 +22,7 @@ on:
       - "rust/baseline/tools/draft_transfer*"
       - "rust/baseline/tools/history_transfer*"
       - "rust/baseline/tools/saved_draft*"
+      - "rust/baseline/tools/draft_profile*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/playback_repeat*"
@@ -452,8 +453,30 @@ jobs:
           "exit_code=$savedReadCode" | Set-Content -Encoding utf8 "$savedLogs/saved-draft-readback.exit.txt"
           Get-Content -LiteralPath "$savedLogs/saved-draft-readback.stdout.log", "$savedLogs/saved-draft-readback.stderr.log"
           if ($savedReadCode -ne 0) { throw 'Portable saved-archive independent readback failed' }
+      - name: Verify a separate archive profile and detached reopen on the exact Portable binaries
+        id: draft_profile
+        if: ${{ !cancelled() && steps.window.outcome == 'success' && steps.draft_transfer.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $batchRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $batchLogs = Join-Path $batchRoot 'proof/logs'
+          $batchBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/draft_profile_fixture.py "$batchBinary/pianino-profile.exe" "$batchRoot/proof/draft-profile-cli" --commit $env:GITHUB_SHA 1> "$batchLogs/draft-profile-cli.stdout.log" 2> "$batchLogs/draft-profile-cli.stderr.log"
+          $batchCode = $LASTEXITCODE
+          "exit_code=$batchCode" | Set-Content -Encoding utf8 "$batchLogs/draft-profile-cli.exit.txt"
+          Get-Content -LiteralPath "$batchLogs/draft-profile-cli.stdout.log", "$batchLogs/draft-profile-cli.stderr.log"
+          if ($batchCode -ne 0) { throw 'Portable separate profile CLI lifecycle/readback failed' }
+          python -B rust/baseline/tools/draft_profile_window.py "$batchBinary/pianino-neon.exe" "$batchRoot/piano.bin" rust/fixtures/neon-etude.mid "$batchRoot/proof/window" $env:GITHUB_SHA 1> "$batchLogs/draft-profile.stdout.log" 2> "$batchLogs/draft-profile.stderr.log"
+          $batchCode = $LASTEXITCODE
+          "exit_code=$batchCode" | Set-Content -Encoding utf8 "$batchLogs/draft-profile.exit.txt"
+          Get-Content -LiteralPath "$batchLogs/draft-profile.stdout.log", "$batchLogs/draft-profile.stderr.log"
+          if ($batchCode -ne 0) { throw 'Portable separate profile native route failed' }
+          python -B rust/baseline/tools/draft_profile_native_receipt.py "$batchRoot/proof/window/draft-profile/check.json" "$batchBinary/pianino-neon.exe" "$batchBinary/pianino-profile.exe" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Portable separate profile independent native readback failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'

@@ -12,6 +12,8 @@ mod destination;
 mod diagnostic_export;
 #[path = "draft_archive.rs"]
 mod draft_archive;
+#[path = "draft_profile.rs"]
+mod draft_profile;
 #[path = "first_start.rs"]
 mod first_start;
 #[path = "legacy_library.rs"]
@@ -627,6 +629,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = draft_profile::command(args) {
+        return Some(result);
+    }
     if let Some(result) = loopback::command(args) {
         return Some(result);
     }

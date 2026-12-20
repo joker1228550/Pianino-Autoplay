@@ -471,7 +471,7 @@ impl Initial {
         music.check()?;
         assets.check()?;
         check_initial(target, self.manifest())?;
-        check(source, &hex(&sha256(self.manifest())))?;
+        load_confirmed(source, &hex(&sha256(self.manifest())))?;
         Ok(())
     }
 }
@@ -481,10 +481,25 @@ pub(super) fn check_initial(path: &Path, manifest: &[u8]) -> Result<(), String> 
 }
 
 pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<(), String> {
+    let (hash, deferred) = materialize_sealed(path, expected, output)?;
+    let hash = hex(&hash);
+    check(output, &hash)?;
+    println!("Нативная ревизия SHA-256: {hash}");
+    println!("Вне индекса сохранено в исходной ревизии: {deferred}. Активация не выполнялась.");
+    Ok(())
+}
+
+/// Typed, quiet preparation for a new profile package. The unique native
+/// folder identity is allocated exactly once, after input-plan confirmation.
+pub(super) fn materialize_sealed(
+    path: &Path,
+    expected: &str,
+    output: &Path,
+) -> Result<([u8; 32], usize), String> {
     checked_path(path)?;
     checked_path(output)?;
     let source_guard = destination::Directory::acquire(path)?;
-    let verified = revision_check::load(path, expected)?;
+    let verified = revision_check::load_quiet(path, expected)?;
     let (size, digest) = verified
         .library
         .ok_or("Нет подтверждённого структурированного архива.")?;
@@ -620,7 +635,7 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
             return Err(BAD.into());
         }
     }
-    revision_check::load(path, expected)?;
+    revision_check::load_quiet(path, expected)?;
     source_guard.check()?;
     parent_guard.check()?;
     output_guard.check()?;
@@ -629,11 +644,9 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
         guard.check()?;
     }
     super::publication::ready(&output_guard, output, "native.manifest", &result.bytes)?;
-    let hash = hex(&sha256(&result.bytes));
-    check(output, &hash)?;
-    println!("Нативная ревизия SHA-256: {hash}");
-    println!("Вне индекса сохранено в исходной ревизии: {deferred}. Активация не выполнялась.");
-    Ok(())
+    let hash = sha256(&result.bytes);
+    load_confirmed(output, &hex(&hash))?;
+    Ok((hash, deferred))
 }
 
 /// Export an independently verified native revision to a new legacy-layout

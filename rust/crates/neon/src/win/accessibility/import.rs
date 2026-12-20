@@ -6,6 +6,7 @@ use crate::win::import::Panel;
 const PROJECTS: &str = "import.draft.projects";
 const HISTORY_INDICES: &str = "import.history.indices";
 const HISTORY_VERSIONS: &str = "import.history.versions";
+const BATCH_PROJECTS: &str = "import.batch.projects";
 
 fn member(key: usize) -> bool {
     matches!(key, 6..=8 | 13..=15)
@@ -26,6 +27,27 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
     let controls = layout.accessible_import(panel);
     let revision = panel.accessibility_revision();
     let mut nodes = Vec::with_capacity(controls.len() + 1);
+    if panel.batch_mode()
+        && !panel.batch_archive_view()
+        && let Some(bounds) = controls
+            .iter()
+            .filter(|(key, _, _)| (36..=38).contains(key))
+            .map(|(_, bounds, _)| *bounds)
+            .reduce(union)
+    {
+        let mut node = Node::new(
+            BATCH_PROJECTS,
+            "Проекты отдельного профиля",
+            Role::List,
+            bounds,
+        );
+        node.identity = revision.to_string();
+        node.selection_required = controls
+            .iter()
+            .any(|(key, _, _)| (36..=38).contains(key) && panel.chosen(*key));
+        node.help = "Каждая строка сохраняет идентичность архива и проекта. Выбор строки не открывает музыку.".into();
+        nodes.push((node, None));
+    }
     if panel.draft
         && let Some(bounds) = controls
             .iter()
@@ -84,7 +106,19 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
         node.identity = format!("{revision}:{key}");
         node.enabled = panel.enabled(key);
         node.focused = panel.focus == key;
-        if panel.history_mode() && (17..=21).contains(&key) {
+        if panel.batch_mode() && (36..=38).contains(&key) {
+            node.role = Role::ListItem;
+            node.parent = BATCH_PROJECTS.into();
+            node.selected = Some(panel.chosen(key));
+            node.help =
+                "Выбрать проект для удаления из пакета. Исходный архив не изменяется.".into();
+        } else if panel.batch_mode() && (28..=33).contains(&key) {
+            node.role = Role::CheckBox;
+            node.invoke = false;
+            node.toggle = Some(panel.chosen(key));
+            node.help =
+                "Отметить проект. Добавление в пакет выполняется отдельной командой.".into();
+        } else if panel.history_mode() && (17..=21).contains(&key) {
             node.role = Role::ListItem;
             node.parent = if key <= 18 {
                 HISTORY_INDICES
@@ -103,7 +137,7 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
             node.parent = PROJECTS.into();
             node.selected = Some(panel.chosen(key));
             node.help = "Выбор проекта для отдельной рабочей копии. Музыка не запускается.".into();
-        } else if matches!(key, 12 | 16 | 25)
+        } else if matches!(key, 12 | 16 | 25 | 26)
             || panel.tab == 0 && !panel.draft && (6..=8).contains(&key)
         {
             node.role = Role::CheckBox;
@@ -121,9 +155,9 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
         }
         if key == 9 {
             node.shortcut = "Esc".into();
-        } else if key == 22 {
+        } else if key == 22 || key == 39 {
             node.shortcut = "PageUp".into();
-        } else if key == 23 {
+        } else if key == 23 || key == 40 {
             node.shortcut = "PageDown".into();
         }
         nodes.push((node, Some(Command::Import { key, revision })));
@@ -144,6 +178,7 @@ impl Builder<'_> {
             .chain(panel.draft_summaries())
             .chain(panel.history_summaries())
             .chain(panel.archive_summaries())
+            .chain(panel.batch_summaries())
             .collect::<Vec<_>>()
             .join("\n");
         if !status.is_empty() {
@@ -272,5 +307,42 @@ mod tests {
             .unwrap();
         assert!(inspect.0.enabled);
         assert_eq!(inspect.0.name, "Проверить архив");
+    }
+
+    #[test]
+    fn batch_mode_and_separate_confirmation_actions_use_distinct_patterns() {
+        let mut panel = Panel::default();
+        panel.batched = true;
+        let layout = canvas::Layout::new(880, 520, 96);
+        let nodes = controls(&panel, &layout);
+        let (mode, command) = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.batch_mode")
+            .unwrap();
+        assert_eq!(mode.role, Role::CheckBox);
+        assert_eq!(mode.toggle, Some(true));
+        assert!(!mode.invoke);
+        assert_eq!(
+            command,
+            &Some(Command::Import {
+                key: 26,
+                revision: panel.accessibility_revision()
+            })
+        );
+        let (plan, _) = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.batch.proceed")
+            .unwrap();
+        let (open, _) = nodes
+            .iter()
+            .find(|(node, _)| node.id == "import.batch.open")
+            .unwrap();
+        assert!(!plan.enabled && !open.enabled);
+        assert_eq!(plan.role, Role::Button);
+        assert!(
+            nodes
+                .iter()
+                .all(|(node, _)| !node.id.starts_with("import.draft.primary"))
+        );
     }
 }

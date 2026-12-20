@@ -192,6 +192,19 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), &'static str> {
 }
 
 pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str> {
+    let result = load_quiet(path, expected)?;
+    println!(
+        "Ревизия проверена без записи: songs={}; plan={}; manifest={}. Активация не выполнялась.",
+        result.digests.len(),
+        hex(&result.plan),
+        expected
+    );
+    Ok(result)
+}
+
+/// Typed inspection for canonical-report callers. Validation is identical
+/// to the historical CLI loader, but human diagnostics stay with its wrapper.
+pub(super) fn load_quiet(path: &Path, expected: &str) -> Result<Verified, &'static str> {
     checked_path(path)?;
     let expected = hash(expected)?;
     let root = destination::Directory::acquire(path)?;
@@ -260,12 +273,6 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
     }
     songs.check()?;
     root.check()?;
-    println!(
-        "Ревизия проверена без записи: songs={}; plan={}; manifest={}. Активация не выполнялась.",
-        receipt.digests.len(),
-        hex(&receipt.plan),
-        hex(&expected)
-    );
     Ok(Verified {
         plan: receipt.plan,
         shortcuts: key,

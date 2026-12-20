@@ -618,6 +618,20 @@ pub(super) fn inspect_saved(output: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Typed view for profile packaging. The same complete V2 verification is
+/// used by the saved-archive screen; no helper command is invoked recursively.
+pub(super) fn saved(output: &Path) -> Result<pianino_neon::saved_draft::Archive> {
+    pianino_neon::saved_draft::Archive::parse_report(&saved_report(output)?)
+}
+
+#[cfg(test)]
+pub(super) fn stage_fixture_v2(source: &Path, output: &Path) -> Result<[u8; 32]> {
+    let archive = Archive::source(source, &Origin::Previous, Format::V2)?;
+    let digest = sha256(&archive.manifest);
+    stage_v2(source, None, &hex(&digest), output)?;
+    Ok(digest)
+}
+
 /// Select exact, already verified native project images. Never open a path
 /// named by the operator or inside the legacy JSON. An unavailable or
 /// duplicated choice refuses the whole request before a working copy exists.
