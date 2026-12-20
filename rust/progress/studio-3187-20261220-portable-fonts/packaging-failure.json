@@ -1,0 +1,76 @@
+{
+  "source_commit": "93eadf70739d1610dd9b58dde8d161ecd2f13187",
+  "run_id": 50605866117,
+  "job_id": 156150963487,
+  "native_job_conclusion": "failure",
+  "failed_step": "Package the exact tested portable binary",
+  "artifact": {
+    "id": 17358623189,
+    "node_id": "MDg6QXJ0aWZhY3QxNzM1ODYyMzE4OQ==",
+    "name": "windows-piano-proof-50605866117-1",
+    "size_in_bytes": 43357345,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17358623189",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17358623189/zip",
+    "expired": false,
+    "digest": "sha256:7970d4e0d8c92f2e0bd1f8a8c3f2d473a4f666a381b3e5ecd38dc79cab9cb1ee",
+    "created_at": "2026-12-20T09:34:24Z",
+    "updated_at": "2026-12-20T09:34:24Z",
+    "expires_at": "2027-01-03T09:34:19Z",
+    "workflow_run": {
+      "id": 50605866117,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "93eadf70739d1610dd9b58dde8d161ecd2f13187"
+    }
+  },
+  "reason": "build.json exceeded its existing 64 KiB size limit",
+  "reproduction": {
+    "exact_source": true,
+    "all_prepackage_readers_passed": true,
+    "old_bytes": 95918,
+    "old_sha256": "152bddeb4e581f5e60c30c321f04a508761cbac761303c39640b5c9bc2d1789d",
+    "compact_bytes": 47489,
+    "compact_sha256": "f3e2c4753bbba6eaca69a7080cfc6295961b60ee3412f069fc08502407ecad46",
+    "all_values_equal": true,
+    "fields": 53,
+    "member_limit": 65536
+  },
+  "actual_portable_available": false,
+  "post_zip_native_checks_executed": false,
+  "empty_parent_preparation": {
+    "schema": "pianino.block-n.empty-parent-preparation.v1",
+    "source_commit": "93eadf70739d1610dd9b58dde8d161ecd2f13187",
+    "artifact_id": 17358623189,
+    "artifact_name": "windows-piano-proof-50605866117-1",
+    "run_id": 50605866117,
+    "archive": {
+      "bytes": 43357345,
+      "sha256": "7970d4e0d8c92f2e0bd1f8a8c3f2d473a4f666a381b3e5ecd38dc79cab9cb1ee"
+    },
+    "metadata_sha256": "d2483255bd0b77d20a174e644008dfe7184ebc95ffc373b87852ce6f4d14491e",
+    "check_json_sha256": "d5be9e2c7e48e4dcea27747df9210ea74856091d71e48c0a14d1b516baf76aa7",
+    "tool_sha256": "43cdaefe2a078705b41a65e18e3f3487108a414895aca7b015e062379bf25442",
+    "restored_empty_snapshots": [
+      "window/draft-profile/parents/before",
+      "window/draft-profile/parents/after"
+    ],
+    "created_directories": [
+      "window/draft-profile/parents",
+      "window/draft-profile/parents/before",
+      "window/draft-profile/parents/after"
+    ],
+    "structural_parent_container": "window/draft-profile/parents",
+    "original_parent_zip_members": 0,
+    "file_count": 2071,
+    "file_bytes": 113153761,
+    "before_files_sha256": "73525e05765406b02fe6364e0b49cc6eabbbe4bfc53f4afc378fee972c94e460",
+    "after_files_sha256": "73525e05765406b02fe6364e0b49cc6eabbbe4bfc53f4afc378fee972c94e460",
+    "file_bytes_unchanged": true,
+    "missing_nonempty_data_created": false,
+    "reopened_data_created": false,
+    "proof_flags_changed": false,
+    "semantic_readback_performed": false,
+    "native_acceptance_claimed": false
+  }
+}

@@ -23,19 +23,21 @@ from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_attempts, snapshot_r
 sys.path.insert(0, str(ROOT / "rust/scripts"))
 from check_performance_import import encoded, entry  # noqa: E402
 
-SCHEMA = "pianino.attempt-review.native.v1"
+SCHEMA = "pianino.attempt-review.native.v2"
 SUBDIR = "attempt-review"
 SIZE = (880, 520)
 FLAGS = ("physical_input", "physical_sound", "physical_game", "narrator_manual",
          "production_acceptance", "forced_completion", "all_attempts_accepted")
-METRICS = (0, 1, 2, 3, 5, 7, 8, 12, 20, 29, 43, 70, 690, 695, 697)
+METRICS = (0, 1, 2, 3, 5, 7, 8, 12, 14, 15, 18, 20, 29, 43, 70, 315, 690, 695, 697)
+REVIEW_KEYS = tuple(range(20))
 HIT_TIMES = (496, 1096, 1696, 2296, 2896, 3496)
 RATE = 44100
 GRADES = ("Perfect", "Great", "Good", "Miss", "Wrong")
 MAX_NOTES = 250_000
 MAX_FRAMES = RATE * 60 * 60 * 4
 SELF_FIXTURE = "rust/fixtures/attempt-review-short.pnreview"
-FRAMES = ("review-live.png", "review-saved.png", "review-reopened.png",
+FRAMES = ("review-live.png", "review-saved.png", "review-completed-return.png", "review-reopened.png",
+          "review-exercise-setup.png", "review-exercise-finished.png", "review-exercise-returned.png",
           "review-mismatch.png", "review-delete.png")
 STAGES = (
     ("record_ready", "record", 0, "Ready"),
@@ -43,13 +45,21 @@ STAGES = (
     ("live_review", "record", 0, "Finished"),
     ("record_list", "record", 1, "Finished"),
     ("saved_detail", "record", 2, "Finished"),
+    ("completed_exercise_setup", "record", 4, "Ready"),
+    ("completed_exercise_returned", "record", 2, "Finished"),
     ("reopen_ready", "reopen", 0, "Ready"),
     ("reopen_list", "reopen", 1, "Ready"),
     ("reopen_detail", "reopen", 2, "Ready"),
     *((f"reopen_event_{index}", "reopen", 2, "Ready") for index in range(1, 8)),
+    ("exercise_setup", "reopen", 4, "Ready"),
+    ("exercise_returned", "reopen", 2, "Ready"),
+    ("exercise_play_setup", "reopen", 4, "Ready"),
+    ("exercise_finished", "reopen", 4, "Finished"),
+    ("exercise_play_returned", "reopen", 2, "Ready"),
     ("changed_ready", "changed", 0, "Ready"),
     ("changed_list", "changed", 1, "Ready"),
     ("changed_detail", "changed", 2, "Ready"),
+    ("changed_repeat_refused", "changed", 2, "Ready"),
     ("delete_confirm", "changed", 3, "Ready"),
     ("delete_cancelled", "changed", 2, "Ready"),
     ("delete_confirm_again", "changed", 3, "Ready"),
@@ -368,6 +378,26 @@ def summary(raw):
     return rows
 
 
+def exercise_history(before, after):
+    """The new local clip appends one real result without rewriting history."""
+    original, current = summary(before), summary(after)
+    require(len(original) == 1 and len(current) == 2 and current[0] == original[0]
+            and current[1]["id"] > original[0]["id"],
+            "saved exercise replaced or duplicated the original summary")
+    fields = current[1]["fields"]
+    plan = (b"PianinoStudio.AdaptivePractice.v1" + sha256(fixture_bytes()).digest()
+            + struct.pack("<QQq", 176400, 211680, 0) + bytes((100, 1, 1))
+            + bytes((0, 0, 0, 0, 0, 0, 0, 1, 1)))
+    require(fields[1:7] == [original[0]["fields"][1], "Отрезок", "Завершено", "100", "Лёгкий", "Лёгкий"]
+            and fields[7] == digest(plan)
+            and fields[8:23] == ["176400", "211680", "0", "1", "2", "0", "0", "0", "2", "0", "0", "0", "0.00", "D", ""],
+            "saved exercise summary does not describe the selected two-note local clip")
+    require(fields[0].isdecimal() and str(int(fields[0])) == fields[0]
+            and int(fields[0]) == current[1]["id"] // 1_000_000,
+            "saved exercise summary timestamp/identity differs")
+    return current[1]
+
+
 def geometry(nodes):
     rx, ry, width, height = nodes["pianino.studio"]["bounds"]
     require((width, height) == SIZE, "attempt-review client size")
@@ -405,7 +435,13 @@ def verify_transcript(root, report):
         labels.add(row["label"])
         request, op = row.get("request", {}), row.get("request", {}).get("op")
         require(op in ("bind", "snapshot", "invoke", "select", "quit"), "attempt-review unexpected UIA operation")
-        require(op == "snapshot" or response.get("ok") is True, "attempt-review action failed")
+        if row["label"] == "changed_repeat_denied":
+            require(op == "invoke" and request.get("id") == "review.repeat"
+                    and response.get("ok") is False and response.get("error") ==
+                    "System.Windows.Automation.ElementNotEnabledException",
+                    "attempt-review changed context refusal differs")
+        else:
+            require(op == "snapshot" or response.get("ok") is True, "attempt-review action failed")
         if op == "bind":
             require(index < len(processes), "attempt-review extra process bind")
             bound = processes[index]; index += 1
@@ -431,11 +467,16 @@ def expected_actions():
     return [(label, "invoke", identity) for label, identity in (
         ("record_play", "studio.play"), ("record_lesson", "studio.lesson"),
         ("save_details", "review.save"), ("record_saved", "review.saved"),
-        ("record_open", "review.open"), ("reopen_lesson", "studio.lesson"),
+        ("record_open", "review.open"), ("completed_exercise_prepare", "review.repeat"),
+        ("completed_exercise_return", "review.return"), ("reopen_lesson", "studio.lesson"),
         ("reopen_saved", "review.saved"), ("reopen_open", "review.open"),
         *((f"reopen_next_{index}", "review.event-next") for index in range(1, 8)),
+        ("exercise_prepare", "review.repeat"), ("exercise_back_without_start", "review.return"),
+        ("exercise_prepare_again", "review.repeat"), ("exercise_explicit_start", "lesson.command.13"),
+        ("exercise_back_after_finish", "review.return"),
         ("changed_lesson", "studio.lesson"), ("changed_saved", "review.saved"),
-        ("changed_open", "review.open"), ("delete_proposal", "review.delete"),
+        ("changed_open", "review.open"), ("changed_repeat_denied", "review.repeat"),
+        ("delete_proposal", "review.delete"),
         ("delete_cancel", "review.cancel-delete"), ("delete_again", "review.delete"),
         ("delete_confirm_action", "review.confirm-delete"))]
 
@@ -458,22 +499,27 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         require(row.get("bytes") == len(raw) and row.get("sha256") == digest(raw),
                 "attempt-review source bytes: " + row["file"])
     files = report.get("files", [])
-    require(len(files) == 21 and len({row.get("file") for row in files}) == len(files),
+    require(len(files) == 34 and len({row.get("file") for row in files}) == len(files),
             "attempt-review retained file coverage")
     retained = {row["file"]: checked(root, row) for row in files}
     require(retained.get("original.mid") == fixture_bytes() and retained.get("changed.mid") == fixture_bytes(True),
             "attempt-review original/changed source fixture")
     raw = retained.get("saved-detail.pnreview")
     require(isinstance(raw, bytes) and all(retained.get(name) == raw for name in
-        ("reopened-detail.pnreview", "mismatch-detail.pnreview", "cancelled-detail.pnreview")),
+        ("reopened-detail.pnreview", "exercise-detail.pnreview", "mismatch-detail.pnreview", "cancelled-detail.pnreview")),
         "attempt-review saved detail changed on reopen/cancel")
     detail = decode_detail(raw)
     fixture_contract(detail)
+    # A small, allowed clocked-input delay can make a hit Great/Good. That
+    # contributes the earlier window as a second problem, while the two-miss
+    # final window remains the worst selected range in either case.
+    problem_count = 1 + int(any(event["grade"] in (1, 2) for event in detail["snapshot"]["events"][:6]))
     require(report.get("detail_name") == f"{detail['id']:032x}.pnreview", "attempt-review file identity")
     preserved = report.get("preservation", [])
-    require([row.get("step") for row in preserved] == ["finished", "saved", "reopened", "mismatch", "deleted"],
+    require([row.get("step") for row in preserved] == ["finished", "saved", "completed_return", "reopened", "prepared_return",
+            "exercise_finished", "exercise_returned", "mismatch", "deleted"],
             "attempt-review preservation coverage")
-    before = {}
+    before, after_exercise = {}, None
     for row in preserved:
         require(set(row.get("files", {})) == {"summary", "record", "record_backup"},
                 "attempt-review missing preserved store")
@@ -483,9 +529,15 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                     and item in files, "attempt-review preservation file binding")
             current[key] = retained[item["file"]]
         if not before: before = current
-        require(current == before, "attempt-review changed summary or fixed ranking")
         require(current["record"] == current["record_backup"] == ranking_bytes(),
                 "attempt-review pre-existing fixed record changed")
+        if row["step"] in ("finished", "saved", "completed_return", "reopened", "prepared_return"):
+            require(current == before, "attempt-review wrote history before explicit exercise Start")
+        else:
+            exercise_history(before["summary"], current["summary"])
+            if after_exercise is None: after_exercise = current["summary"]
+            require(current["summary"] == after_exercise,
+                    "attempt-review changed the completed local exercise after return/delete")
     rows = summary(before["summary"])
     require(len(rows) == 1, "attempt-review expected one real local summary")
     fields = rows[0]["fields"]
@@ -503,7 +555,7 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
             "attempt-review observed state coverage")
     require([row.get("command") for row in observations] == sorted({row.get("command") for row in observations}),
             "attempt-review observation order")
-    by_step, displayed = {}, set()
+    by_step, displayed, project_revisions = {}, set(), {}
     full_digest = digest(raw)
     for row, (step, label, page, phase) in zip(observations, STAGES):
         ordinal = row.get("command")
@@ -518,38 +570,65 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         require(set(values) == {str(key) for key in METRICS}
                 and all(type(value) is int for value in values.values())
                 and values["43"] == 0 and values["70"] == 9 and values["29"] == 0
+                and values["315"] == 0
                 and values["690"] == 0 and values["695"] == 3 and values["697"] == 1,
                 "attempt-review document/transport values")
-        require(row.get("phase") == phase and set(review) == {str(key) for key in range(12)}
+        require(row.get("phase") == phase and set(review) == {str(key) for key in REVIEW_KEYS}
                 and all(type(value) is int for value in review.values())
                 and review["0"] == page and review["1"] == 0,
                 "attempt-review loaded view state")
-        if label == "record" and step != "record_ready":
+        require(review["14"] == int(page == 4), "attempt-review borrowed exercise ownership")
+        require(review["17"] == review["18"] == 0 and review["19"] >= 0,
+                "attempt-review changed the source or left a completed exercise active")
+        project_revisions.setdefault(label, review["19"])
+        require(review["19"] == project_revisions[label],
+                "attempt-review changed the opened project revision")
+        require((review["15"] > 0) if page == 4 else review["15"] == 0,
+                "attempt-review missing or leaked exercise visit identity")
+        if page == 4:
+            completed = step == "exercise_finished"
+            require(values["0"] == (35280 if completed else 0)
+                    and values["1"] == values["2"] == values["3"] == 0
+                    and values["7"] == values["20"] == (2 if completed else 0)
+                    and values["8"] == 2 and values["5"] == values["18"] == 100
+                    and values["14"] == 176400 and values["15"] == 211680
+                    and values["12"] == (3 if completed else 2),
+                    "attempt-review selected exercise score/range/transport differs")
+            require(nodes.get("review.return", {}).get("enabled") is True,
+                    "attempt-review idle exercise cannot return to its retained detail")
+            if not completed:
+                require(nodes.get("lesson.command.13", {}).get("enabled") is True,
+                        "attempt-review prepared exercise lacks explicit Start")
+            require(all(not nodes.get(name, {}).get("enabled", False) for name in
+                        ("review.save", "review.delete", "lesson.command.1793", "lesson.command.1795")),
+                    "attempt-review borrowed exercise exposed historical mutation")
+        elif label == "record" and step != "record_ready":
             require(values["1"] == 6 and values["2"] == 0 and values["7"] == 2
                     and values["8"] == values["20"] == 8 and values["3"] == int(fields[18]),
                     "attempt-review changed completed session")
         else:
             require(all(values[key] == 0 for key in ("0", "1", "2", "3", "7", "20")),
                     "attempt-review replayed or resumed old session")
-        if page in (2, 3):
+        if page in (2, 3, 4):
             observed_digest = b"".join((review[str(key)] & ((1 << 64) - 1)).to_bytes(8, "little")
                                        for key in range(6, 10)).hex()
             identity = (review["10"] & ((1 << 64) - 1)) | ((review["11"] & ((1 << 64) - 1)) << 64)
             require(observed_digest == full_digest and identity == detail["id"]
                     and review["2"] == len(detail["snapshot"]["events"])
-                    and review["3"] == int(label != "changed"),
+                    and review["3"] == int(label != "changed")
+                    and review["12"] == 0 and review["13"] == problem_count,
                     "attempt-review displayed detail/context differs")
-            require("review.exercise" not in nodes or not nodes["review.exercise"]["enabled"],
-                    "attempt-review historical snapshot became executable")
-            require(nodes["review.context"]["name"] == (
+            if page != 4:
+                require(nodes["review.context"]["name"] == (
                     "Другая версия партии или профиль ввода · только просмотр, без применения к текущей партии"
                     if label == "changed" else
                     "Версия партии и профиль ввода совпадают · сохранённая попытка только для просмотра")
                     and nodes["review.summary"]["name"] ==
                     "Завершено · 100% · попадания 6 из 8 · пропуски 2 · лишние 0 · событий 8",
-                    "attempt-review visible historical context/summary differs")
+                        "attempt-review visible historical context/summary differs")
             if page == 2:
-                cursor = int(step.removeprefix("reopen_event_")) if step.startswith("reopen_event_") else 0
+                cursor = (int(step.removeprefix("reopen_event_")) if step.startswith("reopen_event_")
+                          else 7 if step in ("exercise_returned", "exercise_play_returned") else 0)
                 require(review["5"] == cursor and nodes.get("review.current", {}).get("enabled") is True,
                         "attempt-review visible historical cursor/current action")
                 start = min(max(cursor - 1, 0), 5)
@@ -566,7 +645,16 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                 require(nodes["review.event-previous"]["enabled"] == (cursor > 0)
                         and nodes["review.event-next"]["enabled"] == (cursor < 7),
                         "attempt-review visible event navigation boundary")
-            else:
+                require(nodes.get("review.repeat", {}).get("enabled") == (label != "changed")
+                        and not nodes.get("review.problem.previous", {}).get("enabled", False)
+                        and nodes.get("review.problem.next", {}).get("enabled", False) == (problem_count > 1),
+                        "attempt-review selected problem repeat/context boundary")
+                problem = nodes.get("review.problem.0", {})
+                require(problem.get("help") == "problem=0;start_frame=176400;end_frame=211680;bar=none"
+                        and problem.get("control_type") == 50020 and not problem.get("offscreen", True)
+                        and problem.get("patterns") == [],
+                        "attempt-review visible problem does not describe the selected original range")
+            elif page == 3:
                 require(nodes.get("review.confirm-delete", {}).get("enabled") is True
                         and nodes.get("review.cancel-delete", {}).get("enabled") is True
                         and nodes["review.delete-confirmation"]["name"] ==
@@ -587,6 +675,18 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                     and report.get("remaining_details") == [], "attempt-review selected detail remains after deletion")
         by_step[step] = (row, nodes)
     require(displayed == set(range(8)), "attempt-review reopened UI did not expose every saved event")
+    require(by_step["completed_exercise_returned"][0]["values"] == by_step["saved_detail"][0]["values"]
+            and by_step["completed_exercise_returned"][0]["review"] == by_step["saved_detail"][0]["review"],
+            "saved exercise did not restore the exact completed Player/Session/detail state")
+    for step in ("exercise_returned", "exercise_play_returned"):
+        require(by_step[step][0]["values"] == by_step["reopen_event_7"][0]["values"]
+                and by_step[step][0]["review"] == by_step["reopen_event_7"][0]["review"],
+                "saved exercise did not restore the exact ready Player/Session/detail state: " + step)
+    require(by_step["exercise_play_setup"][0]["review"]["15"] ==
+            by_step["exercise_finished"][0]["review"]["15"]
+            and by_step["exercise_setup"][0]["review"]["15"] !=
+            by_step["exercise_play_setup"][0]["review"]["15"],
+            "attempt-review exercise owner changed while playing or reused a closed visit")
     record_owner = report["processes"][0]
     strikes = report.get("strikes", [])
     require(len(strikes) == len(HIT_TIMES), "attempt-review short owned input count")
@@ -603,7 +703,8 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
     fixture_contract(detail, strikes)
     captures = report.get("captures", [])
     require([row.get("file") for row in captures] == list(FRAMES), "attempt-review native frames")
-    frame_steps = ("live_review", "saved_detail", "reopen_event_7", "changed_detail", "delete_confirm")
+    frame_steps = ("live_review", "saved_detail", "completed_exercise_returned", "reopen_event_7", "exercise_setup",
+                   "exercise_finished", "exercise_play_returned", "changed_detail", "delete_confirm")
     for item, step in zip(captures, frame_steps):
         observed, _ = by_step[step]
         require(item.get("step") == step and item.get("command") == observed["command"]
@@ -619,6 +720,8 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                 observations=len(observations), commands=len(commands), frames=len(captures), clean_exits=3,
                 event_count=len(detail["snapshot"]["events"]), detail_sha256=full_digest,
                 summary_sha256=digest(before["summary"]), ranking_sha256=digest(before["record"]),
+                exercise_summary_sha256=digest(after_exercise), local_exercise_records=1,
+                exercise_prepared_without_autoplay=True, original_event_cursor_restored=True,
                 receipt_sha256=digest(path.read_bytes()))
 
 
@@ -654,6 +757,18 @@ def encode_test_detail(detail):
     return bytes(data) + sha256(data).digest()
 
 
+def encode_test_summary(rows):
+    """Independent test payloads only; product history is never written here."""
+    data = bytearray(b"PNLEARN1")
+    for row in rows:
+        require(len(row["fields"]) == 23, "summary test fixture field count")
+        data += row["id"].to_bytes(16, "little")
+        for value in row["fields"]:
+            raw = value.encode("utf-8")
+            data += struct.pack("<H", len(raw)) + raw
+    return bytes(data) + sha256(data).digest()
+
+
 def negative_controls(path, exe, bank, commit):
     """Try rehashed mutations of a verified receipt in separate temporary copies."""
     path = Path(path)
@@ -665,7 +780,9 @@ def negative_controls(path, exe, bank, commit):
     files = {row["file"]: checked(path.parent, row) for row in rows}
     cases = ("physical_claim", "foreign_owner", "loaded_digest", "changed_context_as_exact",
              "replayed_live_session", "changed_saved_context", "changed_summary", "changed_ranking",
-             "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin")
+             "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin",
+             "exercise_autoplay", "exercise_wrong_range", "exercise_return_score", "exercise_return_cursor",
+             "exercise_wrong_owner", "exercise_source_dirty", "exercise_source_revision", "exercise_changed_history")
     result = []
     with tempfile.TemporaryDirectory(prefix="pianino-attempt-review-negative-") as directory:
         for case in cases:
@@ -694,7 +811,8 @@ def negative_controls(path, exe, bank, commit):
                 detail = decode_detail(files["saved-detail.pnreview"])
                 detail["context"]["source"] = sha256(fixture_bytes(True)).digest()
                 replacement = encode_test_detail(detail)
-                for name in ("saved-detail.pnreview", "reopened-detail.pnreview", "mismatch-detail.pnreview", "cancelled-detail.pnreview"):
+                for name in ("saved-detail.pnreview", "reopened-detail.pnreview", "exercise-detail.pnreview",
+                             "mismatch-detail.pnreview", "cancelled-detail.pnreview"):
                     replace_retained(name, replacement)
             elif case == "changed_summary":
                 raw = bytearray(files["deleted-summary.bin"][:-32]); raw[26] ^= 1
@@ -718,6 +836,19 @@ def negative_controls(path, exe, bank, commit):
             elif case == "wrong_capture": report["captures"][2]["command"] += 1
             elif case == "missing_source": report["source_files"].pop()
             elif case == "wrong_origin": report["main_window_bound"] = not report["main_window_bound"]
+            elif case == "exercise_autoplay": observations["exercise_setup"]["values"]["0"] = 1
+            elif case == "exercise_wrong_range": observations["exercise_setup"]["values"]["14"] += 1
+            elif case == "exercise_return_score": observations["completed_exercise_returned"]["values"]["3"] += 1
+            elif case == "exercise_return_cursor": observations["exercise_play_returned"]["review"]["5"] = 0
+            elif case == "exercise_wrong_owner": observations["exercise_finished"]["review"]["15"] += 1
+            elif case == "exercise_source_dirty": observations["exercise_setup"]["review"]["18"] = 1
+            elif case == "exercise_source_revision": observations["exercise_setup"]["review"]["19"] += 1
+            elif case == "exercise_changed_history":
+                altered = summary(files["exercise_finished-summary.bin"])
+                altered[1]["fields"][8] = "176401"
+                replacement = encode_test_summary(altered)
+                for stage in ("exercise_finished", "exercise_returned", "mismatch", "deleted"):
+                    replace_retained(stage + "-summary.bin", replacement)
             (root / "check.json").write_text(json.dumps(report, ensure_ascii=False) + "\n", encoding="utf-8")
             try: verify(root, exe, bank, commit)
             except ValueError as error: result.append(dict(case=case, refused=True, reason=str(error)))
@@ -792,9 +923,39 @@ def self_test():
     require(event_name(detail["snapshot"]["events"][-1]) == "00:04.7 · Пропуск · ожидалось C4 · сыграно —"
             and "actual_frame=none" in event_help(detail["snapshot"]["events"][-1]),
             "attempt-review accessible miss fields")
+    # Literal independently fixed identity for the last 0.8 seconds: the
+    # saved source and exact range, with only attacks 7 and 8 assigned.
+    old = dict(id=1709164800000000000, fields=["1709164800000", "Attempt review", "Пьеса", "Завершено",
+        "100", "Лёгкий", "Лёгкий", "original-plan", "0", "238140", "0", "1", "8", "6", "0", "0",
+        "2", "0", "600", "6", "75.00", "C", "original summary"])
+    new = dict(id=1709164801000000000, fields=["1709164801000", "Attempt review", "Отрезок", "Завершено",
+        "100", "Лёгкий", "Лёгкий", "60b2419a1d1f1d593f2bd96e3c2f16b742bcf64e60c1980305019f58d8792438",
+        "176400", "211680", "0", "1", "2", "0", "0", "0", "2", "0", "0", "0", "0.00", "D", ""])
+    before, after = encode_test_summary([old]), encode_test_summary([old, new])
+    require(exercise_history(before, after) == new, "exercise summary independent positive fixture")
+    history_cases = ("lost_original", "rewritten_original", "duplicate_id", "extra_record", "wrong_plan",
+                     "wrong_start", "wrong_end", "wrong_speed", "wrong_hits", "wrong_misses", "wrong_points",
+                     "wrong_rank", "wrong_timestamp", "noncanonical_timestamp", "different_title", "wrong_message")
+    for case in history_cases:
+        altered = copy.deepcopy([old, new])
+        fields = altered[1]["fields"]
+        if case == "lost_original": altered.pop(0)
+        elif case == "rewritten_original": altered[0]["fields"][18] = "601"
+        elif case == "duplicate_id": altered[1]["id"] = old["id"]
+        elif case == "extra_record": altered.append(copy.deepcopy(new))
+        else:
+            index, value = {"wrong_plan": (7, "0" * 64), "wrong_start": (8, "176401"),
+                "wrong_end": (9, "211681"), "wrong_speed": (4, "85"), "wrong_hits": (13, "1"),
+                "wrong_misses": (16, "1"), "wrong_points": (18, "100"), "wrong_rank": (21, "C"),
+                "wrong_timestamp": (0, "1709164801001"), "noncanonical_timestamp": (0, "01709164801000"),
+                "different_title": (1, "Other composition"), "wrong_message": (22, "Other failure")}[case]
+            fields[index] = value
+        try: exercise_history(before, encode_test_summary(altered))
+        except ValueError: rejected.append("exercise_" + case)
+        else: raise ValueError("exercise history accepted: " + case)
     return dict(schema=SCHEMA, self_test=True, passed=True, native_window=False,
                 fixture_bytes=len(raw), fixture_sha256=digest(raw), event_count=8,
-                rejected=len(rejected), negative_controls=rejected)
+                exercise_history_negatives=len(history_cases), rejected=len(rejected), negative_controls=rejected)
 
 
 def main():

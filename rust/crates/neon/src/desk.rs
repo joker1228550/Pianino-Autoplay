@@ -3,7 +3,7 @@
 use pianino_midi::Song;
 use pianino_preview::{
     RATE,
-    practice::{Grade, Problem, ReviewEvent, Session},
+    practice::{Grade, Problem, ReviewEvent, ReviewPlan, Session},
     scaled_frame,
 };
 use std::{
@@ -150,6 +150,10 @@ pub struct Desk {
     pub span: usize,
     pub grid: Vec<u64>,
     pub bars: bool,
+    pub first_bar: usize,
+    /// A historical retry keeps the entire saved ownership map while the
+    /// user adjusts its selected range. A fragment Session masks other notes.
+    original_assigned: Option<Vec<bool>>,
     pub part: Part,
     pub right: Vec<bool>,
     pub speed: u8,
@@ -190,6 +194,8 @@ impl Desk {
             span: 1,
             grid,
             bars,
+            first_bar: 1,
+            original_assigned: None,
             part: Part::Original,
             right: detect_right(song),
             speed: session.speed(),
@@ -203,6 +209,40 @@ impl Desk {
         };
         desk.select(0);
         desk
+    }
+    /// The stored windows may start or end inside a measure. Preserve those
+    /// exact original-frame boundaries instead of rounding to today's grid.
+    pub fn from_saved(
+        song: &Song,
+        session: &Session,
+        plan: &ReviewPlan,
+        range: Range<u64>,
+        count: bool,
+    ) -> Result<Self, &'static str> {
+        let mut desk = Self::new(song, session, false, count);
+        let first = plan
+            .windows
+            .iter()
+            .position(|window| window.start == range.start)
+            .ok_or("Сохранённый участок недоступен")?;
+        let last = plan
+            .windows
+            .iter()
+            .position(|window| window.end == range.end)
+            .filter(|&last| last >= first)
+            .ok_or("Сохранённый участок недоступен")?;
+        desk.grid = plan
+            .windows
+            .iter()
+            .map(|window| window.start)
+            .chain([plan.range.end])
+            .collect();
+        desk.bars = plan.windows[0].bar.is_some();
+        desk.first_bar = plan.windows[0].bar.unwrap_or(1) as usize;
+        desk.original_assigned = Some(plan.assigned());
+        desk.first = first;
+        desk.span = last - first + 1;
+        Ok(desk)
     }
     pub fn select(&mut self, index: usize) {
         self.selected = index;
@@ -238,9 +278,13 @@ impl Desk {
             return format!("Отрезок {}", self.first + 1);
         }
         if self.span == 1 {
-            format!("Такт {}", self.first + 1)
+            format!("Такт {}", self.first_bar + self.first)
         } else {
-            format!("Такты {}–{}", self.first + 1, self.first + self.span)
+            format!(
+                "Такты {}–{}",
+                self.first_bar + self.first,
+                self.first_bar + self.first + self.span - 1
+            )
         }
     }
     pub fn indices(&self, original: &[(u64, u64)]) -> Range<usize> {
@@ -289,7 +333,7 @@ impl Desk {
     }
     pub fn human(&self, s: &Session, i: usize) -> bool {
         match self.part {
-            Part::Original => s.assigned()[i],
+            Part::Original => self.original_assigned.as_deref().unwrap_or(s.assigned())[i],
             Part::Right => self.right[i],
             Part::Left => !self.right[i],
         }

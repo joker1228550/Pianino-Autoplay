@@ -42,6 +42,10 @@ def load_practice():
 
 
 practice = load_practice()
+ranked_spec = importlib.util.spec_from_file_location("consumer_ranked", Path(__file__).with_name("portable_ranked.py"))
+ranked = importlib.util.module_from_spec(ranked_spec)
+with patch.dict(sys.modules, {"portable_practice": practice}):
+    ranked_spec.loader.exec_module(ranked)
 
 
 class Materialization(unittest.TestCase):
@@ -142,6 +146,27 @@ class Materialization(unittest.TestCase):
         value = self.stage(files, commit=None)
         self.assertEqual(value.source_commit, fixture.A)
         self.assertEqual(fixture.tree_files(self.root / "tree"), files)
+
+    def test_historical_ranked_requires_explicit_external_bindings(self):
+        files = fixture.files_for(fixture.A, b"historical", historical=True)
+        raw = fixture.zip_bytes(files)
+        archive = self.root / "Pianino_Studio_3.18.7_Rust_Portable.zip"
+        archive.write_bytes(raw)
+        with patch.dict("os.environ", {"GITHUB_SHA": fixture.A}), self.assertRaises(ValueError):
+            ranked.stage_ranked(archive, self.root / "implicit")
+        self.assertFalse((self.root / "implicit").exists())
+        sys.path.insert(0, str(ROOT / "Release3187"))
+        import portable_check
+        with patch.object(portable_check, "BANK", contract.digest(fixture.BANK)), \
+                patch.object(portable_stock, "stage_portable", side_effect=AssertionError("New reader used for historical6")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ranked.stage_ranked(archive, self.root / "explicit",
+                                historical=(contract.digest(raw), fixture.A))
+            self.assertEqual(fixture.tree_files(self.root / "explicit"), files)
+            for pins in (("0" * 64, fixture.A), (contract.digest(raw), fixture.B)):
+                with self.assertRaises(ValueError):
+                    ranked.stage_ranked(archive, self.root / "rejected", historical=pins)
+                self.assertFalse((self.root / "rejected").exists())
 
 
 class KeyboardRoutes(unittest.TestCase):

@@ -143,7 +143,11 @@ impl Builder<'_> {
         sound.enabled = source::available(self.app)
             && !self.app.book.open
             && self.app.pressed.is_none()
-            && !self.app.calibration.active();
+            && !self.app.calibration.active()
+            && sound::review_allows_sound(self.app.practice.as_ref());
+        if !sound::review_allows_sound(self.app.practice.as_ref()) {
+            sound.help = sound::RETURN_FOR_SOUND.into();
+        }
         self.add(sound, Some(Command::SoundOpen));
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {

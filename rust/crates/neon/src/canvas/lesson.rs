@@ -46,7 +46,11 @@ fn project(a: i32, b: i32, from: u64, to: u64, t: u64) -> i32 {
 }
 struct Control(usize, i32, i32, i32, String);
 fn control_half(id: usize) -> i32 {
-    if matches!(id, 13 | 27) { 21 } else { 17 }
+    if matches!(id, 13 | 27 | reviews::REPEAT | reviews::RETURN_REVIEW) {
+        21
+    } else {
+        17
+    }
 }
 impl Layout {
     fn controls(&self, d: &Desk, t: &Training) -> Vec<Control> {
@@ -61,13 +65,20 @@ impl Layout {
             ];
         }
         let review = d.page == Page::Review;
+        let saved_clip = t.is_saved_clip_active();
         let mut v = vec![
             Control(
-                27,
+                if saved_clip {
+                    reviews::RETURN_REVIEW
+                } else {
+                    27
+                },
                 36,
                 h - 49,
-                148,
-                if !review && d.finished {
+                if saved_clip { 240 } else { 148 },
+                if saved_clip {
+                    "К сохранённому разбору   Esc"
+                } else if !review && d.finished {
                     "К разбору   Esc"
                 } else {
                     "Назад   Esc"
@@ -87,39 +98,41 @@ impl Layout {
                 .into(),
             ),
         ];
-        if t.session.fixed_song() {
-            v.push(Control(0x700, 194, h - 49, 202, "Результаты в CSV".into()));
-        } else {
-            v.push(Control(0x700, 194, h - 49, 82, "CSV".into()));
-            v.push(Control(0x701, 286, h - 49, 110, "Очистить…".into()));
-        }
-        v.push(Control(
-            0x703,
-            w - 186,
-            (64 + box_y(h)) / 2 - 11,
-            150,
+        if !saved_clip {
             if t.session.fixed_song() {
-                "К адаптации"
+                v.push(Control(0x700, 194, h - 49, 202, "Результаты в CSV".into()));
             } else {
-                "На рекорд"
+                v.push(Control(0x700, 194, h - 49, 82, "CSV".into()));
+                v.push(Control(0x701, 286, h - 49, 110, "Очистить…".into()));
             }
-            .into(),
-        ));
-        let header = (64 + box_y(h)) / 2 - 11;
-        v.push(Control(
-            reviews::SAVE,
-            w - 542,
-            header,
-            160,
-            "Сохранить разбор".into(),
-        ));
-        v.push(Control(
-            reviews::SAVED,
-            w - 374,
-            header,
-            180,
-            "Сохранённые разборы".into(),
-        ));
+            v.push(Control(
+                0x703,
+                w - 186,
+                (64 + box_y(h)) / 2 - 11,
+                150,
+                if t.session.fixed_song() {
+                    "К адаптации"
+                } else {
+                    "На рекорд"
+                }
+                .into(),
+            ));
+            let header = (64 + box_y(h)) / 2 - 11;
+            v.push(Control(
+                reviews::SAVE,
+                w - 542,
+                header,
+                160,
+                "Сохранить разбор".into(),
+            ));
+            v.push(Control(
+                reviews::SAVED,
+                w - 374,
+                header,
+                180,
+                "Сохранённые разборы".into(),
+            ));
+        }
         let y = box_y(h);
         if review {
             if !d.problems.is_empty() {
@@ -189,6 +202,8 @@ impl Layout {
             View::Detail => controls.extend([
                 Control(reviews::EVENT_PREVIOUS, w - 140, top + 18, 42, "←".into()),
                 Control(reviews::EVENT_NEXT, w - 91, top + 18, 42, "→".into()),
+                Control(reviews::PROBLEM_PREVIOUS, w - 140, top + 62, 42, "↑".into()),
+                Control(reviews::PROBLEM_NEXT, w - 91, top + 62, 42, "↓".into()),
                 Control(
                     reviews::DELETE,
                     196,
@@ -197,10 +212,17 @@ impl Layout {
                     "Удалить подробности…".into(),
                 ),
                 Control(
-                    reviews::CURRENT,
-                    w - 264,
+                    reviews::REPEAT,
+                    w - 454,
                     h - 49,
-                    228,
+                    188,
+                    "Повторить участок".into(),
+                ),
+                Control(
+                    reviews::CURRENT,
+                    w - 252,
+                    h - 49,
+                    216,
                     "К текущему упражнению".into(),
                 ),
             ]),
@@ -220,7 +242,7 @@ impl Layout {
                     "Удалить подробности".into(),
                 ),
             ]),
-            View::Closed => {}
+            View::Closed | View::Exercise => {}
         }
         controls
     }
@@ -245,6 +267,22 @@ impl Layout {
             .collect()
     }
 
+    fn shortcut_control(&self, t: &Training, phase: Phase) -> Control {
+        let saved = t.is_saved_clip_active();
+        let width = if saved { 244 } else { 194 };
+        Control(
+            if saved { reviews::RETURN_REVIEW } else { 0x42 },
+            self.w - width - 36,
+            if self.h < 680 { 106 } else { 117 },
+            width,
+            if saved {
+                "К сохранённому разбору".into()
+            } else {
+                cue(phase, &t.desk).into()
+            },
+        )
+    }
+
     pub fn accessible_lesson(&self, app: &App) -> Vec<super::accessibility::Area<usize>> {
         let Some(t) = &app.practice else {
             return Vec::new();
@@ -262,12 +300,8 @@ impl Layout {
                 })
                 .collect()
         } else {
-            let cy = if self.h < 680 { 106 } else { 117 };
-            vec![(
-                0x42,
-                self.accessible_rect(self.w - 230, cy - 17, 194, 35),
-                cue(app.state, &t.desk).into(),
-            )]
+            let Control(key, x, cy, width, name) = self.shortcut_control(t, app.state);
+            vec![(key, self.accessible_rect(x, cy - 17, width, 35), name)]
         }
     }
 
@@ -314,25 +348,36 @@ impl Layout {
                 t.reviews.summary(),
             );
             if let Some((_, detail)) = &t.reviews.detail {
-                for (index, problem) in t.reviews.problems.iter().enumerate() {
-                    if t.reviews.view != View::Detail {
-                        break;
-                    }
-                    let width = (w - 88) / 3;
+                if t.reviews.view == View::Detail
+                    && let Some(problem) = t.reviews.problems.get(t.reviews.selected_problem)
+                {
+                    let index = t.reviews.selected_problem;
                     let name = problem.bar.map_or_else(
                         || format!("{}–{}", time(problem.start), time(problem.end)),
                         |bar| format!("Такт {bar}"),
                     );
                     text(
                         format!("review.problem.{index}"),
-                        36 + index as i32 * (width + 8),
+                        36,
                         top + 42,
-                        width,
+                        w - 222,
                         42,
                         format!(
-                            "{name} · пропуски {} · лишние {}",
-                            problem.results.miss, problem.results.wrong
+                            "Участок {} из {} · {name} · пропуски {} · лишние {}",
+                            index + 1,
+                            t.reviews.problems.len(),
+                            problem.results.miss,
+                            problem.results.wrong
                         ),
+                    );
+                } else if t.reviews.view == View::Detail {
+                    text(
+                        "review.no-problems".into(),
+                        36,
+                        top + 42,
+                        w - 222,
+                        42,
+                        "В этой попытке нет проблемных участков для повтора".into(),
                     );
                 }
                 for (index, y) in
@@ -375,7 +420,7 @@ impl Layout {
     }
     pub fn lesson_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         let t = app.practice.as_ref()?;
-        if app.state.busy() || app.placement.editing() || app.state == Phase::Error {
+        if app.state.busy() || app.placement.editing() {
             return None;
         }
         let x = (x as f32 / self.scale) as i32;
@@ -383,16 +428,21 @@ impl Layout {
         let (w, h) = (self.w, self.h);
         let top = box_y(h);
         let Some(d) = t.panel() else {
-            return ((w - 230..w - 36).contains(&x)
-                && (y - if h < 680 { 106 } else { 117 }).abs() <= 18)
-                .then_some(0x42);
+            let Control(key, left, cy, width, _) = self.shortcut_control(t, app.state);
+            return ((app.state != Phase::Error || key == reviews::RETURN_REVIEW)
+                && t.review_enabled(key)
+                && (left..left + width).contains(&x)
+                && (y - cy).abs() <= 18)
+                .then_some(key);
         };
         for Control(id, l, cy, ww, _) in self.controls(d, t) {
             if (l..l + ww).contains(&x) && (cy - y).abs() <= control_half(id) {
-                return t.review_enabled(id).then_some(id);
+                return ((app.state != Phase::Error || id == reviews::RETURN_REVIEW)
+                    && t.review_enabled(id))
+                .then_some(id);
             }
         }
-        if t.clear_token.is_some() || t.reviews.opened() {
+        if app.state == Phase::Error || t.clear_token.is_some() || t.reviews.opened() {
             return None;
         }
         if d.page == Page::Review {
@@ -436,20 +486,23 @@ fn note_y(t: &Training, i: usize, top: i32, h: i32) -> i32 {
 impl Canvas<'_> {
     pub(super) fn shortcut(&mut self, app: &App, cy: i32) -> bool {
         let Some(t) = &app.practice else { return false };
-        if app.state.busy() || app.state == Phase::Error || app.placement.editing() {
+        if app.state.busy()
+            || (app.state == Phase::Error && !t.is_saved_clip_active())
+            || app.placement.editing()
+        {
             return false;
         }
-        let w = self.layout.w;
-        if app.hover == Some(0x46) {
-            self.round(w - 231, cy - 18, 196, 37, 12, CYAN);
+        let Control(key, x, _, width, name) = self.layout.shortcut_control(t, app.state);
+        if app.hover == Some(key + 4) {
+            self.round(x - 1, cy - 18, width + 2, 37, 12, CYAN);
         }
-        self.cta(w - 230, cy - 17, 194, 35, false);
+        self.cta(x, cy - 17, width, 35, false);
         self.action_label(
-            (w - 230, cy, 194),
+            (x, cy, width),
             &if t.desk.is_some() {
-                cue(app.state, &t.desk).to_owned()
+                name
             } else {
-                app.keys.caption(sc::STUDIO, 0x42, cue(app.state, &t.desk))
+                app.keys.caption(sc::STUDIO, 0x42, &name)
             },
             CYAN,
         );
@@ -464,7 +517,9 @@ impl Canvas<'_> {
         let top = box_y(h);
         let review = d.page == Page::Review;
         let r = d.range();
-        let title = if review {
+        let title = if t.is_saved_clip_active() {
+            format!("Повтор участка · {}", d.caption())
+        } else if review {
             if t.session.fixed_song() {
                 "Разбор · На рекорд".into()
             } else {
@@ -474,7 +529,15 @@ impl Canvas<'_> {
             d.caption()
         };
         self.label(
-            (36, (64 + top) / 2 - 11, w - 590),
+            (
+                36,
+                (64 + top) / 2 - 11,
+                if t.is_saved_clip_active() {
+                    w - 72
+                } else {
+                    w - 590
+                },
+            ),
             &title,
             23,
             500,
@@ -680,6 +743,8 @@ impl Canvas<'_> {
                     600,
                     if id == "review.delete-confirmation" {
                         ROSE
+                    } else if id.starts_with("review.problem.") {
+                        WHITE
                     } else {
                         MUTED
                     },
@@ -695,7 +760,8 @@ impl Canvas<'_> {
             if selected || hovered {
                 self.round(x - 1, cy - half - 1, width + 2, 2 * half + 2, 10, CYAN);
             }
-            self.cta(x, cy - half, width, 2 * half, false);
+            let primary = key == reviews::REPEAT && enabled;
+            self.cta(x, cy - half, width, 2 * half, primary);
             let label = if key >= reviews::ITEM {
                 let row = &t.reviews.rows[key - reviews::ITEM];
                 format!(
@@ -712,6 +778,8 @@ impl Canvas<'_> {
                 &label,
                 if !enabled {
                     MUTED
+                } else if primary {
+                    BG
                 } else if selected {
                     CYAN
                 } else {
@@ -1019,5 +1087,108 @@ impl Canvas<'_> {
                 0,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_separate(layout: &Layout, controls: &[Control]) {
+        for (index, Control(key, x, cy, width, _)) in controls.iter().enumerate() {
+            let half = control_half(*key);
+            assert!(
+                *x >= 0 && *x + *width <= layout.w,
+                "control {key} outside width"
+            );
+            assert!(
+                *cy - half >= 0 && *cy + half <= layout.h,
+                "control {key} outside height"
+            );
+            for Control(other, ox, oy, ow, _) in &controls[index + 1..] {
+                let other_half = control_half(*other);
+                assert!(
+                    x + width <= *ox
+                        || ox + ow <= *x
+                        || cy + half <= oy - other_half
+                        || oy + other_half <= cy - half,
+                    "controls {key} and {other} overlap"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn saved_problem_actions_fit_the_shared_layout_and_keep_events_readable() {
+        let (training, _) = crate::training::saved_clip_fixture();
+        for (width, height, dpi) in [(864, 515, 96), (1280, 720, 96), (880, 554, 192)] {
+            let layout = Layout::new(width, height, dpi);
+            let controls = layout.saved_controls(&training);
+            assert_separate(&layout, &controls);
+            for key in [
+                reviews::REPEAT,
+                reviews::PROBLEM_PREVIOUS,
+                reviews::PROBLEM_NEXT,
+            ] {
+                assert_eq!(controls.iter().filter(|c| c.0 == key).count(), 1);
+            }
+            let text = layout.accessible_review_text(&training);
+            let (_, problem, label) = text
+                .iter()
+                .find(|(id, _, _)| id == "review.problem.0")
+                .unwrap();
+            assert!(label.contains("Участок 1 из 1"));
+            for (_, event, _) in text
+                .iter()
+                .filter(|(id, _, _)| id.starts_with("review.event."))
+            {
+                assert!(problem.y + problem.height <= event.y);
+            }
+            for Control(key, x, cy, width, _) in &controls {
+                if matches!(*key, reviews::PROBLEM_PREVIOUS | reviews::PROBLEM_NEXT) {
+                    let bounds = layout.accessible_rect(*x, cy - 17, *width, 34);
+                    assert!(problem.x + problem.width <= bounds.x);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn saved_clip_setup_exposes_separate_start_and_return_and_hides_history_mutations() {
+        let (mut training, project) = crate::training::saved_clip_fixture();
+        let prepared = training.prepare_saved_clip(&project, false).unwrap();
+        let mut chart = crate::model::Chart::new(&training.song);
+        let (visit, _) = training
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        let layout = Layout::new(864, 515, 96);
+        let controls = layout.controls(training.panel().unwrap(), &training);
+        assert_separate(&layout, &controls);
+        assert!(training.panel().unwrap().page == Page::Setup);
+        assert!(!training.active);
+        assert_eq!(controls.iter().filter(|c| c.0 == 13).count(), 1);
+        assert_eq!(
+            controls
+                .iter()
+                .filter(|c| c.0 == reviews::RETURN_REVIEW)
+                .count(),
+            1
+        );
+        assert!(!controls.iter().any(|c| matches!(c.0,
+            reviews::SAVE..=reviews::PROBLEM_NEXT | 0x700..=0x703 | 27 | 0x42
+        )));
+        // The playing screen and the error screen retain the same explicit
+        // Return target, instead of falling back to the live lesson command.
+        training.desk.as_mut().unwrap().page = Page::Playing;
+        for phase in [Phase::Stopped, Phase::Finished, Phase::Error] {
+            let Control(key, x, _, width, name) = layout.shortcut_control(&training, phase);
+            assert_eq!(key, reviews::RETURN_REVIEW);
+            assert_eq!(name, "К сохранённому разбору");
+            assert!(x >= 0 && x + width <= layout.w);
+        }
+        training.exit_saved_clip(visit, &project).unwrap();
+        let returned = layout.saved_controls(&training);
+        assert!(returned.iter().any(|c| c.0 == reviews::REPEAT));
+        assert!(!returned.iter().any(|c| c.0 == reviews::RETURN_REVIEW));
     }
 }

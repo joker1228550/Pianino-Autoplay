@@ -1,5 +1,6 @@
 //! Saved attempt actions own the exact training and panel revision. Historical
-//! event nodes are text only and cannot recreate a live input/scoring session.
+//! event nodes are text only. An explicit problem action prepares a fresh
+//! exercise; it never recreates the saved attempt's input/scoring session.
 use super::*;
 use crate::training::reviews;
 
@@ -24,12 +25,19 @@ impl Builder<'_> {
                 reviews::CURRENT => "review.current".into(),
                 reviews::EVENT_PREVIOUS => "review.event-previous".into(),
                 reviews::EVENT_NEXT => "review.event-next".into(),
+                reviews::REPEAT => "review.repeat".into(),
+                reviews::PROBLEM_PREVIOUS => "review.problem.previous".into(),
+                reviews::PROBLEM_NEXT => "review.problem.next".into(),
+                reviews::RETURN_REVIEW => "review.return".into(),
                 reviews::ITEM.. => format!("review.item.{}", key - reviews::ITEM),
                 _ => format!("lesson.command.{key}"),
             };
             let mut node = Node::button(id, name, bounds);
             node.enabled = lesson::enabled(self.app, key);
-            node.focused = training.history_focus == Some(key);
+            node.focused = training.history_focus == Some(key)
+                && (training.panel().is_some()
+                    || self.app.focus.is_none()
+                    || self.app.focus == Some(key));
             node.identity = format!("{}:{}:{key}", panel.owner, panel.revision);
             if key >= reviews::ITEM
                 && let Some(row) = panel.rows.get(key - reviews::ITEM)
@@ -43,6 +51,18 @@ impl Builder<'_> {
             }
             if key == reviews::CURRENT {
                 node.help = "Закрыть сохранённые подробности и вернуться к текущему упражнению. Партия и результат сохранённой попытки не применяются; воспроизведение не начинается".into();
+            } else if key == reviews::REPEAT {
+                node.help = if training.can_saved_clip() {
+                    "Подготовить выбранный проблемный участок как новое упражнение. Музыка начнётся только после отдельной команды «Сыграть». Сохранённая попытка останется неизменной"
+                } else {
+                    "Для повтора нужен проблемный участок, точная версия текущей партии и тот же профиль ввода. При несовпадении доступны только просмотр и возврат"
+                }.into();
+            } else if key == reviews::PROBLEM_PREVIOUS {
+                node.help = "Выбрать предыдущий проблемный участок сохранённой попытки".into();
+            } else if key == reviews::PROBLEM_NEXT {
+                node.help = "Выбрать следующий проблемный участок сохранённой попытки".into();
+            } else if key == reviews::RETURN_REVIEW {
+                node.help = "Вернуться к тому же сохранённому разбору и выбранному событию. Прежнее состояние текущей тренировки сохраняется; музыка не запускается".into();
             }
             self.add(
                 node,
@@ -77,6 +97,20 @@ impl Builder<'_> {
                             .and_then(|(_, d)| d.snapshot.events.get(index))
                     {
                         node.help = event_help(event);
+                    } else if self.app.ci
+                        && let Some(index) = id
+                            .strip_prefix("review.problem.")
+                            .and_then(|n| n.parse::<usize>().ok())
+                        && let Some(problem) = training.reviews.problems.get(index)
+                    {
+                        node.help = format!(
+                            "problem={index};start_frame={};end_frame={};bar={}",
+                            problem.start,
+                            problem.end,
+                            problem
+                                .bar
+                                .map_or_else(|| "none".into(), |bar| bar.to_string()),
+                        );
                     }
                     self.add(node, None);
                 }

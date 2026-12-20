@@ -84,6 +84,71 @@ impl ReviewPlan {
         scaled_frame(self.range.end.saturating_sub(self.range.start), self.speed)
     }
 
+    /// Recheck a saved plan against the currently opened, original song.
+    /// A valid archive can describe another song; neither its checksum nor
+    /// an equally sized assignment mask authorizes applying it here.
+    pub fn validate_song(&self, song: &Song) -> Result<(), &'static str> {
+        self.validate()?;
+        let source = super::Source::read(song, super::preset())?;
+        if song.tempo_map.tick_to_frame(song.duration_ticks, RATE) != Some(self.source_duration)
+            || source.mapping.len() != self.mapping.len()
+            || source.attacks.len() != self.targets.len()
+            || source
+                .mapping
+                .iter()
+                .zip(&self.mapping)
+                .any(|(&actual, &saved)| actual != saved as usize)
+            || source.attacks.iter().zip(&self.targets).enumerate().any(
+                |(index, (actual, saved))| {
+                    actual.id != saved.id
+                        || actual.pitch != saved.pitch
+                        || source.frames[index] != saved.start
+                        || source.ends[index] != saved.end
+                },
+            )
+        {
+            return Err(BAD);
+        }
+        let bars = song.bar_boundaries(RATE);
+        let metered = bars.is_some();
+        let edges = bars.unwrap_or_else(|| {
+            (0..self.source_duration)
+                .step_by(4 * RATE as usize)
+                .chain([self.source_duration])
+                .collect()
+        });
+        if edges.len() > MAX_REVIEW_WINDOWS + 1 {
+            return Err(LIMIT);
+        }
+        let windows = edges.windows(2).enumerate().filter_map(|(index, pair)| {
+            let start = pair[0].max(self.range.start);
+            let end = pair[1].min(self.range.end);
+            (start < end).then_some(ReviewWindow {
+                start,
+                end,
+                bar: metered.then_some(index as u32 + 1),
+            })
+        });
+        if !windows.eq(self.windows.iter().cloned()) {
+            return Err(BAD);
+        }
+        Ok(())
+    }
+
+    /// Prepare a *new* fragment from the saved assignments. Historical
+    /// attacks, score and progress never enter this new Session.
+    pub fn exercise(&self, song: &Song, range: Range<u64>) -> Result<Session, &'static str> {
+        self.validate_song(song)?;
+        if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
+            return Err(BAD);
+        }
+        let mut session =
+            Session::exercise(song, &self.assigned(), range, self.ceiling, self.speed)?;
+        session.stage_exercise_timing(self.offset_ms, self.timing_identity)?;
+        session.set_hints(self.hints);
+        Ok(session)
+    }
+
     fn validate(&self) -> Result<(), &'static str> {
         if self.mapping.is_empty()
             || self.mapping.len() > MAX_REVIEW_NOTES
@@ -503,6 +568,135 @@ mod tests {
         session.advance(end, end).unwrap();
         session.finish().unwrap();
         (song, session)
+    }
+
+    #[test]
+    fn saved_plan_repeat_is_a_fresh_fragment_with_exact_owners_and_no_old_score() {
+        let (song, original) = completed();
+        let archive = original
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap();
+        let before = archive.clone();
+        let problem = &archive.problems().unwrap()[0];
+        let range = problem.start..problem.end;
+        let mut fresh = archive.plan.exercise(&song, range.clone()).unwrap();
+        assert_eq!(fresh.score(), Score::default());
+        assert!(fresh.events().is_empty());
+        assert!(!fresh.fixed_song(), "a retry cannot become a fixed ranking");
+        assert_eq!(fresh.speed(), archive.plan.speed);
+        assert_eq!(fresh.ceiling(), archive.plan.ceiling);
+        assert!(fresh.applied_offset_ms().is_none());
+        for (index, &slot) in archive.plan.mapping.iter().enumerate() {
+            let target = &archive.plan.targets[slot as usize];
+            assert_eq!(
+                fresh.assigned()[index],
+                target.human && range.contains(&target.start)
+            );
+        }
+        fresh.advance(0, 2048).unwrap();
+        assert_eq!(fresh.applied_offset_ms(), Some(archive.plan.offset_ms));
+        assert_eq!(archive, before);
+        assert_eq!(original.score(), before.score);
+        assert_eq!(original.events(), before.events);
+    }
+
+    #[test]
+    fn saved_plan_repeat_refuses_same_size_wrong_song_mapping_and_measure_windows() {
+        let (song, original) = completed();
+        let plan = original
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap()
+            .plan;
+        for mutate in [
+            |s: &mut Song| s.notes[1].pitch += 1,
+            |s: &mut Song| s.notes[1].start_tick += 1,
+            |s: &mut Song| s.notes[1].end_tick += 1,
+            |s: &mut Song| s.duration_ticks += 1,
+        ] {
+            let mut changed = song.clone();
+            mutate(&mut changed);
+            assert!(plan.exercise(&changed, plan.range.clone()).is_err());
+        }
+        let mut wrong_mapping = plan.clone();
+        wrong_mapping.mapping.swap(0, 1);
+        assert!(wrong_mapping.validate_song(&song).is_err());
+        let mut wrong_windows = plan.clone();
+        for (index, window) in wrong_windows.windows.iter_mut().enumerate() {
+            window.bar = Some(index as u32 + 1);
+        }
+        assert!(wrong_windows.validate().is_ok());
+        assert!(wrong_windows.validate_song(&song).is_err());
+        assert!(plan.exercise(&song, 0..plan.source_duration + 1).is_err());
+        assert!(plan.exercise(&song, 0..0).is_err());
+    }
+
+    #[test]
+    fn saved_plan_repeat_checks_the_representative_of_a_folded_unison() {
+        let mut song = song([(500, 36), (500, 60), (500, 60), (1500, 36), (1500, 62)]);
+        song.notes[2].end_tick = 700;
+        song.notes[2].end_us = 700_000;
+        let mut original = Session::new(&song, "easy", 100).unwrap();
+        original.advance(frame(500), frame(500) + 2048).unwrap();
+        original.press(60, frame(500)).unwrap();
+        let archive = original
+            .review_snapshot(&song, ReviewOutcome::Interrupted)
+            .unwrap();
+        assert_eq!(archive.plan.mapping[1], archive.plan.mapping[2]);
+        assert_eq!(archive.plan.targets[archive.plan.mapping[1] as usize].id, 2);
+        let fresh = archive
+            .plan
+            .exercise(&song, archive.plan.range.clone())
+            .unwrap();
+        assert!(fresh.assigned()[1] && fresh.assigned()[2]);
+        song.notes[1].end_tick = 701;
+        song.notes[1].end_us = 701_000;
+        assert!(archive.plan.validate_song(&song).is_err());
+    }
+
+    #[test]
+    fn saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging() {
+        let (song, mut original) = completed();
+        let plan = original
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap()
+            .plan;
+        assert!(original.stage_exercise_timing(-12.3456789, 7).is_err());
+        let mut fresh = plan.exercise(&song, plan.range.clone()).unwrap();
+        assert!(fresh.stage_exercise_timing(f64::NAN, 7).is_err());
+        assert!(fresh.stage_exercise_timing(250.0001, 7).is_err());
+        fresh.stage_exercise_timing(-12.3456789, 7).unwrap();
+        fresh.advance(0, 2048).unwrap();
+        assert_eq!(fresh.applied_offset_ms(), Some(-12.3456789));
+        fresh.restart(70).unwrap();
+        fresh.advance(0, 2048).unwrap();
+        assert_eq!(fresh.applied_offset_ms(), Some(-12.3456789));
+    }
+
+    #[test]
+    fn saved_plan_repeat_keeps_a_partial_first_window_inside_the_saved_fragment() {
+        let (song, original) = completed();
+        let mut clip = Session::exercise(
+            &song,
+            original.assigned(),
+            frame(700)..frame(3600),
+            original.ceiling(),
+            70,
+        )
+        .unwrap();
+        clip.advance(0, 2048).unwrap();
+        clip.press(84, 0).unwrap();
+        let archive = clip
+            .review_snapshot(&song, ReviewOutcome::Interrupted)
+            .unwrap();
+        assert_eq!(archive.plan.windows[0].start, frame(700));
+        assert_eq!(archive.plan.windows.last().unwrap().end, frame(3600));
+        let fresh = archive
+            .plan
+            .exercise(&song, archive.plan.range.clone())
+            .unwrap();
+        assert_eq!(fresh.speed(), 70);
+        assert!(fresh.events().is_empty());
+        assert!(archive.plan.exercise(&song, 0..frame(3600)).is_err());
     }
 
     #[test]

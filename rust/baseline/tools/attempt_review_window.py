@@ -24,9 +24,9 @@ from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
 from draft_transfer_inputs import inventory as font_inventory
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
-from attempt_review_receipt import (FLAGS, FRAMES, HIT_TIMES, METRICS, ROOT,
+from attempt_review_receipt import (FLAGS, FRAMES, HIT_TIMES, METRICS, REVIEW_KEYS, ROOT,
     SCHEMA, SIZE, SUBDIR, fixture_bytes, geometry, ranking_bytes, sources,
-    verify, negative_controls)
+    verify, negative_controls, summary)
 
 REVIEW = 0x816a
 
@@ -141,7 +141,7 @@ class Proof(NativeProof):
         else:
             raise ValueError("attempt-review visible state did not settle: " + step)
         values = {str(key): self.metric(key) for key in METRICS}
-        review = {str(key): self.review(key) for key in range(12)}
+        review = {str(key): self.review(key) for key in REVIEW_KEYS}
         self.evidence["observations"].append(dict(step=step, process=self.label, pid=self.process.pid,
             hwnd=int(self.hwnd), command=len(self.evidence["commands"]), phase=self.phase(),
             values=values, review=review))
@@ -236,6 +236,13 @@ class Proof(NativeProof):
         self.observe("saved_detail", page=2, check=lambda nodes: "review.context" in nodes)
         self.shot("review-saved.png")
         self.preserve("saved")
+        self.invoke("completed_exercise_prepare", "review.repeat")
+        self.observe("completed_exercise_setup", page=4, phase="Ready",
+                     check=lambda nodes: nodes.get("review.return", {}).get("enabled") is True)
+        self.invoke("completed_exercise_return", "review.return")
+        self.observe("completed_exercise_returned", page=2, phase="Finished")
+        self.shot("review-completed-return.png")
+        self.preserve("completed_return")
         self.close()
 
         self.launch("reopen")
@@ -248,6 +255,36 @@ class Proof(NativeProof):
         self.shot("review-reopened.png")
         self.retain(self.detail_path(), "reopened-detail.pnreview")
         self.preserve("reopened")
+
+        # Preparation alone must not start audio or create a new attempt. The
+        # selected historical detail and its event cursor survive the visit.
+        self.invoke("exercise_prepare", "review.repeat")
+        self.observe("exercise_setup", page=4, phase="Ready",
+                     check=lambda nodes: nodes.get("review.return", {}).get("enabled") is True)
+        self.shot("review-exercise-setup.png")
+        self.invoke("exercise_back_without_start", "review.return")
+        self.observe("exercise_returned", page=2, phase="Ready",
+                     check=lambda nodes: "review.event.7" in nodes)
+        self.preserve("prepared_return")
+
+        # A separate normal Start plays only this short local exercise. No
+        # synthetic hits are sent: its two expected attacks become two misses.
+        self.invoke("exercise_prepare_again", "review.repeat")
+        self.observe("exercise_play_setup", page=4, phase="Ready")
+        self.ui.message(self.hwnd, 7)
+        self.invoke("exercise_explicit_start", "lesson.command.13")
+        self.observe("exercise_finished", page=4, phase="Finished",
+                     check=lambda nodes: nodes.get("review.return", {}).get("enabled") is True)
+        self.shot("review-exercise-finished.png")
+        self.wait(lambda: len(summary((self.practice / "practice.pnh").read_bytes())) == 2,
+                  "separate local exercise summary", 20)
+        self.preserve("exercise_finished")
+        self.invoke("exercise_back_after_finish", "review.return")
+        self.observe("exercise_play_returned", page=2, phase="Ready",
+                     check=lambda nodes: "review.event.7" in nodes)
+        self.shot("review-exercise-returned.png")
+        self.retain(self.detail_path(), "exercise-detail.pnreview")
+        self.preserve("exercise_returned")
         self.close()
 
         self.midi.write_bytes(fixture_bytes(True))
@@ -256,6 +293,11 @@ class Proof(NativeProof):
         self.observe("changed_ready", page=0, phase="Ready")
         self.saved("changed")
         self.shot("review-mismatch.png")
+        refusal = self.call("changed_repeat_denied", "invoke", id="review.repeat", allow_error=True)
+        require(refusal.get("ok") is False and refusal.get("error") ==
+                "System.Windows.Automation.ElementNotEnabledException",
+                "changed saved context allowed a new exercise")
+        self.observe("changed_repeat_refused", page=2, phase="Ready")
         self.retain(self.detail_path(), "mismatch-detail.pnreview")
         self.preserve("mismatch")
         self.invoke("delete_proposal", "review.delete")
@@ -280,7 +322,7 @@ class Proof(NativeProof):
                       child_exit=self.process.poll() if self.process else None)
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
-                result.update(phase=self.phase(), review={str(k): self.review(k) for k in range(12)},
+                result.update(phase=self.phase(), review={str(k): self.review(k) for k in REVIEW_KEYS},
                               values={str(k): self.metric(k) for k in METRICS})
             except Exception as error:
                 result["readback_error"] = f"{type(error).__name__}: {error}"

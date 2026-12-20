@@ -15,8 +15,11 @@ use pianino_preview::{
 use std::time::Instant;
 
 pub(crate) mod reviews;
+mod saved_clip;
 use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
 use pianino_preview::practice::ReviewOutcome;
+#[cfg(test)]
+pub(crate) use saved_clip::tests::opened as saved_clip_fixture;
 
 pub struct Training {
     pub session: Session,
@@ -52,6 +55,7 @@ pub struct Training {
     pub reviews: reviews::Panel,
     pub review_candidate: Option<ReviewDetail>,
     review_project: Option<[u8; 32]>,
+    saved_clip: Option<saved_clip::Visit>,
 }
 
 impl Training {
@@ -98,6 +102,7 @@ impl Training {
             reviews: reviews::Panel::default(),
             review_candidate: None,
             review_project: None,
+            saved_clip: None,
         })
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
@@ -117,6 +122,13 @@ impl Training {
         chart: &mut Chart,
         player: &mut Player,
     ) -> Result<u64, &'static str> {
+        if self
+            .saved_clip
+            .as_ref()
+            .is_some_and(|visit| !visit.context.matches(&self.review_context()))
+        {
+            return Err("Профиль ввода изменился. Вернитесь к сохранённому разбору");
+        }
         let d = self.desk.as_mut().ok_or("Сначала выберите отрезок")?;
         let range = d.range();
         if d.backup.is_none() {
@@ -175,6 +187,9 @@ impl Training {
         Ok(self.reset_chart(chart, 0..self.length))
     }
     pub fn apply(&mut self, chart: &mut Chart, player: &mut Player) -> Result<u64, &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
         player.configure(self.session.speed(), self.session.assigned().to_vec())?;
         self.restored = false;
         self.desk = None;
@@ -232,11 +247,25 @@ impl Training {
         if !self.active {
             return Ok(());
         }
+        // Opening the endpoint can invalidate calibration after Start's
+        // preflight. Reject before staging an old offset or scoring a frame;
+        // the caller cancels only this new exercise and keeps Return usable.
+        if matches!(phase, Phase::Playing | Phase::Finished)
+            && self
+                .saved_clip
+                .as_ref()
+                .is_some_and(|visit| !visit.context.matches(&self.review_context()))
+        {
+            return Err("Профиль ввода изменился. Вернитесь к сохранённому разбору");
+        }
         match phase {
             Phase::Playing if !player.accepts_input() => return Ok(()),
             Phase::Playing | Phase::Finished => {
                 if self.session.applied_offset_us().is_none() {
-                    if self.session.fixed_song()
+                    if let Some(visit) = &self.saved_clip {
+                        self.session
+                            .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
+                    } else if self.session.fixed_song()
                         && self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                     {
@@ -428,6 +457,9 @@ impl Training {
         &mut self,
         project: &pianino_midi::Project,
     ) -> Result<(), &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
         let bytes = pianino_midi::project_file::encode_layers(project, [None, None], 0, "review")?;
         self.review_project = Some(pianino_midi::project_file::sha256(&bytes));
         Ok(())
@@ -499,6 +531,19 @@ impl Training {
     }
 
     pub fn review_enabled(&self, key: usize) -> bool {
+        if self.is_saved_clip_active() {
+            return match key {
+                reviews::RETURN_REVIEW | 27 => !self.active,
+                reviews::SAVE..=reviews::RETURN_REVIEW | 0x700..=0x703 | 0x42 => false,
+                _ => true,
+            };
+        }
+        if key == reviews::RETURN_REVIEW {
+            return false;
+        }
+        if key == reviews::REPEAT {
+            return self.can_saved_clip();
+        }
         if self.reviews.opened() {
             return self.reviews.enabled(key);
         }
@@ -518,6 +563,9 @@ impl Training {
     }
 
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
@@ -590,7 +638,9 @@ impl Training {
     fn record_attempt(&mut self, complete: bool) {
         // cancel() clears the live journal. Capture selected detail data first;
         // only the later explicit Save command writes those events to disk.
-        self.capture_review(complete);
+        if !self.is_saved_clip_active() {
+            self.capture_review(complete);
+        }
         if self.session.fixed_song() {
             if complete {
                 let result = self
@@ -678,7 +728,7 @@ impl Training {
     }
 
     pub fn clear_history(&mut self) {
-        if self.clear_requested.is_some() {
+        if self.is_saved_clip_active() || self.clear_requested.is_some() {
             return;
         }
         let token = self.clear_token.take();
@@ -701,6 +751,9 @@ impl Training {
     }
 
     pub fn export_history(&mut self) {
+        if self.is_saved_clip_active() {
+            return;
+        }
         self.history_status = Some(match &mut self.journal {
             Some(log) => match if self.session.fixed_song() {
                 log.export_ranked()
@@ -774,7 +827,7 @@ mod tests {
     use super::*;
     use pianino_preview::RATE;
 
-    pub(super) fn fixture() -> Training {
+    pub(super) fn fixture_project() -> pianino_midi::Project {
         let mut track = vec![0, 255, 88, 4, 4, 2, 24, 8];
         for _ in 0..4 {
             track.extend([
@@ -785,7 +838,11 @@ mod tests {
         let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
         bytes.extend((track.len() as u32).to_be_bytes());
         bytes.extend(track);
-        let project = pianino_midi::Project::new(&bytes).unwrap();
+        pianino_midi::Project::new(&bytes).unwrap()
+    }
+
+    pub(super) fn fixture() -> Training {
+        let project = fixture_project();
         let song = project.song();
         let chart = Chart::new(song);
         let length = song
@@ -794,7 +851,7 @@ mod tests {
             .unwrap();
         let mut training = Training::new(song, &chart, length, "easy", 100, true).unwrap();
         training.title = "Подробный разбор".into();
-        training.source = pianino_midi::project_file::sha256(&bytes);
+        training.source = pianino_midi::project_file::sha256(project.bytes());
         training.bind_review_project(&project).unwrap();
         training
     }

@@ -186,7 +186,9 @@ def test(root, work):
     from portable_ranked import verify, virtual_keys
     packed = root / "candidate/Pianino_Studio_3.18.7_Rust_Portable.zip"
     ranked = work / "Исполнение"
-    verify(packed, ranked)
+    verify(packed, ranked, historical=(
+        "3e236598d5e25bd64905c8ffe6cfba80ea66b33050d1a641db716b0c29ca7ca8",
+        "dd0df5669e8d311122fee3d10b12f2aa64180fff"))
     virtual_keys(ranked / "Pianino_Studio.exe", ranked)
     virtual_reference(exe, ranked, work)
     improve(ranked / "Pianino_Studio.exe", ranked)

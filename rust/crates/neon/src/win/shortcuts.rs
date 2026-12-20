@@ -686,6 +686,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             0x21 | 0x22 | 0x4e => tool(hwnd, app, command),
             9 => {
                 let mut slots = vec![0, 1, 2, 3];
+                let return_review = crate::training::reviews::RETURN_REVIEW;
+                if lesson::enabled(app, return_review) {
+                    slots.push(return_review);
+                }
                 if !app.state.busy() {
                     slots.push(4);
                     if app.practice.is_none() {
@@ -697,14 +701,33 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     slots.extend([7, 8, 9]);
                 }
                 slots.push(10);
-                let at = app.focus.and_then(|v| slots.iter().position(|&x| x == v));
+                let focused = app.focus.or_else(|| {
+                    app.practice
+                        .as_ref()
+                        .and_then(|t| t.history_focus.filter(|&key| key == return_review))
+                });
+                let at = focused.and_then(|v| slots.iter().position(|&x| x == v));
                 let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
                     (i + if shift { slots.len() - 1 } else { 1 }) % slots.len()
                 });
                 app.focus = Some(slots[pos]);
+                if let Some(t) = app.practice.as_mut().filter(|t| t.is_saved_clip_active()) {
+                    t.history_focus = (slots[pos] == return_review).then_some(return_review);
+                }
                 invalidate(hwnd);
             }
             13 | 32 => {
+                let return_review = crate::training::reviews::RETURN_REVIEW;
+                let return_focused = app.focus == Some(return_review)
+                    || (app.focus.is_none()
+                        && app
+                            .practice
+                            .as_ref()
+                            .is_some_and(|t| t.history_focus == Some(return_review)));
+                if return_focused && lesson::enabled(app, return_review) {
+                    lesson::handle(hwnd, app, return_review);
+                    return Some(0);
+                }
                 if let Some(i) = app.focus {
                     match i {
                         4 => editor(hwnd, app),

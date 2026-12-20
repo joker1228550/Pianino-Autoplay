@@ -13,6 +13,23 @@ pub(in crate::practice) struct Fragment {
 }
 
 impl Session {
+    /// Preserve the selected take's exact timing profile for a new exercise.
+    /// This only stages future scoring; it cannot revive old events or score.
+    pub fn stage_exercise_timing(
+        &mut self,
+        offset_ms: f64,
+        identity: u64,
+    ) -> Result<(), &'static str> {
+        if self.source.fixed.is_none() || !offset_ms.is_finite() || offset_ms.abs() > 250.0 {
+            return Err(super::INVALID);
+        }
+        self.pending = super::Timing {
+            offset_bits: offset_ms.to_bits(),
+            identity,
+        };
+        Ok(())
+    }
+
     /// Supply the full original MIDI, a mask in MIDI order and a half-open
     /// range in original frames. All subsequent positions are clip-local.
     /// A sustained note from before the left boundary remains in the mix.

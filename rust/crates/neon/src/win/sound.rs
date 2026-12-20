@@ -501,9 +501,25 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
     }
 }
+
+pub(super) const RETURN_FOR_SOUND: &str =
+    "Для изменения звучания сначала вернитесь к сохранённому разбору";
+
+pub(super) fn review_allows_sound(training: Option<&Training>) -> bool {
+    training.is_none_or(|t| !t.is_saved_clip_active())
+}
+
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     if !source::available(app) || app.book.open || app.pressed.is_some() || app.calibration.active()
     {
+        return;
+    }
+    if !review_allows_sound(app.practice.as_ref()) {
+        if let Some(training) = &mut app.practice {
+            training.notice = Some(RETURN_FOR_SOUND);
+            training.reviews.status = RETURN_FOR_SOUND.into();
+        }
+        invalidate(hwnd);
         return;
     }
     app.layer.hide();
@@ -566,6 +582,9 @@ fn close(hwnd: Handle, app: &mut App) {
 // The training chart and played score stay attached to the edited notes.
 // Switching sound must not erase a review or silently accept a pending edit.
 fn apply(app: &mut App) -> Result<(), String> {
+    if !review_allows_sound(app.practice.as_ref()) {
+        return Err(RETURN_FOR_SOUND.into());
+    }
     let s = &app.sound;
     if let Some(target) = &s.midi_output {
         if app.practice.is_some() || app.manual.is_some() || app.midi.input_active() {
@@ -950,6 +969,24 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_review_sound_changes_wait_for_return_even_before_start_or_after_finish() {
+        let (mut training, project) = crate::training::saved_clip_fixture();
+        assert!(review_allows_sound(Some(&training)));
+        let prepared = training.prepare_saved_clip(&project, false).unwrap();
+        let mut chart = Chart::new(&training.song);
+        let (visit, _) = training
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        assert!(!training.active);
+        assert!(!review_allows_sound(Some(&training)));
+        training.desk.as_mut().unwrap().page = crate::desk::Page::Playing;
+        assert!(!review_allows_sound(Some(&training)));
+        training.exit_saved_clip(visit, &project).unwrap();
+        assert!(review_allows_sound(Some(&training)));
+    }
+
     #[test]
     fn instantaneous_midi_still_has_a_startable_player_frame() {
         let bytes =

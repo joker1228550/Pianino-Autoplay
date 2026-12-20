@@ -214,7 +214,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             appearance::select(hwnd, app, *action);
         }
-        (Command::SoundOpen, Operation::Invoke) => sound::open(hwnd, app),
+        (Command::SoundOpen, Operation::Invoke) => {
+            if !sound::review_allows_sound(app.practice.as_ref()) {
+                return ffi::NOT_ENABLED;
+            }
+            sound::open(hwnd, app);
+        }
         (
             Command::Lesson {
                 key,
@@ -501,7 +506,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
-        Command::SoundOpen => app.focus = None,
+        Command::SoundOpen => {
+            if !sound::review_allows_sound(app.practice.as_ref()) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = None;
+        }
         Command::Sound { key, revision } => {
             let guard = sound_permission(&app.sound, *key, *revision, &Operation::Focus);
             if guard != ffi::OK {
@@ -524,6 +534,7 @@ fn focus(app: &mut App, command: &Command) -> i32 {
                 return guard;
             }
             app.practice.as_mut().unwrap().history_focus = Some(*key);
+            app.focus = None;
         }
         Command::Import { key, revision } => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, &Operation::Focus);
@@ -713,6 +724,87 @@ mod import_tests {
         }
         assert!(!panel.opened() && !panel.busy());
         assert!(panel.saved.is_none() && panel.detail.is_none());
+    }
+
+    #[test]
+    fn saved_clip_prepare_and_return_retire_the_previous_uia_commands() {
+        let (mut training, project) = crate::training::saved_clip_fixture();
+        let (owner, detail_revision) = (training.reviews.owner, training.reviews.revision);
+        let detail = training
+            .reviews
+            .detail
+            .as_ref()
+            .unwrap()
+            .1
+            .encode()
+            .unwrap();
+        let event = training
+            .reviews
+            .detail
+            .as_ref()
+            .unwrap()
+            .1
+            .snapshot
+            .events
+            .len()
+            - 1;
+        training.reviews.event = event;
+        let prepared = training.prepare_saved_clip(&project, false).unwrap();
+        let mut chart = crate::model::Chart::new(&training.song);
+        let (visit, _) = training
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        let exercise_revision = training.reviews.revision;
+        for operation in [Operation::Focus, Operation::Invoke] {
+            assert_eq!(
+                lesson_owner_permission(
+                    Some(&training.reviews),
+                    owner,
+                    detail_revision,
+                    &operation
+                ),
+                ffi::UNAVAILABLE
+            );
+            assert_eq!(
+                lesson_owner_permission(
+                    Some(&training.reviews),
+                    owner,
+                    exercise_revision,
+                    &operation
+                ),
+                ffi::OK
+            );
+        }
+        training.exit_saved_clip(visit, &project).unwrap();
+        for revision in [detail_revision, exercise_revision] {
+            for operation in [Operation::Focus, Operation::Invoke] {
+                assert_eq!(
+                    lesson_owner_permission(Some(&training.reviews), owner, revision, &operation),
+                    ffi::UNAVAILABLE
+                );
+            }
+        }
+        assert_eq!(
+            lesson_owner_permission(
+                Some(&training.reviews),
+                owner,
+                training.reviews.revision,
+                &Operation::Invoke
+            ),
+            ffi::OK
+        );
+        assert_eq!(training.reviews.event, event);
+        assert_eq!(
+            training
+                .reviews
+                .detail
+                .as_ref()
+                .unwrap()
+                .1
+                .encode()
+                .unwrap(),
+            detail
+        );
     }
 
     #[test]

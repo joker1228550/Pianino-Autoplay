@@ -7,7 +7,6 @@ from pathlib import Path
 import sys
 
 from portable_practice import C, W, Studio, check, get_client, get_dpi
-from portable_stock import stage_portable
 
 
 def switch(app, keyboard=False):
@@ -74,8 +73,23 @@ def virtual_keys(exe, local):
         check(record["Chart"]==expected and len(history["Records"])==count, "virtual identity")
 
 
-def verify(package, local):
-    stage_portable(package, local, os.environ.get("GITHUB_SHA"))
+def stage_ranked(package, local, *, historical=None):
+    if historical is None:
+        from portable_stock import stage_portable
+        stage_portable(package, local, os.environ.get("GITHUB_SHA"))
+        return
+    # Immutable historical callers must supply both external bindings. Never
+    # infer the old six-file schema from an archive or from the current CI SHA.
+    check(type(historical) is tuple and len(historical) == 2
+          and all(type(value) is str for value in historical), "Historical Portable requires SHA/source pins")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Release3187"))
+    from portable_check import PACKAGE, stage
+    check(package.name == PACKAGE, "Unexpected historical Portable filename")
+    stage(package.parent, local, *historical)
+
+
+def verify(package, local, *, historical=None):
+    stage_ranked(package, local, historical=historical)
     exe = local / "Pianino_Studio.exe"
     # Two C3+C4 pairs. Same PPQ, metre, velocity and assignment as T27.
     track = bytes([0,255,88,4,4,2,24,8])

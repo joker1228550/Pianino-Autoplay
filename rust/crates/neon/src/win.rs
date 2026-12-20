@@ -195,6 +195,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
     layer: layer::Layer,
@@ -491,6 +492,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             audition: None,
             player,
             practice,
+            saved_review_visit: None,
             manual: None,
             focused: false,
             layer: layer::Layer::default(),
@@ -766,6 +768,7 @@ fn refresh(hwnd: Handle, app: &mut App) {
 // A press and release may both land inside a single audio buffer. The
 // rendered key state changes even if the transport cursor did not move.
 fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
+    lesson::discard_replaced_visit(app);
     let seconds = app.player.tick(std::time::Instant::now());
     let (mut state, mut frame) = app.player.read();
     if let Some(v) = &mut app.manual {
@@ -798,6 +801,9 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         let next = app
             .practice
             .as_mut()
+            // A returned historical view must stay idle even if the moved
+            // live desk retained a pending tempo-ladder step.
+            .filter(|t| !t.reviews.opened())
             .and_then(|t| t.desk.as_mut())
             .and_then(|d| {
                 let speed = d.ladder.next.take()?;
@@ -1033,9 +1039,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x816a {
         return Some(if app.ci {
-            app.practice.as_ref().map_or(-1, |training| {
-                training.reviews.metric(wp, &training.review_context())
-            })
+            match wp {
+                18 => isize::from(app.book.dirty()),
+                19 => app.book.project.revision() as isize,
+                _ => app
+                    .practice
+                    .as_ref()
+                    .map_or(-1, |training| training.review_metric(wp)),
+            }
         } else {
             -1
         });

@@ -3,11 +3,125 @@
 use super::*;
 use crate::desk::{Desk, Page};
 use crate::training::reviews::{self, View};
+use std::sync::Arc;
+
+/// The live take is suspended as owned objects, including its transport cursor.
+/// Reconfiguring that player would destroy the state that Return must preserve.
+pub(super) struct ReturnView {
+    owner: u64,
+    visit: u64,
+    player: Player,
+    chart: Chart,
+    overlay: canvas::overlay::Storage,
+    duration: u64,
+    frame: u64,
+    state: Phase,
+    countdown: u8,
+}
+
+impl ReturnView {
+    fn matches(&self, training: &Training) -> bool {
+        self.owner == training.reviews.owner && training.saved_clip_id() == Some(self.visit)
+    }
+}
+
+pub(super) fn discard_replaced_visit(app: &mut App) {
+    if app.saved_review_visit.as_ref().is_some_and(|saved| {
+        app.practice
+            .as_ref()
+            .is_none_or(|training| !saved.matches(training))
+    }) {
+        // Opening or editing another document retires the old owner. It must
+        // never acquire a Return command that restores the preceding document.
+        app.saved_review_visit = None;
+    }
+}
+
+fn prepare_saved(app: &mut App) -> Result<(), &'static str> {
+    let phase = app.player.read().0;
+    if app.saved_review_visit.is_some() || phase.busy() {
+        return Err("Завершите текущее упражнение перед новым повтором");
+    }
+    if phase == Phase::Error || app.state == Phase::Error {
+        return Err("Сначала восстановите вывод звука перед новым повтором");
+    }
+    let training = app.practice.as_ref().ok_or("Нет текущей тренировки")?;
+    let prepared = training.prepare_saved_clip(&app.book.project, app.player.rehearse)?;
+    let expected_duration = prepared.duration();
+    let mut player = Player::new(
+        training.song.clone(),
+        Arc::clone(&app.bank),
+        app.ci,
+        training.length,
+        Some(prepared.assigned().to_vec()),
+    )
+    .map_err(|_| "Не удалось подготовить проигрыватель упражнения")?;
+    player.set_sound(app.sound.applied, 1., 0, training.length);
+    player.set_volume(app.player.volume());
+    player.rehearse = app.player.rehearse;
+    player.configure_range(
+        prepared.speed(),
+        prepared.assigned().to_vec(),
+        Some(prepared.range()),
+    )?;
+    let mut chart = Chart::new(&training.song);
+    let training = app.practice.as_mut().unwrap();
+    let (visit, duration) = training.commit_saved_clip(prepared, &app.book.project, &mut chart)?;
+    debug_assert_eq!(duration, expected_duration);
+    app.saved_review_visit = Some(ReturnView {
+        owner: training.reviews.owner,
+        visit,
+        player: std::mem::replace(&mut app.player, player),
+        chart: std::mem::replace(&mut app.chart, chart),
+        overlay: std::mem::take(&mut app.overlay),
+        duration: app.duration,
+        frame: app.frame,
+        state: app.state,
+        countdown: app.countdown,
+    });
+    app.duration = duration;
+    app.frame = 0;
+    app.state = Phase::Ready;
+    app.countdown = 0;
+    app.cache = canvas::Cache::default();
+    Ok(())
+}
+
+fn return_saved(app: &mut App) -> Result<(), &'static str> {
+    if app.player.read().0.busy() {
+        return Err("Остановите упражнение перед возвратом к разбору");
+    }
+    let training = app.practice.as_mut().ok_or("Нет текущей тренировки")?;
+    let saved = app
+        .saved_review_visit
+        .as_ref()
+        .ok_or("Нет сохранённого состояния")?;
+    if !saved.matches(training) {
+        return Err("Текущая партия уже изменилась");
+    }
+    training.exit_saved_clip(saved.visit, &app.book.project)?;
+    let saved = app.saved_review_visit.take().unwrap();
+    app.player = returned_player(saved.player, &app.player);
+    app.chart = saved.chart;
+    app.overlay = saved.overlay;
+    app.duration = saved.duration;
+    app.frame = saved.frame;
+    app.state = saved.state;
+    app.countdown = saved.countdown;
+    app.cache = canvas::Cache::default();
+    Ok(())
+}
+
+fn returned_player(saved: Player, current: &Player) -> Player {
+    // Volume is an explicit shared listening preference. Its atomic setter
+    // leaves the retained run, source cursor, sound and count-in untouched.
+    saved.set_volume(current.volume());
+    saved
+}
 
 pub(super) fn enabled(app: &App, key: usize) -> bool {
     let Some(t) = &app.practice else { return false };
     if app.state.busy()
-        || app.state == Phase::Error
         || app.placement.editing()
         || app.loading.active()
         || app.pending.is_some()
@@ -26,8 +140,19 @@ pub(super) fn enabled(app: &App, key: usize) -> bool {
     {
         return false;
     }
+    if key == reviews::RETURN_REVIEW {
+        return !app.player.read().0.busy()
+            && app
+                .saved_review_visit
+                .as_ref()
+                .is_some_and(|saved| saved.matches(t))
+            && t.review_enabled(key);
+    }
+    if app.state == Phase::Error {
+        return false;
+    }
     if t.reviews.opened() {
-        return t.reviews.enabled(key);
+        return t.review_enabled(key);
     }
     if t.desk.is_none() {
         return key == 0x42;
@@ -64,7 +189,7 @@ pub(super) fn start(app: &mut App) -> bool {
     }
 }
 fn command(hwnd: Handle, app: &mut App, k: usize) {
-    if matches!(k, 0x42 | reviews::SAVED) {
+    if matches!(k, 0x42 | reviews::SAVED | reviews::REPEAT) {
         super::calibrate::snapshot(app);
     }
     let tab_order = if k == 9 {
@@ -112,6 +237,15 @@ fn command(hwnd: Handle, app: &mut App, k: usize) {
     }
     let focus = t.history_focus.take();
     let k = if k == 13 { focus.unwrap_or(k) } else { k };
+    if t.is_saved_clip_active() && matches!(k, 27 | 0x42 | reviews::RETURN_REVIEW) {
+        if let Err(reason) = return_saved(app)
+            && let Some(t) = app.practice.as_mut()
+        {
+            t.notice = Some(reason);
+            t.reviews.status = reason.into();
+        }
+        return;
+    }
     if t.reviews.opened() {
         let key = match (t.reviews.view, k) {
             (View::List, 13) => reviews::OPEN,
@@ -119,9 +253,23 @@ fn command(hwnd: Handle, app: &mut App, k: usize) {
             (View::List, 0x28) => reviews::NEXT,
             (View::Detail, 0x25) => reviews::EVENT_PREVIOUS,
             (View::Detail, 0x27) => reviews::EVENT_NEXT,
+            (View::Detail, 0x26) => reviews::PROBLEM_PREVIOUS,
+            (View::Detail, 0x28) => reviews::PROBLEM_NEXT,
+            (View::Detail, 13) => reviews::REPEAT,
             _ => k,
         };
-        t.reviews.action(key);
+        if key == reviews::REPEAT {
+            if let Err(reason) = prepare_saved(app)
+                && let Some(t) = app.practice.as_mut()
+            {
+                t.reviews.status = reason.into();
+            }
+        } else {
+            t.reviews.action(key);
+        }
+        return;
+    }
+    if t.is_saved_clip_active() && !t.review_enabled(k) {
         return;
     }
     if matches!(k, reviews::SAVE | reviews::SAVED) && !app.state.busy() {
@@ -240,4 +388,25 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     refresh(hwnd, app);
     invalidate(hwnd);
     sync_layer(hwnd, app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn returning_a_saved_player_keeps_cursor_and_count_with_the_latest_volume() {
+        let mut saved = crate::runtime::idle_player_fixture();
+        saved.cue(123_456).unwrap();
+        saved.set_volume(20);
+        saved.rehearse = true;
+        let current = crate::runtime::idle_player_fixture();
+        current.set_volume(87);
+        let restored = returned_player(saved, &current);
+        assert_eq!(restored.read(), (Phase::Ready, 123_456));
+        assert_eq!(restored.volume(), 87);
+        assert!(restored.rehearse);
+        assert_eq!(restored.repeat_snapshot().run_id, 0);
+        assert!(!restored.needs_poll(Phase::Ready));
+    }
 }

@@ -20,6 +20,10 @@ pub const CANCEL_DELETE: usize = 0x717;
 pub const CURRENT: usize = 0x718;
 pub const EVENT_PREVIOUS: usize = 0x719;
 pub const EVENT_NEXT: usize = 0x71a;
+pub const REPEAT: usize = 0x71b;
+pub const PROBLEM_PREVIOUS: usize = 0x71c;
+pub const PROBLEM_NEXT: usize = 0x71d;
+pub const RETURN_REVIEW: usize = 0x71e;
 pub const ITEM: usize = 0x8000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +33,7 @@ pub enum View {
     List,
     Detail,
     ConfirmDelete,
+    Exercise,
 }
 
 enum Update {
@@ -45,6 +50,7 @@ pub struct Panel {
     pub detail: Option<(Receipt, Box<Detail>)>,
     pub problems: Vec<Problem>,
     pub event: usize,
+    pub selected_problem: usize,
     pub status: String,
     pub saved: Option<Receipt>,
     pub owner: u64,
@@ -65,6 +71,7 @@ impl Default for Panel {
             detail: None,
             problems: Vec::new(),
             event: 0,
+            selected_problem: 0,
             status: String::new(),
             saved: None,
             owner: NEXT_OWNER.fetch_add(1, Ordering::Relaxed),
@@ -96,7 +103,7 @@ impl Panel {
     }
 
     pub fn opened(&self) -> bool {
-        self.view != View::Closed
+        !matches!(self.view, View::Closed | View::Exercise)
     }
 
     pub fn busy(&self) -> bool {
@@ -116,6 +123,9 @@ impl Panel {
             (View::List, NEXT) => self.selected + 1 < self.rows.len(),
             (View::List, OPEN) => self.rows.get(self.selected).is_some(),
             (View::Detail, DELETE) => self.detail.is_some(),
+            (View::Detail, REPEAT) => self.problems.get(self.selected_problem).is_some(),
+            (View::Detail, PROBLEM_PREVIOUS) => self.selected_problem > 0,
+            (View::Detail, PROBLEM_NEXT) => self.selected_problem + 1 < self.problems.len(),
             (View::Detail, EVENT_PREVIOUS) => self.event > 0,
             (View::Detail, EVENT_NEXT) => self
                 .detail
@@ -228,6 +238,8 @@ impl Panel {
             }
             EVENT_PREVIOUS => self.event -= 1,
             EVENT_NEXT => self.event += 1,
+            PROBLEM_PREVIOUS => self.selected_problem -= 1,
+            PROBLEM_NEXT => self.selected_problem += 1,
             ITEM.. => self.selected = key - ITEM,
             _ => {}
         }
@@ -238,6 +250,7 @@ impl Panel {
         self.view = View::Closed;
         self.detail = None;
         self.problems.clear();
+        self.selected_problem = 0;
         self.delete = None;
         self.status.clear();
         self.advance();
@@ -278,6 +291,7 @@ impl Panel {
                     self.detail = Some((receipt, detail));
                     self.problems = problems;
                     self.event = 0;
+                    self.selected_problem = 0;
                     self.view = View::Detail;
                     self.status = "Сохранённая попытка · только просмотр".into();
                 }
@@ -287,6 +301,7 @@ impl Panel {
                 self.selected = self.selected.min(self.rows.len().saturating_sub(1));
                 self.detail = None;
                 self.problems.clear();
+                self.selected_problem = 0;
                 self.delete = None;
                 if self.saved.as_ref() == Some(&receipt) {
                     self.saved = None;
@@ -363,6 +378,9 @@ impl Panel {
             10..=11 => self.detail.as_ref().map_or(-1, |(receipt, _)| {
                 (receipt.id >> (64 * (key - 10))) as u64 as isize
             }),
+            12 => self.selected_problem as isize,
+            13 => self.problems.len() as isize,
+            14 => (self.view == View::Exercise) as isize,
             _ => -1,
         }
     }

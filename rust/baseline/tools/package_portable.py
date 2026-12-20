@@ -186,6 +186,16 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
+def build_metadata(value):
+    # Layout receipts contain many small rows. Pretty indentation alone made
+    # the actual 93eadf7 metadata 95,918 bytes, beyond the 64 KiB contract.
+    # Keep every value while using bounded compact UTF-8 JSON for delivery.
+    raw = (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    if len(raw) > PAYLOAD_LIMITS["build.json"]:
+        raise ValueError("Portable build.json exceeds its 64 KiB member limit")
+    return raw
+
+
 def packaged_fonts(exe_path):
     """Carry exactly the private font files used by the tested executable."""
     root = Path(exe_path).parent / "fonts"
@@ -374,7 +384,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         "bank.bin": bank,
         "WebView2Loader.dll": loader,
         "README_RU.txt": README.encode("utf-8"),
-        "build.json": (json.dumps({
+        "build.json": build_metadata({
             "version": "3.18.7",
             "portable_schema": PORTABLE_SCHEMA,
             "font_assets": {name: digest(raw) for name, raw in fonts.items()},
@@ -423,7 +433,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "catalog_virtual_download": virtual_downloads,
             "data": data,
             "release_accepted": False,
-        }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
+        }),
     }
     files.update(fonts)
     if (worker_path is None) != (worker_receipt is None):
@@ -552,7 +562,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             native, worker_receipt.parent, digest(exe), digest(worker), digest(bank))
         build["dettato_experimental_ui_verified"] = True
         build["dettato_real_model_accepted"] = False
-        files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        files["build.json"] = build_metadata(build)
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     notices = ["Pianino Studio — bundled Rust Vorbis decoder and Microsoft WebView2 SDK loader\n",
                (vendor / "webview2-loader" / "UPSTREAM.json").read_text(encoding="utf-8"),

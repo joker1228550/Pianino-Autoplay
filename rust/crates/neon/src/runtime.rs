@@ -1112,6 +1112,11 @@ impl Sink for TimedSink {
 #[cfg(test)]
 mod repeat_tests;
 
+#[cfg(all(test, windows))]
+pub(crate) fn idle_player_fixture() -> Player {
+    tests::fixture()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
