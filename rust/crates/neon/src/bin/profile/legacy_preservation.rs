@@ -33,7 +33,7 @@ pub(super) fn prepare(
         let directory = destination::Directory::acquire(&roots.playlist)?;
         let mut hashes = String::from("PIANINO-LEGACY-FILES-1\n");
         if !index.tracks.is_empty() {
-            let active = active.ok_or("Нет проверенного активного индекса для сохранения.")?;
+            let active = active.ok_or("Активный индекс выбран, но его записи или вложения не прошли проверку. См. причины по записям в плане библиотеки.")?;
             if active.tracks.len() != index.tracks.len() {
                 return Err(BAD);
             }

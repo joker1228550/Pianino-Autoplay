@@ -1,0 +1,116 @@
+{
+  "schema": "pianino.recognition-bootstrap.failure-and-correction.v1",
+  "date": "2026-12-20",
+  "failed_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "failed_run": 50627975050,
+  "failed_job": 156220104677,
+  "artifact": {
+    "id": 17367032032,
+    "name": "pianino-recognition-output-50627975050-1",
+    "bytes": 33930017,
+    "sha256": "4f6a24779c9d70088e3706c935586232b73241c023c0355918e6d6c5d2e1ed1c",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50627975050/artifacts/17367032032"
+  },
+  "native_success": false,
+  "inference": false,
+  "musical_acceptance": false,
+  "observed": {
+    "client_handshake": false,
+    "client_stdout_bytes": 0,
+    "client_stderr_bytes": 0,
+    "commands": 0,
+    "native_actions": 0,
+    "observations": 0,
+    "captures": 0,
+    "studio_alive": true,
+    "studio_phase": "Ready",
+    "failure": "UIA cross-process call timed out",
+    "startup_limit_seconds": 12
+  },
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25093,
+      "sha256": "5bbf908c8f2bef68d347133458f57346652cc6e881318dbe68b7d08c57cc67b0"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_output_window.py",
+      "bytes": 24334,
+      "sha256": "13fffd4bd4f9bf6a4c543d39145e71ee7e248d8b3cb25f161414efc5ef7d6a4a"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_output_receipt.py",
+      "bytes": 53668,
+      "sha256": "6113971e1810246c63d720a4e578d8833b291ef4873ebd1ddf4b3df25637784a"
+    },
+    {
+      "file": ".github/workflows/pianino-recognition-output-focused.yml",
+      "bytes": 10718,
+      "sha256": "d0e40c090486e95103bd4f153b8ef5fa8b3221f430aefb690e185701687a3558"
+    }
+  ],
+  "retained_originals": [
+    {
+      "file": "failed-job.log.gz",
+      "original_bytes": 69262,
+      "original_sha256": "8ff8c5d16868831571f9dea79aa77a2d9766fb1f124911dc078bc6b5968089cc",
+      "encoding": "gzip"
+    },
+    {
+      "file": "failed-native-check.json.gz",
+      "original_bytes": 139563,
+      "original_sha256": "c2004bcc751b9d712077bcf1915293e21f4351e47b4ed8160323d6d41ee6604e",
+      "encoding": "gzip"
+    }
+  ],
+  "validation": {
+    "reader": {
+      "fixture_members": 21,
+      "independent_projection_notes": 17,
+      "native_execution": false,
+      "negative_controls": 96,
+      "passed": true
+    },
+    "synthetic_timing_cases": 3,
+    "native_execution": false,
+    "python_syntax": true,
+    "scoped_diff_check": true
+  },
+  "files": [
+    {
+      "file": "bootstrap-regression.json",
+      "bytes": 1393,
+      "sha256": "d37ef0396442ed03328ed8184850e63b4c2a7fcbc393de52d741425f58b80ba7"
+    },
+    {
+      "file": "failed-job.log.gz",
+      "bytes": 15735,
+      "sha256": "8709e18dbf969f0de54a3eb90871d6b0b5750fc47df4fc4f5dc8487fe129a796"
+    },
+    {
+      "file": "failed-native-check.json.gz",
+      "bytes": 39634,
+      "sha256": "737455881a2cada5218e243f2af51b8c52508594183a78ccc31d93ac36c9feef"
+    },
+    {
+      "file": "failed-native.stderr.log",
+      "bytes": 1483,
+      "sha256": "f1836c20da8a11fa33e61f85aa98ab6bc5a647d3b5f59c13e63eea440a089068"
+    },
+    {
+      "file": "fixture-producer.json",
+      "bytes": 5736,
+      "sha256": "237e5e3e22cdb1903f00f82cb5eca40a0e68cce7765c11475e33e536298fc678"
+    },
+    {
+      "file": "fixture-writer.stdout.log",
+      "bytes": 1498,
+      "sha256": "04d92709560e8ccfb508e26e1b758d7f0c4b9383297716bc0b084d5f25c85648"
+    },
+    {
+      "file": "reader-self-test.json",
+      "bytes": 128,
+      "sha256": "e6c234b56ad02552692f7c11966d0dd678577a9570778230cb91ca16dbdd25b1"
+    }
+  ]
+}

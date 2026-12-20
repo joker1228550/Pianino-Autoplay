@@ -460,7 +460,19 @@ def main_contract(value, count):
     require(all(actual[str(k)] == v for k, v in wanted.items()), "recognition opening/refusal changed document or playback")
 
 
+def startup_contract(value):
+    require(isinstance(value, dict)
+            and set(value) == {"phase", "timeout_ms", "startup_ms", "pid", "exit_code", "ready"}
+            and value.get("phase") == "client-bootstrap"
+            and type(value.get("timeout_ms")) is int and value["timeout_ms"] == 45000 and value.get("ready") is True
+            and type(value.get("startup_ms")) is int and 0 <= value["startup_ms"] <= 45000
+            and type(value.get("pid")) is int and value["pid"] > 0
+            and value.get("exit_code") is None and "error" not in value,
+            "recognition bounded UIA bootstrap")
+
+
 def transcript_contract(root, report):
+    startup_contract(report.get("client_startup"))
     raw = checked(root, report.get("transcript", {}), 2 * 1024 * 1024)
     lines, commands = raw.splitlines(keepends=True), report.get("commands", [])
     require(5 <= len(lines) <= SNAPSHOT_ATTEMPTS + 4 and len(lines) == len(commands) + 1,
@@ -636,6 +648,9 @@ def negative_controls(root, report, exe, bank, worker, commit, **kwargs):
                lambda v: v.update(ordinary_unsaved_guard=True), lambda v: v.update(production_acceptance=True),
                lambda v: v.update(passed=False), lambda v: v.update(ci=False),
                lambda v: v.update(commit="0" * 40), lambda v: v.update(worker_sha256="0" * 64),
+               lambda v: v["client_startup"].update(timeout_ms=12000),
+               lambda v: v["client_startup"].update(startup_ms=45001),
+               lambda v: v["client_startup"].update(ready=False),
                lambda v: v.update(fixture_after=[]), lambda v: v.update(copies=v["copies"][:1]),
                lambda v: v.update(staging_after_second=[]), lambda v: v.update(mutations=[]),
                lambda v: v["process"].update(process_handle_pid=v["process"]["pid"] + 1),
@@ -685,6 +700,18 @@ def self_test():
             count += 1
             return
         raise ValueError("recognition decoder negative accepted")
+
+    startup = dict(phase="client-bootstrap", timeout_ms=45000, startup_ms=13000,
+                   pid=7, exit_code=None, ready=True)
+    startup_contract(startup)
+    for key, value in (("phase", "action"), ("timeout_ms", 12000), ("startup_ms", -1),
+                       ("timeout_ms", 45000.0),
+                       ("startup_ms", 45001), ("startup_ms", True), ("pid", 0),
+                       ("pid", True), ("exit_code", 0), ("ready", False), ("error", "timeout")):
+        wrong = dict(startup, **{key: value})
+        reject(lambda wrong=wrong: startup_contract(wrong))
+    reject(lambda: startup_contract(None))
+    reject(lambda: startup_contract({k: v for k, v in startup.items() if k != "exit_code"}))
 
     piano = values["Multiport/" + ATTEMPT + "studio.mid"]
     full_receipt = values["Multiport/" + ATTEMPT + "outcome.manifest"]

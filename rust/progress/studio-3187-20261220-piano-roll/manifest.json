@@ -1,0 +1,71 @@
+{
+  "schema": "pianino.evidence.manifest.v1",
+  "native_executed": false,
+  "files": [
+    {
+      "path": "cache-cleanup.json",
+      "bytes": 189,
+      "sha256": "582389817dbd69f0322b90e85d0f226cb9b8cf860891a1ed80f7f077e24b5110"
+    },
+    {
+      "path": "gesture-tests.log",
+      "bytes": 13783,
+      "sha256": "3838c7280f922f2dd113011e9be047af7f974d0561bcc708aa96e7bf9315d4c2"
+    },
+    {
+      "path": "gesture-tests.no-space.log",
+      "bytes": 15536,
+      "sha256": "d949c29c81cb1fd4b186a2702bf7bfa01637519951ee3681ff02cb8333ae3bd8"
+    },
+    {
+      "path": "receipt-review.json",
+      "bytes": 2854,
+      "sha256": "62b197b7b6f7c94f5ab169430896bacbd23dd3e714e7bb55df9d988f9e44a548"
+    },
+    {
+      "path": "receipt-unit-check.py",
+      "bytes": 7717,
+      "sha256": "6ac2b2bdc2681cae4c3ea9e33e58d6d9ebf02d5a1835ebdc1d8f3838253ad313"
+    },
+    {
+      "path": "receipt-unit-check.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipt-unit-check.stdout.json",
+      "bytes": 1266,
+      "sha256": "fe6d07aadcee5a255ad210d733fb28346081d63e587507da20290d7eeac11fde"
+    },
+    {
+      "path": "results.json",
+      "bytes": 2772,
+      "sha256": "21faaa0eac372faa76cfcba066e4e3baff961c2bf4023b0f1f900e898ab01c24"
+    },
+    {
+      "path": "results.no-space.json",
+      "bytes": 286,
+      "sha256": "7aa4337df848015d28093cf375be5c799880da6f0b80b0495f1f6ff8f3f5ea13"
+    },
+    {
+      "path": "roll-bridge-tests.log",
+      "bytes": 13568,
+      "sha256": "2d3395cfcac83d4ee02399f2bd680f0aa30e0a082ac876fb9507d53389497c02"
+    },
+    {
+      "path": "source-bindings.json",
+      "bytes": 4491,
+      "sha256": "f98730fb4dc4be78e83a0e683532e2885ba32c05a643c25ae5063f8caac076af"
+    },
+    {
+      "path": "windows-clippy.log",
+      "bytes": 13534,
+      "sha256": "e10d5f2ccaf71729e81ba66ea3aeb69b60051cb1fb2690113cca06caadc9d5bc"
+    },
+    {
+      "path": "windows-clippy.range-lint.log",
+      "bytes": 14604,
+      "sha256": "3639358939bd5ce396c5fd350078b15040f625e6f9d4bb83bfa97141fa8661bb"
+    }
+  ]
+}

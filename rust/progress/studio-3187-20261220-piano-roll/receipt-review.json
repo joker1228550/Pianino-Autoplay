@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.piano-roll.receipt-review.v1",
+  "passed": true,
+  "native_executed": false,
+  "native_receipt_evaluated": false,
+  "production_rust_changed_during_review": false,
+  "review_changes": [
+    "rust/baseline/tools/piano_roll_window.py",
+    "rust/baseline/tools/piano_roll_receipt.py"
+  ],
+  "syntax_files": [
+    "rust/baseline/tools/piano_roll_window.py",
+    "rust/baseline/tools/piano_roll_receipt.py"
+  ],
+  "source_closure": {
+    "transitive_local_python_modules": 15,
+    "bound_sources": 687,
+    "missing": []
+  },
+  "pointer_contract": {
+    "expected_events": 36,
+    "expected_gestures": 13,
+    "cancelled_without_up": [
+      "escape",
+      "focus",
+      "resize"
+    ],
+    "checks": [
+      "exact_down_move_up_order",
+      "owned_hwnd_pid",
+      "exact_wparam",
+      "signed_integer_coordinates",
+      "fresh_target_snapshot",
+      "actual_selected_note_hit",
+      "known_delta",
+      "observation_order"
+    ]
+  },
+  "applied_contract": {
+    "expected_baselines": 8,
+    "all_pending_and_cancel_stages": true,
+    "source_hash_every_observation": true,
+    "checks": [
+      "applied_fields",
+      "undo_redo_availability",
+      "edit_count",
+      "note_count",
+      "current_snapshot",
+      "unchanged_revision",
+      "cancel_revision_continuity",
+      "one_undo_saved_bytes"
+    ]
+  },
+  "reader_unit_checks": {
+    "passed": 41,
+    "input": "synthetic in-memory predicate data only; not native evidence",
+    "script": "receipt-unit-check.py",
+    "stdout": "receipt-unit-check.stdout.json",
+    "stderr": "receipt-unit-check.stderr.log",
+    "milliseconds": 109
+  },
+  "git_diff_check": {
+    "exit_code": 0
+  },
+  "native_status": "Not executed; expected counts are workflow contracts, not measured native results.",
+  "bootstrap": {
+    "deadline_ms": 45000,
+    "action_deadline_ms": 12000,
+    "separate_measured_startup": true,
+    "retries_added": false
+  },
+  "native_negative_controls_expected": [
+    "wrong_bootstrap_budget",
+    "bootstrap_deadline_exceeded",
+    "bootstrap_not_ready",
+    "bootstrap_process_exited",
+    "bootstrap_owner_absent",
+    "wrong_pointer_owner",
+    "missing_pointer_move",
+    "missing_pointer_up",
+    "wrong_pointer_target",
+    "wrong_pointer_motion",
+    "wrong_pointer_release",
+    "wrong_pointer_buttons",
+    "wrong_pointer_order",
+    "applied_during_motion",
+    "group_premature_apply",
+    "end_pending_revision",
+    "source_mutated_while_pending",
+    "undo_history_not_restored",
+    "snap_drift",
+    "wrong_frame_owner",
+    "capture_not_released",
+    "physical_claim"
+  ],
+  "shared_dependency": {
+    "path": "rust/baseline/tools/accessibility_window.py",
+    "bytes": 25093,
+    "sha256": "5bbf908c8f2bef68d347133458f57346652cc6e881318dbe68b7d08c57cc67b0",
+    "owned_by": "recognition_acceptance",
+    "edited_here": false
+  }
+}

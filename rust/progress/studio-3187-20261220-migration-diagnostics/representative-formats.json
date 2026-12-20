@@ -1,0 +1,332 @@
+{
+  "schema": "pianino.legacy-representative-format-check.v1",
+  "observed_date": "2026-12-20",
+  "source_zip": {
+    "bytes": 4987985,
+    "sha256": "27596b25842e1406963d5da12a59341a9a9cf54ab0af870fa74044bbace0ebec"
+  },
+  "sample_count": 3,
+  "source_bytes": 204085,
+  "prepared_notes": 1608,
+  "results": [
+    {
+      "format": "3.2",
+      "bytes": 202485,
+      "prepared_notes": 780,
+      "keyboard_duration_us": 160769080,
+      "channel_events": 1557,
+      "workspace": true,
+      "profile": true,
+      "sustain": true,
+      "sustain_invalid": false,
+      "sustain_removed": 0,
+      "notation_only": false,
+      "roundtrip": true,
+      "original_export": true,
+      "unedited_autoplay_export": true,
+      "midi_events_stream": "ok:events=1557:notes=778",
+      "source_data_stream": "ok:events=1557:notes=778"
+    },
+    {
+      "format": "3.0",
+      "bytes": 1064,
+      "prepared_notes": 595,
+      "keyboard_duration_us": 98762000,
+      "channel_events": 0,
+      "workspace": false,
+      "profile": false,
+      "sustain": false,
+      "sustain_invalid": false,
+      "sustain_removed": 0,
+      "notation_only": true,
+      "roundtrip": true,
+      "original_export": true,
+      "unedited_autoplay_export": true,
+      "midi_events_stream": "absent",
+      "source_data_stream": "absent"
+    },
+    {
+      "format": "2.2c",
+      "bytes": 536,
+      "prepared_notes": 233,
+      "keyboard_duration_us": 14364000,
+      "channel_events": 0,
+      "workspace": false,
+      "profile": false,
+      "sustain": false,
+      "sustain_invalid": false,
+      "sustain_removed": 0,
+      "notation_only": true,
+      "roundtrip": true,
+      "original_export": true,
+      "unedited_autoplay_export": true,
+      "midi_events_stream": "absent",
+      "source_data_stream": "absent"
+    }
+  ],
+  "parser_sources": [
+    {
+      "file": "rust/crates/midi/examples/legacy_timing_oracle.rs",
+      "sha256": "3ea5ced8d3f64c09f1b8f905fa4b7b5307b1e17ee4c4ee0cb20f4854999b1196"
+    },
+    {
+      "file": "rust/crates/midi/src/bookmarks.rs",
+      "sha256": "3c805279b1753a2d9c14f6d68f4a0b11b71bdbb9cb46c83927782cf6c4487600"
+    },
+    {
+      "file": "rust/crates/midi/src/deflate.rs",
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/fingerprint/tests.rs",
+      "sha256": "6ef3e95dc6b43c59eb11856cf2bbf59ca650e19374e8f53e1fc8b719eb5f031c"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/fingerprint.rs",
+      "sha256": "0bbb19e3f11bfaa2d6ce8082c417e1d306deba4310f01a4fccdedd120880d0f8"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/reader.rs",
+      "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/settings.rs",
+      "sha256": "5dcd78970e5f5017d8c8394a34ad3b398ec23c074b981fcee14dff59019e6853"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/source.rs",
+      "sha256": "fc701908b4448302443c00b58460e9254ea5b936e532a9e8ef3441d9d96af572"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/sustain/build.rs",
+      "sha256": "2c82c9dbd781e63da136f8fe1dbe702655a10d68b1db7b53bb90a9c7f65292b5"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/sustain/legacy.rs",
+      "sha256": "d21161b8e600bad9a730ae0642268ab1707e98d8b15825a3f7a376cda1f36af6"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/sustain/tests.rs",
+      "sha256": "9d1e557b4c313fe4583a4a1e054aa82c32a2e6dd77a74daac63e3f4f9c6b356d"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/sustain.rs",
+      "sha256": "e0d3f998b2ad0e31e0b7a3ca6d7354c547a622a0712b9685d96ecec5d02e1bb3"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json/tests.rs",
+      "sha256": "faafa3addfca2efea69cffc423b23ed0a9c68ab706a315f00a116d2495e3d80a"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json.rs",
+      "sha256": "a2c6f84d2c111773e0c70dc3b7530fbfaf406847f4a294e4fdc50261b2d9eb0e"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/text.rs",
+      "sha256": "61e24bb7859b29cabe37dbc944b2a7dfd8129e9a6064c95a81f510cf43c50994"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/timing/codec.rs",
+      "sha256": "630443cda9909d16b07669078dc0cf807a904bf42bdb0725bc4963718691b350"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/timing/tests.rs",
+      "sha256": "2afe5d3ea0e50ef9091cadb120df4af28ffd3c62f6b6fb8ba9fa6284a54c1860"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/timing.rs",
+      "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy.rs",
+      "sha256": "0476ba092d8415d318b04304d30f551dadd31da360feebda02771287a9ba398f"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy_export/sustain.rs",
+      "sha256": "857ff005225e51cb98a11a72f4ad1803bc78545e361aaf6e84927987e99c412c"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy_export.rs",
+      "sha256": "18f2cced9c91b2dfca74fcc47ed9fe233134049af3f3bd28a5bd833069f241aa"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy_stream.rs",
+      "sha256": "ca4d84ff6eefee7f8c8e9ae7112589da712027c934c1d29f8f18e65107b00906"
+    },
+    {
+      "file": "rust/crates/midi/src/lib.rs",
+      "sha256": "672767b131896e0123a2deeebd6350d8e06ce9f89093fc2ca7c8d452ba08f5cd"
+    },
+    {
+      "file": "rust/crates/midi/src/meter.rs",
+      "sha256": "24f439c406844104b1feafe0f536de7eb0ef344a07e2208b4ce81652ed860f56"
+    },
+    {
+      "file": "rust/crates/midi/src/mix.rs",
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    {
+      "file": "rust/crates/midi/src/notation/parse.rs",
+      "sha256": "c26ddc3878375b34fa05e9cf61295304eea5397305e337c9fe027ec64bd13b3a"
+    },
+    {
+      "file": "rust/crates/midi/src/notation/render.rs",
+      "sha256": "d03583b7a32d0d502d82ce753d10eb1cd115baa3c7eddcade1348d0cfdae2f29"
+    },
+    {
+      "file": "rust/crates/midi/src/notation.rs",
+      "sha256": "647d375b51a5db5470cf2a94dc36ed405a708b42c02adfaba5ff597b26e2e56f"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/layers.rs",
+      "sha256": "00eaa6556b0b871be6211918ddebbcfbd8db20f3d77fbd0a1ee08f60ffe64faf"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/mixer.rs",
+      "sha256": "16fd9ee2f37501e6501f7f5e323b28c53d1de1232460e2fe86cb95b1c4c4c221"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/pending/tests.rs",
+      "sha256": "9ba9673f0f1a13b324f8eae0665a0994687903404ef122732d104381be519843"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/pending.rs",
+      "sha256": "30109f3f4b712238f578220faa19f2eca6336e99660a1faa9e1e92e096259077"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "031f69711d445f2716e7f47dc7f5a0c2624fcbc4f0279aa6b1a25f1c8781047f"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "74a85025e40b14419b0c7d7012a46e762aeeee40b8db1b72c903af15534283e4"
+    },
+    {
+      "file": "rust/crates/midi/src/reader.rs",
+      "sha256": "c3783d7102c11f6f53e03bdbd5b12587d58016cdf0d8ff6c1166b485bb0a9e43"
+    },
+    {
+      "file": "rust/crates/midi/src/take/smf.rs",
+      "sha256": "65c89acc6374a4f1fe3b773d028eeef4b3fc5e306e9e71bded6d89d5fd7e950a"
+    },
+    {
+      "file": "rust/crates/midi/src/take/tests.rs",
+      "sha256": "211489a8e78ffbeb2f2492a0d39f1ff10a57306052496065ee669d6e950c20de"
+    },
+    {
+      "file": "rust/crates/midi/src/take.rs",
+      "sha256": "e2b7c3fda9ac076ad917e20c6752d9cd430a7970bab4ad26d72221f1abb22f24"
+    },
+    {
+      "file": "rust/crates/midi/src/tracks.rs",
+      "sha256": "138479ba690963e07caed295de17a6ac18b01ab9180afbd78dcfe9767d442d16"
+    },
+    {
+      "file": "rust/crates/midi/tests/bookmarks.rs",
+      "sha256": "a5ccdff3c624b8b43d89a49d94e7e051cdce3ad55414fc7311ca9b7c5c8167dc"
+    },
+    {
+      "file": "rust/crates/midi/tests/edited_sustain.rs",
+      "sha256": "692fb92c0c23ea0e55b4ef50e7c59b73cbe8744ad266bd36b3c6f300cf500e40"
+    },
+    {
+      "file": "rust/crates/midi/tests/editor.rs",
+      "sha256": "0c548b3fa1cac452123f5f4a9212a85eebc839dc32e7ed1ea98164d23d9ba1a9"
+    },
+    {
+      "file": "rust/crates/midi/tests/import.rs",
+      "sha256": "36a70f56ad2149c646cb108debed814e2df588e5641ff5479f9b3d3634838f6a"
+    },
+    {
+      "file": "rust/crates/midi/tests/instrument_state.rs",
+      "sha256": "7545aa3fd7cba53d11fa25467391d640a4728a2430a948d1c3b2d7890d845cc2"
+    },
+    {
+      "file": "rust/crates/midi/tests/legacy_export.rs",
+      "sha256": "9b04120c837f647b5734203dbd8c9090d3022d1573c96df03426768f92e748fa"
+    },
+    {
+      "file": "rust/crates/midi/tests/legacy_stream.rs",
+      "sha256": "be6efbcb986c752d4d1a1ed03a6b977189d947906a4b93ce026e0afaca485caf"
+    },
+    {
+      "file": "rust/crates/midi/tests/legacy_timing_writing.rs",
+      "sha256": "9e199f0d4baa49373d74ad590d5f68b38feb73ee568fcef3505e788f46e128ca"
+    },
+    {
+      "file": "rust/crates/midi/tests/mix_projection.rs",
+      "sha256": "d0172d80938f603227490739f584a8aa54229e6ae9aa7c24cfee1f013a2347a0"
+    },
+    {
+      "file": "rust/crates/midi/tests/mix_storage.rs",
+      "sha256": "46d21b099b8bf29da8a870592732cab09e3c2e50a52debd76f8ff25f22692803"
+    },
+    {
+      "file": "rust/crates/midi/tests/notation.rs",
+      "sha256": "270277d8d28982f1f8eb342801c384d885d93eb6ac19bd060f51951b24cdb84e"
+    },
+    {
+      "file": "rust/crates/midi/tests/plain_notation.rs",
+      "sha256": "197c0859a6af383b8741384fb85aa12976782f87cd31273ea6caf896dd06cb4c"
+    },
+    {
+      "file": "rust/crates/midi/tests/project_file.rs",
+      "sha256": "328bc64a530a3e438f9dac0e589fe667f57ee7f102ff2dc22a3d7a7f18556ae4"
+    },
+    {
+      "file": "rust/crates/midi/tests/reference.rs",
+      "sha256": "86e837bf668b17bc8aa869e1b957713a9d36559bc0501bbee043cd74d284ca38"
+    },
+    {
+      "file": "rust/crates/midi/tests/sheets.rs",
+      "sha256": "d66c54901851398adf32104e47d823d9520e521b77e0b49fc3d9e30ef06cd34a"
+    },
+    {
+      "file": "rust/crates/midi/tests/tracks.rs",
+      "sha256": "498d41570ceccdd73e21589d072bca46b15c8b3c7f307a52aef1077f02fe0bf0"
+    },
+    {
+      "file": "rust/crates/midi/tests/writing.rs",
+      "sha256": "2f884f78382e3cf44690e430c6a40d2d9060116dd22bdc2d4b796b9f37f92139"
+    }
+  ],
+  "parser_source_unchanged_during_and_after": true,
+  "private_inputs_published": false,
+  "source_notes_published": false,
+  "titles_published": false,
+  "individual_private_digest_published": false,
+  "full_playlist_import": false,
+  "playback": false,
+  "inference": false,
+  "musical_acceptance": false,
+  "production_acceptance": false,
+  "embedded_original_integrity": {
+    "schema": "pianino.private-embedded-original-integrity.v1",
+    "input_sha256": "27596b25842e1406963d5da12a59341a9a9cf54ab0af870fa74044bbace0ebec",
+    "read_only": true,
+    "note_payload_written": false,
+    "originals_reconstructed": false,
+    "exact_embedded_original_matches": 0,
+    "candidate_byte_hash_matches": 0,
+    "matching_workspace_reference_entries": 7,
+    "original_midi_fields": 0,
+    "archived_workspace_fields": 0,
+    "source_payloads_checked": 7,
+    "gzip_payloads": 7,
+    "msw1_event_payloads": 7,
+    "smf_payloads": 0,
+    "active_entries": 65,
+    "active_original_midi_references": 7,
+    "active_cover_flags": 3,
+    "referenced_autoplay_documents_checked": 7,
+    "distinct_reference_hashes": 7,
+    "document_versions": {
+      "Version: 3.2": 7
+    },
+    "input_unchanged": true
+  }
+}

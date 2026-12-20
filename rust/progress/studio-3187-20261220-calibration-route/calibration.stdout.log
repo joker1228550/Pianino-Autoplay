@@ -1,0 +1,17 @@
+
+running 12 tests
+test calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue ... ok
+test calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue ... ok
+test calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample ... ok
+test calibration::signal::t28_measure_inserted_48_ms_in_pcm ... ok
+test calibration::signal::t28_no_result_for_silence_truncation_noise_or_ambiguous_echo ... ok
+test calibration::tests::interrupted_stage_damage_and_size_limit_cannot_replace_a_profile ... ok
+test calibration::tests::invalid_identity_never_reaches_disk ... ok
+test calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo ... ok
+test calibration::tests::one_explicit_method_selects_one_offset_and_a_distinct_comparison_id ... ok
+test calibration::tests::t11_t28_draft_cancel_change_every_device_field_and_restore ... ok
+test calibration::tests::valid_trial_needs_twelve_taps_and_bounded_signed_median_and_mad ... ok
+test session::attempt_review::tests::versioned_roundtrip_retains_exact_plan_context_events_calibration_and_ranking ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 673 filtered out; finished in 0.05s
+

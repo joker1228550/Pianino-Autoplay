@@ -1,0 +1,171 @@
+{
+  "schema": "pianino.migration-diagnostics.block.v1",
+  "state": "ready-for-focused-native",
+  "base_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "native_windows_executed": false,
+  "full_playlist_import": false,
+  "musical_acceptance": false,
+  "private_assets_published": false,
+  "files": [
+    {
+      "path": ".github/workflows/pianino-migration-diagnostics-focused.yml",
+      "bytes": 5894,
+      "sha256": "e63777d708d93e84ac9d9edea744802c8d6aef08b81e9600e361dee89917b6f7"
+    },
+    {
+      "path": "rust/baseline/tools/migration_diagnostics_receipt.py",
+      "bytes": 21339,
+      "sha256": "b3a4596217a716c2950180fb14274965d7ac1e6e863bf627e376b9fe75aa8fda"
+    },
+    {
+      "path": "rust/baseline/tools/migration_diagnostics_window.py",
+      "bytes": 13346,
+      "sha256": "e7f4ae298555ef38eb182c44b71a2fe9583020e3f26850218de2787bb163f678"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/legacy_library.rs",
+      "bytes": 21675,
+      "sha256": "83acb12a14167eeabf98be1f2713386b00c7011c2041284d615250fe0a72a0c1"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/legacy_library_diagnostics_tests.rs",
+      "bytes": 8317,
+      "sha256": "80b4876183d6333e3c91194526ffb500e11ac98e56607369fb4f24468d45a926"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/legacy_preservation.rs",
+      "bytes": 4147,
+      "sha256": "4644c134e6a869aefb02a775a99c672bb388418b70ce518286b33e2ff0e7bb29"
+    },
+    {
+      "path": "rust/crates/neon/src/migration_diagnostics.rs",
+      "bytes": 14399,
+      "sha256": "1bb754435c6b1fc95c101edeba46c16501f6811e2d7a087d09ff3524448a3859"
+    },
+    {
+      "path": "rust/crates/neon/src/lib.rs",
+      "bytes": 416,
+      "sha256": "137e03fb29143a275a035b19b3fe26a37e081087320304a608fa1541fea1efb3"
+    },
+    {
+      "path": "rust/crates/neon/src/win/import.rs",
+      "bytes": 26773,
+      "sha256": "c1c8b49f4118c9795211a2937734ef37c765f2a8758bd99b44fda81407277876"
+    },
+    {
+      "path": "rust/crates/neon/src/win/import/diagnostics.rs",
+      "bytes": 6470,
+      "sha256": "983a7d53a15c4d2e7e041beff00859be4de283e36d4ef3bcec8a29f50d203acb"
+    },
+    {
+      "path": "rust/crates/neon/src/win/import/drafts.rs",
+      "bytes": 24360,
+      "sha256": "44ec70690522ce17f4b8ca52207c6d6699a9c890858862c078106d93ad75f7d5"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/import.rs",
+      "bytes": 28029,
+      "sha256": "1046a10c57d3bbef8ba1d5c1359f2860028d68955a99b6f3f2ca7c8443e1027a"
+    }
+  ],
+  "report": {
+    "path": "rust/progress/Studio-3187-20261220-MIGRATION-DIAGNOSTICS.md",
+    "bytes": 13295,
+    "sha256": "c4581646fa2d00a788595f0adfd40ae926d6e87ed8d6a2dbfa6e58d5146b5fdf"
+  },
+  "evidence": [
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/combined-windows-clippy.json.gz",
+      "bytes": 31515,
+      "sha256": "c598da801a0dc49d87602a542af80e47a9fc6c80538c231d283791575f00d0db"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/combined-windows-clippy.log.gz",
+      "bytes": 1753,
+      "sha256": "dca8abb1eec7ddf3c3f34124f685a8bae144a1c8b3b53534d43886bd8a883405"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/library-tests.log.gz",
+      "bytes": 2235,
+      "sha256": "7c6ecfe09460ef2050b46ddd424fde2e531ecb913b230a50f7a1e40ea5ef75cd"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/profile-build.log.gz",
+      "bytes": 1629,
+      "sha256": "4450e5f9ccdf6bcad0c478256d7ea625447deb114eaa76353588f87f9ef3818b"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/reader-self-test.json",
+      "bytes": 87,
+      "sha256": "16593a57e5670b03ad8fdb9320ba028b4a50d9dbed01136771316d3e20ee45c8"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/report-test.log",
+      "bytes": 205,
+      "sha256": "3a68ef8ae0985d8c55a091faf0da20cf9ec30b6e90c8bcf34ddffc85c01497ab"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/representative-format-probe.rs",
+      "bytes": 2597,
+      "sha256": "04ff96aa0d4f66088fd3da80221d10578a08e51804725a7e53482a7ee5595700"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/representative-formats.json",
+      "bytes": 11709,
+      "sha256": "17071a5f4c747c3168ff16797a0fe08c1d4a926f9d319fa9cc478c0ace30c268"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/synthetic-cli.json",
+      "bytes": 556,
+      "sha256": "f76af3cecaafd83cf3b2d8144bb6207d70393f46fb8b79f8f3da55758b651dcd"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/synthetic-plan.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-migration-diagnostics/synthetic-plan.stdout.log",
+      "bytes": 12406,
+      "sha256": "6d96a48b14d0e8870b6e00388d8a808ebc565a5cfd01c763a918502db73d0c2a"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25093,
+      "sha256": "5bbf908c8f2bef68d347133458f57346652cc6e881318dbe68b7d08c57cc67b0"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 26608,
+      "sha256": "e3381e0100b45e90ed3b66242c8db7ca18e8ecf804d508d177888ea42f1341e9"
+    }
+  ],
+  "dynamic_native_source_closure_files": 694,
+  "tests": {
+    "legacy_library": 10,
+    "codec": 1,
+    "reader_protocol_negatives": 16,
+    "actual_linux_plan": {
+      "exit_code": 3,
+      "objects": 3,
+      "issues": 3,
+      "valid": 1,
+      "source_unchanged": true,
+      "candidate_created": false
+    },
+    "windows_cross_clippy": {
+      "exit_code": 0,
+      "elapsed_ms": 48864,
+      "source_stable": true,
+      "all_bins": true,
+      "tests": true,
+      "source_count": 669
+    },
+    "windows_navigation_test": "pending native workflow"
+  },
+  "native_artifact_negative_controls": "23 mutations are prepared; pending actual native artifact",
+  "format_and_syntax": "PASS",
+  "scoped_diff_check": "PASS"
+}

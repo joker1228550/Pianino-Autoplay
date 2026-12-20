@@ -23,6 +23,7 @@ pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
 pub(crate) mod notifications;
+pub(crate) mod piano_edit;
 mod playback;
 mod playback_settings;
 pub(crate) mod playlist;
@@ -222,6 +223,7 @@ pub struct App {
     pub preferences: Option<sc::Editor>,
     desktop: desktop_settings::State,
     pub appearance: crate::appearance_settings::State,
+    pub piano_edit: Option<piano_edit::Panel>,
     pub binding_error: Option<String>,
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
@@ -524,6 +526,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             preferences: None,
             desktop,
             appearance: crate::appearance_settings::State::new(),
+            piano_edit: None,
             trial: std::env::var("PIANINO_TRIAL")
                 .ok()
                 .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
@@ -1136,6 +1139,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(result);
     }
     if let Some(result) = accessibility::route(hwnd, app, msg, wp, lp) {
+        return Some(result);
+    }
+    if let Some(result) = piano_edit::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }
     if msg == recognition::TRANSFER {

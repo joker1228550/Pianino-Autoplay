@@ -916,8 +916,14 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
             s.target()?;
         }
         13 if !s.blind => {
+            let previous_output = crate::runtime::selected_output();
             apply(app)?;
             close(hwnd, app);
+            // Only the next training snapshot can use the newly selected
+            // route. A saved profile for the previous endpoint stays on disk.
+            if previous_output != crate::runtime::selected_output() {
+                calibrate::reload(hwnd, app);
+            }
             refresh(hwnd, app);
             caption(hwnd, app);
         }

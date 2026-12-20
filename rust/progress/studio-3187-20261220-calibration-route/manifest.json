@@ -1,0 +1,62 @@
+{
+  "schema": "pianino.calibration-route.evidence.v1",
+  "files": [
+    {
+      "path": "calibration.stderr.log",
+      "bytes": 13136,
+      "sha256": "8fce9b2d88f8296109876e9c62cdfbe3c9503180fa6c64275d2a9f7498f1cb81"
+    },
+    {
+      "path": "calibration.stdout.log",
+      "bytes": 1239,
+      "sha256": "52884e848c2e2a6edfd5556be10e85facf618a412ae707ecc4306a3c9803b3b5"
+    },
+    {
+      "path": "endpoint-capture.stderr.log",
+      "bytes": 13033,
+      "sha256": "c4381480302819b898a867305b4bf91dfd6a7a49027c5a6d8399bade4b2780a4"
+    },
+    {
+      "path": "endpoint-capture.stdout.log",
+      "bytes": 209,
+      "sha256": "c8ec6f8c631df62555d0f270e04cc43a49de743623d9b4f256cf2a2d74e30864"
+    },
+    {
+      "path": "output-route.stderr.log",
+      "bytes": 13033,
+      "sha256": "c4381480302819b898a867305b4bf91dfd6a7a49027c5a6d8399bade4b2780a4"
+    },
+    {
+      "path": "output-route.stdout.log",
+      "bytes": 313,
+      "sha256": "c6cc359bfd9a02178a803fc2a12d8e30e42b16fe9f9a51f6846da06ad804f8dd"
+    },
+    {
+      "path": "source-bindings.json",
+      "bytes": 2968,
+      "sha256": "284d0137a76570aea57ebde331e759b923a47f07767b22a490c5d2f7a0d527bc"
+    },
+    {
+      "path": "test-results.json",
+      "bytes": 1504,
+      "sha256": "04aa033309cf348072d2c2a6944f86a8767615afe74b0b689eb7f8b253c9ed52"
+    },
+    {
+      "path": "windows-clippy.stderr.log",
+      "bytes": 13534,
+      "sha256": "a19e56940a129f8eeedf3c3fb05ab33c825b5c626e32bbcfb2d9c61431f19d6f"
+    },
+    {
+      "path": "windows-clippy.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "workflow-syntax.json",
+      "bytes": 125,
+      "sha256": "3a1bac6404c7e306f11a97c0295adc7f66c752d6eca94962924d069d374f6125"
+    }
+  ],
+  "native_windows_executed": false,
+  "hardware_executed": false
+}

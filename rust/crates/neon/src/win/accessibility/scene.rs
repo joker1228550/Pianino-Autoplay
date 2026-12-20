@@ -8,6 +8,8 @@ mod catalog_scene;
 mod import_scene;
 #[path = "lesson.rs"]
 mod lesson_scene;
+#[path = "piano_edit.rs"]
+mod piano_edit_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
 #[path = "sound.rs"]
@@ -51,6 +53,10 @@ pub(super) enum Command {
     },
     Editor(selection_tracks::EditorCommand),
     SoundOpen,
+    Piano {
+        action: piano_edit::Action,
+        revision: u64,
+    },
     Sound {
         key: usize,
         revision: u64,
@@ -594,6 +600,14 @@ impl Builder<'_> {
             let mut n = Node::button(id, name, bounds);
             n.identity = format!("{:?}:{draft}", b.id());
             n.enabled = source::available(self.app) && source_history_enabled(b, key);
+            if key == crate::notes::roll_edit::OPEN {
+                n.enabled &= crate::notes::roll_edit::available(b).is_ok();
+                n.focused = self.app.focus == Some(key);
+                n.help = crate::notes::roll_edit::available(b)
+                    .err()
+                    .unwrap_or("Shift+Tab, затем Enter. Предварительная правка мышью и стрелками.")
+                    .into();
+            }
             self.add(n, Some(Command::Source(key)));
         }
         if draft {
@@ -860,6 +874,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "music"
     } else if app.appearance.panel.is_some() {
         "appearance"
+    } else if app.piano_edit.is_some() {
+        "piano-edit"
     } else if app.preferences.is_some() {
         "controls"
     } else if app.history.panel.is_some() {
@@ -929,6 +945,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     if context == "sound" {
         identity.push_str(&format!(":{}", app.sound.accessibility_revision()));
     }
+    if context == "piano-edit"
+        && let Some(panel) = &app.piano_edit
+    {
+        identity.push_str(&format!(":{}", panel.revision));
+    }
     if matches!(context, "studio" | "lesson")
         && let Some(training) = &app.practice
     {
@@ -968,6 +989,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "lesson" => b.lesson(),
         "controls" => b.controls(),
         "appearance" => b.appearance(),
+        "piano-edit" => b.piano_edit(),
         "versions" | "versions-name" => b.versions(),
         "game" if app.game.acapella.is_some() => {
             b.status(&app.game.acapella.as_ref().unwrap().status);
@@ -1046,6 +1068,7 @@ fn source_id(key: usize, draft: bool) -> String {
         0x21 => "previous",
         0x22 => "next",
         crate::notes::writing::OPEN_LEGACY => "legacy-text",
+        crate::notes::roll_edit::OPEN => "piano-roll",
         _ => return format!("source.command.{key}"),
     };
     format!("source.action.{tail}")

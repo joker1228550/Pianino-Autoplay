@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.evidence.manifest.v1",
+  "files": [
+    {
+      "path": "failure.json",
+      "bytes": 432,
+      "sha256": "494bebfdfb087a898e981f8b42210d12949adde440b7f62a8216bdf9098984e1"
+    },
+    {
+      "path": "job-log.log.gz",
+      "bytes": 7786,
+      "sha256": "21db651217802256a49f87e9ce86cd021483c9f6bec58c9d2d036c0dff8a8151"
+    }
+  ]
+}

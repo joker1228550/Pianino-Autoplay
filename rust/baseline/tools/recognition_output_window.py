@@ -145,9 +145,12 @@ class Proof:
             image_path=image.value, image_sha256=digest(Path(image.value).read_bytes()),
             argv=[str(self.exe), "--ci", "--extended-keys", str(self.bank)], bank_path=str(self.bank), profile_path=str(profile))
         self.ui.foreground(self.host.main)
-        self.client = Client(self.output, self.evidence)
+        self.waiting_for = "UIA client bootstrap"
+        self.client = Client(self.output, self.evidence, startup_timeout=45)
+        self.waiting_for = "UIA Home ownership bind"
         self.client.call("home_bind", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
         for attempt in range(SNAPSHOT_ATTEMPTS):
+            self.waiting_for = f"UIA Home snapshot {attempt}"
             response = self.client.call(f"home_snapshot_{attempt}", "snapshot", allow_error=True)
             if snapshot_reply(response):
                 nodes = tree(response["result"], self.host.process.pid)
@@ -157,6 +160,7 @@ class Proof:
             time.sleep(.025)
         else:
             raise ValueError("recognition actual UIA Home snapshot did not settle")
+        self.waiting_for = "UIA Home recognition invoke"
         self.client.call("home_recognition", "invoke", id="home.recognition")
         self.wait(self.host.locate, "actual hosted recognition page")
         windows = self.ui.find(self.host.process, CLASS)

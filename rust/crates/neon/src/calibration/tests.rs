@@ -139,6 +139,43 @@ fn t11_t28_draft_cancel_change_every_device_field_and_restore() {
 }
 
 #[test]
+fn mono_or_other_endpoint_profile_never_masquerades_as_current_stereo() {
+    let tmp = Scratch::new("stereo-route");
+    let mut mono = draft();
+    mono.config.output = "endpoint-A | WASAPI · 48000 Гц · 2 кан. · 32 бит".into();
+    mono.save_in(&tmp.0).unwrap();
+    let mono_path = mono.config.path_in(&tmp.0);
+    let mono_bytes = fs::read(&mono_path).unwrap();
+
+    let mut stereo = mono.clone();
+    stereo.config.output.push_str(" · источник 2 кан.");
+    assert_ne!(mono.config.key(), stereo.config.key());
+    assert_ne!(mono.identity(), stereo.identity());
+    assert_eq!(Profile::load_in(&stereo.config, &tmp.0).unwrap(), None);
+    assert!(Profile::decode(&stereo.config, &mono_bytes).is_err());
+
+    stereo.save_in(&tmp.0).unwrap();
+    assert_eq!(
+        Profile::load_in(&stereo.config, &tmp.0).unwrap(),
+        Some(stereo.clone())
+    );
+    for key in [
+        Config {
+            output: stereo.config.output.replace("endpoint-A", "endpoint-B"),
+            ..stereo.config.clone()
+        },
+        Config {
+            buffer: stereo.config.buffer * 2,
+            ..stereo.config.clone()
+        },
+    ] {
+        assert_eq!(Profile::load_in(&key, &tmp.0).unwrap(), None);
+    }
+    assert_eq!(fs::read(mono_path).unwrap(), mono_bytes);
+    assert_eq!(Profile::load_in(&mono.config, &tmp.0).unwrap(), Some(mono));
+}
+
+#[test]
 fn interrupted_stage_damage_and_size_limit_cannot_replace_a_profile() {
     let tmp = Scratch::new("error");
     let folder = &tmp.0;

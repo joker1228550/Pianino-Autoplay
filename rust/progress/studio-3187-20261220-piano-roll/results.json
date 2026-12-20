@@ -1,0 +1,141 @@
+[
+  {
+    "name": "gesture-tests",
+    "argv": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-neon",
+      "notes::gesture::tests",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "seconds": 26.47
+  },
+  {
+    "name": "roll-bridge-tests",
+    "argv": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-neon",
+      "notes::roll_edit::tests",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "seconds": 0.06
+  },
+  {
+    "name": "windows-clippy",
+    "argv": [
+      "cargo",
+      "clippy",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bins",
+      "--tests",
+      "--target",
+      "x86_64-pc-windows-gnu",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 101,
+    "seconds": 46.58
+  },
+  {
+    "name": "windows-clippy",
+    "argv": [
+      "cargo",
+      "clippy",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bins",
+      "--tests",
+      "--target",
+      "x86_64-pc-windows-gnu",
+      "--no-deps",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "seconds": 47.52
+  },
+  {
+    "name": "receipt-review-unit-checks",
+    "argv": [
+      "python3",
+      "-B",
+      "/workspace/scratch/18ee926994bb/piano-roll-local/receipt-unit-check.py"
+    ],
+    "exit_code": 0,
+    "seconds": 0.073350282,
+    "checks_passed": 27,
+    "native_executed": false,
+    "native_receipt_evaluated": false
+  },
+  {
+    "name": "receipt-review-syntax-source-closure",
+    "exit_code": 0,
+    "syntax_files": 2,
+    "transitive_local_python_modules": 15,
+    "bound_sources": 687,
+    "missing": [],
+    "native_executed": false
+  },
+  {
+    "name": "receipt-review-diff-check",
+    "argv": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0
+  },
+  {
+    "name": "final-receipt-bootstrap-unit-checks",
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "/workspace/scratch/18ee926994bb/piano-roll-local/receipt-unit-check.py"
+    ],
+    "exit_code": 0,
+    "milliseconds": 109,
+    "checks_passed": 41,
+    "native_executed": false,
+    "native_receipt_evaluated": false,
+    "stdout": "receipt-unit-check.stdout.json",
+    "stderr": "receipt-unit-check.stderr.log"
+  },
+  {
+    "name": "final-receipt-syntax-source-bootstrap-contract",
+    "exit_code": 0,
+    "syntax_files": 2,
+    "bootstrap_ms": 45000,
+    "command_ms": 12000,
+    "transitive_local_python_modules": 15,
+    "bound_sources": 687,
+    "missing": []
+  },
+  {
+    "name": "final-receipt-diff-check",
+    "argv": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0
+  }
+]

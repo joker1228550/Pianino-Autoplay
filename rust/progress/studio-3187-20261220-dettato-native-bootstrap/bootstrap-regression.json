@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "synthetic_timing_only": true,
+  "native_execution": false,
+  "cases": [
+    {
+      "startup_timeout": 45,
+      "command_delay": 0,
+      "wire_deadlines": [
+        45.0,
+        12
+      ],
+      "startup": {
+        "phase": "client-bootstrap",
+        "timeout_ms": 45000,
+        "startup_ms": 13000,
+        "pid": 101,
+        "exit_code": null,
+        "ready": true
+      }
+    },
+    {
+      "startup_timeout": 45,
+      "command_delay": 13,
+      "wire_deadlines": [
+        45.0,
+        12
+      ],
+      "startup": {
+        "phase": "client-bootstrap",
+        "timeout_ms": 45000,
+        "startup_ms": 13000,
+        "pid": 101,
+        "exit_code": null,
+        "ready": true
+      }
+    },
+    {
+      "startup_timeout": 12,
+      "command_delay": null,
+      "wire_deadlines": [
+        12.0
+      ],
+      "startup": {
+        "phase": "client-bootstrap",
+        "timeout_ms": 12000,
+        "startup_ms": 12000,
+        "pid": 101,
+        "exit_code": null,
+        "ready": false,
+        "error": "ValueError: UIA client bootstrap timed out",
+        "stderr": {
+          "file": "accessibility-client-stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "source_sha256": "5bbf908c8f2bef68d347133458f57346652cc6e881318dbe68b7d08c57cc67b0"
+}

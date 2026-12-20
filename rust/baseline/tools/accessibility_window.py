@@ -30,25 +30,47 @@ from rust_candidate_receipt import PROFILE, fixture_files  # noqa: E402
 
 
 class Client:
-    def __init__(self, output, evidence):
+    def __init__(self, output, evidence, *, startup_timeout=12):
+        require(type(startup_timeout) is int and 1 <= startup_timeout <= 60,
+                "UIA bootstrap timeout must be bounded")
         self.evidence = evidence
         self.path = output / "accessibility-client-transcript.jsonl"
         self.log = self.path.open("xb")
         self.errors = (output / "accessibility-client-stderr.txt").open("xb")
         self.lines = queue.Queue(maxsize=2)
-        self.process = subprocess.Popen(
-            ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
-             "-File", str(Path(__file__).with_name("accessibility_client.ps1"))],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
-        self.reader = threading.Thread(target=self._read, daemon=True)
-        self.reader.start()
+        self.process = None
+        started = time.monotonic()
+        startup = dict(phase="client-bootstrap", timeout_ms=startup_timeout * 1000,
+                       startup_ms=0, pid=None, exit_code=None, ready=False)
+        self.evidence["client_startup"] = startup
         try:
-            ready = self.receive()
+            self.process = subprocess.Popen(
+                ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
+                 "-File", str(Path(__file__).with_name("accessibility_client.ps1"))],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
+            startup["pid"] = self.process.pid
+            self.reader = threading.Thread(target=self._read, daemon=True)
+            self.reader.start()
+            # The bootstrap includes starting PowerShell and loading/compiling
+            # the managed probe. Later UIA requests retain their 12-second
+            # deadline; a longer bootstrap never retries a user action.
+            remaining = max(0, started + startup_timeout - time.monotonic())
+            ready = self.receive(timeout=remaining, phase="client bootstrap")
+            startup["startup_ms"] = int((time.monotonic() - started) * 1000)
+            startup["exit_code"] = self.process.poll()
+            require(startup["startup_ms"] <= startup["timeout_ms"], "UIA bootstrap exceeded its deadline")
             require(ready == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
                     "real MTA UIA client did not initialize")
             self.evidence["client"] = ready
-        except BaseException:
+            startup["ready"] = True
+        except BaseException as error:
+            startup["startup_ms"] = int((time.monotonic() - started) * 1000)
+            startup["exit_code"] = self.process.poll() if self.process is not None else None
+            startup["error"] = f"{type(error).__name__}: {error}"
             self.cleanup()
+            data = self.errors.name
+            raw = Path(data).read_bytes()
+            startup["stderr"] = dict(file=Path(data).name, bytes=len(raw), sha256=sha256(raw).hexdigest())
             raise
 
     def _read(self):
@@ -61,11 +83,11 @@ class Client:
         except Exception as error:
             self.lines.put(error, timeout=12)
 
-    def receive(self):
+    def receive(self, timeout=12, phase="cross-process call"):
         try:
-            raw = self.lines.get(timeout=12)
+            raw = self.lines.get(timeout=timeout)
         except queue.Empty as error:
-            raise ValueError("UIA cross-process call timed out") from error
+            raise ValueError(f"UIA {phase} timed out") from error
         require(isinstance(raw, bytes) and 0 < len(raw) <= 1024 * 1024
                 and raw.endswith(b"\n"), "UIA client closed or exceeded line bound")
         self.log.write(raw)
@@ -102,7 +124,7 @@ class Client:
         self.cleanup()
 
     def cleanup(self):
-        if self.process.poll() is None:
+        if self.process is not None and self.process.poll() is None:
             self.process.kill()
             self.process.wait(timeout=10)
         self.log.close()

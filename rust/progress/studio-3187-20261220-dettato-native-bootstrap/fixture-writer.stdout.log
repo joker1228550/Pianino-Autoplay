@@ -1,0 +1,47 @@
+
+running 1 test
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+fixture=Multiport
+status=verified
+notes=21
+samples=88200
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+outcome.sha256=415c04e9e7e08e553a188c3ab447c4ceda946ec259deb4c62594d5d110fa8f62
+studio.mode=projection
+melodic.notes=19
+studio.merged-unisons=2
+studio.notes=17
+studio.bytes=202
+studio.sha256=f0845cb5be53f80bfec1bbf178c7334a1a765f414378e0c78696bc4f1998c53c
+writes=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+fixture=Drums
+status=verified
+notes=2
+samples=88200
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+outcome.sha256=670a86073c29bf5a132aa5620aa20147f1b0d3048d96928fd47bd25b96a362df
+studio.mode=unavailable-drums
+melodic.notes=0
+studio.merged-unisons=0
+studio.notes=0
+studio.bytes=0
+studio.sha256=0000000000000000000000000000000000000000000000000000000000000000
+writes=none
+test plan::recognition_queue::tests::dual_result::publish_native_fixture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 498 filtered out; finished in 0.27s
+

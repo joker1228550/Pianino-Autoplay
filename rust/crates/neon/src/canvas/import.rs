@@ -19,6 +19,15 @@ impl Layout {
     }
 
     fn import_rect(&self, panel: &Panel, index: usize) -> (i32, i32, i32, i32) {
+        if panel.diagnostics_open() {
+            let (l, t, w) = self.import_area();
+            return match index {
+                9 => (l, t + 364, 155, 45),
+                22 => (l + 175, t + 364, 190, 45),
+                23 => (l + w - 190, t + 364, 190, 45),
+                _ => (l, t, 0, 0),
+            };
+        }
         if let Some(position) = [12, 16, 25, 26].iter().position(|key| *key == index) {
             let (l, t, w) = self.import_area();
             let quarter = (w - 30) / 4;
@@ -161,6 +170,9 @@ impl Layout {
 
     pub fn accessible_import_status(&self, panel: &Panel) -> Bounds {
         let (l, t, w) = self.import_area();
+        if panel.diagnostics_open() {
+            return self.accessible_rect(l, t + 80, w, 260);
+        }
         // The full accessible status also names the two summaries. Keep its
         // hit rectangle in the visible status strip, clear of selectable rows.
         if panel.history_mode() || panel.batch_mode() {
@@ -172,6 +184,54 @@ impl Layout {
 }
 
 impl Canvas<'_> {
+    fn import_diagnostics(&mut self, p: &Panel) {
+        let (l, t, w) = self.layout.import_area();
+        self.panel(l, t + 80, w, 260, BORDER);
+        self.label((l + 14, t + 99, w - 28), &p.note, 15, 600, CYAN, 0);
+        for (i, line) in p.diagnostic_lines().iter().enumerate() {
+            self.label(
+                (l + 14, t + 126 + i as i32 * 18, w - 28),
+                line,
+                13,
+                500,
+                WHITE,
+                0,
+            );
+        }
+        self.label(
+            (l, t + 350, w),
+            "Только просмотр. Исходные данные сохранены; создание копии заблокировано.",
+            13,
+            500,
+            MUTED,
+            0,
+        );
+        for key in [9, 22, 23] {
+            let (x, y, width, height) = self.layout.import_rect(p, key);
+            let enabled = p.enabled(key);
+            self.round(
+                x,
+                y,
+                width,
+                height,
+                10,
+                if p.focus == key && enabled {
+                    CYAN
+                } else {
+                    BORDER
+                },
+            );
+            self.round(x + 1, y + 1, width - 2, height - 2, 10, SURFACE);
+            self.label(
+                (x + 5, y + height / 2, width - 10),
+                &p.title(key),
+                14,
+                600,
+                if enabled { WHITE } else { MUTED },
+                1,
+            );
+        }
+    }
     pub(super) fn import(&mut self, p: &Panel) {
         let (l, t, w) = self.layout.import_area();
         self.label(
@@ -182,6 +242,10 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
+        if p.diagnostics_open() {
+            self.import_diagnostics(p);
+            return;
+        }
         let tips = [
             if p.draft {
                 "Папка с previous-studio.json и резервом .bak."

@@ -419,6 +419,9 @@ impl Panel {
         if !self.visible(key) {
             return false;
         }
+        if self.diagnostics_open() {
+            return !self.busy() && self.diagnostic_enabled(key);
+        }
         if self.batch_mode() {
             return self.batch_enabled(key);
         }
@@ -453,6 +456,9 @@ impl Panel {
         }
     }
     pub fn chosen(&self, key: usize) -> bool {
+        if self.diagnostics_open() {
+            return false;
+        }
         if self.batch_mode() {
             return self.batch_chosen(key);
         }
@@ -467,6 +473,16 @@ impl Panel {
         }
     }
     pub fn id(&self, key: usize) -> &'static str {
+        if self.diagnostics_open() {
+            return match key {
+                22 => "import.diagnostics.previous_page",
+                23 => "import.diagnostics.next_page",
+                _ => "import.back",
+            };
+        }
+        if key == 11 && self.has_diagnostics() {
+            return "import.diagnostics.open";
+        }
         if let Some(id) = self.batch_id(key) {
             return id;
         }
@@ -504,6 +520,17 @@ impl Panel {
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if self.diagnostics_open() {
+            return match key {
+                22 => "Раньше · PageUp",
+                23 => "Дальше · PageDown",
+                _ => "К плану · Esc",
+            }
+            .into();
+        }
+        if key == 11 && self.has_diagnostics() {
+            return "Причины отказа…".into();
+        }
         if let Some(title) = self.batch_title(key) {
             return title;
         }

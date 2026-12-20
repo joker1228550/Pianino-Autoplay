@@ -11,6 +11,7 @@ pub mod history_transfer;
 pub mod keys;
 pub mod legacy_settings;
 pub mod maintenance;
+pub mod migration_diagnostics;
 pub mod manual;
 pub mod notifications;
 pub mod saved_draft;

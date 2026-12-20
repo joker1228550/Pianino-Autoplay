@@ -6,6 +6,7 @@ use super::{Budget, Plan, hex, probe};
 use crate::{Roots, State, profile_manifest as manifest, profile_zip as zip, state};
 use manifest::{Manifest, disk};
 use pianino_midi::{Project, project_file::sha256};
+use pianino_neon::migration_diagnostics::{Component, Index, Record, Report, Source};
 use std::{
     collections::{BTreeMap, HashSet, btree_map::Entry},
     path::Path,
@@ -25,6 +26,7 @@ fn track(
     budget: &mut Budget,
     seen: &mut HashSet<[u8; 32]>,
     evidence: &mut metadata::Evidence,
+    record: &mut Record,
 ) -> Read<()> {
     let filename = format!("{}.autoplay", row.track.id);
     let data = required(&roots.playlist.join(&filename), budget)?;
@@ -34,11 +36,39 @@ fn track(
     }
     let digest = sha256(&data);
     if !seen.insert(digest) {
-        return Err("Разные ID имеют одинаковые байты; необходимо отдельное решение о слиянии.");
+        record.problems.push((
+            Component::Identity,
+            "Разные ID имеют одинаковые байты; необходимо отдельное решение о слиянии.".into(),
+        ));
     }
     row.track.digest = digest;
     row.track.notes = project.song().notes.len();
     row.track.duration_ms = project.song().duration_us as f64 / 1000.;
+    record.source = Some(Source {
+        bytes: data.len(),
+        sha256: hex(&digest),
+        notes: row.track.notes,
+    });
+    // Original MIDI and metadata are independent dependencies. Inventory both
+    // even when one is absent. Nothing from this in-memory candidate is
+    // published unless every selected record is complete.
+    if let Err(reason) = original(roots, row, &project, files, budget) {
+        record.problems.push((Component::Original, reason.into()));
+    }
+    files.insert(format!("songs/{filename}"), data);
+    if let Err(reason) = metadata::apply(roots, row, files, budget, evidence) {
+        record.problems.push((Component::Metadata, reason.into()));
+    }
+    Ok(())
+}
+
+fn original(
+    roots: &Roots,
+    row: &mut disk::DiskTrack,
+    project: &Project,
+    files: &mut Files,
+    budget: &mut Budget,
+) -> Read<()> {
     if let Some(hash) = row.track.original_hash() {
         let reference = project
             .sheet()
@@ -63,8 +93,7 @@ fn track(
         }
         row.track.original = Some(hash);
     }
-    files.insert(format!("songs/{filename}"), data);
-    metadata::apply(roots, row, files, budget, evidence)
+    Ok(())
 }
 
 // Native library limits are intentionally checked before offering a ZIP.
@@ -106,19 +135,45 @@ struct Archive {
     manifest: Manifest,
 }
 
-fn archive(
+fn archive_report(
     roots: &Roots,
     index: &[u8],
     workspace: Option<&[u8]>,
     budget: &mut Budget,
+    report: &mut Report,
 ) -> Read<Archive> {
     let mut index = disk::index(index)?;
-    let groups = workspace.map(disk::groups).transpose()?.unwrap_or_default();
+    let groups = match workspace.map(disk::groups).transpose() {
+        Ok(groups) => groups.unwrap_or_default(),
+        Err(reason) => {
+            report.notes.push(format!("Рабочая область: {reason}"));
+            Vec::new()
+        }
+    };
     let mut files = Files::new();
     let mut seen = HashSet::new();
     let mut evidence = metadata::Evidence::default();
     for row in &mut index.tracks {
-        track(roots, row, &mut files, budget, &mut seen, &mut evidence)?;
+        let mut record = Record {
+            id: row.track.id.clone(),
+            source: None,
+            problems: Vec::new(),
+        };
+        if let Err(reason) = track(
+            roots,
+            row,
+            &mut files,
+            budget,
+            &mut seen,
+            &mut evidence,
+            &mut record,
+        ) {
+            record.problems.push((Component::Document, reason.into()));
+        }
+        report.records.push(record);
+    }
+    if report.blocked() {
+        return Err("Не все активные записи и необходимые вложения прошли проверку.");
     }
     let m = Manifest {
         tracks: index.tracks.into_iter().map(|row| row.track).collect(),
@@ -153,6 +208,37 @@ fn archive(
     })
 }
 
+fn diagnostics(plan: &mut Plan, report: &Report) {
+    plan.add(report.summary());
+    if report.blocked() {
+        plan.blocked = true;
+    }
+    match report.encode() {
+        Ok(text) => {
+            for line in text.lines() {
+                plan.add(line.into());
+            }
+        }
+        Err(reason) => plan.block(reason.into()),
+    }
+}
+
+#[cfg(test)]
+fn archive(
+    roots: &Roots,
+    index: &[u8],
+    workspace: Option<&[u8]>,
+    budget: &mut Budget,
+) -> Read<Archive> {
+    archive_report(
+        roots,
+        index,
+        workspace,
+        budget,
+        &mut Report::new(Index::Ready),
+    )
+}
+
 pub(super) fn prepare(
     roots: &Roots,
     index: Option<&[u8]>,
@@ -160,37 +246,66 @@ pub(super) fn prepare(
     plan: &mut Plan,
     budget: &mut Budget,
 ) -> Option<Manifest> {
+    let mut report = Report::new(Index::Ready);
     if (index.is_none() && state(&roots.playlist.join("library.json.bak")) != State::Missing)
         || (workspace.is_none()
             && state(&roots.playlist.join("workspace.json.bak")) != State::Missing)
     {
-        plan.block("Библиотека: резервный индекс требует явного решения.".into());
+        report.index = Index::Unselected;
+        report
+            .notes
+            .push("Библиотека: резервный индекс требует явного решения.".into());
+        diagnostics(plan, &report);
         return None;
     }
     let Some(index) = index else {
+        report.index = if state(&roots.playlist.join("library.json")) == State::Missing {
+            Index::Missing
+        } else {
+            Index::Unselected
+        };
         if workspace.is_some() {
-            plan.block("Библиотека: подборки без выбранного индекса.".into());
+            report
+                .notes
+                .push("Библиотека: подборки без выбранного индекса.".into());
         }
+        diagnostics(plan, &report);
         return None;
+    };
+    let selected = match disk::index(index) {
+        Ok(selected) => selected,
+        Err(reason) => {
+            report.index = Index::Invalid;
+            report.notes.push(reason.into());
+            diagnostics(plan, &report);
+            return None;
+        }
     };
     // The established bundle format requires at least one composition.
     // A genuinely empty library needs no archive; empty named collections
     // cannot be represented on their own and must not disappear silently.
-    if let Ok(empty) = disk::index(index) {
-        if empty.tracks.is_empty() {
-            match workspace.map(disk::groups).transpose() {
-                Ok(None) => plan.add(format!("Библиотека пуста; trash_deferred={}", empty.trash)),
-                Ok(Some(groups)) if groups.is_empty() => {
-                    plan.add(format!("Библиотека пуста; trash_deferred={}", empty.trash));
-                }
-                _ => {
-                    plan.block("Пустая библиотека с подборками требует отдельного переноса.".into())
-                }
+    if selected.tracks.is_empty() {
+        match workspace.map(disk::groups).transpose() {
+            Ok(None) => plan.add(format!(
+                "Библиотека пуста; trash_deferred={}",
+                selected.trash
+            )),
+            Ok(Some(groups)) if groups.is_empty() => {
+                plan.add(format!(
+                    "Библиотека пуста; trash_deferred={}",
+                    selected.trash
+                ));
             }
-            return None;
+            _ => {
+                report
+                    .notes
+                    .push("Пустая библиотека с подборками требует отдельного переноса.".into());
+            }
         }
+        diagnostics(plan, &report);
+        return None;
     }
-    match archive(roots, index, workspace, budget) {
+    let result = match archive_report(roots, index, workspace, budget, &mut report) {
         Ok(Archive {
             bytes,
             tracks,
@@ -218,10 +333,19 @@ pub(super) fn prepare(
         }
         Err(reason) => {
             plan.block(format!("Библиотека: {reason}"));
+            if !report.blocked() {
+                report.notes.push(reason.into());
+            }
             None
         }
-    }
+    };
+    diagnostics(plan, &report);
+    result
 }
+
+#[cfg(test)]
+#[path = "legacy_library_diagnostics_tests.rs"]
+mod diagnostics_tests;
 
 #[cfg(test)]
 mod tests {

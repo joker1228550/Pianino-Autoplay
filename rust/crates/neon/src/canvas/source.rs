@@ -159,6 +159,13 @@ impl Layout {
             }
         }
         if draft {
+            out.push(Button(
+                crate::notes::roll_edit::OPEN,
+                389,
+                h - 49,
+                (w - 645).min(235),
+                "На пианоролле",
+            ));
             if b.batch.is_none() && b.links().len() > 1 {
                 out.push(Button(
                     0x47,
@@ -568,6 +575,8 @@ impl Canvas<'_> {
                     "Воспроизведение"
                 }
             )
+        } else if draft && crate::notes::roll_edit::available(b).is_err() {
+            "Примените текущую правку или отмените её перед пианороллом.".into()
         } else if let Some(t) = b.message {
             t.into()
         } else if b.batch.is_some() {
@@ -639,7 +648,7 @@ impl Canvas<'_> {
         } else if draft {
             self.label(
                 (37, h - 120, w - 74),
-                "↑ ↓   Параметр       ← →   Значение       Кнопки − и + меняют выбранное значение",
+                "↑ ↓  Параметр    ·    ← →  Значение    ·    Shift+Tab  Пианоролл",
                 14,
                 600,
                 MUTED,
@@ -655,8 +664,13 @@ impl Canvas<'_> {
                 || (k == PICK && b.pick_focus)
                 || (k == OPEN && b.track_focus)
                 || (k == crate::notes::writing::OPEN && b.text_focus);
-            let disabled = (k == 0x5a && !b.can_undo()) || (k == 0x59 && !b.can_redo());
-            let strong = if b.text_focus {
+            let disabled = (k == 0x5a && !b.can_undo())
+                || (k == 0x59 && !b.can_redo())
+                || (k == crate::notes::roll_edit::OPEN
+                    && crate::notes::roll_edit::available(b).is_err());
+            let strong = (if app.focus == Some(crate::notes::roll_edit::OPEN) {
+                k == crate::notes::roll_edit::OPEN
+            } else if b.text_focus {
                 k == crate::notes::writing::OPEN
             } else if b.track_focus {
                 k == OPEN
@@ -664,7 +678,7 @@ impl Canvas<'_> {
                 k == PICK
             } else {
                 k == 13
-            };
+            }) && !disabled;
             let hovered = app.hover == Some(k + 4) && !disabled;
             let ink = if strong {
                 BG

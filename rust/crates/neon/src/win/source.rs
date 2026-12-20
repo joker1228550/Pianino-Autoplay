@@ -676,6 +676,10 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     if !available(app) {
         return;
     }
+    if k == crate::notes::roll_edit::OPEN {
+        piano_edit::open(hwnd, app);
+        return;
+    }
     let k = if k == 13 && app.book.selecting() {
         app.book.selection.as_ref().unwrap().action()
     } else if k == 13 {

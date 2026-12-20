@@ -1,0 +1,78 @@
+{
+  "native_windows_executed": false,
+  "hardware_executed": false,
+  "checks": [
+    {
+      "name": "calibration",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "calibration",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 29.079
+    },
+    {
+      "name": "output-route",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "runtime::output_route::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.065
+    },
+    {
+      "name": "endpoint-capture",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.065
+    },
+    {
+      "name": "windows-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bins",
+        "--tests",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 50.635
+    }
+  ]
+}

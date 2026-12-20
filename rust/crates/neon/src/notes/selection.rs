@@ -50,7 +50,7 @@ const BOOKMARKS: &[usize] = &[
     ERASE,
 ];
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Selection {
     pub marks: bool,
     pub slot: usize,

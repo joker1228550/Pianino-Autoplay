@@ -1,8 +1,6 @@
 //! The UI never owns COM objects. Shutdown briefly waits for worker cleanup.
 use crate::hud::CountIn;
 use pianino_midi::Song;
-#[cfg(windows)]
-use pianino_output::wasapi::Wasapi;
 use pianino_output::{Output, Sink, StartGate, State};
 use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed};
 use std::cell::{Cell, RefCell};
@@ -17,6 +15,8 @@ use std::sync::{
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 mod midi;
+#[cfg(any(windows, test))]
+pub(crate) mod output_route;
 #[cfg(windows)]
 pub use midi::MidiTarget;
 
@@ -343,10 +343,7 @@ impl Player {
                             } else {
                                 #[cfg(windows)]
                                 {
-                                    let opened = match endpoint.as_deref() {
-                                        Some(id) => Wasapi::open_endpoint_stereo(id),
-                                        None => Wasapi::open_stereo(),
-                                    };
+                                    let opened = output_route::open_stereo(endpoint.as_deref());
                                     if !check.is_current(run.id) {
                                         return Ok(());
                                     }

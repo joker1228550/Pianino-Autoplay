@@ -2,6 +2,8 @@
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
 #[path = "notes/batch.rs"]
 mod batch;
+#[path = "notes/gesture.rs"]
+pub mod gesture;
 #[cfg(any(windows, test))]
 #[path = "notes/loading.rs"]
 pub(crate) mod loading;
@@ -9,6 +11,8 @@ pub(crate) mod loading;
 pub mod pad;
 #[path = "notes/pending.rs"]
 mod pending;
+#[path = "notes/roll_edit.rs"]
+pub mod roll_edit;
 #[path = "notes/selection.rs"]
 pub mod selection;
 #[path = "notes/tracks.rs"]

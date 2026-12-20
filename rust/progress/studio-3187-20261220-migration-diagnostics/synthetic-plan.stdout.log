@@ -1,0 +1,136 @@
+Pianino · предварительная инвентаризация (без записи)
+Явный профиль: false
+Исторические кандидаты: true
+Кэш браузера не обследован: автоматический scope пока не вычисляется.
+application	Directory	"/tmp/pn-migration-cli-imxiv3bu/App"
+portable-marker	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/portable.mode"
+profile	Directory	"/tmp/pn-migration-cli-imxiv3bu/App/UserData"
+settings	Directory	"/tmp/pn-migration-cli-imxiv3bu/App/UserData"
+playlist	Directory	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist"
+logs	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/logs"
+cache-root-only	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/Cache"
+stock-playlist	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/playlist"
+legacy-migration-journal	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/storage-migration3174.json"
+legacy-migration-journal	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/storage-migration3174.json.bak"
+legacy-migration-lock	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/storage-migration3174.lock"
+preserved-conflicts	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/migration-preserved"
+settings-file	File(113)	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/settings.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/settings.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/lastsession.autoplay"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/lastsession.autoplay.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/current-song.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/current-song.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/previous-studio.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/previous-studio.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/history.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/history.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/execution-profiles.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/execution-profiles.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/manual-overlay31710.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/manual-overlay31710.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/preview-audio.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/preview-audio.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-game.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-game.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-playback.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-playback.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-ui3180.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-ui3180.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance3187.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance3187.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance-results3187.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance-results3187.json.bak"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/interface.json"
+settings-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/interface.json.bak"
+playlist-file	File(855)	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/library.json"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/library.json.bak"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/workspace.json"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/workspace.json.bak"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/session.json"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/session.json.bak"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/view.json"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/view.json.bak"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/catalog-download-queue.json"
+playlist-file	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/catalog-download-queue.json.bak"
+originals	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/workspace/original-midi"
+metadata	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/workspace/metadata"
+recognition	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/workspace/song-recognition"
+diagnostics	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/diagnostics"
+exports	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/exports"
+catalog	Missing	"/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/catalog"
+historical-settings	Missing	"/tmp/pn-migration-cli-imxiv3bu/Local/PianinoAutoplay"
+historical-playlist	Missing	"/tmp/pn-migration-cli-imxiv3bu/Local/PianinoStudio/playlist"
+Целевой профиль (без записи): "/tmp/pn-migration-cli-imxiv3bu/Target"
+Источник настроек: "/tmp/pn-migration-cli-imxiv3bu/App/UserData"
+Источник композиций: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist"
+Явно выбрана резервная копия: false
+Сохранить активную библиотеку отдельно: false
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/storage-migration3174.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/storage-migration3174.json.bak"
+Файл: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/settings.json"; 113 bytes; SHA-256=022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf; Settings { release: "3.18.7", values: 0 }
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/settings.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/lastsession.autoplay"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/lastsession.autoplay.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/current-song.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/current-song.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/previous-studio.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/previous-studio.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/history.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/history.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/execution-profiles.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/execution-profiles.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/manual-overlay31710.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/manual-overlay31710.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/preview-audio.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/preview-audio.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-game.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-game.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-playback.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/last-playback.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-ui3180.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-ui3180.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance3187.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance3187.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance-results3187.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/neon-performance-results3187.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/interface.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/interface.json.bak"
+Файл: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/library.json"; 855 bytes; SHA-256=c5a8a0f9f73431b4af80ad2d8394920a201a7d6de2a9a1cc312b09b0bfcbac6e; JsonUnchecked
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/library.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/workspace.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/workspace.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/session.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/session.json.bak"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/view.json"
+Missing: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/view.json.bak"
+Excluded active queue: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/catalog-download-queue.json" Missing
+Excluded active queue: "/tmp/pn-migration-cli-imxiv3bu/App/UserData/playlist/catalog-download-queue.json.bak" Missing
+Настройки: отложено=0, неизвестно=0, исключено секретов=0
+Клавиши: запуск=F2; пауза=F3; стоп=F4; defaults=3; legacy_upgrade=false
+Кандидат shortcuts.v1 SHA-256=2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502
+Клавиши Rust: New; другие назначения не заменяются.
+Сведения настроек: playback=None;shuffle=0; неизвестно=0; безопасные предложения=0; требуют проверки=0
+Журнал настроек SHA-256=4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52
+Библиотека: Не все активные записи и необходимые вложения прошли проверку.
+Записей: 3 · исходников проверено: 3 · готовы: 1 · с ошибками: 2
+PIANINO-LIBRARY-CHECK-1
+index=ready
+notes=0
+records=3
+record=00000000000000000000000000000001;748;a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15;2;1
+issue=metadata;Сведения или обложка отсутствуют.
+record=00000000000000000000000000000002;8202;09b6b73b4d664ae545f7a0863e71efa2c1108a6cc15470ac8b3f13dbae00e12c;24;2
+issue=original;Необычный, отсутствующий или заблокированный файл.
+issue=metadata;Сведения или обложка отсутствуют.
+record=00000000000000000000000000000003;62;227dbbf31a2e8830d01791b4f03bdf69929ea6fff67116bce0bfce0399fd9f7c;3;0
+END-PIANINO-LIBRARY-CHECK-1
+Индекс Rust: отсутствует.
+Песня: "00000000000000000000000000000001.autoplay"; Legacy; 748 bytes; SHA-256=a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15; notes=2; Unique
+Песня: "00000000000000000000000000000002.autoplay"; Legacy; 8202 bytes; SHA-256=09b6b73b4d664ae545f7a0863e71efa2c1108a6cc15470ac8b3f13dbae00e12c; notes=24; Unique
+Песня: "00000000000000000000000000000003.autoplay"; Legacy; 62 bytes; SHA-256=227dbbf31a2e8830d01791b4f03bdf69929ea6fff67116bce0bfce0399fd9f7c; notes=3; Unique
+Песни: candidates=3; valid=3; unique=3; duplicates=0; refused=0; notes=29; ignored=1
+Прочитано по бюджету: 18992 байт.
+Прочитаны только именованные вложения библиотеки; прочий кэш, браузер, логи и фоновые задания не обследованы.
+Старый индекс не активируется. При наличии корзины исходные индекс, workspace и её файлы сохраняются в отдельном ZIP; ссылки очереди остаются неактивными. Задания, позиции и неутверждённые настройки не исполняются. Повтор/перемешивание — только пустая новая очередь.
+План SHA-256: 6efe5e4d47762b015483698040b0a1f2ea417eea8dd5def470d4b4b129fb14ac
+Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию.

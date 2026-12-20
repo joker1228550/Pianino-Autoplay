@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.migration-diagnostics.local-cli.v1",
+  "passed": true,
+  "exit_code": 3,
+  "objects": 3,
+  "issues": 3,
+  "ready": 1,
+  "source_unchanged": true,
+  "target_created": false,
+  "elapsed_ms": 13,
+  "worker_sha256": "2a525f11093fbc97eb753144b2fbee26776c2ac43567db7926a8573563acda73",
+  "plan_sha256": "6efe5e4d47762b015483698040b0a1f2ea417eea8dd5def470d4b4b129fb14ac",
+  "stdout_sha256": "6d96a48b14d0e8870b6e00388d8a808ebc565a5cfd01c763a918502db73d0c2a",
+  "stderr_bytes": 0,
+  "pages": [
+    11,
+    2
+  ],
+  "native_windows": false
+}

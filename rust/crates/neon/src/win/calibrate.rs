@@ -2,8 +2,8 @@
 //! Neither timestamp is a physical photon or loudspeaker measurement.
 pub(crate) mod exercise;
 use super::*;
-use crate::calibration::{Config, MIN_TRIALS, Method, Profile, has_profiles};
-use pianino_output::{Sink, wasapi::Wasapi};
+use crate::calibration::{Config, MIN_TRIALS, Method, Profile, audio::click, has_profiles};
+use pianino_output::Sink;
 use pianino_preview::RATE;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{
@@ -116,31 +116,13 @@ fn environment(hwnd: Handle, app: &App, output: OutputKey) -> Config {
     }
 }
 
-// One short decaying beep in the same mono format, device and buffer policy
-// as the transport. The worker owns the COM apartment through reset and drop.
-fn click(stream: &mut Wasapi, volume: u8, cancelled: &AtomicBool) -> Result<Instant, String> {
-    let mut pcm = [0_i16; 882];
-    let n = pcm.len().min(stream.capacity());
-    for (i, s) in pcm[..n].iter_mut().enumerate() {
-        let t = i as f32 / n as f32;
-        let wave = (std::f32::consts::TAU * 880. * i as f32 / RATE as f32).sin();
-        *s = (80. * volume as f32 * wave * (1. - t).powi(2)) as i16;
-    }
-    stream.reset()?;
-    stream.submit(&pcm[..n])?;
-    if cancelled.load(Ordering::Acquire) {
-        return Err("Тест отменён".into());
-    }
-    stream.start()?;
-    Ok(Instant::now())
-}
-
 enum Reply {
     Output(OutputKey),
     Sound(Instant),
     Error(String),
 }
 struct Worker {
+    endpoint: Option<String>,
     request: Sender<()>,
     result: Receiver<Reply>,
     cancelled: Arc<AtomicBool>,
@@ -152,6 +134,22 @@ impl Drop for Worker {
 }
 impl Worker {
     fn new(pulses: bool, volume: u8) -> Result<Self, String> {
+        Self::with_output(pulses, volume, |endpoint| {
+            let stream = crate::runtime::output_route::open_stereo(endpoint.as_deref())?;
+            let key = stream.profile_key();
+            Ok((stream, key))
+        })
+    }
+
+    fn with_output<S: Sink + 'static>(
+        pulses: bool,
+        volume: u8,
+        open: impl FnOnce(Option<String>) -> Result<(S, OutputKey), String> + Send + 'static,
+    ) -> Result<Self, String> {
+        // SESSION_OUTPUT is owner-thread state. Reading it after spawn would
+        // always choose the worker's unrelated default-device selection.
+        let endpoint = crate::runtime::selected_output();
+        let captured = endpoint.clone();
         let (tx, result) = mpsc::channel();
         let (request, rx) = mpsc::channel();
         let cancelled = Arc::new(AtomicBool::new(false));
@@ -160,8 +158,8 @@ impl Worker {
             .name("Neon calibration".into())
             .spawn(move || {
                 let run = || -> Result<(), String> {
-                    let mut stream = Wasapi::open()?;
-                    if tx.send(Reply::Output(stream.profile_key())).is_err() || !pulses {
+                    let (mut stream, key) = open(captured)?;
+                    if tx.send(Reply::Output(key)).is_err() || !pulses {
                         return Ok(());
                     }
                     while rx.recv().is_ok() {
@@ -180,10 +178,15 @@ impl Worker {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            endpoint,
             request,
             result,
             cancelled,
         })
+    }
+
+    fn is_current(&self) -> bool {
+        self.endpoint == crate::runtime::selected_output()
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -527,6 +530,9 @@ pub(super) fn painted(hwnd: Handle, app: &mut App) {
 fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let mut redraw = false;
     if let Some(w) = &app.calibration.worker {
+        if !w.is_current() {
+            return Err("Изменился аудиовыход. Пройдите тест ещё раз.".into());
+        }
         match w.result.try_recv() {
             Ok(Reply::Output(key)) => {
                 if app.calibration.checking {
@@ -625,6 +631,9 @@ pub(super) fn moved(hwnd: Handle, app: &mut App) {
         changed(hwnd, app);
     }
 }
+
+#[cfg(test)]
+mod calibration_route_tests;
 
 #[cfg(test)]
 mod tests {

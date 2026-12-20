@@ -4,6 +4,7 @@ use super::*;
 use std::ffi::OsString;
 mod archives;
 mod batch;
+mod diagnostics;
 mod drafts;
 mod history;
 mod profile_launch;
@@ -34,6 +35,8 @@ pub(crate) struct Panel {
     pub repeat: bool,
     plan: Option<String>,
     job: Option<recognition::Work>,
+    plan_job: Option<diagnostics::Job>,
+    diagnostics: Option<diagnostics::View>,
     session: Option<(String, String)>,
     selected: Option<PathBuf>,
     resume: bool,
@@ -56,7 +59,10 @@ fn digest(text: &str, prefix: &str) -> Result<String, String> {
 
 impl Panel {
     pub fn busy(&self) -> bool {
-        self.job.is_some() || self.drafts.job.is_some() || self.batch_state.job.is_some()
+        self.job.is_some()
+            || self.plan_job.is_some()
+            || self.drafts.job.is_some()
+            || self.batch_state.job.is_some()
     }
 
     pub fn ready(&self) -> bool {
@@ -70,6 +76,9 @@ impl Panel {
     }
 
     pub fn visible(&self, key: usize) -> bool {
+        if self.diagnostics_open() {
+            return matches!(key, 9 | 22 | 23);
+        }
         if key >= 43 {
             return false;
         }
@@ -113,6 +122,7 @@ impl Panel {
         self.batch_state.clear();
         self.archive_state = None;
         self.selected = None;
+        self.diagnostics = None;
         self.resume = false;
         self.plan = None;
         self.session = None;
@@ -229,13 +239,23 @@ impl Panel {
         if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
             return Err("Не удалось запустить наблюдение за переносом.".into());
         }
-        match recognition::spawn(exe, args) {
-            Ok(job) => self.job = Some(job),
+        let read_only_plan = self.tab == 0
+            && !self.draft
+            && self.plan.is_none()
+            && args.iter().any(|s| s == "--plan");
+        let spawned = if read_only_plan {
+            diagnostics::spawn(exe, args).map(|job| self.plan_job = Some(job))
+        } else {
+            recognition::spawn(exe, args).map(|job| self.job = Some(job))
+        };
+        match spawned {
+            Ok(()) => {}
             Err(reason) => {
                 stop_timer(hwnd);
                 return Err(reason);
             }
         }
+        self.diagnostics = None;
         self.failed = false;
         self.note = if self.ready() {
             "Создаём и проверяем независимую копию…".into()
@@ -465,6 +485,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         return;
     }
     p.focus = key;
+    if p.diagnostics_open() || key == 11 && p.has_diagnostics() {
+        p.report_action(key);
+        invalidate(hwnd);
+        return;
+    }
     if batch::activate(hwnd, app, key) {
         invalidate(hwnd);
         return;
@@ -615,6 +640,27 @@ pub(super) fn route(
     let p = app.import.as_mut()?;
     match msg {
         0x113 if wp == TIMER => {
+            if p.plan_job.as_ref().is_some_and(|j| j.is_finished()) {
+                stop_timer(hwnd);
+                let outcome = p
+                    .plan_job
+                    .take()
+                    .unwrap()
+                    .join()
+                    .unwrap_or_else(|_| Err(BAD.into()));
+                p.epoch = p.epoch.wrapping_add(1);
+                match outcome {
+                    Ok(diagnostics::Outcome::Blocked(report)) => p.rejected_plan(report),
+                    Ok(diagnostics::Outcome::Preview(text)) => {
+                        if let Err(reason) = p.finish(text) {
+                            p.error(reason);
+                        }
+                    }
+                    Err(_) => p.error(BLOCKED.into()),
+                }
+                invalidate(hwnd);
+                return Some(0);
+            }
             if p.job.as_ref().is_some_and(|j| j.is_finished()) {
                 stop_timer(hwnd);
                 let work = p.job.take().unwrap();
@@ -657,6 +703,9 @@ pub(super) fn route(
                 activate(hwnd, app, key);
             }
             27 => activate(hwnd, app, 9),
+            33 | 34 if p.diagnostics_open() => {
+                activate(hwnd, app, if wp == 33 { 22 } else { 23 });
+            }
             33 | 34 if p.history_browsing() => {
                 activate(hwnd, app, if wp == 33 { 22 } else { 23 });
             }

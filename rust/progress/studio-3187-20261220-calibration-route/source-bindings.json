@@ -1,0 +1,87 @@
+{
+  "schema": "pianino-p04-stereo-route-local-v1",
+  "root": "/workspace/scratch/18ee926994bb/Pianino-Autoplay",
+  "base_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "state": "ready-for-native-check",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-calibration-focused.yml",
+      "bytes": 7824,
+      "sha256": "48cb9220469f1293f6f4dbfd52807dac156bb13e77734102b5ebfee0857e7a61"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration.rs",
+      "bytes": 10883,
+      "sha256": "6404e7a85c74d82cdfb861d7d4672a6ce4cc138ce526651b1b414fef897a7ecb"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio.rs",
+      "bytes": 1568,
+      "sha256": "07fbf5ee4181a4d5bce9b5f8cbc572dd149a95d2406e864001b6f63563b37821"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio/tests.rs",
+      "bytes": 4287,
+      "sha256": "ced2b51beee4718cab49e38db7645bb5af79c8cd5c159eb63be210d42816cd65"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/tests.rs",
+      "bytes": 7115,
+      "sha256": "58cfa4b7e7725a24b6079f6b80efc2bc15974bd9da9c3b3dccb43a1b5823376e"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 53985,
+      "sha256": "d003f1ca3af235c072385e90028fc989b81b952810b11172449556cd99518f80"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/output_route.rs",
+      "bytes": 3037,
+      "sha256": "e549b59e8df2aa305842c7cc3ec5d1570c049fa4b22bc9ef0ff2abf2c77c274d"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22096,
+      "sha256": "02c36a8cb87f7ace22b5f27171125a8d2cf2ef0da0d8cd8db774e80a5b7f96f7"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "bytes": 5033,
+      "sha256": "cc42d8c32616c99fa16435177d4fa892e0a1cce9b2fd8a78535c0d094976ad6c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound.rs",
+      "bytes": 35166,
+      "sha256": "1b1763756eda3198c7e48d2dd333b357dac2f5060f18af6ede13a862b20625ae"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "bytes": 31022,
+      "sha256": "f6bfc2b6dbb21b4aba500135b3c2718720afbbc3776f48d369aae043d1b164c5"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi.rs",
+      "bytes": 28929,
+      "sha256": "02790778ccb26690500f0354b2d5a7f50070a6f455885790ba37034fc362bdb7"
+    }
+  ],
+  "production_physical_audio_executed": false,
+  "native_windows_executed": false,
+  "new_native_workflow_exact_checks": 12,
+  "local_test_counts": {
+    "calibration_filter": 12,
+    "output_route": 2,
+    "player_endpoint_capture": 1
+  },
+  "local_windows_cross_clippy": {
+    "exit_code": 0,
+    "exact_final_shared_snapshot": false,
+    "later_source_changes": "Sound Apply reload conditional on endpoint change; concurrent migration UI navigation completed separately."
+  },
+  "format_check": "PASS",
+  "scoped_diff_check": "PASS",
+  "workflow_yaml_check": "PASS",
+  "fullsize_or_hardware_tests": false
+}

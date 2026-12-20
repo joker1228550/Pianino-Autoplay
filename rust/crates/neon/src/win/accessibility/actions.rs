@@ -183,6 +183,35 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.import.is_none()
         && app.appearance.panel.is_none();
     match (command, op) {
+        (Command::Piano { action, revision }, operation) => {
+            let Some(panel) = app.piano_edit.as_ref().filter(|p| p.revision == *revision) else {
+                return ffi::UNAVAILABLE;
+            };
+            if !panel.enabled(*action) {
+                return ffi::NOT_ENABLED;
+            }
+            match operation {
+                Operation::Invoke if *action != piano_edit::Action::Surface => {}
+                Operation::Select(mode)
+                    if matches!(
+                        action,
+                        piano_edit::Action::Move
+                            | piano_edit::Action::Start
+                            | piano_edit::Action::End
+                            | piano_edit::Action::Strength(_)
+                    ) =>
+                {
+                    if *mode > 2 {
+                        return ffi::NOT_SUPPORTED;
+                    }
+                    if *mode == 2 || *mode == 1 && !panel.selected(*action) {
+                        return ffi::INVALID_OPERATION;
+                    }
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+            piano_edit::select(hwnd, app, *action);
+        }
         (Command::Appearance { action, revision }, operation) => {
             let Some(panel) = app
                 .appearance
@@ -506,6 +535,15 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Piano { action, revision } => {
+            let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
+                return ffi::UNAVAILABLE;
+            };
+            if !panel.enabled(*action) {
+                return ffi::NOT_ENABLED;
+            }
+            panel.focus = *action;
+        }
         Command::SoundOpen => {
             if !sound::review_allows_sound(app.practice.as_ref()) {
                 return ffi::NOT_ENABLED;
@@ -632,7 +670,9 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             panel.focus = versions::Action::NameField;
         }
         Command::Source(key) => {
-            if *key >= crate::notes::SELECT {
+            if *key == crate::notes::roll_edit::OPEN {
+                app.focus = Some(*key);
+            } else if *key >= crate::notes::SELECT {
                 app.book.jump(*key);
             } else if (crate::notes::FIELD..crate::notes::FIELD + 16).contains(key) {
                 app.book.field = (*key - crate::notes::FIELD) / 2;

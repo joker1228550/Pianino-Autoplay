@@ -1,0 +1,133 @@
+{
+  "schema": "pianino.piano-roll.port.v1",
+  "base": "2de13d0edc3c20beffd75c981e30698bd74fbaa2",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-piano-roll-focused.yml",
+      "bytes": 5803,
+      "sha256": "2f8d046618c98a11ee78c87d4b45496fb839c1c300709f06acc3c9d6f3a68ccd"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 26608,
+      "sha256": "e3381e0100b45e90ed3b66242c8db7ca18e8ecf804d508d177888ea42f1341e9"
+    },
+    {
+      "path": "rust/baseline/tools/piano_roll_window.py",
+      "bytes": 22982,
+      "sha256": "a4678939a239dd479e62c7ce823d43270ad2655ee3b0b2df114b95d836221fde"
+    },
+    {
+      "path": "rust/baseline/tools/piano_roll_receipt.py",
+      "bytes": 32331,
+      "sha256": "4a285ef26c8b9462fc6324417492f5fd31bd423447479f410a7a873510140d9d"
+    },
+    {
+      "path": "rust/crates/midi/src/editor.rs",
+      "bytes": 25019,
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas.rs",
+      "bytes": 49732,
+      "sha256": "3fe23b26a20700b6eab9e4e1089b6004cbd7d074568830ec441ffd29bc3b7e4a"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41735,
+      "sha256": "07b646dca61883eb1d1a133c30ac1477923d5aab805061a6d1a17a55a312458c"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/text_layout.rs",
+      "bytes": 7531,
+      "sha256": "a64e9835d168c9651ded2ca4e15bbca6dda2fb4472648460c183379271426cb7"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/piano_edit.rs",
+      "bytes": 11380,
+      "sha256": "e7046ba3f280d1ac8730ac6a5b0a617603127fe289100966cb5f91a057e49bcb"
+    },
+    {
+      "path": "rust/crates/neon/src/notes.rs",
+      "bytes": 30037,
+      "sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306"
+    },
+    {
+      "path": "rust/crates/neon/src/notes/selection.rs",
+      "bytes": 13831,
+      "sha256": "0902782c62410a309925e5ce23d75b6434ff432d87658107b180c4a65a77bcb5"
+    },
+    {
+      "path": "rust/crates/neon/src/notes/gesture.rs",
+      "bytes": 12566,
+      "sha256": "97773d8449fe07ddacdb3f13648ed14cdfe1d4187d4a4974214edcc6d4e39e1c"
+    },
+    {
+      "path": "rust/crates/neon/src/notes/roll_edit.rs",
+      "bytes": 10669,
+      "sha256": "2f9423a7fc6dec53ba197ca4ecf2baf0713afc132a8f98748c5950fd3d15298d"
+    },
+    {
+      "path": "rust/crates/neon/src/notes/roll_edit/tests.rs",
+      "bytes": 5893,
+      "sha256": "5f3def7141a3e8150512b0ea26631668824b144af63120d70f4badbb57ff6968"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 77891,
+      "sha256": "26e1eaf46cf39dd944c9bbbcdf57e9a3bebf9509da6d485047b11c047085fcba"
+    },
+    {
+      "path": "rust/crates/neon/src/win/source.rs",
+      "bytes": 25496,
+      "sha256": "9ed737676c9939d7772d8145ba928a98df14261cf549fac48f3cc19b6a0da1fc"
+    },
+    {
+      "path": "rust/crates/neon/src/win/piano_edit.rs",
+      "bytes": 24120,
+      "sha256": "c3011f5c0c6390b79fe851d730c69f8fa6cb6e9bc95160f12ef511619668dcb1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 35727,
+      "sha256": "bd3ac43343e6d6d66c3a0d992c84e3fc82c36d6e533b5d7f3e7b8929f9bb1ed2"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 43275,
+      "sha256": "3b37654c34c5fbb16c3b112ad3c91a04ec3fbcfef8b55df5172cdee670e92396"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/piano_edit.rs",
+      "bytes": 3828,
+      "sha256": "80a706c8f7cbec5469a1c5de4949b0a8b6734b164c551fd076ec887eceec7395"
+    }
+  ],
+  "native_executed": false,
+  "ci_message": "0x816b",
+  "preserved_review_message": "0x816a",
+  "local_results": "results.json",
+  "receipt_review": {
+    "changes": [
+      "rust/baseline/tools/piano_roll_window.py",
+      "rust/baseline/tools/piano_roll_receipt.py"
+    ],
+    "pointer_events_expected": 36,
+    "baselines_expected": 8,
+    "observations_expected": 33,
+    "frames_expected": 8,
+    "reader_unit_checks_passed": 41,
+    "native_receipt_evaluated": false,
+    "details": "receipt-review.json",
+    "native_negative_controls_expected": 22,
+    "bootstrap_ms": 45000,
+    "command_ms": 12000
+  },
+  "shared_dependency": {
+    "path": "rust/baseline/tools/accessibility_window.py",
+    "bytes": 25093,
+    "sha256": "5bbf908c8f2bef68d347133458f57346652cc6e881318dbe68b7d08c57cc67b0",
+    "owned_by": "recognition_acceptance",
+    "edited_here": false
+  }
+}

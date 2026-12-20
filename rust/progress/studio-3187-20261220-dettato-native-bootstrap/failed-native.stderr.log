@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_window.py", line 66, in receive
+    raw = self.lines.get(timeout=12)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\queue.py", line 179, in get
+    raise Empty
+_queue.Empty
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\recognition_output_window.py", line 413, in <module>
+    main()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\recognition_output_window.py", line 408, in main
+    proof.run()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\recognition_output_window.py", line 332, in run
+    self.launch()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\recognition_output_window.py", line 148, in launch
+    self.client = Client(self.output, self.evidence)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_window.py", line 46, in __init__
+    ready = self.receive()
+            ^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_window.py", line 68, in receive
+    raise ValueError("UIA cross-process call timed out") from error
+ValueError: UIA cross-process call timed out

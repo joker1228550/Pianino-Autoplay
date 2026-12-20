@@ -9,6 +9,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+pub(crate) mod audio;
 #[cfg(test)]
 mod signal;
 #[cfg(test)]

@@ -1,0 +1,13 @@
+{
+  "run_id": 50627975078,
+  "job_id": 156220104461,
+  "head": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "source": "GitHub decoded job-log API",
+  "decoded_log_bytes": 48578,
+  "decoded_log_sha256": "ec68436554319d4e71b94b6928fcbad4531fc5237fccd0fe7dce799bf21df07f",
+  "filename_too_long_errors": 80,
+  "inference_started": false,
+  "stage": "checkout",
+  "fixed_in_working_tree": true,
+  "native_fix_verification": "pending"
+}

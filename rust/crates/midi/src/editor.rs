@@ -461,6 +461,19 @@ impl Project {
     pub fn revision(&self) -> u64 {
         self.revision
     }
+    /// Cloned readers can prove that both the archive and current musical
+    /// state still belong to their captured snapshot. A revision number
+    /// alone cannot distinguish two differently edited sibling clones.
+    /// History is deliberately not part of this view identity: consumers
+    /// must apply a new operation to the current owner to preserve its stack.
+    pub fn shares_snapshot(&self, other: &Self) -> bool {
+        self.revision == other.revision
+            && Arc::ptr_eq(&self.archive, &other.archive)
+            && Arc::ptr_eq(&self.view, &other.view)
+            && Arc::ptr_eq(&self.edits, &other.edits)
+            && Arc::ptr_eq(&self.mixer, &other.mixer)
+            && Arc::ptr_eq(&self.bookmarks, &other.bookmarks)
+    }
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()
     }

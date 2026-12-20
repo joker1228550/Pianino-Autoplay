@@ -9,6 +9,7 @@ on:
       - rust/baseline/tools/recognition_window.py
       - rust/baseline/tools/draft_transfer_inputs.py
       - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/accessibility_window.py
       - rust/crates/neon/src/bin/profile/recognition_*.rs
       - rust/crates/neon/src/recognition_ui.rs
       - rust/crates/neon/src/win/recognition.rs

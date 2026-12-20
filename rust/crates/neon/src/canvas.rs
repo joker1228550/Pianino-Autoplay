@@ -20,6 +20,7 @@ mod neon;
 pub(crate) mod notifications;
 pub mod overlay;
 pub(crate) mod p09_controls;
+mod piano_edit;
 mod playlist;
 mod rehearsal;
 mod resume;
@@ -776,6 +777,10 @@ impl Canvas<'_> {
         self.label((w - 147, 32, 115), legend, 14, 700, CYAN, 1);
         if app.calibration.active() {
             self.calibrate(app);
+            return;
+        }
+        if let Some(panel) = &app.piano_edit {
+            self.piano_edit(panel);
             return;
         }
         if app.book.open {

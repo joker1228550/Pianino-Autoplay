@@ -1,0 +1,126 @@
+name: Pianino piano roll focused Windows proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - .github/workflows/pianino-piano-roll-focused.yml
+      - rust/baseline/tools/piano_roll_*.py
+      - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/crates/midi/src/editor.rs
+      - rust/crates/neon/src/canvas.rs
+      - rust/crates/neon/src/canvas/**
+      - rust/crates/neon/src/notes.rs
+      - rust/crates/neon/src/notes/**
+      - rust/crates/neon/src/win.rs
+      - rust/crates/neon/src/win/source.rs
+      - rust/crates/neon/src/win/piano_edit.rs
+      - rust/crates/neon/src/win/accessibility/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-piano-roll-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $rollRoot = Join-Path $env:RUNNER_TEMP 'roll3187'
+          python -B Release3187/native.py prepare --root $rollRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano-roll assets unavailable' }
+      - name: Build exact production Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind actual executables and pinned assets
+        id: assets
+        shell: pwsh
+        run: |
+          $rollRoot = Join-Path $env:RUNNER_TEMP 'roll3187'
+          $rollBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $rollBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano-roll loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $rollRoot $rollBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Piano-roll exact input binding failed' }
+          Copy-Item -LiteralPath "$rollRoot/piano.bin" -Destination "$rollRoot/proof/bin/piano.bin"
+      - name: Verify bounded pointer keyboard undo and pending recovery
+        id: native
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $rollRoot = Join-Path $env:RUNNER_TEMP 'roll3187'
+          $rollBinary = (Resolve-Path 'rust/target/release').Path
+          $rollProof = "$rollRoot/proof"
+          python -B rust/baseline/tools/piano_roll_window.py "$rollBinary/pianino-neon.exe" "$rollRoot/piano.bin" "$rollProof/window" $env:GITHUB_SHA --standalone 1> "$rollProof/logs/piano-roll.stdout.log" 2> "$rollProof/logs/piano-roll.stderr.log"
+          $rollCode = $LASTEXITCODE
+          "exit_code=$rollCode" | Set-Content -Encoding utf8 "$rollProof/logs/piano-roll.exit.txt"
+          Get-Content -LiteralPath "$rollProof/logs/piano-roll.stdout.log", "$rollProof/logs/piano-roll.stderr.log"
+          if ($rollCode -ne 0) { throw 'Piano-roll native route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/piano_roll_receipt.py "$rollProof/window/piano-roll" "$rollProof/bin/pianino-neon.exe" "$rollProof/bin/piano.bin" $env:GITHUB_SHA --negative-controls 1> "$rollProof/logs/piano-roll-reader.json" 2> "$rollProof/logs/piano-roll-reader.stderr.log"
+          $rollReadbackCode = $LASTEXITCODE
+          Get-Content -LiteralPath "$rollProof/logs/piano-roll-reader.json", "$rollProof/logs/piano-roll-reader.stderr.log"
+          if ($rollReadbackCode -ne 0) { throw 'Piano-roll independent Windows readback failed' }
+      - name: Retain exact focused proof and tested binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-piano-roll-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/roll3187/proof/**
+  readback:
+    needs: focused
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-piano-roll-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Decode retained native bytes without executing a PE
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/piano_roll_receipt.py proof/window/piano-roll proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" --negative-controls | tee piano-roll-linux-readback.json
+      - name: Retain Linux readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-piano-roll-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: piano-roll-linux-readback.json

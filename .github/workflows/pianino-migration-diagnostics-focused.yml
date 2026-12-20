@@ -1,0 +1,123 @@
+name: Pianino migration diagnostics focused
+
+on:
+  push:
+    paths:
+      - .github/workflows/pianino-migration-diagnostics-focused.yml
+      - rust/baseline/tools/migration_diagnostics_*.py
+      - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/accessibility_window.py
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/crates/neon/src/migration_diagnostics.rs
+      - rust/crates/neon/src/lib.rs
+      - rust/crates/neon/src/bin/pianino-profile.rs
+      - rust/crates/neon/src/bin/profile/legacy_library*.rs
+      - rust/crates/neon/src/bin/profile/legacy_preservation.rs
+      - rust/crates/neon/src/bin/profile/metadata.rs
+      - rust/crates/neon/src/bin/profile/plan.rs
+      - rust/crates/neon/src/bin/profile_manifest/**
+      - rust/crates/midi/src/**
+      - rust/crates/neon/src/win/import.rs
+      - rust/crates/neon/src/win/import/**
+      - rust/crates/neon/src/win/accessibility/**
+      - rust/crates/neon/src/canvas/import.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-migration-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $migrationRoot = Join-Path $env:RUNNER_TEMP 'mig3187'
+          python -B Release3187/native.py prepare --root $migrationRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned migration assets unavailable' }
+      - name: Build exact Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Check bounded production report navigation
+        working-directory: rust
+        timeout-minutes: 4
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-neon win::import::diagnostics::tests::rejected_report_navigation_never_authorizes_copy_and_preserves_all_details -- --exact --nocapture
+      - name: Bind binaries and run actual blocked plan viewer
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $migrationRoot = Join-Path $env:RUNNER_TEMP 'mig3187'
+          $migrationBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $migrationBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Migration pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $migrationRoot $migrationBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Migration exact input binding failed' }
+          Copy-Item -LiteralPath "$migrationRoot/piano.bin" -Destination "$migrationRoot/proof/bin/piano.bin"
+          python -B rust/baseline/tools/migration_diagnostics_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Migration protocol reader controls failed' }
+          python -B rust/baseline/tools/migration_diagnostics_window.py "$migrationBinary/pianino-neon.exe" "$migrationRoot/piano.bin" "$migrationRoot/proof/window" $env:GITHUB_SHA 1> "$migrationRoot/proof/logs/migration.stdout.log" 2> "$migrationRoot/proof/logs/migration.stderr.log"
+          $migrationCode = $LASTEXITCODE
+          "exit_code=$migrationCode" | Set-Content -Encoding utf8 "$migrationRoot/proof/logs/migration.exit.txt"
+          Get-Content "$migrationRoot/proof/logs/migration.stdout.log", "$migrationRoot/proof/logs/migration.stderr.log"
+          if ($migrationCode -ne 0) { throw 'Actual rejected migration UI route failed; inspect retained transcript' }
+      - name: Retain exact focused migration proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-migration-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/mig3187/proof/**
+  readback:
+    needs: focused
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-migration-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Read actual retained plan and UIA without executing Windows binaries
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/migration_diagnostics_receipt.py --self-test
+          python -B rust/baseline/tools/migration_diagnostics_receipt.py proof/window/migration-diagnostics proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" --negative-controls | tee migration-linux-readback.json
+      - name: Retain independent readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-migration-diagnostics-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: migration-linux-readback.json

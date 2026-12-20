@@ -15,6 +15,7 @@ impl Layout {
             || app.preferences.is_some()
             || app.manual.is_some()
             || app.appearance.panel.is_some()
+            || app.piano_edit.is_some()
             || app.game.open
             || app.sound.open
             || app.midi.step != 0

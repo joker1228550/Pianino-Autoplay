@@ -1,0 +1,6 @@
+{
+  "workflow_yaml": "PASS",
+  "distinct_exact_tests": 12,
+  "test_functions_found_once": true,
+  "hardware_claims": false
+}

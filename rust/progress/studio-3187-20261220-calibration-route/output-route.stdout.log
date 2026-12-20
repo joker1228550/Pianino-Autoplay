@@ -1,0 +1,7 @@
+
+running 2 tests
+test runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity ... ok
+test runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 683 filtered out; finished in 0.00s
+

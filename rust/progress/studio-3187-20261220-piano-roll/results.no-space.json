@@ -1,0 +1,19 @@
+[
+  {
+    "name": "gesture-tests",
+    "argv": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-neon",
+      "notes::gesture::tests",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 101,
+    "seconds": 32.54
+  }
+]
