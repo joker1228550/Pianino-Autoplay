@@ -81,6 +81,11 @@ jobs:
         working-directory: rust
         shell: bash
     env:
+      # Git for Windows otherwise rejects the retained evidence's long paths
+      # before cargo can inspect the committed source.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
       CARGO_TERM_COLOR: never
       RUST_BACKTRACE: short
       # Native GDI proof from the production P09 strip renderer. These
