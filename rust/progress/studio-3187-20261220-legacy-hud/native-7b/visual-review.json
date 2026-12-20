@@ -1,0 +1,95 @@
+{
+  "schema": "pianino.legacy-hud.visual-review.v1",
+  "commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+  "run_id": 50659092024,
+  "reviewed_frames": 9,
+  "critical_control_overlap": 0,
+  "critical_action_or_status_clipping": 0,
+  "owner_pixels_and_submitted_hud_reviewed": true,
+  "desktop_composition_reviewed": false,
+  "physical_DPI_reviewed": false,
+  "release_accepted": false,
+  "frames": [
+    {
+      "file": "hud/preview.png",
+      "sha256": "1557d1103ca2b225eb03fb521c2bb71051dac3eb9203a491b9ab9b8362a6b2a4",
+      "bytes": 28160,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "All seven numeric fields, both toggles and four editor tools fit; source review text is readable; owner transport remains visible."
+    },
+    {
+      "file": "hud/adjusted.png",
+      "sha256": "598273a08fb3252be2aa69fdc32133af5cbef9d89ce4e6922e4f6eb57b6ffe0d",
+      "bytes": 28103,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "Width/height/lookahead change to 64.5/55.5/5.50s; AutoShow off and focus are clear; no control overlap."
+    },
+    {
+      "file": "hud/stale_refused.png",
+      "sha256": "f42e7e477dd05fcfe36b51a573ec7a41188f4c816c323e7db83d13bce3dffa94",
+      "bytes": 28041,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "Source-changed error is readable; draft and Save/Cancel remain visible, owner transport unchanged."
+    },
+    {
+      "file": "hud/writer_refused.png",
+      "sha256": "eb8160c1ec7ad4d7f21327d0d42adfd18e427a69667405a3d76ba00e2d2db8f7",
+      "bytes": 28322,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "Writer refusal is readable without hiding actions; draft values remain available."
+    },
+    {
+      "file": "hud/restart.png",
+      "sha256": "45822c1428eb8bf2f93ed9a23c8a671dd59ae88e5dd4b09b033540a2eb3b6c3c",
+      "bytes": 39520,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "Ordinary Assist owner restored at 00:00 and 65% volume. No unwanted activation; visibility is independently bound by the native receipt."
+    },
+    {
+      "file": "hud/missing_source.png",
+      "sha256": "ddcc30b97ed0df8b50c5f948b1d8e40ecd70607c70a85c820838a9b9f8bd5aaf",
+      "bytes": 27689,
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "observation": "Missing-source error and retained imported values fit; the import button has visible focus."
+    },
+    {
+      "file": "hud/preview-hud.png",
+      "sha256": "314ceea5c33d3fa71d73b9f7745ab60f9f19113cd29b1f094a658ea264e593c8",
+      "bytes": 27296,
+      "width": 614,
+      "height": 323,
+      "reviewed": true,
+      "observation": "Ten white keys have a stable strike line, clear note and Shift labels. Editor intentionally dims the popup part behind owner controls."
+    },
+    {
+      "file": "hud/wide-hud.png",
+      "sha256": "7619d793c165eed8f70e8721ab70c8b94c2ddcbb0280ad788fc72fe04acee8ec",
+      "bytes": 27451,
+      "width": 792,
+      "height": 222,
+      "reviewed": true,
+      "observation": "Full 61-note range is wider and shorter under original fit. All keys remain present; labels are small at 880x520. Physical readability/DPI acceptance is not claimed."
+    },
+    {
+      "file": "hud/next_session-hud.png",
+      "sha256": "99bdc8e327213dd852575ef39d60efb77743c77b7bbbca21460e63bacd43814b",
+      "bytes": 34179,
+      "width": 614,
+      "height": 323,
+      "reviewed": true,
+      "observation": "Next actual Assist session restores the narrow range with score/time/status and one human-note prompt; no editor dimming."
+    }
+  ]
+}

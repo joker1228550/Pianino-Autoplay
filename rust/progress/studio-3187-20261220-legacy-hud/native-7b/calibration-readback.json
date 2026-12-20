@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+  "run_id": 50659092024,
+  "job_id": 156317633544,
+  "exact_tests": 35,
+  "raw_logs": 70,
+  "source_pins": 58,
+  "source": "frozen exact git blobs",
+  "capture": "synchronous-subprocess-wait",
+  "physical_audio": false,
+  "release_accepted": false
+}

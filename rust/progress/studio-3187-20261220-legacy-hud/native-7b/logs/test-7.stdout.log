@@ -1,0 +1,6 @@
+
+running 1 test
+test desktop_settings::tests::buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 953 filtered out; finished in 0.03s
+

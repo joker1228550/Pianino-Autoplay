@@ -15,19 +15,37 @@ impl Layout {
         let half = (width - 12) / 2;
         let third = (width - 24) / 3;
         [
-            (left, top, half, 56, "Открыть композицию"),
-            (left + half + 12, top, width - half - 12, 56, "Новая партия"),
-            (left, top + 72, third, 44, "Моя музыка"),
-            (left + third + 12, top + 72, third, 44, "Версии"),
+            (left, top, half, 56, reflow::HOME_LABELS[0]),
+            (
+                left + half + 12,
+                top,
+                width - half - 12,
+                56,
+                reflow::HOME_LABELS[1],
+            ),
+            (left, top + 72, third, 44, reflow::HOME_LABELS[2]),
+            (
+                left + third + 12,
+                top + 72,
+                third,
+                44,
+                reflow::HOME_LABELS[3],
+            ),
             (
                 left + 2 * (third + 12),
                 top + 72,
                 width - 2 * (third + 12),
                 44,
-                "Управление",
+                reflow::HOME_LABELS[4],
             ),
-            (left, top + 126, half, 36, "Распознавание аудиофайла"),
-            (left + half + 12, top + 126, half, 36, "Перенос данных"),
+            (left, top + 126, half, 36, reflow::HOME_LABELS[5]),
+            (
+                left + half + 12,
+                top + 126,
+                half,
+                36,
+                reflow::HOME_LABELS[6],
+            ),
         ]
     }
 

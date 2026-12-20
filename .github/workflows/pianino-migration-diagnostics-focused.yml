@@ -2,6 +2,8 @@ name: Pianino migration diagnostics focused
 
 on:
   push:
+    branches-ignore:
+      - 'verification/clean-build-*'
     paths:
       - .github/workflows/pianino-migration-diagnostics-focused.yml
       - rust/baseline/tools/migration_diagnostics_*.py

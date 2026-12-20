@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\text_scale_window.py", line 264, in <module>
+    if __name__=="__main__": main()
+                             ^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\text_scale_window.py", line 258, in main
+    result=verify(proof.output,proof.exe,proof.bank,args.commit,require_main_window=not args.standalone)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\text_scale_receipt.py", line 340, in verify
+    require(value["text"] == before["text"] and value["font"] ==
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: text-scale actual font size differs: home.recognition

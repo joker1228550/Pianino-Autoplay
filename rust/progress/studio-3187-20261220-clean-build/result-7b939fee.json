@@ -1,0 +1,316 @@
+{
+  "actual_artifact_metadata": [
+    {
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17380255102/zip",
+      "created_at": "2026-12-20T17:57:08Z",
+      "digest": "sha256:4b5470c5a37ded425c9e7939f31493f3ad74b31934b97b1a4b2cdd63907bea71",
+      "expired": false,
+      "expires_at": "2027-01-03T17:57:06Z",
+      "id": 17380255102,
+      "name": "pianino-clean-build-a-50659096152-1",
+      "size_in_bytes": 31294486,
+      "updated_at": "2026-12-20T17:57:08Z",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17380255102",
+      "workflow_run": {
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_repository_id": 1306090009,
+        "head_sha": "7b939feec57de2375fcf53621c532b9efb36623f",
+        "id": 50659096152,
+        "repository_id": 1306090009
+      }
+    },
+    {
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17379871496/zip",
+      "created_at": "2026-12-20T17:56:27Z",
+      "digest": "sha256:00f89b80679777242b1539090ebc48cd7e14b67773d7e66b665cfcf1763afc7d",
+      "expired": false,
+      "expires_at": "2027-01-03T17:56:24Z",
+      "id": 17379871496,
+      "name": "pianino-clean-build-b-50659096152-1",
+      "size_in_bytes": 31294485,
+      "updated_at": "2026-12-20T17:56:27Z",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17379871496",
+      "workflow_run": {
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_repository_id": 1306090009,
+        "head_sha": "7b939feec57de2375fcf53621c532b9efb36623f",
+        "id": 50659096152,
+        "repository_id": 1306090009
+      }
+    },
+    {
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17379461932/zip",
+      "created_at": "2026-12-20T17:57:28Z",
+      "digest": "sha256:ded3d3ca610cfa6e5ee9dcc4cc83f8546eeaf95f5cbfc1fa2cf5662cba392753",
+      "expired": false,
+      "expires_at": "2027-01-03T17:57:27Z",
+      "id": 17379461932,
+      "name": "pianino-clean-comparison-50659096152-1",
+      "size_in_bytes": 5975,
+      "updated_at": "2026-12-20T17:57:28Z",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17379461932",
+      "workflow_run": {
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_repository_id": 1306090009,
+        "head_sha": "7b939feec57de2375fcf53621c532b9efb36623f",
+        "id": 50659096152,
+        "repository_id": 1306090009
+      }
+    }
+  ],
+  "application_exes": 4,
+  "application_files": {
+    "bin/pianino-neon.exe": {
+      "bytes": 11043328,
+      "sha256": "263e4f7d56a17b83823b23f9c4a6f1d2958cba6957f7f2f3ca04ea58df7c82a1"
+    },
+    "bin/pianino-probe.exe": {
+      "bytes": 401920,
+      "sha256": "9e6636de2f855f9b426dabf95f1dba16c434f0741b57b3ce9e5b39ac7f67582a"
+    },
+    "bin/pianino-profile.exe": {
+      "bytes": 5980160,
+      "sha256": "7821fd73fcaad822ed607f1a38b9ba505484eb208b76058d8c4eab130a5405c2"
+    },
+    "bin/pianino-recognize.exe": {
+      "bytes": 2377728,
+      "sha256": "b601109a919fee23785e6dde6e2cd2c6941ba15ba0c566b1096b658967430756"
+    }
+  },
+  "attempt": 1,
+  "collection_sha256": {
+    "a": "639856ba0dc1ab09209568919d05a02f8ff1a8f28b7a6a8afce71c9f1858bd8d",
+    "b": "058210615f8f1d766a5b2b1ca1590d120b71e004e6a4d2237f5cb57f8d491fe8"
+  },
+  "comparison_artifact": {
+    "id": 17379461932,
+    "locally_downloaded_and_digest_verified": true,
+    "zip_bytes": 5975,
+    "zip_sha256": "ded3d3ca610cfa6e5ee9dcc4cc83f8546eeaf95f5cbfc1fa2cf5662cba392753"
+  },
+  "comparison_file": {
+    "bytes": 46280,
+    "path": "comparison-7b939fee.json",
+    "sha256": "2c3620a04587de471883209a8bd1b94f3d214a3a2dae3e54333f7ee7cd8da49a"
+  },
+  "comparison_passed": true,
+  "differences": [],
+  "environment_equal": true,
+  "external_signature_or_timestamp_exemptions": [],
+  "inventory_equal": true,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 156317646701,
+      "logs_url": null,
+      "name": "Clean Windows build b",
+      "run_id": 50659096152,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Collect a fresh build with the exact main release command",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Retain actual unsigned EXEs, resources, tools inventory and raw logs",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 156317647016,
+      "logs_url": null,
+      "name": "Clean Windows build a",
+      "run_id": 50659096152,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Collect a fresh build with the exact main release command",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Retain actual unsigned EXEs, resources, tools inventory and raw logs",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 156319994540,
+      "logs_url": null,
+      "name": "Independently read and compare retained build bytes",
+      "run_id": 50659096152,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Check reader rejection paths with small synthetic inputs",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Compare actual bytes without normalizing timestamps or signatures",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Retain comparison including failure and raw difference diagnostics",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 13,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "local_full_binary_artifact_download_repeated": false,
+  "machine_identity": {
+    "a": {
+      "computer_name": "runnervm4wwbs",
+      "runner_name": "GitHub Actions 1000003674",
+      "smbios_uuid": "16f162d409fa489eb63d32e7b70e9026"
+    },
+    "b": {
+      "computer_name": "runnervm4wwbs",
+      "runner_name": "GitHub Actions 1000003671",
+      "smbios_uuid": "7be766b28a1244c994ca0d92e902d8bf"
+    }
+  },
+  "normalization_applied": false,
+  "payload_bytes_per_replica": 49518850,
+  "payload_files": 29,
+  "raw_equal": true,
+  "reader_tests": 31,
+  "resources": 25,
+  "retained_actual_bytes_read_by_independent_native_run": true,
+  "run_id": 50659096152,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50659096152",
+  "schema": "pianino.clean-build.actual-result.v1",
+  "scope": {
+    "build_only": true,
+    "full_release_accepted": false,
+    "full_update_compared": false,
+    "inference_executed": false,
+    "physical_devices_tested": false,
+    "portable_packaged": false,
+    "published": false,
+    "publisher_signature_verified": false,
+    "ui_executed": false,
+    "unsigned_application_binaries": true
+  },
+  "source_commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+  "source_log_excerpts": [
+    {
+      "job_id": 156317647016,
+      "retrieved_log_text_sha256": "d4e73ae7211809a17e8a625ac468d3c8e4f0ab748ea15ec39111bf7c2859e850",
+      "source_lines": [
+        "2026-12-20T17:57:05.6780852Z {\"collected\": true, \"replica\": \"a\", \"commit\": \"7b939feec57de2375fcf53621c532b9efb36623f\", \"payload_bytes\": 49518850, \"full_release_accepted\": false}"
+      ]
+    },
+    {
+      "job_id": 156317646701,
+      "retrieved_log_text_sha256": "c6c64bf70f25dad0aad33e07694583e095d2136a90da82d8d928f220bc9a5d39",
+      "source_lines": [
+        "2026-12-20T17:56:23.6826321Z {\"collected\": true, \"replica\": \"b\", \"commit\": \"7b939feec57de2375fcf53621c532b9efb36623f\", \"payload_bytes\": 49518850, \"full_release_accepted\": false}"
+      ]
+    },
+    {
+      "job_id": 156319994540,
+      "retrieved_log_text_sha256": "8582bb4a5144bb4de3ea156ee32fe439162a10733bcfebd63a0c568fededa56f",
+      "source_lines": [
+        "2026-12-20T17:57:24.1013691Z Ran 31 tests in 0.920s",
+        "2026-12-20T17:57:24.1014372Z OK",
+        "2026-12-20T17:57:27.3230335Z {\"comparison_passed\": true, \"raw_equal\": true, \"environment_equal\": true, \"errors\": []}"
+      ]
+    }
+  ],
+  "source_ref": "verification/clean-build-20261220-89fa249e",
+  "source_tree": "8973e02f80e25a42a2cdd02caa6f30b354df8dfd"
+}

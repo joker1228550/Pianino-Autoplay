@@ -1,0 +1,32 @@
+{
+  "checked": {
+    "schema": "pianino.legacy-hud.native.v1",
+    "passed": true,
+    "commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+    "observations": 24,
+    "captures": 9,
+    "actions": 38,
+    "commands": 75,
+    "source_files": 738,
+    "original_fields": 10,
+    "original_bounds": 54,
+    "original_ranges": 6,
+    "clean_exits": 2,
+    "owned_viewport_only": true,
+    "physical_game": false,
+    "release_accepted": false
+  },
+  "negative_controls": [
+    "claimed_game_acceptance",
+    "cancel_changed_audio",
+    "refusal_published_hud",
+    "wide_range_ignored",
+    "wrong_original_geometry",
+    "restart_auto_started",
+    "pause_lost_session",
+    "resume_ignored_hide",
+    "missing_clr_oracle",
+    "foreign_hud_pixels",
+    "source_pin_missing"
+  ]
+}

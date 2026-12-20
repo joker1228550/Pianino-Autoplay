@@ -1,0 +1,6 @@
+
+running 1 test
+test hud::legacy_tests::every_extended_control_changes_the_actual_geometry_range_or_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 953 filtered out; finished in 0.00s
+

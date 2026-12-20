@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.legacy-hud.clr-fixture.v1",
+  "passed": true,
+  "original_source": "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Model.cs",
+  "original_sha256": "de6a8165c6fe9e1cb986f661bac5e3063aaec306e37a0cb83e2651066875a893",
+  "keyboard_source": "Tower Unite Instrument Autoplayer/Core/PianoKeyboardLayout.cs",
+  "keyboard_sha256": "a7f7541f6e2b103d0850a54df6e7b4252236253b96a9be7c47c6efcd2bc904c5",
+  "extraction": {
+    "source_file": "Model.cs",
+    "offset": 0,
+    "length": 13599,
+    "sha256": "b3c7e47e7c59f0549cb85fe37b9b57dc3d366647b3805594a99b2b4c02a9a695",
+    "end_marker": "    // P/E/H are runtime intentions, never serialized. AutoShow alone is a preference.\n",
+    "suffix": "}\n",
+    "compiled_file": "Model.SettingsRangeLayout.cs",
+    "compiled_sha256": "c256e0938ad78e2af8e698b48e5e8e07ee49b660db2e0642618366296b76f324",
+    "algorithms_modified": false,
+    "full_model_compiled": false
+  },
+  "compile_exit": 0,
+  "run_exit": 0,
+  "files": {
+    "compile.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "compile.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "Fixture.cs": {
+      "bytes": 5904,
+      "sha256": "e69629ca414ad429301ea72ff54803ac1003903839b98eb148712d7eaa7a5d18"
+    },
+    "hud-clamp-high.json": {
+      "bytes": 129,
+      "sha256": "71fde24ad676efc83be790f9b006e64ad59720bcabaa77350d266fd88fbffebd"
+    },
+    "hud-clamp-low.json": {
+      "bytes": 129,
+      "sha256": "2a4b42b747208080ecc7d4d7cf09b7b90254c3e270370966af6391d3f1095084"
+    },
+    "hud-default.json": {
+      "bytes": 201,
+      "sha256": "a405a012017e6b548f6ff53822e22a6150ff95fda3933080c9f7804dd227ccaf"
+    },
+    "hud-import.json": {
+      "bytes": 149,
+      "sha256": "2dfdd2da790ccc151293439d5d71bf2a932793556506b36a01394d51d89080b0"
+    },
+    "hud-invalid.json": {
+      "bytes": 11,
+      "sha256": "ef17a979917f02175de732f1e51fd6fb89e6d822a7f015b96140bc291751b865"
+    },
+    "hud-versionless-custom.json": {
+      "bytes": 137,
+      "sha256": "bb1c42477927dd7a6d86284b32c52582e193a09b0f36f640a3a65b09412b1bc8"
+    },
+    "hud-versionless-factory.json": {
+      "bytes": 132,
+      "sha256": "086be7409b775ecd4ce5d026a2c3daf2703e002f34519e9e7b829df5bdcabc15"
+    },
+    "legacy-hud-fixture.exe": {
+      "bytes": 30208,
+      "sha256": "b84de2ffc5ed0f79c3099a466557a0161df3e55b37977e3f851f566725f158ff"
+    },
+    "Model.cs": {
+      "bytes": 25616,
+      "sha256": "de6a8165c6fe9e1cb986f661bac5e3063aaec306e37a0cb83e2651066875a893"
+    },
+    "Model.SettingsRangeLayout.cs": {
+      "bytes": 13601,
+      "sha256": "c256e0938ad78e2af8e698b48e5e8e07ee49b660db2e0642618366296b76f324"
+    },
+    "PianoKeyboardLayout.cs": {
+      "bytes": 2974,
+      "sha256": "a7f7541f6e2b103d0850a54df6e7b4252236253b96a9be7c47c6efcd2bc904c5"
+    },
+    "run.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run.stdout.log": {
+      "bytes": 71,
+      "sha256": "6a14ddbd5106a2c876453fda9ff99178310910f876b2b1ca4f13a15afc29e48c"
+    },
+    "vectors.json": {
+      "bytes": 11631,
+      "sha256": "32b23c610f18863d28e36f176e3fcee78dbd8865ccf995f49637ca697f4aca77"
+    }
+  },
+  "settings": 9,
+  "bounds": 54,
+  "ranges": 6,
+  "invalid_pitch_rejections": 2,
+  "hardware": false,
+  "original_application_started": false,
+  "source_modified": false,
+  "compilation_mode": "original-contiguous-model-prefix-and-complete-keyboard"
+}

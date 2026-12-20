@@ -1,0 +1,59 @@
+{
+  "schema": "pianino.home-label-scale-regression.v1",
+  "commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+  "run": 50659091970,
+  "job": 156317634193,
+  "native_result": "FAILURE",
+  "artifact": 17379546097,
+  "artifact_bytes": 9085003,
+  "artifact_sha256": "2d2ad42df312d1e42d8fe8fbb36fb37c720b6258ccb4317d81c40abee1a47140",
+  "cause": "Duplicated Home label diverged between fixed and reflow layouts; actual font sizes were correct.",
+  "actual_labels": [
+    {
+      "scale": 100,
+      "text": "Распознавание аудиофайла",
+      "font": [
+        16,
+        700
+      ],
+      "natural": [
+        225,
+        22
+      ],
+      "available": 338,
+      "layout_sha256": "7fcb1596fdd2d5d60af60b998f35d20a9d824b29ff49f27a7ba47cd6a4629b9c"
+    },
+    {
+      "scale": 110,
+      "text": "Распознавание локального WAV",
+      "font": [
+        18,
+        700
+      ],
+      "natural": [
+        289,
+        25
+      ],
+      "available": 386,
+      "layout_sha256": "73c7d1fee3c67f1e5e53d1cffdbc7cd15255821cd50a56e39f548160405f5ca2"
+    },
+    {
+      "scale": 125,
+      "text": "Распознавание локального WAV",
+      "font": [
+        20,
+        700
+      ],
+      "natural": [
+        321,
+        28
+      ],
+      "available": 386,
+      "layout_sha256": "2a1ca7f5187f0794861cfcf94d1962c9e40015a2959a9bb680b458c61f5a468f"
+    }
+  ],
+  "reader_changed": false,
+  "fix": "Use existing reflow::HOME_LABELS for all seven fixed-layout captions, and update that one canonical recognition caption.",
+  "new_native_verification": "pending",
+  "full_release_accepted": false
+}

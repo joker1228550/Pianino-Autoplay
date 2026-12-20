@@ -1,0 +1,7 @@
+
+running 1 test
+test hud::oracle_tests::original_clr_schema_range_and_geometry_vectors_agree ... LEGACY_HUD_ORACLE settings=6 bounds=54 ranges=6 settings_refused=2 original_pitch_refused=2
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 953 filtered out; finished in 0.00s
+

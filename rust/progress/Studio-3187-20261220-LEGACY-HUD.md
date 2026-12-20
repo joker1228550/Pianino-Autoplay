@@ -1,6 +1,6 @@
 # Legacy HUD: all ten fields, explicit review and actual owned rendering
 
-Date: 2026-12-20. This is a software implementation slice of the current settings migration work. Full historical settings/profile migration and physical game acceptance remain open. The local checks below do not stand in for native Windows execution.
+Date: 2026-12-20. This is a software implementation slice of the current settings migration work. Native Windows execution and independent artifact readback passed on `7b939feec57de2375fcf53621c532b9efb36623f`. Full historical settings/profile migration and physical game acceptance remain open.
 
 ## Exact source and field contract
 
@@ -50,7 +50,19 @@ The sequence covers source-bound provider retirement, narrow/full keyboard geome
 - Owned Rust paths formatted; Python AST and workflow/source inventory checks pass. The existing Windows waiter now selects 35 exact tests, including the ten additional portable/Windows HUD tests. The Unix symlink test stays local; the original CLR test is run separately with its mandatory native input.
 - Independent integration gate: `cargo fmt --all --check` **PASS** (5.575 seconds) and `cargo clippy --workspace --all-targets --frozen --target x86_64-pc-windows-gnu -- -D warnings` **PASS** (9.057 seconds). Exact commands, raw logs and their hashes are in `studio-3187-20261220-legacy-hud/common-gate.json`. This is cross-target compilation, not native Windows execution; existing dependency warnings remain in the retained log.
 
-Small local logs are in `studio-3187-20261220-legacy-hud/`. Native C# compilation, actual Windows test execution, the UIA scenario, strict independent readback, negative controls and visual review remain pending publication of this slice. No full acceptance flag is changed by this report.
+Small local logs are in `studio-3187-20261220-legacy-hud/`. These local results are followed by the actual native result below. No full acceptance flag is changed by this report.
+
+## Confirmed native result and independent readback
+
+[Calibration/HUD run 50659092024](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50659092024), job `156317633544`, completed **SUCCESS** on exact source `7b939feec57de2375fcf53621c532b9efb36623f`. The production Studio and native test executable built successfully. All 35 named Windows tests passed; independent replay checked their 70 raw logs, both executable hashes and 58 source bindings. The existing audio-profile and legacy-preview scenarios also passed in this run.
+
+The new HUD step executed the pinned original CLR classes and the production Rust comparison, followed by **24 states, 38 UIA actions / 75 raw commands, nine frames, 738 source bindings and two clean exits**. It passed all eleven required negative controls. The complete artifact was downloaded separately: `pianino-calibration-route-50659092024-1`, artifact `17378979782`, **39,239,184 bytes**, SHA-256 `aa6931f3799c4f85591e81d67908b9cf3032a17eca2f9dca747f72572702227b`. Its bytes match the GitHub artifact metadata.
+
+The independently rerun reader uses a frozen checkout of the exact Git blobs, not the ongoing worktree. [Readback](studio-3187-20261220-legacy-hud/native-7b/independent-readback.json), [raw native receipt](studio-3187-20261220-legacy-hud/native-7b/hud/check.json), [original CLR provenance](studio-3187-20261220-legacy-hud/native-7b/hud/clr-fixture.json), [actual Rust comparison output](studio-3187-20261220-legacy-hud/native-7b/hud/oracle.stdout.log), [35-test readback](studio-3187-20261220-legacy-hud/native-7b/calibration-readback.json), jobs and artifact metadata are retained in `native-7b/`. The unmodified fixture, settings/source bytes, raw transcript, compressed submitted HUD pixels and PNG files are retained with them.
+
+All nine exact PNGs were opened and reviewed individually; [visual review](studio-3187-20261220-legacy-hud/native-7b/visual-review.json) records each hash and observation. The six owner frames preserve visible controls, focus, transport and error text without critical action/status clipping or overlap. The narrow, full-range and next-session HUD frames show the actual changed geometry and stable keys. At 880×520 the 61-note fit naturally produces small labels; this does not certify physical monitor/DPI readability. The intentionally dimmed upper part of the editing popup keeps the owner's controls readable. Its retained DIB pixels are before global opacity and are not presented as a desktop composite.
+
+Only the reproducible extracted `bin/` duplicate is removed after verification, with file hashes and reclaimed size recorded in `cleanup.json`. The original downloaded artifact, frozen source and small proof remain. No physical sound, physical game input, external game-window behavior, Narrator/IME, monitor change or complete migration acceptance is inferred from this controlled owned-window result.
 
 ## Main implementation paths
 

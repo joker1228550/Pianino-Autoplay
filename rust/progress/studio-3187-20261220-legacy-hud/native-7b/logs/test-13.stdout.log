@@ -1,0 +1,6 @@
+
+running 1 test
+test desktop_settings::legacy::tests::concurrent_audio_and_owned_writer_refusal_keep_source_and_current_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 953 filtered out; finished in 0.10s
+

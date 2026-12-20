@@ -1,9 +1,10 @@
 # Две независимые чистые Windows-сборки — блок §15.3
 
-Дата: 20 декабря 2026 года. Статус этого изменения: реализация отдельной
-проверки готова; результат реальных двух Windows-сборок должен быть приложен
-после запуска нового workflow на точном commit. Локальные синтетические
-проверки reader не являются свидетельством воспроизводимости EXE.
+Дата: 20 декабря 2026 года. **Фактическое сравнение двух независимых чистых
+Windows-сборок на commit `7b939feec57de2375fcf53621c532b9efb36623f` — PASS.**
+Четыре неподписанных EXE и 25 ресурсов совпали побайтно при одинаковом
+проверяемом окружении; исключения и нормализация не применялись. Это результат
+узкого блока воспроизводимости сборки, а не приёмка всего выпуска.
 
 ## Основание и граница
 
@@ -224,4 +225,51 @@ https://docs.github.com/en/actions/concepts/runners/github-hosted-runners
 Focused tests дополнены запретом ambient/config overrides, отказом для одной
 VM/runner, допустимым шаблонным hostname при разных UUID и проверкой, что
 diagnostic helper не превращает timestamp/code-byte difference в PASS.
-Результат двух новых сборок после общего linker исправления пока не заявлен.
+Результат двух новых сборок после общего linker исправления приведён ниже.
+
+## Третий нативный запуск: raw bytes совпали
+
+Run `50659096152`, commit `7b939feec57de2375fcf53621c532b9efb36623f`,
+tree `8973e02f80e25a42a2cdd02caa6f30b354df8dfd`.
+Обе чистые Windows VM завершили точную основную release-команду успешно:
+replica `a` — job `156317647016`, replica `b` — job `156317646701`.
+Независимый Linux reader `156319994540` перечитал фактические artifact files,
+выполнил все 31 проверку reader и получил `comparison_passed=true`,
+`raw_equal=true`, `environment_equal=true`, `inventory_equal=true`.
+Списки errors, различий файлов/окружения и исключений пусты.
+
+| Неподписанный EXE | Байт в каждой сборке | Один и тот же SHA-256 обеих сборок |
+| --- | ---: | --- |
+| `pianino-neon.exe` | 11 043 328 | `263e4f7d56a17b83823b23f9c4a6f1d2958cba6957f7f2f3ca04ea58df7c82a1` |
+| `pianino-profile.exe` | 5 980 160 | `7821fd73fcaad822ed607f1a38b9ba505484eb208b76058d8c4eab130a5405c2` |
+| `pianino-probe.exe` | 401 920 | `9e6636de2f855f9b426dabf95f1dba16c434f0741b57b3ce9e5b39ac7f67582a` |
+| `pianino-recognize.exe` | 2 377 728 | `b601109a919fee23785e6dde6e2cd2c6941ba15ba0c566b1096b658967430756` |
+
+Все 29 файлов продукта — четыре EXE и 25 ресурсов — совпали; каждая replica
+содержит 49 518 850 байт этих файлов. Шесть настоящих command logs каждого
+запуска проверены отдельно по своим сохранённым байтам; их elapsed-time текст
+не является продуктом и не входит в заявление о побайтном равенстве.
+
+Независимость VM подтверждена двумя разными SMBIOS UUID:
+`16f162d409fa489eb63d32e7b70e9026` и `7be766b28a1244c994ca0d92e902d8bf`,
+а также runner identities `GitHub Actions 1000003674` и
+`GitHub Actions 1000003671`. Совпавший шаблонный hostname `runnervm4wwbs`
+остался диагностическим полем. До/после каждой сборки machine identity,
+исходники и инвентаризация окружения оставались неизменными.
+
+Исходный `comparison-7b939fee.json` сохранён без преобразования: 46 280 байт,
+SHA-256 `2c3620a04587de471883209a8bd1b94f3d214a3a2dae3e54333f7ee7cd8da49a`.
+Малый comparison artifact `17379461932` имеет 5 975 байт и SHA-256
+`ded3d3ca610cfa6e5ee9dcc4cc83f8546eeaf95f5cbfc1fa2cf5662cba392753`;
+его фактические ZIP bytes скачаны и сверены локально. `result-7b939fee.json`
+сохраняет job results, исходные timestamped log excerpts, artifact metadata,
+хэши и точный scope. Полные бинарные artifacts повторно не скачивались:
+действительное независимое чтение всех их файлов выполнил Linux job.
+
+Первоначальный `e51a5ec9` FAIL остаётся неизменным доказательством обнаруженного
+недетерминизма. Новый PASS получен изменением общего MSVC release build;
+timestamp/GUID bytes не вырезались и не переписывались. Для этого запуска
+по-прежнему `normalization_applied=false`, `full_release_accepted=false`,
+`portable_packaged=false`, `published=false`, `ui_executed=false`,
+`inference_executed=false`, `physical_devices_tested=false` и
+`publisher_signature_verified=false`.

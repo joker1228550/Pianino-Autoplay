@@ -1,0 +1,6 @@
+
+running 1 test
+test desktop_settings::legacy_hud::tests::original_geometry_preserves_anchor_aspect_scale_and_viewport_bounds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 953 filtered out; finished in 0.00s
+

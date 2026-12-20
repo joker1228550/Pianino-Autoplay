@@ -1,0 +1,8 @@
+{
+  "source": "two owned Rust files, parsed workflow comparison against HEAD",
+  "format": "rustfmt 1.88.0 --edition 2024 --check rust/crates/neon/src/appearance/reflow.rs rust/crates/neon/src/canvas/home.rs",
+  "format_exit_code": 0,
+  "workflow_comparison": "PASS; removing only branches-ignore verification/clean-build-* gives parsed YAML identical to HEAD for each of the three workflows",
+  "reader_changed": false,
+  "native_verification": "pending"
+}

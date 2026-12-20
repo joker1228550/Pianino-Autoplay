@@ -2,6 +2,8 @@ name: Pianino signed models focused
 
 on:
   push:
+    branches-ignore:
+      - 'verification/clean-build-*'
     paths:
       - .github/workflows/pianino-models-focused.yml
       - Release3187Upgrade/Current/signed.rs

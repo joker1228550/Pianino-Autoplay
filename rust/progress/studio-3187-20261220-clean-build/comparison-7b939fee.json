@@ -1,0 +1,1346 @@
+{
+  "comparison_passed": true,
+  "differences": [],
+  "environment_difference_fields": [],
+  "environment_equal": true,
+  "errors": [],
+  "external_signature_or_timestamp_exemptions": [],
+  "inventory_equal": true,
+  "normalization_applied": false,
+  "raw_equal": true,
+  "replicas": {
+    "a": {
+      "collection_sha256": "639856ba0dc1ab09209568919d05a02f8ff1a8f28b7a6a8afce71c9f1858bd8d",
+      "files": {
+        "bin/pianino-neon.exe": {
+          "bytes": 11043328,
+          "sha256": "263e4f7d56a17b83823b23f9c4a6f1d2958cba6957f7f2f3ca04ea58df7c82a1"
+        },
+        "bin/pianino-probe.exe": {
+          "bytes": 401920,
+          "sha256": "9e6636de2f855f9b426dabf95f1dba16c434f0741b57b3ce9e5b39ac7f67582a"
+        },
+        "bin/pianino-profile.exe": {
+          "bytes": 5980160,
+          "sha256": "7821fd73fcaad822ed607f1a38b9ba505484eb208b76058d8c4eab130a5405c2"
+        },
+        "bin/pianino-recognize.exe": {
+          "bytes": 2377728,
+          "sha256": "b601109a919fee23785e6dde6e2cd2c6941ba15ba0c566b1096b658967430756"
+        },
+        "logs/build.stderr.log": {
+          "bytes": 13837,
+          "sha256": "23b6ba0391d13df3f3002fe9d4a3e3be3635bb7572b8b7cc212f58dc2a4b98d5"
+        },
+        "logs/build.stdout.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stdout.log": {
+          "bytes": 138,
+          "sha256": "9aeffc13de465d4be1f16ac73d1b83f1c22960859598cc1c79eb400c3b94d94f"
+        },
+        "logs/prepare.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/prepare.stdout.log": {
+          "bytes": 1128,
+          "sha256": "2038e059c75e70eccd2a28804c32ba547ffe3668172e90de37122933a18d423e"
+        },
+        "resources/WebView2Loader.dll": {
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        "resources/bank.bin": {
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        "resources/fonts/Manrope-Bold.ttf": {
+          "bytes": 146104,
+          "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+        },
+        "resources/fonts/Manrope-OFL.txt": {
+          "bytes": 4387,
+          "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+        },
+        "resources/fonts/Manrope-Regular.ttf": {
+          "bytes": 143112,
+          "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+        },
+        "resources/fonts/Manrope-SemiBold.ttf": {
+          "bytes": 145104,
+          "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+        },
+        "resources/fonts/Unbounded-Medium.ttf": {
+          "bytes": 344508,
+          "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+        },
+        "resources/fonts/Unbounded-OFL.txt": {
+          "bytes": 4383,
+          "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+        },
+        "resources/fonts/font-provenance.json": {
+          "bytes": 2750,
+          "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+        },
+        "resources/licenses/byteorder/COPYING": {
+          "bytes": 126,
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        "resources/licenses/byteorder/LICENSE-MIT": {
+          "bytes": 1081,
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        "resources/licenses/byteorder/UNLICENSE": {
+          "bytes": 1211,
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        "resources/licenses/byteorder/UPSTREAM.json": {
+          "bytes": 813,
+          "sha256": "ef43346c96115e046d4e2e612680ac19454b3a72d7e437b683d63a290e9e1713"
+        },
+        "resources/licenses/lewton/LICENSE": {
+          "bytes": 11660,
+          "sha256": "9e32628a9d574751cb0a0136a207221b55ca3d95bde271880343a73de20b5964"
+        },
+        "resources/licenses/lewton/UPSTREAM.json": {
+          "bytes": 2024,
+          "sha256": "4757a228557180face423307ba2292cbd73e829651a012ada1135bab48687190"
+        },
+        "resources/licenses/tinyvec/LICENSE-APACHE.md": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "resources/licenses/tinyvec/LICENSE-MIT.md": {
+          "bytes": 1023,
+          "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc"
+        },
+        "resources/licenses/tinyvec/LICENSE-ZLIB.md": {
+          "bytes": 851,
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+        },
+        "resources/licenses/tinyvec/UPSTREAM.json": {
+          "bytes": 1749,
+          "sha256": "e4d7bc726c458d50a06795ffd98b7e97ad3caa1da3397cdcf7b467db214b86be"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-APACHE.md": {
+          "bytes": 11350,
+          "sha256": "4f44572785f35152c1fd2eadf565b7e079c0f300b4324f0af653419f9d76b735"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-MIT.md": {
+          "bytes": 1062,
+          "sha256": "1dd8eca0f83669e75fa119e34fb9e1be9d16e3e9b6368962b8019db6e8ae5f7b"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-ZLIB.md": {
+          "bytes": 864,
+          "sha256": "41ace205715d9f19a3214218cc1c01d57c533e02cd0fef7c8e51a49a7fce5ac5"
+        },
+        "resources/licenses/tinyvec_macros/UPSTREAM.json": {
+          "bytes": 673,
+          "sha256": "cc19ee319faa858a286b4affe2845d6437836320ccd2c6a5d8777637e9265fdd"
+        },
+        "resources/licenses/webview2-loader/LICENSE.txt": {
+          "bytes": 1487,
+          "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+        },
+        "resources/licenses/webview2-loader/UPSTREAM.json": {
+          "bytes": 1322,
+          "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+        }
+      },
+      "machine": {
+        "computer_name": "runnervm4wwbs",
+        "runner_name": "GitHub Actions 1000003674",
+        "smbios_uuid": "16f162d409fa489eb63d32e7b70e9026"
+      },
+      "pe": {
+        "bin/pianino-neon.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 9500916,
+              "data_sha256": "55f43da8163a81246e683d5eece4e6234bc289babcc0a20523a1441bc44995d0",
+              "data_size": 41,
+              "directory_offset": 9500496,
+              "guid": "3935e6154f9a393264621df5f8f70914",
+              "index": 0,
+              "pdb_path": "pianino_neon.pdb",
+              "signature": "RSDS",
+              "timestamp": 3818032391,
+              "type": 2
+            },
+            {
+              "data_offset": 9500960,
+              "data_sha256": "50a3a2cbc3f09453a9ab29c9a74e83edea8114cf91df9f0595d946672c1e11e8",
+              "data_size": 20,
+              "directory_offset": 9500524,
+              "index": 1,
+              "timestamp": 3818032391,
+              "type": 12
+            },
+            {
+              "data_offset": 9500980,
+              "data_sha256": "3acfae0ded092fcfe3abea648457dd874781ed761687407bd231df274cced32d",
+              "data_size": 816,
+              "directory_offset": 9500552,
+              "index": 2,
+              "timestamp": 3818032391,
+              "type": 13
+            },
+            {
+              "data_offset": 9501796,
+              "data_sha256": "32020d383934c13a4f7824fc75e526e7a527b9fadf68a58cfaa4978978b8dc98",
+              "data_size": 36,
+              "directory_offset": 9500580,
+              "index": 3,
+              "timestamp": 3818032391,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 264
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 9500500
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 9500920
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 9500528
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 9500556
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 9500584
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 8597504,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "4f1f1666567867142627733dd4484b6afe40b3a71005e3bc324e390f8e0e8ca4",
+              "virtual_size": 8597173
+            },
+            {
+              "bytes": 2131456,
+              "name": ".rdata",
+              "offset": 8598528,
+              "rva": 8601600,
+              "sha256": "e68408a70bad1a6c5d3c7a1d6318ee994193954f293014d60648ca05ab46ba13",
+              "virtual_size": 2131076
+            },
+            {
+              "bytes": 1024,
+              "name": ".data",
+              "offset": 10729984,
+              "rva": 10735616,
+              "sha256": "533d6e59b7cc5208d21b8ca9118cfb24a7f148b0001abb8e85d6fdc2a29b0ae4",
+              "virtual_size": 1456
+            },
+            {
+              "bytes": 286720,
+              "name": ".pdata",
+              "offset": 10731008,
+              "rva": 10739712,
+              "sha256": "82c6afec5d4efc1924aa5dc68f2552524a015b26757a1c9c49ee0cc4ef5feb69",
+              "virtual_size": 286704
+            },
+            {
+              "bytes": 25600,
+              "name": ".reloc",
+              "offset": 11017728,
+              "rva": 11026432,
+              "sha256": "e7422b4783949dd6d2bfba7679d199fd19b583fe25aed9598625091640472be6",
+              "virtual_size": 25304
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 2,
+          "timestamp": 3818032391
+        },
+        "bin/pianino-probe.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 349812,
+              "data_sha256": "9f1a7048eed5ecee080dafe621ba8e2accb3157ea5b1d3c7f7ba6564ec5a0f6a",
+              "data_size": 42,
+              "directory_offset": 349376,
+              "guid": "14e60f0dd4ac06e1e762e1d431a4e853",
+              "index": 0,
+              "pdb_path": "pianino_probe.pdb",
+              "signature": "RSDS",
+              "timestamp": 759919770,
+              "type": 2
+            },
+            {
+              "data_offset": 349856,
+              "data_sha256": "e5545b2a66b1baacccfaf43cc78d3656032b1b8f6443b29f7dd3cbf47a3523c1",
+              "data_size": 20,
+              "directory_offset": 349404,
+              "index": 1,
+              "timestamp": 759919770,
+              "type": 12
+            },
+            {
+              "data_offset": 349876,
+              "data_sha256": "65929b82f7c2756bd1091e3e9f19648dc752d213eb102065ad41dd6247a48185",
+              "data_size": 816,
+              "directory_offset": 349432,
+              "index": 2,
+              "timestamp": 759919770,
+              "type": 13
+            },
+            {
+              "data_offset": 350692,
+              "data_sha256": "7fdb72e6f187cbad7349df2408adbf8e1ff0cc3f5d13b0de74da01304a4ae580",
+              "data_size": 36,
+              "directory_offset": 349460,
+              "index": 3,
+              "timestamp": 759919770,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 256
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 349380
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 349816
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 349408
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 349436
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 349464
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 305152,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "a309ea250ea3663510c83ddab261c8f81d7ca9fcd01f6b6a10c06fc96d703f93",
+              "virtual_size": 304885
+            },
+            {
+              "bytes": 81408,
+              "name": ".rdata",
+              "offset": 306176,
+              "rva": 311296,
+              "sha256": "fcbffea1c7bcca26d5fdc7d07f2a46ac9a557d8adeacacbcb3e74beb9c0ff80f",
+              "virtual_size": 80912
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 387584,
+              "rva": 393216,
+              "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+              "virtual_size": 800
+            },
+            {
+              "bytes": 11776,
+              "name": ".pdata",
+              "offset": 388096,
+              "rva": 397312,
+              "sha256": "72609ffdfc1fdc2f03f99776f3118b4cef91d1e573cc84586e5cf82a1d359c5d",
+              "virtual_size": 11604
+            },
+            {
+              "bytes": 2048,
+              "name": ".reloc",
+              "offset": 399872,
+              "rva": 409600,
+              "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+              "virtual_size": 1680
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 759919770
+        },
+        "bin/pianino-profile.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 5259500,
+              "data_sha256": "76b6c7660fa4abda10e73af692d46d84f845065b977ff76483c12d3687a7214f",
+              "data_size": 44,
+              "directory_offset": 5259072,
+              "guid": "3f4af79f32921a8a71d2e986b29dcadc",
+              "index": 0,
+              "pdb_path": "pianino_profile.pdb",
+              "signature": "RSDS",
+              "timestamp": 2478814880,
+              "type": 2
+            },
+            {
+              "data_offset": 5259544,
+              "data_sha256": "52dcee4ba6fd8c71d5269bd23abb45009e9b6333d80cb73d7ec81b82c8257584",
+              "data_size": 20,
+              "directory_offset": 5259100,
+              "index": 1,
+              "timestamp": 2478814880,
+              "type": 12
+            },
+            {
+              "data_offset": 5259564,
+              "data_sha256": "ccac8fe458b7626e2f511b2a22848770fec7315f4a775b710ec0ca8d24ac68b6",
+              "data_size": 816,
+              "directory_offset": 5259128,
+              "index": 2,
+              "timestamp": 2478814880,
+              "type": 13
+            },
+            {
+              "data_offset": 5260380,
+              "data_sha256": "41765720e1c294a3f1410c065bf4b063f2b5c877885d91b9105e36931e3e5d86",
+              "data_size": 36,
+              "directory_offset": 5259156,
+              "index": 3,
+              "timestamp": 2478814880,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 248
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 5259076
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 5259504
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 5259104
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 5259132
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 5259160
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 4807680,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "4fa1addec7e14af9ed52d3eb367be99d4a1d214a266ef498b989857e67ce899f",
+              "virtual_size": 4807333
+            },
+            {
+              "bytes": 1015808,
+              "name": ".rdata",
+              "offset": 4808704,
+              "rva": 4812800,
+              "sha256": "deb60ef6a6801ed2a73df65f3e90fb2760bc0c5defbc2fab65db27d386f6a1e4",
+              "virtual_size": 1015804
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 5824512,
+              "rva": 5828608,
+              "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+              "virtual_size": 1440
+            },
+            {
+              "bytes": 139776,
+              "name": ".pdata",
+              "offset": 5825024,
+              "rva": 5832704,
+              "sha256": "7a23be386a8fc767d6791feb692b9a516c384e78dd918a5d8b3b6e82eed3a213",
+              "virtual_size": 139668
+            },
+            {
+              "bytes": 15360,
+              "name": ".reloc",
+              "offset": 5964800,
+              "rva": 5976064,
+              "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+              "virtual_size": 15088
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 2478814880
+        },
+        "bin/pianino-recognize.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 2095596,
+              "data_sha256": "292df7aa8884047afc639432bc4f6f7cbd7edf8bd7a2dcf51e6b7730b444ff47",
+              "data_size": 46,
+              "directory_offset": 2095168,
+              "guid": "9eef8fb8f2f180229bf265cec10b7a2a",
+              "index": 0,
+              "pdb_path": "pianino_recognize.pdb",
+              "signature": "RSDS",
+              "timestamp": 2146924697,
+              "type": 2
+            },
+            {
+              "data_offset": 2095644,
+              "data_sha256": "c4d4fee4cfa9c2b64675f2c3b845429f12101b558550ba95424f2c7400b615cf",
+              "data_size": 20,
+              "directory_offset": 2095196,
+              "index": 1,
+              "timestamp": 2146924697,
+              "type": 12
+            },
+            {
+              "data_offset": 2095664,
+              "data_sha256": "2d7af039e05353da57f3350b24ef71889a10837547378332861dfe0107d2faa6",
+              "data_size": 816,
+              "directory_offset": 2095224,
+              "index": 2,
+              "timestamp": 2146924697,
+              "type": 13
+            },
+            {
+              "data_offset": 2096480,
+              "data_sha256": "20981f25b25e909a8be4584fdf7a6cd0c80708b9f8e6b0e427239207ae4f8442",
+              "data_size": 36,
+              "directory_offset": 2095252,
+              "index": 3,
+              "timestamp": 2146924697,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 256
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 2095172
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 2095600
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 2095200
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 2095228
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 2095256
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 1937408,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "dc3f8c1fbb5e71422ce49835abfee923a3d8a891807f06d617c964483f9f2926",
+              "virtual_size": 1937157
+            },
+            {
+              "bytes": 376320,
+              "name": ".rdata",
+              "offset": 1938432,
+              "rva": 1941504,
+              "sha256": "922b009acc4fcc9f2ad9f1a9d28d4518fc0e50773c7a220b90e6bb732b30085f",
+              "virtual_size": 375836
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 2314752,
+              "rva": 2318336,
+              "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+              "virtual_size": 1312
+            },
+            {
+              "bytes": 54784,
+              "name": ".pdata",
+              "offset": 2315264,
+              "rva": 2322432,
+              "sha256": "db8dc334e9862c8ae84feb1bac1dcd9feaec05ff9f3156c408c8cd4cdad0df29",
+              "virtual_size": 54420
+            },
+            {
+              "bytes": 7680,
+              "name": ".reloc",
+              "offset": 2370048,
+              "rva": 2379776,
+              "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+              "virtual_size": 7448
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 2146924697
+        }
+      },
+      "source_tree": "8973e02f80e25a42a2cdd02caa6f30b354df8dfd"
+    },
+    "b": {
+      "collection_sha256": "058210615f8f1d766a5b2b1ca1590d120b71e004e6a4d2237f5cb57f8d491fe8",
+      "files": {
+        "bin/pianino-neon.exe": {
+          "bytes": 11043328,
+          "sha256": "263e4f7d56a17b83823b23f9c4a6f1d2958cba6957f7f2f3ca04ea58df7c82a1"
+        },
+        "bin/pianino-probe.exe": {
+          "bytes": 401920,
+          "sha256": "9e6636de2f855f9b426dabf95f1dba16c434f0741b57b3ce9e5b39ac7f67582a"
+        },
+        "bin/pianino-profile.exe": {
+          "bytes": 5980160,
+          "sha256": "7821fd73fcaad822ed607f1a38b9ba505484eb208b76058d8c4eab130a5405c2"
+        },
+        "bin/pianino-recognize.exe": {
+          "bytes": 2377728,
+          "sha256": "b601109a919fee23785e6dde6e2cd2c6941ba15ba0c566b1096b658967430756"
+        },
+        "logs/build.stderr.log": {
+          "bytes": 13837,
+          "sha256": "ea3844dc0b9b8562c1fe10ce3089282b599ec0d7ad95c13783f6a439b280e23e"
+        },
+        "logs/build.stdout.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stdout.log": {
+          "bytes": 138,
+          "sha256": "9aeffc13de465d4be1f16ac73d1b83f1c22960859598cc1c79eb400c3b94d94f"
+        },
+        "logs/prepare.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/prepare.stdout.log": {
+          "bytes": 1128,
+          "sha256": "2038e059c75e70eccd2a28804c32ba547ffe3668172e90de37122933a18d423e"
+        },
+        "resources/WebView2Loader.dll": {
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        "resources/bank.bin": {
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        "resources/fonts/Manrope-Bold.ttf": {
+          "bytes": 146104,
+          "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+        },
+        "resources/fonts/Manrope-OFL.txt": {
+          "bytes": 4387,
+          "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+        },
+        "resources/fonts/Manrope-Regular.ttf": {
+          "bytes": 143112,
+          "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+        },
+        "resources/fonts/Manrope-SemiBold.ttf": {
+          "bytes": 145104,
+          "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+        },
+        "resources/fonts/Unbounded-Medium.ttf": {
+          "bytes": 344508,
+          "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+        },
+        "resources/fonts/Unbounded-OFL.txt": {
+          "bytes": 4383,
+          "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+        },
+        "resources/fonts/font-provenance.json": {
+          "bytes": 2750,
+          "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+        },
+        "resources/licenses/byteorder/COPYING": {
+          "bytes": 126,
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        "resources/licenses/byteorder/LICENSE-MIT": {
+          "bytes": 1081,
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        "resources/licenses/byteorder/UNLICENSE": {
+          "bytes": 1211,
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        "resources/licenses/byteorder/UPSTREAM.json": {
+          "bytes": 813,
+          "sha256": "ef43346c96115e046d4e2e612680ac19454b3a72d7e437b683d63a290e9e1713"
+        },
+        "resources/licenses/lewton/LICENSE": {
+          "bytes": 11660,
+          "sha256": "9e32628a9d574751cb0a0136a207221b55ca3d95bde271880343a73de20b5964"
+        },
+        "resources/licenses/lewton/UPSTREAM.json": {
+          "bytes": 2024,
+          "sha256": "4757a228557180face423307ba2292cbd73e829651a012ada1135bab48687190"
+        },
+        "resources/licenses/tinyvec/LICENSE-APACHE.md": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "resources/licenses/tinyvec/LICENSE-MIT.md": {
+          "bytes": 1023,
+          "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc"
+        },
+        "resources/licenses/tinyvec/LICENSE-ZLIB.md": {
+          "bytes": 851,
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+        },
+        "resources/licenses/tinyvec/UPSTREAM.json": {
+          "bytes": 1749,
+          "sha256": "e4d7bc726c458d50a06795ffd98b7e97ad3caa1da3397cdcf7b467db214b86be"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-APACHE.md": {
+          "bytes": 11350,
+          "sha256": "4f44572785f35152c1fd2eadf565b7e079c0f300b4324f0af653419f9d76b735"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-MIT.md": {
+          "bytes": 1062,
+          "sha256": "1dd8eca0f83669e75fa119e34fb9e1be9d16e3e9b6368962b8019db6e8ae5f7b"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-ZLIB.md": {
+          "bytes": 864,
+          "sha256": "41ace205715d9f19a3214218cc1c01d57c533e02cd0fef7c8e51a49a7fce5ac5"
+        },
+        "resources/licenses/tinyvec_macros/UPSTREAM.json": {
+          "bytes": 673,
+          "sha256": "cc19ee319faa858a286b4affe2845d6437836320ccd2c6a5d8777637e9265fdd"
+        },
+        "resources/licenses/webview2-loader/LICENSE.txt": {
+          "bytes": 1487,
+          "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+        },
+        "resources/licenses/webview2-loader/UPSTREAM.json": {
+          "bytes": 1322,
+          "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+        }
+      },
+      "machine": {
+        "computer_name": "runnervm4wwbs",
+        "runner_name": "GitHub Actions 1000003671",
+        "smbios_uuid": "7be766b28a1244c994ca0d92e902d8bf"
+      },
+      "pe": {
+        "bin/pianino-neon.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 9500916,
+              "data_sha256": "55f43da8163a81246e683d5eece4e6234bc289babcc0a20523a1441bc44995d0",
+              "data_size": 41,
+              "directory_offset": 9500496,
+              "guid": "3935e6154f9a393264621df5f8f70914",
+              "index": 0,
+              "pdb_path": "pianino_neon.pdb",
+              "signature": "RSDS",
+              "timestamp": 3818032391,
+              "type": 2
+            },
+            {
+              "data_offset": 9500960,
+              "data_sha256": "50a3a2cbc3f09453a9ab29c9a74e83edea8114cf91df9f0595d946672c1e11e8",
+              "data_size": 20,
+              "directory_offset": 9500524,
+              "index": 1,
+              "timestamp": 3818032391,
+              "type": 12
+            },
+            {
+              "data_offset": 9500980,
+              "data_sha256": "3acfae0ded092fcfe3abea648457dd874781ed761687407bd231df274cced32d",
+              "data_size": 816,
+              "directory_offset": 9500552,
+              "index": 2,
+              "timestamp": 3818032391,
+              "type": 13
+            },
+            {
+              "data_offset": 9501796,
+              "data_sha256": "32020d383934c13a4f7824fc75e526e7a527b9fadf68a58cfaa4978978b8dc98",
+              "data_size": 36,
+              "directory_offset": 9500580,
+              "index": 3,
+              "timestamp": 3818032391,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 264
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 9500500
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 9500920
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 9500528
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 9500556
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 9500584
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 8597504,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "4f1f1666567867142627733dd4484b6afe40b3a71005e3bc324e390f8e0e8ca4",
+              "virtual_size": 8597173
+            },
+            {
+              "bytes": 2131456,
+              "name": ".rdata",
+              "offset": 8598528,
+              "rva": 8601600,
+              "sha256": "e68408a70bad1a6c5d3c7a1d6318ee994193954f293014d60648ca05ab46ba13",
+              "virtual_size": 2131076
+            },
+            {
+              "bytes": 1024,
+              "name": ".data",
+              "offset": 10729984,
+              "rva": 10735616,
+              "sha256": "533d6e59b7cc5208d21b8ca9118cfb24a7f148b0001abb8e85d6fdc2a29b0ae4",
+              "virtual_size": 1456
+            },
+            {
+              "bytes": 286720,
+              "name": ".pdata",
+              "offset": 10731008,
+              "rva": 10739712,
+              "sha256": "82c6afec5d4efc1924aa5dc68f2552524a015b26757a1c9c49ee0cc4ef5feb69",
+              "virtual_size": 286704
+            },
+            {
+              "bytes": 25600,
+              "name": ".reloc",
+              "offset": 11017728,
+              "rva": 11026432,
+              "sha256": "e7422b4783949dd6d2bfba7679d199fd19b583fe25aed9598625091640472be6",
+              "virtual_size": 25304
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 2,
+          "timestamp": 3818032391
+        },
+        "bin/pianino-probe.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 349812,
+              "data_sha256": "9f1a7048eed5ecee080dafe621ba8e2accb3157ea5b1d3c7f7ba6564ec5a0f6a",
+              "data_size": 42,
+              "directory_offset": 349376,
+              "guid": "14e60f0dd4ac06e1e762e1d431a4e853",
+              "index": 0,
+              "pdb_path": "pianino_probe.pdb",
+              "signature": "RSDS",
+              "timestamp": 759919770,
+              "type": 2
+            },
+            {
+              "data_offset": 349856,
+              "data_sha256": "e5545b2a66b1baacccfaf43cc78d3656032b1b8f6443b29f7dd3cbf47a3523c1",
+              "data_size": 20,
+              "directory_offset": 349404,
+              "index": 1,
+              "timestamp": 759919770,
+              "type": 12
+            },
+            {
+              "data_offset": 349876,
+              "data_sha256": "65929b82f7c2756bd1091e3e9f19648dc752d213eb102065ad41dd6247a48185",
+              "data_size": 816,
+              "directory_offset": 349432,
+              "index": 2,
+              "timestamp": 759919770,
+              "type": 13
+            },
+            {
+              "data_offset": 350692,
+              "data_sha256": "7fdb72e6f187cbad7349df2408adbf8e1ff0cc3f5d13b0de74da01304a4ae580",
+              "data_size": 36,
+              "directory_offset": 349460,
+              "index": 3,
+              "timestamp": 759919770,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 256
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 349380
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 349816
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 349408
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 349436
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 349464
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 305152,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "a309ea250ea3663510c83ddab261c8f81d7ca9fcd01f6b6a10c06fc96d703f93",
+              "virtual_size": 304885
+            },
+            {
+              "bytes": 81408,
+              "name": ".rdata",
+              "offset": 306176,
+              "rva": 311296,
+              "sha256": "fcbffea1c7bcca26d5fdc7d07f2a46ac9a557d8adeacacbcb3e74beb9c0ff80f",
+              "virtual_size": 80912
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 387584,
+              "rva": 393216,
+              "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+              "virtual_size": 800
+            },
+            {
+              "bytes": 11776,
+              "name": ".pdata",
+              "offset": 388096,
+              "rva": 397312,
+              "sha256": "72609ffdfc1fdc2f03f99776f3118b4cef91d1e573cc84586e5cf82a1d359c5d",
+              "virtual_size": 11604
+            },
+            {
+              "bytes": 2048,
+              "name": ".reloc",
+              "offset": 399872,
+              "rva": 409600,
+              "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+              "virtual_size": 1680
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 759919770
+        },
+        "bin/pianino-profile.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 5259500,
+              "data_sha256": "76b6c7660fa4abda10e73af692d46d84f845065b977ff76483c12d3687a7214f",
+              "data_size": 44,
+              "directory_offset": 5259072,
+              "guid": "3f4af79f32921a8a71d2e986b29dcadc",
+              "index": 0,
+              "pdb_path": "pianino_profile.pdb",
+              "signature": "RSDS",
+              "timestamp": 2478814880,
+              "type": 2
+            },
+            {
+              "data_offset": 5259544,
+              "data_sha256": "52dcee4ba6fd8c71d5269bd23abb45009e9b6333d80cb73d7ec81b82c8257584",
+              "data_size": 20,
+              "directory_offset": 5259100,
+              "index": 1,
+              "timestamp": 2478814880,
+              "type": 12
+            },
+            {
+              "data_offset": 5259564,
+              "data_sha256": "ccac8fe458b7626e2f511b2a22848770fec7315f4a775b710ec0ca8d24ac68b6",
+              "data_size": 816,
+              "directory_offset": 5259128,
+              "index": 2,
+              "timestamp": 2478814880,
+              "type": 13
+            },
+            {
+              "data_offset": 5260380,
+              "data_sha256": "41765720e1c294a3f1410c065bf4b063f2b5c877885d91b9105e36931e3e5d86",
+              "data_size": 36,
+              "directory_offset": 5259156,
+              "index": 3,
+              "timestamp": 2478814880,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 248
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 5259076
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 5259504
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 5259104
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 5259132
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 5259160
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 4807680,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "4fa1addec7e14af9ed52d3eb367be99d4a1d214a266ef498b989857e67ce899f",
+              "virtual_size": 4807333
+            },
+            {
+              "bytes": 1015808,
+              "name": ".rdata",
+              "offset": 4808704,
+              "rva": 4812800,
+              "sha256": "deb60ef6a6801ed2a73df65f3e90fb2760bc0c5defbc2fab65db27d386f6a1e4",
+              "virtual_size": 1015804
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 5824512,
+              "rva": 5828608,
+              "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+              "virtual_size": 1440
+            },
+            {
+              "bytes": 139776,
+              "name": ".pdata",
+              "offset": 5825024,
+              "rva": 5832704,
+              "sha256": "7a23be386a8fc767d6791feb692b9a516c384e78dd918a5d8b3b6e82eed3a213",
+              "virtual_size": 139668
+            },
+            {
+              "bytes": 15360,
+              "name": ".reloc",
+              "offset": 5964800,
+              "rva": 5976064,
+              "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+              "virtual_size": 15088
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 2478814880
+        },
+        "bin/pianino-recognize.exe": {
+          "checksum": 0,
+          "debug_records": [
+            {
+              "age": 1,
+              "data_offset": 2095596,
+              "data_sha256": "292df7aa8884047afc639432bc4f6f7cbd7edf8bd7a2dcf51e6b7730b444ff47",
+              "data_size": 46,
+              "directory_offset": 2095168,
+              "guid": "9eef8fb8f2f180229bf265cec10b7a2a",
+              "index": 0,
+              "pdb_path": "pianino_recognize.pdb",
+              "signature": "RSDS",
+              "timestamp": 2146924697,
+              "type": 2
+            },
+            {
+              "data_offset": 2095644,
+              "data_sha256": "c4d4fee4cfa9c2b64675f2c3b845429f12101b558550ba95424f2c7400b615cf",
+              "data_size": 20,
+              "directory_offset": 2095196,
+              "index": 1,
+              "timestamp": 2146924697,
+              "type": 12
+            },
+            {
+              "data_offset": 2095664,
+              "data_sha256": "2d7af039e05353da57f3350b24ef71889a10837547378332861dfe0107d2faa6",
+              "data_size": 816,
+              "directory_offset": 2095224,
+              "index": 2,
+              "timestamp": 2146924697,
+              "type": 13
+            },
+            {
+              "data_offset": 2096480,
+              "data_sha256": "20981f25b25e909a8be4584fdf7a6cd0c80708b9f8e6b0e427239207ae4f8442",
+              "data_size": 36,
+              "directory_offset": 2095252,
+              "index": 3,
+              "timestamp": 2146924697,
+              "type": 16
+            }
+          ],
+          "diagnostic_fields": [
+            {
+              "bytes": 4,
+              "name": "COFF.TimeDateStamp",
+              "offset": 256
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[0].TimeDateStamp",
+              "offset": 2095172
+            },
+            {
+              "bytes": 16,
+              "name": "CodeView[0].Guid",
+              "offset": 2095600
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[1].TimeDateStamp",
+              "offset": 2095200
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[2].TimeDateStamp",
+              "offset": 2095228
+            },
+            {
+              "bytes": 4,
+              "name": "DebugDirectory[3].TimeDateStamp",
+              "offset": 2095256
+            }
+          ],
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 1937408,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "dc3f8c1fbb5e71422ce49835abfee923a3d8a891807f06d617c964483f9f2926",
+              "virtual_size": 1937157
+            },
+            {
+              "bytes": 376320,
+              "name": ".rdata",
+              "offset": 1938432,
+              "rva": 1941504,
+              "sha256": "922b009acc4fcc9f2ad9f1a9d28d4518fc0e50773c7a220b90e6bb732b30085f",
+              "virtual_size": 375836
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 2314752,
+              "rva": 2318336,
+              "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+              "virtual_size": 1312
+            },
+            {
+              "bytes": 54784,
+              "name": ".pdata",
+              "offset": 2315264,
+              "rva": 2322432,
+              "sha256": "db8dc334e9862c8ae84feb1bac1dcd9feaec05ff9f3156c408c8cd4cdad0df29",
+              "virtual_size": 54420
+            },
+            {
+              "bytes": 7680,
+              "name": ".reloc",
+              "offset": 2370048,
+              "rva": 2379776,
+              "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+              "virtual_size": 7448
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 2146924697
+        }
+      },
+      "source_tree": "8973e02f80e25a42a2cdd02caa6f30b354df8dfd"
+    }
+  },
+  "run": {
+    "attempt": "1",
+    "commit": "7b939feec57de2375fcf53621c532b9efb36623f",
+    "id": "50659096152",
+    "repository": "joker1228550/Pianino-Autoplay"
+  },
+  "schema": "pianino.clean-build.comparison.v1",
+  "scope": {
+    "build_only": true,
+    "full_release_accepted": false,
+    "full_update_compared": false,
+    "inference_executed": false,
+    "physical_devices_tested": false,
+    "portable_packaged": false,
+    "published": false,
+    "publisher_signature_verified": false,
+    "ui_executed": false,
+    "unsigned_application_binaries": true
+  }
+}
