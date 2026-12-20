@@ -170,7 +170,10 @@ class ReturnProof(transport_native.OwnerProof):
         from accessibility_window import Client
         from accessibility_receipt import tree
         from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
-        self.client = Client(self.output, self.record["accessibility"])
+        # PowerShell plus the managed UIA probe can have a cold startup; this
+        # budget ends before any user action. Every UIA request still has the
+        # ordinary 12-second deadline and no action is retried.
+        self.client = Client(self.output, self.record["accessibility"], startup_timeout=45)
         self.call("return_bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
         self.call("return_controls", "invoke", id="home.controls")
         self.wait(lambda: self.metric(120) == 1, "ordinary settings page")

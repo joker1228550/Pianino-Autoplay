@@ -20,6 +20,7 @@ on:
       - rust/crates/recognition/src/lib.rs
       - rust/crates/recognition/src/graph.rs
       - rust/crates/recognition/src/dettato/assets.rs
+      - rust/crates/output/src/**
       - rust/baseline/tools/model_package_*.py
       - rust/baseline/tools/accessibility_client.*
   workflow_dispatch:
@@ -70,15 +71,24 @@ jobs:
           cargo test --frozen --release -p pianino-neon --lib model_package -- --test-threads=1 1> "$modelLogs/core.stdout.log" 2> "$modelLogs/core.stderr.log"
           $modelCode = $LASTEXITCODE
           "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/core.exit.txt"
-          if ($modelCode -ne 0) { throw 'Actual CNG model manifest tests failed' }
+          if ($modelCode -ne 0) {
+            Get-Content -LiteralPath "$modelLogs/core.stdout.log", "$modelLogs/core.stderr.log" -Tail 80
+            throw 'Actual CNG model manifest tests failed; retained log tails are shown above'
+          }
           cargo test --frozen --release -p pianino-neon --bin pianino-profile plan::models -- --test-threads=1 1> "$modelLogs/storage.stdout.log" 2> "$modelLogs/storage.stderr.log"
           $modelCode = $LASTEXITCODE
           "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/storage.exit.txt"
-          if ($modelCode -ne 0) { throw 'Model atomic install/cancel/repair tests failed' }
+          if ($modelCode -ne 0) {
+            Get-Content -LiteralPath "$modelLogs/storage.stdout.log", "$modelLogs/storage.stderr.log" -Tail 80
+            throw 'Model atomic install/cancel/repair tests failed; retained log tails are shown above'
+          }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::recognition::command::tests -- --test-threads=1 1> "$modelLogs/supervisor.stdout.log" 2> "$modelLogs/supervisor.stderr.log"
           $modelCode = $LASTEXITCODE
           "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/supervisor.exit.txt"
-          if ($modelCode -ne 0) { throw 'Native preparation pipe/cancel/timeout failed' }
+          if ($modelCode -ne 0) {
+            Get-Content -LiteralPath "$modelLogs/supervisor.stdout.log", "$modelLogs/supervisor.stderr.log" -Tail 80
+            throw 'Native preparation pipe/cancel/timeout failed; retained log tails are shown above'
+          }
           $modelTests = @(
             'win::data::process::tests::companion_exit_closes_job_before_joining_output_readers',
             'win::data::process::tests::hard_parent_exit_ends_child_before_timeout',
@@ -90,7 +100,10 @@ jobs:
             cargo test --frozen --release -p pianino-neon --bin pianino-neon $modelTest -- --exact --test-threads=1 1> "$modelLogs/owned-$modelIndex.stdout.log" 2> "$modelLogs/owned-$modelIndex.stderr.log"
             $modelCode = $LASTEXITCODE
             "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/owned-$modelIndex.exit.txt"
-            if ($modelCode -ne 0) { throw "Owned process test failed: $modelTest" }
+            if ($modelCode -ne 0) {
+              Get-Content -LiteralPath "$modelLogs/owned-$modelIndex.stdout.log", "$modelLogs/owned-$modelIndex.stderr.log" -Tail 80
+              throw "Owned process test failed: $modelTest; retained log tails are shown above"
+            }
           }
           python -B baseline/tools/model_package_receipt.py --tests $modelLogs > "$modelLogs/tests.json"
           if ($LASTEXITCODE -ne 0) { throw 'Native selected test names and counts differ' }

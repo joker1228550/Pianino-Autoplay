@@ -597,6 +597,19 @@ def action_evidence(value, processes, pages):
 search_control_ready = handoff.search_control_ready
 
 
+def client_bootstrap(value):
+    """The instrumentation startup has its own budget, before UI actions."""
+    require(isinstance(value, dict) and set(value) == {
+        "phase", "timeout_ms", "startup_ms", "pid", "exit_code", "ready"},
+        "prepared-return bootstrap fields")
+    exact((value["phase"], value["timeout_ms"], value["ready"], value["exit_code"]),
+          ("client-bootstrap", 45000, True, None), "prepared-return bootstrap contract")
+    require(type(value["timeout_ms"]) is int and type(value["startup_ms"]) is int
+            and 0 <= value["startup_ms"] <= 45000 and value["ready"] is True,
+            "prepared-return bounded bootstrap duration")
+    common.pid(value["pid"])
+
+
 def accessibility(folder, value, processes):
     selected, transient = handoff.read_search(folder, value["accessibility"], processes["studio"]["pid"],
         value["studio_hwnd"], prefix="return", search_label="return_first", open_label="return_open_first")
@@ -661,6 +674,7 @@ def live_processes(value, processes):
 
 
 def verify_document(folder, value, commit):
+    client_bootstrap(value.get("accessibility", {}).get("client_startup"))
     flags(value)
     exact(value["proof_commit"], common.identity(commit, 40), "prepared-return source identity")
     exact(value.get("cleanup_errors"), [], "owned cleanup failed")
@@ -790,6 +804,23 @@ def self_test():
     without_last_status = ("\n".join(lines[:14] + lines[15:]) + "\n").encode()
     prepared_trace(without_last_status, expected)
     failures = []
+    startup = dict(phase="client-bootstrap", timeout_ms=45000, startup_ms=15000,
+                   pid=99, exit_code=None, ready=True)
+    client_bootstrap(startup)
+    for label, change in (
+        ("bootstrap-old-deadline", dict(timeout_ms=12000)),
+        ("bootstrap-late", dict(startup_ms=45001)),
+        ("bootstrap-negative-time", dict(startup_ms=-1)),
+        ("bootstrap-noninteger-time", dict(startup_ms=1.5)),
+        ("bootstrap-no-process", dict(pid=0)),
+        ("bootstrap-not-ready", dict(ready=False)),
+        ("bootstrap-numeric-ready", dict(ready=1)),
+        ("bootstrap-client-exited", dict(exit_code=0)),
+        ("bootstrap-extra-field", dict(error="timed out")),
+    ):
+        candidate = dict(startup, **change)
+        failures.append(rejects(lambda c=candidate: client_bootstrap(c), label))
+    failures.append(rejects(lambda: client_bootstrap(None), "bootstrap-missing"))
     def bad(label, data=raw, wanted=expected, complete=True):
         failures.append(rejects(lambda: prepared_trace(data, wanted, complete=complete), label))
     bad("missing-final-LF", raw[:-1])
@@ -1008,6 +1039,9 @@ def negative_controls(path, commit):
     value = common.parse_json(contract.bounded_file(path, common.MAX_SMALL))
     verify_document(path.parent, value, commit)
     cases = (
+        ("missing-client-bootstrap", lambda v: v["accessibility"].pop("client_startup")),
+        ("client-bootstrap-over-budget", lambda v: v["accessibility"]["client_startup"].update(startup_ms=45001)),
+        ("client-bootstrap-not-ready", lambda v: v["accessibility"]["client_startup"].update(ready=False)),
         ("false-native-page-abandon", lambda v: v.update(page_abandon_native=True)),
         ("false-page-abandon-evidence", lambda v: v.update(abandon={})),
         ("false-ordinary-dirty-close", lambda v: v.update(ordinary_dirty_close_cancel=True)),

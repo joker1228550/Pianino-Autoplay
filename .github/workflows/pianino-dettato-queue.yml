@@ -20,6 +20,12 @@ on:
       - "rust/crates/recognition/src/dettato/resample.rs"
       - "rust/crates/recognition/src/dettato/checkpoint.rs"
   workflow_dispatch:
+    inputs:
+      run_inference:
+        description: 'Run original model inference and numerical comparisons (not part of a bounded build check)'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -48,7 +54,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Check AVX2 capability with the portable executable
         id: capability
         working-directory: rust
@@ -64,7 +72,7 @@ jobs:
             "avx2=false" >> $env:GITHUB_OUTPUT
           } else { exit 1 }
       - name: Download exact previously measured MusicNet proof
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
@@ -72,7 +80,7 @@ jobs:
           name: dettato-musicnet-mirror-49506896850-1
           path: ${{ runner.temp }}/prior-musicnet
       - name: Reproduce exact real source proof before expensive inference
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         run: |
           if ((Get-Content "$env:RUNNER_TEMP/prior-musicnet/commit.txt" -Raw).Trim() -ne '0be664f707d70a8850ac9dd8a5e27d01c58f9b0d') { exit 1 }
           python -m venv "$env:RUNNER_TEMP/research-venv"
@@ -105,15 +113,17 @@ jobs:
           cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$env:RUNNER_TEMP/trace-generic"
           exit $LASTEXITCODE
       - name: Acquire the eight original pinned model files and bounded two-segment source
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference
         run: |
           python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$env:RUNNER_TEMP/dettato-queue-eval"
           exit $LASTEXITCODE
       - name: Verify real interrupted inference, recovery, exact export, source clock and musical seam
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference
         run: |
           python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$env:RUNNER_TEMP/dettato-queue-eval" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
           exit $LASTEXITCODE
       - name: Prepare specialized internal workers without altering the portable build
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         working-directory: rust
         run: |
           Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue
@@ -125,24 +135,24 @@ jobs:
           cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$env:RUNNER_TEMP/trace-avx2"
           exit $LASTEXITCODE
       - name: Verify actual dual-worker CPU route inventory and tamper refusal
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
           python -B rust/baseline/tools/dettato_cpu_preflight.py --worker rust/target/release/pianino-profile.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --output "$env:RUNNER_TEMP/cpu-research/cpu-plan-dual.json"
           exit $LASTEXITCODE
       - name: Refuse cross-target checkpoint restore and preserve the verified generic queue
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
           python -B rust/baseline/tools/dettato_build_comparison.py --checkpoint-isolation --work "$env:RUNNER_TEMP/dettato-queue-eval" --generic rust/target/release/pianino-profile.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --output "$env:RUNNER_TEMP/cpu-research/checkpoint-isolation.json"
           exit $LASTEXITCODE
       - name: Verify actual specialized checkpoint route interruption resume and export
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         run: |
           python -B rust/baseline/tools/dettato_specialized_queue.py --base "$env:RUNNER_TEMP/dettato-queue-eval" --work "$env:RUNNER_TEMP/specialized-queue" --generic rust/target/release/pianino-profile.exe --generic-host rust/target/release/pianino-recognize.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --avx2-host "$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe" --output "$env:RUNNER_TEMP/cpu-research/specialized-queue.json"
           exit $LASTEXITCODE
       - name: Replicate whole-host AVX2 comparison on Windows with existing queue weights
-        if: steps.capability.outputs.avx2 == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_inference && steps.capability.outputs.avx2 == 'true'
         run: |
           & "$env:RUNNER_TEMP/research-venv/Scripts/python.exe" -B rust/baseline/tools/dettato_build_comparison.py --work "$env:RUNNER_TEMP/musicnet-eval" --models "$env:RUNNER_TEMP/dettato-queue-eval/models" --generic rust/target/release/pianino-recognize.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe" --generic-trace "$env:RUNNER_TEMP/trace-generic/release/pianino-frontend-research.exe" --avx2-trace "$env:RUNNER_TEMP/trace-avx2/release/pianino-frontend-research.exe" --output "$env:RUNNER_TEMP/cpu-research/avx2-comparison.json"
           exit $LASTEXITCODE
@@ -151,6 +161,14 @@ jobs:
         run: |
           $folder = "$env:RUNNER_TEMP/dettato-queue-eval/evidence"
           New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          $inferenceRequested = '${{ github.event_name == 'workflow_dispatch' && inputs.run_inference }}' -eq 'true'
+          @{
+            schema = 'pianino.dettato-queue.execution-scope.v1'
+            inference_requested = $inferenceRequested
+            scope = $(if ($inferenceRequested) { 'native-inference-requested' } else { 'build-and-parser-checks-only' })
+            inference_result = 'read-native-acceptance-receipts-separately'
+            workflow_success_is_full_acceptance = $false
+          } | ConvertTo-Json | Set-Content -Encoding utf8 "$folder/execution-scope.json"
           git rev-parse HEAD | Set-Content -Encoding utf8 "$folder/commit.txt"
           Push-Location rust
           try {

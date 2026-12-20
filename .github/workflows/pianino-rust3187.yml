@@ -28,7 +28,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Check offline Dettato evaluation and annotated corpus staging
         working-directory: rust
         run: |
@@ -99,7 +101,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Verify legacy reference index
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics

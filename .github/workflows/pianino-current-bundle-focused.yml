@@ -26,6 +26,7 @@ on:
       - rust/crates/neon/src/bundle.rs
       - rust/crates/neon/src/bundle/**
       - rust/crates/midi/src/**
+      - rust/crates/output/src/**
       - rust/crates/neon/src/win/import.rs
       - rust/crates/neon/src/win/import/current.rs
       - rust/crates/neon/src/win/import/music*.rs

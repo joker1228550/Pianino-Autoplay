@@ -5,7 +5,10 @@
 use super::super::Guid;
 use super::*;
 
-#[link(name = "mfuuid")]
+// The SDK GUIDs are data definitions in mfuuid.lib, not DLL imports. In
+// particular, MSVC must reference MF_* directly, without an __imp_ prefix.
+// Defer resolving this SDK library until the final executable is linked.
+#[link(name = "mfuuid", kind = "static", modifiers = "-bundle")]
 unsafe extern "system" {
     static MF_MT_AUDIO_SAMPLES_PER_SECOND: Guid;
     static MF_MT_AUDIO_NUM_CHANNELS: Guid;

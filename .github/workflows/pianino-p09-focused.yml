@@ -17,6 +17,16 @@ jobs:
   paused-cpu:
     runs-on: windows-2022
     timeout-minutes: 8
+    env:
+      # These options must apply before checkout: preserved native evidence
+      # includes long paths and its bytes must keep their original newlines.
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
     defaults:
       run:
         working-directory: rust
@@ -25,7 +35,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Measure actual paused control thread A/B
         run: |
           set -o pipefail
