@@ -162,6 +162,7 @@ pub struct WindowInput {
     process: Rc<Process>,
     pid: u32,
     thread: u32,
+    delivered_qpc: Option<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -204,6 +205,7 @@ impl WindowInput {
             process,
             pid: token.pid,
             thread: token.thread,
+            delivered_qpc: None,
         };
         if !result.target_exists() {
             return Err("Выбранный процесс или окно изменились.".into());
@@ -237,6 +239,7 @@ impl WindowInput {
             process,
             pid,
             thread,
+            delivered_qpc: None,
         })
     }
 
@@ -260,6 +263,7 @@ impl WindowInput {
     }
 
     pub(super) fn send_owned(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+        self.delivered_qpc = None;
         let input = packet(key, edge)?;
         if edge == Edge::Down && !self.target_current() {
             return Err("Ввод отменён: изменилось активное игровое окно.".into());
@@ -270,7 +274,11 @@ impl WindowInput {
         if accepted != 1 {
             return Err("Windows не приняла клавиатурное событие.".into());
         }
+        self.delivered_qpc = pianino_output::loopback::qpc::now();
         Ok(())
+    }
+    pub(super) fn delivered_qpc(&self) -> Option<u64> {
+        self.delivered_qpc
     }
 }
 

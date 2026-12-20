@@ -55,6 +55,13 @@ pub fn cpu_worker_cap() -> usize {
     parallel::worker_cap()
 }
 
+/// A JOB-4 request may lower the existing bounded worker ceiling. It cannot
+/// change graph arithmetic or raise the native maximum. Historical callers
+/// retain the previous process default. The override is scoped to this task.
+pub fn with_cpu_limit<T>(limit: u8, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    parallel::limited(usize::from(limit), work)
+}
+
 /// Independent time-major recurrent lanes per worker.
 pub fn cpu_gru_batch() -> usize {
     sequence::gru_batch()

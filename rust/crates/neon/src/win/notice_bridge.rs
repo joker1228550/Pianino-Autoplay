@@ -185,6 +185,7 @@ pub(super) fn observe(hwnd: Handle, app: &mut App) {
 pub(super) fn stop(hwnd: Handle, app: &mut App) {
     // Reuse each current owner's cancellation path. No Start/Resume, file
     // action, synthetic key, or shared playback cursor is introduced here.
+    recognition::stop_audition(hwnd);
     if let Some(panel) = &mut app.game.acapella {
         panel.guard_close();
     }

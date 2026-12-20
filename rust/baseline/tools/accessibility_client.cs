@@ -13,6 +13,7 @@ public static class PianinoUiaClient
     static AutomationElement root;
     static int process;
     static IntPtr ownerWindow;
+    static bool nativeSettings;
     static readonly object gate = new object();
     static readonly List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
@@ -68,6 +69,7 @@ public static class PianinoUiaClient
     public static object Bind(long handle, int expectedProcess)
     {
         Unwatch();
+        nativeSettings = false;
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
@@ -82,6 +84,7 @@ public static class PianinoUiaClient
     public static object BindNativeSettings(long handle, int expectedProcess)
     {
         Unwatch();
+        nativeSettings = false;
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
@@ -90,11 +93,30 @@ public static class PianinoUiaClient
              root.Current.ClassName != "Pianino.Neon.Legacy.Timing" &&
              root.Current.ClassName != "Pianino.Neon.Catalog.Transfer" &&
              root.Current.ClassName != "Pianino.Neon.Recognition.M1" &&
+             root.Current.ClassName != "Pianino.Neon.Recognition.Options" &&
              root.Current.ClassName != "Pianino.Neon.Diagnostics" &&
+             root.Current.ClassName != "Pianino.Neon.Help" &&
+             root.Current.ClassName != "Pianino.Neon.Audio.Diagnostics" &&
              root.Current.ClassName != "Pianino.Neon.Models"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
+        nativeSettings = true;
         return Read(root);
+    }
+
+    static bool NativeControlId(string id)
+    {
+        // The system Win32 provider publishes child control IDs as decimal
+        // strings. They are not canvas AutomationIds with a Pianino prefix.
+        // This filter is used only inside the already bound native subtree.
+        if (String.IsNullOrEmpty(id) || id.Length > 5 || id[0] == '0') return false;
+        int value = 0;
+        foreach (char digit in id)
+        {
+            if (digit < '0' || digit > '9') return false;
+            value = value * 10 + digit - '0';
+        }
+        return value <= UInt16.MaxValue;
     }
 
     public static object Watch()
@@ -165,8 +187,11 @@ public static class PianinoUiaClient
             throw new InvalidOperationException("Unbounded or empty accessible tree.");
         List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
         foreach (AutomationElement element in all)
-            if (element.Current.ProcessId == process && Ours(element.Current.AutomationId))
+            if (element.Current.ProcessId == process &&
+                (nativeSettings ? NativeControlId(element.Current.AutomationId) : Ours(element.Current.AutomationId)))
                 nodes.Add(Read(element));
+        if (nativeSettings && nodes.Count == 0)
+            throw new InvalidOperationException("The bound native panel has no accessible child controls.");
         Dictionary<string, object> result = Map();
         result["process_id"] = process;
         result["nodes"] = nodes.ToArray();
@@ -228,6 +253,21 @@ public static class PianinoUiaClient
             ValuePattern.ValuePatternInformation p = ((ValuePattern)value).Current;
             row["value"] = p.Value;
             row["value_readonly"] = p.IsReadOnly;
+        }
+        if (nativeSettings && element.TryGetCurrentPattern(TextPattern.Pattern, out value))
+        {
+            // A multiline Win32 EDIT exposes Document/TextPattern, not
+            // ValuePattern. Read the actual complete UIA document, never a
+            // window message, accessible name, visible fragment or selection.
+            // https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.valuepattern.valuepatterninformation.value
+            var range = ((TextPattern)value).DocumentRange;
+            string content = range.GetText(32769);
+            if (content == null || content.Length > 32768)
+                throw new InvalidOperationException("Unbounded native UIA document.");
+            object readOnly = range.GetAttributeValue(TextPattern.IsReadOnlyAttribute);
+            row["document_text"] = content;
+            row["document_readonly"] = readOnly is bool ? (object)(bool)readOnly : null;
+            row["document_complete"] = true;
         }
         if (element.TryGetCurrentPattern(RangeValuePattern.Pattern, out value))
         {

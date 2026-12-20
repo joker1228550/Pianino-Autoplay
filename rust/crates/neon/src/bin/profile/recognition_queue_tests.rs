@@ -4,6 +4,8 @@
 use super::*;
 #[path = "recognition_result_tests.rs"]
 mod dual_result;
+#[path = "recognition_options_tests.rs"]
+mod explicit_options;
 use std::{
     process::{Child, Command, Stdio},
     sync::atomic::{AtomicUsize, Ordering as AtomicOrdering},

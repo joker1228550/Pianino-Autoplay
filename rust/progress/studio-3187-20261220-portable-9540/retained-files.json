@@ -1,0 +1,47 @@
+[
+  {
+    "file": "portable-readback.json",
+    "bytes": 17738,
+    "sha256": "47f39851ed99c231f8b770e21e6cb4a17ddba44f0155a04bf4bc10f20971253c"
+  },
+  {
+    "file": "draft-profile-readback.json",
+    "bytes": 564,
+    "sha256": "b7889109def51f9de1b03392b041177cb0de4fdcac5cad811e9702e82f94bb8d"
+  },
+  {
+    "file": "extraction.json",
+    "bytes": 237,
+    "sha256": "7575b7c0276d5fa8976fe9b8448e890d57ace41f13b9d6663e9e6b45f24a2743"
+  },
+  {
+    "file": "portable-identity.json",
+    "bytes": 672,
+    "sha256": "071e013c1900b4965ecc43540f5a2c410a9d9ffad1870d11f06e0bb1701f64ec"
+  },
+  {
+    "file": "home_125.png",
+    "bytes": 31618,
+    "sha256": "16c0b7017100bb7350994f438f51977c3a8758e69a680707486eeb4b583de0c3"
+  },
+  {
+    "file": "studio_125.png",
+    "bytes": 38557,
+    "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+  },
+  {
+    "file": "source_125.png",
+    "bytes": 49027,
+    "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+  },
+  {
+    "file": "portable-zip-check.json",
+    "bytes": 160638,
+    "sha256": "5521b706454eb3cebea0118ba699c8c55749b28d27d19f26f0d3a67164f37bec"
+  },
+  {
+    "file": "draft-profile-check.json",
+    "bytes": 237109,
+    "sha256": "91e66fed88109d06c1251e25fa33c367bca1cdd47daafd759155612ddbdd7981"
+  }
+]

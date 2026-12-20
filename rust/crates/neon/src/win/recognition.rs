@@ -2,11 +2,13 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 pub(super) mod command;
+mod options;
 mod theme;
 use crate::recognition_ui::{
     self as protocol, Action, Cache, Engine, Job, Progress, VerifiedResult,
 };
 use pianino_neon::recognition_selection::Selection;
+use pianino_recognition::options::Options;
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -45,6 +47,10 @@ const OPEN_STUDIO: usize = 124;
 const RANGE_START: usize = 125;
 const RANGE_END: usize = 126;
 const MODELS: usize = 127;
+const OPTIONS: usize = 128;
+const LISTEN: usize = 129;
+const STOP_LISTEN: usize = 130;
+const AUDITION_METRIC: u32 = 0x817f;
 pub(super) const TRANSFER: u32 = 0x8078;
 
 #[link(name = "user32")]
@@ -96,7 +102,7 @@ enum Task {
     List,
     Change,
     SourceAdd,
-    Plan(PathBuf, Option<Selection>),
+    Plan(PathBuf, Option<Selection>, Options),
     Verify(Job),
     Checkpoints(Job),
     Export,
@@ -104,6 +110,8 @@ enum Task {
         root: PathBuf,
         job: Job,
         verified: VerifiedResult,
+        audition: bool,
+        epoch: u64,
     },
 }
 
@@ -117,6 +125,7 @@ struct Proposal {
     path: PathBuf,
     hash: String,
     selection: Option<Selection>,
+    options: Options,
 }
 
 struct Worker {
@@ -125,9 +134,17 @@ struct Worker {
     progress: Arc<Mutex<Progress>>,
 }
 
+struct Listening {
+    root: PathBuf,
+    job: Job,
+    verified: VerifiedResult,
+    player: Player,
+}
+
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    ci: bool,
     exe: PathBuf,
     root: Option<PathBuf>,
     engine: Option<Engine>,
@@ -142,6 +159,9 @@ struct Panel {
     verified: Option<(Job, VerifiedResult)>,
     checked_cache: Option<(Job, Cache)>,
     last_poll: Instant,
+    options: Options,
+    listening: Option<Listening>,
+    audition_epoch: u64,
 }
 
 struct Transfer {
@@ -152,6 +172,8 @@ struct Transfer {
     verified: VerifiedResult,
     path: PathBuf,
     digest: [u8; 32],
+    audition: bool,
+    epoch: u64,
 }
 
 thread_local! {
@@ -159,6 +181,7 @@ thread_local! {
     static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
+    static FOCUS_PAUSE: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn companion() -> Result<PathBuf> {
@@ -180,7 +203,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
             }
             return Ok(());
         }
-        create_window(&[], hwnd)?;
+        create_window(&[], hwnd, app.ci)?;
         Ok::<(), String>(())
     })();
     app.hud_error = result.err();
@@ -457,7 +480,63 @@ fn notice(hwnd: Handle, text: &str) {
     put(hwnd, STATUS, text);
 }
 
+fn apply_options(window: Handle, root: Option<&Path>, options: Options) -> Result<()> {
+    options.validate()?;
+    PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| "Окно очереди занято.")?;
+        let panel = slot
+            .as_mut()
+            .filter(|p| p.hwnd == window && p.root.as_deref() == root)
+            .ok_or("Выбрана другая очередь. Откройте параметры заново.")?;
+        if panel
+            .engine
+            .is_none_or(|engine| engine.name() != options.engine())
+        {
+            return Err("Параметры относятся к другому движку очереди.".into());
+        }
+        if panel.pending.is_some() {
+            return Err("Дождитесь завершения проверки записи.".into());
+        }
+        panel.options = options;
+        panel.proposal = None;
+        notice(
+            window,
+            &format!(
+                "Параметры следующей задачи: {}. Повторите проверку записи.",
+                options.label()
+            ),
+        );
+        panel.update(window);
+        Ok(())
+    })
+}
+
 impl Panel {
+    fn listening(&self) -> bool {
+        self.listening
+            .as_ref()
+            .is_some_and(|item| item.player.read().0.busy())
+    }
+
+    fn audition_pending(&self) -> bool {
+        self.pending.as_ref().is_some_and(|pending| {
+            matches!(&pending.task, Task::Open { audition: true, epoch, .. }
+                if *epoch == self.audition_epoch)
+        }) || HANDOFF.with(|slot| {
+            slot.try_borrow().map_or(true, |slot| {
+                slot.as_ref().is_some_and(|transfer| {
+                    transfer.audition
+                        && transfer.window == self.hwnd
+                        && transfer.epoch == self.audition_epoch
+                })
+            })
+        })
+    }
+
+    fn audition_busy(&self) -> bool {
+        self.listening() || self.audition_pending()
+    }
+
     fn row(&self, hwnd: Handle) -> Option<&Job> {
         self.rows.get(selected(hwnd)?)
     }
@@ -498,7 +577,8 @@ impl Panel {
         readonly(hwnd, WAV, !(idle && stopped));
         readonly(hwnd, RANGE_START, !(idle && stopped));
         readonly(hwnd, RANGE_END, !(idle && stopped));
-        readonly(hwnd, OUTPUT, !(idle && stopped));
+        readonly(hwnd, OUTPUT, !idle);
+        enabled(hwnd, OPTIONS, idle && bound && self.engine.is_some());
         enabled(hwnd, PLAN, usable && stopped);
         enabled(
             hwnd,
@@ -508,6 +588,7 @@ impl Panel {
                 && self.proposal.as_ref().is_some_and(|p| {
                     path(hwnd, WAV).ok().as_ref() == Some(&p.path)
                         && selected_range(hwnd).ok() == Some(p.selection)
+                        && p.options == self.options
                 }),
         );
         let row = self.row(hwnd);
@@ -522,7 +603,10 @@ impl Panel {
             enabled(
                 hwnd,
                 id,
-                usable && row.is_some_and(|j| j.allows(action, !stopped)),
+                usable
+                    && row.is_some_and(|j| j.allows(action, !stopped))
+                    && (!action.starts_worker()
+                        || !self.audition_busy() && !audio_diagnostics::busy(self.owner)),
             );
         }
         if let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
@@ -536,6 +620,8 @@ impl Panel {
                 hwnd,
                 id,
                 usable
+                    && !self.audition_busy()
+                    && !audio_diagnostics::busy(self.owner)
                     && row.is_some_and(|j| j.allows(action, !stopped))
                     && self
                         .checked_cache
@@ -546,21 +632,43 @@ impl Panel {
         enabled(
             hwnd,
             EXPORT,
-            usable && stopped && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
+            usable && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
         );
         enabled(
             hwnd,
             OPEN_STUDIO,
             self.owner != 0
                 && usable
-                && stopped
                 && !HANDOFF.with(|pending| pending.borrow().is_some())
                 && self
                     .verified
                     .as_ref()
                     .is_some_and(|(j, result)| Some(j) == row && result.selected().is_some()),
         );
-        let detail = match row {
+        enabled(
+            hwnd,
+            LISTEN,
+            self.owner != 0
+                && usable
+                && !HANDOFF.with(|pending| pending.borrow().is_some())
+                && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
+        );
+        enabled(hwnd, STOP_LISTEN, self.audition_busy());
+        let phase = self
+            .listening
+            .as_ref()
+            .filter(|playing| Some(&playing.job) == row)
+            .map(|playing| playing.player.read().0);
+        put(
+            hwnd,
+            LISTEN,
+            match phase {
+                Some(Phase::Playing) => "Пауза",
+                Some(Phase::Paused) => "Продолжить звук",
+                _ => "Прослушать",
+            },
+        );
+        let mut detail = match row {
             Some(j) => format!(
                 "{} · попытка {} · {}",
                 j.id,
@@ -577,6 +685,13 @@ impl Panel {
             ),
             None => "Выберите задачу. Автозапуск выключен.".into(),
         };
+        if let Some(listening) = self.listening.as_ref().filter(|p| p.player.read().0.busy()) {
+            detail.push_str(&format!(
+                " · звук: {} / {}",
+                &listening.job.id[..8],
+                listening.job.attempt.unwrap_or(0)
+            ));
+        }
         put(hwnd, DETAIL, &detail);
         let same_attempt =
             |job: &Job| row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt);
@@ -664,6 +779,17 @@ impl Panel {
         if PREVIEW_DPI.get().is_some() {
             return Err("Стенд масштаба: операции с файлами отключены.".into());
         }
+        if id == STOP_LISTEN {
+            self.audition_epoch = self.audition_epoch.wrapping_add(1);
+            if let Some(listening) = &mut self.listening {
+                listening.player.action(2);
+            }
+            notice(
+                hwnd,
+                "Прослушивание остановлено. Распознавание продолжается независимо.",
+            );
+            return Ok(());
+        }
         if self.pending.is_some() {
             if id == CANCEL
                 && let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref())
@@ -681,6 +807,17 @@ impl Panel {
                 return Err("Сначала завершите распознавание.".into());
             }
             return model_manager::open(hwnd);
+        }
+        if id == OPTIONS {
+            return options::open(
+                hwnd,
+                self.root.clone(),
+                self.options,
+                self.verified
+                    .as_ref()
+                    .filter(|(job, _)| self.row(hwnd) == Some(job))
+                    .and_then(|(_, verified)| verified.settings.clone()),
+            );
         }
         if id == CONNECT || id == INIT || id == INIT_DETTATO {
             if self.worker.is_some() {
@@ -725,28 +862,29 @@ impl Panel {
         }
         let engine = self.engine.ok_or("Движок очереди не подтверждён.")?;
         let root = self.root()?.to_owned();
-        if id == PLAN || id == ADD || id == EXPORT || id == OPEN_STUDIO {
-            if self.worker.is_some() {
+        if matches!(id, PLAN | ADD | EXPORT | OPEN_STUDIO | LISTEN) {
+            if matches!(id, PLAN | ADD) && self.worker.is_some() {
                 return Err("Сначала завершите фоновое распознавание.".into());
             }
             match id {
                 PLAN => {
                     let wav = path(hwnd, WAV)?;
                     let selection = selected_range(hwnd)?;
-                    let mut a = args(
-                        if selection.is_some() {
-                            "--recognition-range-plan"
-                        } else {
-                            "--recognition-plan"
-                        },
-                        &root,
-                    );
+                    let mut a = args("--recognition-options-plan", &root);
                     a.push(wav.as_os_str().to_owned());
-                    if let Some(range) = selection {
-                        a.extend(range.arguments().into_iter().map(Into::into));
-                    }
+                    a.extend(
+                        selection
+                            .unwrap_or(Selection {
+                                start_us: 0,
+                                end_us: None,
+                            })
+                            .arguments()
+                            .into_iter()
+                            .map(Into::into),
+                    );
+                    a.push(self.options.encode().into());
                     self.proposal = None;
-                    self.submit(Task::Plan(wav, selection), a)?;
+                    self.submit(Task::Plan(wav, selection, self.options), a)?;
                     notice(
                         hwnd,
                         "Проверяются исходник и выбранный фрагмент записи… Можно отменить.",
@@ -755,25 +893,31 @@ impl Panel {
                 ADD => {
                     let wav = path(hwnd, WAV)?;
                     let proposal = self.proposal.take().ok_or("Сначала проверьте запись.")?;
-                    if proposal.path != wav || selected_range(hwnd)? != proposal.selection {
+                    if proposal.path != wav
+                        || selected_range(hwnd)? != proposal.selection
+                        || self.options != proposal.options
+                    {
                         return Err(
-                            "Путь или фрагмент изменился. Повторите проверку записи.".into()
+                            "Путь, фрагмент или параметры изменились. Повторите проверку записи."
+                                .into(),
                         );
                     }
-                    let mut a = args(
-                        if proposal.selection.is_some() {
-                            "--recognition-range-add"
-                        } else {
-                            "--recognition-add"
-                        },
-                        &root,
-                    );
+                    let mut a = args("--recognition-options-add", &root);
                     a.push(proposal.hash[..32].into());
                     a.push(wav.into_os_string());
                     a.push(proposal.hash.into());
-                    if let Some(range) = proposal.selection {
-                        a.extend(range.arguments().into_iter().map(Into::into));
-                    }
+                    a.extend(
+                        proposal
+                            .selection
+                            .unwrap_or(Selection {
+                                start_us: 0,
+                                end_us: None,
+                            })
+                            .arguments()
+                            .into_iter()
+                            .map(Into::into),
+                    );
+                    a.push(proposal.options.encode().into());
                     self.submit(Task::SourceAdd, a)?;
                     notice(hwnd, "Готовится подтверждённая запись… Можно отменить.");
                 }
@@ -822,7 +966,7 @@ impl Panel {
                     });
                     notice(hwnd, "Экспорт MIDI и независимая проверка…");
                 }
-                OPEN_STUDIO => {
+                OPEN_STUDIO | LISTEN => {
                     if self.owner == 0 || HANDOFF.with(|pending| pending.borrow().is_some()) {
                         return Err("Откройте очередь из главного окна Студии.".into());
                     }
@@ -832,12 +976,35 @@ impl Panel {
                     if checked != job {
                         return Err("Выбрана другая попытка. Повторите проверку.".into());
                     }
-                    if verified.selected().is_none() {
+                    if id == OPEN_STUDIO && verified.selected().is_none() {
                         return Err(verified
                             .studio_notice()
                             .unwrap_or_else(|| "Партия для Студии недоступна.".into()));
                     }
-                    let mut a = job_args("--recognition-stage-result", &root, &job)?;
+                    if id == LISTEN
+                        && let Some(listening) = self
+                            .listening
+                            .as_mut()
+                            .filter(|p| p.root == root && p.job == job && p.verified == verified)
+                    {
+                        let phase = listening.player.read().0;
+                        if phase == Phase::Playing {
+                            listening.player.action(1);
+                            return Ok(());
+                        }
+                        // Resume/restart returns through the owner admission
+                        // check. Another preview may have started while this
+                        // one was paused or stopped; it must never mix silently.
+                    }
+                    let mut a = job_args(
+                        if id == LISTEN {
+                            "--recognition-stage-audition"
+                        } else {
+                            "--recognition-stage-result"
+                        },
+                        &root,
+                        &job,
+                    )?;
                     a.push(verified.digest.clone().into());
                     if let Some(outcome) = &verified.outcome {
                         a.push(outcome.into());
@@ -847,10 +1014,19 @@ impl Panel {
                             root,
                             job,
                             verified,
+                            audition: id == LISTEN,
+                            epoch: self.audition_epoch,
                         },
                         a,
                     )?;
-                    notice(hwnd, "Подготовка проверенного MIDI для Студии…");
+                    notice(
+                        hwnd,
+                        if id == LISTEN {
+                            "Подготовка проверенного MIDI для прослушивания…"
+                        } else {
+                            "Подготовка проверенного MIDI для Студии…"
+                        },
+                    );
                 }
                 _ => unreachable!(),
             }
@@ -881,6 +1057,15 @@ impl Panel {
         }
         let mut a = job_args(action.command(engine), &root, &job)?;
         if action.starts_worker() {
+            if self.audition_busy() {
+                return Err(
+                    "Завершите прослушивание готового результата перед новой тяжёлой задачей."
+                        .into(),
+                );
+            }
+            if audio_diagnostics::busy(self.owner) {
+                return Err("Сначала завершите захват или анализ звука.".into());
+            }
             a.push(path(hwnd, MODEL)?.into_os_string());
             self.progress = None;
             self.checked_cache = None;
@@ -914,6 +1099,11 @@ impl Panel {
     }
 
     fn tick(&mut self, hwnd: Handle) {
+        if FOCUS_PAUSE.replace(false)
+            && let Some(listening) = &mut self.listening
+        {
+            listening.player.pause_for_focus();
+        }
         if self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             let pending = self.pending.take().expect("finished");
             let result = pending
@@ -924,6 +1114,10 @@ impl Panel {
                 (Task::List, Ok(text)) => match protocol::parse(&text) {
                     Ok((engine, rows)) if self.engine.is_none_or(|old| old == engine) => {
                         self.engine = Some(engine);
+                        if self.options.engine() != engine.name() {
+                            self.options =
+                                Options::for_engine(engine.name()).expect("known engine");
+                        }
                         self.replace_rows(hwnd, rows);
                         if self.worker.is_none() {
                             notice(hwnd, "Очередь обновлена. Автозапуск выключен.");
@@ -945,25 +1139,36 @@ impl Panel {
                     self.fresh = false;
                     notice(hwnd, &err);
                 }
-                (Task::Plan(path, selection), Ok(text)) => match self
-                    .engine
-                    .and_then(|engine| protocol::input_plan(&text, engine, selection).ok())
-                {
-                    Some(hash) => {
-                        let label = if selection.is_some() {
-                            "Фрагмент записи проверен"
-                        } else {
-                            "Запись проверена"
-                        };
-                        notice(hwnd, &format!("{label} · SHA-256: {hash}"));
-                        self.proposal = Some(Proposal {
-                            path,
-                            hash,
-                            selection,
-                        });
+                (Task::Plan(path, selection, options), Ok(text)) => {
+                    match self.engine.and_then(|engine| {
+                        protocol::input_plan_options(
+                            &text,
+                            engine,
+                            selection.unwrap_or(Selection {
+                                start_us: 0,
+                                end_us: None,
+                            }),
+                            options,
+                        )
+                        .ok()
+                    }) {
+                        Some(hash) => {
+                            let label = if selection.is_some() {
+                                "Фрагмент записи проверен"
+                            } else {
+                                "Запись проверена"
+                            };
+                            notice(hwnd, &format!("{label} · SHA-256: {hash}"));
+                            self.proposal = Some(Proposal {
+                                path,
+                                hash,
+                                selection,
+                                options,
+                            });
+                        }
+                        _ => notice(hwnd, "План записи не подтверждён."),
                     }
-                    _ => notice(hwnd, "План записи не подтверждён."),
-                },
+                }
                 (Task::Verify(job), Ok(text)) => match self
                     .engine
                     .and_then(|engine| VerifiedResult::parse(&text, engine).ok())
@@ -1008,6 +1213,8 @@ impl Panel {
                         root,
                         job,
                         verified,
+                        audition,
+                        epoch,
                     },
                     Ok(text),
                 ) => {
@@ -1016,18 +1223,30 @@ impl Panel {
                             || self.row(hwnd) != Some(&job)
                             || self.verified.as_ref() != Some(&(job.clone(), verified.clone()))
                             || path(hwnd, ROOT).ok().as_ref() != Some(&root)
+                            || audition && self.audition_epoch != epoch
                         {
                             return Err("Выбор изменился. Повторите открытие результата.".into());
                         }
-                        let staged = protocol::StagedResult::parse(&text, &job, &verified)?;
+                        let (selected_path, digest) = if audition {
+                            let staged = protocol::AuditionResult::parse(&text, &job, &verified)?;
+                            (staged.directory(&root).join(staged.filename), staged.digest)
+                        } else {
+                            let staged = protocol::StagedResult::parse(&text, &job, &verified)?;
+                            (
+                                staged.working_directory(&root).join(staged.filename),
+                                staged.digest,
+                            )
+                        };
                         let transfer = Transfer {
                             owner: self.owner,
                             window: hwnd,
-                            path: staged.working_directory(&root).join(staged.filename),
-                            digest: staged.digest,
+                            path: selected_path,
+                            digest,
                             root,
                             job,
                             verified,
+                            audition,
+                            epoch,
                         };
                         HANDOFF.with(|pending| pending.replace(Some(transfer)));
                         // No pointer, path or data is accepted from a message.
@@ -1106,7 +1325,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 35] {
+fn controls() -> [Control; 38] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -1162,13 +1381,8 @@ fn controls() -> [Control; 35] {
         c(RANGE_START, "EDIT", "", EDIT, [64, 200, 120, 26]),
         c(207, "STATIC", "До, с:", 0, [196, 204, 45, 22]),
         c(RANGE_END, "EDIT", "", EDIT, [244, 200, 120, 26]),
-        c(
-            208,
-            "STATIC",
-            "Пусто — от начала / до конца",
-            0,
-            [380, 204, 368, 22],
-        ),
+        c(208, "STATIC", "Пусто — вся запись", 0, [380, 204, 210, 22]),
+        c(OPTIONS, "BUTTON", "Параметры…", BUTTON, [606, 200, 142, 26]),
         c(LIST, "LISTBOX", "", LIST_STYLE, [16, 238, 732, 78]),
         c(
             CHECK_CACHE,
@@ -1212,9 +1426,17 @@ fn controls() -> [Control; 35] {
         c(
             205,
             "STATIC",
-            "Каталог экспорта (для открытия в Студии не нужен):",
+            "Новая папка экспорта MIDI:",
             0,
-            [16, 397, 732, 23],
+            [16, 397, 450, 23],
+        ),
+        c(LISTEN, "BUTTON", "Прослушать", BUTTON, [476, 393, 142, 26]),
+        c(
+            STOP_LISTEN,
+            "BUTTON",
+            "Стоп звука",
+            BUTTON,
+            [628, 393, 120, 26],
         ),
         c(OUTPUT, "EDIT", "", EDIT, [16, 421, 450, 26]),
         c(
@@ -1398,6 +1620,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                         | INIT
                         | INIT_DETTATO
                         | MODELS
+                        | OPTIONS
+                        | LISTEN
+                        | STOP_LISTEN
                         | PLAN
                         | ADD
                         | REFRESH
@@ -1438,6 +1663,17 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             });
             return 0;
         }
+        0x1c if wp == 0 => {
+            FOCUS_PAUSE.set(true);
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut() {
+                    if let Some(listening) = slot.as_mut().and_then(|p| p.listening.as_mut()) {
+                        listening.player.pause_for_focus();
+                    }
+                    FOCUS_PAUSE.set(false);
+                }
+            });
+        }
         0x2e0 => {
             // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
             let r = unsafe { &*(lp as *const Rect) };
@@ -1474,6 +1710,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             } else {
                 // SAFETY: WM_CLOSE belongs to this top-level window.
                 model_manager::close_all();
+                options::close();
                 unsafe { DestroyWindow(hwnd) };
             }
             return 0;
@@ -1491,6 +1728,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x82 => {
+            options::close();
             HANDOFF.with(|pending| pending.take());
             let panel = PANEL.with(|slot| slot.take());
             if let Some(panel) = panel {
@@ -1499,6 +1737,27 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 }
             }
         }
+        AUDITION_METRIC => {
+            return PANEL.with(|slot| {
+                slot.try_borrow()
+                    .ok()
+                    .and_then(|slot| {
+                        slot.as_ref().filter(|p| p.ci).map(|p| match wp {
+                            1 => p
+                                .listening
+                                .as_ref()
+                                .map_or(-1, |s| s.player.read().0 as isize),
+                            2 => p
+                                .listening
+                                .as_ref()
+                                .map_or(0, |s| s.player.read().1 as isize),
+                            3 => isize::from(p.worker.is_some()),
+                            _ => -1,
+                        })
+                    })
+                    .unwrap_or(-1)
+            });
+        }
         _ => {}
     }
     // SAFETY: forward untouched Win32 message parameters.
@@ -1506,7 +1765,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
-    let hwnd = create_window(values, 0)?;
+    let hwnd = create_window(values, 0, false)?;
     let mut message = Msg::default();
     unsafe {
         loop {
@@ -1526,7 +1785,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
     Ok(())
 }
 
-fn create_window(values: &[OsString], owner: Handle) -> Result<Handle> {
+fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle> {
     let values = if let [ci, flag, dpi] = values
         && ci == "--ci"
         && flag == "--layout-dpi"
@@ -1549,6 +1808,7 @@ fn create_window(values: &[OsString], owner: Handle) -> Result<Handle> {
         p.replace(Some(Panel {
             hwnd: 0,
             owner,
+            ci,
             exe,
             root: None,
             engine: None,
@@ -1563,6 +1823,9 @@ fn create_window(values: &[OsString], owner: Handle) -> Result<Handle> {
             verified: None,
             checked_cache: None,
             last_poll: Instant::now(),
+            options: Options::default(),
+            listening: None,
+            audition_epoch: 0,
         }));
     });
     let class = wide("Pianino.Neon.Recognition.M1");
@@ -1673,6 +1936,9 @@ fn create_window(values: &[OsString], owner: Handle) -> Result<Handle> {
 }
 
 pub(super) fn translate(message: &mut Msg) -> bool {
+    if options::translate(message) {
+        return true;
+    }
     let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
     // Dialog navigation belongs only to this window and its real children.
     hwnd != 0
@@ -1685,7 +1951,8 @@ pub(super) fn busy(owner: Handle) -> bool {
     PANEL.with(|slot| {
         slot.try_borrow().map_or(true, |panel| {
             panel.as_ref().is_some_and(|panel| {
-                panel.owner == owner && (panel.pending.is_some() || panel.worker.is_some())
+                panel.owner == owner
+                    && (panel.pending.is_some() || panel.worker.is_some() || panel.listening())
             })
         })
     }) || HANDOFF.with(|slot| {
@@ -1722,11 +1989,82 @@ pub(super) fn close_guard(owner: Handle) -> bool {
 }
 
 pub(super) fn close_all() {
+    options::close();
     HANDOFF.with(|pending| pending.take());
     let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
     if hwnd != 0 {
         unsafe { DestroyWindow(hwnd) };
     }
+}
+
+pub(super) fn stop_audition(owner: Handle) {
+    PANEL.with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot.as_mut().filter(|p| p.owner == owner)
+        {
+            panel.audition_epoch = panel.audition_epoch.wrapping_add(1);
+            if let Some(listening) = &mut panel.listening {
+                listening.player.action(2);
+            }
+            panel.update(panel.hwnd);
+        }
+    });
+}
+
+pub(super) fn pause_audition(owner: Handle) {
+    PANEL.with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot.as_mut().filter(|p| p.owner == owner)
+            && let Some(listening) = &mut panel.listening
+        {
+            listening.player.pause_for_focus();
+        }
+    });
+}
+
+fn audition_admission(app: &App, owner: Handle) -> Result<()> {
+    if app.loading.active()
+        || app.player.read().0.busy()
+        || app.sound.open && app.sound.phase.busy()
+        || app
+            .audition
+            .as_ref()
+            .is_some_and(|(_, p)| p.read().0.busy())
+        || app
+            .catalog
+            .as_ref()
+            .and_then(|p| p.material.listening.as_ref())
+            .is_some_and(|p| p.player.read().0.busy())
+    {
+        return Err("Остановите другое прослушивание перед запуском результата.".into());
+    }
+    if audio_diagnostics::busy(owner) {
+        return Err("Сначала завершите захват или анализ звука.".into());
+    }
+    Ok(())
+}
+
+fn listen_verified(app: &App, transfer: &Transfer) -> Result<Player> {
+    audition_admission(app, transfer.owner)?;
+    let bytes = read_file(&transfer.path, 32 * 1024 * 1024)?;
+    if pianino_midi::project_file::sha256(&bytes) != transfer.digest {
+        return Err("Копия MIDI изменилась. Повторите проверку результата.".into());
+    }
+    let song = pianino_midi::parse(&bytes)
+        .map_err(|_| "Этот MIDI нельзя прослушать в Студии; полный экспорт доступен.")?;
+    if let Some(issue) = pianino_preview::bank_issue(&song) {
+        return Err(issue.to_string());
+    }
+    let duration = Preview::prepare_tone(&song, &app.bank, 100, None, None, app.sound.applied)
+        .map_err(
+            |_| "Результат превышает возможности звукового предпросмотра. Полный экспорт доступен.",
+        )?
+        .status()
+        .duration;
+    let mut player = Player::new(song, app.bank.clone(), app.ci, duration, None)?;
+    player.set_sound(app.sound.applied, 1., 0, duration);
+    player.set_volume(app.player.volume());
+    Ok(player)
 }
 
 pub(super) fn receive(owner: Handle, app: &mut App) {
@@ -1744,13 +2082,62 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
                 && panel.verified.as_ref()
                     == Some(&(transfer.job.clone(), transfer.verified.clone()))
                 && panel.pending.is_none()
-                && panel.worker.is_none()
                 && panel.fresh
+                && (!transfer.audition || transfer.epoch == panel.audition_epoch)
         })
     });
     if !current {
         return;
     }
+    if transfer.audition {
+        let resume = PANEL.with(|slot| {
+            slot.borrow().as_ref().is_some_and(|panel| {
+                panel.listening.as_ref().is_some_and(|listening| {
+                    listening.root == transfer.root
+                        && listening.job == transfer.job
+                        && listening.verified == transfer.verified
+                        && listening.player.read().0 == Phase::Paused
+                })
+            })
+        });
+        if resume {
+            match audition_admission(app, owner) {
+                Ok(()) => PANEL.with(|slot| {
+                    if let Some(panel) = slot.borrow_mut().as_mut() {
+                        if let Some(listening) = &mut panel.listening {
+                            listening.player.action(1);
+                        }
+                        notice(
+                            transfer.window,
+                            "Прослушивание проверенного результата продолжено.",
+                        );
+                        panel.update(panel.hwnd);
+                    }
+                }),
+                Err(error) => notice(transfer.window, &error),
+            }
+            return;
+        }
+        let result = listen_verified(app, &transfer);
+        match result {
+            Ok(player) => {
+                PANEL.with(|slot|{
+                    if let Some(panel)=slot.borrow_mut().as_mut() {
+                        if let Some(previous)=&mut panel.listening { previous.player.action(2); }
+                        panel.listening=Some(Listening{root:transfer.root.clone(),job:transfer.job.clone(),verified:transfer.verified.clone(),player});
+                        panel.listening.as_mut().expect("installed").player.action(0);
+                        notice(transfer.window, if matches!(transfer.verified.studio,protocol::StudioResult::Projection {..}) {
+                            "Прослушивается сохранённая проекция для фортепиано. Полный MIDI доступен отдельно. Открытый проект сохранён."
+                        } else {"Прослушивается проверенный результат. Открытый проект сохранён; текущая задача не перезапускается."});
+                        panel.update(panel.hwnd);
+                    }
+                });
+            }
+            Err(error) => notice(transfer.window, &error),
+        }
+        return;
+    }
+    stop_audition(owner);
     match document::open_verified(owner, app, transfer.path, transfer.digest) {
         Ok(()) => {
             notice(

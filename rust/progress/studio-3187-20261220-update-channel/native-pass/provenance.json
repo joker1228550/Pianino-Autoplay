@@ -1,0 +1,59 @@
+{
+  "schema": "pianino.update-channel.native-readback-provenance.v1",
+  "date": "2026-12-20",
+  "run_id": 50668714235,
+  "run_attempt": 1,
+  "windows_job": 156347627356,
+  "linux_job": 156348306681,
+  "artifact_id": 17382404087,
+  "artifact_bytes": 302197136,
+  "artifact_sha256": "5b2cde06158a6998b1716761cf0591b7ac691ad72ac0765732e493544dcd4328",
+  "proof_commit": "33535e9f73144d6504b910d6306054a1a95dc4ec",
+  "proof_tree": "62d6c146574b203fd3022fede658c0d73a384bf3",
+  "original_failed_run": 50667850129,
+  "source_binding_count": 796,
+  "exact_source_readback": true,
+  "local_reader_exit": 0,
+  "visual_review": [
+    {
+      "file": "notify.png",
+      "sha256": "0e4d2e0b4cf99d5203a5e20ff79356c802a3fad11436f69f485a72d1cfbbdb2b",
+      "width": 720,
+      "height": 568,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "manual-off.png",
+      "sha256": "3fa55bddef7991114fe456c0b544f79e9cba7e5bcc3d5124b7d7df93e52ba5d8",
+      "width": 720,
+      "height": 568,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "staged.png",
+      "sha256": "232e1e5a798c2c511daacc3b48fdd90944137120c9c0686fe87f7f895f882080",
+      "width": 720,
+      "height": 568,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "next-staged.png",
+      "sha256": "232e1e5a798c2c511daacc3b48fdd90944137120c9c0686fe87f7f895f882080",
+      "width": 720,
+      "height": 568,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    }
+  ],
+  "publisher_configured": false,
+  "production_sequence": false,
+  "physical_hardware_acceptance": false,
+  "final_acceptance": false
+}

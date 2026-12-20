@@ -70,6 +70,7 @@ enum Dialog {
     LegacyPreview,
     LegacyHud,
     ModelZip,
+    RecognitionModel,
     ImportZip,
     ExportZip,
     Report,
@@ -114,6 +115,10 @@ pub(super) fn pick_legacy_hud(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>,
 
 pub(super) fn pick_model_zip(hwnd: Handle) -> Result<Option<PathBuf>, String> {
     pick(hwnd, Dialog::ModelZip)
+}
+
+pub(super) fn pick_recognition_model(hwnd: Handle) -> Result<Option<PathBuf>, String> {
+    pick(hwnd, Dialog::RecognitionModel)
 }
 
 pub(super) fn pick_catalog_original(
@@ -220,6 +225,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Подписанные пакеты моделей\0*.zip\0"),
             wide("Выберите подписанный ZIP моделей"),
         ),
+        Dialog::RecognitionModel => (
+            wide("Модель Basic Pitch ONNX\0*.onnx\0"),
+            wide("Выберите закреплённую модель Basic Pitch"),
+        ),
         Dialog::ImportZip => (
             wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
             wide("Импортировать библиотеку"),
@@ -262,6 +271,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         Dialog::Report | Dialog::P09Report => "txt",
         Dialog::Sequence => "sequence",
         Dialog::Html => "html",
+        Dialog::RecognitionModel => "onnx",
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -289,7 +299,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::Vocal
         | Dialog::LegacyPreview
         | Dialog::LegacyHud
-        | Dialog::ModelZip => {
+        | Dialog::ModelZip
+        | Dialog::RecognitionModel => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }

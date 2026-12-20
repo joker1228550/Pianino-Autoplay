@@ -1,13 +1,35 @@
 //! Independent CPU work partitions. No parallel reduction, work stealing,
 //! shared mutable tensor, nested graph execution or external dependency.
-use std::{sync::OnceLock, thread};
+use std::{cell::Cell, sync::OnceLock, thread};
 
 const MAX_WORKERS: usize = 4;
 const MIN_OPERATIONS: usize = 2_000_000;
 
+thread_local! {
+    static LIMIT: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
+pub(super) fn limited<T>(
+    limit: usize,
+    work: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    if !(1..=8).contains(&limit) {
+        return Err(super::INVALID.into());
+    }
+    struct Restore(Option<usize>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            LIMIT.set(self.0);
+        }
+    }
+    let inherited = LIMIT.get().map_or(limit, |outer| outer.min(limit));
+    let _restore = Restore(LIMIT.replace(Some(inherited)));
+    work()
+}
+
 pub(super) fn worker_cap() -> usize {
     static AVAILABLE: OnceLock<usize> = OnceLock::new();
-    *AVAILABLE.get_or_init(|| {
+    let available = *AVAILABLE.get_or_init(|| {
         let available = thread::available_parallelism().map_or(1, |n| n.get().min(MAX_WORKERS));
         // Explicit diagnostic/process limit only; never increase beyond
         // available CPUs or the hard memory/worker cap.
@@ -17,7 +39,8 @@ pub(super) fn worker_cap() -> usize {
             .filter(|n| (1..=MAX_WORKERS).contains(n))
             .unwrap_or(MAX_WORKERS);
         available.min(requested)
-    })
+    });
+    available.min(LIMIT.get().unwrap_or(MAX_WORKERS))
 }
 
 pub(super) fn workers(groups: usize, operations: usize) -> usize {
@@ -79,6 +102,27 @@ pub(super) fn blocks<T: Send>(
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn explicit_job_limit_restores_after_nested_work_and_failure() {
+        let previous = worker_cap();
+        limited(1, || {
+            assert_eq!(worker_cap(), 1);
+            limited(8, || {
+                assert_eq!(worker_cap(), 1);
+                Ok(())
+            })?;
+            assert_eq!(worker_cap(), 1);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(worker_cap(), previous);
+        assert!(limited::<()>(1, || Err("cancelled".into())).is_err());
+        assert_eq!(worker_cap(), previous);
+        for invalid in [0, 9] {
+            assert!(limited(invalid, || Ok(())).is_err());
+        }
+    }
 
     #[test]
     fn exclusive_partitions_keep_absolute_indices_and_join_failures() {

@@ -128,7 +128,7 @@ impl Shared {
                             && reply.key == request.key
                             && reply.kind == if request.kind == FINISH { FINAL } else { ACK }
                             && if reply.kind == FINAL {
-                                reply.value == 0
+                                reply.value == 0 && reply.qpc == 0
                             } else {
                                 reply.value <= 256
                             }
@@ -172,6 +172,16 @@ struct Client {
 
 impl Client {
     fn request(&self, kind: u8, key: u16, value: u64) -> Result<(), String> {
+        self.observed_request(kind, key, value, &mut None)
+    }
+    fn observed_request(
+        &self,
+        kind: u8,
+        key: u16,
+        value: u64,
+        stamp: &mut Option<u64>,
+    ) -> Result<(), String> {
+        *stamp = None;
         if kind == UP && self.shared.keys_clean() {
             return Ok(());
         }
@@ -187,6 +197,7 @@ impl Client {
             session: self.shared.session,
             sequence: *sequence,
             value,
+            qpc: 0,
         };
         let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         if state.failed || state.exit.is_some() {
@@ -204,6 +215,7 @@ impl Client {
             if let Some(reply) = state.reply
                 && reply.sequence == request.sequence
             {
+                *stamp = (reply.qpc != 0).then_some(reply.qpc);
                 if reply.key != request.key
                     || reply.kind != if kind == FINISH { FINAL } else { ACK }
                     || reply.status != 0
@@ -239,6 +251,7 @@ pub struct BrokerInput {
     target: WindowInput,
     client: Arc<Client>,
     progress: Rc<ProgressPulse>,
+    delivered_qpc: Option<u64>,
 }
 
 impl BrokerInput {
@@ -300,8 +313,18 @@ impl InputBackend for BrokerInput {
     }
 
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
-        self.client
-            .request(if edge == Edge::Down { DOWN } else { UP }, key.0, 0)
+        self.client.observed_request(
+            if edge == Edge::Down { DOWN } else { UP },
+            key.0,
+            0,
+            &mut self.delivered_qpc,
+        )
+    }
+    fn diagnostic_observed(&self) -> bool {
+        true
+    }
+    fn diagnostic_qpc(&self) -> Option<u64> {
+        self.delivered_qpc
     }
 }
 
@@ -439,6 +462,7 @@ impl Supervisor {
                 target,
                 client,
                 progress,
+                delivered_qpc: None,
             },
         };
         let shared = &supervisor.backend.client.shared;
@@ -601,6 +625,7 @@ mod tests {
             session: 5,
             sequence: 1,
             value: 0,
+            qpc: 0,
         };
         assert!(!shared.response(stray));
         assert!(!shared.response(Frame::signal(6, READY)));

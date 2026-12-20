@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 
 from profile_plan import require
+from recognition_options_receipt import DETTATO_DEFAULT
 from recognition_selection_receipt import MODEL, fields
 
 CASES = {
@@ -63,13 +64,13 @@ def read_case(folder, codec):
                      f"selection.start-us=10001\nselection.end-us=30001\n"
                      f"selection.first-frame={first}\nselection.end-frame={end}\n")
     inputs = f"input.bytes={len(selected)}\ninput.sha256={digest(selected)}\n"
-    receipt = ("PIANINO-RECOGNITION-ADD-PLAN-3\n" + inputs
-               + f"samples={count}\nengine=dettato-native\n" + source_fields + "writes=none\n").encode()
+    receipt = ("PIANINO-RECOGNITION-ADD-PLAN-4\n" + inputs
+               + f"samples={count}\nengine=dettato-native\noptions={DETTATO_DEFAULT}\n" + source_fields + "writes=none\n").encode()
     approval = digest(receipt)
     require((folder / "plan.txt").read_bytes() == receipt + f"plan.sha256={approval}\n".encode(),
             "Compressed plan is not canonical or approval differs")
-    job = (f"PIANINO-RECOGNITION-JOB-3\nid={approval[:32]}\n" + inputs
-           + f"engine=dettato-native\nmodel.sha256={MODEL}\n" + source_fields).encode()
+    job = (f"PIANINO-RECOGNITION-JOB-4\nid={approval[:32]}\n" + inputs
+           + f"engine=dettato-native\nmodel.sha256={MODEL}\noptions={DETTATO_DEFAULT}\n" + source_fields).encode()
     require((folder / "job.manifest").read_bytes() == job,
             "Compressed job source/layout/model binding differs")
     require((folder / "recognition-queue.manifest").read_bytes() ==
@@ -110,8 +111,8 @@ def verify(folder, neon_sha, worker_sha):
                 and colors[(20, 22, 43)] > 1000 and colors[(68, 255, 223)] > 20,
                 "Blank or wrong-theme compressed preparation window")
         geometry = capture["geometry"]
-        require(geometry["controls"] == geometry["fonts_checked"] == 35
-                and geometry["labels_fitted"] == 25 and geometry["overlaps"] == 0
+        require(geometry["controls"] == geometry["fonts_checked"] == 38
+                and geometry["labels_fitted"] == 28 and geometry["overlaps"] == 0
                 and geometry["preview_only"] is False
                 and geometry["client"] == [width, height]
                 and [width, height] == [764 * geometry["layout_dpi"] // 96,

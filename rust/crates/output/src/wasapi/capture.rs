@@ -1,4 +1,4 @@
-//! Interactive, single-use console diagnostic. Never invoked by playback.
+//! Explicit cancellable loopback core, shared by native UI and console.
 use super::{
     AUTO_CONVERT_PCM, Apartment, Com, Guid, Hr, Object, QueryFrames, RATE, SHARED,
     SRC_DEFAULT_QUALITY, Unknown, Wasapi, Wave, check,
@@ -7,7 +7,7 @@ use crate::loopback::{Recording, SILENT, Take};
 use std::{
     io::{self, IsTerminal},
     ptr,
-    sync::mpsc::{Receiver, TryRecvError, channel},
+    sync::Arc,
     thread,
     time::{Duration, Instant},
 };
@@ -41,6 +41,31 @@ struct Capture {
     _next: QueryFrames,
 }
 
+struct Running<'a> {
+    client: &'a Com<super::Client>,
+    active: bool,
+}
+impl Running<'_> {
+    fn stop(&mut self) -> Result<(), String> {
+        if !self.active {
+            return Ok(());
+        }
+        self.active = false;
+        // SAFETY: this guard never outlives the worker's client/apartment.
+        unsafe {
+            check(
+                (self.client.table().stop)(self.client.raw()),
+                "Stop(loopback)",
+            )
+        }
+    }
+}
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        let _ = self.stop();
+    }
+}
+
 fn packet(service: &Com<Capture>, take: &mut Take) -> Result<bool, String> {
     let mut p = ptr::null_mut();
     let (mut n, mut flags, mut pos, mut qpc) = (0, 0, 0, 0);
@@ -71,8 +96,172 @@ fn packet(service: &Com<Capture>, take: &mut Take) -> Result<bool, String> {
     result.map(|()| true).map_err(String::from)
 }
 
-fn stopped(rx: &Receiver<()>) -> bool {
-    !matches!(rx.try_recv(), Err(TryRecvError::Empty))
+/// The caller owns an explicit user-confirmed request. CI never opens an
+/// audio device, including when this library is linked without cfg(test).
+pub fn permitted() -> bool {
+    !cfg!(test) && std::env::var_os("CI").is_none() && std::env::var_os("GITHUB_ACTIONS").is_none()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Termination {
+    Finished,
+    Stopped,
+    Cancelled,
+    DeviceError,
+    NoPackets,
+}
+
+pub struct Captured {
+    pub recording: Option<Recording>,
+    pub termination: Termination,
+    pub started_qpc: u64,
+    pub ended_qpc: u64,
+}
+
+/// All COM objects stay on this worker thread. The capture never falls back
+/// to a default device or microphone. Its prepare callback is called only
+/// after explicit selection, device initialization and a cancellable countdown.
+pub fn record(
+    id: &str,
+    endpoint: &str,
+    seconds: u32,
+    control: &crate::loopback::control::Control,
+    mut progress: impl FnMut(crate::loopback::control::Progress),
+    prepare: impl FnOnce() -> Result<(), String>,
+) -> Result<Captured, String> {
+    use crate::loopback::{
+        control::{Progress, Signal},
+        qpc,
+    };
+    if !permitted() {
+        return Err("Настоящий захват звука в автоматическом стенде запрещён.".into());
+    }
+    if id.len() != 32
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        || endpoint.is_empty()
+        || endpoint.len() > 32767
+        || endpoint.chars().any(char::is_control)
+    {
+        return Err("Некорректный запрос записи.".into());
+    }
+    let mut take = Take::new(seconds)?;
+    if control.signal() != Signal::Continue {
+        return Err("Запись отменена до начала.".into());
+    }
+    let outputs = Wasapi::active_endpoints()?;
+    let endpoint_name = &outputs
+        .iter()
+        .find(|(id, _)| id == endpoint)
+        .ok_or("Выбранный выход недоступен. Выберите его заново.")?
+        .1;
+    if endpoint_name.len() > 1024 {
+        return Err("Слишком длинное имя звукового выхода.".into());
+    }
+    let _apartment = Apartment::enter()?;
+    let (client, _) = Wasapi::activate(Some(endpoint))?;
+    let v = client.table();
+    let this = client.raw();
+    let flags = LOOPBACK | AUTO_CONVERT_PCM | SRC_DEFAULT_QUALITY;
+    // SAFETY: exact stereo PCM16 shared render loopback; no microphone.
+    let service = unsafe {
+        check(
+            (v.initialize)(this, SHARED, flags, 1_000_000, 0, &FORMAT, ptr::null()),
+            "Initialize(loopback)",
+        )?;
+        Com::<Capture>::receive("GetService(capture)", |out| (v.service)(this, &IID, out))?
+    };
+    for second in (1..=3).rev() {
+        progress(Progress::Countdown(second));
+        for _ in 0..20 {
+            if control.signal() != Signal::Continue {
+                return Err("Запись отменена до начала.".into());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+    if control.signal() != Signal::Continue {
+        return Err("Запись отменена до начала.".into());
+    }
+    prepare()?;
+    if control.signal() != Signal::Continue {
+        return Err("Запись отменена до начала.".into());
+    }
+    let started_qpc = qpc::now().unwrap_or(0);
+    // SAFETY: service and client live on the current apartment until stopped.
+    unsafe {
+        check((v.start)(this), "Start(loopback)")?;
+    }
+    let mut running = Running {
+        client: &client,
+        active: true,
+    };
+    let start = Instant::now();
+    let mut last_progress = start;
+    let mut termination = Termination::Finished;
+    while start.elapsed() < Duration::from_secs(u64::from(seconds)) && !take.full() {
+        match control.signal() {
+            Signal::Stop => {
+                termination = Termination::Stopped;
+                break;
+            }
+            Signal::Cancel => {
+                termination = Termination::Cancelled;
+                break;
+            }
+            Signal::Continue => {}
+        }
+        match packet(&service, &mut take) {
+            Ok(true) => {}
+            Ok(false) => thread::sleep(Duration::from_millis(3)),
+            Err(_) => {
+                termination = Termination::DeviceError;
+                break;
+            }
+        }
+        if last_progress.elapsed() >= Duration::from_millis(100) {
+            progress(Progress::Recording {
+                frames: take.frames() as u64,
+                packets: take.packets() as u32,
+            });
+            last_progress = Instant::now();
+        }
+    }
+    // SAFETY: each packet was released before this Stop. COM is not shared.
+    if running.stop().is_err() {
+        termination = Termination::DeviceError;
+    }
+    drop(running);
+    let ended_qpc = qpc::now().unwrap_or(0);
+    drop(service);
+    drop(client);
+    progress(Progress::Finishing);
+    let mut recording = if take.frames() == 0 {
+        if termination == Termination::Finished {
+            termination = Termination::NoPackets;
+        }
+        None
+    } else {
+        Some(take.finish(
+            id,
+            endpoint,
+            matches!(termination, Termination::Stopped | Termination::Cancelled),
+            matches!(
+                termination,
+                Termination::DeviceError | Termination::Cancelled
+            ),
+        )?)
+    };
+    if let Some(recording) = recording.as_mut() {
+        recording.describe_endpoint(endpoint_name)?;
+    }
+    Ok(Captured {
+        recording,
+        termination,
+        started_qpc,
+        ended_qpc,
+    })
 }
 
 fn input() -> Result<String, String> {
@@ -83,34 +272,28 @@ fn input() -> Result<String, String> {
     Ok(line.trim().to_owned())
 }
 
-/// One CLI invocation owns stdin until process exit. No automatic selection,
-/// microphone fallback, sender simulation, analysis or network submission.
+/// Existing local console route retains its own explicit terminal consent.
 pub fn interactive(
     id: &str,
     seconds: u32,
     prepare: impl FnOnce() -> Result<(), String>,
 ) -> Result<Recording, String> {
-    if cfg!(test)
-        || std::env::var_os("CI").is_some()
-        || std::env::var_os("GITHUB_ACTIONS").is_some()
-        || !io::stdin().is_terminal()
-        || !io::stderr().is_terminal()
-    {
+    use crate::loopback::control::{Control, Progress};
+    if !permitted() || !io::stdin().is_terminal() || !io::stderr().is_terminal() {
         return Err("Запись разрешена только в интерактивной локальной консоли.".into());
     }
-    let mut take = Take::new(seconds)?;
     let outputs = Wasapi::active_endpoints()?;
-    if outputs.is_empty() {
-        return Err("Нет активных выходов.".into());
-    }
     for (i, (_, name)) in outputs.iter().enumerate() {
         eprintln!("{} · {name}", i + 1);
     }
-    eprintln!("Выберите номер выхода или нажмите Enter для отмены.");
-    let choice = input()?.parse::<usize>().ok();
-    let index = choice.and_then(|v| v.checked_sub(1));
-    let output = index.and_then(|i| outputs.get(i));
-    let (endpoint, label) = output.ok_or("Выход не выбран.")?;
+    eprintln!("Выберите номер выхода или Enter для отмены.");
+    let index = input()?
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| n.checked_sub(1));
+    let (endpoint, label) = index
+        .and_then(|i| outputs.get(i))
+        .ok_or("Выход не выбран.")?;
     eprintln!("Будет записан общий звук «{label}» до {seconds} с, включая другие приложения.");
     eprintln!(
         "Микрофон напрямую не захватывается. Сохранение локально. Введите RECORD для согласия."
@@ -118,70 +301,28 @@ pub fn interactive(
     if input()? != "RECORD" {
         return Err("Запись отменена.".into());
     }
-
-    let _apartment = Apartment::enter()?;
-    let (client, actual) = Wasapi::activate(Some(endpoint))?;
-    let v = client.table();
-    let this = client.raw();
-    let flags = LOOPBACK | AUTO_CONVERT_PCM | SRC_DEFAULT_QUALITY;
-    // SAFETY: a shared render endpoint in loopback mode, 100 ms buffer,
-    // system conversion to the exact client PCM format, no session GUID.
-    let service = unsafe {
-        check(
-            (v.initialize)(this, SHARED, flags, 1_000_000, 0, &FORMAT, ptr::null()),
-            "Initialize(loopback)",
-        )?;
-        Com::<Capture>::receive("GetService(capture)", |out| (v.service)(this, &IID, out))?
-    };
-    let (tx, rx) = channel();
+    let control = Arc::new(Control::default());
+    let stop = Arc::clone(&control);
     eprintln!("Enter останавливает запись или отменяет отсчёт.");
     thread::spawn(move || {
         let _ = input();
-        let _ = tx.send(());
+        stop.stop();
     });
-    for second in (1..=3).rev() {
-        eprintln!("{second}…");
-        thread::sleep(Duration::from_secs(1));
-        if stopped(&rx) {
-            return Err("Запись отменена.".into());
-        }
-    }
-    prepare()?;
-    if stopped(&rx) {
-        return Err("Запись отменена.".into());
-    }
-    eprintln!("● ИДЁТ ЗАПИСЬ · Enter для остановки");
-    // SAFETY: capture service and client remain on this apartment.
-    unsafe { check((v.start)(this), "Start(loopback)")? };
-    let start = Instant::now();
-    let limit = Duration::from_secs(u64::from(seconds));
-    let mut user = false;
-    let mut failure = None;
-    while start.elapsed() < limit && !take.full() {
-        if stopped(&rx) {
-            user = true;
-            break;
-        }
-        match packet(&service, &mut take) {
-            Ok(true) => {}
-            Ok(false) => thread::sleep(Duration::from_millis(3)),
-            Err(e) => {
-                failure = Some(e);
-                break;
-            }
-        }
-    }
-    // SAFETY: the last packet has already been released.
-    let stop = unsafe { check((v.stop)(this), "Stop(loopback)") };
-    drop(service);
-    drop(client);
-    eprintln!("Запись остановлена.");
-    let failure = failure.or_else(|| stop.err());
-    if let Some(error) = &failure {
-        eprintln!("Ошибка захвата · {error}");
-    }
-    take.finish(id, &actual, user, failure.is_some())
-        .map_err(String::from)
+    let captured = record(
+        id,
+        endpoint,
+        seconds,
+        &control,
+        |event| match event {
+            Progress::Countdown(n) => eprintln!("{n}…"),
+            Progress::Recording { .. } => {}
+            Progress::Finishing => eprintln!("Запись остановлена."),
+        },
+        prepare,
+    )?;
+    captured
+        .recording
+        .ok_or_else(|| "Нет звуковых пакетов. WAV не создан.".into())
 }
 
 #[repr(C)]

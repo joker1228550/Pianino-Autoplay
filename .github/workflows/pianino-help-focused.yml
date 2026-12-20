@@ -1,0 +1,127 @@
+name: Pianino native built-in Help
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, 'verification/help-*']
+    paths:
+      - .github/workflows/pianino-help-focused.yml
+      - rust/crates/neon/src/help.rs
+      - rust/crates/neon/src/help/**
+      - rust/crates/neon/src/win/help.rs
+      - rust/crates/neon/src/shortcuts.rs
+      - rust/crates/neon/src/win/shortcuts.rs
+      - rust/crates/neon/src/canvas/shortcuts.rs
+      - rust/crates/neon/src/win/home.rs
+      - rust/crates/neon/src/win/accessibility/scene.rs
+      - rust/crates/neon/src/main.rs
+      - rust/crates/neon/src/win.rs
+      - rust/baseline/tools/help_*.py
+      - rust/baseline/tools/accessibility_client.cs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-help-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned local piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $helpRoot = Join-Path $env:RUNNER_TEMP 'help3187'
+          python -B Release3187/native.py prepare --root $helpRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Help assets unavailable' }
+      - name: Build exact native Studio and diagnostic companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Verify Help storage and actual key discovery
+        working-directory: rust
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon help::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Help storage/content tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcuts::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Help shortcut/draft priority tests failed' }
+      - name: Exercise five actual processes and ordinary Help routes
+        shell: pwsh
+        timeout-minutes: 7
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $helpRoot = Join-Path $env:RUNNER_TEMP 'help3187'
+          $helpBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $helpBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Help input loader binding failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $helpRoot $helpBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Help exact input binding failed' }
+          Copy-Item -LiteralPath "$helpRoot/piano.bin" -Destination "$helpRoot/proof/bin/piano.bin"
+          $env:PIANINO_HELP_PROOF_BIN = "$helpRoot/proof/bin"
+          python -B -c "import os,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from help_receipt import delivered_readme; Path(os.environ['PIANINO_HELP_PROOF_BIN'],'README_RU.txt').write_bytes(delivered_readme())"
+          if ($LASTEXITCODE -ne 0) { throw 'Help delivered instruction unavailable' }
+          python -B rust/baseline/tools/help_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Help independent reader controls failed' }
+          python -B rust/baseline/tools/help_window.py "$helpRoot/proof/bin/pianino-neon.exe" "$helpRoot/proof/bin/piano.bin" "$helpRoot/proof/window" $env:GITHUB_SHA 1> "$helpRoot/proof/logs/help.stdout.log" 2> "$helpRoot/proof/logs/help.stderr.log"
+          $helpCode = $LASTEXITCODE
+          "exit_code=$helpCode" | Set-Content -Encoding utf8 "$helpRoot/proof/logs/help.exit.txt"
+          Get-Content "$helpRoot/proof/logs/help.stdout.log", "$helpRoot/proof/logs/help.stderr.log"
+          if ($helpCode -ne 0) { throw 'Actual Help route failed; inspect retained native evidence' }
+      - name: Retain exact Help evidence including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-help-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/help3187/proof/**
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-help-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Read native Help evidence independently without executing PE
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/help_tests.py
+          python -B rust/baseline/tools/help_receipt.py proof/window/help proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" | tee help-linux-readback.json
+      - name: Retain independent Help readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-help-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: help-linux-readback.json

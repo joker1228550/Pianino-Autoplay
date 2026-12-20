@@ -60,6 +60,9 @@ mod desktop_settings;
 #[allow(dead_code)]
 mod diagnostics;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod help;
+#[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]
 use pianino_neon::keys;

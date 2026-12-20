@@ -10,6 +10,14 @@ const STUDIO: &str = "studio-results";
 const MAX_STUDIO_COPIES: u32 = 4096;
 
 fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome> {
+    Ok(verified_image(output, receipt, marked)?.1)
+}
+
+fn verified_image(
+    output: &Path,
+    receipt: &[u8],
+    marked: bool,
+) -> Result<(Spec, Outcome, ResultFiles, u32)> {
     let guard = Directory::acquire(output)?;
     let spec_bytes = read(&output.join("job.manifest"), 4096)?;
     let mut lines = std::str::from_utf8(&spec_bytes).map_err(|_| BAD)?.lines();
@@ -47,7 +55,34 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
         inventory.record(MARKER, receipt)?;
     }
     inventory.confirm_with(&guard, None, None)?;
-    Ok(result)
+    Ok((spec, result, files, n))
+}
+
+pub(super) fn binding(output: &Path, expected: &str) -> Result<DiagnosticResultBinding> {
+    checked_path(output)?;
+    let receipt = read(&output.join(MARKER), 4096)?;
+    if sha256(&receipt) != revision_check::hash(expected)? {
+        return Err(BAD.into());
+    }
+    let (spec, result, files, attempt) = verified_image(output, &receipt, true)?;
+    let (source_bytes, source_sha256) = spec
+        .source
+        .as_ref()
+        .map_or((spec.bytes, spec.input), |source| {
+            (source.bytes, source.hash)
+        });
+    Ok(DiagnosticResultBinding {
+        job_id: spec.id,
+        attempt,
+        engine: spec.engine.name(),
+        input_sha256: spec.input,
+        input_bytes: spec.bytes,
+        source_sha256,
+        source_bytes,
+        midi: files.transcription,
+        midi_sha256: result.result,
+        receipt,
+    })
 }
 
 pub(super) fn export(
@@ -64,8 +99,10 @@ pub(super) fn export(
         return Err("Для экспорта результата нужен новый каталог.".into());
     }
     let queue = Queue::open(root)?;
-    let _lock = queue.lock()?;
+    // A completed attempt is immutable. Its transition lease and exact source
+    // readback are sufficient; another job may own the heavy-worker lease.
     let job = queue.job(id)?;
+    check_options_receipt(&job, expected_outcome)?;
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
     let result = attempt.ready()?;
@@ -138,8 +175,10 @@ pub(super) fn stage(
     expected_outcome: Option<&str>,
 ) -> Result<()> {
     let queue = Queue::open(root)?;
-    let _lock = queue.lock()?;
+    // Publish a new owned result copy without excluding another job's worker.
+    // The selected completed attempt still holds its own transition lease.
     let job = queue.job(id)?;
+    check_options_receipt(&job, expected_outcome)?;
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
     let result = attempt.ready()?;
@@ -178,7 +217,7 @@ pub(super) fn stage(
         match fs::create_dir(&working) {
             Ok(()) => {
                 let working_guard = Directory::acquire(&working)?;
-                if result.studio.is_some() {
+                if result.studio.is_some() || job.spec.options.is_some() {
                     // A V2 working copy is self-contained: the original and
                     // its receipt remain beside the selected editable source.
                     bundle::create(&working.join(MIDI), &files.transcription)?;
@@ -215,13 +254,68 @@ pub(super) fn stage(
         "status=studio-result-ready\njob={id}\nattempt={n}\nresult.sha256={expected}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy={copy}\n",
         hex(&sha256(&receipt))
     );
-    if job.spec.engine == EngineKind::Dettato && expected_outcome.is_some() {
+    if expected_outcome.is_some() {
         response.push_str(&format!(
             "studio.file={selected_name}\nstudio.sha256={}\n",
             hex(&files.studio.result)
         ));
     }
     println!("{response}activation=none");
+    Ok(())
+}
+
+fn check_options_receipt(job: &Job, receipt: Option<&str>) -> Result<()> {
+    if job.spec.options.is_some() && receipt.is_none() {
+        return Err("Проверьте квитанцию результата с закреплёнными параметрами.".into());
+    }
+    Ok(())
+}
+
+/// Audition publishes only the verified immutable image. It never creates an
+/// editable project, changes the selected attempt or starts another inference.
+pub(super) fn stage_audition(
+    root: &Path,
+    id: &str,
+    n: u32,
+    expected: &str,
+    expected_outcome: Option<&str>,
+) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let job = queue.job(id)?;
+    check_options_receipt(&job, expected_outcome)?;
+    let attempt = job.current(n)?;
+    let _transition = attempt.lock()?;
+    let result = attempt.ready()?;
+    result.check_selected(job.hash, n, expected, expected_outcome)?;
+    let files = ResultFiles::read(&result, &attempt.path)?;
+    let (filename, midi) = files.projection.as_ref().map_or(
+        (TRANSCRIPTION, files.transcription.as_slice()),
+        |projection| (STUDIO_MIDI, projection.as_slice()),
+    );
+    // A legacy multiport result may be exportable but not playable here.
+    // Reject before publication; the full export is still independently valid.
+    let song = pianino_midi::parse(midi).map_err(
+        |_| "Для этого полного MIDI нет воспроизводимой проекции. Сохраните полный MIDI.",
+    )?;
+    if song.notes.iter().any(|note| note.port != 0) {
+        return Err(
+            "Для этого полного MIDI нет воспроизводимой проекции. Сохраните полный MIDI.".into(),
+        );
+    }
+    let selected = sha256(midi);
+    let parent = root.join("recognition-auditions");
+    if state(&parent) == State::Missing {
+        fs::create_dir(&parent).map_err(|_| BAD)?;
+    }
+    let guard = Directory::acquire(&parent)?;
+    let output = parent.join(format!("{id}-{n}-{expected}"));
+    let receipt = publish(&queue, &job, &attempt, n, &result, &output, true)?;
+    guard.check()?;
+    println!(
+        "status=audition-result-ready\njob={id}\nattempt={n}\nresult.sha256={expected}\nreceipt.sha256={}\naudition.file={filename}\naudition.sha256={}\ninput-audio=excluded\nactivation=none",
+        hex(&sha256(&receipt)),
+        hex(&selected)
+    );
     Ok(())
 }
 

@@ -1,0 +1,80 @@
+{
+  "schema": "pianino.rust-update-channel.readback.v1",
+  "passed": true,
+  "proof_commit": "33535e9f73144d6504b910d6306054a1a95dc4ec",
+  "application_commits": {
+    "A": "61af43a32343b18578508e10c5e759f6a58f57eb",
+    "B": "2e82bc04b08b566522aed6e796dd565c5be8f2b3"
+  },
+  "portable_sha256": {
+    "A": "96897ae73035258469a64014efd3d8f54d6b30b171faa039ee97abbc48107263",
+    "B": "77eb3011a1a4b6631adeaca43969245b2332ee9577d29b5bb8bf09b12d4858d1"
+  },
+  "scope": "unchanged-artifact internal-test sequence transition",
+  "http_requests": 31,
+  "notify_zip_requests": 0,
+  "off_background_requests": 0,
+  "manual_off_checked": true,
+  "cancelled_acquisition_joined": true,
+  "changed_policy_aba_did_not_replace_new_stage": true,
+  "automatic_next_launch": true,
+  "ordinary_helper_unconfigured": true,
+  "native_tests": 5,
+  "cfg_test_catalogue": 99,
+  "source_bindings": 796,
+  "cases": [
+    {
+      "name": "policy-return",
+      "actual_processes": 7,
+      "checkpoints": 18,
+      "ui_actions": 12,
+      "channel_requests": 12,
+      "actual_progress_frames": 6,
+      "captures": 3,
+      "first_B_release_creation_100ns": 134422680354592219,
+      "prior_processes_exited_before_first_B_release": true,
+      "actual_B_ready": true,
+      "final_sequence": 101,
+      "explicit_return": true,
+      "transient_uia_reads": 0,
+      "invalid_optional_stage_fallback": false
+    },
+    {
+      "name": "next-launch",
+      "actual_processes": 8,
+      "checkpoints": 12,
+      "ui_actions": 3,
+      "channel_requests": 3,
+      "actual_progress_frames": 3,
+      "captures": 1,
+      "first_B_release_creation_100ns": 134422680455535739,
+      "prior_processes_exited_before_first_B_release": true,
+      "actual_B_ready": true,
+      "final_sequence": 101,
+      "explicit_return": false,
+      "transient_uia_reads": 0,
+      "invalid_optional_stage_fallback": true
+    }
+  ],
+  "windows_executed_by_reader": false,
+  "publisher_key_used": false,
+  "production_download_channel": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "inference": false,
+  "release_accepted": false,
+  "negative_controls": [
+    "false-release-acceptance",
+    "missing-source",
+    "missing-native-test",
+    "early-B-publication",
+    "old-policy-revived",
+    "metadata-claimed-as-stage",
+    "Off-network-count",
+    "Off-without-polling",
+    "unowned-action",
+    "wrong-next-launch-argv",
+    "invented-early-selection",
+    "missing-retained-payload"
+  ]
+}

@@ -2,6 +2,7 @@
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod accessibility;
 mod appearance;
+mod audio_diagnostics;
 mod browser;
 mod browser_window;
 pub(crate) mod calibrate;
@@ -12,6 +13,7 @@ mod desktop_settings;
 mod diagnostic_export;
 mod document;
 pub(crate) mod game;
+mod help;
 mod home;
 mod ime;
 pub(crate) mod import;
@@ -677,6 +679,8 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || recognition::busy(owner)
         || model_manager::busy()
         || diagnostic_export::busy()
+        || help::busy(owner)
+        || audio_diagnostics::busy(owner)
         || browser_window::busy(owner)
         || app.history.busy()
         || app
@@ -994,10 +998,16 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if k == 2 {
+        recognition::stop_audition(hwnd);
+    }
     if k >= 3 || app.book.is_home() {
         return;
     }
     refresh(hwnd, app);
+    if k == 0 || k == 1 && matches!(app.state, Phase::Paused | Phase::CountPaused) {
+        recognition::stop_audition(hwnd);
+    }
     if k == 0 && app.player.midi_output().is_some() && app.midi.input_active() {
         app.hud_error = Some("Завершите приём MIDI перед запуском MIDI-выхода".into());
         invalidate(hwnd);
@@ -1179,6 +1189,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if let Some(result) = document::loading_route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }
+    if help::route(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
     let layout = app_layout(hwnd, app);
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
@@ -1188,6 +1201,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             || !recognition::close_guard(hwnd)
             || !model_manager::close_guard()
             || !diagnostic_export::close_guard()
+            || !help::close_guard(hwnd)
+            || !audio_diagnostics::close_guard(hwnd)
             || !browser_window::close_guard(hwnd))
     {
         return Some(0);
@@ -1635,6 +1650,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x08 => {
             app.focused = false;
             app.shifts = 0;
+            recognition::pause_audition(hwnd);
             source::stop(app);
             if let Some(t) = &mut app.practice {
                 t.focused = false;
@@ -2093,6 +2109,8 @@ pub fn launch() -> Result<(), String> {
             legacy_timing::close_all();
             catalog::transfer::close_all();
             diagnostic_export::close_all();
+            help::close_all();
+            audio_diagnostics::close_all();
             model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
@@ -2210,6 +2228,8 @@ pub fn launch() -> Result<(), String> {
                         && !preparation_settings::dialog_message(&mut m)
                         && !model_manager::dialog_message(&mut m)
                         && !diagnostic_export::dialog_message(&mut m)
+                        && !help::dialog_message(&mut m)
+                        && !audio_diagnostics::translate(&mut m)
                         && !recognition::translate(&mut m)
                         && !browser_window::translate(&mut m)
                     {

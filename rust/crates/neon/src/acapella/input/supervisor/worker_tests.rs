@@ -191,6 +191,7 @@ fn send_frame(output: &mut impl Write, sequence: u64, kind: u8, key: u16, value:
                 session: SESSION,
                 sequence,
                 value,
+                qpc: 0,
             }
             .encode(),
         )

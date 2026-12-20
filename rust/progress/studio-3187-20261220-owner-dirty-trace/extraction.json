@@ -1,0 +1,21 @@
+{
+  "commit": "9829618a456538a0d9c994a874a7527b12d98551",
+  "source_files": 1221,
+  "added_missing_bindings": [
+    ".github/workflows/pianino-rust-owner-return.yml",
+    "Release3187Upgrade/Current/setup/model.rs",
+    "Release3187Upgrade/Current/setup/tests.rs",
+    "Release3187Upgrade/Current/setup/download_file.rs",
+    "Release3187Upgrade/Current/setup/download_http.rs",
+    "Release3187Upgrade/Current/setup/download_policy.rs",
+    "Release3187Upgrade/Current/setup/ui/theme.rs",
+    "Release3187Upgrade/Current/setup/ui/layout.rs",
+    "Release3187Upgrade/Current/setup/ui/tests.rs",
+    "Release3187Upgrade/Current/owner_schedule/state.rs",
+    "Release3187Upgrade/Current/owner_schedule.rs"
+  ],
+  "artifact_sha256": "d2056fb8b5592844f3a1f955c27dd30d4fe06457e0b625208760f1877f4c7155",
+  "artifact_files": 1094,
+  "extracted_bytes": 166203827,
+  "destination": "/tmp/pianino-dirty-pass-50670364946"
+}

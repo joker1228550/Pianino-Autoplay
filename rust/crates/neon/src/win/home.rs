@@ -66,7 +66,12 @@ pub(super) fn route(
             let ctrl = down(17);
             let shift = down(16);
             let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+            if !shift && sc::main_search(&app.keys, sc::STUDIO, key) {
+                shortcuts::search(hwnd, app);
+                return true;
+            }
             match app.keys.resolve(sc::STUDIO, key) {
+                Some(sc::STOP) if !shift => notice_bridge::stop(hwnd, app),
                 Some(sc::FILE) => activate(hwnd, app, 0),
                 Some(sc::NEW) => activate(hwnd, app, 1),
                 Some(sc::CATALOG) => catalog::open(hwnd, app),

@@ -6,6 +6,8 @@ import struct
 import sys
 import unittest
 import zipfile
+from types import SimpleNamespace
+from pathlib import PureWindowsPath, PurePosixPath
 
 import rust_full_receipt as reader
 
@@ -136,6 +138,57 @@ class FullReaderTests(unittest.TestCase):
         bad["slots"]["B"]["commit"] = None
         with self.assertRaises(ValueError):
             reader.pins_value(bad)
+
+
+class FirstProfileObservationTests(unittest.TestCase):
+    def test_profile_snapshot_order_is_the_same_for_windows_and_posix_paths(self):
+        from rust_full_trial import ordered_paths
+        names = ["legacy-timing-settings.v1", "Music/music.pnlib",
+                 "Practice/AttemptReviews/1.pnreview", "playback-settings.v1"]
+        expected = sorted(names)
+        windows = PureWindowsPath("C:/profile")
+        paths = [windows / name for name in names]
+        self.assertNotEqual([p.relative_to(windows).as_posix() for p in sorted(paths)], expected)
+        for root in (windows, PurePosixPath("/profile")):
+            result = ordered_paths(root, [root / name for name in names])
+            self.assertEqual([p.relative_to(root).as_posix() for p in result], expected)
+
+    def test_setup_waits_through_control_creation_and_initial_async_refresh(self):
+        from rust_full_trial import wizard_editable
+        controls = (101, 102, 103, 202)
+        def view(body, enabled):
+            return SimpleNamespace(text=lambda _: body, enabled=lambda key: key in enabled)
+        self.assertFalse(wizard_editable(view("", controls)))
+        self.assertFalse(wizard_editable(view("Состояние", (207,))))
+        self.assertFalse(wizard_editable(view("Состояние", (101, 102, 202))))
+        self.assertTrue(wizard_editable(view("Установка ещё не создана", controls)))
+
+    def observation(self, opened, count):
+        return dict(pid=42, client=[960, 600], home=1, notes=0, frame=0,
+                    audio=0, library_open=int(opened), binding_error=0,
+                    library_count=count if opened else -1,
+                    library_rows=count if opened else -1,
+                    library_marked=min(count, 1) if opened else -1,
+                    library_current=0 if opened else -1)
+
+    def test_library_opens_without_loading_a_document_for_empty_and_seeded_profiles(self):
+        for count in (0, 1):
+            for opened in (False, True):
+                with self.subTest(count=count, opened=opened):
+                    reader.trial_observation(self.observation(opened, count), 42, opened, count)
+
+    def test_open_library_cannot_substitute_document_playback_or_foreign_window(self):
+        changes = dict(home=0, notes=1, frame=1, audio=1, library_open=0,
+                       binding_error=1, pid=43, client=[880, 520],
+                       library_count=65, library_rows=0, library_marked=0,
+                       library_current=1)
+        for key, value in changes.items():
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                reader.trial_observation(dict(self.observation(True, 1), **{key: value}), 42, True, 1)
+
+    def test_initial_home_does_not_accept_a_library_that_is_already_open(self):
+        with self.assertRaises(ValueError):
+            reader.trial_observation(self.observation(True, 0), 42, False, 0)
 
 
 if __name__ == "__main__":

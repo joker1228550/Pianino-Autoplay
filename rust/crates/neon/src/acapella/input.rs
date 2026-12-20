@@ -23,6 +23,16 @@ pub trait InputBackend {
     fn target_current(&self) -> bool;
     fn already_down(&self, key: PhysicalKey) -> Result<bool, String>;
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String>;
+    /// Only the owned native sender supplies delivery observations. Test and
+    /// non-sending backends remain unobserved by default.
+    fn diagnostic_observed(&self) -> bool {
+        false
+    }
+    /// QPC converted to WASAPI's 100ns units, sampled after SendInput accepted
+    /// the most recent edge. None is an explicit gap, never GUI receipt time.
+    fn diagnostic_qpc(&self) -> Option<u64> {
+        None
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +85,8 @@ pub struct Ledger<B: InputBackend> {
     interaction_done: bool,
     music: [bool; 256],
     held: [Option<Owner>; 256],
+    pitches: [[i16; 256]; 2],
+    sounding: [Option<u8>; 256],
     phase: Phase,
 }
 
@@ -99,7 +111,12 @@ impl<B: InputBackend> Ledger<B> {
             return Err("Недопустимое назначение клавиши взаимодействия.".into());
         }
         let mut music = [false; 256];
-        for key in layout.iter().flatten() {
+        let mut pitches = [[-1; 256]; 2];
+        for (pitch, key) in layout
+            .iter()
+            .enumerate()
+            .filter_map(|(i, k)| k.map(|k| (i, k)))
+        {
             let index =
                 slot(PhysicalKey(u16::from(key.code))).ok_or("Неизвестная музыкальная клавиша.")?;
             // Only the piano's supported physical keys, never system actions.
@@ -107,6 +124,8 @@ impl<B: InputBackend> Ledger<B> {
                 return Err("Недопустимая музыкальная раскладка.".into());
             }
             music[index] = true;
+            let previous = &mut pitches[usize::from(key.shift)][index];
+            *previous = if *previous == -1 { pitch as i16 } else { -2 }; // ambiguous aliases are not guessed
             if key.shift {
                 music[0x2a] = true;
                 music[0x36] = true;
@@ -133,6 +152,8 @@ impl<B: InputBackend> Ledger<B> {
             interaction_done: false,
             music,
             held: [None; 256],
+            pitches,
+            sounding: [None; 256],
             phase: Phase::Preparing,
         })
     }
@@ -189,12 +210,20 @@ impl<B: InputBackend> Ledger<B> {
             Ok(true) => return self.fault(BUSY),
             Err(error) => return self.fault(error),
         }
-        if let Err(error) = self.backend.send(key, Edge::Down) {
+        let shifted =
+            self.held[0x2a] == Some(Owner::Music) || self.held[0x36] == Some(Owner::Music);
+        let pitch = u8::try_from(self.pitches[usize::from(shifted)][index]).ok();
+        let result = self.backend.send(key, Edge::Down);
+        self.observe(key, owner, pitch, Edge::Down, result.is_ok());
+        if let Err(error) = result {
             return self.fault(error);
         }
         // Record acceptance before a post-delivery focus check. If focus
         // changed concurrently, the cleanup path still knows this key.
         self.held[index] = Some(owner);
+        if owner == Owner::Music && !shift(key) {
+            self.sounding[index] = pitch;
+        }
         if !self.backend.target_current() {
             return self.fault(UNSAFE);
         }
@@ -206,11 +235,42 @@ impl<B: InputBackend> Ledger<B> {
         if self.held[index] != Some(owner) {
             return Err("Отпускание чужой или уже отпущенной клавиши запрещено.".into());
         }
-        if let Err(error) = self.backend.send(key, Edge::Up) {
+        let result = self.backend.send(key, Edge::Up);
+        self.observe(key, owner, self.sounding[index], Edge::Up, result.is_ok());
+        if let Err(error) = result {
             return self.fault(error);
         }
         self.held[index] = None;
+        self.sounding[index] = None;
         Ok(())
+    }
+
+    fn observe(
+        &self,
+        key: PhysicalKey,
+        owner: Owner,
+        pitch: Option<u8>,
+        edge: Edge,
+        accepted: bool,
+    ) {
+        if owner != Owner::Music || shift(key) || !self.backend.diagnostic_observed() {
+            return;
+        }
+        use pianino_output::loopback::trace::{self, Note};
+        let stamp = self.backend.diagnostic_qpc();
+        if accepted || stamp.is_some() {
+            trace::accepted(pitch.zip(stamp).map(|(pitch, qpc)| Note {
+                session: self.session,
+                pitch,
+                down: edge == Edge::Down,
+                qpc,
+            }));
+        }
+        // Rejected/lost ACKs can cause the independent owner to release keys
+        // without a parent observation. Never call that a complete trace.
+        if !accepted {
+            trace::accepted(None);
+        }
     }
 
     /// Only Launch::HoldVoice should call this.
@@ -435,6 +495,27 @@ mod tests {
         l.interaction_up(1).unwrap();
         l.enter_playing(1).unwrap();
         l
+    }
+
+    #[test]
+    fn diagnostic_pitch_uses_delivered_shift_state_and_keeps_release_identity() {
+        let backend = Backend::new();
+        let mut l = playing(&backend);
+        l.music_down(1, SHIFT).unwrap();
+        l.music_down(1, A).unwrap();
+        assert_eq!(l.sounding[0x1e], Some(61));
+        l.music_up(1, SHIFT).unwrap();
+        assert_eq!(l.sounding[0x1e], Some(61));
+        l.music_up(1, A).unwrap();
+        assert_eq!(l.sounding[0x1e], None);
+        l.music_down(1, A).unwrap();
+        assert_eq!(l.sounding[0x1e], Some(60));
+        l.stop(1).unwrap();
+        let mut ambiguous = layout();
+        ambiguous[72] = ambiguous[60];
+        let voice = VoiceKey::validate(F8, E, &[]).unwrap();
+        let l = Ledger::new(backend, 2, voice, E, false, &ambiguous, &[]).unwrap();
+        assert_eq!(l.pitches[0][0x1e], -2); // never guess an octave alias
     }
 
     #[test]

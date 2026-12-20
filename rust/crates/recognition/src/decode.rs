@@ -3,6 +3,7 @@
 // Changes: Rust port of Pianino Studio 3.18.7 basic_pitch_core.py. Immutable
 // source energy, bit-packed peaks, cancellable bounded heap, source-sample
 // times and a relative quiet-tail test. No network, Python or runtime FFI.
+use crate::options::BasicPitch;
 use crate::{CANCELLED, HOP, KEPT, Note, SAMPLE_RATE as RATE, frame_sample};
 use std::{
     cmp::Reverse,
@@ -13,7 +14,6 @@ use std::{
 type Row = [f32; 88];
 const MAX_SAMPLES: usize = 30 * 60 * RATE;
 const MAX_NOTES: usize = 100_000;
-const MIN_LENGTH: usize = 7; // round(80 ms * 22050 / 256)
 const TOLERANCE: usize = 11;
 const BLOCK: usize = 256;
 const INVALID: &str = "Модель вернула некорректные значения";
@@ -30,12 +30,26 @@ fn check(cancel: &AtomicBool) -> Result<(), String> {
 /// Input maps must already have their per-window overlap removed. A padded
 /// final window is allowed. All decisions are made on the joined timeline.
 pub fn decode(
+    frames: Vec<[f32; 88]>,
+    onsets: Vec<[f32; 88]>,
+    pcm: &[f32],
+    cancel: &AtomicBool,
+) -> Result<Vec<Note>, String> {
+    with_options(frames, onsets, pcm, cancel, BasicPitch::default())
+}
+
+pub fn with_options(
     mut frames: Vec<[f32; 88]>,
     mut onsets: Vec<[f32; 88]>,
     pcm: &[f32],
     cancel: &AtomicBool,
+    options: BasicPitch,
 ) -> Result<Vec<Note>, String> {
     check(cancel)?;
+    let options = options.validate()?;
+    let onset_threshold = options.onset.value() as f32;
+    let frame_threshold = options.frame.value() as f32;
+    let minimum = options.minimum_frames();
     if pcm.is_empty() || pcm.len() > MAX_SAMPLES {
         return Err("Для Basic Pitch нужна запись длительностью до 30 минут".into());
     }
@@ -64,7 +78,20 @@ pub fn decode(
     }
     frames.truncate(n);
     onsets.truncate(n);
-    inferred_onsets(&frames, &mut onsets, cancel)?;
+    if options.midi_min != 21 || options.midi_max != 108 {
+        let first = usize::from(options.midi_min - 21);
+        let end = usize::from(options.midi_max - 21) + 1;
+        for (i, row) in frames.iter_mut().chain(&mut onsets).enumerate() {
+            if i % 256 == 0 {
+                check(cancel)?;
+            }
+            row[..first].fill(0.);
+            row[end..].fill(0.);
+        }
+    }
+    if options.infer_onsets {
+        inferred_onsets(&frames, &mut onsets, cancel)?;
+    }
     // Avoid a third full activation map. One u128 per row is sufficient
     // to preserve every strict local peak including tied chord attacks.
     let mut peaks = vec![0u128; n];
@@ -73,7 +100,7 @@ pub fn decode(
             check(cancel)?;
         }
         for (p, &value) in onsets[i].iter().enumerate() {
-            if value >= 0.5 && value > onsets[i - 1][p] && value > onsets[i + 1][p] {
+            if value >= onset_threshold && value > onsets[i - 1][p] && value > onsets[i + 1][p] {
                 peaks[i] |= 1u128 << p;
             }
         }
@@ -95,7 +122,7 @@ pub fn decode(
                 if end % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[end][pitch] < 0.3 {
+                below = if remaining[end][pitch] < frame_threshold {
                     below + 1
                 } else {
                     0
@@ -103,7 +130,7 @@ pub fn decode(
                 end += 1;
             }
             end -= below;
-            if end > start + MIN_LENGTH {
+            if end > start + minimum {
                 for row in &mut remaining[start..end] {
                     clear(row, pitch);
                 }
@@ -112,10 +139,16 @@ pub fn decode(
         }
     }
     drop(peaks);
-    melodia(&mut remaining, &mut events, cancel)?;
+    if options.melodia {
+        melodia(&mut remaining, &mut events, cancel, options)?;
+    }
     drop(remaining);
     let notes = timed_notes(events, &frames, pcm.len(), cancel)?;
-    suppress_quiet_tail_onsets(notes, pcm, cancel)
+    if options.suppress_quiet_tail {
+        suppress_quiet_tail_onsets(notes, pcm, cancel)
+    } else {
+        Ok(notes)
+    }
 }
 
 fn inferred_onsets(frames: &[Row], onsets: &mut [Row], cancel: &AtomicBool) -> Result<(), String> {
@@ -181,7 +214,7 @@ fn add(events: &mut Vec<Event>, start: usize, end: usize, pitch: usize) -> Resul
 // Positive f32 bit patterns preserve numerical order. A tie is won by the
 // earliest flattened row-major index, including across block boundaries.
 type Heap = BinaryHeap<(u32, Reverse<usize>)>;
-fn refresh(energy: &[Row], start: usize, p: usize, heap: &mut Heap) {
+fn refresh(energy: &[Row], start: usize, p: usize, heap: &mut Heap, threshold: f64) {
     let mut value = 0f32;
     let mut at = start;
     for (offset, row) in energy[start..].iter().take(BLOCK).enumerate() {
@@ -192,7 +225,7 @@ fn refresh(energy: &[Row], start: usize, p: usize, heap: &mut Heap) {
     }
     // The reference heap converts numpy.float32 to Python float *before*
     // its strict comparison. The float32 nearest to 0.3 passes this test.
-    if f64::from(value) > 0.3 {
+    if f64::from(value) > threshold {
         heap.push((value.to_bits(), Reverse(at * 88 + p)));
     }
 }
@@ -201,13 +234,16 @@ fn melodia(
     remaining: &mut [Row],
     events: &mut Vec<Event>,
     cancel: &AtomicBool,
+    options: BasicPitch,
 ) -> Result<(), String> {
     let n = remaining.len();
+    let threshold = options.frame.value() as f32;
+    let minimum = options.minimum_frames();
     let mut heap = Heap::with_capacity(n.div_ceil(BLOCK) * 88);
     for start in (0..n).step_by(BLOCK) {
         check(cancel)?;
         for p in 0..88 {
-            refresh(remaining, start, p, &mut heap);
+            refresh(remaining, start, p, &mut heap, options.frame.value());
         }
     }
     while let Some((value, Reverse(flat))) = heap.pop() {
@@ -224,7 +260,7 @@ fn melodia(
                 if right % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[right][p] < 0.3 {
+                below = if remaining[right][p] < threshold {
                     below + 1
                 } else {
                     0
@@ -240,7 +276,7 @@ fn melodia(
                 if left % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[left][p] < 0.3 {
+                below = if remaining[left][p] < threshold {
                     below + 1
                 } else {
                     0
@@ -248,11 +284,11 @@ fn melodia(
                 clear(&mut remaining[left], p);
             }
             let start = left + below;
-            if end > start + MIN_LENGTH {
+            if end > start + minimum {
                 add(events, start, end, p)?;
             }
         }
-        refresh(remaining, block, p, &mut heap);
+        refresh(remaining, block, p, &mut heap, options.frame.value());
     }
     check(cancel)
 }

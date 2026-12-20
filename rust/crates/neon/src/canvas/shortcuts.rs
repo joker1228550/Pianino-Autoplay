@@ -47,10 +47,18 @@ impl Layout {
             v.push(Area(C::OpenPlayback, 275, 118 + 3 * step, 280, 38));
             v.push(Area(C::OpenUpdates, 567, 118 + 3 * step, w - 611, 38));
             v.push(Area(C::OpenPreparation, 275, 118 + 4 * step, 280, 38));
+            v.push(Area(
+                C::OpenAudioDiagnostics,
+                567,
+                118 + 4 * step,
+                w - 611,
+                38,
+            ));
             v.push(Area(C::OpenMidiImport, 275, 118 + 5 * step, 280, 38));
             v.push(Area(C::OpenKeyboardTiming, 275, 118 + 6 * step, 280, 38));
         }
         v.extend([
+            Area(C::OpenHelp, w - 140, 16, 108, 34),
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
             Area(C::Empty, 348, h - 63, 146, 40),
@@ -163,12 +171,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((296, 32, 234), "Управление", 18, 700, WHITE, 0);
         self.label(
-            (w - 320, 32, 284),
-            &format!(
-                "Назначено {} из {}   /   Только в окне",
-                p.draft.count(),
-                sc::COUNT
-            ),
+            (w - 320, 32, 160),
+            &format!("Назначено {} / {}", p.draft.count(), sc::COUNT),
             14,
             600,
             CYAN,
@@ -324,6 +328,12 @@ impl Canvas<'_> {
                     ink = CYAN;
                     fill = 0x15303d;
                     "Диагностика и отчёт…".into()
+                }
+                C::OpenHelp => "Помощь…".into(),
+                C::OpenAudioDiagnostics => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Проверка звучания…".into()
                 }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),

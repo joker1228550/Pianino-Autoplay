@@ -62,6 +62,7 @@ COMBO_ITEMS = ("Загружать автоматически", "Только у
 def sources():
     return tuple(dict.fromkeys((
         ".github/scripts/rust_owner_dirty_trial.py", ".github/scripts/rust_owner_dirty_receipt.py",
+        ".github/scripts/test_rust_owner_dirty_trial.py",
         ".github/workflows/pianino-rust-owner-dirty.yml",
         *returned.sources(), "rust/baseline/tools/accessibility_versions_fixture.py",
         "rust/baseline/tools/diagnostic_disk.py", "rust/baseline/tools/profile_plan.py",

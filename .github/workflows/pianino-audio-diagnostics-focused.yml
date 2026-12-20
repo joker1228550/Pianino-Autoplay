@@ -1,0 +1,121 @@
+name: Pianino sound diagnostics focused
+
+on:
+  push:
+    branches:
+      - 'verification/audio-diagnostics-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-audio-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 24
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $audioDiagnosticRoot = Join-Path $env:RUNNER_TEMP 'audio3187'
+          python -B Release3187/native.py prepare --root $audioDiagnosticRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned sound diagnostic assets unavailable' }
+      - name: Build exact native Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Verify packet accounting, capture leases, sender clocks and cancellation
+        working-directory: rust
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          cargo test --frozen --release -p pianino-output loopback -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic packet accounting or trace tests failed' }
+          cargo test --frozen --release -p pianino-output wasapi::capture -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Capture ABI or CI device interlock failed' }
+          cargo test --frozen --release -p pianino-neon --lib audio_diagnostics -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Sound diagnostic transaction/comparison tests failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::input -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Owned input/sender clock tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile audio_capture -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Sound diagnostic CLI refusal tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::audio_diagnostics -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Sound diagnostic native layout/state tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::recognition::command::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Owned process cancellation/timeout tests failed' }
+      - name: Exercise modeless UIA with synthetic files and no audio devices
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $audioDiagnosticRoot = Join-Path $env:RUNNER_TEMP 'audio3187'
+          $audioDiagnosticBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $audioDiagnosticBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $audioDiagnosticRoot $audioDiagnosticBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Sound diagnostic binary binding failed' }
+          Copy-Item -LiteralPath "$audioDiagnosticRoot/piano.bin" -Destination "$audioDiagnosticRoot/proof/bin/piano.bin"
+          python -B rust/baseline/tools/audio_diagnostics_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent audio reader controls failed' }
+          python -B rust/baseline/tools/audio_diagnostics_window.py "$audioDiagnosticBinary/pianino-neon.exe" "$audioDiagnosticRoot/piano.bin" "$audioDiagnosticRoot/proof/window" $env:GITHUB_SHA 1> "$audioDiagnosticRoot/proof/logs/audio.stdout.log" 2> "$audioDiagnosticRoot/proof/logs/audio.stderr.log"
+          $audioDiagnosticCode = $LASTEXITCODE
+          "exit_code=$audioDiagnosticCode" | Set-Content -Encoding utf8 "$audioDiagnosticRoot/proof/logs/audio.exit.txt"
+          Get-Content "$audioDiagnosticRoot/proof/logs/audio.stdout.log", "$audioDiagnosticRoot/proof/logs/audio.stderr.log"
+          if ($audioDiagnosticCode -ne 0) { throw 'Actual sound diagnostic UI route failed' }
+      - name: Retain exact synthetic-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-audio-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/audio3187/proof/**
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-audio-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently read native reports without executing PE
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/audio_diagnostics_receipt.py --self-test
+          python -B rust/baseline/tools/audio_diagnostics_receipt.py proof/window/audio-diagnostics proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe proof/bin/piano.bin "$GITHUB_SHA" | tee audio-linux-readback.json
+      - name: Retain independent sound diagnostic readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-audio-diagnostics-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: audio-linux-readback.json

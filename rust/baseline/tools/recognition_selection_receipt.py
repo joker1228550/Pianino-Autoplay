@@ -7,6 +7,7 @@ from pathlib import Path
 import wave
 
 from profile_plan import require
+from recognition_options_receipt import DETTATO_DEFAULT
 
 MODEL = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605"
 
@@ -56,13 +57,13 @@ def verify(folder, neon_sha, worker_sha):
                  "selection.start-us=500000\nselection.end-us=1250000\n"
                  "selection.first-frame=24000\nselection.end-frame=60000\n")
     input_fields = f"input.bytes={len(selected)}\ninput.sha256={digest(selected)}\n"
-    expected_plan = ("PIANINO-RECOGNITION-ADD-PLAN-2\n" + input_fields
-                     + "samples=36000\nengine=dettato-native\n" + selection + "writes=none\n").encode("ascii")
+    expected_plan = ("PIANINO-RECOGNITION-ADD-PLAN-4\n" + input_fields
+                     + f"samples=36000\nengine=dettato-native\noptions={DETTATO_DEFAULT}\n" + selection + "writes=none\n").encode("ascii")
     approval = digest(expected_plan)
     require(plan_raw == expected_plan + f"plan.sha256={approval}\n".encode("ascii"),
             "Plan source/range binding or canonical approval differs")
-    expected_job = (f"PIANINO-RECOGNITION-JOB-2\nid={approval[:32]}\n" + input_fields
-                    + f"engine=dettato-native\nmodel.sha256={MODEL}\n" + selection).encode("ascii")
+    expected_job = (f"PIANINO-RECOGNITION-JOB-4\nid={approval[:32]}\n" + input_fields
+                    + f"engine=dettato-native\nmodel.sha256={MODEL}\noptions={DETTATO_DEFAULT}\n" + selection).encode("ascii")
     require(job_raw == expected_job, "Job model, source/range binding or canonical fields differ")
     from browser_receipt import png_pixels
     require([p["file"] for p in report["captures"]] == ["range-preview.png", "range-queued.png"],
@@ -84,8 +85,8 @@ def verify(folder, neon_sha, worker_sha):
                 and len(colors) >= 16 and colors[(8, 9, 20)] > 1000
                 and colors[(20, 22, 43)] > 1000 and colors[(43, 48, 75)] > 30
                 and colors[(68, 255, 223)] > 20, "Blank or wrong-theme range owner frame")
-    require(geometry["controls"] == 35 and geometry["overlaps"] == 0
-            and geometry["fonts_checked"] == 35 and geometry["labels_fitted"] == 25,
+    require(geometry["controls"] == 38 and geometry["overlaps"] == 0
+            and geometry["fonts_checked"] == 38 and geometry["labels_fitted"] == 28,
             "Range fields were not included in native layout measurement")
     return dict(passed=True, source_sha256=digest(original), selected_sha256=digest(selected),
                 native=True, frames=36000, retained_source_frames=96000,

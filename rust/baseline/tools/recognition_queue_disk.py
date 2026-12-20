@@ -14,6 +14,7 @@ import wave
 from pathlib import Path
 
 from profile_plan import require, snapshot
+from recognition_options_receipt import BASIC_DEFAULT, DETTATO_DEFAULT
 
 ID = "00000000000000000000000000000088"
 OTHER = "00000000000000000000000000000089"
@@ -55,8 +56,8 @@ def selected_input_probe(exe, neon, queue, folder):
         ui.wait(lambda: ui.enabled(rw.PLAN), "selected WAV queue")
         ui.set(rw.RANGE_START, "0.5")
         ui.set(rw.RANGE_END, "1.25")
-        plan = command(exe, "--recognition-range-plan", root, wav, "500000", "1250000")
-        approval = fields(plan.encode("ascii"), "PIANINO-RECOGNITION-ADD-PLAN-2")["plan.sha256"]
+        plan = command(exe, "--recognition-options-plan", root, wav, "500000", "1250000", DETTATO_DEFAULT)
+        approval = fields(plan.encode("ascii"), "PIANINO-RECOGNITION-ADD-PLAN-4")["plan.sha256"]
         job_id = approval[:32]
         ui.click(rw.PLAN)
         ui.wait(lambda: ui.enabled(rw.ADD) and approval in ui.text(rw.STATUS), "selected WAV approval")
@@ -196,7 +197,6 @@ def dettato_ui_probe(exe, queue, neon, frames):
         audio.writeframes(b"\0" * 96000)
     source = wav.read_bytes()
     input_sha = digest(source)
-    job_id = input_sha[:32]
     with Window(neon) as ui:
         ui.set(rw.ROOT, root)
         ui.set(rw.MODEL, missing)
@@ -205,9 +205,13 @@ def dettato_ui_probe(exe, queue, neon, frames):
         ui.wait(lambda: ui.enabled(rw.PLAN)
                 and "Dettato (эксперимент)" in ui.text(201), "Explicit Dettato queue")
         require("четырёх" in ui.text(203), "Wrong model input label")
+        plan = command(exe, "--recognition-options-plan", root, wav, "0", "end", DETTATO_DEFAULT)
+        approval = plan.split("plan.sha256=", 1)[1].strip()
+        require(len(approval) == 64 and plan.count("plan.sha256=") == 1, "Explicit Dettato plan identity")
+        job_id = approval[:32]
         geometry = ui.geometry()
         ui.click(rw.PLAN)
-        ui.wait(lambda: ui.enabled(rw.ADD) and input_sha in ui.text(rw.STATUS),
+        ui.wait(lambda: ui.enabled(rw.ADD) and approval in ui.text(rw.STATUS),
                 "48 kHz source verified")
         ui.click(rw.ADD)
         ui.expect_row(job_id, 1, "Ожидает запуска")
@@ -304,7 +308,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     source = wav.read_bytes()
     fixture = expected.read_bytes()
     input_sha = digest(source)
-    job_id = input_sha[:32] if ui else ID
+    job_id = ID
     if ui:
         import recognition_window as rw
         ui.set(rw.ROOT, queue)
@@ -312,13 +316,17 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         ui.set(rw.WAV, wav)
         ui.click(rw.INIT)
         ui.wait(lambda: ui.enabled(rw.PLAN), "new isolated queue connected")
+        explicit_plan = command(exe, "--recognition-options-plan", queue, wav, "0", "end", BASIC_DEFAULT)
+        approval = explicit_plan.split("plan.sha256=", 1)[1].strip()
+        require(len(approval) == 64 and explicit_plan.count("plan.sha256=") == 1, "Explicit BP plan identity")
+        job_id = approval[:32]
         geometry = ui.geometry()
         ui.set(rw.ROOT, queue.with_name("not-connected"))
         require(not ui.enabled(rw.PLAN) and not ui.enabled(rw.REFRESH),
                 "Edited root still enabled previous queue writes")
         ui.set(rw.ROOT, queue)
         ui.click(rw.PLAN)
-        ui.wait(lambda: ui.enabled(rw.ADD) and input_sha in ui.text(rw.STATUS),
+        ui.wait(lambda: ui.enabled(rw.ADD) and approval in ui.text(rw.STATUS),
                 "confirmed WAV proposal")
         ui.set(rw.WAV, wav.with_name("different.wav"))
         require(not ui.enabled(rw.ADD), "Changed WAV still enabled stale confirmation")
@@ -514,7 +522,8 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         offline.rename(queue)
     require(output.read_bytes() == fixture and wav.read_bytes() == source, "Export or original source changed")
     print("M1_NATIVE_RECOGNITION_PASS exact pinned Basic Pitch MIDI, 53 notes, cancel/retry, detached input, tamper and no overwrite")
-    proof = {"passed": True, "notes": 53, "source_sha256": input_sha,
+    proof = {"passed": True, "notes": 53, "source_sha256": input_sha, "job_id": job_id,
+             "options": BASIC_DEFAULT if ui else None,
              "result_sha256": digest(actual), "attempts": final_attempt,
              "explicit_only": True, "detached_input": True,
              "stale_and_tamper_refused": True}
@@ -820,8 +829,11 @@ if __name__ == "__main__":
         result["native_ui"]["layout_previews"] = previews
         if len(paths) == 9:
             result["studio_result"] = studio_result_probe(
-                neon, paths[8], queue, digest(wav.read_bytes())[:32],
+                neon, paths[8], queue, result["job_id"],
                 result["attempts"], expected, proof.parent)
+            from recognition_options_window import probe as options_probe
+            result["options_probe"] = options_probe(
+                neon, exe, paths[8], model, queue, result["job_id"], proof.parent)
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
         result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon, proof.parent)

@@ -1,5 +1,6 @@
 //! The desktop reads the native queue protocol rather than reimplementing
 //! its disk format. A stale or malformed snapshot never enables a write.
+use pianino_recognition::options::Options;
 use std::collections::BTreeMap;
 
 const BAD: &str = "Не удалось подтвердить состояние очереди. Обновите список.";
@@ -165,7 +166,7 @@ impl Job {
                             | Phase::TimedOut
                     )
             }
-            Action::Verify => !owned_worker && n > 0 && self.phase == Phase::Ready,
+            Action::Verify => n > 0 && self.phase == Phase::Ready,
         }
     }
 }
@@ -430,14 +431,39 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+#[cfg(test)]
 pub fn input_plan(
     text: &str,
     engine: Engine,
     selection: Option<pianino_neon::recognition_selection::Selection>,
 ) -> Result<String, &'static str> {
+    input_plan_inner(text, engine, selection, None)
+}
+
+pub fn input_plan_options(
+    text: &str,
+    engine: Engine,
+    selection: pianino_neon::recognition_selection::Selection,
+    options: Options,
+) -> Result<String, &'static str> {
+    if options.engine() != engine.name() {
+        return Err(BAD);
+    }
+    input_plan_inner(text, engine, Some(selection), Some(options))
+}
+
+fn input_plan_inner(
+    text: &str,
+    engine: Engine,
+    selection: Option<pianino_neon::recognition_selection::Selection>,
+    options: Option<Options>,
+) -> Result<String, &'static str> {
     let mut lines = text.lines();
-    let compressed = text.starts_with("PIANINO-RECOGNITION-ADD-PLAN-3\n");
-    let header = if compressed {
+    let compressed = text.starts_with("PIANINO-RECOGNITION-ADD-PLAN-3\n")
+        || options.is_some() && text.lines().any(|line| line == "selection=decoded-frames");
+    let header = if options.is_some() {
+        "PIANINO-RECOGNITION-ADD-PLAN-4"
+    } else if compressed {
         "PIANINO-RECOGNITION-ADD-PLAN-3"
     } else if selection.is_some() {
         "PIANINO-RECOGNITION-ADD-PLAN-2"
@@ -455,6 +481,12 @@ pub fn input_plan(
         }
     }
     let get = |key: &str| fields.get(key).copied().ok_or(BAD);
+    if let Some(options) = options
+        && (Options::decode(get("options")?).map_err(|_| BAD)? != options
+            || get("options")? != options.encode())
+    {
+        return Err(BAD);
+    }
     let number = |key: &str, bound: u64| -> Result<u64, &'static str> {
         let raw = get(key)?;
         let value: u64 = raw.parse().map_err(|_| BAD)?;
@@ -483,7 +515,7 @@ pub fn input_plan(
             end_us: None,
         })
     }) {
-        if fields.len() != if compressed { 18 } else { 15 }
+        if fields.len() != (if compressed { 18 } else { 15 }) + usize::from(options.is_some())
             || get("selection")?
                 != if compressed {
                     "decoded-frames"
@@ -513,15 +545,14 @@ pub fn input_plan(
             if get("source.decoder")? != codec.decoder() || number("source.channels", 2)? == 0 {
                 return Err(BAD);
             }
-            let keys = [
+        }
+        if compressed || options.is_some() {
+            let mut keys = vec![
                 "input.bytes",
                 "input.sha256",
                 "samples",
                 "engine",
                 "selection",
-                "source.codec",
-                "source.decoder",
-                "source.channels",
                 "source.bytes",
                 "source.sha256",
                 "source.rate",
@@ -533,6 +564,19 @@ pub fn input_plan(
                 "writes",
                 "plan.sha256",
             ];
+            if options.is_some() {
+                keys.insert(4, "options");
+            }
+            if compressed {
+                let at = keys
+                    .iter()
+                    .position(|&key| key == "source.bytes")
+                    .ok_or(BAD)?;
+                keys.splice(
+                    at..at,
+                    ["source.codec", "source.decoder", "source.channels"],
+                );
+            }
             let canonical = format!(
                 "{header}\n{}",
                 keys.iter()
@@ -581,6 +625,9 @@ pub struct VerifiedResult {
     /// Basic Pitch keeps the historical one-result CLI and receipt unchanged.
     pub outcome: Option<String>,
     pub studio: StudioResult,
+    /// Exact JOB-4 hash and canonical settings returned by verified readback.
+    /// Old jobs retain their original result protocol and interpretation.
+    pub settings: Option<(String, Options)>,
 }
 
 impl VerifiedResult {
@@ -608,11 +655,18 @@ impl VerifiedResult {
         }
         let mut canonical =
             format!("status=verified\nnotes={notes}\nsamples={samples}\nresult.sha256={digest}\n");
-        let (outcome, studio) = if engine == Engine::Dettato {
+        let explicit = text.lines().any(|line| line.starts_with("options="));
+        let outcome = if engine == Engine::Dettato || explicit {
             let outcome = hash(text, "outcome.sha256")?;
             if outcome == "0".repeat(64) {
                 return Err(BAD);
             }
+            canonical.push_str(&format!("outcome.sha256={outcome}\n"));
+            Some(outcome)
+        } else {
+            None
+        };
+        let studio = if engine == Engine::Dettato {
             let mode = value("studio.mode")?;
             let melodic = number("melodic.notes", notes)?;
             let merged = number("studio.merged-unisons", melodic)?;
@@ -650,10 +704,21 @@ impl VerifiedResult {
                 }
                 _ => return Err(BAD),
             };
-            canonical.push_str(&format!("outcome.sha256={outcome}\nstudio.mode={mode}\nmelodic.notes={melodic}\nstudio.merged-unisons={merged}\nstudio.notes={count}\nstudio.bytes={size}\nstudio.sha256={selected}\n"));
-            (Some(outcome), studio)
+            canonical.push_str(&format!("studio.mode={mode}\nmelodic.notes={melodic}\nstudio.merged-unisons={merged}\nstudio.notes={count}\nstudio.bytes={size}\nstudio.sha256={selected}\n"));
+            studio
         } else {
-            (None, StudioResult::Original)
+            StudioResult::Original
+        };
+        let settings = if explicit {
+            let job = hash(text, "job.sha256")?;
+            let options = Options::decode(value("options")?).map_err(|_| BAD)?;
+            if job == "0".repeat(64) || options.engine() != engine.name() {
+                return Err(BAD);
+            }
+            canonical.push_str(&format!("job.sha256={job}\noptions={}\n", options.encode()));
+            Some((job, options))
+        } else {
+            None
         };
         canonical.push_str("writes=none\n");
         if canonical != text {
@@ -663,6 +728,7 @@ impl VerifiedResult {
             digest,
             outcome,
             studio,
+            settings,
         })
     }
 
@@ -671,6 +737,13 @@ impl VerifiedResult {
             StudioResult::Original => Some(("transcription.mid", &self.digest)),
             StudioResult::Projection { digest, .. } => Some(("studio.mid", digest)),
             StudioResult::Drums | StudioResult::LegacyProjection => None,
+        }
+    }
+
+    pub fn audition_selected(&self) -> (&'static str, &str) {
+        match &self.studio {
+            StudioResult::Projection { digest, .. } => ("studio.mid", digest),
+            _ => ("transcription.mid", &self.digest),
         }
     }
 
@@ -750,6 +823,51 @@ impl StagedResult {
             .join("studio-projects")
             .join(&self.directory)
             .join(format!("open-{:08}", self.copy))
+    }
+}
+
+pub struct AuditionResult {
+    pub digest: [u8; 32],
+    pub filename: &'static str,
+    directory: String,
+}
+
+impl AuditionResult {
+    pub fn parse(text: &str, job: &Job, verified: &VerifiedResult) -> Result<Self, &'static str> {
+        let attempt = job.attempt.filter(|n| (1..=64).contains(n)).ok_or(BAD)?;
+        let (filename, selected) = verified.audition_selected();
+        let receipt = hash(text, "receipt.sha256")?;
+        if job.phase != Phase::Ready
+            || !hex(&job.id, 32)
+            || !hex(&verified.digest, 64)
+            || !hex(selected, 64)
+            || verified
+                .outcome
+                .as_ref()
+                .is_some_and(|expected| expected != &receipt)
+        {
+            return Err(BAD);
+        }
+        let canonical = format!(
+            "status=audition-result-ready\njob={}\nattempt={attempt}\nresult.sha256={}\nreceipt.sha256={receipt}\naudition.file={filename}\naudition.sha256={selected}\ninput-audio=excluded\nactivation=none\n",
+            job.id, verified.digest
+        );
+        if canonical != text {
+            return Err(BAD);
+        }
+        let mut digest = [0; 32];
+        for (index, byte) in digest.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&selected[index * 2..index * 2 + 2], 16).map_err(|_| BAD)?;
+        }
+        Ok(Self {
+            digest,
+            filename,
+            directory: format!("{}-{attempt}-{}", job.id, verified.digest),
+        })
+    }
+
+    pub fn directory(&self, queue: &std::path::Path) -> std::path::PathBuf {
+        queue.join("recognition-auditions").join(&self.directory)
     }
 }
 
@@ -837,6 +955,7 @@ mod tests {
             digest: hash.clone(),
             outcome: None,
             studio: StudioResult::Original,
+            settings: None,
         };
         let text = format!(
             "status=studio-result-ready\njob={}\nattempt=2\nresult.sha256={hash}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy=3\nactivation=none\n",
@@ -964,7 +1083,98 @@ mod tests {
         assert!(job.allows(Action::Cancel, true));
         job.phase = Phase::Ready;
         assert!(job.allows(Action::Verify, false));
+        assert!(job.allows(Action::Verify, true));
         assert!(!job.allows(Action::Retry, false));
+    }
+
+    #[test]
+    fn explicit_plan_requires_exact_captured_engine_options_and_range() {
+        use pianino_neon::recognition_selection::Selection;
+        let request = Selection {
+            start_us: 0,
+            end_us: None,
+        };
+        let options = Options::default();
+        let body = format!(
+            "PIANINO-RECOGNITION-ADD-PLAN-4\ninput.bytes=176444\ninput.sha256={}\nsamples=44100\nengine=dettato-native\noptions={}\nselection=wav-frames\nsource.bytes=176444\nsource.sha256={}\nsource.rate=44100\nsource.frames=44100\nselection.start-us=0\nselection.end-us=end\nselection.first-frame=0\nselection.end-frame=44100\nwrites=none\n",
+            "a".repeat(64),
+            options.encode(),
+            "a".repeat(64)
+        );
+        let seal = |body: &str| {
+            let digest: String = pianino_midi::project_file::sha256(body.as_bytes())
+                .iter()
+                .map(|v| format!("{v:02x}"))
+                .collect();
+            format!("{body}plan.sha256={digest}\n")
+        };
+        let text = seal(&body);
+        assert!(input_plan_options(&text, Engine::Dettato, request, options).is_ok());
+        assert!(input_plan(&text, Engine::Dettato, Some(request)).is_err());
+        for changed in [
+            body.replace("PLAN-4", "PLAN-3"),
+            body.replace("PNRO1:", "PNRO2:"),
+            body.replace(":1:2\n", ":0:2\n"),
+            body.replace("source.frames=44100", "source.frames=44101"),
+            body.replace("selection.start-us=0", "selection.start-us=1"),
+            body.clone() + "extra=unsupported\n",
+        ] {
+            assert!(
+                input_plan_options(&seal(&changed), Engine::Dettato, request, options).is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn versioned_result_and_audition_bind_the_complete_outcome_and_explicit_options() {
+        let options = Options::for_engine("basic-pitch").unwrap();
+        let digest = "ab".repeat(32);
+        let outcome = "cd".repeat(32);
+        let job_hash = "ef".repeat(32);
+        let text = format!(
+            "status=verified\nnotes=1\nsamples=22050\nresult.sha256={digest}\noutcome.sha256={outcome}\njob.sha256={job_hash}\noptions={}\nwrites=none\n",
+            options.encode()
+        );
+        let verified = VerifiedResult::parse(&text, Engine::BasicPitch).unwrap();
+        assert_eq!(verified.settings, Some((job_hash.clone(), options)));
+        assert_eq!(verified.outcome.as_deref(), Some(outcome.as_str()));
+        for bad in [
+            text.replace(&job_hash, &"0".repeat(64)),
+            text.replace(&options.encode(), &Options::default().encode()),
+            text.replace(&format!("outcome.sha256={outcome}\n"), ""),
+            text.clone() + "writes=none\n",
+        ] {
+            assert!(VerifiedResult::parse(&bad, Engine::BasicPitch).is_err());
+        }
+        let job = Job {
+            id: ID.into(),
+            attempt: Some(2),
+            phase: Phase::Ready,
+        };
+        let response = format!(
+            "status=audition-result-ready\njob={ID}\nattempt=2\nresult.sha256={digest}\nreceipt.sha256={outcome}\naudition.file=transcription.mid\naudition.sha256={digest}\ninput-audio=excluded\nactivation=none\n"
+        );
+        let audition = AuditionResult::parse(&response, &job, &verified).unwrap();
+        assert_eq!(audition.digest, [0xab; 32]);
+        assert_eq!(
+            audition.directory(std::path::Path::new("queue")),
+            std::path::Path::new("queue")
+                .join("recognition-auditions")
+                .join(format!("{ID}-2-{digest}"))
+        );
+        for bad in [
+            response.replace("attempt=2", "attempt=1"),
+            response.replace(&outcome, &"1".repeat(64)),
+            response.replace("transcription.mid", "../transcription.mid"),
+            response.replace("activation=none", "activation=play"),
+            response.clone() + "project-copy=1\n",
+        ] {
+            assert!(AuditionResult::parse(&bad, &job, &verified).is_err());
+        }
+        let staged = format!(
+            "status=studio-result-ready\njob={ID}\nattempt=2\nresult.sha256={digest}\nreceipt.sha256={outcome}\ninput-audio=excluded\nproject-copy=1\nstudio.file=transcription.mid\nstudio.sha256={digest}\nactivation=none\n"
+        );
+        assert!(StagedResult::parse(&staged, &job, &verified).is_ok());
     }
 
     #[test]

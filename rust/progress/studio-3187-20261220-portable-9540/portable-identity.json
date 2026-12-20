@@ -1,0 +1,15 @@
+{
+  "commit": "9540bc115db9bf2e0a3b601fb202a8c7575fd6d0",
+  "portable_sha256": "7f99640cdb4c022aa8156ef90d0fd2a40d6a6d736062b8140a75dc9b7ade8e3e",
+  "portable_bytes": 29276326,
+  "portable_schema": "pianino-rust-portable-15-v1",
+  "files": 15,
+  "current_bundle": {
+    "manifest_bytes": 451,
+    "manifest_sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4",
+    "schema": "pianino-current-bundle-v1"
+  },
+  "current_bundle_scope": "public-one-song-native-proof-fixture",
+  "exe_sha256": "ccfa72c2b28e4191646d939ebd79444576d5680e8556a72352ddbe73c74f0e8e",
+  "companion_sha256": "148e889cefac08241b306e59b9564445789534861bc2f548665dc263a13923f9"
+}

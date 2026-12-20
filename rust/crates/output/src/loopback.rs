@@ -2,6 +2,10 @@
 use pianino_midi::project_file::sha256;
 use std::fmt::Write;
 
+pub mod control;
+pub mod qpc;
+pub mod trace;
+
 const RATE: usize = 44_100;
 const MAX_PACKETS: usize = 32_768;
 const HEADER: usize = 44;
@@ -25,6 +29,50 @@ pub struct Recording {
     pub metadata: String,
     pub silent: bool,
     pub partial: bool,
+    pub facts: Facts,
+}
+impl Recording {
+    /// The human-readable name of the exact selected output stays local to
+    /// this private take. The persistent endpoint identifier remains a digest.
+    pub fn describe_endpoint(&mut self, name: &str) -> Result<(), &'static str> {
+        if name.len() > 1024 {
+            return Err("Слишком длинное имя звукового выхода.");
+        }
+        let mut quoted = String::from("\"");
+        for c in name.chars() {
+            match c {
+                '"' => quoted.push_str("\\\""),
+                '\\' => quoted.push_str("\\\\"),
+                c if c.is_control() => {
+                    write!(quoted, "\\u{:04x}", c as u32).unwrap();
+                }
+                c => quoted.push(c),
+            }
+        }
+        quoted.push('"');
+        self.metadata = self.metadata.replacen("\"EndpointSha256\":", &format!("\"EndpointName\":{quoted},\"SystemMix\":true,\"DirectMicrophoneCapture\":false,\"EndpointSha256\":"), 1);
+        Ok(())
+    }
+}
+
+/// Observed packet/WAV facts. QPC values are in the 100 ns units returned by
+/// IAudioCaptureClient, not raw performance-counter ticks or GUI time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Facts {
+    pub frames: u64,
+    pub packets: u32,
+    pub inserted: u64,
+    pub overlap: u64,
+    pub discontinuities: u32,
+    pub timestamp_errors: u32,
+    pub truncated: u64,
+    pub first_qpc: u64,
+    pub leading: u64,
+    pub trailing: u64,
+    pub clipped: u64,
+    pub user_stopped: bool,
+    pub failed: bool,
+    pub limit_reached: bool,
 }
 
 fn hash(data: &[u8]) -> String {
@@ -51,12 +99,16 @@ impl Take {
         })
     }
 
-    fn frames(&self) -> usize {
+    pub fn frames(&self) -> usize {
         self.data.len().saturating_sub(HEADER) / 4
     }
 
     pub fn full(&self) -> bool {
         self.frames() >= self.limit
+    }
+
+    pub fn packets(&self) -> usize {
+        self.packets.len()
     }
 
     /// WASAPI client frames, stereo PCM16. Silent packets may omit data.
@@ -79,9 +131,17 @@ impl Take {
         }
         let next = position.checked_add(frames as u64);
         let uncertain = flags & 4 != 0 || next.is_none();
+        if uncertain
+            || qpc == 0
+            || self
+                .packets
+                .last()
+                .is_some_and(|previous| previous.1 >= qpc)
+        {
+            self.bad_time += 1;
+        }
         let mut skip = 0;
         if uncertain {
-            self.bad_time += 1;
             self.expected = None;
         } else {
             if let Some(prev) = self.expected {
@@ -177,11 +237,28 @@ impl Take {
             write!(metadata, "[{pos},{qpc},{frames},{flags}]").unwrap();
         }
         metadata.push_str("]}}\n");
+        let facts = Facts {
+            frames: n as u64,
+            packets: self.packets.len() as u32,
+            inserted: self.gap as u64,
+            overlap: self.overlap as u64,
+            discontinuities: self.jumps as u32,
+            timestamp_errors: self.bad_time as u32,
+            truncated: self.cut as u64,
+            first_qpc: self.packets.first().map_or(0, |p| p.1),
+            leading: leading as u64,
+            trailing: trailing as u64,
+            clipped: clipped as u64,
+            user_stopped: stopped,
+            failed,
+            limit_reached: self.full(),
+        };
         Ok(Recording {
             wav: self.data,
             metadata,
             silent: leading == n,
             partial,
+            facts,
         })
     }
 }
@@ -246,5 +323,36 @@ mod tests {
         assert!(t.full());
         assert_eq!((t.frames(), t.cut, t.data.capacity()), (RATE, 16, cap));
         assert!(t.push(0, 0, 1, SILENT, &[]).is_err());
+    }
+
+    #[test]
+    fn bad_qpc_does_not_hide_a_valid_device_gap_and_endpoint_name_is_json_escaped() {
+        let mut t = Take::new(1).unwrap();
+        t.push(100, 50, 2, SILENT, &[]).unwrap();
+        t.push(105, 49, 1, SILENT, &[]).unwrap();
+        let mut r = t
+            .finish(ID, "private device identity", true, false)
+            .unwrap();
+        assert_eq!(
+            (r.facts.frames, r.facts.inserted, r.facts.timestamp_errors),
+            (6, 3, 1)
+        );
+        assert!(r.partial && r.silent);
+        r.describe_endpoint("Выход \"А\"\\B\n").unwrap();
+        assert!(
+            r.metadata
+                .contains("\"EndpointName\":\"Выход \\\"А\\\"\\\\B\\u000a\"")
+        );
+        assert!(
+            r.metadata
+                .contains("\"SystemMix\":true,\"DirectMicrophoneCapture\":false")
+        );
+        assert!(!r.metadata.contains("private device identity"));
+        let mut json = JsonReader::new(&r.metadata);
+        json.skip(0).unwrap();
+        json.finish().unwrap();
+        let previous = r.metadata.clone();
+        assert!(r.describe_endpoint(&"x".repeat(1025)).is_err());
+        assert_eq!(r.metadata, previous);
     }
 }

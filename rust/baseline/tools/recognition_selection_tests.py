@@ -30,11 +30,11 @@ def fixture(root):
     selection = (f"selection=wav-frames\nsource.bytes={len(source)}\nsource.sha256={source_hash}\n"
                  "source.rate=48000\nsource.frames=96000\nselection.start-us=500000\n"
                  "selection.end-us=1250000\nselection.first-frame=24000\nselection.end-frame=60000\n")
-    plan = (f"PIANINO-RECOGNITION-ADD-PLAN-2\ninput.bytes={len(selected)}\ninput.sha256={input_hash}\n"
-            "samples=36000\nengine=dettato-native\n" + selection + "writes=none\n").encode("ascii")
+    plan = (f"PIANINO-RECOGNITION-ADD-PLAN-4\ninput.bytes={len(selected)}\ninput.sha256={input_hash}\n"
+            f"samples=36000\nengine=dettato-native\noptions={r.DETTATO_DEFAULT}\n" + selection + "writes=none\n").encode("ascii")
     approval = r.digest(plan)
-    job = (f"PIANINO-RECOGNITION-JOB-2\nid={approval[:32]}\ninput.bytes={len(selected)}\n"
-           f"input.sha256={input_hash}\nengine=dettato-native\nmodel.sha256={r.MODEL}\n"
+    job = (f"PIANINO-RECOGNITION-JOB-4\nid={approval[:32]}\ninput.bytes={len(selected)}\n"
+           f"input.sha256={input_hash}\nengine=dettato-native\nmodel.sha256={r.MODEL}\noptions={r.DETTATO_DEFAULT}\n"
            + selection).encode("ascii")
     for name, raw in (("source.wav", source), ("input.wav", selected), ("job.manifest", job),
                       ("plan.txt", plan + f"plan.sha256={approval}\n".encode("ascii"))):
@@ -53,8 +53,8 @@ def fixture(root):
                   neon_sha256="b" * 64, worker_sha256="c" * 64, stale_range_disabled=True,
                   reopened_queued=True, clean_exits=2, source_preserved=True,
                   additional_inference=0, activation=False, captures=captures,
-                  geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=35,
-                                overlaps=0, labels_fitted=25, fonts_checked=35, preview_only=False))
+                  geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=38,
+                                overlaps=0, labels_fitted=28, fonts_checked=38, preview_only=False))
     (root / "check.json").write_text(json.dumps(report), encoding="utf-8")
     return report
 

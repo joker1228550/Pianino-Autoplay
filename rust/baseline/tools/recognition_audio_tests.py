@@ -44,11 +44,11 @@ def fixture(root):
                          f"selection.start-us=10001\nselection.end-us=30001\n"
                          f"selection.first-frame={first}\nselection.end-frame={end}\n")
         inputs = f"input.bytes={len(selected)}\ninput.sha256={r.digest(selected)}\n"
-        plan = ("PIANINO-RECOGNITION-ADD-PLAN-3\n" + inputs + f"samples={end - first}\n"
-                "engine=dettato-native\n" + source_fields + "writes=none\n").encode()
+        plan = ("PIANINO-RECOGNITION-ADD-PLAN-4\n" + inputs + f"samples={end - first}\n"
+                f"engine=dettato-native\noptions={r.DETTATO_DEFAULT}\n" + source_fields + "writes=none\n").encode()
         approval = r.digest(plan)
-        job = (f"PIANINO-RECOGNITION-JOB-3\nid={approval[:32]}\n" + inputs
-               + f"engine=dettato-native\nmodel.sha256={r.MODEL}\n" + source_fields).encode()
+        job = (f"PIANINO-RECOGNITION-JOB-4\nid={approval[:32]}\n" + inputs
+               + f"engine=dettato-native\nmodel.sha256={r.MODEL}\noptions={r.DETTATO_DEFAULT}\n" + source_fields).encode()
         queued = (f"PIANINO-RECOGNITION-ATTEMPT-1\njob.sha256={r.digest(job)}\n"
                   "attempt=1\nphase=queued\n").encode()
         for filename, raw in ((name, source), ("whole.wav", wav(pcm, rate, channels)),
@@ -63,8 +63,8 @@ def fixture(root):
         (root / image).write_bytes(frame)
         captures.append(dict(file=image, sha256=r.digest(frame), width=764, height=570,
                              colors=16, theme="neon", capture_flags=1,
-                             geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=35,
-                                           overlaps=0, labels_fitted=25, fonts_checked=35, preview_only=False)))
+                             geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=38,
+                                           overlaps=0, labels_fitted=28, fonts_checked=38, preview_only=False)))
     report = dict(schema="pianino.recognition-compressed.native.v1", passed=True,
                   neon_sha256="b" * 64, worker_sha256="c" * 64,
                   additional_inference=0, activation=False, clean_exits=6, stale_range_disabled=True,
@@ -130,7 +130,7 @@ class AudioReader(unittest.TestCase):
         folder = self.root / "ogg-vorbis"
         path = folder / "job.manifest"
         original = path.read_bytes()
-        for before, after in ((b"JOB-3", b"JOB-2"), (r.MODEL.encode(), b"0" * 64),
+        for before, after in ((b"JOB-4", b"JOB-3"), (r.MODEL.encode(), b"0" * 64),
                               (b"source.channels=2", b"source.channels=1"),
                               (b"source.codec=ogg-vorbis", b"source.codec=mp3"),
                               (b"source.decoder=lewton-native-float-v1", b"source.decoder=other"),

@@ -9,7 +9,7 @@ pub(super) const ACK: u8 = 129;
 pub(super) const KEYS_CLEAN: u8 = 130;
 pub(super) const FINAL: u8 = 131;
 pub(super) const STALLED: u8 = 132;
-pub(super) const FRAME: usize = 32;
+pub(super) const FRAME: usize = 40;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Frame {
@@ -19,23 +19,25 @@ pub(super) struct Frame {
     pub session: u64,
     pub sequence: u64,
     pub value: u64,
+    pub qpc: u64,
 }
 
 impl Frame {
     pub fn encode(self) -> [u8; FRAME] {
         let mut bytes = [0; FRAME];
-        bytes[..4].copy_from_slice(b"P9I1");
+        bytes[..4].copy_from_slice(b"P9I2");
         bytes[4] = self.kind;
         bytes[5] = self.status;
         bytes[6..8].copy_from_slice(&self.key.to_le_bytes());
         bytes[8..16].copy_from_slice(&self.session.to_le_bytes());
         bytes[16..24].copy_from_slice(&self.sequence.to_le_bytes());
-        bytes[24..].copy_from_slice(&self.value.to_le_bytes());
+        bytes[24..32].copy_from_slice(&self.value.to_le_bytes());
+        bytes[32..].copy_from_slice(&self.qpc.to_le_bytes());
         bytes
     }
 
     pub fn decode(bytes: [u8; FRAME]) -> Option<Self> {
-        if &bytes[..4] != b"P9I1" || bytes[5] > 1 {
+        if &bytes[..4] != b"P9I2" || bytes[5] > 1 {
             return None;
         }
         Some(Self {
@@ -44,7 +46,8 @@ impl Frame {
             key: u16::from_le_bytes(bytes[6..8].try_into().ok()?),
             session: u64::from_le_bytes(bytes[8..16].try_into().ok()?),
             sequence: u64::from_le_bytes(bytes[16..24].try_into().ok()?),
-            value: u64::from_le_bytes(bytes[24..].try_into().ok()?),
+            value: u64::from_le_bytes(bytes[24..32].try_into().ok()?),
+            qpc: u64::from_le_bytes(bytes[32..].try_into().ok()?),
         })
     }
 
@@ -65,6 +68,7 @@ impl Frame {
             session,
             sequence: 0,
             value: 0,
+            qpc: 0,
         }
     }
 }
@@ -79,6 +83,7 @@ pub(super) struct Accepted<B: InputBackend> {
     stopped: bool,
     session: u64,
     sequence: u64,
+    delivered_qpc: Option<u64>,
 }
 
 impl<B: InputBackend> Accepted<B> {
@@ -119,11 +124,15 @@ impl<B: InputBackend> Accepted<B> {
             stopped: false,
             session,
             sequence: 0,
+            delivered_qpc: None,
         })
     }
 
     pub fn count(&self) -> u64 {
         self.held.iter().filter(|&&held| held).count() as u64
+    }
+    pub fn delivered_qpc(&self) -> u64 {
+        self.delivered_qpc.unwrap_or(0)
     }
 
     pub fn stopped(&self) -> bool {
@@ -160,6 +169,7 @@ impl<B: InputBackend> Accepted<B> {
     pub fn accept_sequence(&mut self, frame: Frame) -> bool {
         if frame.session != self.session
             || frame.status != 0
+            || frame.qpc != 0
             || self.sequence.checked_add(1) != Some(frame.sequence)
             || !matches!(frame.kind, DOWN | UP | FINISH)
         {
@@ -171,6 +181,7 @@ impl<B: InputBackend> Accepted<B> {
     }
 
     pub fn edge(&mut self, frame: Frame) -> bool {
+        self.delivered_qpc = None;
         let key = PhysicalKey(frame.key);
         let Some(index) = slot(key) else {
             self.stopped = true;
@@ -186,8 +197,13 @@ impl<B: InputBackend> Accepted<B> {
                     || self.held[index]
                     || !self.backend.target_current()
                     || self.backend.already_down(key) != Ok(false)
-                    || self.backend.send(key, Edge::Down).is_err()
                 {
+                    self.stopped = true;
+                    return false;
+                }
+                let sent = self.backend.send(key, Edge::Down);
+                self.delivered_qpc = self.backend.diagnostic_qpc();
+                if sent.is_err() {
                     self.stopped = true;
                     return false;
                 }
@@ -201,7 +217,9 @@ impl<B: InputBackend> Accepted<B> {
                 true
             }
             UP if self.held[index] => {
-                if self.backend.send(key, Edge::Up).is_ok() {
+                let sent = self.backend.send(key, Edge::Up);
+                self.delivered_qpc = self.backend.diagnostic_qpc();
+                if sent.is_ok() {
                     self.held[index] = false;
                     true
                 } else {
@@ -232,6 +250,7 @@ mod tests {
         lost_focus: bool,
         lose_focus_after_down: bool,
         physically_held: bool,
+        delivered: Option<u64>,
     }
     struct Backend(Rc<RefCell<State>>);
     impl InputBackend for Backend {
@@ -243,14 +262,19 @@ mod tests {
         }
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
             let mut state = self.0.borrow_mut();
+            state.delivered = None;
             if edge == Edge::Up && state.fail == Some(key) {
                 return Err("fixture release failure".into());
             }
             state.edges.push((key, edge));
+            state.delivered = Some(state.edges.len() as u64 * 1000);
             if edge == Edge::Down && state.lose_focus_after_down {
                 state.lost_focus = true;
             }
             Ok(())
+        }
+        fn diagnostic_qpc(&self) -> Option<u64> {
+            self.0.borrow().delivered
         }
     }
     fn fixture() -> (Accepted<Backend>, Rc<RefCell<State>>) {
@@ -273,7 +297,33 @@ mod tests {
             session: 1,
             sequence,
             value: 0,
+            qpc: 0,
         }
+    }
+
+    #[test]
+    fn delivery_clock_is_from_sender_and_cannot_be_injected_by_request() {
+        let (mut owner, state) = fixture();
+        state.borrow_mut().lose_focus_after_down = true;
+        let request = down(0x1e, 1);
+        assert!(owner.accept_sequence(request));
+        assert!(!owner.edge(request)); // accepted Down, then focus changed
+        assert_eq!(owner.count(), 1);
+        assert_eq!(owner.delivered_qpc(), 1000);
+        let reply = Frame {
+            qpc: owner.delivered_qpc(),
+            ..request.response(ACK, false, owner.count())
+        };
+        assert_eq!(Frame::decode(reply.encode()), Some(reply));
+        assert!(owner.stop());
+        let (mut owner, _) = fixture();
+        assert!(!owner.accept_sequence(Frame {
+            qpc: 1000,
+            ..down(0x1e, 1)
+        }));
+        let mut old = request.encode();
+        old[..4].copy_from_slice(b"P9I1");
+        assert!(Frame::decode(old).is_none());
     }
 
     #[test]

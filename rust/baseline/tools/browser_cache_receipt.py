@@ -27,7 +27,10 @@ PROTECTED = {
     "Profile/Exports/result.mid": b"Synthetic exported material; preserve exactly.\n",
     "OtherProfile/Browser/online-sequencer/Cache/keep": b"Other installation; preserve exactly.\n",
 }
-CAPTURES = {"cache-before-minimum.png": (850, 520), "cache-completed.png": (1080, 720)}
+CAPTURES = {"cache-before-minimum.png": (850, 520), "cache-completed.png": (1080, 720),
+            "cache-completed-minimum.png": (850, 520)}
+CONTROLS = {1: "Назад", 2: "Вперёд", 3: "Обновить", 4: "Стоп", 5: "Прочитать",
+            6: "В каталог", 9: "Внешний браузер", 200: None, 11: "Кэш…", 8: "Перейти"}
 RESOURCE = (b"Pianino synthetic HTTP cache; no musical material.\n" * 1400)
 WORKER = b"self.addEventListener('install', e => self.skipWaiting());\n"
 
@@ -38,12 +41,64 @@ def read(path, limit=1024 * 1024):
     return path.read_bytes()
 
 
+def validate_geometry(data, size, pid, hwnd):
+    """Actual child HWND rectangles in their current parent's client coordinates."""
+    require(type(data) is dict and set(data) == {"pid", "hwnd", "dpi", "client", "controls"},
+            "unknown browser geometry fields")
+    require(type(data["pid"]) is int and type(data["hwnd"]) is int
+            and data["pid"] == pid and data["hwnd"] == hwnd
+            and type(data["dpi"]) is int and data["dpi"] == 96,
+            "browser geometry is not bound to the observed window")
+    require(type(data["client"]) is list and all(type(n) is int for n in data["client"])
+            and data["client"] == [0, 0, *size], "actual client size differs from captured frame")
+    controls = data["controls"]
+    require(type(controls) is list and len(controls) == len(CONTROLS)
+            and [item.get("id") for item in controls] == list(CONTROLS),
+            "native browser controls missing, repeated or reordered")
+    handles, rectangles = set(), []
+    for item in controls:
+        require(type(item) is dict and set(item) == {"id", "hwnd", "class", "text", "rect", "visible", "enabled"},
+                "unknown native control geometry fields")
+        control = item["id"]
+        require(type(control) is int and type(item["hwnd"]) is int and item["hwnd"] > 0
+                and item["hwnd"] not in handles and item["hwnd"] != hwnd, "native control identity differs")
+        handles.add(item["hwnd"])
+        require(item["class"] == ("edit" if control == 200 else "button")
+                and type(item["text"]) is str and 0 < len(item["text"]) <= 2048,
+                "native control class or text absent")
+        if control != 200:
+            require(item["text"] == CONTROLS[control], "native browser control label changed")
+        require(item["visible"] is True and type(item["enabled"]) is bool,
+                "browser control hidden or native state absent")
+        if control in (200, 11, 8):
+            require(item["enabled"], "idle address/cache/navigation control disabled")
+        rect = item["rect"]
+        require(type(rect) is list and len(rect) == 4 and all(type(n) is int for n in rect),
+                "native control rectangle malformed")
+        left, top, right, bottom = rect
+        require(8 <= left < right <= size[0] - 8 and 8 <= top < bottom <= size[1] - 8
+                and right - left >= (100 if control == 200 else 42) and bottom - top >= 24,
+                "native browser control is clipped or too small")
+        for previous in rectangles:
+            require(right <= previous[0] or left >= previous[2]
+                    or bottom <= previous[1] or top >= previous[3], "native browser controls overlap")
+        rectangles.append(rect)
+    by_id = {item["id"]: item["rect"] for item in controls}
+    address, cache, go = (by_id[key] for key in (200, 11, 8))
+    require(address[1] == cache[1] == go[1] and address[3] == cache[3] == go[3]
+            and address[2] + 4 <= cache[0] and cache[2] + 4 <= go[0],
+            "address/cache/navigation row is not usable")
+    require(all(by_id[key][3] + 4 <= address[1] for key in (1, 2, 3, 4, 5, 6, 9)),
+            "browser toolbar overlaps the address row")
+    return by_id
+
+
 def validate(data, http, commit, hashes):
     keys = {"schema", "commit", "exe_sha256", "bank_sha256", "midi_sha256", "loader_sha256",
             "scope", "data_kinds", "file_count", "freed_bytes", "runtime_version", "fixture_origin",
             "snapshots", "dialogs", "captures", "protected_before", "protected_after", "clean_exits",
             "process_ids", "passed"}
-    require(type(data) is dict and set(data) == keys and data["schema"] == "pianino.browser-cache.native.v1",
+    require(type(data) is dict and set(data) == keys and data["schema"] == "pianino.browser-cache.native.v2",
             "unknown cache native evidence schema or fields")
     require(data["commit"] == commit and re.fullmatch(r"[0-9a-f]{40}", commit), "cache source commit differs")
     for key, expected in hashes.items():
@@ -169,8 +224,18 @@ def validate(data, http, commit, hashes):
                     observed.append({key: values[0] for key, values in query.items()} | {"cookie": item["cookie"]})
         require(observed and row["state"] == observed[-1], "snapshot uses a later or unrelated storage observation")
     require(type(data["captures"]) is list and [row.get("file") for row in data["captures"]] == list(CAPTURES), "minimum and result frames absent")
+    rectangles = [validate_geometry(row["geometry"], CAPTURES[row["file"]], pids[0], rows[0]["hwnd"])
+                  for row in data["captures"]]
+    require(rectangles[0] == rectangles[2], "return to minimum did not restore control geometry")
+    delta = CAPTURES["cache-completed.png"][0] - CAPTURES["cache-before-minimum.png"][0]
+    require(rectangles[1][200][0] == rectangles[0][200][0]
+            and rectangles[1][200][2] - rectangles[0][200][2] == delta
+            and all(rectangles[1][control][edge] - rectangles[0][control][edge] == delta
+                    for control in (11, 8) for edge in (0, 2)),
+            "address and right-side buttons did not follow actual resize")
     return dict(passed=True, snapshots=len(rows), clean_exits=2, actual_api_completions=1,
                 cleared_http_resources=1, protected_files=len(PROTECTED), freed_bytes=None,
+                geometry_observations=len(rectangles), bounded_control_rectangles=30,
                 live_provider=False, physical_windows=False)
 
 
@@ -182,7 +247,7 @@ def verify(folder, exe, bank, midi, commit):
               for key, path in (("exe_sha256", exe), ("bank_sha256", bank), ("midi_sha256", midi))}
     result = validate(data, http, commit, hashes)
     for row in data["captures"]:
-        require(set(row) == {"file", "sha256", "bytes", "size", "method", "pixels"}, "unknown screenshot fields")
+        require(set(row) == {"file", "sha256", "bytes", "size", "method", "pixels", "geometry"}, "unknown screenshot fields")
         raw = read(folder / row["file"], 8 * 1024 * 1024)
         require(row["size"] == list(CAPTURES[row["file"]]) and row["method"] in CAPTURE_METHODS
                 and row["bytes"] == len(raw) and row["sha256"] == sha256(raw).hexdigest(), "frame identity differs")
@@ -208,7 +273,15 @@ def negative_controls(folder, exe, bank, midi, commit):
                lambda d: d["dialogs"][0].update(choice=1),
                lambda d: d["dialogs"][0].update(close_guard=False),
                lambda d: d["protected_after"].pop(next(iter(PROTECTED))),
-               lambda d: d.update(clean_exits=[])]
+               lambda d: d.update(clean_exits=[]),
+               lambda d: d["captures"][0]["geometry"].update(pid=d["process_ids"][1]),
+               lambda d: d["captures"][0]["geometry"].update(client=[0, 0, 1080, 720]),
+               lambda d: d["captures"][0]["geometry"]["controls"][8].update(rect=[842, 48, 926, 76]),
+               lambda d: d["captures"][0]["geometry"]["controls"][9].update(visible=False),
+               lambda d: d["captures"][2].update(geometry=copy.deepcopy(d["captures"][1]["geometry"])),
+               lambda d: d["captures"][1]["geometry"]["controls"][7].update(
+                   rect=d["captures"][0]["geometry"]["controls"][7]["rect"][:]),
+               lambda d: d["captures"].pop()]
     for change in changes:
         modified = copy.deepcopy(data)
         change(modified)

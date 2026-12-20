@@ -10,6 +10,7 @@ use crate::{State, bundle, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
+use pianino_recognition::options::{BasicPitch, Options};
 use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
 use std::{
     ffi::OsString,
@@ -113,6 +114,29 @@ mod diagnostics;
 
 pub(super) fn diagnostic_summary(root: &Path) -> Result<recognition_status::Inspection> {
     diagnostics::inspect(root)
+}
+
+/// A detached result binds provenance metadata to verified MIDI bytes. Source
+/// audio is deliberately not included; callers must compare its identity with
+/// their own retained capture rather than treating this as an audio readback.
+pub(super) struct DiagnosticResultBinding {
+    pub job_id: String,
+    pub attempt: u32,
+    pub engine: &'static str,
+    pub input_sha256: Digest,
+    pub input_bytes: u64,
+    pub source_sha256: Digest,
+    pub source_bytes: u64,
+    pub midi: Vec<u8>,
+    pub midi_sha256: Digest,
+    pub receipt: Vec<u8>,
+}
+
+pub(super) fn diagnostic_result_binding(
+    output: &Path,
+    expected_receipt: &str,
+) -> Result<DiagnosticResultBinding> {
+    result_export::binding(output, expected_receipt)
 }
 
 #[path = "recognition_payload.rs"]
@@ -370,10 +394,13 @@ struct Spec {
     input: Digest,
     engine: EngineKind,
     source: Option<SelectedSource>,
+    options: Option<Options>,
 }
 impl Spec {
     fn encode(&self) -> Vec<u8> {
-        let version = if self
+        let version = if self.options.is_some() {
+            4
+        } else if self
             .source
             .as_ref()
             .is_some_and(|source| source.compressed.is_some())
@@ -388,16 +415,25 @@ impl Spec {
             .source
             .as_ref()
             .map_or_else(|| "selection=whole-wav\n".into(), SelectedSource::encode);
-        format!("PIANINO-RECOGNITION-JOB-{version}\nid={}\ninput.bytes={}\ninput.sha256={}\nengine={}\nmodel.sha256={}\n{selection}",
+        let options = self.options.map_or(String::new(), |value| {
+            format!("options={}\n", value.encode())
+        });
+        format!("PIANINO-RECOGNITION-JOB-{version}\nid={}\ninput.bytes={}\ninput.sha256={}\nengine={}\nmodel.sha256={}\n{options}{selection}",
             self.id, self.bytes, hex(&self.input), self.engine.name(), self.engine.model()).into_bytes()
     }
 
     fn decode(bytes: &[u8], id: &str) -> Result<Self> {
-        let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
+        let mut lines = std::str::from_utf8(bytes)
+            .map_err(|_| BAD)?
+            .lines()
+            .peekable();
         let version = lines.next().ok_or(BAD)?;
         if !matches!(
             version,
-            "PIANINO-RECOGNITION-JOB-1" | "PIANINO-RECOGNITION-JOB-2" | "PIANINO-RECOGNITION-JOB-3"
+            "PIANINO-RECOGNITION-JOB-1"
+                | "PIANINO-RECOGNITION-JOB-2"
+                | "PIANINO-RECOGNITION-JOB-3"
+                | "PIANINO-RECOGNITION-JOB-4"
         ) || field(&mut lines, "id=")? != id
         {
             return Err(BAD.into());
@@ -412,7 +448,23 @@ impl Spec {
         if field(&mut lines, "model.sha256=")? != engine.model() {
             return Err(BAD.into());
         }
-        let source = if version != "PIANINO-RECOGNITION-JOB-1" {
+        let options = if version == "PIANINO-RECOGNITION-JOB-4" {
+            let value = Options::decode(field(&mut lines, "options=")?)?;
+            if value.engine() != engine.name() {
+                return Err(BAD.into());
+            }
+            Some(value)
+        } else {
+            None
+        };
+        let source = if options.is_some() {
+            match lines.peek().copied() {
+                Some("selection=whole-wav") => None,
+                Some("selection=wav-frames") => Some(SelectedSource::decode(&mut lines, false)?),
+                Some("selection=decoded-frames") => Some(SelectedSource::decode(&mut lines, true)?),
+                _ => return Err(BAD.into()),
+            }
+        } else if version != "PIANINO-RECOGNITION-JOB-1" {
             Some(SelectedSource::decode(
                 &mut lines,
                 version == "PIANINO-RECOGNITION-JOB-3",
@@ -426,11 +478,20 @@ impl Spec {
             input,
             engine,
             source,
+            options,
         };
         if spec.bytes < 44 || spec.encode() != bytes {
             return Err(BAD.into());
         }
         Ok(spec)
+    }
+
+    fn basic_options(&self) -> Result<BasicPitch> {
+        match (self.engine, self.options) {
+            (EngineKind::BasicPitch, None) => Ok(BasicPitch::default()),
+            (EngineKind::BasicPitch, Some(Options::BasicPitch(value))) => Ok(value),
+            _ => Err(BAD.into()),
+        }
     }
 }
 
@@ -639,6 +700,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         input: hash,
         engine: queue.engine,
         source: None,
+        options: None,
     };
     publish_source(&queue, id, spec, &bytes, None)
 }
@@ -652,6 +714,21 @@ struct RangePlan {
 }
 
 fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan> {
+    range_plan_options(queue, wav, request, None)
+}
+
+fn range_plan_options(
+    queue: &Queue,
+    wav: &Path,
+    request: Selection,
+    options: Option<Options>,
+) -> Result<RangePlan> {
+    if let Some(options) = options {
+        options.validate()?;
+        if options.engine() != queue.engine.name() {
+            return Err("Параметры относятся к другому движку очереди.".into());
+        }
+    }
     outside_file(&queue.path, wav)?;
     let (source, prepared, compressed) = if Codec::from_path(wav).is_some() {
         if !queue.audio {
@@ -690,10 +767,20 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
             span: prepared.span,
             compressed,
         }),
+        options,
     };
-    let version = if compressed.is_some() { 3 } else { 2 };
+    let version = if options.is_some() {
+        4
+    } else if compressed.is_some() {
+        3
+    } else {
+        2
+    };
+    let settings = options.map_or(String::new(), |value| {
+        format!("options={}\n", value.encode())
+    });
     let receipt = format!(
-        "PIANINO-RECOGNITION-ADD-PLAN-{version}\ninput.bytes={}\ninput.sha256={}\nsamples={samples}\nengine={}\n{}writes=none\n",
+        "PIANINO-RECOGNITION-ADD-PLAN-{version}\ninput.bytes={}\ninput.sha256={}\nsamples={samples}\nengine={}\n{settings}{}writes=none\n",
         spec.bytes,
         hex(&spec.input),
         spec.engine.name(),
@@ -718,10 +805,28 @@ fn plan_range(root: &Path, wav: &Path, request: Selection) -> Result<()> {
 }
 
 fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selection) -> Result<()> {
+    add_options(root, id, wav, expected, request, None)
+}
+
+fn plan_options(root: &Path, wav: &Path, request: Selection, options: Options) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let plan = range_plan_options(&queue, wav, request, Some(options))?;
+    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    Ok(())
+}
+
+fn add_options(
+    root: &Path,
+    id: &str,
+    wav: &Path,
+    expected: &str,
+    request: Selection,
+    options: Option<Options>,
+) -> Result<()> {
     id_ok(id)?;
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
-    let plan = range_plan(&queue, wav, request)?;
+    let plan = range_plan_options(&queue, wav, request, options)?;
     if revision_check::hash(expected)? != plan.digest {
         return Err("Исходник или фрагмент изменился; повторите предварительную проверку.".into());
     }
@@ -731,10 +836,13 @@ fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selecti
     }
     for old in ids {
         let path = queue.path.join("jobs").join(&old);
-        if state(&path.join("job.manifest")) != State::Missing
-            && queue.job(&old)?.spec.input == plan.spec.input
-        {
-            return Err("Точный WAV уже представлен в очереди; используйте повтор задачи.".into());
+        if state(&path.join("job.manifest")) != State::Missing {
+            let saved = queue.job(&old)?.spec;
+            if saved.input == plan.spec.input && saved.options == plan.spec.options {
+                return Err(
+                    "Точный WAV уже представлен в очереди; используйте повтор задачи.".into(),
+                );
+            }
         }
     }
     publish_source(
@@ -1185,14 +1293,16 @@ enum Analysis {
     Cancelled,
 }
 
+#[cfg(test)]
 fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
-    infer_inner(model, bytes, stop, None)
+    infer_inner(model, bytes, stop, BasicPitch::default(), None)
 }
 
 fn infer_inner(
     model: &Path,
     bytes: &[u8],
     stop: &AtomicBool,
+    options: BasicPitch,
     checkpoints: Option<(&Job, u32, bool)>,
 ) -> Analysis {
     let run = || -> Result<Analysis> {
@@ -1207,16 +1317,22 @@ fn infer_inner(
             let mut cache = recognition_checkpoint::Store::open(job, attempt, resume, identity)?;
             println!("checkpoint.mode={}", if resume { "resume" } else { "new" });
             println!("checkpoint.windows.available={}", cache.completed());
-            model.recognize_with(&pcm, stop, &mut cache, |done, total, restored| {
-                use std::io::Write;
-                println!(
-                    "stage=checkpoint;done={done};total={total};source={}",
-                    if restored { "restored" } else { "computed" }
-                );
-                let _ = std::io::stdout().flush();
-            })?
+            model.recognize_cached_options(
+                &pcm,
+                stop,
+                &mut cache,
+                options,
+                |done, total, restored| {
+                    use std::io::Write;
+                    println!(
+                        "stage=checkpoint;done={done};total={total};source={}",
+                        if restored { "restored" } else { "computed" }
+                    );
+                    let _ = std::io::stdout().flush();
+                },
+            )?
         } else {
-            model.recognize(&pcm, stop, |done, total| {
+            model.recognize_options(&pcm, stop, options, |done, total| {
                 use std::io::Write;
                 println!("stage=inference;done={done};total={total}");
                 let _ = std::io::stdout().flush();
@@ -1251,6 +1367,7 @@ fn infer_inner(
     }
 }
 
+#[cfg(test)]
 fn run_with(
     root: &Path,
     id: &str,
@@ -1406,16 +1523,32 @@ fn run_context(
 
 fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
     checked_path(model)?;
-    let phase = run_with(root, id, n, |bytes, stop| infer(model, bytes, stop))?;
+    let phase = run_context(
+        root,
+        id,
+        n,
+        EngineKind::BasicPitch,
+        |job, bytes, stop| match job.spec.basic_options() {
+            Ok(options) => infer_inner(model, bytes, stop, options, None),
+            Err(_) => Analysis::Failed,
+        },
+    )?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
     Ok(())
 }
 
 fn run_checkpoint(root: &Path, id: &str, n: u32, model: &Path, resume: bool) -> Result<()> {
     checked_path(model)?;
-    let phase = run_context(root, id, n, EngineKind::BasicPitch, |job, bytes, stop| {
-        infer_inner(model, bytes, stop, Some((job, n, resume)))
-    })?;
+    let phase = run_context(
+        root,
+        id,
+        n,
+        EngineKind::BasicPitch,
+        |job, bytes, stop| match job.spec.basic_options() {
+            Ok(options) => infer_inner(model, bytes, stop, options, Some((job, n, resume))),
+            Err(_) => Analysis::Failed,
+        },
+    )?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
     Ok(())
 }
@@ -1501,12 +1634,21 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
         outcome.samples,
         hex(&outcome.result)
     );
-    if job.spec.engine == EngineKind::Dettato {
+    if job.spec.engine == EngineKind::Dettato || job.spec.options.is_some() {
         text.push_str(&format!(
             "outcome.sha256={}\n",
             hex(&sha256(&outcome.encode(job.hash, n)))
         ));
+    }
+    if job.spec.engine == EngineKind::Dettato {
         text.push_str(&files.studio.encode());
+    }
+    if let Some(options) = job.spec.options {
+        text.push_str(&format!(
+            "job.sha256={}\noptions={}\n",
+            hex(&job.hash),
+            options.encode()
+        ));
     }
     println!("{text}writes=none");
     Ok(())
@@ -1522,6 +1664,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-range-plan" => 5,
+        "--recognition-options-plan" => 6,
+        "--recognition-options-add" => 8,
         "--recognition-range-add" => 7,
         "--recognition-add"
         | "--recognition-run"
@@ -1530,7 +1674,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-dettato-run"
         | "--recognition-dettato-run-checkpoint"
         | "--recognition-dettato-resume"
-        | "--recognition-stage-result" => 5,
+        | "--recognition-stage-result"
+        | "--recognition-stage-audition" => 5,
         "--recognition-export-result" => 6,
         "--recognition-dettato-cpu-plan" => 7,
         "--recognition-check-export" => 3,
@@ -1544,7 +1689,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     };
     let extended = matches!(
         command,
-        "--recognition-export-result" | "--recognition-stage-result"
+        "--recognition-export-result"
+            | "--recognition-stage-result"
+            | "--recognition-stage-audition"
     ) && args.len() == count + 1;
     if args.len() != count && !extended {
         return Some(Err(
@@ -1573,6 +1720,20 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             Path::new(&args[3]),
             text(4)?,
             Selection::arguments_read(text(5)?, text(6)?)?,
+        ),
+        "--recognition-options-plan" => plan_options(
+            root,
+            Path::new(&args[2]),
+            Selection::arguments_read(text(3)?, text(4)?)?,
+            Options::decode(text(5)?)?,
+        ),
+        "--recognition-options-add" => add_options(
+            root,
+            text(2)?,
+            Path::new(&args[3]),
+            text(4)?,
+            Selection::arguments_read(text(5)?, text(6)?)?,
+            Some(Options::decode(text(7)?)?),
         ),
         "--recognition-run" => run(root, text(2)?, n()?, Path::new(&args[4])),
         "--recognition-run-checkpoint" | "--recognition-resume" => run_checkpoint(
@@ -1624,6 +1785,13 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             text(4)?,
             if extended { Some(text(5)?) } else { None },
         ),
+        "--recognition-stage-audition" => result_export::stage_audition(
+            root,
+            text(2)?,
+            n()?,
+            text(4)?,
+            if extended { Some(text(5)?) } else { None },
+        ),
         "--recognition-check-export" => result_export::check(root, text(2)?),
         _ => unreachable!(),
     })())
@@ -1640,6 +1808,18 @@ mod recognition_checkpoint;
 
 #[path = "recognition_result.rs"]
 mod result_export;
+
+#[path = "recognition_audio_diagnostics.rs"]
+mod audio_diagnostics;
+pub(super) fn diagnostic_audio_analyze(
+    root: &Path,
+    expected: &str,
+    run_id: &str,
+    engine: &str,
+    model: &Path,
+) -> Result<pianino_neon::audio_diagnostics::Report> {
+    audio_diagnostics::analyze(root, expected, run_id, engine, model)
+}
 
 #[cfg(test)]
 #[path = "recognition_queue_tests.rs"]

@@ -44,6 +44,9 @@ impl InputBackend for Writer {
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
         self.0.send_owned(key, edge)
     }
+    fn diagnostic_qpc(&self) -> Option<u64> {
+        self.0.delivered_qpc()
+    }
 }
 
 struct Outbox {
@@ -330,11 +333,15 @@ fn owner_loop<B: InputBackend>(
                             owner.stop();
                         }
                         let accepted = owner.edge(frame);
+                        let delivered_qpc = owner.delivered_qpc();
                         if !owner.stopped() && watchdog.expired(Instant::now(), owner.count() != 0)
                         {
                             orphaned |= !stop_stalled(owner, session, outbox);
                         }
-                        if !outbox.send(frame.response(ACK, accepted, owner.count())) {
+                        if !outbox.send(Frame {
+                            qpc: delivered_qpc,
+                            ..frame.response(ACK, accepted, owner.count())
+                        }) {
                             orphaned = true;
                         }
                     }

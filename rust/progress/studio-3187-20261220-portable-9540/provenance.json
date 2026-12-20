@@ -1,0 +1,22 @@
+{
+  "commit": "9540bc115db9bf2e0a3b601fb202a8c7575fd6d0",
+  "run_id": 50669405234,
+  "job_id": 156349766945,
+  "artifact_id": 17384911132,
+  "artifact_bytes": 75422441,
+  "artifact_sha256": "a2e16341e77b90b5f88f457111a17ecd65644fecca1c54a3cb37ba2973b59d24",
+  "portable_sha256": "7f99640cdb4c022aa8156ef90d0fd2a40d6a6d736062b8140a75dc9b7ade8e3e",
+  "portable_bytes": 29276326,
+  "source_frozen_before_new_wip": true,
+  "main_job_success": true,
+  "all_workflows_success": false,
+  "whole_zip_repackaged_on_linux": false,
+  "png_visual_review": [
+    "home_125.png",
+    "studio_125.png",
+    "source_125.png"
+  ],
+  "actual_monitor_dpi": 96,
+  "application_text_scale": 125,
+  "physical_acceptance": false
+}

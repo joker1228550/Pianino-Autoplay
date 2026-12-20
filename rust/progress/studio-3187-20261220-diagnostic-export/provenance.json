@@ -1,0 +1,21 @@
+{
+  "proof_commit": "bf18c34293dc543d18aec8058d885a1445c3e6be",
+  "application_base": "9540bc115db9bf2e0a3b601fb202a8c7575fd6d0",
+  "run_id": 50672141855,
+  "windows_job_id": 156358381202,
+  "linux_job_id": 156359939713,
+  "artifact_id": 17384797147,
+  "artifact_bytes": 30073893,
+  "artifact_sha256": "e9af76b083e3e746834b317010b6a678c7aa7facd69f16504070b37979c55b99",
+  "root_independent_readback": "PASS",
+  "source_bindings": 748,
+  "native_observations": 8,
+  "cli_cases": 14,
+  "independent_zip_readbacks": 3,
+  "reader_negative_controls": 26,
+  "png_visual_review": [
+    "reviewed_recognition.png",
+    "exported.png"
+  ],
+  "physical_acceptance": false
+}

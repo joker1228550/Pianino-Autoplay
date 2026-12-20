@@ -1,0 +1,30 @@
+{
+  "schema": "pianino.full.reviewed-evidence.v1",
+  "run": 50673831544,
+  "windows_job": 156363731863,
+  "linux_job": 156364536228,
+  "windows_conclusion": "success",
+  "linux_conclusion": "success",
+  "local_readback": "passed",
+  "artifact_id": 17385252463,
+  "artifact_bytes": 244366565,
+  "artifact_sha256": "ce3dd945adc6cd02f445aa3bb3a59c5a78af71eb8c01535eaaccc62dd4d680aa",
+  "proof_commit": "fd253ea6ee05b981eee6edcab62a38467f6202a3",
+  "application_commit": "9540bc115db9bf2e0a3b601fb202a8c7575fd6d0",
+  "source_bindings": 98,
+  "uia_commands": 64,
+  "actual_app_trials": 4,
+  "wizard_clean_exits": 5,
+  "negative_controls": 13,
+  "visually_reviewed_png": [
+    "ordinary-refused.png",
+    "new-plan.png",
+    "existing-plan.png",
+    "race-failed.png",
+    "new-initial-library.png"
+  ],
+  "overlapping_controls_observed": false,
+  "private_library_accepted": false,
+  "physical_audio_accepted": false,
+  "production_release_accepted": false
+}

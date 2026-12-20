@@ -86,6 +86,8 @@ pub enum Control {
     OpenAppearance,
     OpenUpdates,
     OpenDiagnostics,
+    OpenAudioDiagnostics,
+    OpenHelp,
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -108,6 +110,8 @@ impl SettingDestination {
             Control::OpenAppearance => 6,
             Control::OpenUpdates => 7,
             Control::OpenDiagnostics => 8,
+            Control::OpenAudioDiagnostics => 9,
+            Control::OpenHelp => 10,
             _ => 0,
         }
     }
@@ -161,7 +165,25 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         description: "Просмотр состава и сохранение локального отчёта без отправки данных.",
         aliases: "настройки диагностика отчет журнал ошибки поддержка экспорт очередь распознавание diagnostics",
     },
+    SettingDestination {
+        control: Control::OpenAudioDiagnostics,
+        title: "Проверка звучания…",
+        description: "Проверка устройства вывода и явная запись выбранного звучания.",
+        aliases: "звук запись диагностика loopback wasapi слышимость",
+    },
+    SettingDestination {
+        control: Control::OpenHelp,
+        title: "Помощь…",
+        description: "Три первых шага, действующие клавиши, подсказки и документы.",
+        aliases: "помощь первые шаги начало обучение справка инструкция документы ограничения восстановить скрыть подсказки help",
+    },
 ];
+
+/// Ctrl+K is a navigation entry only while it is free in the Studio scope.
+/// Existing saved commands, including Start/Stop, keep their exact precedence.
+pub fn main_search(bindings: &Bindings, scope: Scope, key: u16) -> bool {
+    scope == STUDIO && key == (CTRL | 0x4b) && bindings.resolve(scope, key).is_none()
+}
 pub struct Editor {
     pub draft: Bindings,
     pub group: usize,
@@ -400,6 +422,12 @@ mod tests {
             ("автоматически уведомлять", Control::OpenUpdates, 7),
             ("диагностика отчёт", Control::OpenDiagnostics, 8),
             ("очередь распознавание", Control::OpenDiagnostics, 8),
+            ("проверка звучания", Control::OpenAudioDiagnostics, 9),
+            ("loopback wasapi", Control::OpenAudioDiagnostics, 9),
+            ("помощь", Control::OpenHelp, 10),
+            ("HELP", Control::OpenHelp, 10),
+            ("восстановить подсказки", Control::OpenHelp, 10),
+            ("первые шаги", Control::OpenHelp, 10),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;
@@ -474,6 +502,46 @@ mod tests {
         assert_eq!(editor.focus, Control::OpenMidiImport);
         assert_eq!(editor.draft, Bindings::empty());
         assert!(editor.can_undo());
+        editor.undo();
+        assert_eq!(editor.draft, Bindings::default());
+    }
+    #[test]
+    fn studio_search_fallback_never_overrides_saved_commands_or_other_scopes() {
+        let key = CTRL | 0x4b;
+        for bindings in [Bindings::default(), Bindings::empty(), Bindings::extended()] {
+            let before = bindings;
+            assert!(main_search(&bindings, STUDIO, key));
+            for scope in [
+                NOTES, EDIT, GAME, MIDI, SOUND, LESSON, HUD, CAL, REVIEW, ARCHIVE, TEXT, ACAPELLA,
+            ] {
+                assert!(!main_search(&bindings, scope, key));
+            }
+            for key in [0x4b, CTRL | 0x4c, 0x70, 0x71] {
+                assert!(!main_search(&bindings, STUDIO, key));
+            }
+            assert_eq!(bindings, before);
+        }
+        for action in [0, 2, 6] {
+            let mut saved = Bindings::empty();
+            saved.set(action, key).unwrap();
+            let restored = Bindings::decode(&saved.bytes()).unwrap();
+            assert_eq!(restored.resolve(STUDIO, key), Some(ACTIONS[action].command));
+            assert!(!main_search(&restored, STUDIO, key));
+            saved.set(action, 0).unwrap();
+            assert!(main_search(&saved, STUDIO, key));
+        }
+    }
+    #[test]
+    fn help_discovery_preserves_dirty_draft_and_navigation() {
+        let mut editor = Editor::new(Bindings::default());
+        editor.replace(Bindings::empty());
+        settings_query(&mut editor, "первые шаги");
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::OpenHelp);
+        assert_eq!(editor.draft, Bindings::empty());
+        assert!(editor.can_undo());
+        assert_eq!(editor.listening, None);
+        assert_eq!(editor.swap, None);
         editor.undo();
         assert_eq!(editor.draft, Bindings::default());
     }

@@ -1,0 +1,74 @@
+{
+  "schema": "pianino.owner-dirty.native-readback-provenance.v1",
+  "date": "2026-12-20",
+  "run_id": 50670364946,
+  "run_attempt": 1,
+  "windows_job": 156352812894,
+  "linux_job": 156353498675,
+  "artifact_id": 17382744891,
+  "artifact_bytes": 121791430,
+  "artifact_sha256": "d2056fb8b5592844f3a1f955c27dd30d4fe06457e0b625208760f1877f4c7155",
+  "proof_commit": "9829618a456538a0d9c994a874a7527b12d98551",
+  "original_failed_run": 50669405135,
+  "source_binding_count": 810,
+  "exact_source_readback": true,
+  "local_reader_exit": 0,
+  "visual_review": [
+    {
+      "file": "owner-dirty-B-library.png",
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d",
+      "width": 960,
+      "height": 600,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "owner-dirty-cancel-dialog.png",
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548",
+      "width": 401,
+      "height": 153,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "owner-dirty-confirm-dialog.png",
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548",
+      "width": 401,
+      "height": 153,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "owner-dirty-plan-B.png",
+      "sha256": "704ff0190d6441d6ae47dddf42520238a6544acfe9a2dfdfe0b705f0d406efad",
+      "width": 924,
+      "height": 665,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "owner-dirty-prepared.png",
+      "sha256": "87699e8d1f971d5c6e9013c2b3460cb697904a0d434192594383db4583dfe460",
+      "width": 720,
+      "height": 568,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    },
+    {
+      "file": "owner-dirty-retained-note.png",
+      "sha256": "d8dd909aca195746c12298b53880ce88b1db860bc912f75e52dee77a02b7dc75",
+      "width": 960,
+      "height": 600,
+      "visually_reviewed": true,
+      "overlap_observed": false,
+      "clipped_controls_observed": false
+    }
+  ],
+  "physical_hardware_acceptance": false,
+  "final_acceptance": false
+}

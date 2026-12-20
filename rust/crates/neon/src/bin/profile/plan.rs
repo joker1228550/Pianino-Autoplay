@@ -2,6 +2,8 @@
 //! apply settings, copy files, follow old references or start old software.
 #[path = "audio_evidence.rs"]
 mod audio_evidence;
+#[path = "audio_capture.rs"]
+mod audio_capture;
 #[path = "cache_cleanup.rs"]
 mod cache_cleanup;
 #[path = "conflicts.rs"]
@@ -646,6 +648,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         return Some(result);
     }
     if let Some(result) = loopback::command(args) {
+        return Some(result);
+    }
+    if let Some(result) = audio_capture::command(args) {
         return Some(result);
     }
     if args.first()?.to_str()? == "--import-skill" {

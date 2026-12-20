@@ -1,0 +1,78 @@
+{
+  "schema": "pianino.rust-owner.dirty.readback.v1",
+  "passed": true,
+  "proof_commit": "9829618a456538a0d9c994a874a7527b12d98551",
+  "application_commits": {
+    "A": "69d6383245a256201604f4cf366a566170e8d400",
+    "B": "82674441acbc4ceac19db8bbeb1580fbdc2585e6"
+  },
+  "portable_sha256": {
+    "A": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+    "B": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a"
+  },
+  "application_ci_mode": false,
+  "ci_metrics_observed": false,
+  "application_launches": 3,
+  "managed_commands": 5,
+  "owner_requests": 4,
+  "actual_unsaved_project": true,
+  "actual_dirty_guard_cancel": true,
+  "applied_velocity_before_and_after_cancel": 64,
+  "new_explicit_restart": true,
+  "cancelled_ticket_reused": false,
+  "previous_processes_exited_before_first_B_write": true,
+  "first_B_creation_100ns": 134422689668258023,
+  "B_ready": true,
+  "rollback_exercised": false,
+  "protected_profile_files": 9,
+  "ordinary_profile": {
+    "files": 15,
+    "versions": 2,
+    "diagnostics": 3,
+    "session_pin": "d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7",
+    "applied_sha256": "d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7"
+  },
+  "retained_payload_files": 30,
+  "captures": 6,
+  "transient_uia_reads": 1,
+  "status_revisions": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "native_evidence_read": true,
+  "windows_executed_by_reader": false,
+  "full_owner_acceptance": false,
+  "open_items": [
+    "owner return interruptions outside the ordinary dirty-close route"
+  ],
+  "release_accepted": false,
+  "negative_controls": {
+    "passed": true,
+    "negative_controls": 20,
+    "rejected": [
+      "ordinary-replaced-with-CI",
+      "ordinary-private-metrics",
+      "not-an-unsaved-document",
+      "dirty-draft-instead-of-document",
+      "guard-wrong-owned-HWND",
+      "guard-default-OK",
+      "guard-paint-skipped-children",
+      "guard-post-capture-owner-changed",
+      "guard-unsuccessful-PrintWindow",
+      "guard-Cancel-became-OK",
+      "cancel-killed-Studio",
+      "missing-new-explicit-Restart",
+      "missing-post-Cancel-note-read",
+      "retained-note-wrong-capture-scene",
+      "retained-note-unbound-to-UIA",
+      "retained-note-forged-region-count",
+      "ordinary-Updates-profile-bypass",
+      "missing-protected-PNREVIEW",
+      "B-write-before-old-helper-exit",
+      "missing-actual-B-Ready"
+    ],
+    "native_executed": false
+  }
+}

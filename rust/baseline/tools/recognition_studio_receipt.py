@@ -14,6 +14,8 @@ import tempfile
 
 from catalog_receipt import _equal
 from notifications_receipt import _fixture_png, _png_dimensions
+from recognition_options_receipt import (BASIC_DEFAULT, P06_INPUT_BYTES, P06_INPUT_SHA,
+    P06_MODEL_SAMPLES, P06_SOURCE_FRAMES, P06_SOURCE_RATE)
 
 SCHEMA = "pianino.recognition-studio.v1"
 RESULT = "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
@@ -84,6 +86,18 @@ def _positive(value, maximum):
         raise ValueError("invalid recognition source size")
 
 
+def explicit_job(source_hash):
+    inputs = f"input.bytes={P06_INPUT_BYTES}\ninput.sha256={source_hash}\n"
+    selection = (f"selection=wav-frames\nsource.bytes={P06_INPUT_BYTES}\nsource.sha256={source_hash}\n"
+                 f"source.rate={P06_SOURCE_RATE}\nsource.frames={P06_SOURCE_FRAMES}\nselection.start-us=0\n"
+                 f"selection.end-us=end\nselection.first-frame=0\nselection.end-frame={P06_SOURCE_FRAMES}\n")
+    plan = ("PIANINO-RECOGNITION-ADD-PLAN-4\n" + inputs
+            + f"samples={P06_MODEL_SAMPLES}\nengine=basic-pitch\noptions={BASIC_DEFAULT}\n" + selection + "writes=none\n").encode()
+    ident = digest(plan)[:32]
+    return (f"PIANINO-RECOGNITION-JOB-4\nid={ident}\n" + inputs
+            + f"engine=basic-pitch\nmodel.sha256={MODEL}\noptions={BASIC_DEFAULT}\n" + selection).encode(), ident
+
+
 def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
     proof = native.get("studio_result")
     if not isinstance(proof, dict) or any(not _equal(proof.get(key), value) for key, value in FIXED.items()):
@@ -104,14 +118,11 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
             or not _equal(proof.get("source_files"), {name: digest(data) for name, data in source.items()})
             or digest(source["transcription.mid"]) != RESULT):
         raise ValueError("recognition immutable source publication differs")
-    job = _manifest(source["job.manifest"], "PIANINO-RECOGNITION-JOB-1",
-                    ("id", "input.bytes", "input.sha256", "engine", "model.sha256", "selection"))
     source_hash = native.get("source_sha256", "")
-    if (not re.fullmatch(r"[0-9a-f]{64}", source_hash) or job["id"] != source_hash[:32]
-            or job["input.sha256"] != source_hash or job["engine"] != "basic-pitch"
-            or job["model.sha256"] != MODEL or job["selection"] != "whole-wav"):
+    expected_job, expected_id = explicit_job(source_hash)
+    if (source_hash != P06_INPUT_SHA or source["job.manifest"] != expected_job
+            or native.get("job_id") != expected_id or native.get("options") != BASIC_DEFAULT):
         raise ValueError("recognition immutable job identity differs")
-    _positive(job["input.bytes"], 512 * 1024 * 1024)
     outcome = _manifest(source["recognition-result.manifest"], "PIANINO-RECOGNITION-OUTCOME-1",
                         ("job.sha256", "attempt", "status", "samples", "notes", "result.bytes", "result.sha256"))
     expected = dict(outcome, **{"job.sha256": digest(source["job.manifest"]), "attempt": "3",
@@ -119,7 +130,8 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
                                "result.bytes": str(len(source["transcription.mid"]))})
     if outcome != expected:
         raise ValueError("recognition outcome no longer binds the exact job/attempt/result")
-    _positive(outcome["samples"], 22050 * 1800)
+    if outcome["samples"] != str(P06_MODEL_SAMPLES):
+        raise ValueError("recognition result source frames/inference sample clock differs")
     projects = {name: (root / name).read_bytes() for name in PROJECT_FILES}
     if not _equal(proof.get("project_files"), {name: digest(data) for name, data in projects.items()}):
         raise ValueError("recognition edited project checksums differ")
@@ -145,7 +157,7 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
     dpi = geometry.get("layout_dpi")
     if (type(dpi) is not int or not 1 <= dpi <= 768
             or any(not _equal(geometry.get(key), value) for key, value in
-                   dict(controls=35, overlaps=0, labels_fitted=25, fonts_checked=35,
+                   dict(controls=38, overlaps=0, labels_fitted=28, fonts_checked=38,
                         preview_only=False, client=[764 * dpi // 96, 570 * dpi // 96]).items())):
         raise ValueError("recognition Studio controls are missing or clipped")
     captures = proof.get("captures")
@@ -180,11 +192,10 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
 def self_test():
     midi = (Path(__file__).resolve().parents[2] / "fixtures/p06-transcribed.mid").read_bytes()
     assert digest(midi) == RESULT
-    source_hash = "a" * 64
-    job = (f"PIANINO-RECOGNITION-JOB-1\nid={source_hash[:32]}\ninput.bytes=441044\n"
-           f"input.sha256={source_hash}\nengine=basic-pitch\nmodel.sha256={MODEL}\nselection=whole-wav\n").encode()
+    source_hash = P06_INPUT_SHA
+    job, job_id = explicit_job(source_hash)
     outcome = (f"PIANINO-RECOGNITION-OUTCOME-1\njob.sha256={digest(job)}\nattempt=3\n"
-               f"status=ready\nsamples=220500\nnotes=53\nresult.bytes={len(midi)}\nresult.sha256={RESULT}\n").encode()
+               f"status=ready\nsamples={P06_MODEL_SAMPLES}\nnotes=53\nresult.bytes={len(midi)}\nresult.sha256={RESULT}\n").encode()
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         source_root = root / "recognition-studio-source"
@@ -218,11 +229,12 @@ def self_test():
         proof = dict(FIXED, neon_sha256="b" * 64, worker_sha256="c" * 64, bank_sha256="d" * 64,
                      result_sha256=RESULT, source_files={name: digest(data) for name, data in source.items()},
                      project_files={name: digest(data) for name, data in projects.items()},
-                     geometry=dict(layout_dpi=96, controls=35, overlaps=0, labels_fitted=25,
-                                   fonts_checked=35, preview_only=False, client=[764, 570]),
+                     geometry=dict(layout_dpi=96, controls=38, overlaps=0, labels_fitted=28,
+                                   fonts_checked=38, preview_only=False, client=[764, 570]),
                      working_midi_sha256=[RESULT] * 4, snapshots=[snapshot(n) for n in (1, 2, 3)],
                      captures=captures, session=session)
-        native = dict(studio_result=proof, result_sha256=RESULT, source_sha256=source_hash, notes=53, attempts=3)
+        native = dict(studio_result=proof, result_sha256=RESULT, source_sha256=source_hash, notes=53, attempts=3,
+                      job_id=job_id, options=BASIC_DEFAULT)
         negatives = 0
 
         def check(value):

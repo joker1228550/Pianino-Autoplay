@@ -46,6 +46,16 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
     invalidate(hwnd)
 }
 
+pub(super) fn search(hwnd: Handle, app: &mut App) {
+    if app.preferences.is_none() {
+        editor(hwnd, app);
+    }
+    if let Some(panel) = app.preferences.as_mut() {
+        panel.find();
+        invalidate(hwnd);
+    }
+}
+
 pub(super) fn open_data(hwnd: Handle, app: &mut App) {
     if app.data.is_some() {
         return;
@@ -224,6 +234,28 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = "Сначала остановите прослушивание".into();
             } else if let Err(error) = diagnostic_export::open(hwnd, app.ci) {
                 p.notice = error;
+            }
+        }
+        C::OpenAudioDiagnostics => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if let Err(error) = audio_diagnostics::open(hwnd, app)
+                && let Some(panel) = app.preferences.as_mut()
+            {
+                panel.notice = error;
+            }
+        }
+        C::OpenHelp => {
+            let diagnostics = p.draft == app.keys && !notice_bridge::performing(app);
+            if let Err(error) = help::open(
+                hwnd,
+                app.ci,
+                app.keys,
+                app.appearance.applied.text_scale.percent(),
+                diagnostics,
+            ) && let Some(panel) = app.preferences.as_mut()
+            {
+                panel.notice = error;
             }
         }
         C::OpenPlayback => {
@@ -593,6 +625,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     };
     let k = wp as u16 | if ctrl { sc::CTRL } else { 0 };
     let resolved = app.keys.resolve(view, k);
+    if !shift && !repeat && sc::main_search(&app.keys, view, k) {
+        search(hwnd, app);
+        return Some(0);
+    }
     let chord = live
         && app.keyboard == keys::Mapping::Virtual
         && matches!(resolved, Some(sc::START | sc::PAUSE | sc::STOP))

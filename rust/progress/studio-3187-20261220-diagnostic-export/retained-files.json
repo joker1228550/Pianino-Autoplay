@@ -1,0 +1,37 @@
+[
+  {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 76163,
+    "sha256": "aa277d86a7b1f32c676d3badde0a590098af20e5e4b11bfa49dae2bc75057bcd"
+  },
+  {
+    "file": "diagnostic-export-check.json",
+    "bytes": 225597,
+    "sha256": "05fb7d5cf0950e39cafe059aca6bbf21897f6378e3cda5127d5b874c0ea164fe"
+  },
+  {
+    "file": "exported.png",
+    "bytes": 27259,
+    "sha256": "38d53ef0a7e39d10bf3828d8bb932a8a89ca0d9dcad49f7280cc4412fa4f3052"
+  },
+  {
+    "file": "extraction.json",
+    "bytes": 314,
+    "sha256": "e6cdf3ac9a6adcba930e784aa74d09a089713ea408c41b0598e99c7125485d48"
+  },
+  {
+    "file": "provenance.json",
+    "bytes": 664,
+    "sha256": "1772f0a85b018ebf072c3608e95305fe3b0334eeff2de7bd0f08225a4f74a460"
+  },
+  {
+    "file": "readback.json",
+    "bytes": 200,
+    "sha256": "fd3809be1e1e2df067f60710535d2c74a25c3a9d804abfd1c829e2051202ba59"
+  },
+  {
+    "file": "reviewed_recognition.png",
+    "bytes": 27169,
+    "sha256": "8fcd9ba309423e9816b90edd3233d058979f4b31fe1859cdddb3757c6dcc257d"
+  }
+]

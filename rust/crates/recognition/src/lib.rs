@@ -3,6 +3,10 @@ pub mod audio;
 pub mod checkpoint;
 pub mod decode;
 pub mod dettato;
+pub mod options;
+#[cfg(test)]
+mod options_oracle_tests;
+pub mod quiet_tail;
 pub mod writer;
 pub const CANCELLED: &str = "Распознавание отменено";
 pub const SAMPLE_RATE: usize = 22_050;
@@ -121,8 +125,19 @@ impl Model {
         cancel: &AtomicBool,
         progress: impl FnMut(usize, usize),
     ) -> Result<Vec<Note>, String> {
+        self.recognize_options(pcm, cancel, options::BasicPitch::default(), progress)
+    }
+
+    pub fn recognize_options(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+        options: options::BasicPitch,
+        progress: impl FnMut(usize, usize),
+    ) -> Result<Vec<Note>, String> {
+        options.validate()?;
         let map = self.infer(pcm, cancel, progress)?;
-        decode::decode(map.notes, map.onsets, pcm, cancel)
+        decode::with_options(map.notes, map.onsets, pcm, cancel, options)
     }
 
     pub fn recognize_with(
@@ -132,8 +147,20 @@ impl Model {
         cache: &mut dyn checkpoint::Windows,
         progress: impl FnMut(usize, usize, bool),
     ) -> Result<Vec<Note>, String> {
+        self.recognize_cached_options(pcm, cancel, cache, options::BasicPitch::default(), progress)
+    }
+
+    pub fn recognize_cached_options(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+        cache: &mut dyn checkpoint::Windows,
+        options: options::BasicPitch,
+        progress: impl FnMut(usize, usize, bool),
+    ) -> Result<Vec<Note>, String> {
+        options.validate()?;
         let map = self.infer_with(pcm, cancel, Some(cache), progress)?;
-        decode::decode(map.notes, map.onsets, pcm, cancel)
+        decode::with_options(map.notes, map.onsets, pcm, cancel, options)
     }
 }
 

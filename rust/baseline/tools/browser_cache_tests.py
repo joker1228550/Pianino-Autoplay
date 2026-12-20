@@ -5,18 +5,39 @@ from hashlib import sha256
 import unittest
 from urllib.parse import urlencode
 
-from browser_cache_receipt import CAPTURES, PROTECTED, STAGES, RESOURCE, validate
+from browser_cache_receipt import CAPTURES, CONTROLS, PROTECTED, STAGES, RESOURCE, validate
 from browser_receipt import COOKIE_OS, COOKIE_VP, LOADER_SHA256, SEQUENCE
+
+
+def geometry_fixture(size):
+    """Reader input only: this is never written as native or screenshot evidence."""
+    result = dict(pid=11, hwnd=100, dpi=96, client=[0, 0, *size], controls=[])
+    widths = {1: 64, 2: 72, 3: 90, 4: 64, 5: 110, 6: 116, 9: 150}
+    left = 12
+    for control, label in CONTROLS.items():
+        if control == 200:
+            rect = [12, 48, size[0] - 198, 76]
+        elif control in (11, 8):
+            start = size[0] - (186 if control == 11 else 96)
+            rect = [start, 48, start + 84, 76]
+        else:
+            rect = [left, 10, left + widths[control], 38]
+            left += widths[control] + 6
+        result["controls"].append(dict(id=control, hwnd=1000 + control, rect=rect, visible=True,
+            enabled=True, text=label or "http://127.0.0.1:10001/318702",
+            **{"class": "edit" if control == 200 else "button"}))
+    return result
 
 
 def fixture():
     commit = "1" * 40
     hashes = {key: "2" * 64 for key in ("exe_sha256", "bank_sha256", "midi_sha256")}
     protected = {key: sha256(value).hexdigest() for key, value in PROTECTED.items()}
-    data = dict(schema="pianino.browser-cache.native.v1", commit=commit, **hashes,
+    data = dict(schema="pianino.browser-cache.native.v2", commit=commit, **hashes,
         loader_sha256=LOADER_SHA256, scope="selected-live-profile-disk-cache", data_kinds=256,
         file_count=None, freed_bytes=None, runtime_version="142.0.0.1", fixture_origin="http://127.0.0.1:10001",
-        snapshots=[], dialogs=[], captures=[{"file": name} for name in CAPTURES],
+        snapshots=[], dialogs=[], captures=[dict(file=name, geometry=geometry_fixture(size))
+                                           for name, size in CAPTURES.items()],
         protected_before=protected, protected_after=protected.copy(), clean_exits=[11, 22], process_ids=[11, 22], passed=True)
     http = dict(schema="pianino.browser.http.v1", origin=data["fixture_origin"], requests=[], forbidden_requests=0)
     def request(path, cookie, held=False, nonce=""):
@@ -110,6 +131,29 @@ class ReaderTests(unittest.TestCase):
         self.rejects(lambda d: d["snapshots"].pop())
         self.rejects(lambda d: d.update(clean_exits=[]))
         self.rejects(lambda d: d.update(process_ids=[11, 11], clean_exits=[11, 11]))
+
+    def test_geometry_requires_actual_owner_client_and_all_visible_controls(self):
+        for field, value in (("pid", 22), ("hwnd", 999), ("dpi", 120), ("client", [0, 0, 1080, 720])):
+            self.rejects(lambda d, field=field, value=value: d["captures"][0]["geometry"].update({field: value}))
+        self.rejects(lambda d: d["captures"][0]["geometry"]["controls"].pop())
+        for field, value in (("visible", False), ("enabled", False), ("class", "static"), ("text", ""), ("hwnd", 100)):
+            self.rejects(lambda d, field=field, value=value: d["captures"][0]["geometry"]["controls"][8].update({field: value}))
+
+    def test_stale_clipped_overlapping_or_tiny_rectangles_are_rejected(self):
+        # Exactly the shape of the observed v1 failure: 1030px layout retained
+        # inside the 850px actual client. The old pixel-only reader accepted it.
+        self.rejects(lambda d: d["captures"][0].update(geometry=geometry_fixture((1030, 720)) | {"client": [0, 0, 850, 520]}))
+        for rect in ([842, 48, 926, 76], [664, 48, 748, 600], [1, 48, 85, 76],
+                     [650, 48, 734, 76], [664, 48, 748, 60], [664, 48, 674, 76]):
+            self.rejects(lambda d, rect=rect: d["captures"][0]["geometry"]["controls"][8].update(rect=rect))
+        self.rejects(lambda d: d["captures"][0]["geometry"]["controls"][8].update(rect=[664, 49, 748, 77]))
+
+    def test_resize_requires_expansion_and_return_to_minimum(self):
+        self.rejects(lambda d: d["captures"].pop())
+        self.rejects(lambda d: d["captures"][2].update(geometry=copy.deepcopy(d["captures"][1]["geometry"])))
+        self.rejects(lambda d: d["captures"][1].update(geometry=geometry_fixture((850, 520)) | {"client": [0, 0, 1080, 720]}))
+        self.rejects(lambda d: d["captures"][2]["geometry"]["controls"][0].update(rect=[13, 10, 77, 38]))
+        self.rejects(lambda d: d.update(schema="pianino.browser-cache.native.v1"))
 
 
 if __name__ == "__main__":

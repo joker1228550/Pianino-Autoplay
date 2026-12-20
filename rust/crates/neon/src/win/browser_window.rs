@@ -1175,6 +1175,14 @@ impl Window {
                 .and_then(|v| v.cache.last_hresult)
                 .map_or(-1, |hr| hr as isize),
             48 => isize::from(self.cache_confirming),
+            // Bounded UTF-16 reads expose the same visible status to the CI
+            // observer. No cross-process pointer, path lookup or action.
+            49 => self.note.encode_utf16().take(1024).count() as isize,
+            50..=1073 => self
+                .note
+                .encode_utf16()
+                .nth(metric - 50)
+                .map_or(-1, |unit| unit as isize),
             _ => -1,
         }
     }
@@ -1515,7 +1523,15 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
             window.layout();
             0
         }
-        3 | 0x47 => {
+        0x47 => {
+            // DefWindowProc dispatches WM_SIZE/WM_MOVE for WINDOWPOSCHANGED.
+            // Release the borrow first: both messages re-enter this procedure.
+            // Swallowing this notification leaves controls and WebView at the
+            // previous client size after a real user or SetWindowPos resize.
+            drop(window);
+            unsafe { DefWindowProcW(hwnd, message, wp, lp) }
+        }
+        3 => {
             if let Some(host) = &window.host {
                 let _ = host.parent_moved();
             }

@@ -1,0 +1,57 @@
+[
+  {
+    "file": "existing-plan.png",
+    "bytes": 32265,
+    "sha256": "c5d8f614569f1ae213634da6f6e2d8d02d600e03b61d723e64bf0f77951e0481"
+  },
+  {
+    "file": "extraction.json",
+    "bytes": 856,
+    "sha256": "fe1d6e892ce612494ff362f3e50b9b2f93f1244ad8494b89461dd394ae1c77c2"
+  },
+  {
+    "file": "new-initial-library.png",
+    "bytes": 40448,
+    "sha256": "02d1027b05cffc8f7e2febbdcb0dbcd520476286a36d65cf27c94924b0cadefd"
+  },
+  {
+    "file": "new-plan.png",
+    "bytes": 31617,
+    "sha256": "e1acb4ffe4f977c25805680d7c214411bc919c17a90c082a7680fbed5edc237d"
+  },
+  {
+    "file": "ordinary-refused.png",
+    "bytes": 23542,
+    "sha256": "7f3c2e0e6d9d3cb222504f3708915101a4e5f81220677b5128301e5e91eea355"
+  },
+  {
+    "file": "provenance.json",
+    "bytes": 954,
+    "sha256": "11cf92460ff24dce46b7da954af1f2235c17aac695fe7e28ec2eae8a476c61b2"
+  },
+  {
+    "file": "race-failed.png",
+    "bytes": 26229,
+    "sha256": "e2957e61b946e43d3330f20bf62666e1b1a139b8d165354fdaeb59b498788c70"
+  },
+  {
+    "file": "readback.json",
+    "bytes": 1566,
+    "sha256": "1acfe96141fab3319ab577447d2ada05734d30e630cd457cd3eafed18417c2bd"
+  },
+  {
+    "file": "rust-full-native.json",
+    "bytes": 212804,
+    "sha256": "0ce8036f49ac3de49e22d1f86545317e7b64cb4e9f7efdbcf0bfdd260c44f5df"
+  },
+  {
+    "file": "setup-uia-transcript.jsonl",
+    "bytes": 38224,
+    "sha256": "2195bc7d7a3b55e29bf0b628d74a612c776ef98d7b0b8e84eb2aa72277cfe3fe"
+  },
+  {
+    "file": "source-snapshot.json",
+    "bytes": 218424,
+    "sha256": "d32e194e1b49e1774f84dde1173790cb925dfab2f3e709bed5914e6d8bee3723"
+  }
+]

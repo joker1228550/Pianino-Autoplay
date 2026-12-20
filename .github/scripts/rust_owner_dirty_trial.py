@@ -21,6 +21,26 @@ import rust_owner_return_trial as returned_native
 import rust_setup_trial as setup_native
 
 
+def acknowledged_cancel_trace(path, expected):
+    """Poll an appending owner trace without accepting an unstable snapshot.
+
+    The bounded reader remains strict. Only its two observed concurrent-change
+    outcomes are pending; bounds, reparse, permissions and other failures are
+    still fatal. The caller's existing deadline bounds repeated appends.
+    """
+    try:
+        retained = proof.contract.bounded_file(path, 65536)
+    except proof.contract.CandidateError as error:
+        if str(error) in ("input identity changed", "input changed while reading"):
+            return None
+        raise
+    try:
+        proof.returned.prepared_trace(retained, expected, complete=False)
+    except ValueError:
+        return None  # Stable but still incomplete; never a successful ACK.
+    return retained
+
+
 def ordinary_panel_type(base):
     class OrdinaryPanel(base):
         def metric(self, key):
@@ -364,12 +384,8 @@ class DirtyProof(returned_native.ReturnProof):
         retained = None
         def acknowledged():
             nonlocal retained
-            retained = proof.contract.bounded_file(log.with_suffix(".pnowner"), 65536)
-            try:
-                proof.returned.prepared_trace(retained, expected, complete=False)
-                return True
-            except ValueError:
-                return False  # An actual appending trace read may be incomplete.
+            retained = acknowledged_cancel_trace(log.with_suffix(".pnowner"), expected)
+            return retained is not None
         self.wait(acknowledged, "actual Cancel ACK without Commit/Apply")
         self.record["cancel_trace"] = self.file("raw/cancelled-owner.pnowner", retained)
         self.record["cancel_result"] = dict(studio_pid=self.process.pid, studio_hwnd=int(self.hwnd),

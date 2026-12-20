@@ -1,0 +1,20 @@
+{
+  "commit": "fd253ea6ee05b981eee6edcab62a38467f6202a3",
+  "source_files": 1220,
+  "added_missing_bindings": [
+    "Release3187Upgrade/Current/setup/model.rs",
+    "Release3187Upgrade/Current/setup/tests.rs",
+    "Release3187Upgrade/Current/setup/download_file.rs",
+    "Release3187Upgrade/Current/setup/download_http.rs",
+    "Release3187Upgrade/Current/setup/download_policy.rs",
+    "Release3187Upgrade/Current/setup/ui/theme.rs",
+    "Release3187Upgrade/Current/setup/ui/layout.rs",
+    "Release3187Upgrade/Current/setup/ui/tests.rs",
+    "Release3187Upgrade/Current/owner_schedule/state.rs",
+    "Release3187Upgrade/Current/owner_schedule.rs"
+  ],
+  "artifact_sha256": "ce3dd945adc6cd02f445aa3bb3a59c5a78af71eb8c01535eaaccc62dd4d680aa",
+  "artifact_files": 218,
+  "extracted_bytes": 275352999,
+  "destination": "/tmp/pianino-full-pass-50673831544"
+}

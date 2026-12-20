@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Reader rejection controls only. These fixtures are not native evidence."""
+import copy
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+from help_receipt import IDS, BUTTONS, STEPS, CLASS, panel, accessible, checked, row, custom_bindings, digest
+
+
+def example():
+    text = "1. Выберите\r\n2. Проверьте\r\n3. Управляйте\r\nНачать» — F2\r\nпродолжение» — F3\r\nСтоп» — F4"
+    controls = {str(i): dict(pid=11, visible=True, text=str(i), enabled=True, font_height=-14,
+        rect=[16, 16+n*40, 744, 46+n*40], label_fits=True) for n,i in enumerate(IDS)}
+    controls["110"].update(text=text, read_only=True)
+    item = dict(step="default_steps", **{"class":CLASS}, pid=11, hwnd=101, owner=102, owner_enabled=False,
+                metrics=[1,0,1,1,0,0,0,0,100,96,0,1], client=[760,590], controls=controls)
+    nodes = [dict(automation_id=str(i), process_id=11, name=controls[str(i)]["text"], enabled=True,
+                  patterns=[10000] if i in BUTTONS else [], framework="Win32", control_type=50000) for i in IDS]
+    next(n for n in nodes if n["automation_id"] == "110").update(patterns=[10004,10014], control_type=50030,
+        document_text=text, document_readonly=True, document_complete=True)
+    return item, dict(process_id=11, nodes=nodes)
+
+
+class ReaderTests(unittest.TestCase):
+    def rejects_panel(self, mutate):
+        item, _ = example(); mutate(item)
+        with self.assertRaises((ValueError, TypeError, KeyError)):
+            panel(item, STEPS[0], [11])
+
+    def test_component_fixture_never_claims_native_execution(self):
+        item, snapshot = example()
+        panel(item, STEPS[0], [11]); accessible(snapshot, item["controls"], 11)
+
+    def test_foreign_owner_missing_applied_values_or_failed_worker_are_rejected(self):
+        for change in (lambda r:r.update(pid=12), lambda r:r.update(owner_enabled=True),
+                       lambda r:r["metrics"].__setitem__(3,0), lambda r:r["metrics"].__setitem__(2,0),
+                       lambda r:r["metrics"].__setitem__(5,2), lambda r:r["metrics"].__setitem__(6,1),
+                       lambda r:r["metrics"].__setitem__(3,True), lambda r:r["controls"].pop("111")):
+            self.rejects_panel(change)
+
+    def test_removed_bindings_hidden_steps_and_dirty_draft_cannot_be_fabricated(self):
+        self.rejects_panel(lambda r:r["controls"]["110"].update(text="Три шага без действующих клавиш"))
+        for expected in (STEPS[5], STEPS[6], STEPS[12]):
+            item,_ = example(); item.update(step=expected[0],pid=11)
+            item["metrics"][1],item["metrics"][3],item["metrics"][8] = expected[2],expected[3],125 if expected[1] == 3 else 100
+            with self.assertRaises(ValueError): panel(item,expected,[11]*5)
+
+    def test_clipped_overlapping_or_shrunk_native_controls_are_rejected(self):
+        for change in (lambda r:r["controls"]["110"].update(font_height=-12),
+                       lambda r:r["controls"]["101"].update(label_fits=False),
+                       lambda r:r["controls"]["102"].update(rect=r["controls"]["101"]["rect"]),
+                       lambda r:r["controls"]["104"].update(rect=[-1,10,100,30]),
+                       lambda r:r["controls"]["110"].update(read_only=False)):
+            self.rejects_panel(change)
+
+    def test_native_uia_document_must_be_complete_readonly_owned_and_equal(self):
+        item,snapshot = example()
+        changes = (lambda s:s.update(nodes=[]), lambda s:s.update(process_id=12),
+            lambda s:s["nodes"].append(copy.deepcopy(s["nodes"][0])),
+            lambda s:s["nodes"][4].update(document_readonly=False),
+            lambda s:s["nodes"][4].update(document_readonly=1),
+            lambda s:s["nodes"][4].update(document_complete=False),
+            lambda s:s["nodes"][4].update(document_text="1. Выберите"),
+            lambda s:s["nodes"][4].update(document_text="x"*32769),
+            lambda s:s["nodes"][4].update(patterns=[10004]),
+            lambda s:s["nodes"][4].update(control_type=50004),
+            lambda s:s["nodes"][4].update(framework="foreign"),
+            lambda s:s["nodes"][0].update(patterns=[]),
+            lambda s:s["nodes"][0].update(enabled=1))
+        for mutate in changes:
+            altered=copy.deepcopy(snapshot); mutate(altered)
+            with self.assertRaises((ValueError, TypeError, KeyError)):
+                accessible(altered,item["controls"],11)
+
+    def test_retained_bytes_refuse_wrong_digest_links_and_path_escape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); raw=b"PNHELP1\0\0"; (root/"hidden.bin").write_bytes(raw)
+            entry=row("hidden.bin",raw); self.assertEqual(checked(root,entry),raw)
+            for field,value in (("file","../hidden.bin"),("file","C:\\hidden.bin"),("sha256","f"*64),("bytes",True)):
+                altered={**entry,field:value}
+                with self.assertRaises(ValueError):checked(root,altered)
+            with self.assertRaises(ValueError):checked(root,entry,limit=2)
+
+    def test_custom_profile_uses_existing_wire_codec_and_exact_conflict(self):
+        data=custom_bindings(); self.assertEqual(data[:8],b"PNSHORT6")
+        self.assertEqual(data[-32:].hex(),digest(data[:-32]))
+        values=struct.unpack("<71H",data[8:-32]); self.assertEqual(values[0],0x77)
+        self.assertEqual(values[1],0); self.assertEqual(values[2],0x78); self.assertEqual(values[69],0x14b)
+        self.assertEqual(sum(value!=0 for value in values),3)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

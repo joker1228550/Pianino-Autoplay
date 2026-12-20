@@ -342,7 +342,7 @@ pub(super) fn run(
                 None => None,
             };
             let mut restored = false;
-            let result = engine.run_ranges_cached(
+            let mut result = engine.run_ranges_cached(
                 samples,
                 rate,
                 Some(rate),
@@ -372,6 +372,21 @@ pub(super) fn run(
             if let Some(warning) = result.drum_warning {
                 println!("warning={warning}");
             }
+            if let Some(Options::Dettato(options)) = job.spec.options {
+                // JOB-1/2/3 preserve the native result they historically used.
+                // JOB-4 explicitly chooses the legacy worker's final filter,
+                // independently of model thresholds and saved segment bytes.
+                let keep = pianino_recognition::quiet_tail::keep(
+                    result.song.notes.iter().map(|n| n.note.start),
+                    &mut source,
+                    stop,
+                    options.suppress_quiet_tail,
+                )?;
+                let before = result.song.notes.len();
+                let mut mask = keep.into_iter();
+                result.song.notes.retain(|_| mask.next().unwrap_or(false));
+                println!("quiet-tail.removed={}", before - result.song.notes.len());
+            }
             let Some(midi) = result.song.midi()? else {
                 return Ok(Analysis::Empty { samples });
             };
@@ -387,7 +402,12 @@ pub(super) fn run(
                 output: midi,
             })
         };
-        match work() {
+        let result = if let Some(Options::Dettato(options)) = job.spec.options {
+            dettato::with_cpu_limit(options.threads, work)
+        } else {
+            work()
+        };
+        match result {
             Ok(result) => result,
             Err(error) if error == CANCELLED => Analysis::Cancelled,
             Err(_) => {

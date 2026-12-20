@@ -146,6 +146,28 @@ def panel(value, stage, pid, owner):
             "diagnostics bounded read-only report")
 
 
+def accessible_panel(result, controls, pid):
+    require(isinstance(result, dict) and result.get("process_id") == pid,
+            "diagnostics real UIA snapshot process differs")
+    nodes = result.get("nodes", [])
+    require(isinstance(nodes, list) and 1 <= len(nodes) <= 512
+            and all(isinstance(node, dict) for node in nodes), "diagnostics real UIA child inventory absent/large")
+    for ident in (111, 112, 113, 114, 115):
+        found = [n for n in nodes if n.get("automation_id") == str(ident)]
+        require(len(found) == 1 and found[0].get("process_id") == pid
+                and found[0].get("enabled") is controls[str(ident)]["enabled"], "diagnostics real UIA/native state differs")
+        if ident == 115:
+            node = found[0]
+            normalize = lambda text: text.replace("\r\n", "\n").replace("\r", "\n")
+            require(node.get("control_type") == 50030 and node.get("framework") == "Win32"
+                    and isinstance(node.get("patterns"), list) and 10014 in node["patterns"]
+                    and node.get("document_complete") is True
+                    and node.get("document_readonly") is True and isinstance(node.get("document_text"), str)
+                    and len(node["document_text"]) <= 4096
+                    and normalize(node["document_text"]) == normalize(controls["115"]["text"]),
+                    "diagnostics complete accessible report differs")
+
+
 def verify(path, exe, worker, bank, commit):
     root = Path(path)
     report = parse_json((root / "check.json").read_bytes())
@@ -183,7 +205,7 @@ def verify(path, exe, worker, bank, commit):
                    ("close", "invoke", "114")):
         require(action in operations, "diagnostics ordinary user route missing: " + str(action))
     query = next(command for command in commands if command["label"] == "query")
-    require(query["request"].get("text") == "диагностика", "diagnostics search query")
+    require(query["request"].get("text") == "диагностика отчёт", "diagnostics search query")
     observed = report.get("observations", [])
     require([(v.get("step"), v.get("stage")) for v in observed] == list(STAGES), "diagnostics complete native sequence")
     previous = 0
@@ -194,15 +216,7 @@ def verify(path, exe, worker, bank, commit):
                 and commands[command - 1]["request"] == dict(op="snapshot")
                 and commands[command - 1]["label"] == step + "_snapshot", "diagnostics native UIA snapshot boundary")
         previous = command
-        nodes = replies[command]["result"].get("nodes", [])
-        for ident in (111, 112, 113, 114, 115):
-            found = [n for n in nodes if n.get("automation_id") == str(ident)]
-            require(len(found) == 1 and found[0].get("process_id") == pid
-                    and found[0].get("enabled") == value["controls"][str(ident)]["enabled"], "diagnostics real UIA/native state differs")
-            if ident == 115:
-                require(found[0].get("value_readonly") is True
-                        and found[0].get("value", "").replace("\r\n", "\n") == value["controls"]["115"]["text"].replace("\r\n", "\n"),
-                        "diagnostics complete accessible report differs")
+        accessible_panel(replies[command]["result"], value["controls"], pid)
         require(value.get("frame") == value.get("audition") == 0, "diagnostics started playback")
         preview = value["controls"]["115"]["text"]
         require("PN_PRIVATE" not in preview and not re.search(r"[0-9a-f]{64}", preview), "diagnostics preview leaked private/raw identity")
@@ -259,7 +273,46 @@ def self_test():
         try: case()
         except (ValueError, zipfile.BadZipFile): pass
         else: raise ValueError("diagnostics negative reader control accepted")
-    return dict(reader_controls=len(cases), passed=True, native_execution=False)
+    # These are parser controls, not replacement evidence for native UIA.
+    controls = {str(i): dict(enabled=i != 113) for i in (111, 112, 113, 114, 115)}
+    controls["115"]["text"] = "Проверяемая сводка\r\n"
+    snapshot = dict(process_id=7, nodes=[dict(automation_id=str(i), process_id=7, enabled=i != 113)
+                                       for i in (111, 112, 113, 114, 115)])
+    snapshot["nodes"][-1].update(control_type=50030, framework="Win32", patterns=[10004, 10014],
+        document_readonly=True, document_text="Проверяемая сводка\n", document_complete=True)
+    accessible_panel(snapshot, controls, 7)
+    altered = []
+    for mutate in (
+        lambda s: s.update(nodes=[]),
+        lambda s: s.update(process_id=8),
+        lambda s: s["nodes"].pop(),
+        lambda s: s["nodes"].append(dict(s["nodes"][0])),
+        lambda s: s["nodes"][0].update(process_id=8),
+        lambda s: s["nodes"][1].update(enabled=False),
+        lambda s: s["nodes"][1].update(enabled=1),
+        lambda s: s["nodes"][-1].update(document_readonly=False),
+        lambda s: s["nodes"][-1].update(document_readonly=None),
+        lambda s: s["nodes"][-1].update(document_readonly=1),
+        lambda s: s["nodes"][-1].update(document_text="Несовпадающий отчёт\n"),
+        lambda s: s["nodes"][-1].pop("document_text"),
+        lambda s: s["nodes"][-1].update(document_text="Проверяемая"),
+        lambda s: s["nodes"][-1].update(document_complete=False),
+        lambda s: s["nodes"][-1].update(document_text="Проверяемая сводка\n\n"),
+        lambda s: s["nodes"][-1].update(patterns=[10004, 10002]),
+        lambda s: s["nodes"][-1].update(framework="Synthetic"),
+        lambda s: s["nodes"][-1].update(document_text="x"*4097),
+        lambda s: s.update(nodes=[None]),
+        lambda s: s.update(nodes=s["nodes"] * 103),
+    ):
+        value = json.loads(json.dumps(snapshot))
+        mutate(value)
+        altered.append(value)
+    for value in altered:
+        try: accessible_panel(value, controls, 7)
+        except ValueError: pass
+        else: raise ValueError("diagnostics altered UIA child control accepted")
+    return dict(reader_controls=len(cases) + len(altered), archive_controls=len(cases),
+                uia_controls=len(altered), passed=True, native_execution=False)
 
 
 if __name__ == "__main__":

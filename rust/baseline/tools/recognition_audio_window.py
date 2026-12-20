@@ -6,6 +6,7 @@ import subprocess
 
 from profile_plan import require
 from recognition_audio_receipt import CASES, digest, fields, read_case, verify
+from recognition_options_receipt import DETTATO_DEFAULT
 
 
 def command(exe, *args, code=0):
@@ -50,8 +51,8 @@ def probe(exe, neon, folder):
                 b"PIANINO-RECOGNITION-QUEUE-2\n"), "GUI created a legacy WAV-only queue")
             ui.set(rw.RANGE_START, "0.010001")
             ui.set(rw.RANGE_END, "0.030001")
-            plan = command(exe, "--recognition-range-plan", queue, live_source, "10001", "30001")
-            proposal = fields(plan.encode("ascii"), "PIANINO-RECOGNITION-ADD-PLAN-3")
+            plan = command(exe, "--recognition-options-plan", queue, live_source, "10001", "30001", DETTATO_DEFAULT)
+            proposal = fields(plan.encode("ascii"), "PIANINO-RECOGNITION-ADD-PLAN-4")
             approval = proposal["plan.sha256"]
             job_id = approval[:32]
             ui.click(rw.PLAN)

@@ -874,6 +874,8 @@ impl Builder<'_> {
                         C::OpenAppearance => ("open-appearance", "Масштаб текста"),
                         C::OpenUpdates => ("open-updates", "Обновления"),
                         C::OpenDiagnostics => ("open-diagnostics", "Диагностика и отчёт"),
+                        C::OpenHelp => ("open-help", "Помощь"),
+                        C::OpenAudioDiagnostics => ("open-audio-diagnostics", "Проверка звучания"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())

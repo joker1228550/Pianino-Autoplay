@@ -1,0 +1,9 @@
+{
+  "commit": "bf18c34293dc543d18aec8058d885a1445c3e6be",
+  "source_files": 1210,
+  "added_missing_bindings": [],
+  "artifact_sha256": "e9af76b083e3e746834b317010b6a678c7aa7facd69f16504070b37979c55b99",
+  "artifact_files": 70,
+  "extracted_bytes": 47281814,
+  "destination": "/tmp/pianino-diag-pass-50672141855"
+}
