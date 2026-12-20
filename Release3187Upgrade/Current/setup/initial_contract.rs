@@ -67,10 +67,19 @@ impl Spec {
         let text = std::str::from_utf8(raw).map_err(|_| BAD)?;
         let lines: Vec<_> = text.split('\n').collect();
         let personal = match lines.first().copied() {
-            Some("PNFULL1") if raw.len() <= 512 && lines.len() == 12
-                && lines[10] == "END PNFULL1" && lines[11].is_empty() => false,
-            Some("PNFULL2") if lines.len() == 16
-                && lines[14] == "END PNFULL2" && lines[15].is_empty() => true,
+            Some("PNFULL1")
+                if raw.len() <= 512
+                    && lines.len() == 12
+                    && lines[10] == "END PNFULL1"
+                    && lines[11].is_empty() =>
+            {
+                false
+            }
+            Some("PNFULL2")
+                if lines.len() == 16 && lines[14] == "END PNFULL2" && lines[15].is_empty() =>
+            {
+                true
+            }
             _ => return Err(BAD),
         };
         let [
@@ -123,12 +132,20 @@ impl Spec {
     }
 
     fn schema(&self) -> &'static str {
-        if self.personal.is_some() { "pianino-current-bundle-v2" } else { "pianino-current-bundle-v1" }
+        if self.personal.is_some() {
+            "pianino-current-bundle-v2"
+        } else {
+            "pianino-current-bundle-v1"
+        }
     }
 
     #[cfg(test)]
     pub fn encode(&self) -> String {
-        let header = if self.personal.is_some() { "PNFULL2" } else { "PNFULL1" };
+        let header = if self.personal.is_some() {
+            "PNFULL2"
+        } else {
+            "PNFULL1"
+        };
         let mut text = format!(
             "{header}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n",
             self.portable,
@@ -142,22 +159,36 @@ impl Spec {
             self.bytes
         );
         if let Some(personal) = &self.personal {
-            text.push_str(&format!("{}\n{}\n{}\n{}\n", personal.trash,
-                personal.optional_auto_missing, personal.metadata_files, personal.package_manifest));
+            text.push_str(&format!(
+                "{}\n{}\n{}\n{}\n",
+                personal.trash,
+                personal.optional_auto_missing,
+                personal.metadata_files,
+                personal.package_manifest
+            ));
         }
         text.push_str(&format!("END {header}\n"));
         text
     }
 
     pub fn report(&self) -> Vec<u8> {
-        let header = if self.personal.is_some() { "PNCURRENT2" } else { "PNCURRENT1" };
-        let mut text = format!("{header}\nmanifest_sha256={}\narchive_sha256={}\ntracks={}\noriginals={}\ncovers={}\n",
-            self.manifest, self.archive, self.tracks, self.originals, self.covers);
+        let header = if self.personal.is_some() {
+            "PNCURRENT2"
+        } else {
+            "PNCURRENT1"
+        };
+        let mut text = format!(
+            "{header}\nmanifest_sha256={}\narchive_sha256={}\ntracks={}\noriginals={}\ncovers={}\n",
+            self.manifest, self.archive, self.tracks, self.originals, self.covers
+        );
         if let Some(personal) = &self.personal {
             text.push_str(&format!("trash={}\noptional_auto_missing={}\nmetadata_files={}\npackage_manifest_sha256={}\n",
                 personal.trash, personal.optional_auto_missing, personal.metadata_files, personal.package_manifest));
         }
-        text.push_str(&format!("bytes={}\npublished=true\nEND {header}\n", self.bytes));
+        text.push_str(&format!(
+            "bytes={}\npublished=true\nEND {header}\n",
+            self.bytes
+        ));
         text.into_bytes()
     }
 
@@ -212,71 +243,90 @@ impl Spec {
         let mut covers = 0usize;
         let mut metadata = 0usize;
         let mut package = false;
-        let mut fields = vec!["schema", "archive", "archive_bytes", "archive_sha256", "tracks", "files"];
+        let mut fields = vec![
+            "schema",
+            "archive",
+            "archive_bytes",
+            "archive_sha256",
+            "tracks",
+            "files",
+        ];
         if self.personal.is_some() {
             fields.extend(["trash", "optional_auto_missing", "package_manifest_sha256"]);
         }
-        reader.object(
-            &fields,
-            |r, key| {
-                match key {
-                    "schema" if r.string()?.as_ref() == self.schema() => (),
-                    "archive" if r.string()?.as_ref() == ARCHIVE => (),
-                    "archive_bytes"
-                        if number(r.number()?, MAX_ARCHIVE, false)? == self.archive_bytes =>
-                    {
-                        ()
-                    }
-                    "archive_sha256" if r.string()?.as_ref() == self.archive => (),
-                    "tracks" if number(r.number()?, 1024, false)? == self.tracks => (),
-                    "trash" if self.personal.is_some() => {
-                        if number(r.number()?, 10_000, true)? != self.personal.as_ref().ok_or(BAD)?.trash {
-                            return Err(BAD);
-                        }
-                    }
-                    "optional_auto_missing" if self.personal.is_some() => {
-                        if number(r.number()?, self.tracks, true)? != self.personal.as_ref().ok_or(BAD)?.optional_auto_missing {
-                            return Err(BAD);
-                        }
-                    }
-                    "package_manifest_sha256" if self.personal.is_some() => {
-                        if r.string()?.as_ref() != self.personal.as_ref().ok_or(BAD)?.package_manifest {
-                            return Err(BAD);
-                        }
-                    }
-                    "files" => r.array(|r| {
-                        count += 1;
-                        if count > if self.personal.is_some() { 20_001 } else { 3073 } {
-                            return Err(BAD);
-                        }
-                        r.object(&["path", "bytes", "sha256"], |r, key| {
-                            match key {
-                                "path" => {
-                                    let path = r.string()?;
-                                    originals += usize::from(path.starts_with("originals/"));
-                                    covers += usize::from(path.starts_with("covers/"));
-                                    metadata += usize::from(path.strip_prefix("source/metadata/")
-                                        .and_then(|name| name.strip_suffix(".json").or_else(|| name.strip_suffix(".json.bak")))
-                                        .is_some_and(digest));
-                                    package |= path == "music-transfer.manifest";
-                                }
-                                "bytes" => {
-                                    total = total
-                                        .checked_add(number(r.number()?, MAX_ARCHIVE, false)?)
-                                        .filter(|n| *n <= MAX_ARCHIVE)
-                                        .ok_or(BAD)?;
-                                }
-                                "sha256" if digest(&r.string()?) => (),
-                                _ => return Err(BAD),
-                            }
-                            Ok(())
-                        })
-                    })?,
-                    _ => return Err(BAD),
+        reader.object(&fields, |r, key| {
+            match key {
+                "schema" if r.string()?.as_ref() == self.schema() => (),
+                "archive" if r.string()?.as_ref() == ARCHIVE => (),
+                "archive_bytes"
+                    if number(r.number()?, MAX_ARCHIVE, false)? == self.archive_bytes =>
+                {
+                    ()
                 }
-                Ok(())
-            },
-        )?;
+                "archive_sha256" if r.string()?.as_ref() == self.archive => (),
+                "tracks" if number(r.number()?, 1024, false)? == self.tracks => (),
+                "trash" if self.personal.is_some() => {
+                    if number(r.number()?, 10_000, true)?
+                        != self.personal.as_ref().ok_or(BAD)?.trash
+                    {
+                        return Err(BAD);
+                    }
+                }
+                "optional_auto_missing" if self.personal.is_some() => {
+                    if number(r.number()?, self.tracks, true)?
+                        != self.personal.as_ref().ok_or(BAD)?.optional_auto_missing
+                    {
+                        return Err(BAD);
+                    }
+                }
+                "package_manifest_sha256" if self.personal.is_some() => {
+                    if r.string()?.as_ref() != self.personal.as_ref().ok_or(BAD)?.package_manifest {
+                        return Err(BAD);
+                    }
+                }
+                "files" => r.array(|r| {
+                    count += 1;
+                    if count
+                        > if self.personal.is_some() {
+                            20_001
+                        } else {
+                            3073
+                        }
+                    {
+                        return Err(BAD);
+                    }
+                    r.object(&["path", "bytes", "sha256"], |r, key| {
+                        match key {
+                            "path" => {
+                                let path = r.string()?;
+                                originals += usize::from(path.starts_with("originals/"));
+                                covers += usize::from(path.starts_with("covers/"));
+                                metadata += usize::from(
+                                    path.strip_prefix("source/metadata/")
+                                        .and_then(|name| {
+                                            name.strip_suffix(".json")
+                                                .or_else(|| name.strip_suffix(".json.bak"))
+                                        })
+                                        .is_some_and(digest),
+                                );
+                                package |= path == "music-transfer.manifest";
+                            }
+                            "bytes" => {
+                                total = total
+                                    .checked_add(number(r.number()?, MAX_ARCHIVE, false)?)
+                                    .filter(|n| *n <= MAX_ARCHIVE)
+                                    .ok_or(BAD)?;
+                            }
+                            "sha256" if digest(&r.string()?) => (),
+                            _ => return Err(BAD),
+                        }
+                        Ok(())
+                    })
+                })?,
+                _ => return Err(BAD),
+            }
+            Ok(())
+        })?;
         reader.finish()?;
         let wrong = if let Some(personal) = &self.personal {
             count < 4 || !package || metadata != personal.metadata_files
@@ -398,7 +448,10 @@ mod tests {
             spec.manifest
         );
         spec.matches_build(build.as_bytes()).unwrap();
-        assert!(spec.matches_build(build.replace("bundle-v2", "bundle-v1").as_bytes()).is_err());
+        assert!(
+            spec.matches_build(build.replace("bundle-v2", "bundle-v1").as_bytes())
+                .is_err()
+        );
         assert!(value().matches_build(build.as_bytes()).is_err());
     }
 
@@ -421,12 +474,20 @@ mod tests {
             format!("source/metadata/{}.json.bak", "e".repeat(64)),
         ];
         spec.bytes = files.len();
-        let members = files.iter().map(|name| format!(
-            "{{\"path\":\"{name}\",\"bytes\":1,\"sha256\":\"{}\"}}", "d".repeat(64)
-        )).collect::<Vec<_>>().join(",");
+        let members = files
+            .iter()
+            .map(|name| {
+                format!(
+                    "{{\"path\":\"{name}\",\"bytes\":1,\"sha256\":\"{}\"}}",
+                    "d".repeat(64)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
         let raw = format!(
             "{{\"schema\":\"pianino-current-bundle-v2\",\"archive\":\"current.pianino.zip\",\"archive_bytes\":200,\"archive_sha256\":\"{}\",\"tracks\":1,\"trash\":2,\"optional_auto_missing\":1,\"package_manifest_sha256\":\"{}\",\"files\":[{members}]}}",
-            spec.archive, "d".repeat(64)
+            spec.archive,
+            "d".repeat(64)
         );
         spec.manifest_bytes = raw.len();
         spec.matches_manifest(raw.as_bytes()).unwrap();
@@ -436,8 +497,10 @@ mod tests {
             raw.replace("\"optional_auto_missing\":1", "\"optional_auto_missing\":0"),
             raw.replace("music-transfer.manifest", "extra-file.manifest"),
             raw.replace(".json.bak", ".image"),
-            raw.replace(&format!("\"package_manifest_sha256\":\"{}\"", "d".repeat(64)),
-                        &format!("\"package_manifest_sha256\":\"{}\"", "f".repeat(64))),
+            raw.replace(
+                &format!("\"package_manifest_sha256\":\"{}\"", "d".repeat(64)),
+                &format!("\"package_manifest_sha256\":\"{}\"", "f".repeat(64)),
+            ),
         ] {
             spec.manifest_bytes = bad.len();
             assert!(spec.matches_manifest(bad.as_bytes()).is_err());

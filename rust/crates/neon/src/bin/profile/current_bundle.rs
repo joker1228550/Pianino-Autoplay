@@ -369,7 +369,11 @@ fn import(
 }
 
 fn report(expected: Pin, summary: &Summary, published: bool) {
-    let version = if summary.personal.is_some() { "PNCURRENT2" } else { "PNCURRENT1" };
+    let version = if summary.personal.is_some() {
+        "PNCURRENT2"
+    } else {
+        "PNCURRENT1"
+    };
     println!("{version}");
     println!(
         "manifest_sha256={}",
@@ -383,7 +387,10 @@ fn report(expected: Pin, summary: &Summary, published: bool) {
         println!("trash={}", personal.trash);
         println!("optional_auto_missing={}", personal.missing_automatic);
         println!("metadata_files={}", personal.metadata_files);
-        println!("package_manifest_sha256={}", contract::hex(&personal.manifest_sha256));
+        println!(
+            "package_manifest_sha256={}",
+            contract::hex(&personal.manifest_sha256)
+        );
     }
     println!("bytes={}", summary.bytes);
     println!("published={published}");

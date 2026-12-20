@@ -74,7 +74,8 @@ pub(super) fn install_observed(
     }
     let active_archive = if summary.personal.is_some() {
         bundle::zip::read_music_transfer(&archive)?
-            .remove(crate::music_transfer::LIBRARY).ok_or(BAD)?
+            .remove(crate::music_transfer::LIBRARY)
+            .ok_or(BAD)?
     } else {
         archive.clone()
     };
@@ -104,9 +105,13 @@ pub(super) fn install_observed(
         let mut library = Library::open(prepared.clone())?;
         if summary.personal.is_none() {
             let plan = bundle::import_verified(
-                &library, archive_path.clone(), &stop, Some(summary.archive_sha256),
+                &library,
+                archive_path.clone(),
+                &stop,
+                Some(summary.archive_sha256),
             )?;
-            if plan.summary.added != summary.tracks || plan.summary.existing != 0
+            if plan.summary.added != summary.tracks
+                || plan.summary.existing != 0
                 || plan.summary.conflicts != 0
             {
                 return Err(BAD.into());
@@ -119,20 +124,29 @@ pub(super) fn install_observed(
         bundle::verify_initial(&library, &active_archive, &stop)?;
         let index = read(&prepared.join("music.pnlib"), 32 * 1024 * 1024)?;
         prepared_marker = if let Some(personal) = &summary.personal {
-            (PERSONAL_MARKER, format!(
-                "PNINITIAL2\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNINITIAL2\n",
-                contract::hex(&expected.manifest.sha256),
-                contract::hex(&summary.archive_sha256),
-                contract::hex(&personal.manifest_sha256), summary.tracks, personal.trash,
-                contract::hex(&FilePin::of(&index).sha256),
-            ))
+            (
+                PERSONAL_MARKER,
+                format!(
+                    "PNINITIAL2\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNINITIAL2\n",
+                    contract::hex(&expected.manifest.sha256),
+                    contract::hex(&summary.archive_sha256),
+                    contract::hex(&personal.manifest_sha256),
+                    summary.tracks,
+                    personal.trash,
+                    contract::hex(&FilePin::of(&index).sha256),
+                ),
+            )
         } else {
-            (MARKER, format!(
-                "PNINITIAL1\n{}\n{}\n{}\n{}\nEND PNINITIAL1\n",
-                contract::hex(&expected.manifest.sha256),
-                contract::hex(&summary.archive_sha256), summary.tracks,
-                contract::hex(&FilePin::of(&index).sha256),
-            ))
+            (
+                MARKER,
+                format!(
+                    "PNINITIAL1\n{}\n{}\n{}\n{}\nEND PNINITIAL1\n",
+                    contract::hex(&expected.manifest.sha256),
+                    contract::hex(&summary.archive_sha256),
+                    summary.tracks,
+                    contract::hex(&FilePin::of(&index).sha256),
+                ),
+            )
         };
         let (marker_name, marker) = &prepared_marker;
         bundle::create(&prepared.join(marker_name), marker.as_bytes())?;
@@ -189,7 +203,8 @@ pub(super) fn install_observed(
     if let Some(personal) = &summary.personal {
         let mut proof = crate::catalog_destination::files::ReadSet::default();
         let origin = crate::music_transfer::working::inspect(&target, &mut proof)?;
-        if origin.package != personal.manifest_sha256 || origin.tracks != summary.tracks
+        if origin.package != personal.manifest_sha256
+            || origin.tracks != summary.tracks
             || origin.trash != personal.trash
         {
             return Err(BAD.into());
@@ -199,8 +214,10 @@ pub(super) fn install_observed(
         // leaves a visible private stage for inspection, never recursive cleanup.
         let local = pending.join("Working");
         for path in [
-            local.join("PianinoStudio/NeonPreview"), local.join("PianinoStudio"),
-            local, pending,
+            local.join("PianinoStudio/NeonPreview"),
+            local.join("PianinoStudio"),
+            local,
+            pending,
         ] {
             if fs::remove_dir(path).is_err() {
                 break;

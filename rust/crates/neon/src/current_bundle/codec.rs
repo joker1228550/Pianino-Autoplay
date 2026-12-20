@@ -43,11 +43,13 @@ impl Pin {
             &["schema", "manifest_bytes", "manifest_sha256"],
             |r, key| {
                 match key {
-                    "schema" => version = match r.string()?.as_ref() {
-                        SCHEMA => Version::Library,
-                        PERSONAL_SCHEMA => Version::Music,
-                        _ => return Err(BAD),
-                    },
+                    "schema" => {
+                        version = match r.string()?.as_ref() {
+                            SCHEMA => Version::Library,
+                            PERSONAL_SCHEMA => Version::Music,
+                            _ => return Err(BAD),
+                        }
+                    }
                     "manifest_bytes" => bytes = number(r, MAX_MANIFEST)?,
                     "manifest_sha256" => hash = digest(&r.string()?)?,
                     _ => return Err(BAD),

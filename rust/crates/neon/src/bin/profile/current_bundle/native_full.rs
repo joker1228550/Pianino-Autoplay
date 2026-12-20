@@ -56,10 +56,17 @@ pub(super) fn verify(
         expected = format!(
             "PNFULL2\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNFULL2\n",
             contract::hex(&FilePin::of(&portable).sha256),
-            manifest.len(), contract::hex(&pin.manifest.sha256),
-            archive.len(), contract::hex(&summary.archive_sha256),
-            summary.tracks, summary.originals, summary.covers, summary.bytes,
-            personal.trash, personal.missing_automatic, personal.metadata_files,
+            manifest.len(),
+            contract::hex(&pin.manifest.sha256),
+            archive.len(),
+            contract::hex(&summary.archive_sha256),
+            summary.tracks,
+            summary.originals,
+            summary.covers,
+            summary.bytes,
+            personal.trash,
+            personal.missing_automatic,
+            personal.metadata_files,
             contract::hex(&personal.manifest_sha256),
         );
     }

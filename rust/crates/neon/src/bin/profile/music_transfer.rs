@@ -518,7 +518,12 @@ pub(super) fn stage_embedded(root: &Path, archive: &[u8]) -> Result<PathBuf, Str
     let music = profile.join("Music");
     let embedded = music.join(working::EMBEDDED);
     fs::create_dir(&embedded).map_err(|_| BAD)?;
-    for name in [working::SOURCE, working::MAP, working::INITIAL, working::NAME] {
+    for name in [
+        working::SOURCE,
+        working::MAP,
+        working::INITIAL,
+        working::NAME,
+    ] {
         super::super::publication::move_new(&profile.join(name), &embedded.join(name))?;
     }
     let mut observed = ReadSet::default();

@@ -101,7 +101,9 @@ impl Format {
                 if name == music_paths::MANIFEST {
                     Ok(music_paths::MAX_MANIFEST as usize)
                 } else {
-                    music_paths::limit(name).map(|limit| limit as usize).map_err(|_| NAME)
+                    music_paths::limit(name)
+                        .map(|limit| limit as usize)
+                        .map_err(|_| NAME)
                 }
             }
             Self::Models => match name {
@@ -228,7 +230,10 @@ impl Budget {
             || size > format.total_limit() - self.total
             || matches!(
                 format,
-                Format::Software | Format::SoftwareHistorical | Format::Models | Format::MusicTransfer
+                Format::Software
+                    | Format::SoftwareHistorical
+                    | Format::Models
+                    | Format::MusicTransfer
             ) && size == 0
         {
             return Err(LIMIT);
@@ -345,7 +350,11 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
             || !matches!(method, 0 | 8)
             || (!matches!(
                 format,
-                Format::Library | Format::Software | Format::SoftwareHistorical | Format::Models | Format::MusicTransfer
+                Format::Library
+                    | Format::Software
+                    | Format::SoftwareHistorical
+                    | Format::Models
+                    | Format::MusicTransfer
             ) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]

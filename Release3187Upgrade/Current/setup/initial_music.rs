@@ -85,7 +85,8 @@ pub(super) fn inspect(
     ] {
         pins.push(archive::open(path, limit)?);
     }
-    let spec = contract::Spec::parse(&archive::read(&selector, contract::MAX_SELECTOR)?).map_err(bad)?;
+    let spec =
+        contract::Spec::parse(&archive::read(&selector, contract::MAX_SELECTOR)?).map_err(bad)?;
     if spec.portable != package.verified.package {
         return Err(bad("Full относится к другому Portable."));
     }

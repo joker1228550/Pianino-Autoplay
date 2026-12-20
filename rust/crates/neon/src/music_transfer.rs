@@ -24,7 +24,9 @@ pub(crate) type Files = BTreeMap<String, Vec<u8>>;
 pub(crate) type Digest = [u8; 32];
 #[path = "music_transfer/paths.rs"]
 mod paths;
-pub(crate) use paths::{LIBRARY, MANIFEST, MAX_FILES, MAX_MANIFEST, MAX_TOTAL, RECEIPT, image_name, limit};
+pub(crate) use paths::{
+    LIBRARY, MANIFEST, MAX_FILES, MAX_MANIFEST, MAX_TOTAL, RECEIPT, image_name, limit,
+};
 pub(crate) const BAD: &str = "Музыкальный комплект неполон, изменён или имеет неизвестный формат.";
 const HEADER: &str = "PIANINO-MUSIC-TRANSFER-1";
 const END: &str = "END-PIANINO-MUSIC-TRANSFER-1";

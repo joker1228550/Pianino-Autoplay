@@ -79,8 +79,11 @@ fn named(path: &Path, name: &str) -> bool {
 #[allow(dead_code)] // Only the authenticated Full companion creates this origin.
 pub(crate) fn new_embedded_parent(music: &Path, proof: &mut ReadSet) -> Result<(), String> {
     let root = music.parent().ok_or(BAD)?;
-    if !named(music, "Music") || !named(root, "NeonPreview")
-        || root.parent().is_none_or(|parent| !named(parent, "PianinoStudio"))
+    if !named(music, "Music")
+        || !named(root, "NeonPreview")
+        || root
+            .parent()
+            .is_none_or(|parent| !named(parent, "PianinoStudio"))
     {
         return Err(BAD.into());
     }
@@ -88,10 +91,15 @@ pub(crate) fn new_embedded_parent(music: &Path, proof: &mut ReadSet) -> Result<(
     proof.directory(root).map_err(|_| BAD)?;
     proof.directory(local).map_err(|_| BAD)?;
     for path in [
-        root.join("native.manifest"), root.join(mapping::NAME),
-        local.join("first-start.manifest"), local.join("initial-native.manifest"),
-        local.join("applied-recovery.manifest"), root.join(NAME), root.join(MAP),
-        root.join(INITIAL), root.join(SOURCE),
+        root.join("native.manifest"),
+        root.join(mapping::NAME),
+        local.join("first-start.manifest"),
+        local.join("initial-native.manifest"),
+        local.join("applied-recovery.manifest"),
+        root.join(NAME),
+        root.join(MAP),
+        root.join(INITIAL),
+        root.join(SOURCE),
     ] {
         if proof.optional(&path, 0).map_err(|_| BAD)?.is_some() {
             return Err(BAD.into());
@@ -133,13 +141,19 @@ fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, Strin
             Ok(_) => proof.directory(&embedded).map_err(|_| BAD)?,
         }
         for name in [MAP, INITIAL, SOURCE] {
-            if proof.optional(&root.join(name), 0).map_err(|_| BAD)?.is_some() {
+            if proof
+                .optional(&root.join(name), 0)
+                .map_err(|_| BAD)?
+                .is_some()
+            {
                 return Err(BAD.into());
             }
         }
-        let names = fs::read_dir(&embedded).map_err(|_| BAD)?
+        let names = fs::read_dir(&embedded)
+            .map_err(|_| BAD)?
             .map(|entry| entry.map(|value| value.file_name()))
-            .collect::<Result<BTreeSet<_>, _>>().map_err(|_| BAD)?;
+            .collect::<Result<BTreeSet<_>, _>>()
+            .map_err(|_| BAD)?;
         if names != BTreeSet::from([NAME.into(), MAP.into(), INITIAL.into(), SOURCE.into()]) {
             return Err(BAD.into());
         }

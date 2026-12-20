@@ -127,8 +127,10 @@ impl Panel {
                 actual.tracks
             );
             self.detail = if let Some(personal) = &actual.personal {
-                self.note = format!("Скопировано партий: {} · сохранено в прежней корзине: {}.",
-                    actual.tracks, personal.trash);
+                self.note = format!(
+                    "Скопировано партий: {} · сохранено в прежней корзине: {}.",
+                    actual.tracks, personal.trash
+                );
                 "PianinoCurrent · Распакуйте current.pianino.zip и выберите папку через «Моя музыка → Готовый комплект».".into()
             } else {
                 "PianinoCurrent · Откройте current.pianino.zip через «Моя музыка → Импорт».".into()
@@ -147,9 +149,13 @@ impl Panel {
                 actual.bytes as f64 / (1024. * 1024.)
             );
             if let Some(personal) = &actual.personal {
-                self.detail = format!("Активных: {} · в прежней корзине: {} · файлов метаданных: {} · {:.2} МиБ",
-                    actual.tracks, personal.trash, personal.metadata_files,
-                    actual.bytes as f64 / (1024. * 1024.));
+                self.detail = format!(
+                    "Активных: {} · в прежней корзине: {} · файлов метаданных: {} · {:.2} МиБ",
+                    actual.tracks,
+                    personal.trash,
+                    personal.metadata_files,
+                    actual.bytes as f64 / (1024. * 1024.)
+                );
             }
             self.current_plan = Some(actual);
         }
@@ -218,15 +224,25 @@ mod tests {
     fn personal_current_receipt_preserves_trash_scope_and_requires_matching_confirmation() {
         let text = format!(
             "PNCURRENT2\nmanifest_sha256={}\narchive_sha256={}\ntracks=1\noriginals=0\ncovers=0\ntrash=2\noptional_auto_missing=1\nmetadata_files=2\npackage_manifest_sha256={}\nbytes=12000\npublished=false\nEND PNCURRENT2\n",
-            "a".repeat(64), "b".repeat(64), "c".repeat(64),
+            "a".repeat(64),
+            "b".repeat(64),
+            "c".repeat(64),
         );
-        let mut panel = Panel { tab: 1, current_stock: true, ..Default::default() };
+        let mut panel = Panel {
+            tab: 1,
+            current_stock: true,
+            ..Default::default()
+        };
         panel.finish_current(&text).unwrap();
         assert!(panel.detail.contains("прежней корзине: 2"));
-        let changed = text.replace("trash=2", "trash=1").replace("published=false", "published=true");
+        let changed = text
+            .replace("trash=2", "trash=1")
+            .replace("published=false", "published=true");
         assert!(panel.finish_current(&changed).is_err());
         assert!(panel.current_plan.is_some() && !panel.done);
-        panel.finish_current(&text.replace("published=false", "published=true")).unwrap();
+        panel
+            .finish_current(&text.replace("published=false", "published=true"))
+            .unwrap();
         assert!(panel.done && panel.detail.contains("Готовый комплект"));
         for invalid in [
             text.replace("trash=2", "trash=10001"),
@@ -238,5 +254,4 @@ mod tests {
             assert!(Receipt::parse(&invalid).is_err());
         }
     }
-
 }

@@ -657,6 +657,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             raise ValueError("current bundle requires the verified packaged companion")
         files["build.json"] = pin_current_bundle(
             files["build.json"], current_bundle_path, files["pianino-profile.exe"])
+        personal_music = (json.loads(files["build.json"])["current_bundle"]["schema"]
+                          == "pianino-current-bundle-v2")
         if current_bundle_fixture:
             build = json.loads(files["build.json"])
             build["current_bundle_scope"] = (
@@ -665,18 +667,30 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 else "public-one-song-native-proof-fixture"
             )
             files["build.json"] = build_metadata(build)
+            fixture_detail = ("одна искусственная активная партия, две записи сохранённой корзины "
+                              "и исходные MIDI с метаданными" if personal_music
+                              else "одна искусственная учебная партия")
             files["README_RU.txt"] += (
-                "\nНачальный комплект этой CI-сборки — одна искусственная учебная партия для "
+                f"\nНачальный комплект этой CI-сборки — {fixture_detail} для "
                 "проверки установки Full. Это не личная библиотека владельца и не подтверждение "
                 "переноса его активных и удалённых записей. Личные данные не входят в CI.\n"
             ).encode("utf-8")
+        copy_instruction = (
+            "Новая папка PianinoCurrent содержит current.pianino.zip с полным музыкальным источником: "
+            "активными партиями, сохранённой корзиной и метаданными. Для начальной установки всего "
+            "комплекта выберите Pianino_Full.pnfull в установщике Full. Корзина восстанавливается "
+            "отдельно по вашему выбору. Чтобы импортировать только активные партии в существующую "
+            "библиотеку, распакуйте current.pianino.zip и выберите находящийся внутри library.pianino.zip "
+            "через «Моя музыка» → «Импорт».\n" if personal_music else
+            "Новая папка PianinoCurrent содержит current.pianino.zip; его можно явно открыть "
+            "через «Моя музыка» → «Импорт». Существующая библиотека не заменяется.\n"
+        )
         files["README_RU.txt"] += (
             "\nВ этой сборке закреплён актуальный комплект нот. Поставка Full содержит его отдельно "
             "от программного кандидата; Update включает только программу. "
             "Для проверки: «Перенос данных» → «Комплектные ноты» → «Актуальный комплект». "
             "Выберите папку Full, нажмите «Проверить комплект», затем «Создать копию». "
-            "Новая папка PianinoCurrent содержит current.pianino.zip; его можно явно открыть "
-            "через «Моя музыка» → «Импорт». Существующая библиотека не заменяется.\n"
+            + copy_instruction
         ).encode("utf-8")
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     notices = ["Pianino Studio — bundled Rust Vorbis decoder and Microsoft WebView2 SDK loader\n",

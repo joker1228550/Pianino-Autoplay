@@ -59,11 +59,11 @@ jobs:
         run: |
           cargo fmt --all
           rustfmt --edition 2024 ../Release3187Upgrade/Current/supervisor.rs
-          git diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
           echo 'PN_RUSTFMT_PATCH_BEGIN'
           cat "$RUNNER_TEMP/rustfmt.patch"
           echo 'PN_RUSTFMT_PATCH_END'
-          git diff --exit-code --stat -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
       - name: Keep exact formatter output
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -73,6 +73,8 @@ jobs:
           path: |
             ${{ runner.temp }}/rustfmt.patch
             rust/crates/**/*.rs
+            Release3187Upgrade/Current/**/*.rs
+            Release3187Upgrade/Rust/**/*.rs
   rust:
     strategy:
       fail-fast: false

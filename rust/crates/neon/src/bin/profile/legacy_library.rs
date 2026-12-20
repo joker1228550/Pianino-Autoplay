@@ -17,7 +17,10 @@ use std::{
 type Read<T> = Result<T, &'static str>;
 type Files = BTreeMap<String, Vec<u8>>;
 
-pub(super) fn stage_initial_music(root: &Path, archive: &[u8]) -> Result<std::path::PathBuf, String> {
+pub(super) fn stage_initial_music(
+    root: &Path,
+    archive: &[u8],
+) -> Result<std::path::PathBuf, String> {
     music_export::stage_embedded(root, archive)
 }
 
