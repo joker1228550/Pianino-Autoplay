@@ -1,0 +1,138 @@
+{
+  "schema": "pianino.native-owner-repair.result-evidence.v1",
+  "proof_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "native_owner_dirty_passed": true,
+  "native_owner_abandon_passed": true,
+  "application_ci_mode": false,
+  "retained_public_ci_key_only": true,
+  "public_synthetic_profile_only": true,
+  "release_accepted": false,
+  "full_owner_acceptance": false,
+  "files": [
+    {
+      "file": "abandon-local-readback.json",
+      "bytes": 1983,
+      "sha256": "3b96a8e71019abb1761ad51810a2ce91636535346e0f544a8fb31b96b803352d"
+    },
+    {
+      "file": "abandon-self-test.json",
+      "bytes": 774,
+      "sha256": "bf9c8b997041166e85a96d3871f9ae8f2df80b7e34368feffe1cd7390d60ac60"
+    },
+    {
+      "file": "api.json",
+      "bytes": 12076,
+      "sha256": "849205482bcd2365aca577e7b89d3fce25a960aac2b4442419fdd91a9bfeb5b7"
+    },
+    {
+      "file": "archive-verification.json",
+      "bytes": 5400,
+      "sha256": "1c242162404a5985084d56f27ae6ef24fd77e61ff895434e51622b9297d8773a"
+    },
+    {
+      "file": "dirty-local-readback.json",
+      "bytes": 2461,
+      "sha256": "6b481e2a251081ec842c76bc598563702d462f1a761d280a836aaa5977dd5118"
+    },
+    {
+      "file": "dirty-self-test.json",
+      "bytes": 2916,
+      "sha256": "34df54de086480cdefefc446e01dd84d22d726277bf3053142b411ec7c698840"
+    },
+    {
+      "file": "log-origins.json",
+      "bytes": 1675,
+      "sha256": "08e89d5c474033012d11eb746373d3ae585a7894ae302f803c4bb2d59d2f7ed5"
+    },
+    {
+      "file": "logs/abandon-readback.log.gz",
+      "bytes": 5297,
+      "sha256": "480c7e33d6077fbc101aff9fa4e037feda5292e75e5109633a8131d49fc5426c"
+    },
+    {
+      "file": "logs/abandon-windows.log.gz",
+      "bytes": 13318,
+      "sha256": "8639d5eabdc568b845779114a2cbadf2a2f9033a81dd44c7c1cb76906ae4b220"
+    },
+    {
+      "file": "logs/dirty-readback.log.gz",
+      "bytes": 6450,
+      "sha256": "072509bfc9ace13734110ba67afda39ff0ca052793d9cbc16e44492b0b6bae54"
+    },
+    {
+      "file": "logs/dirty-windows.log.gz",
+      "bytes": 14548,
+      "sha256": "9380b353633d80b3a2622e425ce610c506561a2f0ee2ad5996e08d0942322cd3"
+    },
+    {
+      "file": "native-evidence.zip",
+      "bytes": 1081265,
+      "sha256": "2482de1ad1af58b7b6284d849b55c4b66af5cbb5b3d395962c7f55106da572d2"
+    },
+    {
+      "file": "native-inventory.json",
+      "bytes": 106672,
+      "sha256": "ff179146dfbfb1d656943323d129b8e297319f5ad71a25a9014e375325d84b0a"
+    },
+    {
+      "file": "owner-abandon-B-library.png",
+      "bytes": 40913,
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "file": "owner-abandon-after-close.png",
+      "bytes": 31472,
+      "sha256": "ef0ac6d75ed6b7849762bef139bac8fef261d156c434d0af56cfbb7b7aa24f45"
+    },
+    {
+      "file": "owner-abandon-plan-B.png",
+      "bytes": 32456,
+      "sha256": "6129e321989f314264c5071c59577ea4a4fdbae02d183af7ff5aa80a34cfa106"
+    },
+    {
+      "file": "owner-abandon-prepared.png",
+      "bytes": 16115,
+      "sha256": "87699e8d1f971d5c6e9013c2b3460cb697904a0d434192594383db4583dfe460"
+    },
+    {
+      "file": "owner-dirty-B-library.png",
+      "bytes": 40913,
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "file": "owner-dirty-cancel-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548"
+    },
+    {
+      "file": "owner-dirty-confirm-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548"
+    },
+    {
+      "file": "owner-dirty-plan-B.png",
+      "bytes": 32375,
+      "sha256": "2678b2ca3ac2da5c5b89cd44166bbaaef7d7b23c1961e5711c4fec9e09f4247e"
+    },
+    {
+      "file": "owner-dirty-prepared.png",
+      "bytes": 16115,
+      "sha256": "87699e8d1f971d5c6e9013c2b3460cb697904a0d434192594383db4583dfe460"
+    },
+    {
+      "file": "owner-dirty-retained-note.png",
+      "bytes": 44048,
+      "sha256": "d8dd909aca195746c12298b53880ce88b1db860bc912f75e52dee77a02b7dc75"
+    },
+    {
+      "file": "source-bindings.json",
+      "bytes": 182975,
+      "sha256": "af32a525cd05ca6f438049b457b23fce0518acc4f1ce883a323ba29f932bbda2"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 7527,
+      "sha256": "835203b196d0c71d5f9b064682d3ab8da635c96c26ef7f1cd35cc5d6cb994cc4"
+    }
+  ]
+}

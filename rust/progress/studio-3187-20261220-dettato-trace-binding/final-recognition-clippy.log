@@ -1,0 +1,3 @@
+    Blocking waiting for file lock on build directory
+    Checking pianino-recognition v3.18.7 (/tmp/pianino-a8cbdc0bef8d/Pianino-Autoplay/rust/crates/recognition)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.06s

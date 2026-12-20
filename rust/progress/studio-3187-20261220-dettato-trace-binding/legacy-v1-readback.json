@@ -1,0 +1,117 @@
+{
+  "schema": "pianino-dettato-native-trace-v1-actual-readback-v1",
+  "source_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "run_id": 50631633162,
+  "job_id": 156231513987,
+  "artifact_id": 17368593110,
+  "artifact_bytes": 31105,
+  "artifact_sha256": "cf0c09584e8abde37890ca750bd007a4935a39eff09895385d897eaa257ae0bb",
+  "member": "cpu-research/avx2-comparison.json",
+  "member_sha256": "820135d3777b702a4733d162ce729c5b719446b89cee972ca00b25c52f2eabd0",
+  "legacy_report_schema": "pianino-dettato-host-build-comparison-v1",
+  "legacy_exact": false,
+  "new_inference_performed": false,
+  "all_comparisons_unchanged": true,
+  "cases": [
+    {
+      "case": "pitched-smoke",
+      "source_sha256": "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30",
+      "comparison_matches_original": true,
+      "original_comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": true
+        },
+        "exact": true,
+        "same_machine_exact": true,
+        "historical_midi_exact": true,
+        "wall_speedup": 1.8813078610798972,
+        "rss_ratio": 1.003941137208785,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": true,
+        "production_dispatch_changed": false,
+        "promoted": false
+      },
+      "recomputed_comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": true
+        },
+        "exact": true,
+        "same_machine_exact": true,
+        "historical_midi_exact": true,
+        "wall_speedup": 1.8813078610798972,
+        "rss_ratio": 1.003941137208785,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": true,
+        "production_dispatch_changed": false,
+        "promoted": false
+      },
+      "midi_sha256_by_build": {
+        "generic": "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+        "avx2-no-fma": "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
+      }
+    },
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "source_sha256": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+      "comparison_matches_original": true,
+      "original_comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": false
+        },
+        "exact": false,
+        "same_machine_exact": true,
+        "historical_midi_exact": false,
+        "wall_speedup": 1.854492914472886,
+        "rss_ratio": 1.0016727758023383,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": false,
+        "production_dispatch_changed": false,
+        "promoted": false
+      },
+      "recomputed_comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": false
+        },
+        "exact": false,
+        "same_machine_exact": true,
+        "historical_midi_exact": false,
+        "wall_speedup": 1.854492914472886,
+        "rss_ratio": 1.0016727758023383,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": false,
+        "production_dispatch_changed": false,
+        "promoted": false
+      },
+      "midi_sha256_by_build": {
+        "avx2-no-fma": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+        "generic": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec"
+      }
+    }
+  ],
+  "historical_gate_changed": false,
+  "full_T18_accepted": false
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.c05-ui-evidence.v1",
+  "files": [
+    {
+      "file": "independent-visual-review.json",
+      "bytes": 9449,
+      "sha256": "289a909894e2bf49ed51251952089f355a8f43545e23f2865f39610791c79281"
+    },
+    {
+      "file": "migration-diagnostics-blocked.png",
+      "bytes": 37776,
+      "sha256": "27d3904138d109b7a18a92d63785028563a095612f535df6649562aa14a92ffb"
+    },
+    {
+      "file": "migration-diagnostics-native-evidence.zip",
+      "bytes": 183958,
+      "sha256": "56d928c035704fe8e52159d633fdad8096fdec1cdb67607e1a53ad2d448c172e"
+    },
+    {
+      "file": "migration-diagnostics-page1.png",
+      "bytes": 34481,
+      "sha256": "934cc87e87b63a31699945d9421278e27edaaaa357d81d35e1606f0e13c36879"
+    },
+    {
+      "file": "migration-diagnostics-page2.png",
+      "bytes": 27192,
+      "sha256": "b71afc961a74f9955b0e102e44562f332b6281875e937c23af7dade67d04311c"
+    },
+    {
+      "file": "migration-diagnostics-readback.json",
+      "bytes": 456,
+      "sha256": "fc203d3bf4990ef45756d2962d2fb34ac20d59be3ded04a8d40ae1c5501804da"
+    },
+    {
+      "file": "migration-diagnostics-returned.png",
+      "bytes": 37776,
+      "sha256": "27d3904138d109b7a18a92d63785028563a095612f535df6649562aa14a92ffb"
+    },
+    {
+      "file": "piano-roll-end_pending.png",
+      "bytes": 38296,
+      "sha256": "0616e1674e54e61d29b7db0625f473b2526602bfb7d668a516959fb2bf10a160"
+    },
+    {
+      "file": "piano-roll-group_pending.png",
+      "bytes": 38250,
+      "sha256": "6e386a73ae26c2a1564a389353730cb057d265f5ac1d112a8e3a06b02e9d731b"
+    },
+    {
+      "file": "piano-roll-motion0.png",
+      "bytes": 38101,
+      "sha256": "8654408b5d6dddd028351df86108fef06db7de37df50279a32188430439f3f53"
+    },
+    {
+      "file": "piano-roll-native-evidence.zip",
+      "bytes": 331945,
+      "sha256": "3f0fcbe075e9f1da080d98856e1550dd4ab5c45331b35d7cddd564e1abcf4d06"
+    },
+    {
+      "file": "piano-roll-pending100.png",
+      "bytes": 38343,
+      "sha256": "24ff4b0cc06a187aeb2569c314cb7a55592b61473ab9d44863f1a27f702ba856"
+    },
+    {
+      "file": "piano-roll-pending50.png",
+      "bytes": 38448,
+      "sha256": "b1b2a9e25a1e23af71588d301a6a5c1b382884731025212801208f40d045052c"
+    },
+    {
+      "file": "piano-roll-readback.json",
+      "bytes": 1267,
+      "sha256": "e46e0ac2cf2c878db04cdb6c0e19646acc0bf06fbfc088031ea53983b16b80d6"
+    },
+    {
+      "file": "piano-roll-recovery_restored.png",
+      "bytes": 42754,
+      "sha256": "b6723120811dedf717a44cbc510faea5b13e8a72be27182ceeb5db308b242ecb"
+    },
+    {
+      "file": "piano-roll-roll_open.png",
+      "bytes": 38876,
+      "sha256": "05810993f914322f934f27074d678f592324eea396a303225b7ce4fe4fe527a8"
+    },
+    {
+      "file": "piano-roll-start_pending.png",
+      "bytes": 38255,
+      "sha256": "10ad03555bf0b7a8607063587fc3443b1ac110158676f407e5b983e89ee18070"
+    },
+    {
+      "file": "root-visual-review.json",
+      "bytes": 382,
+      "sha256": "5d262ef0a438dc04eeabdb68b047be515523b523b1883cf712a983a771d46e6d"
+    },
+    {
+      "file": "source-and-artifact-readback.json",
+      "bytes": 890,
+      "sha256": "6ee778636ed69d4121a93e1eb2b233d27adaf58bd8f425a7a9e0858b5d411e52"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+running 11 tests
+test plan::legacy_library::diagnostics_tests::absent_unselected_and_invalid_index_have_distinct_receipts ... ok
+test plan::legacy_library::metadata::tests::old_path_keys_are_lexical_and_fail_closed ... ok
+test plan::legacy_library::metadata::tests::url_keys_preserve_case_and_do_not_accept_ambiguous_forms ... ok
+test plan::legacy_library::metadata::tests::portable_scope_is_independent_of_install_location ... ok
+test plan::legacy_library::diagnostics_tests::exhausted_budget_reports_every_remaining_object_as_unchecked ... ok
+test plan::legacy_library::diagnostics_tests::malformed_workspace_does_not_hide_independent_active_object_failures ... ok
+test plan::legacy_library::diagnostics_tests::all_active_objects_and_independent_missing_attachments_are_reported_without_publication ... ok
+test plan::legacy_library::tests::archived_unpaired_source_original_is_preserved_but_not_played ... ok
+test plan::legacy_library::tests::disk_order_attachments_and_empty_groups_round_trip_without_source_paths ... ok
+test plan::legacy_library::tests::invalid_links_paths_duplicate_scores_and_incompatible_tags_are_rejected ... ok
+test plan::legacy_library::tests::fallback_automatic_cover_is_scoped_and_stable_record_wins ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 523 filtered out; finished in 0.03s

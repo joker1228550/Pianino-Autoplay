@@ -1,0 +1,28 @@
+[
+  {
+    "route": "piano-roll",
+    "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+    "run_id": 50637236320,
+    "artifact_id": 17370407688,
+    "artifact_bytes": 29736806,
+    "artifact_sha256": "b0c928f5b01c1839a152e3309c25486e788943c38f765be3027812ca53239fbd",
+    "source_files": 702,
+    "exact_git_source_readback": true,
+    "native_reader_passed": true,
+    "physical_input": false,
+    "production_acceptance": false
+  },
+  {
+    "route": "migration-diagnostics",
+    "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+    "run_id": 50637236330,
+    "artifact_id": 17370149830,
+    "artifact_bytes": 29587641,
+    "artifact_sha256": "12efb1d97b120ceb6dc86537667438572a5be5a544fd5de9409fb4dc6e8e1e7f",
+    "source_files": 702,
+    "exact_git_source_readback": true,
+    "native_reader_passed": true,
+    "physical_input": false,
+    "production_acceptance": false
+  }
+]

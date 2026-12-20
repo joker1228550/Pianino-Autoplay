@@ -1,0 +1,70 @@
+{
+  "parent_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-dettato-queue.yml",
+      "bytes": 10715,
+      "sha256": "30e59b22bcabcfc172ed35f6e727f8dc938eee4b147af0bb29ca488d86f3b89f"
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml",
+      "bytes": 5812,
+      "sha256": "6e90bb04279c6c47257037ee1989d9165f758b8908a533a795a4f250dbcfe6e4"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_build_comparison.py",
+      "bytes": 19107,
+      "sha256": "17b99d1ebbf24c70a36f438536335e9c80e9dea3f55d9b78bc37b2772db7fd34"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cross_platform.py",
+      "bytes": 22954,
+      "sha256": "2148fcc1c7c5763abd8aa456b2ef1fa76ac77ec0507c504155c6ca52d500d6f7"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cpu_admission.py",
+      "bytes": 15561,
+      "sha256": "4dd3953b7139e962b419417eb23782bb2f178bed23057de929d103d8707405af"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_segment_trace.py",
+      "bytes": 5482,
+      "sha256": "3364b908514aae302d831f6b5d1f57606778e6d4b02dff5b3469cc3475139545"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_build_comparison.py",
+      "bytes": 3528,
+      "sha256": "e478e313241fa33c31a36617195e08eefb4bd190a8e887f6b54e52c5359c24a6"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_cpu_admission.py",
+      "bytes": 11629,
+      "sha256": "0f0bb251960db14c48668cbfce28483c415704e530008906c7308751b2d87acc"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_segment_trace.py",
+      "bytes": 9879,
+      "sha256": "37e4d23ffb08d2bcd39b9a8ff67030d0c0ecbcb277863e67141f00e4be23b921"
+    }
+  ],
+  "required_native_runs": [
+    {
+      "workflow": "pianino-dettato-queue.yml",
+      "os": "Windows Server2022",
+      "cohort": "existing short smoke and 28-second MusicNet2628, two native policy diagnostic counterparts",
+      "confirms": "diagnostic trace6batches+unrounded stitch, exact source/weight/build IDs and ordinary MIDI binding; retains historical FAIL"
+    },
+    {
+      "workflow": "pianino-dettato-acoustic-clock-avx2.yml",
+      "os": "Ubuntu24.04",
+      "cohort": "same existing short smoke and 28-second MusicNet2628",
+      "confirms": "matched-commit diagnostic trace comparison across generic/AVX2 on Linux; ordinary fulltrace/admission remains false"
+    }
+  ],
+  "not_required": [
+    "pianino-dettato-historical-expanded.yml",
+    "pianino-dettato-tick-risk-original.yml",
+    "pianino-dettato-evaluation.yml"
+  ],
+  "source_rust_changed": false
+}

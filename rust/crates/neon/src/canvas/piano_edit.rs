@@ -211,7 +211,14 @@ impl Canvas<'_> {
                 },
             );
             if tick % (quarter * 2) == 0 {
-                self.label((x - 29, ROLL_TOP - 14, 58), &tick.to_string(), 11, 600, MUTED, 1);
+                self.label(
+                    (x - 29, ROLL_TOP - 14, 58),
+                    &tick.to_string(),
+                    11,
+                    600,
+                    MUTED,
+                    1,
+                );
             }
         }
         let (base, crowded_base) = self.layout.piano_edit_notes(panel, false);

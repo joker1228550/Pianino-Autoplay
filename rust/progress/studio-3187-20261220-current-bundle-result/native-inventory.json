@@ -1,0 +1,227 @@
+{
+  "members": [
+    {
+      "file": "inputs.json",
+      "bytes": 1508,
+      "sha256": "f64cdf0f9f3024f547de5ba7606255dd49e3a6cc665d03714ea1867bbce8cc29"
+    },
+    {
+      "file": "logs/current.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/current.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/current.stdout.log",
+      "bytes": 471,
+      "sha256": "78c8cfb2a8ff4862c49619fc965c243f2a03915dc55e4141d82dfe7fd462d2db"
+    },
+    {
+      "file": "logs/delivery.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/delivery.stderr.log",
+      "bytes": 3053,
+      "sha256": "2eafae20fd2836a9ae4eb12efb6b306882198dd12fec30381c9f6932b4f7b602"
+    },
+    {
+      "file": "logs/delivery.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/current-bundle/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/current-bundle/accessibility-client-transcript.jsonl",
+      "bytes": 59567,
+      "sha256": "0ed367f9fa51096f8f014d5a031ff9e79cb79f7f8f0cc8da3cb6f81ed22c25c3"
+    },
+    {
+      "file": "window/current-bundle/check.json",
+      "bytes": 176327,
+      "sha256": "b5b7ce50f0323359f39b11f0565f9b54f451bdf825722d8f69991d5ea74d0a16"
+    },
+    {
+      "file": "window/current-bundle/collision.png",
+      "bytes": 34907,
+      "sha256": "bc94f1364a7fa9d9c0a96892da8234ad90971ba4a4fdc0bbb54e28f0f217d182"
+    },
+    {
+      "file": "window/current-bundle/copied.png",
+      "bytes": 36433,
+      "sha256": "4d9bd0a80ac173907856f85aa6f1f17e9c2bf9eef6b9003bda12d4212e3b2b73"
+    },
+    {
+      "file": "window/current-bundle/current_selected.png",
+      "bytes": 34031,
+      "sha256": "40aed99513663ead2624f6a6f876483b217f8cb133d06d3e190d36a5b3d5d2d7"
+    },
+    {
+      "file": "window/current-bundle/destination/PianinoCurrent/current-bundle.json",
+      "bytes": 451,
+      "sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4"
+    },
+    {
+      "file": "window/current-bundle/destination/PianinoCurrent/current.pianino.zip",
+      "bytes": 1901,
+      "sha256": "32b8d1ad177bfa66edce1a0d53278f0aa32880c2aa603c98c69bd1ef892e2178"
+    },
+    {
+      "file": "window/current-bundle/focused-inputs.json",
+      "bytes": 1508,
+      "sha256": "f64cdf0f9f3024f547de5ba7606255dd49e3a6cc665d03714ea1867bbce8cc29"
+    },
+    {
+      "file": "window/current-bundle/historical_default.png",
+      "bytes": 29236,
+      "sha256": "855a98b82b6da1f09a1b02672b3284f399fca0226da95b6695cd17a412eff431"
+    },
+    {
+      "file": "window/current-bundle/installed-build.json",
+      "bytes": 164,
+      "sha256": "bfeac1408a384ffe65d76f6b9512c826adec9b629b187e3e320f1d633e0cbf3d"
+    },
+    {
+      "file": "window/current-bundle/preview_copy.png",
+      "bytes": 36076,
+      "sha256": "298020e94c98b15538225b9701a782b5115c4eada44027b3584e2fced47f66b3"
+    },
+    {
+      "file": "window/current-bundle/producer.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/current-bundle/producer.stdout.log",
+      "bytes": 243,
+      "sha256": "08baf72cf4f75bedcf5f061080d846643972704e0d683100897d0761081c29cc"
+    },
+    {
+      "file": "window/current-bundle/profile/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "window/current-bundle/profile/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "window/current-bundle/profile/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "window/current-bundle/profile/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "window/current-bundle/profile/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "window/current-bundle/readback.json",
+      "bytes": 525,
+      "sha256": "9be7881563e124cedb649e3de3a931f9c826e8a31653f78ccfe3a693210e9a81"
+    },
+    {
+      "file": "window/current-bundle/source/delivery.json",
+      "bytes": 365,
+      "sha256": "f2b5da7ea527f8541177a27ea3935a6d5b30dba5b5814c1732c9c98774629215"
+    },
+    {
+      "file": "window/current-bundle/source/resources/current-bundle/current-bundle.json",
+      "bytes": 451,
+      "sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4"
+    },
+    {
+      "file": "window/current-bundle/source/resources/current-bundle/current.pianino.zip",
+      "bytes": 1901,
+      "sha256": "32b8d1ad177bfa66edce1a0d53278f0aa32880c2aa603c98c69bd1ef892e2178"
+    },
+    {
+      "file": "window/current-bundle/verifier.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/current-bundle/verifier.stdout.log",
+      "bytes": 244,
+      "sha256": "6f7b358834bf23ad34ba95f1acb14f4537c59676fe0f1e22b32252d323ea39f9"
+    }
+  ],
+  "excluded": [
+    {
+      "file": "bin/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "bin/fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "bin/fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "bin/fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "bin/fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "bin/fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "bin/fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "bin/fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "bin/pianino-neon.exe",
+      "bytes": 10633728,
+      "sha256": "8668708f5a9fe4d04ba61dcbfa5d6a76491be48ea92b34b28a45bd329944eebd"
+    },
+    {
+      "file": "bin/pianino-profile.exe",
+      "bytes": 5236736,
+      "sha256": "55b8a7c75f8621721fc416d1586daee33672a8aa6ac8e7b3d9c8d90aeff6649d"
+    },
+    {
+      "file": "bin/piano.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "file": "window/current-bundle/source/software.candidate.zip",
+      "bytes": 5246528,
+      "sha256": "a28cb86d7c12cbcc97a5fac6b673d72f08d8db3682e176f446068f1474d35ced"
+    }
+  ],
+  "full_reader_requires_original_actions_artifact": true
+}

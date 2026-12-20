@@ -1,0 +1,29 @@
+{
+  "run": 50638525695,
+  "windows_job": 156253138139,
+  "linux_job": 156255170413,
+  "commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "artifact_id": 17370943995,
+  "artifact_bytes": 31773032,
+  "artifact_sha256": "626af3c2732c186544028c02040104e00802d7760025eb6079c427ba01b83cb8",
+  "download_bytes_and_digest_verified": true,
+  "source_bindings_verified": 707,
+  "exe_sha256": "8668708f5a9fe4d04ba61dcbfa5d6a76491be48ea92b34b28a45bd329944eebd",
+  "worker_sha256": "55b8a7c75f8621721fc416d1586daee33672a8aa6ac8e7b3d9c8d90aeff6649d",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "process_image_query": {
+    "query_ok": true,
+    "expected": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-current-yiqjm0jv\\bin\\pianino-neon.exe",
+    "observed": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-current-yiqjm0jv\\bin\\pianino-neon.exe",
+    "canonical": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-current-yiqjm0jv\\bin\\pianino-neon.exe"
+  },
+  "observations": 12,
+  "commands": 31,
+  "frames": 5,
+  "clean_exits": 1,
+  "main_window_bound": false,
+  "focused_inputs_bound": true,
+  "local_readback_negative_controls": 22,
+  "native_wrapper_tests": 15,
+  "kept_original_artifact_log_bytes": true
+}

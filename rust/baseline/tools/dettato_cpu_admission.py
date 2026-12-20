@@ -135,6 +135,8 @@ def host_gate(report, platform):
                 and c["peak_memory_complete"] is complete,
                 "Performance receipt contradicts measured processes")
         traced=valid_sha(generic["trace_sha256"]) and c["checks"]["exact_trace"]
+        if report["schema"]=="pianino-dettato-host-build-comparison-v2":
+            traced=traced and all(b["trace_kind"]=="raw-single-context-v1" for b in (generic,special))
         require(c["full_pre_midi_trace_verified"] is bool(traced),"Contradictory trace flag")
         same=all(v for k,v in c["checks"].items() if k!="historical_midi_exact")
         if "same_machine_exact" in c:
@@ -143,7 +145,8 @@ def host_gate(report, platform):
             historical_midi_exact=c["checks"]["historical_midi_exact"],
             wall_speedup=speed,rss_ratio=rss,peak_memory_complete=complete,
             performance_pass=complete and speed>=1.03 and rss<=1.01,
-            required_trace_pass=bool(traced) if name=="pitched-smoke" else True))
+            required_trace_pass=bool(traced) if name=="pitched-smoke"
+                or report["schema"]=="pianino-dettato-host-build-comparison-v2" else True))
     front=report.get("frontend_proofs")
     exact_front=False
     if front is not None:
@@ -166,8 +169,11 @@ def host_gate(report, platform):
     same_machine=all(r["same_machine_exact"] for r in result)
     performance=all(r["performance_pass"] for r in result)
     expected_exact=historical and same_machine and (exact_front if front is not None else True)
+    ordinary_trace=all(r["required_trace_pass"] for r in result)
+    candidate=expected_exact and performance and (
+        report["schema"]=="pianino-dettato-host-build-comparison-v1" or ordinary_trace)
     require(report["exact"] is expected_exact
-            and report["candidate_for_independent_replication"] is (expected_exact and performance),
+            and report["candidate_for_independent_replication"] is candidate,
             "Contradictory aggregate host gate")
     return dict(cases=result,frontend_exact=exact_front,historical_pass=historical,
                 same_machine_pass=same_machine,performance_pass=performance,

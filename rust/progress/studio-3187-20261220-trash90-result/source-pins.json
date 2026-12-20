@@ -1,0 +1,220 @@
+{
+  "base_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "changed_production_file": "rust/crates/neon/src/bin/profile/legacy_library.rs",
+  "source_files": {
+    "rust/crates/neon/src/bin/profile/legacy_library.rs": {
+      "bytes": 24361,
+      "sha256": "5bbba448b11798321ce03243bba41f8094e6667172713a3f8e528f4bb828a912"
+    },
+    "rust/crates/neon/src/legacy_restore.rs": {
+      "bytes": 20120,
+      "sha256": "0dcce51ee8c343b1c82cf1c26c67ca07c8b6d9941d79d9fe85c69af98efb6bad"
+    },
+    "rust/crates/neon/src/legacy_restore/archive.rs": {
+      "bytes": 8838,
+      "sha256": "030c82b9807fa5992bba373406802f536877b3657dfecd33730ef60e028484dc"
+    },
+    "rust/crates/neon/src/library.rs": {
+      "bytes": 65140,
+      "sha256": "011a58fb8d24b62cdad656be4396adbb630a5272f85716fb7fface5b2c776ccc"
+    },
+    "rust/crates/neon/src/library/migration.rs": {
+      "bytes": 1761,
+      "sha256": "3658ce204fea2097cb07a8c14022df08bed99e2822819c96d29e43a82e6ab0fd"
+    },
+    "rust/crates/neon/src/library/restore.rs": {
+      "bytes": 7361,
+      "sha256": "668071cd7cf567bf63330e38a3baf97798f7ad04d568bb1070628a4c1a706f8b"
+    },
+    "rust/crates/neon/src/bundle/manifest.rs": {
+      "bytes": 18567,
+      "sha256": "7501b45f27525fb3e7617aaf98c7e99d30bd57f7312097f844c6d135083dfa27"
+    },
+    "rust/crates/neon/src/bundle/manifest/disk.rs": {
+      "bytes": 13010,
+      "sha256": "ee19a391cc2b7b0f8ee88e6db7fa3b6b43ff33c184adc56d17ce68689f7b7dfa"
+    },
+    "rust/crates/neon/src/bundle/manifest/vocal.rs": {
+      "bytes": 1744,
+      "sha256": "1cfb0e49d0a0e833d5734385501e1315fbc12efd0eb2405f3308fb9fb6a3a6aa"
+    },
+    "rust/crates/neon/src/bundle/zip.rs": {
+      "bytes": 17097,
+      "sha256": "adbdeed0538d71f0797c66d5fd0761a47adcc2cc4b19ecb68b8ee0b706ca8340"
+    },
+    "rust/crates/neon/src/catalog_destination/mapping.rs": {
+      "bytes": 7502,
+      "sha256": "ad56f8b0437b804b139fead312d409aa703cecb5f7722a67ab6db9fe3549da11"
+    },
+    "rust/progress/studio-3187-20261220-trash90-result/trash90-probe.rs": {
+      "bytes": 18607,
+      "sha256": "cbe3d856838120201b5a0ba92a2e96404313560c19b5f95fe0e1007a9ddceda4"
+    },
+    "rust/crates/midi/src/bookmarks.rs": {
+      "bytes": 4258,
+      "sha256": "3c805279b1753a2d9c14f6d68f4a0b11b71bdbb9cb46c83927782cf6c4487600"
+    },
+    "rust/crates/midi/src/deflate.rs": {
+      "bytes": 7243,
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    "rust/crates/midi/src/editor.rs": {
+      "bytes": 25019,
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    "rust/crates/midi/src/legacy.rs": {
+      "bytes": 13645,
+      "sha256": "0476ba092d8415d318b04304d30f551dadd31da360feebda02771287a9ba398f"
+    },
+    "rust/crates/midi/src/legacy/fingerprint.rs": {
+      "bytes": 4149,
+      "sha256": "0bbb19e3f11bfaa2d6ce8082c417e1d306deba4310f01a4fccdedd120880d0f8"
+    },
+    "rust/crates/midi/src/legacy/fingerprint/tests.rs": {
+      "bytes": 5283,
+      "sha256": "6ef3e95dc6b43c59eb11856cf2bbf59ca650e19374e8f53e1fc8b719eb5f031c"
+    },
+    "rust/crates/midi/src/legacy/json.rs": {
+      "bytes": 15906,
+      "sha256": "a2c6f84d2c111773e0c70dc3b7530fbfaf406847f4a294e4fdc50261b2d9eb0e"
+    },
+    "rust/crates/midi/src/legacy/json/reader.rs": {
+      "bytes": 9348,
+      "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+    },
+    "rust/crates/midi/src/legacy/json/settings.rs": {
+      "bytes": 10065,
+      "sha256": "5dcd78970e5f5017d8c8394a34ad3b398ec23c074b981fcee14dff59019e6853"
+    },
+    "rust/crates/midi/src/legacy/json/source.rs": {
+      "bytes": 3284,
+      "sha256": "fc701908b4448302443c00b58460e9254ea5b936e532a9e8ef3441d9d96af572"
+    },
+    "rust/crates/midi/src/legacy/json/sustain.rs": {
+      "bytes": 7849,
+      "sha256": "e0d3f998b2ad0e31e0b7a3ca6d7354c547a622a0712b9685d96ecec5d02e1bb3"
+    },
+    "rust/crates/midi/src/legacy/json/sustain/build.rs": {
+      "bytes": 7132,
+      "sha256": "2c82c9dbd781e63da136f8fe1dbe702655a10d68b1db7b53bb90a9c7f65292b5"
+    },
+    "rust/crates/midi/src/legacy/json/sustain/legacy.rs": {
+      "bytes": 6133,
+      "sha256": "d21161b8e600bad9a730ae0642268ab1707e98d8b15825a3f7a376cda1f36af6"
+    },
+    "rust/crates/midi/src/legacy/json/sustain/tests.rs": {
+      "bytes": 7997,
+      "sha256": "9d1e557b4c313fe4583a4a1e054aa82c32a2e6dd77a74daac63e3f4f9c6b356d"
+    },
+    "rust/crates/midi/src/legacy/json/tests.rs": {
+      "bytes": 17491,
+      "sha256": "faafa3addfca2efea69cffc423b23ed0a9c68ab706a315f00a116d2495e3d80a"
+    },
+    "rust/crates/midi/src/legacy/text.rs": {
+      "bytes": 18199,
+      "sha256": "61e24bb7859b29cabe37dbc944b2a7dfd8129e9a6064c95a81f510cf43c50994"
+    },
+    "rust/crates/midi/src/legacy/timing.rs": {
+      "bytes": 9626,
+      "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+    },
+    "rust/crates/midi/src/legacy/timing/codec.rs": {
+      "bytes": 2974,
+      "sha256": "630443cda9909d16b07669078dc0cf807a904bf42bdb0725bc4963718691b350"
+    },
+    "rust/crates/midi/src/legacy/timing/tests.rs": {
+      "bytes": 10505,
+      "sha256": "2afe5d3ea0e50ef9091cadb120df4af28ffd3c62f6b6fb8ba9fa6284a54c1860"
+    },
+    "rust/crates/midi/src/legacy_export.rs": {
+      "bytes": 15460,
+      "sha256": "18f2cced9c91b2dfca74fcc47ed9fe233134049af3f3bd28a5bd833069f241aa"
+    },
+    "rust/crates/midi/src/legacy_export/sustain.rs": {
+      "bytes": 7739,
+      "sha256": "857ff005225e51cb98a11a72f4ad1803bc78545e361aaf6e84927987e99c412c"
+    },
+    "rust/crates/midi/src/legacy_stream.rs": {
+      "bytes": 7822,
+      "sha256": "ca4d84ff6eefee7f8c8e9ae7112589da712027c934c1d29f8f18e65107b00906"
+    },
+    "rust/crates/midi/src/lib.rs": {
+      "bytes": 16956,
+      "sha256": "8d7291e479c9fe0d19b4b554158edc4ae7df04494cdc89829610f6d07e7a9a0d"
+    },
+    "rust/crates/midi/src/meter.rs": {
+      "bytes": 6956,
+      "sha256": "24f439c406844104b1feafe0f536de7eb0ef344a07e2208b4ce81652ed860f56"
+    },
+    "rust/crates/midi/src/mix.rs": {
+      "bytes": 4131,
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    "rust/crates/midi/src/notation.rs": {
+      "bytes": 8020,
+      "sha256": "647d375b51a5db5470cf2a94dc36ed405a708b42c02adfaba5ff597b26e2e56f"
+    },
+    "rust/crates/midi/src/notation/parse.rs": {
+      "bytes": 12658,
+      "sha256": "c26ddc3878375b34fa05e9cf61295304eea5397305e337c9fe027ec64bd13b3a"
+    },
+    "rust/crates/midi/src/notation/render.rs": {
+      "bytes": 6027,
+      "sha256": "d03583b7a32d0d502d82ce753d10eb1cd115baa3c7eddcade1348d0cfdae2f29"
+    },
+    "rust/crates/midi/src/project_file.rs": {
+      "bytes": 21013,
+      "sha256": "74a85025e40b14419b0c7d7012a46e762aeeee40b8db1b72c903af15534283e4"
+    },
+    "rust/crates/midi/src/project_file/layers.rs": {
+      "bytes": 4886,
+      "sha256": "00eaa6556b0b871be6211918ddebbcfbd8db20f3d77fbd0a1ee08f60ffe64faf"
+    },
+    "rust/crates/midi/src/project_file/mixer.rs": {
+      "bytes": 3320,
+      "sha256": "16fd9ee2f37501e6501f7f5e323b28c53d1de1232460e2fe86cb95b1c4c4c221"
+    },
+    "rust/crates/midi/src/project_file/pending.rs": {
+      "bytes": 15444,
+      "sha256": "30109f3f4b712238f578220faa19f2eca6336e99660a1faa9e1e92e096259077"
+    },
+    "rust/crates/midi/src/project_file/pending/tests.rs": {
+      "bytes": 9369,
+      "sha256": "9ba9673f0f1a13b324f8eae0665a0994687903404ef122732d104381be519843"
+    },
+    "rust/crates/midi/src/project_file/writing.rs": {
+      "bytes": 11455,
+      "sha256": "031f69711d445f2716e7f47dc7f5a0c2624fcbc4f0279aa6b1a25f1c8781047f"
+    },
+    "rust/crates/midi/src/reader.rs": {
+      "bytes": 11302,
+      "sha256": "c3783d7102c11f6f53e03bdbd5b12587d58016cdf0d8ff6c1166b485bb0a9e43"
+    },
+    "rust/crates/midi/src/take.rs": {
+      "bytes": 8068,
+      "sha256": "e2b7c3fda9ac076ad917e20c6752d9cd430a7970bab4ad26d72221f1abb22f24"
+    },
+    "rust/crates/midi/src/take/smf.rs": {
+      "bytes": 5453,
+      "sha256": "65c89acc6374a4f1fe3b773d028eeef4b3fc5e306e9e71bded6d89d5fd7e950a"
+    },
+    "rust/crates/midi/src/take/tests.rs": {
+      "bytes": 9301,
+      "sha256": "211489a8e78ffbeb2f2492a0d39f1ff10a57306052496065ee669d6e950c20de"
+    },
+    "rust/crates/midi/src/tracks.rs": {
+      "bytes": 6991,
+      "sha256": "138479ba690963e07caed295de17a6ac18b01ab9180afbd78dcfe9767d442d16"
+    }
+  },
+  "linked_dependencies": {
+    "libpianino_midi-49c08adccc61bd2b.rlib": {
+      "bytes": 29987100,
+      "sha256": "9196e079cac1b91a70822dbd190da1c4135bd346cd17d63ef69e63080e7a561a"
+    },
+    "libpianino_neon-f743e7a10ac3858c.rlib": {
+      "bytes": 21880128,
+      "sha256": "5e5be7df23b04db787fa96947e1b0030a4db721985d6f42b3d552054d3e315fa"
+    }
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "schema": "PIANINO-PRIVATE-TRASH90-ORIGINALS-SUPPLEMENT-1",
+  "date": "2026-12-20",
+  "base_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "archive": {
+    "archive_bytes": 943824,
+    "archive_sha256": "88737e0921c70f9486b3d456ddaa9cee5a82570ecf7841a12be86bd835f23d9a",
+    "members": 1240,
+    "files": 1238,
+    "directories": 2,
+    "uncompressed_bytes": 997565,
+    "duplicate_casefold_names": 0,
+    "unsafe_paths": 0,
+    "symlinks": 0,
+    "encrypted": 0,
+    "extensions": {
+      ".mid": 24,
+      ".json": 698,
+      ".bak": 516
+    },
+    "smf_headers": 24,
+    "hashed_name_matches": 24
+  },
+  "installation": {
+    "original_payloads": 24,
+    "originals_already_present": 7,
+    "originals_added": 17,
+    "metadata_primary": 698,
+    "metadata_backups": 516,
+    "metadata_added": 1214,
+    "identity_filename_matches": 1214,
+    "identity_filename_failures": 0,
+    "active_required_unique": 7,
+    "active_available_unique": 7,
+    "trash_required_unique": 4,
+    "trash_available_unique": 4,
+    "covers_supplied": 0
+  },
+  "production_asset_validation": {
+    "exit": 0,
+    "elapsed_ms": 277,
+    "source_smf_valid": 24,
+    "source_midi_bytes": 525392,
+    "strict_playable": 21,
+    "archival_only": 3,
+    "metadata_primary_valid": 698,
+    "metadata_backups_valid": 516,
+    "identity_filename_matches": 1214,
+    "automatic_cover_references": 550,
+    "user_cover_references": 0,
+    "hidden_covers": 0
+  },
+  "backend90_repeat": {
+    "exit": 0,
+    "elapsed_ms": 70701,
+    "backend": {
+      "scope": "production-codecs-and-library-backend",
+      "active": 65,
+      "trash": 90,
+      "versions": {
+        "2.2c": 8,
+        "3.0": 21,
+        "3.2": 61
+      },
+      "trash_source_bytes": 30846686,
+      "prepared_notes": 163769,
+      "channel_events": 302455,
+      "source_unique_digests": 88,
+      "duplicate_groups": 2,
+      "preserved_entries": 94,
+      "preservation_bytes": 31015490,
+      "preservation_sha256": "c63d6262566e5411b907168cee8a0cee41d2754cf8234b344ffa6a45146644cd",
+      "preservation_exact_readback": true,
+      "project_roundtrips": 90,
+      "legacy_export_exact": 90,
+      "selective_restored": 8,
+      "selective_repeat_added": 0,
+      "full_restored": 90,
+      "full_repeat_added": 0,
+      "native_snapshots": 90,
+      "distinct_old_ids_preserved": true,
+      "metadata_equal_before_edits": 90,
+      "later_user_edits_preserved": true,
+      "removed_identity_reused": true,
+      "back_export_scores_exact": 155,
+      "back_export_metadata_exact": 2,
+      "pending_queue": 1,
+      "pending_unavailable": 1,
+      "active_queue_created": false,
+      "original_references": 7,
+      "originals_found": 7,
+      "originals_unique": 4,
+      "originals_unpaired": 0,
+      "originals_missing": 0,
+      "cancellation_without_writes": true,
+      "integrity_negative_controls": 3,
+      "source_unchanged": true,
+      "native_sealed_migration_claimed": false,
+      "physical_playback_claimed": false
+    }
+  },
+  "whole_profile_plan_before_confirmed_cover": {
+    "exit": 3,
+    "elapsed_ms": 21445,
+    "target_exists": false,
+    "known_diagnostics": {
+      "Оригинал MIDI не прошёл проверку.": 0,
+      "Сведения или обложка отсутствуют.": 0,
+      "Обложка из индекса отсутствует.": 0,
+      "Обложка не прошла проверку.": 0,
+      "Резервные сведения требуют явного выбора.": 0,
+      "Файл отсутствует.": 0,
+      "Файл недоступен.": 0
+    },
+    "summary": [
+      "Библиотека: Не все активные записи и необходимые вложения прошли проверку.",
+      "Песни: candidates=155; valid=155; unique=153; duplicates=2; refused=0; notes=262898; ignored=7",
+      "Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию."
+    ],
+    "issues": {
+      "Необычный, отсутствующий или заблокированный файл.": 7
+    }
+  },
+  "confirmed_existing_cover": {
+    "source": "previously supplied Current65 archive",
+    "source_archive_sha256": "056ab550d4337c899ea6c5e357083dfed023b52c1488c842c8d1e604ab2f0322",
+    "actual_image_copied": 1,
+    "content_unchanged": true,
+    "identity_filename_and_hash_prefix_checked": true,
+    "production_missing_dependencies_before": 7,
+    "production_missing_dependencies_after": 6
+  },
+  "whole_profile_final_plan": {
+    "exit": 3,
+    "elapsed_ms": 21961,
+    "target_exists": false,
+    "issues": {
+      "Необычный, отсутствующий или заблокированный файл.": 6
+    },
+    "summary": [
+      "Библиотека: Не все активные записи и необходимые вложения прошли проверку.",
+      "Песни: candidates=155; valid=155; unique=153; duplicates=2; refused=0; notes=262898; ignored=7",
+      "Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию."
+    ]
+  },
+  "whole_profile_stage": {
+    "exit": 3,
+    "elapsed_ms": 22150,
+    "target_exists": false,
+    "candidate_exists": false,
+    "same_observed_plan_fingerprint": true,
+    "issues": {
+      "Необычный, отсутствующий или заблокированный файл.": 6
+    },
+    "publication_completed": false
+  },
+  "remaining": {
+    "missing_originals": 0,
+    "active_metadata_records_found": 65,
+    "active_automatic_cover_files_missing": 6,
+    "additional_trash_automatic_cover_references": 5,
+    "unique_missing_cover_content_prefixes": 10,
+    "user_cover_files_required": 0,
+    "existing_exact_cover_candidates": 0,
+    "needed_owner_folder": "Cache/profiles/<profile>/covers"
+  },
+  "source_preservation": {
+    "new_archive_unchanged": true,
+    "new_members_exact_after_copy": 1238,
+    "old_archive_unchanged": true,
+    "current65_archive_unchanged": true,
+    "old_extracted_files_unchanged": 167,
+    "metadata_synthesized": 0,
+    "covers_synthesized": 0
+  },
+  "provenance": {
+    "source_files": {
+      "rust/crates/neon/src/bin/profile/legacy_library.rs": {
+        "bytes": 24361,
+        "sha256": "5bbba448b11798321ce03243bba41f8094e6667172713a3f8e528f4bb828a912"
+      },
+      "rust/crates/neon/src/bin/profile/metadata.rs": {
+        "bytes": 14070,
+        "sha256": "78c65d157741dd33bc19e5c39f2cd89c93e645e2a467ff9aa963c6d942565a31"
+      },
+      "rust/crates/neon/src/bundle/manifest/disk.rs": {
+        "bytes": 13010,
+        "sha256": "ee19a391cc2b7b0f8ee88e6db7fa3b6b43ff33c184adc56d17ce68689f7b7dfa"
+      },
+      "rust/crates/midi/src/lib.rs": {
+        "bytes": 16956,
+        "sha256": "8d7291e479c9fe0d19b4b554158edc4ae7df04494cdc89829610f6d07e7a9a0d"
+      },
+      "rust/progress/studio-3187-20261220-trash90-result/asset-probe.rs": {
+        "bytes": 4371,
+        "sha256": "d411457ea3a45876d1aff5ed29cae0f7d228e84fdbd60f8d08fbc9d2ee227869"
+      },
+      "rust/progress/studio-3187-20261220-trash90-result/trash90-probe.rs": {
+        "bytes": 18607,
+        "sha256": "cbe3d856838120201b5a0ba92a2e96404313560c19b5f95fe0e1007a9ddceda4"
+      }
+    },
+    "asset_probe_binary_sha256": "d8fedaea4ff407ac14a16d9fbba8aaf2499f89593ecd0048d889406ee1071f99",
+    "profile_companion_binary_sha256": "c5b60dedb0811dcf833f667f4ba373c83e822251424638fd75725ec8c057c11f"
+  },
+  "scope_limits": {
+    "full_native_migration_complete": false,
+    "native_gui_exercised": false,
+    "physical_playback_claimed": false,
+    "full_project_acceptance": false
+  }
+}

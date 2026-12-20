@@ -40,6 +40,16 @@ class BuildComparisonTests(unittest.TestCase):
         self.assertTrue(r["exact"])
         self.assertFalse(r["full_pre_midi_trace_verified"])
 
+    def test_v2_absent_equal_or_malformed_traces_cannot_satisfy_exactness(self):
+        for value in (None, "", False, "not-a-hash", "A"*64):
+            a=receipt(); a["trace_sha256"]=value
+            r=decision(a,copy.deepcopy(a),require_trace=True)
+            self.assertFalse(r["exact"])
+            self.assertFalse(r["checks"]["exact_trace"])
+            self.assertFalse(r["full_pre_midi_trace_verified"])
+        a=receipt()
+        self.assertTrue(decision(a,copy.deepcopy(a),require_trace=True)["exact"])
+
     def test_lower_bound_memory_is_not_complete(self):
         a=receipt()
         b=copy.deepcopy(a)

@@ -11,6 +11,9 @@ from dettato_eval import LOCK, pinned_files
 from dettato_specialized_queue import compare_receipts
 from test_dettato_cross_platform import host_report, source_proof, proof, REAL_CASE, REAL_SOURCE
 from dettato_cross_platform import compare_frontends
+from dettato_build_comparison import decision
+from dettato_segment_trace import identity
+from test_dettato_segment_trace import v2_report
 from test_dettato_specialized_queue import row as queue_row
 
 
@@ -138,6 +141,33 @@ class AdmissionTests(unittest.TestCase):
         self.assertIn("cross_platform_midi_mismatch",r["candidate_evidence_blockers"])
         self.assertFalse(r["automatic_dispatch_allowed"])
         self.assertFalse(r["release_accepted"])
+
+    def test_equal_diagnostic_native_output_cannot_supply_ordinary_trace_admission(self):
+        r=v2_report()
+        template=host("linux",historical_failure=False)
+        for case,reference in zip(r["results"],template["results"]):
+            for label,build in case["builds"].items():
+                target=reference["builds"][label]
+                build["process"]=target["process"]
+                build["status"]=copy.deepcopy(target["status"])
+                build["diagnostics"]["stitch_receipt"]=target["diagnostics"]["stitch_receipt"]
+                if case["case"]==REAL_CASE:
+                    build["trace_summary"]["stitched"]["count"]=407
+                    build["trace_research"]["notes"]=407
+                    build["trace_sha256"]=identity(build["trace_summary"])
+                else:
+                    build["diagnostics"]=copy.deepcopy(target["diagnostics"])
+            case["comparison"]=decision(case["builds"]["generic"],case["builds"]["avx2-no-fma"],True)
+        r.update(exact=True,candidate_for_independent_replication=False)
+        gate=host_gate(r,"linux")
+        self.assertTrue(gate["same_machine_pass"])
+        self.assertTrue(gate["historical_pass"])
+        self.assertFalse(gate["required_trace_pass"])
+        self.assertTrue(r["results"][1]["comparison"]["diagnostic_pre_midi_trace_verified"])
+        self.assertFalse(r["results"][1]["comparison"]["full_pre_midi_trace_verified"])
+        r["candidate_for_independent_replication"]=True
+        with self.assertRaises(ValueError):
+            host_gate(r,"linux")
 
     def test_refuse_worker_substitution(self):
         args=copy.deepcopy(self.args)

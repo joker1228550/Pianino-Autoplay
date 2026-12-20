@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.native-owner-repair.logs.v1",
+  "logs": [
+    {
+      "route": "dirty",
+      "stage": "windows",
+      "file": "logs/dirty-windows.log.gz",
+      "uncompressed_bytes": 57633,
+      "uncompressed_sha256": "927644533ad68041e160dfa446639cd95cc00504140a9df7416a6533c1d8499a",
+      "source": "GitHub connector fetch_workflow_job_logs decoded UTF-8 content",
+      "original_runner_log_bytes_claimed": false
+    },
+    {
+      "route": "dirty",
+      "stage": "readback",
+      "file": "logs/dirty-readback.log.gz",
+      "uncompressed_bytes": 23637,
+      "uncompressed_sha256": "2d3dcb8a6802785e6f482f394e4c0493c425e5fb03829d62487953c0806bbf5d",
+      "source": "GitHub connector fetch_workflow_job_logs decoded UTF-8 content",
+      "original_runner_log_bytes_claimed": false
+    },
+    {
+      "route": "abandon",
+      "stage": "windows",
+      "file": "logs/abandon-windows.log.gz",
+      "uncompressed_bytes": 52227,
+      "uncompressed_sha256": "723c85bca413ecf65d0f8961c8f8ce87ba8033b7ac707d42f8baf69780440a81",
+      "source": "GitHub connector fetch_workflow_job_logs decoded UTF-8 content",
+      "original_runner_log_bytes_claimed": false
+    },
+    {
+      "route": "abandon",
+      "stage": "readback",
+      "file": "logs/abandon-readback.log.gz",
+      "uncompressed_bytes": 18801,
+      "uncompressed_sha256": "d268f7103a0f725db6ab8054da677174580554d827e22db4e2c10a7f7527f075",
+      "source": "GitHub connector fetch_workflow_job_logs decoded UTF-8 content",
+      "original_runner_log_bytes_claimed": false
+    }
+  ],
+  "note": "Native proof logs and transcripts in native-evidence.zip are retained as exact original artifact bytes."
+}

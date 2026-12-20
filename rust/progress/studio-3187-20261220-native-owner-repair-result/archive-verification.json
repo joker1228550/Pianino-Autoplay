@@ -1,0 +1,201 @@
+{
+  "schema": "pianino.native-owner-repair.archives.v1",
+  "proof_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "archives": [
+    {
+      "route": "dirty",
+      "run_id": 50638525645,
+      "artifact_id": 17370893815,
+      "bytes": 121332205,
+      "sha256": "fcc1852d400fa41bbddb725067f2096499ce2398d09704c917ece1c14bf7da7e",
+      "github_size_and_digest_match": true,
+      "full_local_extraction_checked": true,
+      "full_original_archive_retained_locally": true
+    },
+    {
+      "route": "abandon",
+      "run_id": 50638525668,
+      "artifact_id": 17371525656,
+      "bytes": 121333872,
+      "sha256": "0c1470e9a05f74552aad7b35eb267d0524f36ea42eea0f83be474b169f9be2cd",
+      "github_size_and_digest_match": true,
+      "full_local_extraction_checked": true,
+      "full_original_archive_retained_locally": true
+    }
+  ],
+  "compact_extract": true,
+  "full_reader_requires_original_artifacts": true,
+  "native_data_bytes_unchanged": true,
+  "omitted": {
+    "dirty": {
+      "source_files": 752,
+      "large_payload_members": [
+        {
+          "path": "helpers/Pianino_Setup_Internal.exe",
+          "bytes": 931840
+        },
+        {
+          "path": "helpers/Pianino_Setup_Internal.pdb",
+          "bytes": 1732608
+        },
+        {
+          "path": "proof/helpers/Pianino_Setup_Internal.exe",
+          "bytes": 931840
+        },
+        {
+          "path": "proof/inputs/portable-A.zip",
+          "bytes": 28604645
+        },
+        {
+          "path": "proof/inputs/portable-B.zip",
+          "bytes": 28619867
+        },
+        {
+          "path": "proof/retained/A/Pianino_Studio.exe",
+          "bytes": 10437632
+        },
+        {
+          "path": "proof/retained/A/bank.bin",
+          "bytes": 28681288
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-Bold.ttf",
+          "bytes": 146104
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-Regular.ttf",
+          "bytes": 143112
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-SemiBold.ttf",
+          "bytes": 145104
+        },
+        {
+          "path": "proof/retained/A/fonts/Unbounded-Medium.ttf",
+          "bytes": 344508
+        },
+        {
+          "path": "proof/retained/A/pianino-profile.exe",
+          "bytes": 5069824
+        },
+        {
+          "path": "proof/retained/B/Pianino_Studio.exe",
+          "bytes": 10460672
+        },
+        {
+          "path": "proof/retained/B/bank.bin",
+          "bytes": 28681288
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-Bold.ttf",
+          "bytes": 146104
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-Regular.ttf",
+          "bytes": 143112
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-SemiBold.ttf",
+          "bytes": 145104
+        },
+        {
+          "path": "proof/retained/B/fonts/Unbounded-Medium.ttf",
+          "bytes": 344508
+        },
+        {
+          "path": "proof/retained/B/pianino-profile.exe",
+          "bytes": 5099520
+        },
+        {
+          "path": "proof/roots/Pianino_Studio_Setup.exe",
+          "bytes": 931840
+        }
+      ]
+    },
+    "abandon": {
+      "source_files": 758,
+      "large_payload_members": [
+        {
+          "path": "helpers/Pianino_Setup_Internal.exe",
+          "bytes": 944128
+        },
+        {
+          "path": "helpers/Pianino_Setup_Internal.pdb",
+          "bytes": 1740800
+        },
+        {
+          "path": "proof/helpers/Pianino_Setup_Internal.exe",
+          "bytes": 944128
+        },
+        {
+          "path": "proof/inputs/portable-A.zip",
+          "bytes": 28604645
+        },
+        {
+          "path": "proof/inputs/portable-B.zip",
+          "bytes": 28619867
+        },
+        {
+          "path": "proof/retained/A/Pianino_Studio.exe",
+          "bytes": 10437632
+        },
+        {
+          "path": "proof/retained/A/bank.bin",
+          "bytes": 28681288
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-Bold.ttf",
+          "bytes": 146104
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-Regular.ttf",
+          "bytes": 143112
+        },
+        {
+          "path": "proof/retained/A/fonts/Manrope-SemiBold.ttf",
+          "bytes": 145104
+        },
+        {
+          "path": "proof/retained/A/fonts/Unbounded-Medium.ttf",
+          "bytes": 344508
+        },
+        {
+          "path": "proof/retained/A/pianino-profile.exe",
+          "bytes": 5069824
+        },
+        {
+          "path": "proof/retained/B/Pianino_Studio.exe",
+          "bytes": 10460672
+        },
+        {
+          "path": "proof/retained/B/bank.bin",
+          "bytes": 28681288
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-Bold.ttf",
+          "bytes": 146104
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-Regular.ttf",
+          "bytes": 143112
+        },
+        {
+          "path": "proof/retained/B/fonts/Manrope-SemiBold.ttf",
+          "bytes": 145104
+        },
+        {
+          "path": "proof/retained/B/fonts/Unbounded-Medium.ttf",
+          "bytes": 344508
+        },
+        {
+          "path": "proof/retained/B/pianino-profile.exe",
+          "bytes": 5099520
+        },
+        {
+          "path": "proof/roots/Pianino_Studio_Setup.exe",
+          "bytes": 944128
+        }
+      ]
+    }
+  }
+}

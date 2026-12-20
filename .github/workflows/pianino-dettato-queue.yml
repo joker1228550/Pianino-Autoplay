@@ -8,6 +8,8 @@ on:
       - "rust/baseline/tools/dettato_queue_acceptance.py"
       - "rust/baseline/tools/dettato_eval.py"
       - "rust/baseline/tools/dettato_build_comparison.py"
+      - "rust/baseline/tools/dettato_segment_trace.py"
+      - "rust/baseline/tools/test_dettato_segment_trace.py"
       - "rust/baseline/tools/dettato_corpus.py"
       - "rust/baseline/tools/dettato_cross_os_proof.py"
       - "rust/baseline/tools/dettato_cpu_preflight.py"
@@ -92,9 +94,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B baseline/tools/dettato_queue_acceptance.py self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest discover -s baseline/tools -p test_dettato_segment_trace.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest discover -s baseline/tools -p test_dettato_build_comparison.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --frozen -p pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$env:RUNNER_TEMP/trace-generic"
           exit $LASTEXITCODE
       - name: Acquire the eight original pinned model files and bounded two-segment source
         run: |
@@ -113,6 +121,8 @@ jobs:
           cargo build --release --frozen -p pianino-neon --bin pianino-profile --target-dir "$env:RUNNER_TEMP/host-avx2"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$env:RUNNER_TEMP/host-avx2"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$env:RUNNER_TEMP/trace-avx2"
           exit $LASTEXITCODE
       - name: Verify actual dual-worker CPU route inventory and tamper refusal
         if: steps.capability.outputs.avx2 == 'true'
@@ -134,7 +144,7 @@ jobs:
       - name: Replicate whole-host AVX2 comparison on Windows with existing queue weights
         if: steps.capability.outputs.avx2 == 'true'
         run: |
-          & "$env:RUNNER_TEMP/research-venv/Scripts/python.exe" -B rust/baseline/tools/dettato_build_comparison.py --work "$env:RUNNER_TEMP/musicnet-eval" --models "$env:RUNNER_TEMP/dettato-queue-eval/models" --generic rust/target/release/pianino-recognize.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe" --output "$env:RUNNER_TEMP/cpu-research/avx2-comparison.json"
+          & "$env:RUNNER_TEMP/research-venv/Scripts/python.exe" -B rust/baseline/tools/dettato_build_comparison.py --work "$env:RUNNER_TEMP/musicnet-eval" --models "$env:RUNNER_TEMP/dettato-queue-eval/models" --generic rust/target/release/pianino-recognize.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe" --generic-trace "$env:RUNNER_TEMP/trace-generic/release/pianino-frontend-research.exe" --avx2-trace "$env:RUNNER_TEMP/trace-avx2/release/pianino-frontend-research.exe" --output "$env:RUNNER_TEMP/cpu-research/avx2-comparison.json"
           exit $LASTEXITCODE
       - name: Record exact build identity
         if: always()

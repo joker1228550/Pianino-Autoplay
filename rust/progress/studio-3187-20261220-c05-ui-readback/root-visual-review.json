@@ -1,0 +1,15 @@
+{
+  "source_commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "reviewer": "root",
+  "frames_viewed": 12,
+  "piano_roll_overlap_fixed": true,
+  "migration_pages_readable": true,
+  "long_single_record_continuation_not_shown": true,
+  "no_control_overlap_or_clipping_observed": true,
+  "client": [
+    880,
+    520
+  ],
+  "physical_dpi": false,
+  "production_acceptance": false
+}

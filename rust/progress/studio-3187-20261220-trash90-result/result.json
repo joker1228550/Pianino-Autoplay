@@ -1,0 +1,160 @@
+{
+  "schema": "PIANINO-PRIVATE-TRASH90-BACKEND-1",
+  "date": "2026-12-20",
+  "status": "PASS-bounded-production-backend",
+  "base_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "production_change": "archival SMF validation in legacy_library; playable parser remains strict",
+  "environment": {
+    "os": "Linux x86_64",
+    "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "native_window": false
+  },
+  "inputs": {
+    "playlist": {
+      "archive_sha256": "27596b25842e1406963d5da12a59341a9a9cf54ab0af870fa74044bbace0ebec",
+      "archive_bytes": 4987985,
+      "file_members": 167,
+      "uncompressed_bytes": 56519512,
+      "active": 65,
+      "trash": 90
+    },
+    "supplied_current_archive_sha256": "056ab550d4337c899ea6c5e357083dfed023b52c1488c842c8d1e604ab2f0322",
+    "original_archives_unchanged": true,
+    "extracted_members_unchanged": 167
+  },
+  "backend": {
+    "scope": "production-codecs-and-library-backend",
+    "active": 65,
+    "trash": 90,
+    "versions": {
+      "2.2c": 8,
+      "3.0": 21,
+      "3.2": 61
+    },
+    "trash_source_bytes": 30846686,
+    "prepared_notes": 163769,
+    "channel_events": 302455,
+    "source_unique_digests": 88,
+    "duplicate_groups": 2,
+    "preserved_entries": 94,
+    "preservation_bytes": 31015490,
+    "preservation_sha256": "c63d6262566e5411b907168cee8a0cee41d2754cf8234b344ffa6a45146644cd",
+    "preservation_exact_readback": true,
+    "project_roundtrips": 90,
+    "legacy_export_exact": 90,
+    "selective_restored": 8,
+    "selective_repeat_added": 0,
+    "full_restored": 90,
+    "full_repeat_added": 0,
+    "native_snapshots": 90,
+    "distinct_old_ids_preserved": true,
+    "metadata_equal_before_edits": 90,
+    "later_user_edits_preserved": true,
+    "removed_identity_reused": true,
+    "back_export_scores_exact": 155,
+    "back_export_metadata_exact": 2,
+    "pending_queue": 1,
+    "pending_unavailable": 1,
+    "active_queue_created": false,
+    "original_references": 7,
+    "originals_found": 1,
+    "originals_unique": 1,
+    "originals_unpaired": 0,
+    "originals_missing": 6,
+    "cancellation_without_writes": true,
+    "integrity_negative_controls": 3,
+    "source_unchanged": true,
+    "native_sealed_migration_claimed": false,
+    "physical_playback_claimed": false
+  },
+  "execution": {
+    "exit": 0,
+    "elapsed_ms": 78497,
+    "probe_sha256": "e6e04d006194dee64e9caf1c41cedca937e50e86514e19c118f789667d713a3d"
+  },
+  "dependency_inventory": {
+    "active": {
+      "entries": 65,
+      "original_references": 7,
+      "has_cover": 3,
+      "user_cover": 0,
+      "checked": 0,
+      "favorite": 1,
+      "tags": 0,
+      "original_unique": 7,
+      "original_unique_supplied": 7,
+      "original_unique_missing": 0
+    },
+    "trash": {
+      "entries": 90,
+      "original_references": 7,
+      "has_cover": 5,
+      "user_cover": 0,
+      "checked": 0,
+      "favorite": 0,
+      "tags": 0,
+      "original_unique": 4,
+      "original_unique_supplied": 1,
+      "original_unique_missing": 3
+    },
+    "supplied": {
+      "originals": 7,
+      "covers": 1,
+      "metadata": 0
+    }
+  },
+  "whole_legacy_plan": {
+    "initial_without_external_attachments": {
+      "exit": 3,
+      "activation_allowed": false,
+      "scores_valid": 155,
+      "unique_scores": 153,
+      "duplicates": 2,
+      "score_decode_failures": 0,
+      "notes": 262898
+    },
+    "supplemented_before_fix": {
+      "exit": 3,
+      "elapsed_ms": 26382,
+      "archival_midi_refusals": 1,
+      "missing_metadata_or_cover": 3,
+      "verified_originals_copied": 7,
+      "metadata_records_synthesized": 0
+    },
+    "supplemented_after_fix": {
+      "exit": 3,
+      "elapsed_ms": 30987,
+      "archival_midi_refusals": 0,
+      "missing_metadata_or_cover": 3,
+      "target_exists": false,
+      "summary": [
+        "Библиотека: Не все активные записи и необходимые вложения прошли проверку.",
+        "Песни: candidates=155; valid=155; unique=153; duplicates=2; refused=0; notes=262898; ignored=7",
+        "Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию."
+      ]
+    },
+    "legacy_original_regression": {
+      "tests_passed": 11,
+      "tests_failed": 0,
+      "unpaired_archival_original_exact": true,
+      "playable_parser_still_rejects_unpaired": true,
+      "truncated_and_invalid_smf_refused": true
+    }
+  },
+  "external_missing": {
+    "trash_original_references": 6,
+    "trash_unique_original_payloads": 3,
+    "exact_hashed_filename_search_local_candidates": 0,
+    "active_metadata_records": 3,
+    "trash_has_cover_flags": 5,
+    "reconstructed_metadata_records": 0
+  },
+  "scope_limits": {
+    "sealed_native_migration_complete": false,
+    "cli_first_start_and_export_route_exercised_on_actual_155": false,
+    "native_gui_exercised_on_actual_90": false,
+    "physical_or_game_playback_exercised": false,
+    "external_originals_and_covers_declared_fully_restored": false,
+    "full_project_acceptance": false
+  }
+}

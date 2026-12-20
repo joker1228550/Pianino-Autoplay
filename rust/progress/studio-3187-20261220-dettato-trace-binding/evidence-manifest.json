@@ -1,0 +1,42 @@
+{
+  "schema": "pianino-dettato-trace-binding-evidence-manifest-v1",
+  "parent_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "scope": "Final Python diagnostic trace binding. Discarded Rust prototype excluded.",
+  "source_manifest": "rust/progress/studio-3187-20261220-dettato-trace-binding/source-manifest.json",
+  "self_excluded": "rust/progress/studio-3187-20261220-dettato-trace-binding/evidence-manifest.json",
+  "original_weight_inference_performed": false,
+  "ordinary_full_trace_admission": false,
+  "full_T18_accepted": false,
+  "files": [
+    {
+      "path": "rust/progress/Studio-3187-20261220-DETTATO-TRACE-BINDING.md",
+      "bytes": 12926,
+      "sha256": "bc954ad342951ccff9446f2f8f5de7ee8a99bac4aca6700372537ae0f22a84ee"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-trace-binding/final-python-tests.log",
+      "bytes": 4808,
+      "sha256": "749a5c9df706b611df912918222d2ec1cb12655732ad36bce44964ee70b898c8"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-trace-binding/final-recognition-clippy.log",
+      "bytes": 237,
+      "sha256": "794822eaddff0956c037bca5bd071a4438a1ef1910f06d49be0208be4ddc192c"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-trace-binding/legacy-v1-readback.json",
+      "bytes": 4092,
+      "sha256": "93f097d4af96aa4a7216deb192a564de4ff6016e8fec9b3f13d903e1acff311e"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-trace-binding/local-validation.json",
+      "bytes": 2481,
+      "sha256": "c15a0e0a608cf32949aec92290133408f49100dba8779a80baf104a8e93fa396"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-trace-binding/source-manifest.json",
+      "bytes": 2609,
+      "sha256": "5fe9098d200a5b3a9526ee24617964c6d3b7f0684d4ff786e644f600acf80f3c"
+    }
+  ]
+}

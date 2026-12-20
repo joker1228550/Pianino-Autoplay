@@ -22,6 +22,7 @@ from dettato_policy_audit import KNOWN
 from dettato_recording_summary import require
 from dettato_corpus import write_json
 from dettato_cross_platform import midi_fingerprints, frontend_probe, compare_frontends
+import dettato_segment_trace as segment_trace
 
 SMOKE_SOURCE = "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30"
 SMOKE_MIDI = "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
@@ -104,29 +105,37 @@ def measured_host(argv,evidence,name,timeout,env):
     return receipt,stdout.read_text(encoding="utf-8",errors="replace")
 
 
-def decision(base,variant):
+def decision(base,variant,require_trace=False):
     checks=dict(
         exact_status=base["status"]==variant["status"],
         exact_midi=base["midi_sha256"]==variant["midi_sha256"],
         exact_config=exact_config_matches(base["diagnostics"],variant["diagnostics"],{}),
         exact_segments=base["diagnostics"]["segment_receipts"]==variant["diagnostics"]["segment_receipts"],
         exact_stitch=base["diagnostics"]["stitch_receipt"]==variant["diagnostics"]["stitch_receipt"],
-        exact_trace=base["trace_sha256"]==variant["trace_sha256"],
+        exact_trace=base["trace_sha256"]==variant["trace_sha256"] and (
+            not require_trace or segment_trace.valid_sha(base["trace_sha256"])),
         historical_midi_exact=base["historical_midi_exact"] and variant["historical_midi_exact"])
     a,b=base["process"],variant["process"]
     require(a["wall_seconds"]>0 and b["wall_seconds"]>0
             and type(a["peak_rss_kib"]) is int and a["peak_rss_kib"]>0
             and type(b["peak_rss_kib"]) is int and b["peak_rss_kib"]>0,
             "Invalid isolated process measurement")
-    return dict(checks=checks,exact=all(checks.values()),
+    verified=segment_trace.valid_sha(base["trace_sha256"]) and checks["exact_trace"]
+    ordinary=verified and (not require_trace or all(
+        row.get("trace_kind")=="raw-single-context-v1" for row in (base,variant)))
+    result=dict(checks=checks,exact=all(checks.values()),
                 same_machine_exact=all(v for k,v in checks.items() if k != "historical_midi_exact"),
                 historical_midi_exact=checks["historical_midi_exact"],
                 wall_speedup=a["wall_seconds"]/b["wall_seconds"],
                 rss_ratio=b["peak_rss_kib"]/a["peak_rss_kib"],
                 peak_memory_complete=a.get("peak_memory_final_read",True) and
                                      b.get("peak_memory_final_read",True),
-                full_pre_midi_trace_verified=base["trace_sha256"] is not None and checks["exact_trace"],
+                full_pre_midi_trace_verified=ordinary,
                 production_dispatch_changed=False,promoted=False)
+    if require_trace:
+        result["diagnostic_pre_midi_trace_verified"]=verified and all(
+            row.get("trace_kind")=="diagnostic-native-output-bound-v1" for row in (base,variant))
+    return result
 
 
 def run_case(host,models,wav,case,expected,evidence,label,trace):
@@ -163,14 +172,46 @@ def run_case(host,models,wav,case,expected,evidence,label,trace):
     midi_sha=digest(midi)
     require(digest(wav)==case["source_sha256"],"Input changed during inference")
     return dict(process=receipt,status=status,midi_sha256=midi_sha,trace_sha256=trace_sha,
+                trace_kind="raw-single-context-v1" if trace else None,
+                trace_summary=None,
                 diagnostics=diag,historical_midi_exact=midi_sha==expected,
                 midi_fingerprints=midi_fingerprints(clock))
 
 
-def compare(work,generic,special,output,models=None):
+def collect_native_trace(host,models,wav,case,baseline):
+    # Reuse the already tested opt-in host and its independent canonical SMF
+    # decoder. Its MIDI transport is consumed in memory and never retained.
+    from dettato_frontend_inference_study import decode_host
+    require(host.is_file() and digest(wav)==case["source_sha256"],"Missing native diagnostic input")
+    host_sha=digest(host)
+    started=time.monotonic()
+    result=subprocess.run([str(host),"--native",str(models),str(wav)],capture_output=True,
+        text=True,encoding="utf-8",timeout=1200,env=environment(),check=False)
+    require(result.returncode==0,"Native diagnostic host failed: "+result.stderr[-500:])
+    row,_=decode_host(result.stdout,case,"native")
+    trace=segment_trace.bind_research(row,baseline)
+    require(digest(wav)==case["source_sha256"] and digest(host)==host_sha,
+            "Native diagnostic source or executable changed")
+    # No quality decision is made from this repetition; the existing frozen
+    # source annotation and historical gates remain independently required.
+    row.pop("quality",None)
+    baseline.update(trace_kind="diagnostic-native-output-bound-v1",trace_summary=trace,
+        trace_sha256=segment_trace.identity(trace),trace_research=row,
+        trace_execution=dict(host_sha256=host_sha,source_sha256=case["source_sha256"],
+            command="--native",feature="frontend-research",exit_code=0,timeout=False,
+            wall_seconds=time.monotonic()-started,ordinary_intermediate_bits_proven=False))
+
+
+def compare(work,generic,special,output,models=None,generic_trace=None,special_trace=None):
     require(generic.is_file() and special.is_file() and digest(generic)!=digest(special),
             "Expected distinct exact research builds")
     builds={"generic":digest(generic),"avx2-no-fma":digest(special)}
+    require(generic_trace is not None and special_trace is not None
+            and generic_trace.is_file() and special_trace.is_file(),
+            "Both explicit native diagnostic hosts are required")
+    trace_hosts={"generic":generic_trace,"avx2-no-fma":special_trace}
+    trace_builds={label:digest(host) for label,host in trace_hosts.items()}
+    require(len(set(trace_builds.values()))==2,"Expected distinct native diagnostic builds")
     evidence=work/"build-comparison"
     evidence.mkdir()
     models=work/"models" if models is None else models
@@ -193,6 +234,7 @@ def compare(work,generic,special,output,models=None):
     short,_=bounded_read(smoke/"evidence"/"corpus.json")
     require(len(short)==1 and short[0]["source_sha256"]==SMOKE_SOURCE,"Smoke fixture changed")
     results=[]
+    trace_errors={}
     for case,folder,expected,trace in (
         (short[0],smoke/"corpus",SMOKE_MIDI,True),
         (real[0],work/"corpus",KNOWN[real[0]["source_sha256"]][0],False)):
@@ -204,13 +246,24 @@ def compare(work,generic,special,output,models=None):
         rows={}
         for label,host in order:
             rows[label]=run_case(host,models,folder/case["file"],case,expected,evidence,label,trace)
+        if not trace:
+            # Timed ordinary inference is complete for both builds before
+            # collecting any diagnostic trace. Do not mix its cost into A/B.
+            for label,_ in order:
+                try:
+                    collect_native_trace(trace_hosts[label],models,folder/case["file"],case,rows[label])
+                except (ValueError,KeyError,OSError,subprocess.SubprocessError) as error:
+                    # Keep the ordinary measured result when a separate
+                    # diagnostic fails. An absent trace cannot pass v2.
+                    trace_errors[label]=str(error)[:1000]
         result=dict(case=case["id"],source_sha256=case["source_sha256"],
                     order=[k for k,_ in order],builds=rows,
-                    comparison=decision(rows["generic"],rows["avx2-no-fma"]))
+                    comparison=decision(rows["generic"],rows["avx2-no-fma"],require_trace=True))
         results.append(result)
         print("M1_AVX2_CASE",json.dumps(dict(case=case["id"],**result["comparison"]),
             allow_nan=False,separators=(",",":")),flush=True)
-    require(verified==verify_models(models) and builds=={"generic":digest(generic),"avx2-no-fma":digest(special)},
+    require(verified==verify_models(models) and builds=={"generic":digest(generic),"avx2-no-fma":digest(special)}
+            and trace_builds=={label:digest(host) for label,host in trace_hosts.items()},
             "Model or executable bytes changed")
     # Collect source/frontend evidence after timed inference, so this work
     # does not become part of either measured process. Preserve the strict
@@ -234,8 +287,12 @@ def compare(work,generic,special,output,models=None):
     exact=all(r["comparison"]["exact"] for r in results) and frontend_exact
     candidate=exact and all(r["comparison"]["wall_speedup"]>=1.03
                             and r["comparison"]["peak_memory_complete"]
+                            and r["comparison"]["full_pre_midi_trace_verified"]
                             and r["comparison"]["rss_ratio"]<=1.01 for r in results)
-    report=dict(schema="pianino-dettato-host-build-comparison-v1",complete=True,
+    report=dict(schema="pianino-dettato-host-build-comparison-v2",complete=True,
+                measurement_scope="ordinary-native-hosts;diagnostic-trace-separate",
+                trace_scope="diagnostic-native-output-bound",trace_builds=trace_builds,
+                trace_complete=not trace_errors,trace_errors=trace_errors,
                 builds=builds,exact=exact,results=results,
                 candidate_for_independent_replication=candidate,
                 frontend_proofs=frontend_proofs,frontend_comparison=frontend_comparison,
@@ -282,12 +339,14 @@ def main():
     p.add_argument("--avx2",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--models",type=Path)
+    p.add_argument("--generic-trace",type=Path)
+    p.add_argument("--avx2-trace",type=Path)
     p.add_argument("--checkpoint-isolation",action="store_true")
     a=p.parse_args()
     if a.checkpoint_isolation:
         cpu_isolation(a.work,a.generic,a.avx2,a.output)
         return
-    report=compare(a.work,a.generic,a.avx2,a.output,a.models)
+    report=compare(a.work,a.generic,a.avx2,a.output,a.models,a.generic_trace,a.avx2_trace)
     if not report["exact"]:
         raise SystemExit(2)
 

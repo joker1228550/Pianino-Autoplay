@@ -1,0 +1,65 @@
+{
+  "schema": "pianino-dettato-native-trace-binding-local-v1",
+  "parent_commit": "63b3a8a8da5963c0ed1eee5b75c1b459c73a2fdc",
+  "final_python_tests": {
+    "run": 30,
+    "passed": 29,
+    "skipped": 1,
+    "failed": 0,
+    "skip": "Windows-only process-memory test"
+  },
+  "final_clippy": "recognition --all-targets --features frontend-research -D warnings PASS",
+  "rust_sources_unchanged": true,
+  "legacy_actual_receipt_unchanged": true,
+  "legacy_artifact_sha256": "cf0c09584e8abde37890ca750bd007a4935a39eff09895385d897eaa257ae0bb",
+  "legacy_report_sha256": "820135d3777b702a4733d162ce729c5b719446b89cee972ca00b25c52f2eabd0",
+  "legacy_exact": false,
+  "original_weight_inference_performed": false,
+  "new_native_trace_result": "pending Windows/Linux bounded 2628 runs",
+  "ordinary_full_trace_admission": false,
+  "historical_gate_changed": false,
+  "production_dispatch_changed": false,
+  "full_T18_accepted": false,
+  "actual_hash_reader_backwards_compatible": true,
+  "push_triggers": [
+    {
+      "workflow": "pianino-dettato-acoustic-clock-avx2.yml",
+      "paths": [
+        ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml",
+        "rust/baseline/tools/dettato_build_comparison.py",
+        "rust/baseline/tools/dettato_segment_trace.py",
+        "rust/baseline/tools/test_dettato_build_comparison.py",
+        "rust/baseline/tools/test_dettato_segment_trace.py"
+      ]
+    },
+    {
+      "workflow": "pianino-dettato-queue.yml",
+      "paths": [
+        ".github/workflows/pianino-dettato-queue.yml",
+        "rust/baseline/tools/dettato_build_comparison.py",
+        "rust/baseline/tools/dettato_segment_trace.py",
+        "rust/baseline/tools/test_dettato_segment_trace.py"
+      ]
+    },
+    {
+      "workflow": "pianino-dettato-real-review.yml",
+      "paths": [
+        "rust/baseline/tools/dettato_cross_platform.py",
+        "rust/baseline/tools/dettato_cpu_admission.py",
+        "rust/baseline/tools/test_dettato_cpu_admission.py"
+      ]
+    },
+    {
+      "workflow": "pianino-rust3187.yml",
+      "paths": [
+        "rust/baseline/tools/dettato_build_comparison.py",
+        "rust/baseline/tools/dettato_cross_platform.py",
+        "rust/baseline/tools/dettato_cpu_admission.py",
+        "rust/baseline/tools/dettato_segment_trace.py",
+        "rust/baseline/tools/test_dettato_build_comparison.py",
+        "rust/baseline/tools/test_dettato_cpu_admission.py",
+        "rust/baseline/tools/test_dettato_segment_trace.py"
+      ]
+    }
+  ]
+}

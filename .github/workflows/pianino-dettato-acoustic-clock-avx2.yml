@@ -9,6 +9,8 @@ on:
       - "rust/baseline/tools/test_dettato_acoustic_clock.py"
       - "rust/baseline/tools/dettato_build_comparison.py"
       - "rust/baseline/tools/test_dettato_build_comparison.py"
+      - "rust/baseline/tools/dettato_segment_trace.py"
+      - "rust/baseline/tools/test_dettato_segment_trace.py"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +36,7 @@ jobs:
       - name: Verify independent audio and host comparison fixtures
         working-directory: rust/baseline/tools
         run: |
-          "$RUNNER_TEMP/research-venv/bin/python" -B -m unittest -v test_dettato_acoustic_clock test_dettato_build_comparison
+          "$RUNNER_TEMP/research-venv/bin/python" -B -m unittest -v test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_segment_trace
       - name: Download exact prior measured MusicNet receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -73,11 +75,13 @@ jobs:
           unset CARGO_ENCODED_RUSTFLAGS
           RUSTFLAGS='' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$RUNNER_TEMP/host-generic"
           RUSTFLAGS='-C target-feature=+avx2,-fma' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$RUNNER_TEMP/host-avx2"
+          RUSTFLAGS='' cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$RUNNER_TEMP/trace-generic"
+          RUSTFLAGS='-C target-feature=+avx2,-fma' cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir "$RUNNER_TEMP/trace-avx2"
           rustc -vV > "$RUNNER_TEMP/research-report/rustc.txt"
       - name: Compare exact native SMF and trace on one short and one real input
         if: steps.capability.outputs.avx2 == 'true'
         run: |
-          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_build_comparison.py --work "$RUNNER_TEMP/musicnet-eval" --generic "$RUNNER_TEMP/host-generic/release/pianino-recognize" --avx2 "$RUNNER_TEMP/host-avx2/release/pianino-recognize" --output "$RUNNER_TEMP/research-report/avx2-comparison.json"
+          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_build_comparison.py --work "$RUNNER_TEMP/musicnet-eval" --generic "$RUNNER_TEMP/host-generic/release/pianino-recognize" --avx2 "$RUNNER_TEMP/host-avx2/release/pianino-recognize" --generic-trace "$RUNNER_TEMP/trace-generic/release/pianino-frontend-research" --avx2-trace "$RUNNER_TEMP/trace-avx2/release/pianino-frontend-research" --output "$RUNNER_TEMP/research-report/avx2-comparison.json"
       - name: Record build identity
         if: always()
         run: |

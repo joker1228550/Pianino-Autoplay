@@ -18,6 +18,7 @@ from dettato_eval import digest, exact_config_matches, require
 from dettato_corpus import write_json
 from dettato_policy_audit import KNOWN
 from dettato_recording_summary import SHA, read
+import dettato_segment_trace as segment_trace
 
 SMOKE_SOURCE = "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30"
 SMOKE_MIDI = "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
@@ -165,7 +166,8 @@ def compare_frontends(a,b):
 
 
 def checked_host(report):
-    require(report["schema"] == "pianino-dettato-host-build-comparison-v1"
+    require(report["schema"] in ("pianino-dettato-host-build-comparison-v1",
+                                 "pianino-dettato-host-build-comparison-v2")
             and report["complete"] is True and report["promoted"] is False
             and report["production_dispatch_changed"] is False
             and report["release_accepted"] is False, "Wrong host comparison receipt")
@@ -176,17 +178,49 @@ def checked_host(report):
     require(isinstance(rows,list) and len(rows) == 2
             and {r["case"] for r in rows} == {"pitched-smoke",REAL_CASE},
             "Unexpected fixed comparison cohort")
+    strict_trace = report["schema"] == "pianino-dettato-host-build-comparison-v2"
+    if strict_trace:
+        require(report.get("trace_scope")=="diagnostic-native-output-bound"
+                and report.get("trace_complete") is True and report.get("trace_errors")=={}
+                and set(report["trace_builds"])=={"generic","avx2-no-fma"}
+                and all(valid_sha(value) for value in report["trace_builds"].values())
+                and len(set(report["trace_builds"].values()))==2,
+                "Missing native diagnostic executable identities")
     for row in rows:
         expected_source = SMOKE_SOURCE if row["case"] == "pitched-smoke" else REAL_SOURCE
         expected = SMOKE_MIDI if row["case"] == "pitched-smoke" else KNOWN[REAL_SOURCE][0]
         require(row["source_sha256"] == expected_source
                 and set(row["builds"]) == {"generic","avx2-no-fma"}, "Unknown fixed source")
-        for build in row["builds"].values():
+        for label,build in row["builds"].items():
             require(valid_sha(build["midi_sha256"])
                     and build["historical_midi_exact"] is (build["midi_sha256"] == expected)
                     and build["status"]["status"] == "completed"
                     and build["status"]["engine"] == "dettato-native",
                     "Invalid historical host receipt")
+            if strict_trace:
+                require(valid_sha(build["trace_sha256"]), "Missing actual pre-MIDI trace")
+                if row["case"] == "pitched-smoke":
+                    require(build.get("trace_kind") == "raw-single-context-v1"
+                            and build.get("trace_summary") is None, "Wrong short trace protocol")
+                else:
+                    require(build.get("trace_kind") == "diagnostic-native-output-bound-v1",
+                            "Wrong multi-segment trace protocol")
+                    execution=build["trace_execution"]
+                    require(execution["host_sha256"]==report["trace_builds"][label]
+                            and execution["source_sha256"]==row["source_sha256"]
+                            and execution["command"]=="--native"
+                            and execution["feature"]=="frontend-research"
+                            and type(execution["exit_code"]) is int and execution["exit_code"]==0
+                            and execution["timeout"] is False
+                            and type(execution["wall_seconds"]) in (int,float)
+                            and math.isfinite(execution["wall_seconds"]) and execution["wall_seconds"]>0
+                            and execution["ordinary_intermediate_bits_proven"] is False,
+                            "Trace was not bound to the native diagnostic build and source")
+                    trace = segment_trace.bind_research(build["trace_research"], build)
+                    require(trace["source_rate"] == 44100 and trace["source_frames"] == 1238528
+                            and trace==build["trace_summary"]
+                            and segment_trace.identity(trace) == build["trace_sha256"],
+                            "Native trace hash or source differs")
         a,b = (row["builds"][key] for key in ("generic","avx2-no-fma"))
         checks = row["comparison"]["checks"]
         calculated = dict(exact_status=a["status"] == b["status"],
@@ -194,11 +228,20 @@ def checked_host(report):
             exact_config=exact_config_matches(a["diagnostics"],b["diagnostics"],{}),
             exact_segments=a["diagnostics"]["segment_receipts"] == b["diagnostics"]["segment_receipts"],
             exact_stitch=a["diagnostics"]["stitch_receipt"] == b["diagnostics"]["stitch_receipt"],
-            exact_trace=a["trace_sha256"] == b["trace_sha256"],
+            exact_trace=a["trace_sha256"] == b["trace_sha256"] and (
+                not strict_trace or valid_sha(a["trace_sha256"])),
             historical_midi_exact=a["historical_midi_exact"] and b["historical_midi_exact"])
         require(set(checks) == set(calculated) and all(checks[k] is v for k,v in calculated.items())
                 and row["comparison"]["exact"] is all(calculated.values()),
                 "Contradictory host gate")
+        if strict_trace:
+            ordinary=calculated["exact_trace"] and all(
+                build["trace_kind"]=="raw-single-context-v1" for build in (a,b))
+            diagnostic=calculated["exact_trace"] and all(
+                build["trace_kind"]=="diagnostic-native-output-bound-v1" for build in (a,b))
+            require(row["comparison"]["full_pre_midi_trace_verified"] is ordinary
+                    and row["comparison"]["diagnostic_pre_midi_trace_verified"] is diagnostic,
+                    "Diagnostic trace cannot stand in for ordinary intermediate bits")
     return {r["case"]:r for r in rows}
 
 

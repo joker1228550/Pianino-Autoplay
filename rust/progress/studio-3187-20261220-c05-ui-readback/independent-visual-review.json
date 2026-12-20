@@ -1,0 +1,214 @@
+{
+  "schema": "pianino.ui-independent-review.v1",
+  "source_commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "reviewer": "independent-child-dirty_guard",
+  "reviewed_frames": 12,
+  "passed": true,
+  "blocking_findings": [],
+  "sources": [
+    {
+      "group": "piano-roll",
+      "check": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/check.json",
+      "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+      "native_report_passed": true
+    },
+    {
+      "group": "migration",
+      "check": "/tmp/pianino-a8cbdc0bef8d/artifacts/migration-c05/window/migration-diagnostics/check.json",
+      "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+      "native_report_passed": true
+    }
+  ],
+  "frames": [
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/roll_open.png",
+      "bytes": 38876,
+      "sha256": "05810993f914322f934f27074d678f592324eea396a303225b7ce4fe4fe527a8",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Initial roll: Move/Start/End, snap percentage, anchor-note hint and time ruler are separate and readable; no note/control clipping."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/motion0.png",
+      "bytes": 38101,
+      "sha256": "8654408b5d6dddd028351df86108fef06db7de37df50279a32188430439f3f53",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Actual drag state: the moved note and its ghost are distinct; temporarily dimmed controls do not overlap the note grid or lower status."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/pending50.png",
+      "bytes": 38448,
+      "sha256": "b1b2a9e25a1e23af71588d301a6a5c1b382884731025212801208f40d045052c",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "50% selected, pending tick 495–1095 and C#4 readable; Apply and Cancel fully visible."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/pending100.png",
+      "bytes": 38343,
+      "sha256": "24ff4b0cc06a187aeb2569c314cb7a55592b61473ab9d44863f1a27f702ba856",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "100% selected, pending tick 480–1080 and C#4 readable; tick 2880 is below the anchor-note hint without overlap."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/start_pending.png",
+      "bytes": 38255,
+      "sha256": "10ad03555bf0b7a8607063587fc3443b1ac110158676f407e5b983e89ee18070",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Start-note mode selected, pending tick 541–1080 and C4 clear; grid, status and actions remain separate."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/end_pending.png",
+      "bytes": 38296,
+      "sha256": "0616e1674e54e61d29b7db0625f473b2526602bfb7d668a516959fb2bf10a160",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "End-note mode selected, pending tick 480–1202 and C#4 clear; extended note and original ghost remain within grid."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/group_pending.png",
+      "bytes": 38250,
+      "sha256": "6e386a73ae26c2a1564a389353730cb057d265f5ac1d112a8e3a06b02e9d731b",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Two-note selection and shifted note pair are visible; pending status tick 602–1202/D4 and group count are legible."
+    },
+    {
+      "group": "piano-roll",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/piano-roll-c05/window/piano-roll/recovery_restored.png",
+      "bytes": 42754,
+      "sha256": "b6723120811dedf717a44cbc510faea5b13e8a72be27182ceeb5db308b242ecb",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Restored group edit explicitly shows two notes, +61 ticks and +1 semitone with pending warning and separate Apply/Cancel; disabled roll action is explained."
+    },
+    {
+      "group": "migration",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/migration-c05/window/migration-diagnostics/page1.png",
+      "bytes": 34481,
+      "sha256": "934cc87e87b63a31699945d9421278e27edaaaa357d81d35e1606f0e13c36879",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Page 1 of 2 keeps complete IDs 1/2, source-byte/note facts and all missing cover/MIDI reasons. Words wrap intact; body ends above the read-only notice and actions."
+    },
+    {
+      "group": "migration",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/migration-c05/window/migration-diagnostics/page2.png",
+      "bytes": 27192,
+      "sha256": "b71afc961a74f9955b0e102e44562f332b6281875e937c23af7dade67d04311c",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Page 2 of 2 begins with complete record 3 ID and verified dependencies. Previous enabled/Next disabled matches final page; no orphan continuation or clipped action."
+    },
+    {
+      "group": "migration",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/migration-c05/window/migration-diagnostics/blocked.png",
+      "bytes": 37776,
+      "sha256": "27d3904138d109b7a18a92d63785028563a095612f535df6649562aa14a92ffb",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Blocked plan preserves source/destination/profile context, clearly reports copy not created and counts 3 checked / 1 ready / 2 errors, with visible Reasons and Check Plan actions."
+    },
+    {
+      "group": "migration",
+      "file": "/tmp/pianino-a8cbdc0bef8d/artifacts/migration-c05/window/migration-diagnostics/returned.png",
+      "bytes": 37776,
+      "sha256": "27d3904138d109b7a18a92d63785028563a095612f535df6649562aa14a92ffb",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_opened": true,
+      "overlap_found": false,
+      "clipped_text_or_action_found": false,
+      "context_preserved": true,
+      "observation": "Returning to plan restores the same blocked view; exact PNG bytes equal blocked.png. No overlap or clipped field at this observed source/destination length."
+    }
+  ],
+  "limitations": [
+    "Only these 12 retained native frames at 880×520 / 96 DPI were reviewed; no physical display, mouse, IME or Narrator claim.",
+    "Migration screenshots show complete records on each page; a single oversized record continuing across pages is not pictured.",
+    "Piano Roll motion0 is a transient drag frame; dimmed controls are visible but this review does not measure contrast compliance."
+  ],
+  "current_bundle_patch_review": {
+    "path": "rust/baseline/tools/current_bundle_window.py",
+    "decision": "accepted-for-native-verification",
+    "production_changed": false,
+    "findings": [],
+    "observed_fix": [
+      "Both copied binary paths canonicalized with resolve(strict=True).",
+      "Query success, expected path, observed path and canonical path retained separately.",
+      "Process-image content digest checked against original exact executable digest."
+    ],
+    "causal_limit": "Old failure did not retain QueryFullProcessImageName result/path. Asymmetric path normalization is a confirmed harness defect;8.3 alias mismatch explains it but needs new native evidence for closure.",
+    "sources": [
+      "https://docs.python.org/3/library/pathlib.html#pathlib.Path.resolve",
+      "https://docs.python.org/3/library/os.path.html#os.path.realpath",
+      "https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-queryfullprocessimagenamew"
+    ]
+  }
+}

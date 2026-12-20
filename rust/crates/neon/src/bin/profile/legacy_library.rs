@@ -86,7 +86,9 @@ fn original(
                     .join(format!("{}.mid", hex(&hash))),
                 budget,
             )?;
-            if sha256(&data) != hash || pianino_midi::parse(&data).is_err() {
+            // This is an exact archival attachment, not the playable score.
+            // Keep its SMF structure strict without requiring paired notes.
+            if sha256(&data) != hash || pianino_midi::validate_source_smf(&data).is_err() {
                 return Err("Оригинал MIDI не прошёл проверку.");
             }
             slot.insert(data);
@@ -415,6 +417,56 @@ mod tests {
         format!(
             r#"{{"Version":1,"Collections":[{{"Id":"{C}","Name":"Сцена","EntryIds":["{B}","{A}"]}},{{"Id":"{D}","Name":"Пауза","EntryIds":[]}}],"Queue":["{A}"]}}"#
         )
+    }
+
+    #[test]
+    fn archived_unpaired_source_original_is_preserved_but_not_played() {
+        let original = b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0MTrk\0\0\0\x08\0\x80\x3c\0\0\xff\x2f\0";
+        assert!(pianino_midi::validate_source_smf(original).is_ok());
+        assert!(pianino_midi::parse(original).is_err());
+        for (midi, valid) in [
+            (original.as_slice(), true),
+            (&original[..original.len() - 1], false),
+            (&b"MThd broken"[..], false),
+        ] {
+            let fixture = Fixture::new();
+            let roots = fixture.roots();
+            let hash = hex(&sha256(midi));
+            let song = std::str::from_utf8(OTHER).unwrap().replace(
+                "\"SourceDurationMs\"",
+                &format!("\"OriginalMidiSha256\":\"{hash}\",\"SourceDurationMs\""),
+            );
+            fs::write(roots.playlist.join(format!("{A}.autoplay")), &song).unwrap();
+            let originals = roots.settings.join("workspace/original-midi");
+            fs::create_dir_all(&originals).unwrap();
+            fs::write(originals.join(format!("{hash}.mid")), midi).unwrap();
+            // Recompute both the declared hash and the workspace reference for
+            // malformed cases, so only the real SMF decoder can refuse them.
+            let index = format!(
+                r#"{{"Version":1,"LegacyImported":true,"Repeat":"None","Shuffle":false,"Entries":[{{"Id":"{A}","FileName":"{A}.autoplay","Title":"Архивный источник","ContentHash":"{hash}","OriginalMidiSha256":"{hash}"}}],"Trash":[]}}"#
+            );
+            let candidate = archive(
+                &roots,
+                index.as_bytes(),
+                None,
+                &mut Budget(128 * 1024 * 1024),
+            );
+            if valid {
+                let candidate = candidate.unwrap();
+                assert_eq!((candidate.tracks, candidate.originals), (1, 1));
+                let files = zip::read(&candidate.bytes).unwrap();
+                assert_eq!(files[&format!("songs/{A}.autoplay")], song.as_bytes());
+                assert_eq!(files[&format!("originals/{hash}.mid")], midi);
+                let manifest = manifest::parse(&files["library.json"]).unwrap();
+                assert_eq!(manifest.tracks[0].original, Some(sha256(midi)));
+            } else {
+                assert!(candidate.is_err());
+            }
+            assert_eq!(
+                fs::read(originals.join(format!("{hash}.mid"))).unwrap(),
+                midi
+            );
+        }
     }
 
     #[test]
