@@ -1,0 +1,51 @@
+{
+  "schema": "pianino.owner-restore.visual-review.v1",
+  "reviewed": true,
+  "method": "Agent visual inspection of original native PNG captures; repeated Setup image is byte-identical to first.",
+  "images": [
+    {
+      "file": "owner-updates-attached.png",
+      "sha256": "020cec87b1059c9515d01562c5e026ffa6fe0e3ef5a3713127e9dccde95dcd09",
+      "bytes": 15928,
+      "width": 720,
+      "height": 568,
+      "surface": "updates",
+      "stage": "attached",
+      "observation": "Attached Updates panel is visible with Open Setup available and Restart/update disabled. The captured CI application states that preferences and network update are unavailable; no editable preferences or network success is inferred."
+    },
+    {
+      "file": "owner-setup-shown.png",
+      "sha256": "db37d2c781ecc87e4c8dcd6d08524e61274f88ed96b1ca712a997db16c830700",
+      "bytes": 24588,
+      "width": 924,
+      "height": 665,
+      "surface": "setup",
+      "stage": "shown-first",
+      "observation": "Full Setup form is visible: three path fields, planning buttons, status panel and four lower buttons. No collapsed or overlapping controls observed."
+    },
+    {
+      "file": "owner-setup-close-no.png",
+      "sha256": "ed823b37fe63f47919c95e1ed3f0305371fbc46ccb9bcff6a2ac7ae2c5eb5288",
+      "bytes": 6125,
+      "width": 407,
+      "height": 140,
+      "surface": "dialog",
+      "stage": "close-dialog",
+      "observation": "Real close confirmation text and Yes/No buttons are visible; No is focused/default. The transcript and process observations establish cancellation, not the still image alone."
+    },
+    {
+      "file": "owner-setup-shown-again.png",
+      "sha256": "db37d2c781ecc87e4c8dcd6d08524e61274f88ed96b1ca712a997db16c830700",
+      "bytes": 24588,
+      "width": 924,
+      "height": 665,
+      "surface": "setup",
+      "stage": "shown-second",
+      "observation": "Exact same PNG bytes as first restored Setup capture; same full layout and client size."
+    }
+  ],
+  "geometry_verified_by_frozen_reader": true,
+  "dpi": 96,
+  "multi_dpi_acceptance": false,
+  "physical_input_exercised": false
+}

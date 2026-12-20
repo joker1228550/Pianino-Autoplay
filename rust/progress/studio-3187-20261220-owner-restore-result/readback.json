@@ -1,0 +1,51 @@
+{
+  "schema": "pianino.rust-owner.transport.readback.v1",
+  "passed": true,
+  "proof_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "application_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "portable_sha256": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+  "application_launches": 2,
+  "managed_commands": 3,
+  "owner_show_requests": 2,
+  "owner_close_cancel_exercised": true,
+  "full_upgrade": false,
+  "return_ticket_cancel_exercised": false,
+  "no_apply": true,
+  "profile_files": 9,
+  "profile_stages": 7,
+  "captures": 4,
+  "source_artifact_id": 17363400052,
+  "source_artifact_sha256": "3bf666f767f55681cd272b6faf437b21ee1c87dcaf9298857c271dd0c70cb764",
+  "transient_uia_reads": 0,
+  "status_revisions": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "native_evidence_read": true,
+  "windows_executed_by_reader": false,
+  "release_accepted": false,
+  "negative_controls": {
+    "passed": true,
+    "negative_controls": 14,
+    "rejected": [
+      "upgrade-overclaim",
+      "ticket-cancel-overclaim",
+      "wrong-C-source",
+      "wrong-owner-hwnd",
+      "missing-close-cancel",
+      "client-still-pending",
+      "unreceived-second-show",
+      "restart-enabled-without-offer",
+      "hidden-profile-override",
+      "new-package-materialized",
+      "missing-profile-stage",
+      "helper-before-child-exit",
+      "missing-real-close-dialog",
+      "wrong-settings-destination"
+    ],
+    "native_executed": false
+  }
+}

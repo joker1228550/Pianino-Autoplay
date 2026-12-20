@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.review.visual-readback.v1",
+  "commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "source_run": 50627974962,
+  "image_count": 9,
+  "frame_size": [
+    880,
+    520
+  ],
+  "dpi": 96,
+  "all_frames_opened": true,
+  "blocking_control_overlap_seen": false,
+  "observations": [
+    "Saved and reopened details retain readable navigation and explicit repeat/delete actions.",
+    "Exercise setup and completed return keep HUD and Return distinct.",
+    "Changed document disables repeat; deletion has separate confirmation."
+  ],
+  "limits": [
+    "Single fixed client size and DPI; no physical screen, Narrator or game acceptance."
+  ]
+}

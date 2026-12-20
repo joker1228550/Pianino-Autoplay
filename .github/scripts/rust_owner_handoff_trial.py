@@ -192,7 +192,9 @@ class OwnerProof(native.NativeProof):
         self.call("owner_bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
         self.call("owner_controls", "invoke", id="home.controls")
         self.wait(lambda: self.metric(120) == 1, "ordinary settings page")
+        self.search_ready("owner_controls_ready", editing=False)
         self.call("owner_find", "invoke", id="controls.find")
+        self.search_ready("owner_find_ready", editing=True)
         self.call("owner_query", "set-value", id="controls.find", text="обновления")
         self.wait(lambda: {k: self.metric(int(k)) for k in proof.SEARCH_VALUES} == proof.SEARCH_VALUES,
                   "ordinary unique Updates search result7")
@@ -218,6 +220,17 @@ class OwnerProof(native.NativeProof):
         self.record["opening"] = dict(panel_hwnd=int(windows[0]), query_command=query,
                                       invoke_command=invoked, search_values=values)
         self.panel.geometry()
+
+    def search_ready(self, label, *, editing):
+        from accessibility_receipt import tree
+        from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            self.owned()
+            reply = self.call(f"{label}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if snapshot_reply(reply) and proof.search_control_ready(tree(reply["result"], self.process.pid), editing):
+                return
+            time.sleep(.025)
+        raise ValueError("owned settings action did not become ready: " + label)
 
     def action(self, label, role, handle, message, control=None):
         process = self.owned_processes[role]

@@ -1,0 +1,144 @@
+{
+  "schema": "pianino.retained-evidence.manifest.v1",
+  "scope": "Compact exact native Portable D evidence. ZIP, PE, bank and full frozen source closure remain in the external artifact/checkpoint.",
+  "files_count": 27,
+  "bytes": 426377,
+  "files": [
+    {
+      "path": "api-artifacts.json",
+      "bytes": 785,
+      "sha256": "71a90a67442cf847a983a3922159bb837e26981f72fbf0ac4188d9cc47fbd8eb"
+    },
+    {
+      "path": "api-jobs.json",
+      "bytes": 10926,
+      "sha256": "992de480181f860e69f4b991d27b3a73065f78d6d9afe4c471c3976b702443a9"
+    },
+    {
+      "path": "api-run.json",
+      "bytes": 13862,
+      "sha256": "65a6c8809d987a1f34bdb65bf52b5286458eedee9fd7a830871744cf446d739c"
+    },
+    {
+      "path": "exact-reader-result.json",
+      "bytes": 17742,
+      "sha256": "2f78fd21efcd6742b419406abef6ef08fae2d33195a08a6875a2cb17c8eb0dd1"
+    },
+    {
+      "path": "exact-self-test-result.json",
+      "bytes": 221,
+      "sha256": "59e112fa8bbe26cfc0833d7ac82f9e5860cbd4b0e6fb977f6af4682026d1516c"
+    },
+    {
+      "path": "logs/portable-zip.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "path": "logs/portable-zip.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/portable-zip.stdout.log",
+      "bytes": 8453,
+      "sha256": "64c9c9a48c5e4a376c14e1a3289d73a9d15692fa42d2ae077db9e89a41d39ce4"
+    },
+    {
+      "path": "native/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/accessibility-client-transcript.jsonl",
+      "bytes": 69481,
+      "sha256": "dedfd1fa032286fd755df60688dd417fa654ba31d75e91d329231b56db46c6f0"
+    },
+    {
+      "path": "native/appearance-settings.v1",
+      "bytes": 9,
+      "sha256": "4c1ccf9bc63dcb06cd3d85b7316ef82169281f8f12b80f9f258778112613b7f3"
+    },
+    {
+      "path": "native/check.json",
+      "bytes": 147654,
+      "sha256": "db6b5e3de894fa874aecd99f938836632e6d312f65549e8728f96d913a467841"
+    },
+    {
+      "path": "native/fixture.mid",
+      "bytes": 140,
+      "sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29"
+    },
+    {
+      "path": "native/home_125.layout.json",
+      "bytes": 1468,
+      "sha256": "2a1ca7f5187f0794861cfcf94d1962c9e40015a2959a9bb680b458c61f5a468f"
+    },
+    {
+      "path": "native/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452"
+    },
+    {
+      "path": "native/readback.json",
+      "bytes": 18652,
+      "sha256": "da7bd8eb05a9463c8e2ab04aaf9177cfbb389a1e64b6a5ded5454f7c053c23ea"
+    },
+    {
+      "path": "native/source_125.layout.json",
+      "bytes": 4093,
+      "sha256": "bb86f13338bfc394548bcbd310ab7125657b0541f530dc83d83d151e60f20192"
+    },
+    {
+      "path": "native/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    },
+    {
+      "path": "native/studio_125.layout.json",
+      "bytes": 3695,
+      "sha256": "7379745099521bb06270bb6c1fddcd33e3f23f50c28006893f9c67dfb26fb7fc"
+    },
+    {
+      "path": "native/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+    },
+    {
+      "path": "pin-d.json",
+      "bytes": 211,
+      "sha256": "90267389c3535e0956dcb35a76e728b46448ce6cac83fcee8349e42f499d75b5"
+    },
+    {
+      "path": "pin-generation.json",
+      "bytes": 2874,
+      "sha256": "e006a01faa03f3b2580d23aae86339dc9c1c3f217c6b70aae643bb3a4c86a662"
+    },
+    {
+      "path": "portable-inspection.json",
+      "bytes": 435,
+      "sha256": "9c65e2e974117394a31527c1721b32e7371ddb2a5d37bd0fbe4dcf70579466bf"
+    },
+    {
+      "path": "result.json",
+      "bytes": 1843,
+      "sha256": "6072a308a3658fd69daded2f863a8662c0727d545313c105f53de59fa961993f"
+    },
+    {
+      "path": "selected-members.json",
+      "bytes": 2507,
+      "sha256": "01eb1070472d8d612f43113a664611ab145fba1ae6030ce4f2827921d7a73f40"
+    },
+    {
+      "path": "source-binding.json",
+      "bytes": 659,
+      "sha256": "51ebbf2cfa99f5c3192bd019a0f2445a70107073f53af83e1f518d4c94067048"
+    },
+    {
+      "path": "visual-inspection.json",
+      "bytes": 1277,
+      "sha256": "45e44f290c3a02c6f7716431ed8cf0075c3f9c8d617527f04137ffbfeae1f188"
+    }
+  ],
+  "complete_native_closure": false
+}

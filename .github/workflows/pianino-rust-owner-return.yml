@@ -1,0 +1,268 @@
+name: Pianino Rust prepared owner return and rollback
+
+# Publish only with two distinct, successful bridge Portable pins. The application
+# is never rebuilt or re-signed as another source identity by this workflow.
+# Ordinary unsaved-document close cancellation remains a separate native gate.
+# Native Updates-page abandonment before Grant remains an unproved timing case.
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-rust-owner-return.yml'
+      - '.github/scripts/rust_owner_return_*.py'
+      - '.github/scripts/rust_owner_handoff_*.py'
+      - 'Release3187Package/rust_owner_return_inputs.json'
+      - 'Release3187Upgrade/Current/**'
+      - 'Release3187Upgrade/Rust/selector.rs'
+      - 'Release3187Upgrade/Rust/liveness.rs'
+      - 'rust/crates/neon/src/update_owner*'
+      - 'rust/crates/neon/src/update_owner/**'
+      - 'rust/crates/neon/src/update_owner_transport/**'
+      - 'rust/crates/neon/src/win/update_owner.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/crates/neon/src/main.rs'
+      - 'rust/crates/neon/src/updates.rs'
+      - 'rust/crates/neon/src/updates/**'
+      - 'rust/crates/neon/src/win/updates*'
+      - 'rust/crates/neon/src/win/updates/**'
+      - '.github/scripts/rust_setup_*.py'
+      - '.github/scripts/rust_setup_*.ps1'
+      - '.github/scripts/rust_candidate_*.py'
+      - 'Release3187Package/rust_contract.py'
+      - 'rust/baseline/tools/update_settings_*.py'
+      - 'rust/baseline/tools/accessibility_*'
+      - 'rust/baseline/tools/recognition_window.py'
+      - 'rust/baseline/tools/midi_output_receipt.py'
+      - 'rust/fixtures/attempt-review-short.pnreview'
+      - 'rust/fixtures/t08-tail.autoplay'
+      - 'rust/rust-toolchain.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check the independent prepared-return reader controls
+        run: |
+          python -B .github/scripts/rust_owner_return_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Prepared return reader controls failed' }
+      - name: Fetch the exact successful native artifact with read-only GitHub APIs
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const crypto = require('crypto');
+            const fail = message => { throw new Error(message); };
+            const file = 'Release3187Package/rust_owner_return_inputs.json';
+            if (!fs.existsSync(file)) fail('Two real bridge Portable pins have not been published.');
+            const raw = fs.readFileSync(file);
+            if (raw.length > 8192) fail('Oversized prepared-return pins.');
+            const document = JSON.parse(raw.toString('utf8'));
+            if (Object.keys(document).sort().join(',') !== 'schema,slots' ||
+                document.schema !== 'pianino.rust-owner.return.inputs.v1' || !document.slots ||
+                Object.keys(document.slots).sort().join(',') !== 'A,B') fail('Exactly two A/B inputs required.');
+            for (const slot of ['A', 'B']) {
+              const pin = document.slots[slot];
+              if (Object.keys(pin).sort().join(',') !== 'commit,portable_sha256,run_attempt,run_id,sequence' ||
+                  !/^[0-9a-f]{40}$/.test(pin.commit) || !/^[0-9a-f]{64}$/.test(pin.portable_sha256) ||
+                  !['run_id', 'run_attempt', 'sequence'].every(key => Number.isSafeInteger(pin[key]) && pin[key] > 0)) {
+                fail('Invalid actual Portable identity: ' + slot);
+              }
+            }
+            const {A, B} = document.slots;
+            if (A.sequence >= B.sequence || ['commit', 'portable_sha256', 'run_id'].some(key => A[key] === B[key])) {
+              fail('Two distinct real releases in increasing order are required.');
+            }
+            const {owner, repo} = context.repo;
+            const repository = `${owner}/${repo}`;
+            const root = path.join(process.env.RUNNER_TEMP, 'rust-owner-return');
+            fs.mkdirSync(root);
+            fs.mkdirSync(path.join(root, 'input'));
+            for (const slot of ['A', 'B']) {
+              const pin = document.slots[slot];
+              const {data: run} = await github.request('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}', {
+                owner, repo, run_id: pin.run_id, attempt_number: pin.run_attempt
+              });
+              if (run.id !== pin.run_id || run.run_attempt !== pin.run_attempt || run.head_sha !== pin.commit ||
+                  run.status !== 'completed' || run.conclusion !== 'success' ||
+                  run.path !== '.github/workflows/pianino-rust3187-reference.yml' ||
+                  run.repository?.full_name !== repository || run.head_repository?.full_name !== repository) {
+                fail('Source run, attempt, repository, workflow or success differs: ' + slot);
+              }
+              const {data: listing} = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id: pin.run_id, per_page: 100});
+              if (listing.total_count > 100 || listing.artifacts.length > 100) fail('Source artifact inventory exceeded its bound.');
+              const name = `windows-piano-proof-${pin.run_id}-${pin.run_attempt}`;
+              const found = listing.artifacts.filter(item => item.name === name);
+              if (found.length !== 1) fail('The exact source artifact is absent or ambiguous: ' + slot);
+              const artifact = found[0];
+              if (artifact.expired !== false || artifact.workflow_run?.id !== pin.run_id ||
+                  artifact.workflow_run?.head_sha !== pin.commit || !Number.isSafeInteger(artifact.size_in_bytes) ||
+                  artifact.size_in_bytes <= 0 || artifact.size_in_bytes > 1073741824 ||
+                  !/^sha256:[0-9a-f]{64}$/.test(artifact.digest)) fail('Unbound, expired or oversized source artifact.');
+              const download = await github.rest.actions.downloadArtifact({owner, repo, artifact_id: artifact.id, archive_format: 'zip'});
+              const bytes = Buffer.from(download.data);
+              const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+              if (bytes.length !== artifact.size_in_bytes || `sha256:${sha256}` !== artifact.digest) fail('Artifact bytes differ from GitHub metadata.');
+              fs.writeFileSync(path.join(root, 'input', `source-${slot}.zip`), bytes, {flag: 'wx'});
+              const receipt = {
+                schema: 'pianino.rust-owner.return.artifact.v1', proof_commit: context.sha, repository,
+                source_commit: run.head_sha, run_id: run.id, run_attempt: run.run_attempt,
+                workflow_path: run.path, source_status: run.status, source_conclusion: run.conclusion,
+                artifact: {id: artifact.id, name, source_run_id: artifact.workflow_run.id,
+                  source_commit: artifact.workflow_run.head_sha, bytes: bytes.length, sha256,
+                  api_digest: artifact.digest, expired: false}
+              };
+              fs.writeFileSync(path.join(root, 'input', `artifact-${slot}.json`), JSON.stringify(receipt, null, 2) + '\n', {flag: 'wx'});
+              core.info(`Downloaded exact ${slot} artifact ${artifact.id}; Portable identity is checked next.`);
+            }
+      - name: Extract both exact Portable members and bind their original identities
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+          $extract = @'
+          from hashlib import sha256
+          from pathlib import Path
+          import sys, zipfile
+          sys.path.insert(0, '.github/scripts')
+          import rust_owner_return_receipt as proof
+          folder, commit = Path(sys.argv[1]), sys.argv[2]
+          pins = proof.pins_value(proof.common.parse_json((proof.ROOT / proof.PIN_SOURCE).read_bytes()))
+          for slot in ('A', 'B'):
+              metadata = proof.common.parse_json((folder / ('artifact-' + slot + '.json')).read_bytes())
+              origin = proof.artifact_origin(metadata, pins[slot], commit)
+              archive = folder / ('source-' + slot + '.zip')
+              proof.require(archive.is_file() and not archive.is_symlink() and archive.stat().st_size == origin['bytes'], 'Artifact size changed')
+              hasher = sha256()
+              with archive.open('rb') as stream:
+                  for chunk in iter(lambda: stream.read(1 << 20), b''):
+                      hasher.update(chunk)
+              proof.exact(hasher.hexdigest(), origin['sha256'], 'Artifact digest changed')
+              name = 'Pianino_Studio_3.18.7_Rust_Portable.zip'
+              with zipfile.ZipFile(archive) as source:
+                  entries = source.infolist()
+                  proof.require(0 < len(entries) <= 10000, 'Artifact entry bound')
+                  selected = [item for item in entries if item.filename == name]
+                  proof.require(len(selected) == 1, 'Exact Portable member absent or duplicated')
+                  item = selected[0]
+                  proof.require(not item.is_dir() and not item.flag_bits & 1 and 0 < item.file_size <= proof.contract.MAX_ZIP
+                                and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), 'Invalid Portable member')
+                  with source.open(item) as stream:
+                      raw = stream.read(item.file_size + 1)
+                  proof.exact(len(raw), item.file_size, 'Truncated Portable member')
+              package = proof.contract.inspect_portable(raw, pins[slot]['portable_sha256'], pins[slot]['commit'])
+              proof.exact(package.schema, proof.common.CURRENT_SCHEMA, 'Complete font-bearing bridge Portable')
+              with (folder / ('portable-' + slot + '.zip')).open('xb') as target:
+                  target.write(raw)
+              print('EXACT_PORTABLE', slot, package.sha256, package.source_commit)
+          '@
+          $extract | python -B - "$root/input" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source artifact/Portable extraction failed' }
+          python -B .github/scripts/rust_owner_return_receipt.py --signature-inputs `
+            --pins Release3187Package/rust_owner_return_inputs.json `
+            --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+            --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'The two original Portable identities differ' }
+      - name: Sign both original Portable inputs with one fresh internal-test key
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path '.github/scripts/rust_setup_signatures.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+          $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+          ./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+      - name: Compile only the source-frozen native Setup helper
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+          $null = New-Item -ItemType Directory -Path "$root/helpers"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned native Rust unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Native owner helper formatting differs' }
+          rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe" `
+            2>&1 | Tee-Object -FilePath "$root/helpers/compile.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Internal owner Setup helper build failed' }
+          $compile = [ordered]@{
+            schema = 'pianino.rust-owner.return.compile.v1'; proof_commit = $env:GITHUB_SHA
+            rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'
+            internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')
+            internal_anchor = $env:PN_CURRENT_ANCHOR; publisher_key_used = $false
+          }
+          [IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
+      - name: Exercise one explicit prepared return, actual B readiness and rollback A
+        timeout-minutes: 10
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+          python -B .github/scripts/rust_owner_return_trial.py `
+            --pins Release3187Package/rust_owner_return_inputs.json `
+            --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+            --artifact-a "$root/input/artifact-A.json" --artifact-b "$root/input/artifact-B.json" `
+            --signatures "$root/signatures" --internal "$root/helpers/Pianino_Setup_Internal.exe" `
+            --helpers "$root/helpers" --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual prepared-return sequence failed; no retry or manufactured consent is allowed' }
+      - name: Read back actual owner frames, process exits, journal and profile bytes
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+          python -B .github/scripts/rust_owner_return_receipt.py `
+            --proof "$root/proof/rust-owner-return-native.json" --commit $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent prepared-return evidence readback failed' }
+      - name: Retain actual return evidence and diagnostic failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-owner-return-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-owner-return/proof/
+            ${{ runner.temp }}/rust-owner-return/helpers/
+            ${{ runner.temp }}/rust-owner-return/signatures/
+            ${{ runner.temp }}/rust-owner-return/input/artifact-A.json
+            ${{ runner.temp }}/rust-owner-return/input/artifact-B.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download the exact Windows return evidence without executing a PE
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-owner-return-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-owner-return
+      - name: Independently recompute the prepared-return result
+        run: |
+          python -B .github/scripts/rust_owner_return_receipt.py --self-test
+          python -B .github/scripts/rust_owner_return_receipt.py \
+            --proof "$RUNNER_TEMP/rust-owner-return/proof/rust-owner-return-native.json" \
+            --commit "$GITHUB_SHA" --negative-controls

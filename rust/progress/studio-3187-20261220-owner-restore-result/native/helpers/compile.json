@@ -1,0 +1,13 @@
+{
+  "schema": "pianino.rust-owner.transport.compile.v1",
+  "proof_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "rustc": "1.88.0",
+  "target": "x86_64-pc-windows-msvc",
+  "internal_cfg": [
+    "current_setup",
+    "current_setup_test",
+    "current_native_proof"
+  ],
+  "internal_anchor": "b2db540239346babcc648726efae16bea83237b09be54a8d7689e01a42bf1e44",
+  "publisher_key_used": false
+}

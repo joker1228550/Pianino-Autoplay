@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.rust-owner.transport.inputs.v1",
+  "slots": {
+    "C": {
+      "commit": "69d6383245a256201604f4cf366a566170e8d400",
+      "portable_sha256": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+      "run_id": 50615684351,
+      "run_attempt": 1,
+      "sequence": 18
+    }
+  }
+}

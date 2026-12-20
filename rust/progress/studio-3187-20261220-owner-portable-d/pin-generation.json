@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "schema": "pianino.owner-return.actual-pin-generation.v1",
+  "pin_file": "Release3187Package/rust_owner_return_inputs.json",
+  "pin_bytes": 561,
+  "pin_sha256": "8d15efbbffe9e59dacf847646496fab87fd58afed94eaec82b4f2c998d1871be",
+  "pins": {
+    "schema": "pianino.rust-owner.return.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "69d6383245a256201604f4cf366a566170e8d400",
+        "portable_sha256": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+        "run_id": 50615684351,
+        "run_attempt": 1,
+        "sequence": 18
+      },
+      "B": {
+        "commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+        "portable_sha256": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a",
+        "run_id": 50627975007,
+        "run_attempt": 1,
+        "sequence": 19
+      }
+    }
+  },
+  "packages": {
+    "A": {
+      "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+      "portable_sha256": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+      "portable_bytes": 28604645,
+      "schema": "pianino-rust-portable-15-v1",
+      "files": 15,
+      "inventory_sha256": "3f4e09a922a24b4a871fb038d357ef74bb68a6dc9092fef86e690bdcd14ea3c2",
+      "exe_sha256": "22b998c06816568b508a369853a51db731e44af245a94ed7d196c1649e964752"
+    },
+    "B": {
+      "source_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+      "portable_sha256": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a",
+      "portable_bytes": 28619867,
+      "schema": "pianino-rust-portable-15-v1",
+      "files": 15,
+      "inventory_sha256": "867f57bf68c8aeb4569afda0c55b97c448a9b4eef1e70aafb542b7a007d184a3",
+      "exe_sha256": "7862288e1c59d2271ba32ec0704255bb5ee326c397965f3b4342b37c5769dc5a"
+    }
+  },
+  "d_artifact": {
+    "id": 17367453378,
+    "node_id": "MDg6QXJ0aWZhY3QxNzM2NzQ1MzM3OA==",
+    "name": "windows-piano-proof-50627975007-1",
+    "size_in_bytes": 72674377,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17367453378",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17367453378/zip",
+    "expired": false,
+    "digest": "sha256:78d3a4733aa4e0fbdd32a3c828d500aaae95c8fa63a5768e18229984846e1ee8",
+    "created_at": "2026-12-20T13:18:39Z",
+    "updated_at": "2026-12-20T13:18:39Z",
+    "expires_at": "2027-01-03T13:18:34Z",
+    "workflow_run": {
+      "id": 50627975007,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "82674441acbc4ceac19db8bbeb1580fbdc2585e6"
+    }
+  },
+  "same_artifact_as_native_reader": true,
+  "source_frozen_native_readback_passed": true,
+  "native_update_executed": false,
+  "application_rebuilt": false,
+  "release_accepted": false
+}

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "source_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "portable_sha256": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a",
+  "portable_bytes": 28619867,
+  "schema": "pianino-rust-portable-15-v1",
+  "files": 15,
+  "inventory_sha256": "867f57bf68c8aeb4569afda0c55b97c448a9b4eef1e70aafb542b7a007d184a3",
+  "exe_sha256": "7862288e1c59d2271ba32ec0704255bb5ee326c397965f3b4342b37c5769dc5a"
+}

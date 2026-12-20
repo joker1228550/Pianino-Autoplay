@@ -1,0 +1,18 @@
+{
+  "schema": "pianino.review.saved-readiness-result.v1",
+  "commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "run": 50627974962,
+  "artifact_id": 17366713583,
+  "artifact_bytes": 7331065,
+  "artifact_sha256": "3252f3418e83a08f21b5b77f92fadde82992389c85b492369e663c31f4a0ddeb",
+  "source_bindings_verified": 682,
+  "native_observations": 31,
+  "actual_uia_commands": 67,
+  "frames": 9,
+  "clean_exits": 3,
+  "independent_negative_controls": 28,
+  "native_passed": true,
+  "independent_readback_passed": true,
+  "portable_built": false,
+  "physical_acceptance": false
+}

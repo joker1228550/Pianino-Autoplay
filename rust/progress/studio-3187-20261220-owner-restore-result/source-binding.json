@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "source_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "source_entries": 726,
+  "source_bytes": 11195974,
+  "comparison": "git cat-file --batch exact bytes"
+}

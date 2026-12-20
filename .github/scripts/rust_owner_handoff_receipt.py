@@ -501,51 +501,156 @@ def action_evidence(value, processes, panel_hwnd):
             exact(row["iconic_after"], True, "Setup was not minimized before its Show request")
 
 
-def accessibility(folder, value, processes):
+def search_control_ready(nodes, editing):
+    """Observe the completed Button -> Edit transition before the next action."""
+    node = nodes.get("controls.find", {})
+    return (node.get("automation_id") == "controls.find"
+            and node.get("enabled") is True and node.get("offscreen") is False
+            and node.get("control_type") == (50004 if editing else 50000)
+            and (10002 if editing else 10000) in node.get("patterns", [])
+            and (not editing or (node.get("value") == "" and node.get("value_readonly") is False)))
+
+
+def read_search(folder, report, pid, hwnd, *, prefix, search_label, open_label):
+    """Read the shared settings route, retaining every bounded snapshot reply."""
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     from accessibility_receipt import tree
-    from midi_output_receipt import snapshot_attempts
-    report = value["accessibility"]
+    from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_attempts
     raw = common.load_file(folder, report["transcript"], 8 << 20)
     lines = raw.splitlines(keepends=True)
     replies = [common.parse_json(line) for line in lines]
     commands = report["commands"]
     ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation")
     exact((report["client"], report["client_exit"], replies[0]), (ready, 0, ready), "real UIA MTA client")
-    require(7 <= len(commands) <= 26 and len(lines) == len(commands) + 1, "bounded exact UIA transcript")
-    expected = [("owner_bind", dict(op="bind", hwnd=value["studio_hwnd"], pid=processes["studio"]["pid"])),
-        ("owner_controls", dict(op="invoke", id="home.controls", text="", number=0)),
-        ("owner_find", dict(op="invoke", id="controls.find", text="", number=0)),
-        ("owner_query", dict(op="set-value", id="controls.find", text="обновления", number=0)),
-        ("owner_open", dict(op="invoke", id="controls.open-updates", text="", number=0)),
+    require(9 <= len(commands) <= 6 + 3 * SNAPSHOT_ATTEMPTS and len(lines) == len(commands) + 1,
+            "bounded exact UIA transcript")
+    expected = [(prefix + "_bind", dict(op="bind", hwnd=hwnd, pid=pid)),
+        (prefix + "_controls", dict(op="invoke", id="home.controls", text="", number=0)),
+        (prefix + "_controls_ready", None),
+        (prefix + "_find", dict(op="invoke", id="controls.find", text="", number=0)),
+        (prefix + "_find_ready", None),
+        (prefix + "_query", dict(op="set-value", id="controls.find", text="обновления", number=0)),
+        (search_label, None),
+        (open_label, dict(op="invoke", id="controls.open-updates", text="", number=0)),
         ("client_quit", dict(op="quit"))]
-    actual, snapshots = [], []
     for index, (command, reply) in enumerate(zip(commands, replies[1:]), 1):
         exact((command["ordinal"], command["response_bytes"], command["response_sha256"]),
               (index, len(lines[index]), digest(lines[index])), "retained UIA response binding")
-        if command["request"]["op"] != "snapshot":
-            actual.append((command["label"], command["request"]))
-            require(reply.get("ok") is True, "UIA action failed; no action retry allowed")
-            if index == 1:
-                exact((reply["result"]["process_id"], reply["result"]["automation_id"]),
-                      (processes["studio"]["pid"], "pianino.studio"), "actual Studio automation provider")
-            else:
-                exact(reply.get("result"), True, "actual UIA action result")
-        else:
-            require(command["label"].startswith("owner_search_snapshot_"), "unrelated UIA read")
-            snapshots.append(index)
-    exact(actual, expected, "ordinary settings search route")
-    require(snapshots == list(range(5, len(commands) - 1)), "snapshot crossed an action")
     transient = snapshot_attempts(commands, replies[1:])
-    selected = snapshots[-1]
-    nodes = tree(replies[selected]["result"], processes["studio"]["pid"])
+    cursor, snapshots = 0, {}
+    for label, wanted in expected:
+        if wanted is None:
+            indices = []
+            while cursor < len(commands) and commands[cursor]["request"].get("op") == "snapshot":
+                command = commands[cursor]
+                exact(command["label"], label + "_snapshot_" + str(len(indices)), "ordered fresh readiness group")
+                indices.append(cursor + 1); cursor += 1
+            require(indices and replies[indices[-1]].get("ok") is True, "readiness read did not complete")
+            nodes = tree(replies[indices[-1]]["result"], pid)
+            if label != search_label:
+                require(search_control_ready(nodes, label == prefix + "_find_ready"), "settings action is not ready: " + label)
+            snapshots[label] = (indices[-1], nodes)
+            continue
+        require(cursor < len(commands), "missing ordinary Updates action")
+        command, reply = commands[cursor], replies[cursor + 1]
+        exact((command["label"], command["request"]), (label, wanted), "one ordinary Updates action after its readiness read")
+        require(reply.get("ok") is True, "UIA action failed; no action retry allowed")
+        if cursor == 0:
+            exact((reply["result"]["process_id"], reply["result"]["automation_id"]),
+                  (pid, "pianino.studio"), "actual Studio automation provider")
+        else:
+            exact(reply.get("result"), True, "actual UIA action result")
+        cursor += 1
+    exact(cursor, len(commands), "unlisted ordinary Updates action/read")
+    selected, nodes = snapshots[search_label]
     require(nodes.get("controls.find", {}).get("value") == "обновления", "wrong settings query")
     result = nodes.get("controls.open-updates", {})
     require(result.get("name") == "Обновления" and result.get("enabled") is True
             and result.get("offscreen") is False, "ordinary update settings result absent")
+    return selected, transient
+
+
+def accessibility(folder, value, processes):
+    selected, transient = read_search(folder, value["accessibility"], processes["studio"]["pid"],
+        value["studio_hwnd"], prefix="owner", search_label="owner_search", open_label="owner_open")
     exact(value["opening"], dict(panel_hwnd=value["panels"][0]["panel"]["hwnd"],
           query_command=selected, invoke_command=selected + 1, search_values=SEARCH_VALUES), "exact settings destination7")
     return transient
+
+
+def search_readiness_self_test(*, prepared=False, reader=None):
+    """Ten bounded transcript controls; no input packages or native execution."""
+    reader = accessibility if reader is None else reader
+    failures = []
+    # A successful Invoke acknowledges queuing, not the next page/ValuePattern.
+    # Recompute a tiny complete transcript so missing/early reads cannot hide
+    # behind otherwise-correct command response hashes.
+    with tempfile.TemporaryDirectory(prefix="pianino-owner-search-readiness-") as temporary:
+        folder, pid, hwnd = Path(temporary), 107, 301
+        def node(ident, role, patterns, **extra):
+            return dict(automation_id=ident, process_id=pid, runtime_id=[42, len(ident), role],
+                name=ident, control_type=role, enabled=True, focusable=True, focused=False,
+                offscreen=False, control=True, content=True, bounds_empty=False,
+                bounds=[0, 0, 40, 20], patterns=patterns,
+                parent="" if ident == "pianino.studio" else "pianino.studio", **extra)
+        def snapshot(editing, query=""):
+            find = node("controls.find", 50004 if editing else 50000, [10002] if editing else [10000])
+            if editing: find.update(value=query, value_readonly=False)
+            nodes = [node("pianino.studio", 50033, []), find]
+            if query:
+                result = node("controls.open-updates", 50000, [10000]); result["name"] = "Обновления"
+                nodes.append(result)
+            return dict(ok=True, result=dict(process_id=pid, focused="controls.find", nodes=nodes))
+        def action(label, op, identity=None):
+            request = dict(op=op) if identity is None else dict(op=op, id=identity, text="", number=0)
+            return [label, request, dict(ok=True, result=True)]
+        route = [["return_bind", dict(op="bind", pid=pid, hwnd=hwnd),
+                  dict(ok=True, result=dict(process_id=pid, automation_id="pianino.studio"))],
+            action("return_controls", "invoke", "home.controls"),
+            ["return_controls_ready_snapshot_0", dict(op="snapshot"), snapshot(False)],
+            action("return_find", "invoke", "controls.find"),
+            ["return_find_ready_snapshot_0", dict(op="snapshot"), snapshot(True)],
+            action("return_query", "set-value", "controls.find"),
+            ["return_first_snapshot_0", dict(op="snapshot"), snapshot(True, "обновления")],
+            action("return_open_first", "invoke", "controls.open-updates"), action("client_quit", "quit")]
+        route[5][1]["text"] = "обновления"
+        if not prepared:
+            for entry in route:
+                entry[0] = entry[0].replace("return_", "owner_")
+            route[6][0], route[7][0] = "owner_search_snapshot_0", "owner_open"
+        selected_label = "return_first_snapshot_0" if prepared else "owner_search_snapshot_0"
+        def check_route(entries):
+            ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation")
+            raw = [(json.dumps(ready) + "\n").encode()]
+            commands = []
+            for index, (label, request, reply) in enumerate(entries, 1):
+                data = (json.dumps(reply, ensure_ascii=False) + "\n").encode()
+                commands.append(dict(ordinal=index, label=label, request=request,
+                    response_bytes=len(data), response_sha256=digest(data))); raw.append(data)
+            data = b"".join(raw); (folder / "search.jsonl").write_bytes(data)
+            selected = next(i for i, entry in enumerate(entries, 1) if entry[0] == selected_label)
+            value = dict(studio_hwnd=hwnd, panels=[dict(panel=dict(hwnd=302))],
+                openings=[dict(panel_hwnd=302, query_command=selected, invoke_command=selected+1,
+                               search_values=SEARCH_VALUES)],
+                accessibility=dict(client=ready, client_exit=0, commands=commands,
+                    transcript=dict(file="search.jsonl", bytes=len(data), sha256=digest(data))))
+            if not prepared: value["opening"] = value.pop("openings")[0]
+            return reader(folder, value, dict(studio=dict(pid=pid)))
+        exact(check_route(route), 0, "tiny observed settings transitions")
+        for label, mutate in (
+            ("search-missing-controls-read", lambda r: r.pop(2)),
+            ("search-missing-edit-read", lambda r: r.pop(4)),
+            ("search-edit-before-find", lambda r: r.__setitem__(slice(3,5), [r[4], r[3]])),
+            ("search-button-still-old", lambda r: r[4].__setitem__(2, snapshot(False))),
+            ("search-disabled-edit", lambda r: r[4][2]["result"]["nodes"][1].update(enabled=False)),
+            ("search-offscreen-edit", lambda r: r[4][2]["result"]["nodes"][1].update(offscreen=True)),
+            ("search-readonly-edit", lambda r: r[4][2]["result"]["nodes"][1].update(value_readonly=True)),
+            ("search-without-value-pattern", lambda r: r[4][2]["result"]["nodes"][1].update(patterns=[])),
+            ("search-unreset-query", lambda r: r[4][2]["result"]["nodes"][1].update(value="previous")),
+            ("search-repeated-Find", lambda r: r.insert(4, copy.deepcopy(r[3])))):
+            changed_route = copy.deepcopy(route); mutate(changed_route)
+            failures.append(rejects(lambda r=changed_route: check_route(r), label))
+    return failures
 
 
 def captures(folder, value, processes):
@@ -905,6 +1010,7 @@ def self_test():
             (folder / alternate).write_bytes(new_bytes)
             item.update(file=alternate, bytes=len(new_bytes), sha256=digest(new_bytes))
             failures.append(rejects(lambda c=changed: profile_evidence(folder, c), "changed-valid-" + name.rsplit("/", 1)[1]))
+    failures.extend(search_readiness_self_test())
     exact(len(failures), len(set(failures)), "unique meaningful negative controls")
     return dict(schema="pianino.rust-owner.transport.self-test.v1", passed=True,
                 negative_controls=len(failures), rejected=failures,

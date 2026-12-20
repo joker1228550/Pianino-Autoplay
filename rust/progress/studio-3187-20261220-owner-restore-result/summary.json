@@ -1,0 +1,41 @@
+{
+  "schema": "pianino.owner-restore.result.v1",
+  "date": "2026-12-20",
+  "branch": "implementation/neon-studio-20261207",
+  "proof_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "application_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50627974969,
+  "run_attempt": 1,
+  "run_conclusion": "success",
+  "jobs": [
+    {
+      "id": 156220104303,
+      "name": "windows",
+      "conclusion": "success"
+    },
+    {
+      "id": 156220528286,
+      "name": "readback",
+      "conclusion": "success"
+    }
+  ],
+  "artifact": {
+    "id": 17367136014,
+    "name": "pianino-rust-owner-transport-50627974969-1",
+    "bytes": 63136209,
+    "sha256": "0bee0368c01fcab048b52e6849be60e8dc0eb5c668fcab6b9c075133214d463a"
+  },
+  "source_verification": "726 manifest sources, 11,195,974 bytes compared exactly with git cat-file at proof_commit",
+  "reader": "Full artifact proof/source/.github/scripts/rust_owner_handoff_receipt.py frozen at proof_commit; no unpublished working-tree reader",
+  "readback_command": "python3 -B ARTIFACT/proof/source/.github/scripts/rust_owner_handoff_receipt.py --proof ARTIFACT/proof/rust-owner-handoff-native.json --commit 82674441acbc4ceac19db8bbeb1580fbdc2585e6 --negative-controls",
+  "reader_executed_pe": false,
+  "readback_passed": true,
+  "negative_controls": 14,
+  "restored_same_owner_twice": true,
+  "owner_close_cancel_exercised": true,
+  "full_upgrade": false,
+  "return_ticket_cancel_exercised": false,
+  "new_uia_readiness_barriers_exercised": false,
+  "complete_artifact_retained_here": false,
+  "release_accepted": false
+}

@@ -1,0 +1,34 @@
+{
+  "reviewed": true,
+  "method": "Agent visual inspection of original native PNG bytes",
+  "dpi": 96,
+  "application_text_scale": 125,
+  "frames": [
+    {
+      "file": "native/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452",
+      "width": 880,
+      "height": 520,
+      "observation": "Home shows the empty composition state, readable Russian labels and distinct primary actions. No blocking overlap observed."
+    },
+    {
+      "file": "native/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "width": 880,
+      "height": 520,
+      "observation": "Ten-note fixture, transport, HUD, note overview and keyboard are visible. Secondary format text is ellipsized; primary controls remain distinct."
+    },
+    {
+      "file": "native/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "width": 880,
+      "height": 520,
+      "observation": "Source note list, original/result tabs, note details and lower actions are visible and separated at application text scale125."
+    }
+  ],
+  "all_dpi_accepted": false,
+  "physical_interaction": false
+}

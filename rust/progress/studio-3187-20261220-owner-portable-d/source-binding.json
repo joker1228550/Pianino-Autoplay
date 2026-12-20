@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+  "source_bindings": 682,
+  "source_bytes": 9835223,
+  "source_origin": "git cat-file --batch exact commit objects; each equals native source binding",
+  "extracted_members": 16,
+  "extracted_bytes": 28992902,
+  "portable": {
+    "bytes": 28619867,
+    "sha256": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a",
+    "source_commit": "82674441acbc4ceac19db8bbeb1580fbdc2585e6",
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "867f57bf68c8aeb4569afda0c55b97c448a9b4eef1e70aafb542b7a007d184a3"
+  },
+  "native_executed_locally": false
+}
