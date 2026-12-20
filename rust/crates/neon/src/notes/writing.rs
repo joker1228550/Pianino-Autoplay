@@ -174,6 +174,12 @@ impl Editor {
 
 impl Book {
     pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, String> {
+        if let Some(doc) = project_file::pending::open(bytes)? {
+            let mut book = Self::read(path, doc.base)?;
+            book.restore_pending(doc.state)?;
+            book.disk = Some(doc.revision);
+            return Ok(book);
+        }
         let Some(doc) = writing::open(bytes)? else {
             return Self::plain(path, bytes);
         };
@@ -318,6 +324,14 @@ impl Book {
         path: &Path,
         expected: Option<[u8; 32]>,
     ) -> Result<[u8; 32], &'static str> {
+        if let Some(state) = self.pending_snapshot()? {
+            return project_file::pending::save(
+                path,
+                &self.applied_recovery_bytes()?,
+                &state,
+                expected,
+            );
+        }
         if self.text.as_ref().is_some_and(Editor::independent) {
             return Err("Сохраните новый черновик отдельно");
         }

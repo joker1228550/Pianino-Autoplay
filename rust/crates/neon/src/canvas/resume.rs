@@ -108,7 +108,15 @@ impl Canvas<'_> {
         {
             self.label(
                 (x, y + height / 2, width),
-                &format!("Текст: {}", preview.text),
+                &format!(
+                    "{}: {}",
+                    if preview.pending.is_some() {
+                        "Правки"
+                    } else {
+                        "Текст"
+                    },
+                    preview.text
+                ),
                 14,
                 500,
                 MUTED,

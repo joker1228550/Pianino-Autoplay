@@ -1,7 +1,11 @@
 //! A bounded, read-only excerpt of an already verified recovery image.
 //! The complete raw draft stays in its ordinary project envelope. Previewing
 //! never compiles text, changes its selection, or adopts a working path.
-use pianino_midi::project_file::{self, writing};
+use pianino_midi::project_file::{
+    self,
+    pending::{self, Kind, Operation},
+    writing,
+};
 
 pub const MAX_CHARS: usize = 160;
 const SCAN_CHARS: usize = 1024;
@@ -13,10 +17,56 @@ pub struct Preview {
     pub independent: bool,
     pub truncated: bool,
     pub legacy_pauses: Option<usize>,
+    pub pending: Option<Kind>,
 }
 
 impl Preview {
     pub fn read(bytes: &[u8]) -> Result<Option<Self>, &'static str> {
+        if let Some(doc) = pending::open(bytes)? {
+            let detail = match &doc.state.operation {
+                Operation::Note { edit, linked, .. } => format!(
+                    "Нота {}:{} · смещение {:+} · перенос {:+} · связанные голоса: {}. Основа ещё не изменена.",
+                    doc.state.cursor.track,
+                    doc.state.cursor.ordinal,
+                    edit.offset,
+                    edit.transpose,
+                    if *linked { "да" } else { "нет" },
+                ),
+                Operation::Batch { edit, selected, .. } => format!(
+                    "Выбрано нот: {} · сила {:+} · длина {:+} · смещение {:+} · перенос {:+}. Основа ещё не изменена.",
+                    selected.len(),
+                    edit.velocity,
+                    edit.length,
+                    edit.offset,
+                    edit.transpose,
+                ),
+                Operation::Tracks { layer, plan, .. } => format!(
+                    "Слой {} · выключено дорожек: {} · переносов: {} · сохранённых вариантов: {}. Микс ещё не применён.",
+                    layer,
+                    plan.current.muted.len(),
+                    plan.current.octaves.len(),
+                    plan.slots.iter().flatten().count(),
+                ),
+            };
+            let truncated = detail.chars().count() > MAX_CHARS;
+            let text = if truncated {
+                detail
+                    .chars()
+                    .take(MAX_CHARS - 1)
+                    .chain(std::iter::once('…'))
+                    .collect()
+            } else {
+                detail
+            };
+            return Ok(Some(Self {
+                text,
+                bytes: bytes.len(),
+                independent: false,
+                truncated,
+                legacy_pauses: None,
+                pending: Some(doc.state.operation.kind()),
+            }));
+        }
         if let Some((draft, _)) = writing::open_loose(bytes)? {
             return Ok(Some(Self::new(&draft, true)));
         }
@@ -30,6 +80,16 @@ impl Preview {
     }
 
     pub fn summary(&self) -> String {
+        if let Some(kind) = self.pending {
+            return format!(
+                "{} · применённая основа сохранена · требуется явное действие",
+                match kind {
+                    Kind::Note => "Неприменённая правка ноты",
+                    Kind::Batch => "Неприменённая групповая правка",
+                    Kind::Tracks => "Неприменённый микс дорожек",
+                }
+            );
+        }
         format!(
             "{} · {} байт · {}{}",
             if self.independent {
@@ -101,6 +161,7 @@ impl Preview {
                 writing::Dialect::StudioV1 => None,
                 writing::Dialect::LegacyTextV1(rules) => Some(rules.delays.len()),
             },
+            pending: None,
         }
     }
 }

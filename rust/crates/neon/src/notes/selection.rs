@@ -62,6 +62,42 @@ pub struct Selection {
     ids: Vec<NoteId>,
 }
 impl Selection {
+    pub(super) fn restore_pending(
+        project: &pianino_midi::Project,
+        selected: &[NoteId],
+        anchor: NoteId,
+        marks: bool,
+        slot: u8,
+    ) -> Result<Self, &'static str> {
+        let rows = selected
+            .iter()
+            .map(|id| {
+                project
+                    .info(*id)
+                    .map(|i| i.original)
+                    .ok_or("Выбранная нота отсутствует")
+            })
+            .collect::<Result<BTreeSet<_>, _>>()?;
+        let bounds = rows.iter().fold(None, |span, &i| {
+            let n = &project.info(project.ids()[i]).expect("validated ID").edited;
+            let (a, z) = span.unwrap_or((u64::MAX, 0));
+            Some((a.min(n.start_us), z.max(n.end_us)))
+        });
+        let ids = rows.iter().map(|&i| project.ids()[i]).collect();
+        Ok(Self {
+            anchor: project
+                .info(anchor)
+                .ok_or("Начало выделения отсутствует")?
+                .original,
+            marks,
+            slot: usize::from(slot),
+            rows,
+            ids,
+            bounds,
+            ..Self::default()
+        })
+    }
+
     fn actions(&self) -> &'static [usize] {
         if self.marks { BOOKMARKS } else { ACTIONS }
     }

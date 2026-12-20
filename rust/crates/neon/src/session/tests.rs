@@ -148,6 +148,96 @@ fn idle_checkpoint_keeps_the_playback_cue_and_requires_its_original_session_revi
 }
 
 #[test]
+fn cancelling_an_owned_pending_pin_preserves_the_song_and_can_retire_an_empty_session() {
+    let tmp = Temp::new();
+    let mut store = tmp.open();
+    store.save(Some(B), Some(PIN)).unwrap();
+    let owned = store.clone();
+    assert!(store.retire_checkpoint(&owned, PIN).unwrap());
+    assert_eq!(tmp.open().opened(), Some(B));
+    assert_eq!(tmp.open().draft(), None);
+    let after = fs::read(&store.path).unwrap();
+    assert!(!store.retire_checkpoint(&owned, PIN).unwrap());
+    assert_eq!(fs::read(&store.path).unwrap(), after);
+
+    let separate = Temp::new();
+    let mut store = separate.open();
+    store.save(None, Some(PIN)).unwrap();
+    let owned = store.clone();
+    assert!(store.retire_checkpoint(&owned, PIN).unwrap());
+    assert!(!store.path.exists());
+    assert_eq!(separate.open().state, State::default());
+    assert_eq!(
+        fs::read_dir(store.path.parent().unwrap()).unwrap().count(),
+        0
+    );
+    // The same owner can publish a later edit after the cancellation.
+    store.save(None, Some(PIN)).unwrap();
+    assert_eq!(separate.open().draft(), Some(PIN));
+}
+
+#[test]
+fn cancelling_pending_never_retires_a_newer_digest_revision_or_profile() {
+    let tmp = Temp::new();
+    let mut store = tmp.open();
+    store.save(Some(A), Some(PIN)).unwrap();
+    let owned = store.clone();
+    let newer = Pin {
+        digest: [9; 32],
+        ..PIN
+    };
+    store.save(None, Some(newer)).unwrap();
+    let bytes = fs::read(&store.path).unwrap();
+    assert!(!store.retire_checkpoint(&owned, PIN).unwrap());
+    assert!(!store.retire_checkpoint(&store.clone(), PIN).unwrap());
+    assert_eq!(fs::read(&store.path).unwrap(), bytes);
+
+    // A different owner can advance only the song while keeping the same
+    // pending digest. The captured revision must still fail its disk CAS.
+    let owned = store.clone();
+    tmp.open().save(Some(B), None).unwrap();
+    let bytes = fs::read(&store.path).unwrap();
+    assert_eq!(
+        store.retire_checkpoint(&owned, newer).unwrap_err(),
+        CONFLICT
+    );
+    assert_eq!(fs::read(&store.path).unwrap(), bytes);
+    store = tmp.open();
+    assert!(!store.retire_checkpoint(&owned, newer).unwrap());
+    assert_eq!(store.opened(), Some(B));
+    assert_eq!(store.draft(), Some(newer));
+
+    let other = Temp::new();
+    let mut foreign = other.open();
+    foreign.save(Some(B), Some(newer)).unwrap();
+    assert!(!store.retire_checkpoint(&foreign, newer).unwrap());
+    assert_eq!(tmp.open().draft(), Some(newer));
+    assert_eq!(other.open().draft(), Some(newer));
+}
+
+#[test]
+fn cancelled_pending_respects_a_foreign_stage_and_corrupt_or_deleted_session() {
+    let tmp = Temp::new();
+    let mut store = tmp.open();
+    store.save(None, Some(PIN)).unwrap();
+    let owned = store.clone();
+    let bytes = fs::read(&store.path).unwrap();
+    let stage = store.path.with_extension("pns.writing");
+    fs::write(&stage, b"foreign write").unwrap();
+    assert!(store.retire_checkpoint(&owned, PIN).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"foreign write");
+    assert_eq!(fs::read(&store.path).unwrap(), bytes);
+    fs::remove_file(&stage).unwrap();
+    fs::write(&store.path, b"foreign invalid state").unwrap();
+    assert!(store.retire_checkpoint(&owned, PIN).is_err());
+    assert_eq!(fs::read(&store.path).unwrap(), b"foreign invalid state");
+    assert!(!stage.exists());
+    fs::remove_file(&store.path).unwrap();
+    assert_eq!(store.retire_checkpoint(&owned, PIN).unwrap_err(), CONFLICT);
+    assert!(!store.path.exists() && !stage.exists());
+}
+
+#[test]
 fn a_refused_checkpoint_pin_keeps_the_exact_raw_snapshot_for_manual_recovery() {
     use crate::recovery::{Reason, Store as Versions};
     use pianino_midi::project_file::writing::{self, Draft};

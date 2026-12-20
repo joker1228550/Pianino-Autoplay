@@ -1048,6 +1048,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x8158 && app.ci {
         return Some(isize::from(app.cache.submitted(&layout).is_some()));
     }
+    if msg == versions::CI_CONTROL && app.ci {
+        return Some(versions::ci_control(app, wp, lp));
+    }
     if msg == 0x8152 && app.ci {
         match wp {
             760..=779 => return Some(legacy_timing::editor_metric(app, wp, lp)),
@@ -1125,7 +1128,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             return None;
         }
     }
-    if msg == 0x8152 && app.ci && (180..=186).contains(&wp) {
+    if msg == 0x8152 && app.ci && (180..=189).contains(&wp) {
         return Some(app.history.metric(wp));
     }
     if msg == 0x113 && wp == versions::TIMER {

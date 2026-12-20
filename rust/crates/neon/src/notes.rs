@@ -7,6 +7,8 @@ mod batch;
 pub(crate) mod loading;
 #[path = "notes/pad.rs"]
 pub mod pad;
+#[path = "notes/pending.rs"]
+mod pending;
 #[path = "notes/selection.rs"]
 pub mod selection;
 #[path = "notes/tracks.rs"]
@@ -14,6 +16,7 @@ pub mod tracks;
 #[path = "notes/writing.rs"]
 pub mod writing;
 use batch::Batch;
+pub use pianino_midi::project_file::pending::Kind as PendingKind;
 use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};
 use selection::Selection;
 use std::path::{Path, PathBuf};
@@ -244,7 +247,10 @@ impl Book {
     pub fn dirty(&self) -> bool {
         self.switched
             || self.text.as_ref().is_some_and(|e| !e.saved)
-            || self.rack.as_ref().is_some_and(tracks::Rack::dirty)
+            || self
+                .rack
+                .as_ref()
+                .is_some_and(|rack| rack.dirty() || rack.layer != self.layers.active)
             || self.batch.as_ref().is_some_and(Batch::dirty)
             || self
                 .draft

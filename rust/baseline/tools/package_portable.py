@@ -37,6 +37,7 @@ from draft_transfer_receipt import verify as verify_draft_transfer_receipt
 from history_transfer_receipt import verify as verify_history_transfer_receipt
 from saved_draft_receipt import verify as verify_saved_draft_receipt
 from draft_profile_native_receipt import verify as verify_draft_profile_receipt
+from pending_recovery_receipt import verify as verify_pending_recovery_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -296,6 +297,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     if any(draft_profile[key] != digest(raw) for key, raw in (
             ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact separate profile proof")
+    pending_recovery = verify_pending_recovery_receipt(
+        receipt.parent / "pending-recovery/check.json", exe_path, worker_path, commit)
+    if any(pending_recovery[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact pending edit recovery proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -330,6 +336,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "history_transfer": history_transfer,
             "saved_draft": saved_draft,
             "draft_profile": draft_profile,
+            "pending_recovery": pending_recovery,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,

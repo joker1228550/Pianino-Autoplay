@@ -8,6 +8,7 @@
 //! Schema 05 stores a raw notation draft alongside the source project and
 //! an optional, independently validated last playable text performance.
 //! Schema 06 holds just the draft, before a new composition has a source.
+//! Schema 09 preserves an applied project and a typed, unapplied operation.
 //! No external paths are consulted. Transient undo and playback are excluded.
 use crate::{Bookmarks, Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
@@ -19,6 +20,7 @@ use std::{
 
 mod layers;
 mod mixer;
+pub mod pending;
 pub mod writing;
 pub use layers::{MAX_LAYER_BYTES, decode_layers, encode_layers, save_layers};
 
@@ -137,12 +139,14 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
 }
 
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
-    let limit = if bytes.starts_with(writing::MAGIC) {
+    let limit = if bytes.starts_with(pending::MAGIC) {
+        pending::MAX_BYTES
+    } else if bytes.starts_with(writing::MAGIC) {
         writing::MAX_STUDIO_BYTES
     } else if bytes.starts_with(writing::LOOSE) {
         writing::MAX_STUDIO_LOOSE_BYTES
     } else if bytes.starts_with(writing::LEGACY_MAGIC) {
-        writing::MAX_BYTES
+        writing::MAX_TEXT_BYTES
     } else if bytes.starts_with(writing::LEGACY_LOOSE) {
         writing::MAX_LOOSE_BYTES
     } else if bytes.starts_with(layers::MAGIC) {
@@ -169,6 +173,9 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
+    if pending::is_pending(bytes) {
+        return Err("Этот проект нужно открыть вместе с его неприменённой правкой");
+    }
     if writing::is_draft(bytes) {
         return Err("Этот проект нужно открыть вместе с его текстовым черновиком");
     }

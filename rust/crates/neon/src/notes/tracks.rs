@@ -333,7 +333,7 @@ impl Book {
     pub fn has_tracks(&self) -> bool {
         self.root().sheet().is_none() || self.has_layer(1) || self.has_layer(2)
     }
-    fn rack_for(&self, i: usize) -> Result<Rack, &'static str> {
+    pub(super) fn rack_for(&self, i: usize) -> Result<Rack, &'static str> {
         if !self.has_layer(i) {
             return Err("В этом источнике нет нот");
         }
@@ -703,7 +703,9 @@ mod tests {
     fn failed_preview_cancel_and_overwrite_are_local() {
         let mut b = book();
         b.open_rack().unwrap();
-        assert!(!b.dirty());
+        // Opening a legacy archive proposes a different source layer. It is
+        // still unapplied work even before the first mixer adjustment.
+        assert!(b.dirty());
         rack(&mut b, PREV_SLOT);
         assert_eq!(b.metric(73), 16);
         rack(&mut b, CHECK);

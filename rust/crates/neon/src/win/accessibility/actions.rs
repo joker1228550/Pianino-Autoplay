@@ -106,6 +106,20 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
     if let Operation::Focus = op {
         return focus(app, command);
     }
+    // Product invocations use the same checkpoint boundary as keyboard/mouse
+    // input. Read-only tree queries, focus and viewport scrolling never enter
+    // this hook and cannot create a new recovery generation or disk work.
+    let recovery_input = !matches!(
+        op,
+        Operation::ScrollAmount(..)
+            | Operation::ScrollPercent(..)
+            | Operation::ScrollIntoView
+            | Operation::TextScroll(..)
+    ) && app.history.panel.is_none()
+        && app.music.is_none()
+        && app.catalog.is_none()
+        && app.data.is_none()
+        && app.import.is_none();
     match (command, op) {
         (Command::Import { key, revision }, operation) => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, operation);
@@ -357,6 +371,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         _ => return ffi::NOT_SUPPORTED,
+    }
+    if recovery_input {
+        versions::edited(hwnd, app);
     }
     invalidate(hwnd);
     ffi::OK

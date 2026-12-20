@@ -4,21 +4,55 @@ use super::*;
 pub use crate::recovery::view::{Action, Panel};
 use crate::{
     notes::{Book, writing::Input},
-    recovery::{Entry, Reason, Store},
+    recovery::{Entry, Reason, Store, checkpoint},
 };
 use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread::JoinHandle,
     time::{Duration, Instant},
 };
 pub(super) const TIMER: usize = 6;
+pub(super) const CI_CONTROL: u32 = 0x8167;
 pub(crate) const TEXT_ENTRY: usize = 0x1420;
 
 struct Checkpoint {
     entry: Entry,
     session: Option<Result<crate::session::Store, String>>,
     link: Option<(crate::library::Id, [u8; 32])>,
+    pending: bool,
 }
-type Write = JoinHandle<Result<Checkpoint, String>>;
+struct Write {
+    stamp: checkpoint::Stamp,
+    thread: JoinHandle<Result<Checkpoint, String>>,
+}
+
+/// A bounded CI fault-injection point after the actual version write. There
+/// is no hold in ordinary sessions, and no fabricated payload or success.
+#[derive(Default)]
+struct Hold {
+    requested: AtomicBool,
+    arrived: AtomicBool,
+}
+impl Hold {
+    fn release(&self) {
+        self.requested.store(false, Ordering::Release);
+    }
+    fn wait(&self) {
+        if !self.requested.load(Ordering::Acquire) {
+            return;
+        }
+        self.arrived.store(true, Ordering::Release);
+        let start = Instant::now();
+        while self.requested.load(Ordering::Acquire) && start.elapsed() < Duration::from_secs(20) {
+            std::thread::park_timeout(Duration::from_millis(10));
+        }
+        self.release();
+        self.arrived.store(false, Ordering::Release);
+    }
+}
 pub struct History {
     store: Option<Store>,
     pub(super) session: Option<Result<crate::session::Store, String>>,
@@ -28,6 +62,8 @@ pub struct History {
     idle: Option<(Instant, Instant)>,
     timer: bool,
     saved: usize,
+    guard: checkpoint::Guard,
+    hold: Option<Arc<Hold>>,
 }
 impl History {
     pub(super) fn new(ci: bool) -> Self {
@@ -50,9 +86,15 @@ impl History {
             idle: None,
             timer: false,
             saved: 0,
+            guard: checkpoint::Guard::default(),
+            hold: ci.then(|| Arc::new(Hold::default())),
         }
     }
     pub(super) fn reset(&mut self) {
+        self.guard.reset();
+        self.settled();
+    }
+    fn settled(&mut self) {
         self.idle = None;
         self.warning = None;
     }
@@ -66,6 +108,19 @@ impl History {
             184 => p.is_some_and(|p| p.error) as isize,
             185 => self.saved as isize,
             186 => self.warning.is_some() as isize,
+            187 => {
+                if self
+                    .hold
+                    .as_ref()
+                    .is_some_and(|hold| hold.arrived.load(Ordering::Acquire))
+                {
+                    2
+                } else {
+                    self.worker.is_some() as isize
+                }
+            }
+            188 => self.guard.revision(),
+            189 => self.guard.rejected() as isize,
             _ => -1,
         }
     }
@@ -74,11 +129,18 @@ impl History {
             .as_ref()
             .ok_or_else(|| "Папка версий недоступна. Проверьте профиль Windows.".into())
     }
-    fn finish(&mut self) {
+    fn finish(&mut self) -> bool {
         if let Some(worker) = self.worker.take() {
+            if let Some(hold) = &self.hold {
+                hold.release();
+            }
             let result = worker
+                .thread
                 .join()
                 .unwrap_or_else(|_| Err("Не удалось завершить автосохранение".into()));
+            if !self.guard.accepts(worker.stamp) {
+                return false;
+            }
             self.warning = match result {
                 Ok(checkpoint) => {
                     self.saved += 1;
@@ -86,7 +148,9 @@ impl History {
                 }
                 Err(error) => Some(error),
             };
+            return self.warning.is_none();
         }
+        false
     }
 
     fn pin_checkpoint(&mut self, checkpoint: Checkpoint) -> Result<(), String> {
@@ -100,14 +164,44 @@ impl History {
             .ok_or("Сеанс изменился. Автосохранение доступно в разделе «Версии».")?
             .as_mut()
             .map_err(|error| error.clone())?;
-        store.save_checkpoint(
-            &expected,
-            crate::session::Pin {
-                digest: checkpoint.entry.digest,
-                link: checkpoint.link,
-            },
-        )
+        let pin = crate::session::Pin {
+            digest: checkpoint.entry.digest,
+            link: checkpoint.link,
+        };
+        store.save_checkpoint(&expected, pin)?;
+        if checkpoint.pending {
+            self.guard.remember(store, pin);
+        } else {
+            self.guard.forget();
+        }
+        Ok(())
     }
+}
+
+pub(super) fn ci_control(app: &mut App, command: usize, parameter: isize) -> isize {
+    if !app.ci || parameter != 0 {
+        return 0;
+    }
+    let Some(hold) = &app.history.hold else {
+        return 0;
+    };
+    match command {
+        0 => hold.release(),
+        1 if app.history.worker.is_none() => {
+            hold.arrived.store(false, Ordering::Release);
+            hold.requested.store(true, Ordering::Release);
+        }
+        _ => return 0,
+    }
+    1
+}
+
+pub(super) fn cancel_pending(app: &mut App) {
+    let h = &mut app.history;
+    if let Err(error) = h.guard.retire(h.session.as_mut()) {
+        h.warning = Some(error);
+    }
+    h.idle = None;
 }
 fn title(app: &App) -> String {
     match &app.book.text {
@@ -116,15 +210,14 @@ fn title(app: &App) -> String {
     }
 }
 fn supported(app: &App) -> bool {
-    app.practice.is_none()
-        && app.manual.is_none()
-        && app.book.rack.is_none()
-        && app.book.draft.is_none()
-        && app.book.batch.is_none()
+    app.practice.is_none() && app.manual.is_none() && app.book.recovery_supported()
 }
 // Input handling only arms a timer. No file reads or serialization per key.
 // Cap the interval during sustained typing without queuing additional writes.
 pub(super) fn edited(hwnd: Handle, app: &mut App) {
+    // Input/UIA mutations invalidate an in-flight snapshot even after Cancel
+    // made the book clean or closed its previous pending panel.
+    app.history.guard.changed();
     if app.history.store.is_none() || !supported(app) || app.history.panel.is_some() {
         return;
     }
@@ -148,13 +241,12 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         .history
         .worker
         .as_ref()
-        .is_some_and(|w| !w.is_finished())
+        .is_some_and(|w| !w.thread.is_finished())
     {
         return;
     }
     if app.history.worker.is_some() {
-        app.history.finish();
-        if app.history.warning.is_none() {
+        if app.history.finish() {
             notice_bridge::emit(
                 hwnd,
                 app,
@@ -193,18 +285,29 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             let session = app.history.session.clone();
             let independent = app.book.text.as_ref().is_some_and(|e| e.independent());
             let link = app.music_link.filter(|_| !independent);
-            std::thread::Builder::new()
+            let pending = app.book.pending_kind().is_some();
+            let stamp = app.history.guard.stamp();
+            let hold = app.history.hold.clone();
+            let thread = std::thread::Builder::new()
                 .name("studio-version".into())
                 .spawn(move || {
-                    store
+                    let written = store
                         .put(&bytes, Reason::Idle, &name)
                         .map(|entry| Checkpoint {
                             entry,
                             session,
                             link,
-                        })
+                            pending,
+                        });
+                    if written.is_ok()
+                        && let Some(hold) = hold
+                    {
+                        hold.wait();
+                    }
+                    written
                 })
-                .map_err(|_| "Не удалось запустить автосохранение.".into())
+                .map_err(|_| "Не удалось запустить автосохранение.")?;
+            Ok(Write { stamp, thread })
         };
         match launch() {
             Ok(w) => {
@@ -235,7 +338,7 @@ pub(super) fn protect(app: &mut App, reason: Reason) -> Result<(), String> {
     let result = app.history.store()?.put(&data, reason, &title(app));
     match result {
         Ok(entry) => {
-            app.history.reset();
+            app.history.settled();
             if let Err(e) = mark_session(app, reason, &entry) {
                 // The actual project is already safe. A stale or damaged
                 // session pointer must not block manual file operations.
@@ -277,7 +380,15 @@ fn mark_session(app: &mut App, reason: Reason, entry: &Entry) -> Result<(), Stri
     if (opened.is_some() || pin.is_some())
         && let Some(store) = &mut app.history.session
     {
-        store.as_mut().map_err(|s| s.clone())?.save(opened, pin)?;
+        let store = store.as_mut().map_err(|s| s.clone())?;
+        store.save(opened, pin)?;
+        if let Some(pin) = pin {
+            if app.book.pending_kind().is_some() {
+                app.history.guard.remember(store, pin);
+            } else {
+                app.history.guard.forget();
+            }
+        }
     }
     Ok(())
 }
@@ -290,7 +401,7 @@ pub(super) fn close(hwnd: Handle, app: &mut App) -> bool {
         source::stop(app);
         pause_practice(hwnd, app);
         let message = wide(
-            "Закрыть без сохранения в рабочий файл?\n\nЧтобы вернуться и сохранить изменения, нажмите «Отмена». Неприменённые правки нот и дорожек будут потеряны.",
+            "Закрыть без сохранения в рабочий файл?\n\nЧтобы вернуться и сохранить изменения, нажмите «Отмена». Перед закрытием студия создаст защитную копию, включая неприменённые правки нот и дорожек.",
         );
         // SAFETY: the buffers live until this synchronous dialog returns.
         if unsafe {
@@ -406,6 +517,19 @@ pub(super) fn restore(hwnd: Handle, app: &mut App, entry: &Entry) -> Result<bool
     pianino_midi::project_file::writing::publish_recovery(&path, &bytes)?;
     app.history.panel = None;
     document::install(hwnd, app, base, *book, take);
+    if app.book.pending_kind().is_some() {
+        // An explicit restoration adopts only this exact displayed pin. A
+        // subsequent Cancel must not offer the same pending edit on restart,
+        // and must not retire a newer or unrelated recovery choice.
+        if let Some(Ok(session)) = &app.history.session
+            && let Some(pin) = session.draft().filter(|pin| pin.digest == entry.digest)
+        {
+            app.history.guard.remember(session, pin);
+        }
+        app.book.message = Some(
+            "Неприменённые правки восстановлены. Проверьте их и выберите «Применить» или «Отмена».",
+        );
+    }
     Ok(true)
 }
 fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
@@ -431,7 +555,7 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
             let store = app.history.store()?;
             let entry = store.put(&bytes, Reason::Manual, &name)?;
             let rows = store.list()?;
-            app.history.reset();
+            app.history.settled();
             let panel = app.history.panel.as_mut().unwrap();
             panel.name = None;
             panel.surrogate = None;

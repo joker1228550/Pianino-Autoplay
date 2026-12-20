@@ -267,7 +267,15 @@ impl Builder<'_> {
             {
                 let mut node = Node::new(
                     "session.draft-preview",
-                    format!("Текст: {}", preview.text),
+                    format!(
+                        "{}: {}",
+                        if preview.pending.is_some() {
+                            "Правки"
+                        } else {
+                            "Текст"
+                        },
+                        preview.text
+                    ),
                     Role::Text,
                     self.layout.accessible_rect(x, y, width, height),
                 );

@@ -9,6 +9,12 @@ on:
       - rust/baseline/tools/history_transfer_*.py
       - rust/baseline/tools/saved_draft_*.py
       - rust/baseline/tools/draft_profile_*.py
+      - rust/baseline/tools/pending_recovery_*.py
+      - rust/crates/neon/src/notes/pending*
+      - rust/crates/neon/src/notes/pending/**
+      - rust/crates/neon/src/win/versions.rs
+      - rust/crates/midi/src/project_file/pending*
+      - rust/crates/midi/src/project_file/pending/**
       - rust/baseline/tools/accessibility_client.cs
       - rust/baseline/tools/accessibility_client.ps1
       - rust/baseline/tools/portable_stock.py
@@ -166,6 +172,25 @@ jobs:
           if ($batchCode -ne 0) { throw 'Separate profile native route failed; retained transcript is authoritative' }
           python -B rust/baseline/tools/draft_profile_native_receipt.py "$batchRoot/proof/window/draft-profile/check.json" "$batchBinary/pianino-neon.exe" "$batchBinary/pianino-profile.exe" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Separate profile independent native readback failed' }
+      - name: Recover unapplied note, selection and track edits after owned crashes
+        id: pending_recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $pendingRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          $pendingLogs = Join-Path $pendingRoot 'proof/logs'
+          $pendingBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/pending_recovery_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Pending operation independent reader controls failed' }
+          python -B rust/baseline/tools/pending_recovery_window.py "$pendingBinary/pianino-neon.exe" "$pendingRoot/piano.bin" rust/fixtures/neon-etude.mid "$pendingRoot/proof/window" $env:GITHUB_SHA 1> "$pendingLogs/pending-recovery.stdout.log" 2> "$pendingLogs/pending-recovery.stderr.log"
+          $pendingCode = $LASTEXITCODE
+          "exit_code=$pendingCode" | Set-Content -Encoding utf8 "$pendingLogs/pending-recovery.exit.txt"
+          Get-Content -LiteralPath "$pendingLogs/pending-recovery.stdout.log", "$pendingLogs/pending-recovery.stderr.log"
+          if ($pendingCode -ne 0) { throw 'Pending edit native crash/recovery route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/pending_recovery_receipt.py "$pendingRoot/proof/window/pending-recovery/check.json" "$pendingBinary/pianino-neon.exe" "$pendingBinary/pianino-profile.exe" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Pending edit independent native readback failed' }
       - name: Retain bounded evidence and exact tested binaries
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

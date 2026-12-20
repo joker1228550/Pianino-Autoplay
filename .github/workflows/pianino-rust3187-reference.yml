@@ -23,6 +23,7 @@ on:
       - "rust/baseline/tools/history_transfer*"
       - "rust/baseline/tools/saved_draft*"
       - "rust/baseline/tools/draft_profile*"
+      - "rust/baseline/tools/pending_recovery*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/playback_repeat*"
@@ -475,8 +476,27 @@ jobs:
           if ($batchCode -ne 0) { throw 'Portable separate profile native route failed' }
           python -B rust/baseline/tools/draft_profile_native_receipt.py "$batchRoot/proof/window/draft-profile/check.json" "$batchBinary/pianino-neon.exe" "$batchBinary/pianino-profile.exe" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Portable separate profile independent native readback failed' }
+      - name: Recover unapplied note, selection and track edits after owned crashes
+        id: pending_recovery
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $pendingRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $pendingLogs = Join-Path $pendingRoot 'proof/logs'
+          $pendingBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/pending_recovery_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Pending operation independent reader controls failed' }
+          python -B rust/baseline/tools/pending_recovery_window.py "$pendingBinary/pianino-neon.exe" "$pendingRoot/piano.bin" rust/fixtures/neon-etude.mid "$pendingRoot/proof/window" $env:GITHUB_SHA 1> "$pendingLogs/pending-recovery.stdout.log" 2> "$pendingLogs/pending-recovery.stderr.log"
+          $pendingCode = $LASTEXITCODE
+          "exit_code=$pendingCode" | Set-Content -Encoding utf8 "$pendingLogs/pending-recovery.exit.txt"
+          Get-Content -LiteralPath "$pendingLogs/pending-recovery.stdout.log", "$pendingLogs/pending-recovery.stderr.log"
+          if ($pendingCode -ne 0) { throw 'Pending edit native crash/recovery route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/pending_recovery_receipt.py "$pendingRoot/proof/window/pending-recovery/check.json" "$pendingBinary/pianino-neon.exe" "$pendingBinary/pianino-profile.exe" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Pending edit independent native readback failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -529,11 +549,13 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/history-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/saved-draft/**
             ${{ runner.temp }}/reference3187/proof/window/draft-profile/**
+            ${{ runner.temp }}/reference3187/proof/window/pending-recovery/**
             ${{ runner.temp }}/reference3187/proof/bin/**
             ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/history-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/saved-draft*
             ${{ runner.temp }}/reference3187/proof/logs/draft-profile*
+            ${{ runner.temp }}/reference3187/proof/logs/pending-recovery*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**

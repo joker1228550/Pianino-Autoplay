@@ -95,18 +95,19 @@ class Child:
 
 
 class Proof(DraftProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, *, subdir=SUBDIR, schema=SCHEMA,
+                 source_names=None):
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "draft profile exact source commit required")
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
         self.worker = self.exe.with_name("pianino-profile.exe").resolve(strict=True)
-        self.output = Path(output).resolve(strict=True) / SUBDIR
+        self.output = Path(output).resolve(strict=True) / subdir
         require(not self.output.exists(), "draft profile proof already exists")
         self.output.mkdir()
         self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
         self.parent = None
         self.children = []
         self.waiting_for, self.expected, self.started = "initialization", {}, time.monotonic()
-        self.evidence = dict(schema=SCHEMA, commit=commit, passed=False, clean_exits=0,
+        self.evidence = dict(schema=schema, commit=commit, passed=False, clean_exits=0,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             worker_sha256=sha256(self.worker.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
@@ -121,7 +122,7 @@ class Proof(DraftProof):
                         ("commit", "exe_sha256", "worker_sha256", "bank_sha256", "midi_sha256")),
                 "draft profile pinned inputs differ")
         self.evidence["inputs_sha256"] = sha256(raw).hexdigest()
-        names = sources()
+        names = sources() if source_names is None else source_names
         request = "".join(f"{commit}:{name}\n" for name in names).encode()
         stream = subprocess.check_output(["git", "cat-file", "--batch"], input=request, cwd=ROOT)
         cursor = 0

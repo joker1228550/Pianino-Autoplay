@@ -5,9 +5,16 @@ use composition::Input;
 
 impl Book {
     pub fn recovery_bytes(&self) -> Result<Vec<u8>, &'static str> {
-        if self.rack.is_some() || self.draft.is_some() || self.batch.is_some() {
-            return Err("Сначала примените или отмените правки нот и дорожек");
+        let pending = self.pending_snapshot()?;
+        let base = self.applied_recovery_bytes()?;
+        if let Some(state) = pending {
+            project_file::pending::encode(&base, &state)
+        } else {
+            Ok(base)
         }
+    }
+
+    pub(in crate::notes) fn applied_recovery_bytes(&self) -> Result<Vec<u8>, &'static str> {
         let Some(draft) = self.draft_snapshot() else {
             if self.is_home() {
                 return Err("Нет открытой композиции.");
@@ -192,12 +199,16 @@ mod tests {
     }
 
     #[test]
-    fn plain_midi_and_history_stay_intact_while_modal_edits_are_refused() {
+    fn plain_midi_and_history_stay_intact_while_modal_edits_are_separate() {
         let mut b = Book::read(Path::new("etude.mid"), MIDI).unwrap();
         let clean = b.recovery_bytes().unwrap();
         b.begin();
         b.adjust(0x56);
-        assert!(b.recovery_bytes().is_err());
+        assert!(
+            project_file::pending::open(&b.recovery_bytes().unwrap())
+                .unwrap()
+                .is_some()
+        );
         apply(&mut b, 13);
         let edited = b.recovery_bytes().unwrap();
         assert_ne!(edited, clean);
@@ -218,11 +229,19 @@ mod tests {
         b.select(selection::ALL).unwrap();
         b.select(selection::APPLY).unwrap();
         b.adjust(0x56);
-        assert!(b.recovery_bytes().is_err());
+        assert!(
+            project_file::pending::open(&b.recovery_bytes().unwrap())
+                .unwrap()
+                .is_some()
+        );
         b.finish_draft();
         b.open_rack().unwrap();
         b.rack_action(tracks::DOWN, 6).unwrap();
-        assert!(b.recovery_bytes().is_err());
+        assert!(
+            project_file::pending::open(&b.recovery_bytes().unwrap())
+                .unwrap()
+                .is_some()
+        );
         b.rack = None;
         assert_eq!(b.recovery_bytes().unwrap(), edited);
     }

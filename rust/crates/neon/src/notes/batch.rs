@@ -17,6 +17,32 @@ pub struct Batch {
 const TIME: &str = "Проверьте смещение и длительность выбранных нот";
 
 impl Batch {
+    pub(super) fn snapshot(&self) -> pianino_midi::project_file::pending::BatchEdit {
+        pianino_midi::project_file::pending::BatchEdit {
+            strength: self.strength,
+            grid: self.grid,
+            velocity: self.velocity,
+            length: self.length,
+            offset: self.offset,
+            transpose: self.transpose,
+            included: self.included,
+            free: self.free,
+        }
+    }
+
+    pub(super) fn restore(edit: pianino_midi::project_file::pending::BatchEdit) -> Self {
+        Self {
+            strength: edit.strength,
+            grid: edit.grid,
+            velocity: edit.velocity,
+            length: edit.length,
+            offset: edit.offset,
+            transpose: edit.transpose,
+            included: edit.included,
+            free: edit.free,
+        }
+    }
+
     fn grid(&self, ppq: u16) -> u32 {
         self.grid.unwrap_or_else(|| u32::from(ppq).div_ceil(4))
     }

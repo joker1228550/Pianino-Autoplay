@@ -225,6 +225,20 @@ impl Store {
         self.save(None, Some(draft))
     }
 
+    /// Cancel only the pending recovery choice that this owner published or
+    /// explicitly restored. A refreshed or foreign revision always wins.
+    /// Historical version payloads and the saved playback cue stay intact.
+    pub fn retire_checkpoint(&mut self, expected: &Self, draft: Pin) -> Result<bool, String> {
+        if self != expected || self.state.draft != Some(draft) {
+            return Ok(false);
+        }
+        self.replace(State {
+            opened: self.state.opened,
+            draft: None,
+        })?;
+        Ok(true)
+    }
+
     /// None means keep the previous value. For instance, closing another
     /// document must not discard the draft protected at the last switch.
     pub fn save(&mut self, opened: Option<Choice>, draft: Option<Pin>) -> Result<(), String> {
@@ -232,6 +246,10 @@ impl Store {
             opened: opened.or(self.state.opened),
             draft: draft.or(self.state.draft),
         };
+        self.replace(next)
+    }
+
+    fn replace(&mut self, next: State) -> Result<(), String> {
         let verify = || {
             if read(&self.path)? == self.state {
                 Ok(())
@@ -242,7 +260,11 @@ impl Store {
         if next == self.state {
             return verify().map_err(Into::into);
         }
-        let bytes = next.encode()?;
+        // An explicitly cancelled, standalone pending edit may leave no
+        // session fields. Retire the owned pointer under the same stage
+        // exclusion and revision check instead of publishing an empty record.
+        let empty = next == State::default();
+        let bytes = if empty { Vec::new() } else { next.encode()? };
         fs::create_dir_all(self.path.parent().ok_or(IO)?).map_err(|_| IO)?;
         // Only the creator may remove a stage. Exclude other writers until the
         // expected revision has been checked and the replacement is visible.
@@ -276,10 +298,14 @@ impl Store {
                 {
                     return Err(IO);
                 }
-                fs::rename(&stage, &self.path).map_err(|_| IO)
+                if empty {
+                    fs::remove_file(&self.path).map_err(|_| IO)
+                } else {
+                    fs::rename(&stage, &self.path).map_err(|_| IO)
+                }
             }
         })();
-        if result.is_err() || new {
+        if result.is_err() || new || empty {
             let _ = fs::remove_file(stage);
         }
         result?;

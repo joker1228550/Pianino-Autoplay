@@ -697,9 +697,12 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
             stop(app);
         }
     }
+    let pending = app.book.pending_kind().is_some();
     if let Err(reason) = command(hwnd, app, k) {
         app.book.message = Some(reason);
         app.book.error = true;
+    } else if k == 27 && pending && app.book.pending_kind().is_none() {
+        versions::cancel_pending(app);
     }
     app.hover = None;
     app.focus = None;

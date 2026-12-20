@@ -10,6 +10,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "recovery/checkpoint.rs"]
+#[cfg(any(windows, test))]
+pub(crate) mod checkpoint;
 #[path = "recovery/preview.rs"]
 pub mod preview;
 #[path = "recovery/view.rs"]

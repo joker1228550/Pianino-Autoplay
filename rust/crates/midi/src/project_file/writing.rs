@@ -17,7 +17,9 @@ const PREFIX: usize = HEADER + 3 * 4;
 pub(super) const MAX_STUDIO_LOOSE_BYTES: usize = PREFIX + notation::MAX_BYTES + 32;
 pub(super) const MAX_STUDIO_BYTES: usize = PREFIX + 2 * MAX_LAYER_BYTES + notation::MAX_BYTES + 32;
 pub(super) const MAX_LOOSE_BYTES: usize = MAX_STUDIO_LOOSE_BYTES + 4 + timing::MAX_BYTES;
-pub const MAX_BYTES: usize = MAX_STUDIO_BYTES + 4 + timing::MAX_BYTES;
+pub(super) const MAX_TEXT_BYTES: usize = MAX_STUDIO_BYTES + 4 + timing::MAX_BYTES;
+/// Bound shared by document loading and recovery stores, including PNPROJ09.
+pub const MAX_BYTES: usize = super::pending::MAX_BYTES;
 const BAD_TEXT: &str = "Проверьте размер текста, выделение и первую видимую строку";
 const BAD_ACTIVE: &str = "В проекте нет допустимого исполнения текстовой партии";
 
@@ -184,7 +186,9 @@ fn store(path: &Path, data: &[u8], expected: Option<[u8; 32]>) -> Result<[u8; 32
 /// Publish the exact preflighted bytes, without replacing an existing file.
 pub fn publish_recovery(path: &Path, data: &[u8]) -> Result<(), &'static str> {
     check_extension(path)?;
-    if is_draft(data) {
+    if super::pending::is_pending(data) {
+        super::pending::open(data)?;
+    } else if is_draft(data) {
         unpack(data)?;
     } else {
         decode_layers(data)?;
