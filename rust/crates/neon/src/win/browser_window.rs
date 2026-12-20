@@ -1182,7 +1182,7 @@ impl Window {
                 .note
                 .encode_utf16()
                 .nth(metric - 50)
-                .map_or(-1, isize::from),
+                .map_or(-1, |unit| unit as isize),
             _ => -1,
         }
     }
