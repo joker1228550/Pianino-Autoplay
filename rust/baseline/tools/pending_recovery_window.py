@@ -177,6 +177,18 @@ class Proof(ProfileProof):
         require(inventory(target) == before == inventory(music), "retired Music store changed during capture")
         self.evidence.setdefault("retired_sessions", []).append(dict(stage=stage, present=present, files=before))
 
+    def saved_base(self, label, base):
+        # UIA Invoke acknowledges a queued owner command, not completed I/O.
+        # Observe the actual named file before retaining its authoritative bytes.
+        path = self.profile / "Recovered.pianino"
+        def complete():
+            try:
+                return path.read_bytes() == base
+            except OSError:
+                return False
+        self.wait(complete, label + " exact saved base", 25)
+        require(path.read_bytes() == base, label + " saved base changed after completion")
+
     def offer(self, kind):
         self.invoke(kind + "_recovery_music", "home.music")
         self.invoke(kind + "_session", "library.action.session")
@@ -258,7 +270,7 @@ class Proof(ProfileProof):
         self.retired_session(kind + "-cancel")
         self.invoke(kind + "_save_cancelled", "source.action.save")
         self.observe(kind + "_cancel_saved", {38: 0, 42: 0, 64: 0, 61: 0, 76: 0})
-        require((self.profile / "Recovered.pianino").read_bytes() == base, "Cancel did not save exact applied base")
+        self.saved_base(kind + " Cancel", base)
         self.retain(self.profile / "Recovered.pianino", kind + "-cancelled.pianino")
         self.repaint()
         self.frame(kind + "-cancelled.png")
@@ -284,7 +296,7 @@ class Proof(ProfileProof):
         self.invoke(kind + "_undo", "source.action.undo")
         self.observe(kind + "_undone", {38: 0, 39: 1, 42: 0, 76: 0})
         self.invoke(kind + "_save_undone", "source.action.save")
-        require((self.profile / "Recovered.pianino").read_bytes() == base, "Undo did not save exact applied base")
+        self.saved_base(kind + " Undo", base)
         self.retain(self.profile / "Recovered.pianino", kind + "-undone.pianino")
         self.end_child()
         self.close()
