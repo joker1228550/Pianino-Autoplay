@@ -6,6 +6,8 @@ mod audio_evidence;
 mod cache_cleanup;
 #[path = "conflicts.rs"]
 mod conflicts;
+#[path = "current_bundle.rs"]
+mod current_bundle;
 #[path = "destination.rs"]
 mod destination;
 #[path = "diagnostic_export.rs"]
@@ -629,6 +631,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = current_bundle::command(args) {
+        return Some(result);
+    }
     if let Some(result) = draft_profile::command(args) {
         return Some(result);
     }

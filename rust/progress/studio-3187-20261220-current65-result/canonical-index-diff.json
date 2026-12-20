@@ -1,0 +1,21 @@
+{
+  "canonical_version": 1,
+  "source_version": 1,
+  "tracks_same_order_ids": true,
+  "collections_equal": true,
+  "omitted_field_counts": {
+    "Entry.Source": 65,
+    "Entry.OriginalMidiSha256": 58,
+    "Entry.ExecutionProfileName": 54,
+    "Entry.LastError": 65,
+    "CoverHash": 64,
+    "Artist": 65,
+    "Album": 65,
+    "Year": 65,
+    "Entry.TrackOctaveMask3184": 20
+  },
+  "meaningful_omitted_field_counts": {
+    "Entry.Source": 65
+  },
+  "changed_field_value_counts": {}
+}

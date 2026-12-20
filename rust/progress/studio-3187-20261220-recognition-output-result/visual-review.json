@@ -1,0 +1,20 @@
+{
+  "reviewed": true,
+  "method": "Viewed exact retained PNG files with view_image; no image generation or replacement",
+  "frames": [
+    "multi_verified.png",
+    "second_open.png",
+    "corrupt_refused.png",
+    "stale_refused.png",
+    "drums_verified.png"
+  ],
+  "dpi": 96,
+  "claims": "bounded functional owned Windows window only",
+  "observations": [
+    "projection17 and separate full MIDI notice readable",
+    "Studio17 notes ready without playback",
+    "corrupt result disables export/open",
+    "stale receipt refusal explicit",
+    "drums allow export, Studio remains disabled"
+  ]
+}

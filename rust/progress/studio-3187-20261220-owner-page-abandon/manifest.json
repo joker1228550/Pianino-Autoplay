@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.rust-owner.abandon.prepared-evidence.v1",
+  "preflight_passed": true,
+  "native_executed": false,
+  "native_acceptance": false,
+  "release_accepted": false,
+  "files": [
+    {
+      "path": "reader-self-test.stdout",
+      "bytes": 774,
+      "sha256": "bf9c8b997041166e85a96d3871f9ae8f2df80b7e34368feffe1cd7390d60ac60"
+    },
+    {
+      "path": "reject-CI-scheduler.stderr",
+      "bytes": 378,
+      "sha256": "6646c7507fd2eef613ba7051d6c8a50eb5899e9c523a46d2d958d69c14ab371d"
+    },
+    {
+      "path": "result.json",
+      "bytes": 1037,
+      "sha256": "0ffc1187cdceae5a6aa471d2e60deb1245189185cfd6ddd5a0faedd358bd65f7"
+    },
+    {
+      "path": "sources.json",
+      "bytes": 1716,
+      "sha256": "6bf1512b05ffb39e213d876ee821b829ad9b34c7c530fd9bfa7c33510abec03b"
+    },
+    {
+      "path": "state-test-run.stdout",
+      "bytes": 364,
+      "sha256": "9a9558d4e9972133625527fad89bce2a4de001697f9331868d4b84e098ea5156"
+    },
+    {
+      "path": "workflow.json",
+      "bytes": 397,
+      "sha256": "2272e9dc189565ff5000780f1a95e5026fc84818f3c6e527226822e5f36a275b"
+    }
+  ]
+}

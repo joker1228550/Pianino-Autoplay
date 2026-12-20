@@ -1,0 +1,103 @@
+{
+  "source_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
+  "source_archive_bytes": 26002596,
+  "baseline_file_pins": [
+    {
+      "archive_path": "Source/Tower Unite Instrument Autoplayer/Core/LibraryBundleService.cs",
+      "bytes": 25019,
+      "sha256": "9b6e23f75637dad684f768b0ea0f05a86f00a8fc05b30facfbabd22a33d59b00"
+    },
+    {
+      "archive_path": "Source/Tower Unite Instrument Autoplayer/Core/SongMetadataService.cs",
+      "bytes": 45424,
+      "sha256": "8bb6c1788b25079a8bb1066f9060007c346444f24d4f213f16c3eea430dd88d2"
+    }
+  ],
+  "effective3187_file_pins": [
+    {
+      "path": "Tower Unite Instrument Autoplayer/Core/LibraryBundleService.cs",
+      "bytes": 25019,
+      "sha256": "9b6e23f75637dad684f768b0ea0f05a86f00a8fc05b30facfbabd22a33d59b00"
+    },
+    {
+      "path": "Tower Unite Instrument Autoplayer/Core/SongMetadataService.cs",
+      "bytes": 48233,
+      "sha256": "b58198a55ce9d6272532b4ae773f8b22b194e927f69f0f958cc55e16e69a3c50"
+    }
+  ],
+  "overlay_checks": [
+    {
+      "release": 3180,
+      "path": "Release3180/Overlay/manifest.json",
+      "sha256": "5b90bd4b7a6d84de907120e711ecefa8a4220e6e1344f3f6c521715491240ba9",
+      "relevant_changes": []
+    },
+    {
+      "release": 3181,
+      "path": "Release3181/Overlay/manifest.json",
+      "sha256": "94fb57adbb2c00f3997e0fd39a8b3ddc4f6f0ceff3fb1300a110d142282358dd",
+      "relevant_changes": []
+    },
+    {
+      "release": 3182,
+      "path": "Release3182/Overlay/manifest.json",
+      "sha256": "6fa3b1fe55d17e9c9f2ed015b628421483a56a0519d6ac67977711779aca7a4e",
+      "relevant_changes": []
+    },
+    {
+      "release": 3183,
+      "path": "Release3183/Overlay/manifest.json",
+      "sha256": "b1849fb7dc625b89a831c094a9cce1a47e5a090cf8c6e64b104f430be06fe002",
+      "relevant_changes": []
+    },
+    {
+      "release": 3184,
+      "path": "Release3184/Overlay/manifest.json",
+      "sha256": "22830e0b48dc2ab156343996789a34c69b4168811f671a0237314508decea2ca",
+      "relevant_changes": []
+    },
+    {
+      "release": 3185,
+      "path": "Release3185/Overlay/manifest.json",
+      "sha256": "1a150cb5d3345c1be419e50bd72e4b8706f406a799376cb333b09ec75a3f233e",
+      "relevant_changes": []
+    },
+    {
+      "release": 3186,
+      "path": "Release3186/Overlay/core.json",
+      "sha256": "9f9f978bc1596300704dbbd7f675fa4cfd05ac194822b2a435ae979bcdfb2b66",
+      "relevant_changes": [
+        {
+          "file": "Tower Unite Instrument Autoplayer/Core/SongMetadataService.cs",
+          "before_sha256": "8bb6c1788b25079a8bb1066f9060007c346444f24d4f213f16c3eea430dd88d2",
+          "after_sha256": "b58198a55ce9d6272532b4ae773f8b22b194e927f69f0f958cc55e16e69a3c50"
+        }
+      ]
+    },
+    {
+      "release": 3186,
+      "path": "Release3186/Overlay/picker.json",
+      "sha256": "4bf0e9f2c0e4d5deb10fdcd5a8794843604824a84e6ca31d9bc10f6a0f623e9b",
+      "relevant_changes": []
+    },
+    {
+      "release": 3186,
+      "path": "Release3186/Overlay/catalog.json",
+      "sha256": "74a0f90791fb18988622424f12d137db7434926750b8e1cff4d2598d56fe2680",
+      "relevant_changes": []
+    },
+    {
+      "release": 3186,
+      "path": "Release3186/Overlay/tests.json",
+      "sha256": "d252b5c81e855ff64e7f65f189056d199e566b2283c809cbf7395b11efd0f055",
+      "relevant_changes": []
+    },
+    {
+      "release": 3187,
+      "path": "Release3187/Overlay/manifest.json",
+      "sha256": "ffc9db62aba7b5004cc131a92cbc3dd83c4c55934f1065dfd4fcc86d37526428",
+      "relevant_changes": []
+    }
+  ],
+  "finding": "Export copies cached Entry.HasCover independently of read appearance. Only valid actual CoverBytes cause CoverHash and cover ZIP member. Missing automatic-cache bytes can leave HasCover=true without an explicit asset reference. Explicit UserCover or CoverHash must still be satisfied."
+}

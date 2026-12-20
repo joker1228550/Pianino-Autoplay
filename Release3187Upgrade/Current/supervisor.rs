@@ -20,6 +20,11 @@
 
 #[cfg(all(current_setup_test, not(current_setup)))]
 compile_error!("current_setup_test requires the explicit setup build");
+#[cfg(all(
+    current_owner_schedule,
+    any(not(current_setup_test), not(current_setup), current_native_proof)
+))]
+compile_error!("current_owner_schedule requires the separate ordinary internal Setup build");
 #[cfg(current_setup)]
 extern crate self as pianino_midi;
 #[cfg(current_setup)]
@@ -40,6 +45,8 @@ mod liveness;
 mod manifest;
 #[cfg(all(windows, current_setup))]
 mod owner;
+#[cfg(all(windows, current_owner_schedule))]
+mod owner_schedule;
 #[cfg(windows)]
 mod process;
 #[cfg(windows)]

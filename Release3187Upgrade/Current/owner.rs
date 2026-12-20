@@ -115,6 +115,8 @@ pub struct Service {
     trace: Trace,
     ended: bool,
     failure: Option<io::Error>,
+    #[cfg(current_owner_schedule)]
+    schedule: Option<crate::owner_schedule::Gate>,
 }
 
 impl Service {
@@ -160,6 +162,12 @@ impl Service {
             trace,
             ended: false,
             failure: None,
+            #[cfg(current_owner_schedule)]
+            schedule: if config.offer.is_some() {
+                Some(crate::owner_schedule::take()?)
+            } else {
+                None
+            },
         })
     }
 
@@ -169,10 +177,32 @@ impl Service {
         }
         self.outbox
             .push_back(packet.encode().map_err(|_| io::ErrorKind::InvalidData)?);
+        #[cfg(current_owner_schedule)]
+        if let Packet::Reply(protocol::ReplyFrame {
+            id,
+            reply: protocol::Reply::ReturnGranted(_),
+            ..
+        }) = packet
+            && let Some(schedule) = &mut self.schedule
+            && let Some(line) = schedule.arm(id.get())?
+        {
+            // The real Owner has accepted Begin and the unmodified Grant is
+            // in this outbox. Only the separate test helper delays delivery.
+            self.trace.line(&line)?;
+            schedule.signal_held()?;
+        }
         Ok(())
     }
 
     fn send_queued(&mut self) -> io::Result<()> {
+        #[cfg(current_owner_schedule)]
+        if let Some(schedule) = &mut self.schedule {
+            match schedule.poll()? {
+                crate::owner_schedule::Decision::Hold => return Ok(()),
+                crate::owner_schedule::Decision::Released(line) => self.trace.line(&line)?,
+                crate::owner_schedule::Decision::Send => {}
+            }
+        }
         while let Some(frame) = self.outbox.front() {
             match self.endpoint.send(*frame) {
                 Ok(()) => {

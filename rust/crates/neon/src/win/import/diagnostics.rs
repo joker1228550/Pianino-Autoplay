@@ -1,7 +1,7 @@
 //! A rejected plan remains rejected. Its bounded, typed report is a separate
 //! outcome, displayed read-only without exposing arbitrary worker stdout.
 use super::*;
-use pianino_neon::migration_diagnostics::{OUTPUT_LIMIT, PAGE_LINES, Report};
+use pianino_neon::migration_diagnostics::{OUTPUT_LIMIT, Report};
 use std::{os::windows::process::CommandExt, process::Command, thread::JoinHandle};
 
 pub(super) enum Outcome {
@@ -43,27 +43,26 @@ pub(super) fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Job, String> {
 
 pub(super) struct View {
     report: Report,
-    lines: Vec<String>,
+    pages: Vec<Vec<String>>,
     page: usize,
     open: bool,
 }
 impl View {
     fn pages(&self) -> usize {
-        self.lines.len().div_ceil(PAGE_LINES).max(1)
+        self.pages.len()
     }
     fn visible(&self) -> &[String] {
-        let start = self.page * PAGE_LINES;
-        &self.lines[start.min(self.lines.len())..(start + PAGE_LINES).min(self.lines.len())]
+        &self.pages[self.page]
     }
 }
 
 impl Panel {
     pub(super) fn rejected_plan(&mut self, report: Report) {
         self.reset();
-        let lines = report.display_lines();
+        let pages = report.display_pages();
         self.diagnostics = Some(View {
             report,
-            lines,
+            pages,
             page: 0,
             open: false,
         });
@@ -146,7 +145,7 @@ mod tests {
                 },
             }).collect(),
         };
-        let expected = report.display_lines();
+        let expected = report.display_pages();
         let mut panel = Panel {
             plan: Some("f".repeat(64)),
             ..Panel::default()
@@ -163,7 +162,7 @@ mod tests {
                 [9, 22, 23]
             );
             assert!(panel.detail.contains(&panel.diagnostic_lines()[0]));
-            seen.extend_from_slice(panel.diagnostic_lines());
+            seen.push(panel.diagnostic_lines().to_vec());
             if !panel.enabled(23) {
                 break;
             }
@@ -174,7 +173,7 @@ mod tests {
         while panel.enabled(22) {
             panel.report_action(22);
         }
-        assert_eq!(panel.diagnostic_lines(), &expected[..PAGE_LINES]);
+        assert_eq!(panel.diagnostic_lines(), expected[0]);
         panel.report_action(9);
         assert!(!panel.diagnostics_open() && !panel.ready());
         assert!(panel.detail.contains("готовы: 1"));

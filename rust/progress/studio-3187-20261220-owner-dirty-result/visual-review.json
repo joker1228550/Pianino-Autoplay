@@ -1,0 +1,105 @@
+{
+  "schema": "pianino.rust-owner.dirty.visual-review.v1",
+  "reviewed": [
+    "owner-dirty-retained-note.png",
+    "owner-dirty-confirm-dialog.png",
+    "owner-dirty-B-library.png"
+  ],
+  "observations": [
+    "Source default field0 is selected; velocity64 visibly retained; all editor controls fit the client",
+    "Second real unsaved-document guard visible with OK and Cancel",
+    "D Library contains the one selected synthetic score; no content clipping"
+  ],
+  "screenshots_verified_by_reader": 6,
+  "frame_metadata": [
+    {
+      "file": "owner-dirty-retained-note.png",
+      "sha256": "d8dd909aca195746c12298b53880ce88b1db860bc912f75e52dee77a02b7dc75",
+      "width": 960,
+      "height": 600,
+      "colors": 1369,
+      "theme": "neon",
+      "capture_flags": 3,
+      "scene": "source-note-editor",
+      "palette": {
+        "background": 162387,
+        "surface": 0,
+        "border": 3172,
+        "cyan": 942
+      },
+      "scene_region": {
+        "rect": [
+          41,
+          213,
+          469,
+          267
+        ],
+        "rgb": [
+          25,
+          47,
+          63
+        ],
+        "pixels": 20033
+      },
+      "bytes": 44048,
+      "stage": "retained-note",
+      "surface": "source",
+      "pid": 3944,
+      "hwnd": 262550,
+      "capture": "PrintWindow-owned-client",
+      "uia_command": 37
+    },
+    {
+      "file": "owner-dirty-confirm-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548",
+      "width": 401,
+      "height": 153,
+      "colors": 532,
+      "theme": "native-system-dialog",
+      "capture_flags": 3,
+      "stage": "confirm",
+      "surface": "dirty-dialog",
+      "pid": 3944,
+      "hwnd": 393612,
+      "capture": "PrintWindow-owned-client"
+    },
+    {
+      "file": "owner-dirty-B-library.png",
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d",
+      "width": 960,
+      "height": 600,
+      "colors": 961,
+      "theme": "neon",
+      "capture_flags": 3,
+      "scene": "library-selected-one",
+      "palette": {
+        "background": 369088,
+        "surface": 0,
+        "border": 228,
+        "cyan": 1145
+      },
+      "scene_region": {
+        "rect": [
+          36,
+          150,
+          924,
+          187
+        ],
+        "rgb": [
+          40,
+          39,
+          75
+        ],
+        "pixels": 27403
+      },
+      "bytes": 40913,
+      "stage": "B-first-ready",
+      "surface": "studio",
+      "pid": 5192,
+      "hwnd": 328082,
+      "capture": "PrintWindow-owned-client"
+    }
+  ],
+  "release_accepted": false
+}

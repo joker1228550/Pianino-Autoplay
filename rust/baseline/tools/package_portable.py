@@ -58,6 +58,7 @@ from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Release3187Package"))
 from rust_contract import (CURRENT_SCHEMA as PORTABLE_SCHEMA, FONT_ASSETS,
                            PAYLOAD_LIMITS, bounded_file, inspect_portable)
+from current_delivery import pin_prepared as pin_current_bundle
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
@@ -287,7 +288,8 @@ def validate(exe, bank, proof, commit):
         raise ValueError("missing native local-reader responsiveness and cancellation evidence")
 
 
-def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None):
+def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None,
+            current_bundle_path=None):
     exe = exe_path.read_bytes()
     bank = bank_path.read_bytes()
     fonts = packaged_fonts(exe_path)
@@ -571,6 +573,19 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         build["dettato_experimental_ui_verified"] = True
         build["dettato_real_model_accepted"] = False
         files["build.json"] = build_metadata(build)
+    if current_bundle_path is not None:
+        if "pianino-profile.exe" not in files:
+            raise ValueError("current bundle requires the verified packaged companion")
+        files["build.json"] = pin_current_bundle(
+            files["build.json"], current_bundle_path, files["pianino-profile.exe"])
+        files["README_RU.txt"] += (
+            "\nВ этой сборке закреплён актуальный комплект нот. Поставка Full содержит его отдельно "
+            "от программного кандидата; Update включает только программу. "
+            "Для проверки: «Перенос данных» → «Комплектные ноты» → «Актуальный комплект». "
+            "Выберите папку Full, нажмите «Проверить комплект», затем «Создать копию». "
+            "Новая папка PianinoCurrent содержит current.pianino.zip; его можно явно открыть "
+            "через «Моя музыка» → «Импорт». Существующая библиотека не заменяется.\n"
+        ).encode("utf-8")
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     notices = ["Pianino Studio — bundled Rust Vorbis decoder and Microsoft WebView2 SDK loader\n",
                (vendor / "webview2-loader" / "UPSTREAM.json").read_text(encoding="utf-8"),
@@ -627,6 +642,7 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--recognition-worker", type=Path)
     p.add_argument("--recognition-proof", type=Path)
+    p.add_argument("--current-bundle", type=Path, help="semantically verified prepared current bundle directory")
     a = p.parse_args()
     package(a.exe, a.bank, a.receipt, a.commit, a.output,
-            a.recognition_worker, a.recognition_proof)
+            a.recognition_worker, a.recognition_proof, a.current_bundle)

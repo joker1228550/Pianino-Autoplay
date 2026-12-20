@@ -1,0 +1,9 @@
+
+running 4 tests
+test tests::exact_deadline_is_closed_even_if_release_arrives ... ok
+test tests::outstanding_zero_and_old_generations_fail_closed ... ok
+test tests::regressing_clock_cannot_release ... ok
+test tests::first_real_request_is_held_until_one_release ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

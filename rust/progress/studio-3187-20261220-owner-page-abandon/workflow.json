@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.rust-owner.abandon.workflow-check.v1",
+  "passed": true,
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "windows_runner": "windows-2022",
+  "independent_readback_runner": "ubuntu-24.04",
+  "two_real_inputs_pin": "Release3187Package/rust_owner_return_inputs.json",
+  "applications_rebuilt": false,
+  "new_pins_created": false,
+  "published": false
+}

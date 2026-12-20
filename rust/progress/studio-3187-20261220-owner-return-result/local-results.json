@@ -1,0 +1,12 @@
+[
+  {
+    "name": "self-test",
+    "exit_code": 0,
+    "seconds": 0.317
+  },
+  {
+    "name": "readback",
+    "exit_code": 0,
+    "seconds": 14.483
+  }
+]

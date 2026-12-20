@@ -7,6 +7,8 @@ use crate::{
 };
 
 const LIMIT: usize = 128;
+// Keep the snap caption and the time ruler on separate lines.
+const ROLL_TOP: i32 = 190;
 pub struct RollNote {
     pub note: PaintNote,
     pub bounds: Bounds,
@@ -17,7 +19,7 @@ impl Layout {
         Roll {
             x0: 86,
             x1: self.w - 36,
-            y0: 184,
+            y0: ROLL_TOP + 10,
             y1: self.h - 160,
             start: panel.view.start,
             stop: panel.view.stop,
@@ -54,7 +56,7 @@ impl Layout {
             .collect()
     }
     pub fn piano_edit_surface(&self) -> Bounds {
-        self.accessible_rect(86, 174, self.w - 122, self.h - 324)
+        self.accessible_rect(86, ROLL_TOP, self.w - 122, self.h - ROLL_TOP - 150)
     }
     pub fn piano_edit_hit(&self, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
@@ -166,8 +168,8 @@ impl Canvas<'_> {
             1,
         );
         let roll = self.layout.edit_roll(panel);
-        self.round(84, 172, w - 118, h - 320, 8, BORDER);
-        self.round(86, 174, w - 122, h - 324, 6, SURFACE);
+        self.round(84, ROLL_TOP - 2, w - 118, h - ROLL_TOP - 146, 8, BORDER);
+        self.round(86, ROLL_TOP, w - 122, h - ROLL_TOP - 150, 6, SURFACE);
         for pitch in roll.low..=roll.high {
             let y = roll.y(pitch);
             let black = matches!(pitch % 12, 1 | 3 | 6 | 8 | 10);
@@ -199,9 +201,9 @@ impl Canvas<'_> {
             let x = roll.x(tick);
             self.bar(
                 x,
-                175,
+                ROLL_TOP + 1,
                 1,
-                h - 326,
+                h - ROLL_TOP - 152,
                 if tick % quarter == 0 {
                     0x44415d
                 } else {
@@ -209,7 +211,7 @@ impl Canvas<'_> {
                 },
             );
             if tick % (quarter * 2) == 0 {
-                self.label((x - 29, 160, 58), &tick.to_string(), 11, 600, MUTED, 1);
+                self.label((x - 29, ROLL_TOP - 14, 58), &tick.to_string(), 11, 600, MUTED, 1);
             }
         }
         let (base, crowded_base) = self.layout.piano_edit_notes(panel, false);
@@ -247,7 +249,7 @@ impl Canvas<'_> {
             }
         }
         if panel.focus == Action::Surface {
-            self.bar_as(Role::Text, 84, 172, w - 118, 1, WHITE);
+            self.bar_as(Role::Text, 84, ROLL_TOP - 2, w - 118, 1, WHITE);
         }
         if crowded_base || crowded_selected {
             self.label(

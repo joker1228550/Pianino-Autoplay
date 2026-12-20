@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "elapsed_ms": 11987,
+  "worker_bytes": 70690784,
+  "worker_sha256_before": "df478f6edb18066fc5bf62f1b1bfcff30339f7716505d16852ad278d3347cb74",
+  "worker_sha256_after": "df478f6edb18066fc5bf62f1b1bfcff30339f7716505d16852ad278d3347cb74",
+  "resource_inputs_unchanged": true,
+  "uploaded_archive_unchanged": true,
+  "uploaded_archive_sha256": "056ab550d4337c899ea6c5e357083dfed023b52c1488c842c8d1e604ab2f0322",
+  "summary": {
+    "manifest_sha256": "ef99ba8a278a1b6ac2107af19ab12f7bf2f9474c31bcbe90adbd439cca7c8a89",
+    "archive_sha256": "93f19211c381774279c22a71c1a1eccf557b9f5f7888e78fc56c960f6574480d",
+    "tracks": 65,
+    "originals": 7,
+    "covers": 1,
+    "bytes": 24672041
+  },
+  "scope": "final rebuilt CLI read-only resource verification; producer receipt retains its own prior executable identity"
+}

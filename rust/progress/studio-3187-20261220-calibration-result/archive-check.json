@@ -1,0 +1,131 @@
+{
+  "artifact_id": 17368079550,
+  "bytes": 12394504,
+  "sha256": "380db58eb90cd9df09f148e8b8a106f2b875de49b0352f22d3fc32563bed54c2",
+  "members": [
+    {
+      "path": "bin/pianino-calibration-tests.exe",
+      "bytes": 26871296
+    },
+    {
+      "path": "calibration-route.json",
+      "bytes": 8235
+    },
+    {
+      "path": "bin/pianino-neon.exe",
+      "bytes": 10603008
+    },
+    {
+      "path": "logs/production.stderr.log",
+      "bytes": 14697
+    },
+    {
+      "path": "logs/production.stdout.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-0.stdout.log",
+      "bytes": 212
+    },
+    {
+      "path": "logs/test-0.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-1.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-1.stdout.log",
+      "bytes": 206
+    },
+    {
+      "path": "logs/test-10.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-10.stdout.log",
+      "bytes": 198
+    },
+    {
+      "path": "logs/test-11.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-11.stdout.log",
+      "bytes": 190
+    },
+    {
+      "path": "logs/test-2.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-2.stdout.log",
+      "bytes": 212
+    },
+    {
+      "path": "logs/test-3.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-3.stdout.log",
+      "bytes": 213
+    },
+    {
+      "path": "logs/test-4.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-4.stdout.log",
+      "bytes": 216
+    },
+    {
+      "path": "logs/test-5.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-5.stdout.log",
+      "bytes": 210
+    },
+    {
+      "path": "logs/test-6.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-6.stdout.log",
+      "bytes": 209
+    },
+    {
+      "path": "logs/test-7.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-8.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-7.stdout.log",
+      "bytes": 237
+    },
+    {
+      "path": "logs/test-8.stdout.log",
+      "bytes": 233
+    },
+    {
+      "path": "logs/test-9.stderr.log",
+      "bytes": 0
+    },
+    {
+      "path": "logs/test-9.stdout.log",
+      "bytes": 228
+    },
+    {
+      "path": "logs/test-build.jsonl",
+      "bytes": 88113
+    },
+    {
+      "path": "logs/test-build.stderr.log",
+      "bytes": 1038
+    }
+  ]
+}

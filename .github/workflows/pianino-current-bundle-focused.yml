@@ -1,0 +1,140 @@
+name: Pianino current bundle focused
+
+on:
+  push:
+    paths:
+      - .github/workflows/pianino-current-bundle-focused.yml
+      - Release3187Package/current_delivery.py
+      - Release3187Package/test_current_delivery.py
+      - Release3187Package/rust_contract.py
+      - Release3187Package/rust_candidate.py
+      - rust/baseline/tools/current_bundle_*.py
+      - rust/baseline/tools/package_portable.py
+      - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/accessibility_window.py
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/crates/neon/src/current_bundle*.rs
+      - rust/crates/neon/src/current_bundle/**
+      - rust/crates/neon/src/bin/pianino-profile.rs
+      - rust/crates/neon/src/bin/profile/current_bundle*.rs
+      - rust/crates/neon/src/bin/profile/current_bundle/**
+      - rust/crates/neon/src/bin/profile/plan.rs
+      - rust/crates/neon/src/bundle.rs
+      - rust/crates/neon/src/bundle/**
+      - rust/crates/midi/src/**
+      - rust/crates/neon/src/win/import.rs
+      - rust/crates/neon/src/win/import/current.rs
+      - rust/crates/neon/src/win/import/drafts.rs
+      - rust/crates/neon/src/win/accessibility/import.rs
+      - rust/crates/neon/src/canvas/import.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-current-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $currentRoot = Join-Path $env:RUNNER_TEMP 'current3187'
+          python -B Release3187/native.py prepare --root $currentRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned current bundle UI assets unavailable' }
+      - name: Build exact Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Check bounded production contract and copy authority
+        shell: pwsh
+        working-directory: rust
+        timeout-minutes: 5
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile current_bundle -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle production contract tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::import::current::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle UI authority tests failed' }
+      - name: Bind binaries and run actual wrapper and copy window
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $currentRoot = Join-Path $env:RUNNER_TEMP 'current3187'
+          $currentBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $currentBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $currentRoot $currentBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle exact input binding failed' }
+          Copy-Item -LiteralPath "$currentRoot/piano.bin" -Destination "$currentRoot/proof/bin/piano.bin"
+          $env:PIANINO_CURRENT_BUNDLE_COMPANION = Join-Path $currentBinary 'pianino-profile.exe'
+          python -B -m unittest Release3187Package.test_current_delivery -v 1> "$currentRoot/proof/logs/delivery.stdout.log" 2> "$currentRoot/proof/logs/delivery.stderr.log"
+          $deliveryCode = $LASTEXITCODE
+          "exit_code=$deliveryCode" | Set-Content -Encoding utf8 "$currentRoot/proof/logs/delivery.exit.txt"
+          Get-Content "$currentRoot/proof/logs/delivery.stdout.log", "$currentRoot/proof/logs/delivery.stderr.log"
+          if ($deliveryCode -ne 0) { throw 'Current bundle actual Windows wrapper/inner companion tests failed' }
+          python -B rust/baseline/tools/current_bundle_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle protocol reader controls failed' }
+          python -B rust/baseline/tools/current_bundle_window.py "$currentBinary/pianino-neon.exe" "$currentRoot/piano.bin" "$currentRoot/proof/window" $env:GITHUB_SHA 1> "$currentRoot/proof/logs/current.stdout.log" 2> "$currentRoot/proof/logs/current.stderr.log"
+          $currentCode = $LASTEXITCODE
+          "exit_code=$currentCode" | Set-Content -Encoding utf8 "$currentRoot/proof/logs/current.exit.txt"
+          Get-Content "$currentRoot/proof/logs/current.stdout.log", "$currentRoot/proof/logs/current.stderr.log"
+          if ($currentCode -ne 0) { throw 'Actual current bundle copy route failed; inspect retained transcript' }
+      - name: Retain exact focused current bundle proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-current-bundle-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/current3187/proof/**
+  readback:
+    needs: focused
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-current-bundle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Read retained source copy and UIA without executing Windows binaries
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/current_bundle_receipt.py --self-test
+          python -B rust/baseline/tools/current_bundle_receipt.py proof/window/current-bundle proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" --negative-controls | tee current-bundle-linux-readback.json
+      - name: Retain independent current bundle readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-current-bundle-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: current-bundle-linux-readback.json

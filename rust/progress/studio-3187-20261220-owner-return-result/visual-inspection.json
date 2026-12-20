@@ -1,0 +1,33 @@
+{
+  "viewer": "root",
+  "original_pngs_reviewed": 4,
+  "blocking_overlap_observed": false,
+  "scenes": [
+    "Setup checked plan C18 to D19",
+    "native Updates prepared return",
+    "D library",
+    "rollback C library"
+  ],
+  "limits": [
+    "Updates policy controls are deliberately unavailable in the --ci return fixture: PIANINO_UPDATES_PROFILE is omitted. This gate does not prove preference persistence.",
+    "Windows screenshot dimensions and 96 DPI from the native capture only; no physical display or other DPI acceptance."
+  ],
+  "files": [
+    {
+      "file": "owner-return-B-library.png",
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "file": "owner-return-plan-B.png",
+      "sha256": "50e95c76ab38ac3d7babb22a9164ae8d09396ccaa54c7aec643bb007928cb9bb"
+    },
+    {
+      "file": "owner-return-prepared.png",
+      "sha256": "eb3198172a044fe963c4994e7343a6aac8da79ff74e3136ef2134acb4c972bd9"
+    },
+    {
+      "file": "owner-return-rollback-A.png",
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    }
+  ]
+}

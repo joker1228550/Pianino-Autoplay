@@ -1,0 +1,35 @@
+{
+  "schema": "pianino.migration-pagination.followup.v1",
+  "base_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "state": "ready-for-native-followup",
+  "native_windows_executed": false,
+  "shared_import_canvas_modified": false,
+  "changes": [
+    "word wrapping at whitespace",
+    "keep short records together",
+    "repeat record identity on every continuation page"
+  ],
+  "tests": {
+    "pure_rust": 3,
+    "protocol_negative_controls": 16,
+    "old_real_native_pages_rejected": 2,
+    "windows_navigation": "pending fresh native run"
+  },
+  "files": [
+    {
+      "path": "rust/crates/neon/src/migration_diagnostics.rs",
+      "bytes": 21131,
+      "sha256": "b50e3dc579a8354c23887c5539d1466c7e6b46ebdbe42c64ff99c93a1644afdd"
+    },
+    {
+      "path": "rust/crates/neon/src/win/import/diagnostics.rs",
+      "bytes": 6313,
+      "sha256": "fcd2f74cd97a8bcc8909b5c569bb5b96c47f6cf63428b4dd0aa8e301d05a6635"
+    },
+    {
+      "path": "rust/baseline/tools/migration_diagnostics_receipt.py",
+      "bytes": 21662,
+      "sha256": "788c90b795deede71d23bb52b601383979d93aeea2218d68324da6719d265fc3"
+    }
+  ]
+}

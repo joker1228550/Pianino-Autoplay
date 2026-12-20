@@ -255,7 +255,10 @@ fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool) -> Result<(), String> 
             return Err("Повреждён оригинал MIDI.".into());
         }
         if bytes.len() <= pianino_midi::MAX_FILE_BYTES {
-            pianino_midi::parse(bytes).map_err(|_| "Не удалось прочитать оригинал MIDI.")?;
+            // This is the retained source attachment. Playable score notes
+            // are separately validated by Input::read above.
+            pianino_midi::validate_source_smf(bytes)
+                .map_err(|_| "Не удалось прочитать оригинал MIDI.")?;
         }
     } else if bytes.len() > 2 * MIB || !image::valid(bytes) {
         return Err("Повреждена обложка или превышен допустимый размер изображения.".into());

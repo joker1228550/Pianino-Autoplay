@@ -1,0 +1,18 @@
+{
+  "command": [
+    "python",
+    "-m",
+    "unittest",
+    "Release3187Package.test_current_delivery",
+    "Release3187Package.test_rust_candidate",
+    "Release3187Package.test_rust_candidate_metadata",
+    "-v"
+  ],
+  "exit_code": 0,
+  "elapsed_ms": 963,
+  "native_semantic_companion": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/pianino-profile",
+  "windows_packaged_companion_executed": false,
+  "private_song_bytes_used": false,
+  "cached_has_cover_positive": true,
+  "explicit_user_cover_negative": true
+}

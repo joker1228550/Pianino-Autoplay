@@ -1,0 +1,8 @@
+{
+  "phase": "client-bootstrap",
+  "timeout_ms": 45000,
+  "startup_ms": 4530,
+  "pid": 4624,
+  "exit_code": null,
+  "ready": true
+}

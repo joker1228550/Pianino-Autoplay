@@ -120,6 +120,55 @@ fn metadata_and_attachments_survive_restart_without_the_archive() {
 }
 
 #[test]
+fn current_bundle_unpaired_source_original_survives_library_import_restart_and_export() {
+    let original = b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0MTrk\0\0\0\x08\0\x80\x3c\0\0\xff\x2f\0";
+    assert!(pianino_midi::validate_source_smf(original).is_ok());
+    assert!(pianino_midi::parse(original).is_err());
+    let f = Fixture::new();
+    let source = assets(PNG, original, true, false);
+    let archive = f.save(&source);
+    let before = fs::read(&archive).unwrap();
+    let mut library = f.open();
+    let plan = import(&library, archive.clone(), &STOP).unwrap();
+    assert!(!library.directory().exists());
+    assert_eq!(plan.apply(&mut library).unwrap().added, 1);
+    drop(library);
+    let mut library = f.open();
+    let song = &library.songs()[0];
+    assert_eq!(
+        fs::read(&song.path).unwrap(),
+        source[&format!("songs/{ID}.autoplay")]
+    );
+    let stored = song
+        .path
+        .with_file_name(format!("original-{}.mid", hex(&sha256(original))));
+    assert_eq!(fs::read(stored).unwrap(), original);
+    let output = f.0.join("Exact-original.pianino.zip");
+    export(&library, None, output.clone(), &STOP)
+        .unwrap()
+        .apply(&mut library)
+        .unwrap();
+    let files = zip::read(&fs::read(output).unwrap()).unwrap();
+    assert_eq!(files[&original_key(&sha256(original))], original);
+    let manifest = manifest::parse(&files["library.json"]).unwrap();
+    assert_eq!(
+        files[&song_key(&manifest.tracks[0])],
+        source[&format!("songs/{ID}.autoplay")]
+    );
+    assert_eq!(fs::read(archive).unwrap(), before);
+
+    // Envelope checksums and the workspace link are regenerated around bad
+    // SMF bytes, so a refusal must come from the real attachment decoder.
+    for bad in [&original[..original.len() - 1], &b"MThd broken"[..]] {
+        let separate = Fixture::new();
+        let library = separate.open();
+        let archive = separate.save(&assets(PNG, bad, true, false));
+        assert!(import(&library, archive, &STOP).is_err());
+        assert!(!library.directory().exists());
+    }
+}
+
+#[test]
 fn untouched_dual_titles_and_fresh_records_keep_their_serialized_bytes() {
     let files = assets(PNG, ORIGINAL, false, false);
     let mut m = manifest::parse(&files["library.json"]).unwrap();

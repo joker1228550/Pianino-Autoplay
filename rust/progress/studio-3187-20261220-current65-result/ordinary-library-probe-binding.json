@@ -1,0 +1,24 @@
+{
+  "libraries": [
+    {
+      "crate": "pianino_midi",
+      "file": "libpianino_midi-49c08adccc61bd2b.rlib",
+      "bytes": 29987428,
+      "sha256": "593816e3d55161143046e17183c77aa8626c52b79e5d910d741bd4c29ecf394b"
+    },
+    {
+      "crate": "pianino_neon",
+      "file": "libpianino_neon-f743e7a10ac3858c.rlib",
+      "bytes": 21880560,
+      "sha256": "65d07a799e04f3a2bbb67361ef667c4f3ec2761fd7c00f9ff97e99319976442e"
+    },
+    {
+      "crate": "pianino_preview",
+      "file": "libpianino_preview-b5ff772613f09930.rlib",
+      "bytes": 10819904,
+      "sha256": "9f6a81381c6b92e0500ba0e1033774931b3c80792a6c7f26ad666d3dcf15b1dc"
+    }
+  ],
+  "probe_sha256": "7d7e2a98189e1e7346d36970b5a11e4d8a5b82dc5a04ea86a0cbd137ef5a8dfb",
+  "production_bundle_sha256": "cb27aa71f09b9659d76cd7c82ebfb606dd8b56550bc84b51aedf0ced7b64dc11"
+}

@@ -121,15 +121,17 @@ def decode_plan(raw, exit_code):
 
 
 def pages():
-    raw = []
-    names = {"original": "Оригинал MIDI", "metadata": "Сведения и обложка"}
-    for i, row in enumerate(expected_records(), 1):
-        raw += [f"Запись {i} · ID {row['id']}", f"Исходник проверен: {row['bytes']} байт; {row['notes']} нот."]
-        raw += [f"{names[kind]}: {reason}" for kind, reason in row["issues"]] or ["Все необходимые вложения проверены."]
-    lines = [s[i:i+48] for s in raw for i in range(0, len(s), 48)]
-    result = [lines[i:i+PAGE_LINES] for i in range(0, len(lines), PAGE_LINES)]
-    require(len(result) == 2, "migration fixture must exercise exactly two pages")
-    return result
+    rows = expected_records()
+    def heading(index):
+        row = rows[index]
+        return [f"Запись {index+1} · ID {row['id']}",
+                f"Исходник проверен: {row['bytes']} байт; {row['notes']} нот."]
+    # Explicit native expectations, independent of the Rust pagination code.
+    # The final record must start on page two together with all its details.
+    metadata = ["Сведения и обложка: Сведения или обложка", "отсутствуют."]
+    return [heading(0) + metadata + heading(1) +
+            ["Оригинал MIDI: Необычный, отсутствующий или", "заблокированный файл."] + metadata,
+            heading(2) + ["Все необходимые вложения проверены."]]
 
 
 def geometry(nodes):
@@ -303,6 +305,8 @@ def self_test():
         "Активный индекс выбран, но его записи или вложения не прошли проверку.",
         "План SHA-256: " + "a"*64, BLOCKED]) + "\n"
     raw = wire.encode(); require(decode_plan(raw, 3) == "a"*64 and len(pages()) == 2, "migration synthetic control")
+    require(list(map(len, pages())) == [10, 3] and all(len(s) <= 48 for page in pages() for s in page)
+            and pages()[1][0] == f"Запись 3 · ID {IDS[2]}", "migration explicit native page identities")
     mutations = [(raw, code) for code in (None, 0, 1, 2, 4)] + [(v.encode(), 3) for v in (
         wire.replace(INTRO, "wrong"), wire.replace(BLOCKED, "success"), wire + "extra\n",
         wire.replace("records=3", "records=2"), wire.replace("index=ready", "index=missing"),

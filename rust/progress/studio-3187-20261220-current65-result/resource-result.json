@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "elapsed_ms": 28109,
+  "target_exists": true,
+  "source_unchanged": true,
+  "verifier_exit": 0,
+  "verifier_elapsed_ms": 12076,
+  "source_bytes_unchanged": true,
+  "all_non_index_members_unchanged": 73,
+  "normalized_index_bytes": 52571,
+  "pin": {
+    "schema": "pianino-current-bundle-v1",
+    "manifest_bytes": 11465,
+    "manifest_sha256": "ef99ba8a278a1b6ac2107af19ab12f7bf2f9474c31bcbe90adbd439cca7c8a89"
+  },
+  "summary": {
+    "manifest_sha256": "ef99ba8a278a1b6ac2107af19ab12f7bf2f9474c31bcbe90adbd439cca7c8a89",
+    "archive_sha256": "93f19211c381774279c22a71c1a1eccf557b9f5f7888e78fc56c960f6574480d",
+    "tracks": 65,
+    "originals": 7,
+    "covers": 1,
+    "bytes": 24672041
+  },
+  "scope": "standalone resource producer/verifier; no Windows Portable wrapper or musical acceptance"
+}

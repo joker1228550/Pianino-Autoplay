@@ -87,6 +87,15 @@ impl Track {
     pub fn original_hash(&self) -> Option<Digest> {
         self.original.or(self.extra.original_hash)
     }
+
+    /// CoverHash and a visible user cover are explicit portable dependencies.
+    /// Entry.HasCover is only the historical metadata-cache flag: the 3.x
+    /// exporter copies it even when the separately read cache image is absent.
+    /// Preserve that flag as metadata without inventing an image dependency.
+    #[allow(dead_code)] // Shared manifest source; used by the offline companion.
+    pub(crate) fn required_cover(&self) -> bool {
+        self.cover.is_some() || !self.extra.cover_hidden && self.extra.user_cover
+    }
 }
 
 /// Only portable metadata. Source and LastError may expose local paths.

@@ -1,0 +1,81 @@
+{
+  "files": [
+    {
+      "path": "end_pending.png",
+      "bytes": 38780,
+      "sha256": "2f77b0426fb4e9434b2061ad8edc89670a47da05c04f24abd7eee41c797274e3"
+    },
+    {
+      "path": "exact-reader-command.json",
+      "bytes": 484,
+      "sha256": "9eb112253a8882993b391b38ee9f9f2c1dce83d943b2e2aeac24c986edf5e12e"
+    },
+    {
+      "path": "exact-reader.stdout.json",
+      "bytes": 1267,
+      "sha256": "592b03da403049d045681ac65a8afe339566ee2c022589896615784096e32de2"
+    },
+    {
+      "path": "github-artifacts.json",
+      "bytes": 1434,
+      "sha256": "fff66fcd984623de243f2beaa9553855636360e526a7dc3355916ce5ba73afb1"
+    },
+    {
+      "path": "group_pending.png",
+      "bytes": 38722,
+      "sha256": "b3e0860aaa58a6a10fde9ebaf5bfd2dfdcd6ed8a7fb89e7155fdee2034524bc4"
+    },
+    {
+      "path": "motion0.png",
+      "bytes": 38582,
+      "sha256": "154aa154a0fb5187870ef2c92ad4105877edbcefd2c1d336b7ab90fefbf549d8"
+    },
+    {
+      "path": "native-evidence.zip",
+      "bytes": 73955,
+      "sha256": "c915206cb6a871e625fd3b34ed64b19e8d11dfc610d89f074323abcf7c3713eb"
+    },
+    {
+      "path": "native-inventory.json",
+      "bytes": 5987,
+      "sha256": "414db4a14343339889cd1b8c20540cf27f529845df736f683999f9e47ebbcf52"
+    },
+    {
+      "path": "pending100.png",
+      "bytes": 38837,
+      "sha256": "6eeb40b42fbe382e155d4c39718ff8c3d199172d6a3f6893705f0ee6ace8cb72"
+    },
+    {
+      "path": "pending50.png",
+      "bytes": 38929,
+      "sha256": "5ad6c945818284194340910d3119def5d5072bc1c07e7fb029a98b2dab667d9c"
+    },
+    {
+      "path": "recovery_restored.png",
+      "bytes": 42754,
+      "sha256": "b6723120811dedf717a44cbc510faea5b13e8a72be27182ceeb5db308b242ecb"
+    },
+    {
+      "path": "roll_open.png",
+      "bytes": 39363,
+      "sha256": "6d0e4c64d5200aa3e4efc17867504ae5cd04392c1b8455e71c463f1088ea7cde"
+    },
+    {
+      "path": "source-binding-check.json",
+      "bytes": 146,
+      "sha256": "a01d8e1667c79432787dbc8d3b2a5f1b7fcd16205e8f279bd498b3961e3188c9"
+    },
+    {
+      "path": "start_pending.png",
+      "bytes": 38729,
+      "sha256": "55a4fd011c470de00c4c7df4bcd3b01e03e7940b8b261c9ab26ceae1ffe07c53"
+    },
+    {
+      "path": "visual-review.json",
+      "bytes": 1030,
+      "sha256": "346c5dd6fe73c4a83fb63b8c566d7c5f9620091eeffa3c1ec3ddefd3541689d9"
+    }
+  ],
+  "count": 15,
+  "bytes": 398999
+}

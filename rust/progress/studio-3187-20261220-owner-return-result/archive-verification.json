@@ -1,0 +1,9 @@
+{
+  "artifact_id": 17367438837,
+  "bytes": 121195943,
+  "sha256": "3177ead2801875c4815b2f4f2624f00ee94f408de42ae2d88fbef01c856566c1",
+  "archive_identity_verified": true,
+  "full_retained_extraction_present": true,
+  "outer_download_is_reproducible_temporary_copy": true,
+  "removed_outer_duplicate_after_successful_readback": true
+}

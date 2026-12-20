@@ -1,0 +1,18 @@
+{
+  "tracks": 65,
+  "changed_metadata_field_counts": {
+    "Entry.DurationMs": 39
+  },
+  "numeric_changes": {
+    "Entry.DurationMs": {
+      "min_delta": -0.008999999990919605,
+      "max_delta": 0.010000000009313226,
+      "max_abs_delta": 0.010000000009313226,
+      "before_sum": 7080810.228030244,
+      "after_sum": 7080810.299999999
+    }
+  },
+  "other_change_types": [],
+  "collections_equal": true,
+  "same_source_digest_set": true
+}

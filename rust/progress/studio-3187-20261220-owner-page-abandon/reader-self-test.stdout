@@ -1,0 +1,30 @@
+{
+  "schema": "pianino.rust-owner.abandon.self-test.v1",
+  "passed": true,
+  "negative_controls": 21,
+  "rejected": [
+    "late-release",
+    "foreign-event",
+    "event-roles-alias",
+    "foreign-Setup-event-owner",
+    "missing-closed-page-before-release",
+    "clock-order-reversed",
+    "event-cleanup-missing",
+    "budget-extended",
+    "wrong-schedule-generation",
+    "wrong-held-request",
+    "wrong-release-request",
+    "late-native-release",
+    "missing-hold",
+    "missing-release",
+    "duplicate-release",
+    "grant-before-release",
+    "scope-application_ci_mode",
+    "scope-ci_metrics_observed",
+    "scope-action_retries",
+    "scope-actual_unsaved_project",
+    "scope-release_accepted"
+  ],
+  "native_executed": false,
+  "input_pins_created": false
+}

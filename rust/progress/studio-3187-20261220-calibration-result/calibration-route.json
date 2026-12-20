@@ -1,0 +1,203 @@
+{
+  "schema": "pianino-calibration-route-native-v1",
+  "commit": "c47acb17599ba10c6fcd85afed6e8beac0735bfc",
+  "platform": "windows-2022",
+  "capture": "synchronous-subprocess-wait",
+  "production_sha256": "1bb566270f5c3b4f372e6f9b1b0d4e46cfcbf01b6b3fdceec28b82175d37ac21",
+  "test_executable_sha256": "c24f7754d9f84af4f7f938614bb8fedb358db5268f4a8f3f863c6dba184a459b",
+  "physical_audio_executed": false,
+  "physical_calibration_accepted": false,
+  "sources": [
+    {
+      "path": ".github/workflows/pianino-calibration-focused.yml",
+      "sha256": "f2a4002495e70e1858643443a59fe7b101a7b8c874b02c575d44a183a75fcd5c"
+    },
+    {
+      "path": ".github/scripts/calibration_route_check.py",
+      "sha256": "85bc32e755da8866e147da9218d1347dff1bbf03ca2218d54491caee3f0f8d95"
+    },
+    {
+      "path": "rust/Cargo.lock",
+      "sha256": "ec7e0e0c754b45b452b6790118e96daa0f6e981aa69800536f259f2bacb2b9bd"
+    },
+    {
+      "path": "rust/Cargo.toml",
+      "sha256": "3c6da6acf2b1134b72fe6422faa5bf8e3cff1600e72e93ccecfdd21ce1b151de"
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    {
+      "path": "rust/crates/neon/src/main.rs",
+      "sha256": "ec2f5b9ebce4a721f37715f6427b962b2101517bdeddf586cb1c150d00f69147"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration.rs",
+      "sha256": "6404e7a85c74d82cdfb861d7d4672a6ce4cc138ce526651b1b414fef897a7ecb"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/tests.rs",
+      "sha256": "58cfa4b7e7725a24b6079f6b80efc2bc15974bd9da9c3b3dccb43a1b5823376e"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio.rs",
+      "sha256": "07fbf5ee4181a4d5bce9b5f8cbc572dd149a95d2406e864001b6f63563b37821"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio/tests.rs",
+      "sha256": "ced2b51beee4718cab49e38db7645bb5af79c8cd5c159eb63be210d42816cd65"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "sha256": "d003f1ca3af235c072385e90028fc989b81b952810b11172449556cd99518f80"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/output_route.rs",
+      "sha256": "e549b59e8df2aa305842c7cc3ec5d1570c049fa4b22bc9ef0ff2abf2c77c274d"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "sha256": "02c36a8cb87f7ace22b5f27171125a8d2cf2ef0da0d8cd8db774e80a5b7f96f7"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "sha256": "cc42d8c32616c99fa16435177d4fa892e0a1cce9b2fd8a78535c0d094976ad6c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound.rs",
+      "sha256": "1b1763756eda3198c7e48d2dd333b357dac2f5060f18af6ede13a862b20625ae"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "sha256": "f6bfc2b6dbb21b4aba500135b3c2718720afbbc3776f48d369aae043d1b164c5"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi.rs",
+      "sha256": "02790778ccb26690500f0354b2d5a7f50070a6f455885790ba37034fc362bdb7"
+    }
+  ],
+  "tests": [
+    {
+      "name": "calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 63,
+      "stdout_sha256": "a17cd60819d157459c43f98771d17027a62a0fc6ebc54d47eab9e12a21d1f0af",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 212,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "b3a41483515d55f333ca064152e05a70a0cf37c4e04acd9320eaaa0d3e5c93ba",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 206,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "de5d2c7db8b00474c580c297077a437ba663b3b400f1b6f57b7153221ac005c2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 212,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 47,
+      "stdout_sha256": "665ad45768c398a197f1369fcea0c7cf5068a2f70d7c8cadaabd2d578658a1fd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 213,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "cbb98828e70e2684b5351e22dbebb4f6b4e7ba4fde1901a14ffdd46909163e2a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 216,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "d51eb35be94563580a055aca5415239d9fa5759d4c38422d9905b21768667621",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 210,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "db39099321acd5a5f05262e4dfc7ba3f666600b4394796f8a55b573967286282",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 209,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::owner_selection_is_captured_before_worker_and_stale_result_is_refused",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "2fa949a73bcf86c8e9c8116f79c9a0f4373c20af46bb975fd2c81a0bce0b2584",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 237,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::route_probes_emit_no_pcm_and_cues_publish_only_after_stereo_start",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "025cc6ba71f910046315fc59f4beb8eb5ce1537166eea8311a92606e0dd627b9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 233,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "85b1ddbe8916d30e52ee12b8aa8225f712e69aeee6b9bba5233d4a1e754761d4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 228,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::tests::a_cue_accepts_at_most_one_response_in_its_window",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "9e23d29692bbdbed26145fa04ea8f236b879ee425a738fa5ddd84722b0466afc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 198,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::tests::screen_and_sound_taps_are_never_combined",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "34883a6861bca10d43cdd7c9ade7296aa0045f7b778f052c2ac6623774f6c3ac",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 190,
+      "stderr_bytes": 0
+    }
+  ],
+  "complete": true
+}

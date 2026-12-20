@@ -1,0 +1,36 @@
+{
+  "files": [
+    {
+      "path": "archive-check.json",
+      "bytes": 2399,
+      "sha256": "89b9e44a3188322f47bbfab86b0234a928b79225a8468211d7737270d060dbb7"
+    },
+    {
+      "path": "calibration-route.json",
+      "bytes": 8235,
+      "sha256": "4622b13597e042ba219d94280792baa4932e122c2b1152018ebb518360b31ab4"
+    },
+    {
+      "path": "github-artifacts.json",
+      "bytes": 730,
+      "sha256": "8cc1c46a284aa724fa43fa81c9426ee4feaca525494eae42227ba57ceab0e0c8"
+    },
+    {
+      "path": "independent-readback.json",
+      "bytes": 871,
+      "sha256": "7ac9e7c57e72f8f9437d6f7c88247a032764d8d11bed6dfa16fd7bdb39ec060f"
+    },
+    {
+      "path": "independent_reader.py",
+      "bytes": 2797,
+      "sha256": "e979141eb0c4cc869ff34be8b84a5805e7cb813f1fc5a001a196605e8993a1f4"
+    },
+    {
+      "path": "native-logs.zip",
+      "bytes": 12127,
+      "sha256": "a25c67f77828aa84097f13dd22723d07fb60126662386c4d3a9d33e633ee966d"
+    }
+  ],
+  "count": 6,
+  "bytes": 27159
+}

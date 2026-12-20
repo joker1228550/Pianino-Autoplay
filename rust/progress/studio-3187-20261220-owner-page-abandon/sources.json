@@ -1,0 +1,51 @@
+{
+  "schema": "pianino.rust-owner.abandon.prepared-sources.v1",
+  "native_executed": false,
+  "files": [
+    {
+      "path": "Release3187Upgrade/Current/supervisor.rs",
+      "bytes": 18549,
+      "sha256": "b8e4bfbc8d987ff1849e8113371e5eac8b2bc2a91942906769392b39a9d34b1c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup.rs",
+      "bytes": 1784,
+      "sha256": "ae9b4bb419f0e0613af9e38f4e08c156dd2cc1ffb576c0f1490c824e592a3dc4"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner.rs",
+      "bytes": 17447,
+      "sha256": "7239dfacfeb6e10f74594d23ee30c43ef0cb3469c32ffa40a91d868ca2ae01d4"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner_schedule.rs",
+      "bytes": 4800,
+      "sha256": "386e57cb22d6e6497b1228e25bf70bb25c7568cc65e268092f11bb2840368fa3"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner_schedule/state.rs",
+      "bytes": 4015,
+      "sha256": "d215f5c1518aa7af1217ac3af7451385c531442b6f6f5836434dbd50fc7689b3"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_schedule.py",
+      "bytes": 7705,
+      "sha256": "276997c4974555a9e7dd55584cab9eba4b0aaef1cc09cb8fb1c84163887096b1"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_receipt.py",
+      "bytes": 31184,
+      "sha256": "1779668dcc5a9234b711613a5aed7715ee5cdd10e7344ccc213771aa9cec1bf3"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_trial.py",
+      "bytes": 13406,
+      "sha256": "09171f6b0119645b65cc8988ac25216342636b2aeb67f01e5e307068fc1a4cbb"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-owner-abandon.yml",
+      "bytes": 16275,
+      "sha256": "8007917102ca5658e2f93fa75012acee7744ea7c0cc4ad0b70696fe5f64984e0"
+    }
+  ]
+}

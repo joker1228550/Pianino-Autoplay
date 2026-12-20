@@ -1,0 +1,1175 @@
+{
+  "schema": "pianino.rust-owner.dirty.result-evidence.v1",
+  "commit": "c47acb17599ba10c6fcd85afed6e8beac0735bfc",
+  "run_id": 50632883582,
+  "artifact_id": 17367939779,
+  "artifact_bytes": 121309907,
+  "artifact_sha256": "76745a22ae374f94b4567828cee3e9f8f2839fd30a24c3df3f916c26d474c210",
+  "compact_extract": true,
+  "large_native_binaries_in_original_artifact": true,
+  "native_dirty_route_passed": true,
+  "page_abandon_native": false,
+  "release_accepted": false,
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 36,
+      "sha256": "0551caa9869ba5b255e49727193ea0d0ad5ba81d1e39fe2a76c1ff5c49ae1fa4"
+    },
+    {
+      "path": "api-artifacts.json",
+      "bytes": 791,
+      "sha256": "861dc7c0de33c01a1e4b11c42265e06dd1f5c87e720fd6d3bc033faf67ff75b9"
+    },
+    {
+      "path": "api-jobs.json",
+      "bytes": 5487,
+      "sha256": "477ebb3819473d0ec9f08c1b211346582dbd0b254abd1015477e3ba6484fe872"
+    },
+    {
+      "path": "api-run.json",
+      "bytes": 13214,
+      "sha256": "3314d247817590f3ec4ebe2e1ea1f58b595ebf45282d33e5ace5a59dbb57340a"
+    },
+    {
+      "path": "exact-reader.json",
+      "bytes": 2341,
+      "sha256": "baadfe869811283ba962c566e38726752525b944f4055870cb5aae7b0c7812a7"
+    },
+    {
+      "path": "native/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/accessibility-client-transcript.jsonl",
+      "bytes": 180744,
+      "sha256": "3cd816e6130089132e71ab2400f4664679b71cfcb48c9f9301138aef43b12707"
+    },
+    {
+      "path": "native/helpers/compile.json",
+      "bytes": 377,
+      "sha256": "285f58048f860b74df6444a1c51cb4a0f176aef80abb1ea1dff2635ba664c6fe"
+    },
+    {
+      "path": "native/helpers/rustc.txt",
+      "bytes": 201,
+      "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+    },
+    {
+      "path": "native/input-artifact-A.json",
+      "bytes": 823,
+      "sha256": "a96c06f41c6727566225f9bea3d36172dac73f55a3c74c3d98b54600d4be1e3b"
+    },
+    {
+      "path": "native/input-artifact-B.json",
+      "bytes": 823,
+      "sha256": "14661f3af523a89e5e922b966e58b8b0af7bc6c08665267bc6f78d033eafebea"
+    },
+    {
+      "path": "native/logs/00000000-first.log",
+      "bytes": 314,
+      "sha256": "5db37955dabea0829ad1bdd17168645d5965a6aac7025c32a803d99a289f0907"
+    },
+    {
+      "path": "native/logs/00000000-install-first.log",
+      "bytes": 321,
+      "sha256": "65bef199f91ae61047f356c9cb88303e1b11bff88609a9a8598f16e09ba53ca9"
+    },
+    {
+      "path": "native/logs/00000000-install-init.log",
+      "bytes": 324,
+      "sha256": "2b97a40b3c1c363135c683fa8c0e8737280712d438de93bceb7c3572ab57898c"
+    },
+    {
+      "path": "native/logs/00000000-launch-installed.log",
+      "bytes": 262,
+      "sha256": "f1ba9327a1fcaaa3b37775879a653cc936f9e077278fc19bd775af1f14dcc714"
+    },
+    {
+      "path": "native/logs/00000000-launch-installed.pnowner",
+      "bytes": 5450,
+      "sha256": "a6fa5b54327185511336df221a961305921e7d4a0946315425c81cc9e08b3295"
+    },
+    {
+      "path": "native/logs/00000000-offer-installed.log",
+      "bytes": 422,
+      "sha256": "9377a157d79aa092416062cd14fe6e1b72382b0adf7e262361e72b714fd2a954"
+    },
+    {
+      "path": "native/owner-dirty-B-library.png",
+      "bytes": 40913,
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "path": "native/owner-dirty-cancel-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548"
+    },
+    {
+      "path": "native/owner-dirty-confirm-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548"
+    },
+    {
+      "path": "native/owner-dirty-plan-B.png",
+      "bytes": 32375,
+      "sha256": "2678b2ca3ac2da5c5b89cd44166bbaaef7d7b23c1961e5711c4fec9e09f4247e"
+    },
+    {
+      "path": "native/owner-dirty-prepared.png",
+      "bytes": 16115,
+      "sha256": "87699e8d1f971d5c6e9013c2b3460cb697904a0d434192594383db4583dfe460"
+    },
+    {
+      "path": "native/owner-dirty-retained-note.png",
+      "bytes": 44048,
+      "sha256": "d8dd909aca195746c12298b53880ce88b1db860bc912f75e52dee77a02b7dc75"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/A-accepted/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/A-accepted/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/A-accepted/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 493,
+      "sha256": "65c74a451b337fcf78b10e4c4566a6bcf0ac089a10663c69ff31b21080452522"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa35b994fa08-00001448-00.pndiag",
+      "bytes": 423,
+      "sha256": "3ccddafc752542f6e377d3ce6bb9996ba7c8050a03c83e279ea08bfcae95b5d4"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 161,
+      "sha256": "e1c77205b8c3fc97db3ade98801785b50cea2c91bba5a03200178053bfd78fb7"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/Versions/pn-000001a293b2f727.pnversion",
+      "bytes": 1100,
+      "sha256": "6a733aa03a0c3d883351108a237a92671ac7e0c3e63ac2e941eb5b3b21e92917"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/B-accepted/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/B-accepted/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/B-accepted/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 493,
+      "sha256": "65c74a451b337fcf78b10e4c4566a6bcf0ac089a10663c69ff31b21080452522"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa35b994fa08-00001448-00.pndiag",
+      "bytes": 283,
+      "sha256": "68c5a8704962ef90aedc62ad302afdbefe9c1542f5500369e05b2ea814624f02"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 161,
+      "sha256": "e1c77205b8c3fc97db3ade98801785b50cea2c91bba5a03200178053bfd78fb7"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/Versions/pn-000001a293b2f727.pnversion",
+      "bytes": 1100,
+      "sha256": "6a733aa03a0c3d883351108a237a92671ac7e0c3e63ac2e941eb5b3b21e92917"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/B-first-ready/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/B-first-ready/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/B-first-ready/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 493,
+      "sha256": "65c74a451b337fcf78b10e4c4566a6bcf0ac089a10663c69ff31b21080452522"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa35b994fa08-00001448-00.pndiag",
+      "bytes": 213,
+      "sha256": "b9e3768a21100fc49924d0a420aeaba6c85655f52f2d306338df1ae8a1a01c2e"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 161,
+      "sha256": "e1c77205b8c3fc97db3ade98801785b50cea2c91bba5a03200178053bfd78fb7"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/Versions/pn-000001a293b2f727.pnversion",
+      "bytes": 1100,
+      "sha256": "6a733aa03a0c3d883351108a237a92671ac7e0c3e63ac2e941eb5b3b21e92917"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/B-first-waiting/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/B-planned/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/B-planned/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/B-planned/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 353,
+      "sha256": "9fb55c369e7ac0ac8291083c34cb3a350d255b0fa9131c8ce0acf2a315d850bc"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 113,
+      "sha256": "57581e1a665e62b452ceb7404e4f40efdf2f513eec46db920a71e3bb6881d00a"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/before-restart/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/before-restart/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/before-restart/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 353,
+      "sha256": "9fb55c369e7ac0ac8291083c34cb3a350d255b0fa9131c8ce0acf2a315d850bc"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 113,
+      "sha256": "57581e1a665e62b452ceb7404e4f40efdf2f513eec46db920a71e3bb6881d00a"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/cancelled/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/cancelled/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/cancelled/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 493,
+      "sha256": "65c74a451b337fcf78b10e4c4566a6bcf0ac089a10663c69ff31b21080452522"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa35b994fa08-00001448-00.pndiag",
+      "bytes": 423,
+      "sha256": "3ccddafc752542f6e377d3ce6bb9996ba7c8050a03c83e279ea08bfcae95b5d4"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 161,
+      "sha256": "e1c77205b8c3fc97db3ade98801785b50cea2c91bba5a03200178053bfd78fb7"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/Versions/pn-000001a293b2f727.pnversion",
+      "bytes": 1100,
+      "sha256": "6a733aa03a0c3d883351108a237a92671ac7e0c3e63ac2e941eb5b3b21e92917"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/final/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/final/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/final/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/initial/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/initial/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/initial/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3161a8adc0-00001abc-00.pndiag",
+      "bytes": 423,
+      "sha256": "042db4133223feb623021a3ba37df2e78152a06411a26d94e028834683e6d20c"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f2fa3386243488-00000f68-00.pndiag",
+      "bytes": 353,
+      "sha256": "9fb55c369e7ac0ac8291083c34cb3a350d255b0fa9131c8ce0acf2a315d850bc"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Music/studio.pns",
+      "bytes": 113,
+      "sha256": "57581e1a665e62b452ceb7404e4f40efdf2f513eec46db920a71e3bb6881d00a"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/Versions/pn-000001a293b2e63d.pnversion",
+      "bytes": 1100,
+      "sha256": "63716ad6eedb35028556fc15d98b2c1d54fc3ac3772787ba89deeb42083dcdbd"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "path": "native/profiles/prepared/PianinoStudio/NeonPreview/update-settings.v1",
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    {
+      "path": "native/profiles/prepared/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "path": "native/profiles/prepared/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "path": "native/raw/cancelled-owner.pnowner",
+      "bytes": 3375,
+      "sha256": "a51a0e4c8d39e864f77f0167993974967c042068976fece4a8241b9c83052e0b"
+    },
+    {
+      "path": "native/raw/first-A.ready",
+      "bytes": 139,
+      "sha256": "0bb05da718a88faad4334eecaccd49d01ae711dcae4b7f3b932764d3983ee3fe"
+    },
+    {
+      "path": "native/raw/first-B.ready",
+      "bytes": 139,
+      "sha256": "abcc103497e88e1f3ed051c3486cdfda279c0114a0f226f4ec71c8e2ccf47e90"
+    },
+    {
+      "path": "native/return-inputs.json",
+      "bytes": 561,
+      "sha256": "8d15efbbffe9e59dacf847646496fab87fd58afed94eaec82b4f2c998d1871be"
+    },
+    {
+      "path": "native/roots/setup.identity",
+      "bytes": 441,
+      "sha256": "4b09771674938c35781dd1e1841710a709e0369df925f43f9494354ad4f86c8a"
+    },
+    {
+      "path": "native/roots/setup.intent",
+      "bytes": 441,
+      "sha256": "4b09771674938c35781dd1e1841710a709e0369df925f43f9494354ad4f86c8a"
+    },
+    {
+      "path": "native/rust-owner-dirty-native.json",
+      "bytes": 330005,
+      "sha256": "f58ac6fa1c505964b043a8e0ac4e5420a7744e0bd1ac4e2891bcd5a83f41cbc7"
+    },
+    {
+      "path": "native/signatures/setup-A.manifest",
+      "bytes": 339,
+      "sha256": "ae09f7095c2bf79d727be26d90d434ac7de9aa17e4198fa2032c569f66bd5ae7"
+    },
+    {
+      "path": "native/signatures/setup-A.sig",
+      "bytes": 384,
+      "sha256": "b37c75a9a42d17a2db109367b4a29a9e93e9fbb6adeed2cb2e25957de9201fcb"
+    },
+    {
+      "path": "native/signatures/setup-B.manifest",
+      "bytes": 339,
+      "sha256": "62c5c46f71b5359d502a1a7b89427535a06ddabfc3cd54cd4cb13f10c26c4088"
+    },
+    {
+      "path": "native/signatures/setup-B.sig",
+      "bytes": 384,
+      "sha256": "8ef82a0275589f8e7ef93f4f4a6e313b539def5ebaed49e458ffe609b073ed41"
+    },
+    {
+      "path": "native/signatures/setup-public.bin",
+      "bytes": 384,
+      "sha256": "bc9c076f199db62518c675a5d065822b92a4313adaecbde8f53f1d5fea4d756c"
+    },
+    {
+      "path": "native/signatures/setup-signature-inputs.json",
+      "bytes": 1730,
+      "sha256": "c6cc63fb8c37d57ac471dc7add28bc3817223ecb824edddbece3f78026ce05d6"
+    },
+    {
+      "path": "native/signatures/setup-signatures.json",
+      "bytes": 1353,
+      "sha256": "8bf21f950fe856af5729247fc1b4028a57fedc5376639654729f635d4bbcc531"
+    },
+    {
+      "path": "native/states/A-accepted/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/A-accepted/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/A-accepted/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-accepted/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-accepted/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/A-first-ready/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/A-first-ready/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/A-first-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "f6ddd7376a5bccc4451153d3f27f50d21481ae5c636ef766d8330b178ba8975a"
+    },
+    {
+      "path": "native/states/A-first-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/A-first-waiting/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/A-first-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "f6ddd7376a5bccc4451153d3f27f50d21481ae5c636ef766d8330b178ba8975a"
+    },
+    {
+      "path": "native/states/A-first-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/A-owned-waiting/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/A-owned-waiting/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/A-owned-waiting/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-owned-waiting/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-owned-waiting/launch.pending",
+      "bytes": 117,
+      "sha256": "e83c6494ecc04c3b2dd2a6b1dd2444b1cb40eb9f4bf09ddc477a37774197a987"
+    },
+    {
+      "path": "native/states/A-owned-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/A-return-cancelled/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/A-return-cancelled/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/A-return-cancelled/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-return-cancelled/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/A-return-cancelled/launch.pending",
+      "bytes": 117,
+      "sha256": "e83c6494ecc04c3b2dd2a6b1dd2444b1cb40eb9f4bf09ddc477a37774197a987"
+    },
+    {
+      "path": "native/states/A-return-cancelled/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/B-accepted/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/B-accepted/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/B-accepted/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.0.trial",
+      "bytes": 122,
+      "sha256": "1ebbbc6ed36f066a35e41da8bd5702142afc971291c534c98a8db102f05daa13"
+    },
+    {
+      "path": "native/states/B-accepted/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.1.trial",
+      "bytes": 120,
+      "sha256": "f3e753b8d7a544204e36bb736e2825279a73fb1d02b664c6b246954fc5fcdf85"
+    },
+    {
+      "path": "native/states/B-accepted/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-accepted/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "206511361f50c69530bcee5c03f19849c976c74fde8c499f0795b63eb422fff6"
+    },
+    {
+      "path": "native/states/B-accepted/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "2d07a4302ff410b994b05f2dc939b7de5bb9f322976d60af703bbe316b3916e3"
+    },
+    {
+      "path": "native/states/B-accepted/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-accepted/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/B-first-ready/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/B-first-ready/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/B-first-ready/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.0.trial",
+      "bytes": 122,
+      "sha256": "1ebbbc6ed36f066a35e41da8bd5702142afc971291c534c98a8db102f05daa13"
+    },
+    {
+      "path": "native/states/B-first-ready/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.1.trial",
+      "bytes": 120,
+      "sha256": "f3e753b8d7a544204e36bb736e2825279a73fb1d02b664c6b246954fc5fcdf85"
+    },
+    {
+      "path": "native/states/B-first-ready/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-first-ready/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "206511361f50c69530bcee5c03f19849c976c74fde8c499f0795b63eb422fff6"
+    },
+    {
+      "path": "native/states/B-first-ready/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "2d07a4302ff410b994b05f2dc939b7de5bb9f322976d60af703bbe316b3916e3"
+    },
+    {
+      "path": "native/states/B-first-ready/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-first-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "983112085e6a040151a385dc4797d8758790d8f3f5d4ea9492169c86d9f6ea9f"
+    },
+    {
+      "path": "native/states/B-first-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/B-first-waiting/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/B-first-waiting/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/B-first-waiting/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.0.trial",
+      "bytes": 122,
+      "sha256": "1ebbbc6ed36f066a35e41da8bd5702142afc971291c534c98a8db102f05daa13"
+    },
+    {
+      "path": "native/states/B-first-waiting/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-first-waiting/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "206511361f50c69530bcee5c03f19849c976c74fde8c499f0795b63eb422fff6"
+    },
+    {
+      "path": "native/states/B-first-waiting/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-first-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "983112085e6a040151a385dc4797d8758790d8f3f5d4ea9492169c86d9f6ea9f"
+    },
+    {
+      "path": "native/states/B-first-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/B-planned/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/B-planned/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/B-planned/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-planned/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/B-planned/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "native/states/final/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.0.trial",
+      "bytes": 122,
+      "sha256": "29097983e092afe187fc8328d56ff2d6d2f46ed961d5c0cec77717e65be1e253"
+    },
+    {
+      "path": "native/states/final/28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474.1.trial",
+      "bytes": 120,
+      "sha256": "aa28c436347667f3b8d492450c1b3c8f81f481d27c75d9ad7929aa20e845c5e3"
+    },
+    {
+      "path": "native/states/final/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.0.trial",
+      "bytes": 122,
+      "sha256": "1ebbbc6ed36f066a35e41da8bd5702142afc971291c534c98a8db102f05daa13"
+    },
+    {
+      "path": "native/states/final/b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a.1.trial",
+      "bytes": 120,
+      "sha256": "f3e753b8d7a544204e36bb736e2825279a73fb1d02b664c6b246954fc5fcdf85"
+    },
+    {
+      "path": "native/states/final/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/final/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "206511361f50c69530bcee5c03f19849c976c74fde8c499f0795b63eb422fff6"
+    },
+    {
+      "path": "native/states/final/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "2d07a4302ff410b994b05f2dc939b7de5bb9f322976d60af703bbe316b3916e3"
+    },
+    {
+      "path": "native/states/final/deployment.enabled",
+      "bytes": 206,
+      "sha256": "13ff2ee40ce44eb767db000ea68289c0fb9c0fb65e9b22129afd16c8dc901432"
+    },
+    {
+      "path": "native/states/final/profile.identity",
+      "bytes": 76,
+      "sha256": "b5a1cba5178dac00758022a87b5989c8aedde88e936c685a4ffb673956775ccd"
+    },
+    {
+      "path": "source-binding.json",
+      "bytes": 379,
+      "sha256": "431a2469883b5b1e22c2cd80a63f9a4b9176e52c96719b55f268669c0adff59d"
+    },
+    {
+      "path": "visual-review.json",
+      "bytes": 2612,
+      "sha256": "8be7f613e73ad1c04f95297e82d43eebf184fa266f8797458e72d5df27c87fdc"
+    }
+  ]
+}

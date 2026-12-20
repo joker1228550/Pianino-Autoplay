@@ -1,0 +1,132 @@
+{
+  "schema": "pianino.recognition-output.focused-native-result.v1",
+  "commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "tree": "9a93091aa575b3b93cb352b4c9a6cda7abddedbb",
+  "run": 50631633225,
+  "windows_job": 156231514366,
+  "linux_job": 156233095855,
+  "windows_result": "success",
+  "linux_result": "success",
+  "local_readback": "success",
+  "artifact": {
+    "id": 17368865672,
+    "name": "pianino-recognition-output-50631633225-1",
+    "size_in_bytes": 34252018,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17368865672",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17368865672/zip",
+    "expired": false,
+    "created_at": "2026-12-20T13:36:27Z",
+    "expires_at": "2027-01-03T13:36:24Z",
+    "updated_at": "2026-12-20T13:36:27Z",
+    "digest": "sha256:9b74e52d358d9883e3a35fa8f1a5b38c5a0026750b72a51c75f6840c758b7aa3",
+    "workflow_run": {
+      "id": 50631633225,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "70c6c6bf1eef08539319d75561015c8ed47d7d6f"
+    }
+  },
+  "source_files": 738,
+  "startup_ms": 5389,
+  "files": [
+    {
+      "file": "accessibility-client-transcript.jsonl.gz",
+      "bytes": 744,
+      "sha256": "de0015a37a9d39e5932b4ed0dc5f6a77e6202888854f2c67095bc7c5ef3f4532"
+    },
+    {
+      "file": "artifact.json",
+      "bytes": 793,
+      "sha256": "ccca6fae183ae05d7fd34b726446fb856c389c4bc9c3a59d9012c90bb4f8d6b2"
+    },
+    {
+      "file": "bootstrap.json",
+      "bytes": 132,
+      "sha256": "00d240098d5c3cf721340b35c3347f7ed3dea45e2d9e619de5d2389e737bbd2e"
+    },
+    {
+      "file": "check.json.gz",
+      "bytes": 47649,
+      "sha256": "c48066e916b5351c91581000c5a40c4623a06330c08a8bf52f2bd526e60232e5"
+    },
+    {
+      "file": "corrupt_refused.png",
+      "bytes": 21926,
+      "sha256": "ee49a4f0a70f1ab257084f58c0fc439228398aa2740648c22de777d6921f7a16"
+    },
+    {
+      "file": "drums_verified.png",
+      "bytes": 22982,
+      "sha256": "34ecfcfdb860c4db54a36ce5eac7afd70f7f07a9752cd59ca089ae75876687f7"
+    },
+    {
+      "file": "fixture-producer.json",
+      "bytes": 5736,
+      "sha256": "5245a30a348b55bbdae1649b9e224478b6d3050f0a10b1c6cba0375c634047ec"
+    },
+    {
+      "file": "fixture-test.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "fixture-test.stdout.log",
+      "bytes": 1498,
+      "sha256": "73956a4317ad9a14bd63b4bb611221c108278b744cb6ba55b4dcd865e178f918"
+    },
+    {
+      "file": "linux-job.log.gz",
+      "bytes": 5531,
+      "sha256": "9cc1ebfc841b0c612d1112672b70210ff7987e62c490b786e1ba072e9be0d73d"
+    },
+    {
+      "file": "local-readback.json",
+      "bytes": 1090,
+      "sha256": "c617101493fa755b073281903d1919b6f32602558c9cff89a5751af55b3a06bf"
+    },
+    {
+      "file": "local-readback.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "multi_verified.png",
+      "bytes": 21802,
+      "sha256": "d6e3363491a02a06675348c10930a971fa26debf5719b5954a10c0a866cd4059"
+    },
+    {
+      "file": "reader-self-test.json",
+      "bytes": 128,
+      "sha256": "e6c234b56ad02552692f7c11966d0dd678577a9570778230cb91ca16dbdd25b1"
+    },
+    {
+      "file": "second_open.png",
+      "bytes": 35617,
+      "sha256": "1b4a176caa4eb90144ce69fc0751b3a5c1f47e0614f848e9325be702851480f4"
+    },
+    {
+      "file": "stale_refused.png",
+      "bytes": 21843,
+      "sha256": "1b9dd4b26711d9612cf605ff2353a73d4387f93f15e3f30fb68f479e17b9a787"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 600,
+      "sha256": "4267e4bb06d19ce57af4a9d9af6aceff04ac61fd5a4810797171c9e447b86ef9"
+    },
+    {
+      "file": "windows-job.log.gz",
+      "bytes": 15583,
+      "sha256": "8342874fd5df13dd7793b4b1b9af9503410dbfc5f45db41ca79097d6705c598b"
+    }
+  ],
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "inference": false,
+  "full_playlist": false,
+  "musical_acceptance": false,
+  "production_acceptance": false,
+  "visual_followup": false
+}

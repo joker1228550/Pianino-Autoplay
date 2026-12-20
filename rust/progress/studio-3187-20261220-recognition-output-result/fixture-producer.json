@@ -1,0 +1,156 @@
+{
+  "schema": "pianino.recognition-output.fixture-producer.v1",
+  "commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "test": "plan::recognition_queue::tests::dual_result::publish_native_fixture",
+  "inference": false,
+  "cfg_test": true,
+  "pid": 7552,
+  "exit_code": 0,
+  "duration_ms": 500,
+  "argv": [
+    "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\deps\\pianino_profile-63fbdfbd57ee6f6a.exe",
+    "--ignored",
+    "--exact",
+    "plan::recognition_queue::tests::dual_result::publish_native_fixture",
+    "--nocapture"
+  ],
+  "build_argv": [
+    "cargo",
+    "test",
+    "--frozen",
+    "--release",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-profile",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "build_exit_code": 0,
+  "compiler_cwd": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust",
+  "fixture_dir": "D:\\a\\_temp\\rec3187\\proof\\native-fixture",
+  "exe_bytes": 12295680,
+  "exe_sha256": "6e28078c1ddcb03c5387ceeec280e84a99999d5a269cec929c276d895324f976",
+  "compiler_artifacts": {
+    "file": "fixture-build.jsonl",
+    "bytes": 88188,
+    "sha256": "9aeed1496db5493fe10ad5766d47f62fca29410eb2e86dd467b49b46d950cfd9"
+  },
+  "stdout": {
+    "file": "fixture-test.stdout.log",
+    "bytes": 1498,
+    "sha256": "73956a4317ad9a14bd63b4bb611221c108278b744cb6ba55b4dcd865e178f918"
+  },
+  "stderr": {
+    "file": "fixture-test.stderr.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "inventory": [
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/attempts/00000001/outcome.manifest",
+      "bytes": 425,
+      "sha256": "670a86073c29bf5a132aa5620aa20147f1b0d3048d96928fd47bd25b96a362df"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/attempts/00000001/queued.manifest",
+      "bytes": 129,
+      "sha256": "74491f8342e9fa6982d94bcae001eb6ba0f5e76f001c86d46dd620dc76a5dec2"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/attempts/00000001/started.manifest",
+      "bytes": 130,
+      "sha256": "eb0a79fec17a559b3f2ab8b20c15b4af2ff66ef4cf1bdf7244f7554d47348ff6"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/attempts/00000001/transcription.mid",
+      "bytes": 88,
+      "sha256": "e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/attempts/00000001/transition.lock",
+      "bytes": 35,
+      "sha256": "6bbc89e010307cea49582a520c9eeb3ed8a5848425ca2f1246282745c48afe2e"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/input.wav",
+      "bytes": 176444,
+      "sha256": "cfc6b206e99b298a229480f020e61d2b22a791e08a840fdd40ef62d8bd78b155"
+    },
+    {
+      "file": "Drums/jobs/00000000000000000000000000000088/job.manifest",
+      "bytes": 279,
+      "sha256": "ccecf3589f60e05fc8f140f0500f78c868e814b48d44ebaa65aef3d1087606cf"
+    },
+    {
+      "file": "Drums/queue.lock",
+      "bytes": 33,
+      "sha256": "0304513ba168c44a5e7ff8ceaef1548e80c6f2ca27a9a516e5d71d112b0d4240"
+    },
+    {
+      "file": "Drums/recognition-queue.manifest",
+      "bytes": 82,
+      "sha256": "f825143aace0ea359e94f5824c722dc6c1041b5394072b61cb2dbcac1e09119f"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/outcome.manifest",
+      "bytes": 424,
+      "sha256": "415c04e9e7e08e553a188c3ab447c4ceda946ec259deb4c62594d5d110fa8f62"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/queued.manifest",
+      "bytes": 129,
+      "sha256": "74491f8342e9fa6982d94bcae001eb6ba0f5e76f001c86d46dd620dc76a5dec2"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/started.manifest",
+      "bytes": 130,
+      "sha256": "eb0a79fec17a559b3f2ab8b20c15b4af2ff66ef4cf1bdf7244f7554d47348ff6"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/studio.mid",
+      "bytes": 202,
+      "sha256": "f0845cb5be53f80bfec1bbf178c7334a1a765f414378e0c78696bc4f1998c53c"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/transcription.mid",
+      "bytes": 858,
+      "sha256": "560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/attempts/00000001/transition.lock",
+      "bytes": 35,
+      "sha256": "6bbc89e010307cea49582a520c9eeb3ed8a5848425ca2f1246282745c48afe2e"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/input.wav",
+      "bytes": 176444,
+      "sha256": "cfc6b206e99b298a229480f020e61d2b22a791e08a840fdd40ef62d8bd78b155"
+    },
+    {
+      "file": "Multiport/jobs/00000000000000000000000000000088/job.manifest",
+      "bytes": 279,
+      "sha256": "ccecf3589f60e05fc8f140f0500f78c868e814b48d44ebaa65aef3d1087606cf"
+    },
+    {
+      "file": "Multiport/queue.lock",
+      "bytes": 33,
+      "sha256": "0304513ba168c44a5e7ff8ceaef1548e80c6f2ca27a9a516e5d71d112b0d4240"
+    },
+    {
+      "file": "Multiport/recognition-queue.manifest",
+      "bytes": 82,
+      "sha256": "f825143aace0ea359e94f5824c722dc6c1041b5394072b61cb2dbcac1e09119f"
+    },
+    {
+      "file": "native-fixture.manifest",
+      "bytes": 175,
+      "sha256": "0deaeb9d636345b9f0458b6d6bd1b181a388a1e19ada8fbb8b8fb88661e79fdd"
+    },
+    {
+      "file": "synthetic-silence.wav",
+      "bytes": 176444,
+      "sha256": "cfc6b206e99b298a229480f020e61d2b22a791e08a840fdd40ef62d8bd78b155"
+    }
+  ]
+}

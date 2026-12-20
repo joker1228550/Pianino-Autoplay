@@ -43,6 +43,12 @@ impl Layout {
         let third = (w - 20) / 3;
         let bottom = t + if panel.draft { 369 } else { 364 };
         match index {
+            13 | 14 if panel.tab == 1 => (
+                l + (w + 10) / 2 * (index as i32 - 13),
+                t + 45,
+                (w - 10) / 2,
+                30,
+            ),
             0..=2 => (l + (third + 10) * index as i32, t, third, 40),
             5 if panel.draft => (l, t + 135, w, 41),
             3..=5 => (l, t + 87 + (index as i32 - 3) * 48, w, 41),
@@ -252,14 +258,14 @@ impl Canvas<'_> {
             } else {
                 "Создайте копию профиля или выберите готовую."
             },
-            "Выберите исходную папку App\\playlist. Все 128 партий будут проверены перед копированием.",
+            "Историческая папка App\\playlist. Все 128 партий проверяются перед копированием.",
             if p.skill {
                 "Выберите папку с neon-performance3187.json. Профиль скопируется без активации."
             } else {
                 "Выберите папку с neon-performance-results3187.json. Текущий рейтинг останется без изменений."
             },
         ];
-        if p.tab != 0 && !p.visible(16) {
+        if p.tab != 0 && p.tab != 1 && !p.visible(16) {
             self.label(
                 (l, t + 60, if p.tab == 0 { w - 280 } else { w }),
                 tips[p.tab],
@@ -346,7 +352,23 @@ impl Canvas<'_> {
             );
         } else {
             let desc = if p.tab == 1 {
-                "Папка назначения · Pianino128"
+                self.label(
+                    (l, t + 135, w),
+                    if p.current_stock {
+                        "Папка Full · проверка всех обязательных файлов"
+                    } else {
+                        "Исторический комплект · 128 исходных партий"
+                    },
+                    13,
+                    500,
+                    MUTED,
+                    0,
+                );
+                if p.current_stock {
+                    "Папка назначения · PianinoCurrent"
+                } else {
+                    "Папка назначения · Pianino128"
+                }
             } else if p.skill {
                 "Папка назначения · PianinoSkills"
             } else {

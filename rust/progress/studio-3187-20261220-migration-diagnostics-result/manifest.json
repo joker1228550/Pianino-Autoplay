@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.migration-diagnostics.focused-native-result.v1",
+  "commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "tree": "9a93091aa575b3b93cb352b4c9a6cda7abddedbb",
+  "run": 50631633282,
+  "windows_job": 156231514589,
+  "linux_job": 156233235989,
+  "windows_result": "success",
+  "linux_result": "success",
+  "local_readback": "success",
+  "artifact": {
+    "id": 17368970368,
+    "name": "pianino-migration-diagnostics-50631633282-1",
+    "size_in_bytes": 29530161,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17368970368",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17368970368/zip",
+    "expired": false,
+    "created_at": "2026-12-20T13:36:53Z",
+    "expires_at": "2027-01-03T13:36:49Z",
+    "updated_at": "2026-12-20T13:36:53Z",
+    "digest": "sha256:8d307bb78de451d2b3b3630ed473ddfdfd5dd35718becb221b73e9f99ae9d988",
+    "workflow_run": {
+      "id": 50631633282,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "70c6c6bf1eef08539319d75561015c8ed47d7d6f"
+    }
+  },
+  "source_files": 694,
+  "startup_ms": 4530,
+  "files": [
+    {
+      "file": "accessibility-client-transcript.jsonl.gz",
+      "bytes": 2534,
+      "sha256": "19bb66009b38dff857bb73b4eeb3c69612bbeaba592946bafb6a7a110a2cfb91"
+    },
+    {
+      "file": "artifact.json",
+      "bytes": 796,
+      "sha256": "8a647ccad60dfa842de965d76c33cb744257e9358cc16aec1c067123836a14fc"
+    },
+    {
+      "file": "blocked.png",
+      "bytes": 37944,
+      "sha256": "a37fb51f792ba8a5d7dc22a59808db8debc35ee4cc58d342027581bcfa8cbaa4"
+    },
+    {
+      "file": "bootstrap.json",
+      "bytes": 132,
+      "sha256": "3ffc1f4993626f9464896955fc4b1ffe0d9e8b850b15d053082cead0dcfa1777"
+    },
+    {
+      "file": "check.json.gz",
+      "bytes": 39510,
+      "sha256": "f3a7957993f6079da7efc4205571962cd8ae7d9a1251580e3328596dfca6f0c4"
+    },
+    {
+      "file": "linux-job.log.gz",
+      "bytes": 5110,
+      "sha256": "3aa084e035ed6b2ed4d0162e5ac961b6dac96846af1066519cd1d5928e7073b0"
+    },
+    {
+      "file": "local-readback.json",
+      "bytes": 456,
+      "sha256": "5ff9e1f731dbcb1d42383c437ea0e20dc91995b4a81cbdac4a0cd3f58728c2d6"
+    },
+    {
+      "file": "local-readback.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "page1.png",
+      "bytes": 35314,
+      "sha256": "cb4795b6236b0071993601f49b1d556234af079e2ec471ef08e24024946bf290"
+    },
+    {
+      "file": "page2.png",
+      "bytes": 26186,
+      "sha256": "bb50c170403e58874f510cc19df0f591ad2c6c6513a4a948fb60ad4b6ca03148"
+    },
+    {
+      "file": "plan.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "plan.stdout.log",
+      "bytes": 16974,
+      "sha256": "6eff4bb2450678d2f29f61147861692be6dc2a7ba0e8a05e8463f648ba6c8b18"
+    },
+    {
+      "file": "reader-self-test.json",
+      "bytes": 79,
+      "sha256": "7a4ef577a77f00083d1d8fac0b2e6b8cfc347fc5f3bb7ec6cf0264fb075e8c14"
+    },
+    {
+      "file": "returned.png",
+      "bytes": 37944,
+      "sha256": "a37fb51f792ba8a5d7dc22a59808db8debc35ee4cc58d342027581bcfa8cbaa4"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 643,
+      "sha256": "2ddd25414208c5c4b15e2db2af42c6a7bdfb21873af4200824bb658c5837fe40"
+    },
+    {
+      "file": "windows-job.log.gz",
+      "bytes": 15419,
+      "sha256": "65685d85f51dcc7ffbd53bbce54f5430d176c94e8e2fddad45f0c8f607ea34f4"
+    }
+  ],
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "inference": false,
+  "full_playlist": false,
+  "musical_acceptance": false,
+  "production_acceptance": false,
+  "visual_followup": true
+}

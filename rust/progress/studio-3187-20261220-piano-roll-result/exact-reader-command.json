@@ -1,0 +1,14 @@
+{
+  "args": [
+    "python",
+    "-B",
+    "/workspace/scratch/18ee926994bb/native-app70-readback/source/rust/baseline/tools/piano_roll_receipt.py",
+    "/workspace/scratch/18ee926994bb/piano-roll-70c6/window/piano-roll",
+    "/workspace/scratch/18ee926994bb/piano-roll-70c6/bin/pianino-neon.exe",
+    "/workspace/scratch/18ee926994bb/piano-roll-70c6/bin/piano.bin",
+    "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+    "--negative-controls"
+  ],
+  "exit_code": 0,
+  "seconds": 5.948
+}

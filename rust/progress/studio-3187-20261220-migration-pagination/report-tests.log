@@ -1,0 +1,8 @@
+
+running 3 tests
+test tests::report_pages_keep_complete_small_records_and_wrap_at_word_boundaries ... ok
+test tests::blocked_wire_is_complete_bounded_and_never_accepts_other_process_outcomes ... ok
+test tests::long_record_repeats_identity_on_every_page_without_losing_details ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,52 @@
+{
+  "schema": "pianino.rust-owner.abandon.preflight.v1",
+  "passed": true,
+  "checks": [
+    {
+      "name": "rustfmt",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 275
+    },
+    {
+      "name": "ordinary-metadata",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 1580
+    },
+    {
+      "name": "schedule-metadata",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 1228
+    },
+    {
+      "name": "reject-CI-scheduler",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "elapsed_ms": 1383
+    },
+    {
+      "name": "state-tests",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 489
+    },
+    {
+      "name": "state-test-run",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 3
+    },
+    {
+      "name": "reader-self-test",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "elapsed_ms": 190
+    }
+  ],
+  "python_ast": true,
+  "ordinary_env_inheritance": true,
+  "native_executed": false,
+  "pinned_input_modified": false
+}

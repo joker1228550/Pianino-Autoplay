@@ -1,0 +1,49 @@
+[
+  {
+    "command": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-profile",
+      "current_bundle",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "duration_ms": 27671
+  },
+  {
+    "command": [
+      "cargo",
+      "clippy",
+      "--frozen",
+      "--target",
+      "x86_64-pc-windows-gnu",
+      "-p",
+      "pianino-neon",
+      "--bins",
+      "--tests",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "duration_ms": 38968
+  },
+  {
+    "command": [
+      "cargo",
+      "build",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-profile"
+    ],
+    "exit_code": 0,
+    "duration_ms": 17074
+  }
+]

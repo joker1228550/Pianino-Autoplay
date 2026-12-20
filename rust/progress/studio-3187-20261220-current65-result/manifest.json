@@ -1,0 +1,126 @@
+{
+  "schema": "pianino-current65-public-evidence-manifest-v1",
+  "private_user_assets_included": false,
+  "files": [
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/canonical-index-diff.json",
+      "bytes": 483,
+      "sha256": "cbef9fc408b9f40410f7909a51631aefd9df5ce6980a859aba9b4e5edf070b87"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/initial-reference-audit.json",
+      "bytes": 1448,
+      "sha256": "48bd166c729981cc22a06c7be2ea3797028c4e3a434a0db297c0a56bb4c7d874"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/input-inventory.json",
+      "bytes": 453,
+      "sha256": "6255d54aaa45b902d3cd589cb38a8da526c3a682473fbb1abe9b3e1cabdf8686"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/legacy-exporter-semantics.json",
+      "bytes": 3834,
+      "sha256": "49bc19d1aed5d3b1de541cc47e19a9708668987dec36ff5406b8e0d81920d8c8"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/ordinary-library-probe-binding.json",
+      "bytes": 835,
+      "sha256": "3f26d440beed727675fefccc36a36e1b7e139446312ea0c9e12f218828341142"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/ordinary-library-probe-run.json",
+      "bytes": 58,
+      "sha256": "48a67c4eb4e0c5e101773c6545c53eee17667a32a0a93dac5ae7f358d824325e"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/ordinary-library-probe.rs",
+      "bytes": 5013,
+      "sha256": "7d7e2a98189e1e7346d36970b5a11e4d8a5b82dc5a04ea86a0cbd137ef5a8dfb"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/ordinary-library-probe.stdout",
+      "bytes": 389,
+      "sha256": "cfa67f79f603d8640d411b9de1fe3c3f1f048307190c91b338ee938a88646719"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/ordinary-metadata-diff.json",
+      "bytes": 443,
+      "sha256": "cb2ccb1ce68455f1d0525f2050587551a5d900f772d824362cacfe53e32d0419"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/original-playable-refusal.stderr",
+      "bytes": 44,
+      "sha256": "1dab074c167f9ade4625e331854e85da564b169fcc9e806ee7050a9f80c6b4af"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/producer-first.json",
+      "bytes": 97,
+      "sha256": "8321d403ddc400e1ab2d306f5b397fffcce44ba26267f22953a4d10555555897"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/producer-first.stderr",
+      "bytes": 125,
+      "sha256": "9c183de77cdd6899e4c519e4abc43c12b234209898a5e825f38839b51e02774d"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/producer-normalized.stderr",
+      "bytes": 219,
+      "sha256": "b6ff9f4259fcddd627d81909c903fd0a42fe65f601a3442a3077180e277bd740"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/producer-normalized.stdout",
+      "bytes": 248,
+      "sha256": "f823b4e01a9aeb00759bcf17a230773617f2fbf22e02a747b57c946024147742"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/resource-result.json",
+      "bytes": 820,
+      "sha256": "dd2aa7ea77353f767d716213ce0a7c342cec86f459d9211a86bc1b64fe9a5d1f"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/score-probe-run.json",
+      "bytes": 39,
+      "sha256": "234326554104984cec7b07502e2d64fd72042af0cd5a75fbea7b516c785e8380"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/score-probe.rs",
+      "bytes": 5141,
+      "sha256": "032e265e7a4d2d20bbf238edad4fb649b6782547eff57f734a23a7567d5a99c6"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/score-probe.stdout",
+      "bytes": 621,
+      "sha256": "c86bad030480585f5dab57622f558ca5662a34978b41d2b0b86a9af95e31d42c"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/summary.json",
+      "bytes": 4103,
+      "sha256": "f98a777496651d7cabaea2ad684e45602773cb3be49767e66d442bba695bd74e"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/verifier-final-result.json",
+      "bytes": 833,
+      "sha256": "5b42a1a00c469bdb1ce263b79794da62a3ec2fc37072c04d4045cbc4de718473"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/verifier-final.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/verifier-final.stdout",
+      "bytes": 249,
+      "sha256": "47bb0b78de8686033e7b5cfd3eed2b24bc1f466661568365a47261ed9ea8c68f"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current65-result/verifier-normalized.stdout",
+      "bytes": 249,
+      "sha256": "47bb0b78de8686033e7b5cfd3eed2b24bc1f466661568365a47261ed9ea8c68f"
+    },
+    {
+      "path": "rust/progress/Studio-3187-20261220-CURRENT65-RESULT.md",
+      "bytes": 11357,
+      "sha256": "6b71c0489a3f1e84966305f74007ef25439bf6cdb66d0c23bb8c54e0828be6f1"
+    }
+  ]
+}

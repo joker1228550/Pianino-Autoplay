@@ -9,6 +9,9 @@ mod catalog_destination;
 #[path = "../catalog_project.rs"]
 #[allow(dead_code)]
 mod catalog_project;
+#[path = "../current_bundle.rs"]
+#[allow(dead_code)]
+mod current_bundle;
 #[cfg(any(windows, test))]
 #[path = "../desktop_settings.rs"]
 #[allow(dead_code)]

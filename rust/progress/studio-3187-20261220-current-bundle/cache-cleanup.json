@@ -1,0 +1,138 @@
+{
+  "scope": "only freshly reproduced MIDI integration test executables and failed companion compiler object files",
+  "removed": [
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/bookmarks-5ee03418f5325353",
+      "bytes": 19737472
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/edited_sustain-a0847646d5453dd3",
+      "bytes": 19228560
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/editor-2a4c20a93e080a27",
+      "bytes": 17758168
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/import-87bb0ca651199155",
+      "bytes": 16835864
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/instrument_state-ddd595bda3940033",
+      "bytes": 17388544
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/legacy_export-7807ea0e7c3a4cda",
+      "bytes": 19426824
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/legacy_stream-2520472b29c7be05",
+      "bytes": 18822600
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/legacy_timing_writing-f5f37b783dfc7ae9",
+      "bytes": 18797992
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/mix_projection-ec70a9299e055b55",
+      "bytes": 18007904
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/mix_storage-2d928c46dbf80eba",
+      "bytes": 19049392
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/notation-eb3f92a56c31435f",
+      "bytes": 17710728
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/plain_notation-d3dd9a8499196e91",
+      "bytes": 18183152
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/project_file-c782a4b38f02a2d0",
+      "bytes": 19637952
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/reference-d6cc4c6f502e0aff",
+      "bytes": 16066192
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/sheets-fe20d64722f4cb93",
+      "bytes": 19131192
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/tracks-56f8495bcf0cffab",
+      "bytes": 18494544
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/writing-96757a3cd3eaeb7f",
+      "bytes": 19489768
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.12.rcgu.o",
+      "bytes": 5631328
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.04.rcgu.o",
+      "bytes": 4882160
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.01.rcgu.o",
+      "bytes": 4740816
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.14.rcgu.o",
+      "bytes": 6496728
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.06.rcgu.o",
+      "bytes": 0
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.05.rcgu.o",
+      "bytes": 6429304
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.11.rcgu.o",
+      "bytes": 5677040
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.07.rcgu.o",
+      "bytes": 0
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.09.rcgu.o",
+      "bytes": 2099424
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.6nvu8w5hqoeu9dz1f6d333g5j.rcgu.o",
+      "bytes": 3008
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.00.rcgu.o",
+      "bytes": 11704472
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.02.rcgu.o",
+      "bytes": 7156376
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.13.rcgu.o",
+      "bytes": 5263184
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.03.rcgu.o",
+      "bytes": 7229056
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.15.rcgu.o",
+      "bytes": 7407816
+    },
+    {
+      "path": "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_profile-a1593468e9a85856.pianino_profile.41da697f4f274540-cgu.10.rcgu.o",
+      "bytes": 0
+    }
+  ],
+  "bytes": 388487560
+}

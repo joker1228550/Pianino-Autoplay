@@ -1,0 +1,61 @@
+{
+  "schema": "pianino.rust-owner.return.readback.v1",
+  "passed": true,
+  "proof_commit": "5046b185add68ed076bc4ae7f9b63cd88f904960",
+  "application_commits": {
+    "A": "69d6383245a256201604f4cf366a566170e8d400",
+    "B": "82674441acbc4ceac19db8bbeb1580fbdc2585e6"
+  },
+  "portable_sha256": {
+    "A": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+    "B": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a"
+  },
+  "application_launches": 4,
+  "managed_commands": 7,
+  "owner_requests": 2,
+  "acknowledged_page_abandon": false,
+  "page_abandon_native": false,
+  "explicit_restart": true,
+  "previous_processes_exited_before_first_B_write": true,
+  "first_B_creation_100ns": 134422469744613982,
+  "B_ready": true,
+  "rollback_A": true,
+  "profile_files": 9,
+  "profile_stages": 11,
+  "retained_payload_files": 30,
+  "captures": 4,
+  "transient_uia_reads": 0,
+  "status_revisions": [
+    1,
+    2
+  ],
+  "native_evidence_read": true,
+  "windows_executed_by_reader": false,
+  "ordinary_dirty_close_cancel": false,
+  "full_owner_acceptance": false,
+  "open_items": [
+    "native Updates page abandonment after Begin and before ReturnGranted",
+    "ordinary Studio unsaved-document Close/Cancel (separate native proof)"
+  ],
+  "release_accepted": false,
+  "negative_controls": {
+    "passed": true,
+    "negative_controls": 13,
+    "rejected": [
+      "false-native-page-abandon",
+      "false-page-abandon-evidence",
+      "false-ordinary-dirty-close",
+      "false-full-owner-acceptance",
+      "missing-ordinary-open-item",
+      "second-Restart-action",
+      "wrong-live-owner",
+      "foreign-Updates-HWND",
+      "wrong-search-destination",
+      "B-write-before-helper-exit",
+      "missing-B-object-time",
+      "dropped-previous-release",
+      "missing-PNREVIEW"
+    ],
+    "native_executed": false
+  }
+}

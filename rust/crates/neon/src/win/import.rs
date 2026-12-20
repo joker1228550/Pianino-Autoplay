@@ -4,6 +4,7 @@ use super::*;
 use std::ffi::OsString;
 mod archives;
 mod batch;
+mod current;
 mod diagnostics;
 mod drafts;
 mod history;
@@ -23,6 +24,7 @@ pub(crate) struct Panel {
     pub archived: bool,
     pub batched: bool,
     pub skill: bool,
+    pub current_stock: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
     pub profile: Option<PathBuf>,
@@ -34,6 +36,7 @@ pub(crate) struct Panel {
     pub done: bool,
     pub repeat: bool,
     plan: Option<String>,
+    current_plan: Option<current::Receipt>,
     job: Option<recognition::Work>,
     plan_job: Option<diagnostics::Job>,
     diagnostics: Option<diagnostics::View>,
@@ -82,6 +85,9 @@ impl Panel {
         if key >= 43 {
             return false;
         }
+        if self.tab == 1 && matches!(key, 13 | 14) {
+            return true;
+        }
         if key == 26 {
             return self.tab == 0;
         }
@@ -125,6 +131,7 @@ impl Panel {
         self.diagnostics = None;
         self.resume = false;
         self.plan = None;
+        self.current_plan = None;
         self.session = None;
         self.note = CHECK.into();
         self.detail.clear();
@@ -180,6 +187,9 @@ impl Panel {
         if self.done {
             self.reset();
             return Ok(());
+        }
+        if self.tab == 1 && self.current_stock {
+            return self.start_current(hwnd);
         }
         let from = self.from.as_ref().ok_or("Сначала выберите источник.")?;
         let to = self.to.as_ref().ok_or("Выберите папку для копии.")?;
@@ -257,7 +267,14 @@ impl Panel {
         }
         self.diagnostics = None;
         self.failed = false;
-        self.note = if self.ready() {
+        self.note = if self.tab == 1 && self.current_stock {
+            if self.ready() {
+                "Создаём отдельную копию проверенного комплекта…"
+            } else {
+                "Проверяем партии, оригиналы MIDI и обязательные вложения…"
+            }
+            .into()
+        } else if self.ready() {
             "Создаём и проверяем независимую копию…".into()
         } else {
             "Сверяем файлы, настройки и версии…".into()
@@ -350,6 +367,9 @@ impl Panel {
     }
 
     fn finish(&mut self, text: String) -> Result<(), String> {
+        if self.tab == 1 && self.current_stock {
+            return self.finish_current(&text);
+        }
         if let Some(batch) = self.selected.take() {
             let plan = digest(&text, "План SHA-256: ")?;
             let revision = digest(&text, "Копия Studio SHA-256: ")?;
@@ -578,6 +598,19 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 "Выберите папку с черновиками и папку для отдельного архива.".into()
             } else {
                 CHECK.into()
+            };
+        }
+        13 | 14 if p.tab == 1 => {
+            p.reset();
+            p.current_stock = key == 13;
+            p.from = None;
+            p.profile = None;
+            p.recover = [false; 3];
+            p.focus = 3;
+            p.note = if p.current_stock {
+                "Выберите поставку Full. Проверим закреплённый комплект и все обязательные вложения.".into()
+            } else {
+                "Исторический комплект 128 партий. Нужна его исходная папка App\\playlist.".into()
             };
         }
         16 => {

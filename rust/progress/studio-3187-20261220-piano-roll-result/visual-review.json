@@ -1,0 +1,35 @@
+{
+  "source_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "original_pngs_actually_viewed": [
+    "end_pending.png",
+    "group_pending.png",
+    "motion0.png",
+    "pending100.png",
+    "pending50.png",
+    "recovery_restored.png",
+    "roll_open.png",
+    "start_pending.png"
+  ],
+  "functional_readback_pass": true,
+  "native_and_local_readback_equal": true,
+  "visual_acceptance": false,
+  "findings": [
+    {
+      "id": "snap-caption-ruler-overlap",
+      "frames": [
+        "end_pending.png",
+        "group_pending.png",
+        "motion0.png",
+        "pending100.png",
+        "pending50.png",
+        "roll_open.png",
+        "start_pending.png"
+      ],
+      "description": "Caption Привязка опорной ноты at y158 overlaps time tick2880 at y160.",
+      "local_fix": "One shared ROLL_TOP=190 moves grid and time ruler down16 logical pixels; caption remains y158.",
+      "fresh_native_visual_review_pending": true
+    }
+  ],
+  "physical_pointer_tested": false,
+  "release_accepted": false
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "pianino-dettato-queue-20261220-readback-v1",
+  "commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "run": 50631633162,
+  "job": 156231513987,
+  "workflow_conclusion": "failure",
+  "artifact_bytes": 31105,
+  "artifact_sha256": "cf0c09584e8abde37890ca750bd007a4935a39eff09895385d897eaa257ae0bb",
+  "native_comparison_decisions_recomputed": true,
+  "frontend_comparisons_recomputed": true,
+  "known_historical_mismatch_reproduced": true,
+  "historical_midi_sha256": "6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322",
+  "actual_midi_sha256": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+  "queue_receipt_pass": true,
+  "specialized_queue_receipt_pass": true,
+  "retained_queue_midi_hash_verified": true,
+  "results": [
+    {
+      "case": "pitched-smoke",
+      "notes": 2,
+      "segments": 1,
+      "midi_sha256": "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+      "comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": true
+        },
+        "exact": true,
+        "same_machine_exact": true,
+        "historical_midi_exact": true,
+        "wall_speedup": 1.8813078610798972,
+        "rss_ratio": 1.003941137208785,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": true,
+        "production_dispatch_changed": false,
+        "promoted": false
+      }
+    },
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "notes": 407,
+      "segments": 2,
+      "midi_sha256": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+      "comparison": {
+        "checks": {
+          "exact_status": true,
+          "exact_midi": true,
+          "exact_config": true,
+          "exact_segments": true,
+          "exact_stitch": true,
+          "exact_trace": true,
+          "historical_midi_exact": false
+        },
+        "exact": false,
+        "same_machine_exact": true,
+        "historical_midi_exact": false,
+        "wall_speedup": 1.854492914472886,
+        "rss_ratio": 1.0016727758023383,
+        "peak_memory_complete": true,
+        "full_pre_midi_trace_verified": false,
+        "production_dispatch_changed": false,
+        "promoted": false
+      }
+    }
+  ],
+  "new_inference_executed_locally": false,
+  "full_T18_accepted": false,
+  "release_accepted": false
+}

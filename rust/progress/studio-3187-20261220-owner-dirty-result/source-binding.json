@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.rust-owner.dirty.exact-source.v1",
+  "passed": true,
+  "commit": "c47acb17599ba10c6fcd85afed6e8beac0735bfc",
+  "source_files": 744,
+  "source_bytes": 11551711,
+  "archive_entries": 1028,
+  "linked_exact_bytes": 158565572,
+  "written_bytes": 6120282,
+  "immutable_baseline": "/workspace/scratch/18ee926994bb/owner-return-5046",
+  "native_executed": false
+}

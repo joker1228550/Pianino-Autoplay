@@ -1,0 +1,8 @@
+error: current_owner_schedule requires the separate ordinary internal Setup build
+  --> Release3187Upgrade/Current/supervisor.rs:27:1
+   |
+27 | compile_error!("current_owner_schedule requires the separate ordinary internal Setup build");
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+

@@ -1,0 +1,32 @@
+[
+  {
+    "command": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-midi",
+      "source_smf",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "duration_ms": 7073
+  },
+  {
+    "command": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-profile",
+      "current_bundle",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 101,
+    "duration_ms": 30118
+  }
+]

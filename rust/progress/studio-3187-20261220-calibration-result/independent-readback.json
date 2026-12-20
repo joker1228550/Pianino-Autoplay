@@ -1,0 +1,28 @@
+{
+  "schema": "pianino-calibration-route-independent-readback-v1",
+  "passed": true,
+  "commit": "c47acb17599ba10c6fcd85afed6e8beac0735bfc",
+  "receipt_sha256": "4622b13597e042ba219d94280792baa4932e122c2b1152018ebb518360b31ab4",
+  "exact_named_native_tests": 12,
+  "source_bindings": 17,
+  "source_bytes": 218517,
+  "raw_log_files": 24,
+  "exact_test_selection": true,
+  "complete_receipt": true,
+  "binaries": [
+    {
+      "file": "bin/pianino-neon.exe",
+      "bytes": 10603008,
+      "sha256": "1bb566270f5c3b4f372e6f9b1b0d4e46cfcbf01b6b3fdceec28b82175d37ac21",
+      "subsystem": 2
+    },
+    {
+      "file": "bin/pianino-calibration-tests.exe",
+      "bytes": 26871296,
+      "sha256": "c24f7754d9f84af4f7f938614bb8fedb358db5268f4a8f3f863c6dba184a459b",
+      "subsystem": 2
+    }
+  ],
+  "physical_audio_executed": false,
+  "physical_calibration_accepted": false
+}

@@ -1,0 +1,21 @@
+{
+  "source_bytes": 2219107,
+  "source_sha256": "056ab550d4337c899ea6c5e357083dfed023b52c1488c842c8d1e604ab2f0322",
+  "members": 74,
+  "expanded_bytes": 24686828,
+  "member_categories": {
+    "songs/.autoplay": 65,
+    "originals/.mid": 7,
+    "covers/.image": 1,
+    "library.json": 1
+  },
+  "library_bytes": 67358,
+  "library_root_keys": [
+    "Version",
+    "Songs",
+    "Collections"
+  ],
+  "library_version": 1,
+  "songs": 65,
+  "collections": 0
+}

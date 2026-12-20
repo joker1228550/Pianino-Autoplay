@@ -462,6 +462,9 @@ impl Panel {
         if self.batch_mode() {
             return self.batch_chosen(key);
         }
+        if self.tab == 1 && matches!(key, 13 | 14) {
+            return self.current_stock == (key == 13);
+        }
         match key {
             25 => self.archive_mode(),
             16..=24 => self.history_chosen(key),
@@ -473,6 +476,13 @@ impl Panel {
         }
     }
     pub fn id(&self, key: usize) -> &'static str {
+        if self.tab == 1 && matches!(key, 13 | 14) {
+            return if key == 13 {
+                "import.stock.current"
+            } else {
+                "import.stock.historical"
+            };
+        }
         if self.diagnostics_open() {
             return match key {
                 22 => "import.diagnostics.previous_page",
@@ -520,6 +530,14 @@ impl Panel {
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if self.tab == 1 && matches!(key, 13 | 14) {
+            return if key == 13 {
+                "Актуальный комплект"
+            } else {
+                "Исторический · 128"
+            }
+            .into();
+        }
         if self.diagnostics_open() {
             return match key {
                 22 => "Раньше · PageUp",
@@ -545,6 +563,7 @@ impl Panel {
             1 => "Комплектные ноты",
             2 if self.skill => "Профиль навыков",
             2 => "Результаты",
+            3 if self.tab == 1 && self.current_stock => "Папка поставки Full",
             3 => "Источник",
             4 => "Профиль",
             5 if self.has_copy() => "Папка копии",
@@ -568,6 +587,7 @@ impl Panel {
             _ if self.done => "Новая проверка",
             _ if self.ready() && self.draft => "Создать архив",
             _ if self.ready() => "Создать копию",
+            _ if self.tab == 1 && self.current_stock => "Проверить комплект",
             _ if self.tab == 0 => "Проверить план",
             _ => "Продолжить",
         };

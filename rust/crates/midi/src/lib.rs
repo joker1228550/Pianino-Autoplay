@@ -280,6 +280,17 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
     decode(bytes, None)
 }
 
+/// Validate a retained source SMF without constructing a playable note model.
+///
+/// This checks the same bounded chunks, track endings, event encodings and
+/// message data as the ordinary importer. It deliberately does not require
+/// paired note attacks/releases: an archived original may contain a redundant
+/// release or an unfinished note. Its bytes remain untouched. Use [`parse`]
+/// or [`Project`] when the caller needs a playable or editable score.
+pub fn validate_source_smf(bytes: &[u8]) -> Result<(), Error> {
+    reader::inspect(bytes, |_, _, _| Ok(()))
+}
+
 // Capture attack and release identities only for an editable document.
 // Lightweight callers keep the original Song and Note layout.
 fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Result<Song, Error> {
@@ -426,5 +437,51 @@ mod decode_tests {
         assert_eq!(view.tick_to_frame(960, 48_000), Some(36_000));
         assert_eq!(map.bar_beat(1440), Some((1, 4)));
         assert_eq!(view.bar_beat(1440), Some((2, 1)));
+    }
+
+    fn source_smf(events: &[u8]) -> Vec<u8> {
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0MTrk".to_vec();
+        bytes.extend_from_slice(&(events.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(events);
+        bytes
+    }
+
+    #[test]
+    fn source_smf_validation_retains_unpaired_messages_without_accepting_a_playable_song() {
+        for events in [
+            &[0, 0x80, 60, 0, 0, 0xff, 0x2f, 0][..],
+            &[0, 0x90, 60, 80, 0, 0xff, 0x2f, 0][..],
+        ] {
+            let bytes = source_smf(events);
+            let before = bytes.clone();
+            assert!(validate_source_smf(&bytes).is_ok());
+            assert!(parse(&bytes).is_err());
+            assert!(Project::new(&bytes).is_err());
+            assert_eq!(bytes, before);
+        }
+    }
+
+    #[test]
+    fn source_smf_validation_keeps_chunk_message_end_and_limit_refusals() {
+        for events in [
+            &[0, 0x80, 0x80, 0, 0, 0xff, 0x2f, 0][..],
+            &[0, 0x90, 60][..],
+            &[0, 0xff, 0x2f, 1, 0][..],
+            &[0, 0x80, 60, 0][..],
+            &[0x80, 0x80, 0x80, 0x80, 0, 0xff, 0x2f, 0][..],
+        ] {
+            assert!(validate_source_smf(&source_smf(events)).is_err());
+        }
+        let valid = source_smf(&[0, 0xff, 0x2f, 0]);
+        for (offset, value) in [(0, b'X'), (11, 0), (8, 0xff), (12, 0x80), (21, 0xff)] {
+            let mut bytes = valid.clone();
+            bytes[offset] = value;
+            assert!(validate_source_smf(&bytes).is_err());
+        }
+        let oversized = vec![0; MAX_FILE_BYTES + 1];
+        assert_eq!(
+            validate_source_smf(&oversized).unwrap_err().reason,
+            "file size limit"
+        );
     }
 }

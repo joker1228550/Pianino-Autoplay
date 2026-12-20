@@ -1,0 +1,19 @@
+{
+  "reviewed": true,
+  "method": "Viewed exact retained PNG files with view_image; no image generation or replacement",
+  "frames": [
+    "blocked.png",
+    "page1.png",
+    "page2.png",
+    "returned.png"
+  ],
+  "dpi": 96,
+  "claims": "bounded functional owned Windows window only",
+  "observations": [
+    "blocked summary shows three sources, one ready, two with errors",
+    "all three dependency failures visible across two pages",
+    "previous and next page disabled at correct boundaries",
+    "return retains rejection and check action",
+    "word split at character48 and orphan record3 header require presentation follow-up"
+  ]
+}

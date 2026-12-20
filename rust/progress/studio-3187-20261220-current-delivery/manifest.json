@@ -1,0 +1,42 @@
+{
+  "schema": "pianino-current-delivery-source-manifest-v1",
+  "sources": [
+    {
+      "path": "Release3187Package/current_delivery.py",
+      "bytes": 19530,
+      "sha256": "c1de8a9a9b27f79dc263031274009d0510a6aafdbe1fb4dbbe692bcc5692a689"
+    },
+    {
+      "path": "Release3187Package/test_current_delivery.py",
+      "bytes": 29928,
+      "sha256": "3ee1a4510040b839ef0808c6c7f2f5b5d1d93488d01136ae9944a2fec60a8873"
+    },
+    {
+      "path": "rust/baseline/tools/package_portable.py",
+      "bytes": 52012,
+      "sha256": "4860951d27e7300e9d2a6be3b788bf725a3113b0dd1d7c892d3ef82b0f019a16"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "rust/progress/studio-3187-20261220-current-delivery/bounded-tests.json",
+      "bytes": 538,
+      "sha256": "f648d3910ba8821693489d2fefd8e294248df7a25b77a80f36b6578635fab154"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current-delivery/bounded-tests.log",
+      "bytes": 7924,
+      "sha256": "d4a45c81c789ce4069fa343a74385c79d4e83528b22ad426788cdd0b2223000c"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-current-delivery/synthetic-resource-summary.json",
+      "bytes": 1508,
+      "sha256": "dd09d228d5b569e8a29c9517fbfb005b568b62d45115033a4aa3b0d4d7710525"
+    }
+  ],
+  "report": {
+    "path": "rust/progress/Studio-3187-20261220-CURRENT-DELIVERY.md",
+    "bytes": 7683,
+    "sha256": "988c693100b2d6956fc5a5132cf0da7ac93cb8f44d55daa17d7e8b63e8ad35ad"
+  }
+}

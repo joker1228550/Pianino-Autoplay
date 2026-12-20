@@ -1,0 +1,136 @@
+Pianino · предварительная инвентаризация (без записи)
+Явный профиль: false
+Исторические кандидаты: true
+Кэш браузера не обследован: автоматический scope пока не вычисляется.
+application	Directory	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp"
+portable-marker	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\portable.mode"
+profile	Directory	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData"
+settings	Directory	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData"
+playlist	Directory	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist"
+logs	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\logs"
+cache-root-only	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\Cache"
+stock-playlist	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\playlist"
+legacy-migration-journal	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\storage-migration3174.json"
+legacy-migration-journal	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\storage-migration3174.json.bak"
+legacy-migration-lock	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\storage-migration3174.lock"
+preserved-conflicts	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\migration-preserved"
+settings-file	File(113)	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\settings.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\settings.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\lastsession.autoplay"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\lastsession.autoplay.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\current-song.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\current-song.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\previous-studio.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\previous-studio.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\history.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\history.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\execution-profiles.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\execution-profiles.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\manual-overlay31710.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\manual-overlay31710.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\preview-audio.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\preview-audio.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-game.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-game.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-playback.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-playback.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-ui3180.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-ui3180.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance3187.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance3187.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance-results3187.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance-results3187.json.bak"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\interface.json"
+settings-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\interface.json.bak"
+playlist-file	File(855)	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\library.json"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\library.json.bak"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\workspace.json"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\workspace.json.bak"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\session.json"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\session.json.bak"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\view.json"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\view.json.bak"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\catalog-download-queue.json"
+playlist-file	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\catalog-download-queue.json.bak"
+originals	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\workspace/original-midi"
+metadata	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\workspace/metadata"
+recognition	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\workspace/song-recognition"
+diagnostics	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\diagnostics"
+exports	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\exports"
+catalog	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\catalog"
+historical-settings	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\LocalAppData\\PianinoAutoplay"
+historical-playlist	Missing	"C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\LocalAppData\\PianinoStudio\\playlist"
+Целевой профиль (без записи): "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\DetachedTarget"
+Источник настроек: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData"
+Источник композиций: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist"
+Явно выбрана резервная копия: false
+Сохранить активную библиотеку отдельно: false
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\storage-migration3174.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\storage-migration3174.json.bak"
+Файл: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\settings.json"; 113 bytes; SHA-256=022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf; Settings { release: "3.18.7", values: 0 }
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\settings.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\lastsession.autoplay"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\lastsession.autoplay.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\current-song.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\current-song.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\previous-studio.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\previous-studio.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\history.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\history.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\execution-profiles.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\execution-profiles.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\manual-overlay31710.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\manual-overlay31710.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\preview-audio.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\preview-audio.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-game.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-game.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-playback.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\last-playback.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-ui3180.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-ui3180.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance3187.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance3187.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance-results3187.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\neon-performance-results3187.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\interface.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\interface.json.bak"
+Файл: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\library.json"; 855 bytes; SHA-256=c5a8a0f9f73431b4af80ad2d8394920a201a7d6de2a9a1cc312b09b0bfcbac6e; JsonUnchecked
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\library.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\workspace.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\workspace.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\session.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\session.json.bak"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\view.json"
+Missing: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\view.json.bak"
+Excluded active queue: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\catalog-download-queue.json" Missing
+Excluded active queue: "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-migration-0gsqfkkv\\OldApp\\UserData\\playlist\\catalog-download-queue.json.bak" Missing
+Настройки: отложено=0, неизвестно=0, исключено секретов=0
+Клавиши: запуск=F2; пауза=F3; стоп=F4; defaults=3; legacy_upgrade=false
+Кандидат shortcuts.v1 SHA-256=2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502
+Клавиши Rust: New; другие назначения не заменяются.
+Сведения настроек: playback=None;shuffle=0; неизвестно=0; безопасные предложения=0; требуют проверки=0
+Журнал настроек SHA-256=4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52
+Библиотека: Не все активные записи и необходимые вложения прошли проверку.
+Записей: 3 · исходников проверено: 3 · готовы: 1 · с ошибками: 2
+PIANINO-LIBRARY-CHECK-1
+index=ready
+notes=0
+records=3
+record=00000000000000000000000000000001;748;a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15;2;1
+issue=metadata;Сведения или обложка отсутствуют.
+record=00000000000000000000000000000002;8202;09b6b73b4d664ae545f7a0863e71efa2c1108a6cc15470ac8b3f13dbae00e12c;24;2
+issue=original;Необычный, отсутствующий или заблокированный файл.
+issue=metadata;Сведения или обложка отсутствуют.
+record=00000000000000000000000000000003;62;227dbbf31a2e8830d01791b4f03bdf69929ea6fff67116bce0bfce0399fd9f7c;3;0
+END-PIANINO-LIBRARY-CHECK-1
+Индекс Rust: отсутствует.
+Песня: "00000000000000000000000000000001.autoplay"; Legacy; 748 bytes; SHA-256=a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15; notes=2; Unique
+Песня: "00000000000000000000000000000002.autoplay"; Legacy; 8202 bytes; SHA-256=09b6b73b4d664ae545f7a0863e71efa2c1108a6cc15470ac8b3f13dbae00e12c; notes=24; Unique
+Песня: "00000000000000000000000000000003.autoplay"; Legacy; 62 bytes; SHA-256=227dbbf31a2e8830d01791b4f03bdf69929ea6fff67116bce0bfce0399fd9f7c; notes=3; Unique
+Песни: candidates=3; valid=3; unique=3; duplicates=0; refused=0; notes=29; ignored=1
+Прочитано по бюджету: 18992 байт.
+Прочитаны только именованные вложения библиотеки; прочий кэш, браузер, логи и фоновые задания не обследованы.
+Старый индекс не активируется. При наличии корзины исходные индекс, workspace и её файлы сохраняются в отдельном ZIP; ссылки очереди остаются неактивными. Задания, позиции и неутверждённые настройки не исполняются. Повтор/перемешивание — только пустая новая очередь.
+План SHA-256: 8bb6341e0e7141cf6d32deb4f5ceee986f9c493f1a187c74ce5c434c2a049463
+Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию.

@@ -45,6 +45,13 @@ pub fn run() -> std::io::Result<()> {
     let root = match args.as_slice() {
         [] => None,
         [mode, root] if mode == "--root" => Some(std::path::PathBuf::from(root)),
+        #[cfg(current_owner_schedule)]
+        [mode, root, schedule, held, release, generation]
+            if mode == "--root" && schedule == "--owner-grant-events" =>
+        {
+            crate::owner_schedule::install(held, release, generation)?;
+            Some(std::path::PathBuf::from(root))
+        }
         _ => return Err(std::io::ErrorKind::InvalidInput.into()),
     };
     ui::run(root)

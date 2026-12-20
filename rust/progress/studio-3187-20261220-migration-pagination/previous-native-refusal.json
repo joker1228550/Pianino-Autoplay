@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.migration-pagination.previous-native-refusal.v1",
+  "passed": true,
+  "source": "exact retained app70 UIA snapshot",
+  "cases": [
+    {
+      "stage": "page1",
+      "rejected": true,
+      "reason": "migration complete bounded report page and blocked staging",
+      "original_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f"
+    },
+    {
+      "stage": "page2",
+      "rejected": true,
+      "reason": "migration complete bounded report page and blocked staging",
+      "original_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f"
+    }
+  ],
+  "new_native_executed": false
+}

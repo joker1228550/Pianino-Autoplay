@@ -143,6 +143,12 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
             node.role = Role::CheckBox;
             node.invoke = false;
             node.toggle = Some(panel.chosen(key));
+        } else if panel.tab == 1 && matches!(key, 13 | 14) {
+            node.help = if panel.chosen(key) {
+                "Выбранный комплект. Проверка и создание отдельной копии выполняются следующими командами."
+            } else {
+                "Выбрать этот вид комплекта. Текущий план будет сброшен без записи файлов."
+            }.into();
         } else if key <= 2 && panel.chosen(key) {
             node.help = "Выбранное направление переноса".into();
         }

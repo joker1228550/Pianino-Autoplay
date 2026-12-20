@@ -1,0 +1,36 @@
+{
+  "files": [
+    {
+      "path": "cache-cleanup.json",
+      "bytes": 6038,
+      "sha256": "80ea08c0cd7ae32c193f355278a0343f515e064f4feecdb04ff8ecec8c736b10"
+    },
+    {
+      "path": "compat-results.json",
+      "bytes": 480,
+      "sha256": "9b0ad9b14001808a6e4571cda30cff38b1f1542c319abc54879a1c985e54754f"
+    },
+    {
+      "path": "final-results.json",
+      "bytes": 746,
+      "sha256": "484239c2f75f1302931cae068ec7e111ae33e73457e7814be4c8ecd453e5415e"
+    },
+    {
+      "path": "gate-syntax-results.json",
+      "bytes": 290,
+      "sha256": "052b85776dedad79929eac73f489931cf5981743aa9e8524b3d18df6923e1e32"
+    },
+    {
+      "path": "local-logs.zip",
+      "bytes": 27587,
+      "sha256": "4874b0dd209dedf5d3d3ab83d72a1c394b2b26d58470fc16e9bef9829bd67d9b"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 8817,
+      "sha256": "b479557fb593718bc2a7f0c4d4bc7158d751e2c2ac63dc3f863b278a000fc824"
+    }
+  ],
+  "count": 6,
+  "bytes": 43958
+}

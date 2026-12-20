@@ -1,0 +1,72 @@
+{
+  "schema": "pianino.owner-return.compact-evidence.v1",
+  "files": [
+    {
+      "file": "api.json",
+      "bytes": 8908,
+      "sha256": "17c2af4e00f60b1e95fbbcde2a6e1f4921dfc149d47f8f163348c265c0d56922"
+    },
+    {
+      "file": "archive-verification.json",
+      "bytes": 334,
+      "sha256": "cde0cb0d0486700bbbbdb425bcb2967d130a751449a410954dd278af9515addc"
+    },
+    {
+      "file": "exact-readback.json",
+      "bytes": 1851,
+      "sha256": "823cd7b7b2cbd9329354c02a5c7eff57e3ae87887ba98dc35476cdca9141bdb8"
+    },
+    {
+      "file": "exact-reader-self-test.json",
+      "bytes": 3960,
+      "sha256": "3d1413289293939f44eda52b7f36d740ba65bc11a2cedc507731e0c7a7a954da"
+    },
+    {
+      "file": "local-results.json",
+      "bytes": 153,
+      "sha256": "e35b8b3e39e47de0003b296f190898c266f999b0c6adfda26f5c035c7e9da102"
+    },
+    {
+      "file": "native-evidence.zip",
+      "bytes": 137525,
+      "sha256": "c126b5dac34a7bbc5df33048e58f20924c7f5420564e23762f55392c7f30b074"
+    },
+    {
+      "file": "native-inventory.json",
+      "bytes": 45934,
+      "sha256": "47d8baf08e5fd72248058384494902741431a9a26d944cc320049f4d6fe779e9"
+    },
+    {
+      "file": "owner-return-B-library.png",
+      "bytes": 40913,
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "file": "owner-return-plan-B.png",
+      "bytes": 32162,
+      "sha256": "50e95c76ab38ac3d7babb22a9164ae8d09396ccaa54c7aec643bb007928cb9bb"
+    },
+    {
+      "file": "owner-return-prepared.png",
+      "bytes": 16295,
+      "sha256": "eb3198172a044fe963c4994e7343a6aac8da79ff74e3136ef2134acb4c972bd9"
+    },
+    {
+      "file": "owner-return-rollback-A.png",
+      "bytes": 40913,
+      "sha256": "5fa46c1d2f7ff2ba41d4e90b3c5393579b49c490fca2979788bc264229a4e86d"
+    },
+    {
+      "file": "source-binding-check.json",
+      "bytes": 135,
+      "sha256": "804991e8aa8b2ce08b467898ffeac4195c2da1fc2f9548dad9fa58bc79fc13c3"
+    },
+    {
+      "file": "visual-inspection.json",
+      "bytes": 1116,
+      "sha256": "ec0021b143ec32145bcd185d71fcdad25fbb5acb418f485cf019d7aee3cee6a2"
+    }
+  ],
+  "retained_public_ci_key_only": true,
+  "native_items": 234
+}

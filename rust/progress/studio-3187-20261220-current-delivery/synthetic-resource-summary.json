@@ -1,0 +1,43 @@
+{
+  "schema": "pianino-current-delivery-local-evidence-v1",
+  "fixture": "rust/fixtures/neon-etude.mid + canonical synthetic one-track library.json",
+  "private_bytes": false,
+  "resource_pin": {
+    "schema": "pianino-current-bundle-v1",
+    "manifest_bytes": 451,
+    "manifest_sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4"
+  },
+  "summary": {
+    "manifest_sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4",
+    "archive_sha256": "32b8d1ad177bfa66edce1a0d53278f0aa32880c2aa603c98c69bd1ef892e2178",
+    "tracks": 1,
+    "originals": 0,
+    "covers": 0,
+    "bytes": 1619
+  },
+  "linux_companion": {
+    "bytes": 70620872,
+    "sha256": "4104871e94b9fd538c6c34c88e61ea6eac9d7d0c490bd3c6e48db9cb09037153",
+    "commands_exercised": [
+      "--prepare-current-bundle",
+      "--verify-current-bundle"
+    ],
+    "windows_portable_execution": false
+  },
+  "native_semantic_negative_controls": [
+    "explicit visible UserCover claimed but cover absent: actual attachment diagnostic",
+    "original reference lacks verified MIDI/link: actual original diagnostic",
+    "self-consistent library hashes but invalid MIDI score"
+  ],
+  "new_delivery_test_cases": 15,
+  "new_delivery_passed_linux": 14,
+  "new_delivery_skipped_linux": 1,
+  "total_test_cases": 40,
+  "total_passed_linux": 39,
+  "total_skipped_linux": 1,
+  "native_cached_has_cover_positive": {
+    "preserved_scalar": true,
+    "archive_bytes_unchanged": true,
+    "invented_asset": false
+  }
+}
