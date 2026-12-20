@@ -135,10 +135,10 @@ def pending(raw, expected_kind=None):
 
 
 def no_pin(raw):
-    require(41 <= len(raw) <= 161 and raw[:8] == b"PNSTUD01"
+    require(len(raw) == 89 and raw[:8] == b"PNSTUD01"
             and raw[-32:] == sha256(raw[:-32]).digest(), "retired session envelope")
-    flags = raw[8]
-    require(flags in (0, 1) and len(raw) == 41 + (48 if flags else 0), "retired session still has pending pin")
+    require(raw[8] == 1 and struct.unpack_from("<Q", raw, 9)[0] != 0,
+            "retired session still has pending pin or invalid opened cue")
     return digest(raw)
 
 
@@ -170,8 +170,26 @@ def verify(path, exe, worker, commit):
     cases = report.get("cases", [])
     require([r.get("kind") for r in cases] == list(KINDS), "pending mode coverage")
     packages = {row["stage"]: row["files"] for row in report.get("packages", [])}
-    require(set(packages) == {k + suffix for k in KINDS for suffix in ("-initial", "-final")},
+    retired = report.get("retired_sessions", [])
+    retired_stages = {"late-cancel"} | {k + "-cancel" for k in KINDS}
+    require(len(retired) == 4 and {r.get("stage") for r in retired} == retired_stages,
+            "pending retired-session coverage")
+    require(set(packages) == {k + suffix for k in KINDS for suffix in ("-initial", "-final")} | retired_stages,
             "pending package snapshot coverage")
+    for row in retired:
+        stage = row["stage"]
+        directory = root / "packages" / stage
+        require(inventory(directory) == packages[stage], "retired package bytes differ: " + stage)
+        inspect_package(directory, expected_inputs, initial=False)
+        session = directory / "Working/PianinoStudio/NeonPreview/Music/studio.pns"
+        require(type(row.get("present")) is bool and row["present"] == session.exists(),
+                "retired session presence differs: " + stage)
+        if session.exists():
+            no_pin(session.read_bytes())
+            require(data.get(stage + "-session.pns") == session.read_bytes(), "retired session bytes differ")
+        else:
+            require(stage + "-session.pns" not in data, "absent session was fabricated")
+        require(stage != "late-cancel" or not session.exists(), "late rejected write published a session")
     decoded_cases = []
     for case in cases:
         kind = case["kind"]
@@ -193,7 +211,6 @@ def verify(path, exe, worker, commit):
                 "pending explicit restore changed captured operation")
         require(data[kind + "-undone.pianino"] == data[kind + "-cancelled.pianino"] == base,
                 "pending Cancel/Undo save changed applied base")
-        no_pin(data[kind + "-cancel-session.pns"])
         if kind == "note":
             require(parsed["velocity"] == 91 and parsed["linked"] is False, "pending note value")
         elif kind == "batch":
@@ -209,7 +226,6 @@ def verify(path, exe, worker, commit):
         decoded_cases.append(dict(kind=kind, operation=parsed, checkpoint_sha256=digest(raw_version),
                                   restored_sha256=version["digest"], base_sha256=digest(base)))
     require(data.get("occupied-target.bin") == b"owned pending-recovery target", "pending conflicting target changed")
-    no_pin(data["late-cancel-session.pns"])
     rejected = decode_version(data["late-cancel-version.pnversion"])
     require(pending(rejected["payload"], "note")[0]["velocity"] == 91, "pending held write was not real")
     lines = checked(root, report["transcript"]).splitlines(keepends=True)

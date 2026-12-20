@@ -156,9 +156,20 @@ class Proof(ProfileProof):
         self.invoke("late_cancel", "source.action.back")
         require(self.ui.message(self.hwnd, 0x8167, 0, 0) == 1, "CI held delivery release refused")
         self.observe("late_discarded", {187: 0, 189: 1, 30: 1, 38: 0, 42: 0})
+        self.retired_session("late-cancel", require_absent=True)
+
+    def retired_session(self, stage, require_absent=False):
+        # An empty production session has no file. Retain a complete package
+        # snapshot so the independent reader can check absence as well as a
+        # surviving opened cue; never manufacture an empty PNSTUD record.
         session = self.profile / "Music/studio.pns"
-        no_pin(session.read_bytes())
-        self.retain(session, "late-cancel-session.pns")
+        present = session.exists()
+        require(not require_absent or not present, "late rejected write published a session")
+        if present:
+            no_pin(session.read_bytes())
+            self.retain(session, stage + "-session.pns")
+        self.package_snapshot(self.profile.parents[2], stage)
+        self.evidence.setdefault("retired_sessions", []).append(dict(stage=stage, present=present))
 
     def offer(self, kind):
         self.invoke(kind + "_recovery_music", "home.music")
@@ -238,8 +249,7 @@ class Proof(ProfileProof):
             self.owned_key(kind + "_leave_selection", 27)
         self.observe(kind + "_cancelled", {30: 1, 61: 0, 64: 0, 38: 0, 42: 0, 76: 0},
                      lambda n: "source.notes" in n)
-        no_pin((self.profile / "Music/studio.pns").read_bytes())
-        self.retain(self.profile / "Music/studio.pns", kind + "-cancel-session.pns")
+        self.retired_session(kind + "-cancel")
         self.invoke(kind + "_save_cancelled", "source.action.save")
         self.observe(kind + "_cancel_saved", {38: 0, 42: 0, 64: 0, 61: 0, 76: 0})
         require((self.profile / "Recovered.pianino").read_bytes() == base, "Cancel did not save exact applied base")
