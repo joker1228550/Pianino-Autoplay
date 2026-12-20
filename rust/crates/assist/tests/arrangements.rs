@@ -2,7 +2,7 @@
 //! clock provenance separate from permission to join generated segments.
 use pianino_assist::majestic::{Key, Layout, Review, Tempo, prepare};
 use pianino_midi::{
-    Edit, Project, Song,
+    ControlMessage, Edit, Project, Song,
     legacy_stream::{Stream, encode_tracks},
 };
 
@@ -221,7 +221,23 @@ fn a_and_b_share_ticks_through_pedal_tempo_change_and_consent_to_slow_down() {
     let a = p.song().clone();
     assert_eq!(
         (a.notes.len(), a.notes[0].pitch, a.controls().len()),
-        (19, 60, 2)
+        (19, 60, 3)
+    );
+    assert_eq!(
+        a.controls()
+            .iter()
+            .map(|c| (c.tick, c.port, c.channel, c.message))
+            .collect::<Vec<_>>(),
+        [
+            (0, 0, 0, ControlMessage::Program(0)),
+            (0, 0, 0, ControlMessage::Change(64, 127)),
+            (900, 0, 0, ControlMessage::Change(64, 0)),
+        ]
+    );
+    assert!(
+        a.controls()
+            .windows(2)
+            .all(|c| c[0].event_order < c[1].event_order)
     );
     assert_eq!(a.tempo_map, source.original().tempo_map);
     assert!(prepare(&p, &layout(), Tempo::Keep).unwrap().midi().is_err());

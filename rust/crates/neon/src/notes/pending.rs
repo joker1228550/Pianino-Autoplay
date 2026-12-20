@@ -51,7 +51,10 @@ impl Book {
             return Ok(None);
         };
         let field = u8::try_from(self.field).map_err(|_| MIXED)?;
-        let cursor = self.project.id_at(self.cursor).ok_or(MIXED)?;
+        // Book and Selection retain original rows even when the applied view
+        // reorders or omits attacks. id_at indexes that projected view instead.
+        let ids = self.project.ids();
+        let cursor = ids.get(self.cursor).copied().ok_or(MIXED)?;
         let operation = match kind {
             PendingKind::Note => Operation::Note {
                 edit: self.draft.ok_or(MIXED)?,
@@ -66,7 +69,7 @@ impl Book {
                 let mut selected = s
                     .rows
                     .iter()
-                    .map(|&row| self.project.id_at(row).ok_or(MIXED))
+                    .map(|&row| ids.get(row).copied().ok_or(MIXED))
                     .collect::<Result<Vec<_>, _>>()?;
                 if selected != self.selected_ids() {
                     return Err("Выбор групповой правки изменился после открытия");
@@ -76,7 +79,7 @@ impl Book {
                     edit: self.batch.as_ref().ok_or(MIXED)?.snapshot(),
                     field,
                     selected,
-                    anchor: self.project.id_at(s.anchor).ok_or(MIXED)?,
+                    anchor: ids.get(s.anchor).copied().ok_or(MIXED)?,
                     marks: s.marks,
                     slot: u8::try_from(s.slot).map_err(|_| MIXED)?,
                 }

@@ -94,6 +94,20 @@ pub struct SettingDestination {
     pub description: &'static str,
     aliases: &'static str,
 }
+impl SettingDestination {
+    /// Stable read-only CI identity, independent of the visible search order.
+    pub fn diagnostic_id(&self) -> isize {
+        match self.control {
+            Control::OpenPreparation => 1,
+            Control::OpenMidiImport => 2,
+            Control::OpenKeyboardTiming => 3,
+            Control::OpenData => 4,
+            Control::OpenPlayback => 5,
+            Control::OpenAppearance => 6,
+            _ => 0,
+        }
+    }
+}
 pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
     SettingDestination {
         control: Control::OpenAppearance,
@@ -355,16 +369,16 @@ mod tests {
     }
     #[test]
     fn named_settings_search_is_multilingual_order_independent_and_side_effect_free() {
-        for (query, expected) in [
-            ("ИМПОРТ   октава", Control::OpenMidiImport),
-            ("октава MIDI", Control::OpenMidiImport),
-            ("наДёЖНЫЙ темп", Control::OpenPreparation),
-            ("ручные интервалы", Control::OpenKeyboardTiming),
-            ("явный выбор кэша", Control::OpenData),
-            ("повтор фрагмент", Control::OpenPlayback),
-            ("LoopEnabled", Control::OpenPlayback),
-            ("масштаб текст", Control::OpenAppearance),
-            ("125 шрифт", Control::OpenAppearance),
+        for (query, expected, identity) in [
+            ("ИМПОРТ   октава", Control::OpenMidiImport, 2),
+            ("октава MIDI", Control::OpenMidiImport, 2),
+            ("наДёЖНЫЙ темп", Control::OpenPreparation, 1),
+            ("ручные интервалы", Control::OpenKeyboardTiming, 3),
+            ("явный выбор кэша", Control::OpenData, 4),
+            ("повтор фрагмент", Control::OpenPlayback, 5),
+            ("LoopEnabled", Control::OpenPlayback, 5),
+            ("масштаб текст", Control::OpenAppearance, 6),
+            ("125 шрифт", Control::OpenAppearance, 6),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;
@@ -373,6 +387,7 @@ mod tests {
             assert_eq!(editor.setting_match_count(), 1, "{query}");
             assert_eq!(editor.match_count(), 1, "{query}");
             assert_eq!(editor.selected_setting().unwrap().control, expected);
+            assert_eq!(editor.selected_setting().unwrap().diagnostic_id(), identity);
             assert_eq!(editor.group, DATA_GROUP);
             assert_eq!(editor.focus, Control::Find);
             editor.accept_match();

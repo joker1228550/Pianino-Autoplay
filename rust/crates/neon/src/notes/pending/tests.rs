@@ -64,6 +64,184 @@ fn assert_one_undo(book: &mut Book, action: usize, base: &[u8]) {
     assert!(book.can_undo() && !book.can_redo());
 }
 
+fn reprojected(folder: &Folder, excluded: bool) -> Book {
+    let mut book = folder.book(MIDI, "mid");
+    book.begin();
+    if excluded {
+        book.adjust(0x58);
+    } else {
+        book.draft.as_mut().unwrap().offset = i64::try_from(
+            book.project
+                .original()
+                .notes
+                .iter()
+                .map(|note| note.end_tick)
+                .max()
+                .unwrap()
+                + u64::from(book.project.original().ppq),
+        )
+        .unwrap();
+    }
+    apply(&mut book, 13);
+    assert_ne!(book.project.id_at(0), Some(book.project.ids()[0]));
+    if excluded {
+        assert_eq!(book.project.id_at(book.project.ids().len() - 1), None);
+    }
+    book.save().unwrap();
+    book
+}
+
+#[test]
+fn note_recovery_keeps_original_cursor_after_applied_reordering_or_exclusion() {
+    for excluded in [false, true] {
+        for last in [false, true] {
+            let folder = Folder::new();
+            let mut book = reprojected(&folder, excluded);
+            let base = fs::read(&book.path).unwrap();
+            let prior = book.project.clone();
+            book.cursor = if last {
+                book.project.ids().len() - 1
+            } else {
+                0
+            };
+            let id = book.id();
+            book.begin();
+            book.adjust(0x44);
+            let bytes = book.recovery_bytes().unwrap();
+            let envelope = pending::open(&bytes).unwrap().unwrap();
+            assert_eq!(envelope.base, base);
+            assert_eq!(envelope.state.cursor, id);
+            let copy = folder.0.join("Нота-после-правки.pianino");
+            let mut restored = restore(&copy, &bytes);
+            assert_eq!((restored.cursor, restored.id()), (book.cursor, id));
+            assert_eq!(restored.draft, book.draft);
+            assert_eq!(restored.recovery_bytes().unwrap(), bytes);
+            restored.finish_draft();
+            assert_eq!(restored.recovery_bytes().unwrap(), base);
+            assert!(!restored.dirty());
+
+            let mut restored = restore(&copy, &bytes);
+            assert_one_undo(&mut restored, 13, &base);
+            for &original_id in prior.ids() {
+                let mut expected = prior.edit(original_id);
+                expected.offset += i64::from(original_id == id);
+                assert_eq!(restored.project.edit(original_id), expected);
+            }
+            assert_eq!(restored.project.bytes(), MIDI);
+            assert_eq!(fs::read(&book.path).unwrap(), base);
+            assert_eq!(fs::read(folder.0.join("Исходная.mid")).unwrap(), MIDI);
+            assert!(!copy.exists());
+        }
+    }
+}
+
+#[test]
+fn batch_recovery_keeps_original_rows_anchor_and_cursor_after_projection_changes() {
+    for excluded in [false, true] {
+        for last in [false, true] {
+            let folder = Folder::new();
+            let mut book = reprojected(&folder, excluded);
+            let base = fs::read(&book.path).unwrap();
+            let prior = book.project.clone();
+            let last_row = prior.ids().len() - 1;
+            let rows = [0, 2, last_row];
+            let ids: Vec<_> = rows.iter().map(|&row| prior.ids()[row]).collect();
+            book.cursor = 0;
+            book.pick();
+            book.select(selection::CLEAR).unwrap();
+            for row in rows {
+                book.select(selection::CHECK + row).unwrap();
+            }
+            book.select(selection::MARKS).unwrap();
+            book.select(selection::NEXT_SLOT).unwrap();
+            book.cursor = if last { last_row } else { 0 };
+            book.select(selection::APPLY).unwrap();
+            book.adjust(0x44);
+            let bytes = book.recovery_bytes().unwrap();
+            let state = pending::open(&bytes).unwrap().unwrap().state;
+            assert_eq!(state.cursor, prior.ids()[book.cursor]);
+            let Operation::Batch {
+                selected, anchor, ..
+            } = state.operation
+            else {
+                panic!("pending group required");
+            };
+            let mut canonical = ids.clone();
+            canonical.sort_unstable();
+            assert_eq!(selected, canonical);
+            assert_eq!(anchor, prior.ids()[0]);
+
+            let copy = folder.0.join("Группа-после-правки.pianino");
+            let mut restored = restore(&copy, &bytes);
+            assert_eq!(restored.cursor, book.cursor);
+            assert_eq!(restored.selected_ids(), ids);
+            let selection = restored.selection.as_ref().unwrap();
+            assert_eq!(selection.rows, rows.into_iter().collect());
+            assert_eq!(
+                (selection.anchor, selection.marks, selection.slot),
+                (0, true, 1)
+            );
+            assert_eq!(restored.recovery_bytes().unwrap(), bytes);
+            restored.discard_draft();
+            assert!(restored.selecting());
+            assert_eq!(restored.recovery_bytes().unwrap(), base);
+            assert!(!restored.dirty());
+
+            let mut restored = restore(&copy, &bytes);
+            assert_one_undo(&mut restored, 13, &base);
+            for &id in prior.ids() {
+                let mut expected = prior.edit(id);
+                expected.offset += i64::from(ids.contains(&id));
+                assert_eq!(restored.project.edit(id), expected);
+            }
+            assert_eq!(restored.project.bytes(), MIDI);
+            assert_eq!(fs::read(&book.path).unwrap(), base);
+            assert_eq!(fs::read(folder.0.join("Исходная.mid")).unwrap(), MIDI);
+            assert!(!copy.exists());
+        }
+    }
+}
+
+#[test]
+fn tracks_recovery_keeps_original_note_cursor_after_projection_changes() {
+    for excluded in [false, true] {
+        for last in [false, true] {
+            let folder = Folder::new();
+            let mut book = reprojected(&folder, excluded);
+            let base = fs::read(&book.path).unwrap();
+            let prior = book.project.clone();
+            book.cursor = if last { prior.ids().len() - 1 } else { 0 };
+            book.open_rack().unwrap();
+            book.rack_action(tracks::DOWN, 6).unwrap();
+            let bytes = book.recovery_bytes().unwrap();
+            assert_eq!(
+                pending::open(&bytes).unwrap().unwrap().state.cursor,
+                prior.ids()[book.cursor]
+            );
+            let copy = folder.0.join("Дорожки-после-правки.pianino");
+            let mut restored = restore(&copy, &bytes);
+            assert_eq!(restored.cursor, book.cursor);
+            assert_eq!(
+                restored.pending_snapshot().unwrap(),
+                book.pending_snapshot().unwrap()
+            );
+            assert_eq!(restored.recovery_bytes().unwrap(), bytes);
+            restored.rack_action(27, 6).unwrap();
+            assert_eq!(restored.recovery_bytes().unwrap(), base);
+            assert!(!restored.dirty());
+
+            let mut restored = restore(&copy, &bytes);
+            assert_one_undo(&mut restored, tracks::APPLY, &base);
+            assert_eq!(restored.project.edits(), prior.edits());
+            assert_eq!(restored.project.mix(), &book.rack.as_ref().unwrap().plan);
+            assert_eq!(restored.project.bytes(), MIDI);
+            assert_eq!(fs::read(&book.path).unwrap(), base);
+            assert_eq!(fs::read(folder.0.join("Исходная.mid")).unwrap(), MIDI);
+            assert!(!copy.exists());
+        }
+    }
+}
+
 #[test]
 fn note_snapshot_preserves_savepoint_source_history_and_cancel_apply_semantics() {
     let folder = Folder::new();

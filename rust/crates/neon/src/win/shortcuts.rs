@@ -508,13 +508,8 @@ pub(super) fn metric(app: &App, i: usize, n: usize) -> isize {
         135 => p.map_or(-1, |p| p.setting_match_count() as isize),
         136 => p.map_or(-1, |p| p.match_count() as isize),
         137 => p.map_or(-1, |p| {
-            p.selected_setting().map_or(0, |item| {
-                sc::SETTING_DESTINATIONS
-                    .iter()
-                    .position(|x| x.control == item.control)
-                    .unwrap() as isize
-                    + 1
-            })
+            p.selected_setting()
+                .map_or(0, sc::SettingDestination::diagnostic_id)
         }),
         138 => p.map_or(-1, |p| p.cursor as isize),
         139 => p.is_some_and(|p| p.draft != app.keys) as isize,

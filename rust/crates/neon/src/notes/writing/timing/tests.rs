@@ -158,7 +158,22 @@ fn explicit_dialect_keeps_source_semantics_and_rejects_timed_or_existing_studio_
     let r = e.legacy_rules().unwrap();
     assert_eq!((r.normal_ms, r.fast_ms, r.hold_ms), (55, 15, 43));
     assert_eq!(r.mappings, [('q', 'w')]);
-    assert_eq!(e.compile().unwrap().song(), &old_song);
+    let compiled = e.compile().unwrap();
+    // The text compiler makes the source's implicit 120 BPM explicit in SMF.
+    // That one Tempo event precedes all notes in the new stream; its musical
+    // clock and every other note field must still match the source exactly.
+    let mut expected = old_song.clone();
+    for note in &mut expected.notes {
+        note.attack_event_order += 1;
+        note.release_event_order += 1;
+    }
+    assert!(
+        compiled
+            .bytes()
+            .windows(7)
+            .any(|b| b == b"\0\xff\x51\x03\x07\xa1\x20")
+    );
+    assert_eq!(compiled.song(), &expected);
     assert_eq!(legacy.original_book().root().bytes(), SOURCE);
     assert!(!legacy.can_open_legacy_text());
 

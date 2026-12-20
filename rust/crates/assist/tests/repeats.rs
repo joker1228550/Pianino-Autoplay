@@ -223,10 +223,26 @@ fn touching_authored_segments_are_not_removable_even_at_exact_repeat_times() {
     );
     let first = review(&source);
     let second = review(first.midi().unwrap());
+    // The game export writes the implicit default tempo before the attacks.
+    // Stream ordinals include that retained Tempo event; musical endpoints,
+    // their relative order and all other note fields must remain exact.
+    let mut expected = parse(&source).unwrap().notes;
+    for note in &mut expected {
+        note.attack_event_order += 1;
+        note.release_event_order += 1;
+    }
     for result in [&first, &second] {
         assert_eq!(result.generated, [false; 3]);
         assert_eq!((result.report.added, result.report.restored), (0, 0));
-        assert_eq!(result.song.notes, parse(&source).unwrap().notes);
+        assert_eq!(result.song.notes, expected);
+        assert!(result.song.controls().is_empty());
+        assert!(
+            result
+                .midi()
+                .unwrap()
+                .windows(7)
+                .any(|b| b == b"\0\xff\x51\x03\x07\xa1\x20")
+        );
     }
     assert_eq!(first.midi().unwrap(), second.midi().unwrap());
 }

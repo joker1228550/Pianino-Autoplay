@@ -85,6 +85,28 @@ fn t29_same_name_one_channel_pedal_disconnect_and_restore() {
             (22050, 2, 4, crate::ControlMessage::Change(64, 0))
         ]
     );
+    // The piano projection removes those CC events from its own stream.
+    // Retained note ordinals must close exactly the three removed positions,
+    // while every musical field and the archived take remain unchanged.
+    assert_eq!(
+        raw.controls()
+            .iter()
+            .map(|c| c.event_order)
+            .collect::<Vec<_>>(),
+        [4, 6, 11]
+    );
+    for note in &mut expected.notes {
+        note.attack_event_order -= raw
+            .controls()
+            .iter()
+            .filter(|c| c.event_order < note.attack_event_order)
+            .count() as u32;
+        note.release_event_order -= raw
+            .controls()
+            .iter()
+            .filter(|c| c.event_order < note.release_event_order)
+            .count() as u32;
+    }
     expected.tempo_map.controls = Default::default();
     assert_eq!(expected, restored.song(true, false).unwrap());
     assert_eq!(raw.duration_us, 500_000);

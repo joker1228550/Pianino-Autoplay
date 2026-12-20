@@ -29,7 +29,7 @@ FLAGS = ("physical_input", "physical_sound", "physical_midi", "physical_game",
          "physical_monitor_dpi", "narrator_manual", "os_settings_changed",
          "full_corpus", "user_playlist", "production_acceptance")
 METRICS = (0, 30, 37, 38, 39, 42, 43, 70, 185, 186, 187, 188, 189,
-           315, 316, 695, 697, 717, 718, 740, 741, 742, 743, 744)
+           315, 316, 690, 695, 697, 717, 718, 740, 741, 742, 743, 744)
 SOUND = (80, 81, 84, 85, 86, 89, 90, 94, 95, 96, 97, 98, 99)
 STALE = "System.Windows.Automation.ElementNotAvailableException"
 NEGATIVE = {"stale_pcm_apply": STALE, "stale_port_channel": STALE,
@@ -233,7 +233,8 @@ def view_contract(step, nodes, row):
     require(set(values)=={str(k) for k in METRICS} and set(sound)=={str(k) for k in SOUND}
             and all(type(v) is int for v in (*values.values(),*sound.values())),"MIDI telemetry format")
     require(values["43"]==0 and values["742"]==0 and values["743"]==0
-            and values["695"]==4 and values["697"]==1 and values["315"]==0
+            and values["695"]==3 and values["697"]==1 and values["690"]==0
+            and values["70"]==4 and values["315"]==0
             and sound["86"]==65 and sound["90"]==0 and sound["97"]==0,
             "MIDI unexpected audition, repeat, output persistence or source")
     pickers={"port0_empty":(3,0,None,0),"port0_channel":(3,1,None,0),

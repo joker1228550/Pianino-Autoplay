@@ -24,7 +24,7 @@ SIZE = (880, 520)
 FLAGS = ("physical_input", "physical_sound", "physical_game", "physical_monitor_dpi",
          "narrator_manual", "all_surfaces", "header_scaled", "hud_scaled",
          "os_settings_changed", "production_acceptance")
-METRICS = (0, 30, 37, 38, 39, 42, 43, 70, 315)
+METRICS = (0, 30, 37, 38, 39, 42, 43, 70, 315, 690, 695, 697)
 FONT_FILES = ("Manrope-Regular.ttf", "Manrope-SemiBold.ttf", "Manrope-Bold.ttf", "Unbounded-Medium.ttf")
 # step, page, applied percent, file percent (None means absent), capture
 STAGES = (
@@ -279,6 +279,9 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                 and values["0"] == values["43"] == 0 and values["30"] == int(page == "source"),
                 "text-scale activated transport or different page")
         if page in ("studio","source"):
+            require(values["70"] == 10 and values["690"] == 0
+                    and values["695"] == 3 and values["697"] == 1,
+                    "text-scale synthetic startup document differs")
             document = {k:v for k,v in values.items() if k not in ("30","315")}
             if not core: core = document
             require(document == core, "text-scale changed document/current note")

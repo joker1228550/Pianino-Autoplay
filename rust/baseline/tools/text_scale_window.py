@@ -107,8 +107,11 @@ class Proof(NativeProof):
         require(len(windows)==1,"ambiguous owned text-scale window")
         self.hwnd=windows[0]
         if song:
-            self.wait(lambda:self.metric(695)==10 and self.metric(697)==1 and not self.metric(690),
-                      "text-scale synthetic document",25)
+            # 695 identifies Startup; the separate score metric 70 counts notes.
+            self.wait(lambda:self.metric(695)==3 and self.metric(697)==1
+                      and not self.metric(690) and self.metric(70)==10,
+                      "text-scale synthetic document",25,
+                      expected={"695":3,"697":1,"690":0,"70":10})
         else:
             self.wait(lambda:self.metric(315)==1,"text-scale empty Home",15)
         require(self.appearance(0)==1,"text-scale CI protocol absent")

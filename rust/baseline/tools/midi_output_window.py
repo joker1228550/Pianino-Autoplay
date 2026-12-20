@@ -122,8 +122,11 @@ class Proof(NativeProof):
         require(len(windows)==1,"MIDI ambiguous owned window")
         self.hwnd=windows[0]
         if ci and song:
-            self.wait(lambda:self.metric(695)==4 and self.metric(697)==1 and not self.metric(690),
-                      "MIDI synthetic document preparation",25)
+            # 695 is the loading destination (Startup=3); 70 counts score notes.
+            self.wait(lambda:self.metric(695)==3 and self.metric(697)==1
+                      and not self.metric(690) and self.metric(70)==4,
+                      "MIDI synthetic document preparation",25,
+                      expected={"695":3,"697":1,"690":0,"70":4})
         self.resize(); self.ui.foreground(self.hwnd); self.owned()
         self.evidence["processes"].append(dict(label=label,ci=ci,pid=self.process.pid,hwnd=int(self.hwnd)))
         if self.client is None: self.client=Client(self.output,self.evidence)
