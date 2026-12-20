@@ -22,7 +22,8 @@ unsafe extern "system" {
     fn SetEvent(event: Handle) -> i32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
 }
-#[link(name = "kernelbase")]
+// Generate the import library; the supported SDK runner may omit kernelbase.lib.
+#[link(name = "kernelbase", kind = "raw-dylib")]
 unsafe extern "system" {
     fn CompareObjectHandles(first: Handle, second: Handle) -> i32;
 }

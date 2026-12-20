@@ -1,0 +1,40 @@
+{
+  "schema": "pianino.gate-repair.evidence.v1",
+  "files": [
+    {
+      "file": "current-bundle-failed.log.gz",
+      "bytes": 20525,
+      "sha256": "4af8c0fa9a87cc4455b21c245193681042f580a628edb25e877ace7aafb10e83"
+    },
+    {
+      "file": "dirty-capture-lifecycle.json",
+      "bytes": 913,
+      "sha256": "3ce1975a8c07869fb6e68e8d497baf5d82da3b15e69f94b7f39b64b8e64cfb99"
+    },
+    {
+      "file": "dirty-reader-self-test.json",
+      "bytes": 2916,
+      "sha256": "34df54de086480cdefefc446e01dd84d22d726277bf3053142b411ec7c698840"
+    },
+    {
+      "file": "failed-jobs.json",
+      "bytes": 957,
+      "sha256": "dc7e4bb5c6b6346e6e5f6440b352a622870cb602c314f8c7ff9d5c4446221bf4"
+    },
+    {
+      "file": "local-results.json",
+      "bytes": 509,
+      "sha256": "590c055c4119c90b82a23712e0146323885581060eff4191c8dccab128889a6b"
+    },
+    {
+      "file": "owner-abandon-failed.log.gz",
+      "bytes": 11962,
+      "sha256": "826f74cf5d6f20a0de052a7148281fd572b8a95750e837af75bd812468f087ad"
+    },
+    {
+      "file": "owner-dirty-failed.log.gz",
+      "bytes": 12634,
+      "sha256": "1ef75f9b77a6e75693ad563158f2f1b26c42d3b7e7185a4c0aadabc13b9aab8b"
+    }
+  ]
+}

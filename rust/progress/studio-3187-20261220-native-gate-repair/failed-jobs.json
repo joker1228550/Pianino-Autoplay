@@ -1,0 +1,26 @@
+[
+  {
+    "job_id": 156249136691,
+    "run_id": 50637236428,
+    "file": "owner-abandon-failed.log.gz",
+    "encoded_bytes": 44230,
+    "encoded_sha256": "ec8fba77eaf86ac42077ab16b065635631905b95b235f61d38f4e96a501dc2cc",
+    "representation": "GitHub connector UTF-8 decoded job log; CRLF retained where returned"
+  },
+  {
+    "job_id": 156249136996,
+    "run_id": 50637236335,
+    "file": "owner-dirty-failed.log.gz",
+    "encoded_bytes": 48065,
+    "encoded_sha256": "132f414531197f2fc7c382104c59d470ad4535906205485eb01226f51296fa97",
+    "representation": "GitHub connector UTF-8 decoded job log; CRLF retained where returned"
+  },
+  {
+    "job_id": 156249137167,
+    "run_id": 50637236453,
+    "file": "current-bundle-failed.log.gz",
+    "encoded_bytes": 116901,
+    "encoded_sha256": "a83a207bade5a49219bff5b363081287de5cdc0837e7eeb555008dca86c3b6b5",
+    "representation": "GitHub connector UTF-8 decoded job log; CRLF retained where returned"
+  }
+]

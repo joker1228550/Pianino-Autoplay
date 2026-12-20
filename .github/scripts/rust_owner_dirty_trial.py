@@ -255,7 +255,7 @@ class DirtyProof(returned_native.ReturnProof):
         proof.exact(self.ui.text(hwnd), "Pianino Studio", "unexpected ordinary recovery/error dialog")
         return hwnd
 
-    def read_guard(self, stage, hwnd):
+    def read_guard(self, stage, hwnd, *, retain=True):
         C, W = self.win.C, self.win.W
         origin, client = W.POINT(), W.RECT()
         proof.require(self.win.client_to_screen(hwnd, C.byref(origin)) and self.ui.get_client(hwnd, C.byref(client)), "actual dirty guard geometry")
@@ -277,12 +277,23 @@ class DirtyProof(returned_native.ReturnProof):
             dpi=self.ui.get_dpi(hwnd), client=[client.right, client.bottom], text="\n".join(text),
             buttons=sorted(buttons, key=lambda r: r["id"]), native_actions=len(self.record["native_actions"]))
         proof.guard(row, self.process.pid, int(self.hwnd))
-        self.record["guards"].append(row)
+        if retain:
+            self.record["guards"].append(row)
         return row
 
     def capture_guard(self, row):
         C, win = self.win.C, self.win
         hwnd, (width, height) = row["window"]["hwnd"], row["client"]
+        proof.exact(self.read_guard(row["stage"], hwnd, retain=False), row,
+                    "actual dirty guard changed before repaint")
+        redraw = win.api("RedrawWindow", win.W.BOOL, win.W.HWND,
+                         C.POINTER(win.W.RECT), win.W.HANDLE, win.W.UINT)
+        # A visible HWND and populated controls can precede their first paint.
+        # INVALIDATE | ERASE | ALLCHILDREN | UPDATENOW synchronously draws this
+        # exact modal and its children. The owner-thread acknowledgement does
+        # not click either button or retry Restart. No timeout is extended.
+        proof.require(redraw(hwnd, None, None, 0x0185), "synchronous owned modal repaint")
+        proof.exact(self.ui.message(hwnd, 0), 0, "actual modal owner-thread paint acknowledgement")
         dc, bits = win.create_dc(None), C.c_void_p()
         proof.require(dc, "actual modal capture DC")
         header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, width*height*4, 0, 0, 0, 0))
@@ -291,17 +302,28 @@ class DirtyProof(returned_native.ReturnProof):
             bitmap = win.create_dib(dc, header, 0, C.byref(bits), None, 0)
             proof.require(bitmap and bits.value, "actual modal capture DIB")
             old = win.select_object(dc, bitmap)
-            proof.require(old and win.print_window(hwnd, dc, 3), "real owned modal PrintWindow")
+            proof.require(old, "actual modal capture bitmap selection")
+            C.memset(bits, 0, width*height*4)
+            printed = bool(win.print_window(hwnd, dc, 3))
             raw = C.string_at(bits, width*height*4)
             rgb = bytearray(width*height*3)
             rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
             colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
-            proof.require(len(colors) >= 8 and colors.most_common(1)[0][1] < width*height*.99, "blank actual unsaved-project dialog")
             name = "owner-dirty-" + row["stage"] + "-dialog.png"
             data = win.png_bytes(width, height, rgb)
-            self.record["captures"].append(dict(**self.file(name, data), width=width, height=height,
+            # Keep the one actual raster even when its paint/pixel/identity
+            # check fails; a rejected PrintWindow frame is diagnostic evidence.
+            captured = dict(**self.file(name, data), width=width, height=height,
                 colors=len(colors), theme="native-system-dialog", capture_flags=3, stage=row["stage"],
-                surface="dirty-dialog", pid=self.process.pid, hwnd=int(hwnd), capture="PrintWindow-owned-client"))
+                surface="dirty-dialog", pid=self.process.pid, hwnd=int(hwnd), capture="PrintWindow-owned-client",
+                print_succeeded=printed, paint=dict(api="RedrawWindow", flags=0x0185,
+                    succeeded=True, owner_ack_message=0, owner_ack_result=0))
+            self.record["captures"].append(captured)
+            proof.require(printed, "real owned modal PrintWindow")
+            captured["guard_after"] = self.read_guard(row["stage"], hwnd, retain=False)
+            proof.guard_capture(captured, row, self.process.pid, int(self.hwnd))
+            proof.require(len(colors) >= 8 and colors.most_common(1)[0][1] < width*height*.99,
+                          "blank actual unsaved-project dialog")
         finally:
             if old: win.select_object(dc, old)
             if bitmap: win.delete_object(bitmap)

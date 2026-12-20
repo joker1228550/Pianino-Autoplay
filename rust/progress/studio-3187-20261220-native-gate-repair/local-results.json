@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.native-gate-repair.local.v1",
+  "base_commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "owner_schedule": {
+    "state_tests": 4,
+    "reader_controls": 21,
+    "rustfmt": true,
+    "windows_gnu_object_configs": [
+      "ordinary",
+      "scheduled"
+    ],
+    "incompatible_native_proof_rejected": true,
+    "msvc_native_executed": false
+  },
+  "current_bundle": {
+    "ast": true,
+    "reader_controls": 10,
+    "windows_native_executed": false
+  },
+  "full_acceptance": false
+}

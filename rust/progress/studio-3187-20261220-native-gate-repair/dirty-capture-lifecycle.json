@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "native_executed": false,
+  "cases": [
+    {
+      "case": "valid",
+      "passed": true,
+      "printed": 1,
+      "error": null,
+      "rejected_raster_saved": false
+    },
+    {
+      "case": "blank",
+      "passed": true,
+      "printed": 1,
+      "error": "blank actual unsaved-project dialog",
+      "rejected_raster_saved": true
+    },
+    {
+      "case": "print-failure",
+      "passed": true,
+      "printed": 1,
+      "error": "real owned modal PrintWindow",
+      "rejected_raster_saved": true
+    },
+    {
+      "case": "changed-owner",
+      "passed": true,
+      "printed": 1,
+      "error": "same modal owner with Cancel as the actual default differs",
+      "rejected_raster_saved": true
+    },
+    {
+      "case": "repaint-failure",
+      "passed": true,
+      "printed": 0,
+      "error": "synchronous owned modal repaint",
+      "rejected_raster_saved": false
+    }
+  ]
+}

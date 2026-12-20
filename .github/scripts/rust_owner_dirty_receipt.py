@@ -352,6 +352,14 @@ def guard(value, pid, owner):
     return window["hwnd"]
 
 
+def guard_capture(value, observed, pid, owner):
+    exact(value["paint"], dict(api="RedrawWindow", flags=0x0185, succeeded=True,
+          owner_ack_message=0, owner_ack_result=0), "synchronous owned modal/children repaint")
+    require(value["print_succeeded"] is True, "actual modal PrintWindow did not succeed")
+    guard(value["guard_after"], pid, owner)
+    exact(value["guard_after"], observed, "modal owner, controls or geometry changed during capture")
+
+
 def panel(value, pid, owner):
     exact((value["pid"], value["owner_hwnd"], value["class"], value["caption"], value["visible"], value["client"], value["dpi"]),
           (pid, owner, handoff.PANEL_CLASS, "Pianino Studio · Обновления", True, [720, 568], 96), "actual ordinary owned Updates page")
@@ -602,6 +610,7 @@ def captures(folder, value, processes):
             observed = next(g for g in value["guards"] if g["stage"] == row["stage"])
             exact((row["hwnd"], [row["width"], row["height"]]), (observed["window"]["hwnd"], observed["client"]), "real modal raster geometry")
             exact((row["theme"], row["capture_flags"]), ("native-system-dialog", 3), "actual system dialog capture")
+            guard_capture(row, observed, processes[role]["pid"], value["studio_hwnd"])
         else:
             size = [720, 568] if row["surface"] == "updates" else [960, 600]
             hwnd = value["panels"][0]["panel"]["hwnd"] if row["surface"] == "updates" else value["application_hwnds"][role]
@@ -828,6 +837,19 @@ def self_test():
     for label, mutate in changes:
         altered = copy.deepcopy(modal); mutate(altered)
         reject(label, lambda altered=altered: guard(altered, 103, 301))
+    painted = dict(paint=dict(api="RedrawWindow", flags=0x0185, succeeded=True,
+        owner_ack_message=0, owner_ack_result=0), print_succeeded=True, guard_after=copy.deepcopy(modal))
+    guard_capture(painted, modal, 103, 301)
+    for label, mutate in (
+        ("guard-repaint-skipped-children", lambda v: v["paint"].update(flags=0x0105)),
+        ("guard-repaint-asynchronous", lambda v: v["paint"].update(flags=0x0085)),
+        ("guard-repaint-failed", lambda v: v["paint"].update(succeeded=False)),
+        ("guard-print-failed", lambda v: v.update(print_succeeded=False)),
+        ("guard-changed-after-paint", lambda v: v["guard_after"]["window"].update(hwnd=303)),
+        ("guard-resized-after-paint", lambda v: v["guard_after"].update(client=[601, 220])),
+        ("guard-child-replaced-after-paint", lambda v: v["guard_after"]["buttons"][0].update(hwnd=330))):
+        altered = copy.deepcopy(painted); mutate(altered)
+        reject(label, lambda altered=altered: guard_capture(altered, modal, 103, 301))
     ordinary = dict(CLAIMS, open_items=OPEN_ITEMS)
     flags(ordinary)
     for name, bad in (("application_ci_mode", True), ("ci_metrics_observed", True), ("ordinary_dirty_close_cancel", False),
@@ -932,6 +954,9 @@ def negative_controls(path, commit):
         ("dirty-draft-instead-of-document", lambda v: v["guards"][0].update(text="Режим обновлений изменён")),
         ("guard-wrong-owned-HWND", lambda v: v["guards"][0].update(owner_hwnd=v["setup_hwnd"])),
         ("guard-default-OK", lambda v: v["guards"][0].update(default_id=1)),
+        ("guard-paint-skipped-children", lambda v: next(r for r in v["captures"] if r["surface"] == "dirty-dialog")["paint"].update(flags=0x0105)),
+        ("guard-post-capture-owner-changed", lambda v: next(r for r in v["captures"] if r["surface"] == "dirty-dialog")["guard_after"].update(owner_hwnd=v["setup_hwnd"])),
+        ("guard-unsuccessful-PrintWindow", lambda v: next(r for r in v["captures"] if r["surface"] == "dirty-dialog").update(print_succeeded=False)),
         ("guard-Cancel-became-OK", lambda v: v["native_actions"][1].update(control_id=1)),
         ("cancel-killed-Studio", lambda v: v["cancel_result"].update(studio_exit=0)),
         ("missing-new-explicit-Restart", lambda v: v["native_actions"].pop(2)),

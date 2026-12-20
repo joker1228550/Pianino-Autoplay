@@ -130,7 +130,10 @@ class Proof(NativeProof):
         for name in ("pianino-neon.exe", "pianino-profile.exe", "WebView2Loader.dll"):
             shutil.copyfile(self.exe.parent/name, binary/name)
         shutil.copytree(self.exe.parent/"fonts", binary/"fonts")
-        self.exe = binary / "pianino-neon.exe"; self.worker = binary / "pianino-profile.exe"
+        # TemporaryDirectory may use a Windows 8.3 spelling. Keep both copied
+        # paths canonical, just like the original binaries in __init__.
+        self.exe = (binary / "pianino-neon.exe").resolve(strict=True)
+        self.worker = (binary / "pianino-profile.exe").resolve(strict=True)
         build = delivery._json({"current_bundle": pin})
         (binary / "build.json").write_bytes(build)
         self.retain(build, "installed-build.json")
@@ -169,9 +172,15 @@ class Proof(NativeProof):
         require(handle, "current bundle owned process image unavailable")
         try:
             name, size = C.create_unicode_buffer(32768), W.DWORD(32768)
-            require(self.ui.process_image(handle, 0, name, C.byref(size)) and Path(name.value).resolve() == self.exe,
-                    "current bundle actual process image differs")
-            image_sha = digest(Path(name.value).read_bytes())
+            queried = bool(self.ui.process_image(handle, 0, name, C.byref(size)))
+            self.evidence["process_image_query"] = dict(query_ok=queried,
+                expected=str(self.exe), observed=name.value)
+            require(queried, "current bundle process image query failed")
+            actual = Path(name.value).resolve(strict=True)
+            self.evidence["process_image_query"]["canonical"] = str(actual)
+            require(actual == self.exe, "current bundle actual process image differs")
+            image_sha = digest(actual.read_bytes())
+            require(image_sha == self.evidence["exe_sha256"], "current bundle process image bytes differ")
         finally: self.ui.close_handle(handle)
         self.evidence["process"] = dict(pid=self.process.pid, hwnd=int(self.hwnd), ci=True, image_sha256=image_sha)
         self.client = Client(self.output, self.evidence, startup_timeout=45)
