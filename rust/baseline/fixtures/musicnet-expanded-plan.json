@@ -1,0 +1,448 @@
+{
+  "schema": "pianino-musicnet-expanded-plan-v1",
+  "revision": "459f23609ce043ea9c5d53924823cda20123a9b0",
+  "source": "https://zenodo.org/records/5120004",
+  "mirror": "brontosaurusJH/HPNN-multipitch-estimation",
+  "selection": "first-three-nonoverlapping-clean-annotation-windows-nearest-20s",
+  "role": "development-only",
+  "model_training_exposure": "unverified",
+  "recordings": [
+    {
+      "track": "1759",
+      "members": [
+        {
+          "file": "test_data/1759.wav",
+          "bytes": 34338874,
+          "git_oid": "4d9f959a28c24269e23cf196eb0af6e9672f3b5f"
+        },
+        {
+          "file": "test_labels/1759.csv",
+          "bytes": 70952,
+          "git_oid": "4f272feffa4473622aba9889020513ea913c9056"
+        }
+      ],
+      "windows": [
+        {
+          "first": 90078,
+          "last": 958942,
+          "notes": 245,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 959966,
+          "last": 1848797,
+          "notes": 203,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 1865693,
+          "last": 2766814,
+          "notes": 216,
+          "programs": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "track": "1819",
+      "members": [
+        {
+          "file": "test_data/1819.wav",
+          "bytes": 31306810,
+          "git_oid": "acb3c968925bfadc17774668e1725d0943e3e4c6"
+        },
+        {
+          "file": "test_labels/1819.csv",
+          "bytes": 58892,
+          "git_oid": "5c5155d94e7c37fc2998e30a9e83cf8213fc1197"
+        }
+      ],
+      "windows": [
+        {
+          "first": 28126,
+          "last": 910813,
+          "notes": 149,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        },
+        {
+          "first": 917982,
+          "last": 1769950,
+          "notes": 154,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        },
+        {
+          "first": 1834974,
+          "last": 2742238,
+          "notes": 190,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2106",
+      "members": [
+        {
+          "file": "test_data/2106.wav",
+          "bytes": 39982138,
+          "git_oid": "57276950988cb1aaef9e86d8d4bcb22c4bc57357"
+        },
+        {
+          "file": "test_labels/2106.csv",
+          "bytes": 94891,
+          "git_oid": "524ffdeb6b79fc18cccc14bbb24e86a138346370"
+        }
+      ],
+      "windows": [
+        {
+          "first": 9694,
+          "last": 893406,
+          "notes": 192,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        },
+        {
+          "first": 893917,
+          "last": 1781725,
+          "notes": 203,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        },
+        {
+          "first": 1782238,
+          "last": 2663902,
+          "notes": 157,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2191",
+      "members": [
+        {
+          "file": "test_data/2191.wav",
+          "bytes": 18141754,
+          "git_oid": "a62d3d2ba8fbfa2fb7f818143b5e5f7b2a009702"
+        },
+        {
+          "file": "test_labels/2191.csv",
+          "bytes": 27175,
+          "git_oid": "8fdb2e890a0eca72291ca7d9105e064c9f8ca964"
+        }
+      ],
+      "windows": [
+        {
+          "first": 4062,
+          "last": 885214,
+          "notes": 119,
+          "programs": [
+            40
+          ]
+        },
+        {
+          "first": 885214,
+          "last": 1770461,
+          "notes": 117,
+          "programs": [
+            40
+          ]
+        },
+        {
+          "first": 1770461,
+          "last": 2651614,
+          "notes": 117,
+          "programs": [
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2298",
+      "members": [
+        {
+          "file": "test_data/2298.wav",
+          "bytes": 27081274,
+          "git_oid": "fc5425d6a3ab2321b9a0b89a98a7918280c13f88"
+        },
+        {
+          "file": "test_labels/2298.csv",
+          "bytes": 37419,
+          "git_oid": "d6e45692a0a7c3f1e3f3e43225a4dc114cfc2185"
+        }
+      ],
+      "windows": [
+        {
+          "first": 99294,
+          "last": 982494,
+          "notes": 127,
+          "programs": [
+            42
+          ]
+        },
+        {
+          "first": 982494,
+          "last": 1867742,
+          "notes": 123,
+          "programs": [
+            42
+          ]
+        },
+        {
+          "first": 1867742,
+          "last": 2750430,
+          "notes": 137,
+          "programs": [
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2303",
+      "members": [
+        {
+          "file": "test_data/2303.wav",
+          "bytes": 16344634,
+          "git_oid": "4096bc5d9c9450f48d116b85cdee2a489483fb26"
+        },
+        {
+          "file": "test_labels/2303.csv",
+          "bytes": 29496,
+          "git_oid": "47c7d9b26f22c79f59abaa276275949f492450a7"
+        }
+      ],
+      "windows": [
+        {
+          "first": 1502,
+          "last": 885214,
+          "notes": 173,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 885214,
+          "last": 1764829,
+          "notes": 181,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 1764829,
+          "last": 2574302,
+          "notes": 165,
+          "programs": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2382",
+      "members": [
+        {
+          "file": "test_data/2382.wav",
+          "bytes": 20814394,
+          "git_oid": "80c46cb220cbc8015873e1551a4eb46e4d84a318"
+        },
+        {
+          "file": "test_labels/2382.csv",
+          "bytes": 104899,
+          "git_oid": "5e6329da1d8be0c37825e99f6107af4e95d76058"
+        }
+      ],
+      "windows": [
+        {
+          "first": 10206,
+          "last": 904670,
+          "notes": 300,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        },
+        {
+          "first": 904670,
+          "last": 1787357,
+          "notes": 442,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        },
+        {
+          "first": 1787357,
+          "last": 2669534,
+          "notes": 476,
+          "programs": [
+            40,
+            41,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2416",
+      "members": [
+        {
+          "file": "test_data/2416.wav",
+          "bytes": 24542266,
+          "git_oid": "ae4de6afa8d9dbf5c1ac95a5d9c385dcf65d0621"
+        },
+        {
+          "file": "test_labels/2416.csv",
+          "bytes": 57813,
+          "git_oid": "4f63a181aa6e48fb3bc4454cc88a56ca495939c7"
+        }
+      ],
+      "windows": [
+        {
+          "first": 10206,
+          "last": 893406,
+          "notes": 208,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        },
+        {
+          "first": 899549,
+          "last": 1783262,
+          "notes": 228,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        },
+        {
+          "first": 1783262,
+          "last": 2667486,
+          "notes": 203,
+          "programs": [
+            60,
+            70,
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2556",
+      "members": [
+        {
+          "file": "test_data/2556.wav",
+          "bytes": 26717242,
+          "git_oid": "7b7af0aee029021de5f85cd4b6142245b4f709e5"
+        },
+        {
+          "file": "test_labels/2556.csv",
+          "bytes": 72560,
+          "git_oid": "b21c9c459cd79fd8a59b1fc8ee41ca3771d1fd42"
+        }
+      ],
+      "windows": [
+        {
+          "first": 2014,
+          "last": 873950,
+          "notes": 189,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 873950,
+          "last": 1753565,
+          "notes": 239,
+          "programs": [
+            0
+          ]
+        },
+        {
+          "first": 1753565,
+          "last": 2651102,
+          "notes": 229,
+          "programs": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "track": "2628",
+      "members": [
+        {
+          "file": "test_data/2628.wav",
+          "bytes": 21994042,
+          "git_oid": "17eae57ff7929b2e79e80f308a08aa867163c0b9"
+        },
+        {
+          "file": "test_labels/2628.csv",
+          "bytes": 73570,
+          "git_oid": "56608f9eae0b0623e5cc601d36edaf4dc507f855"
+        }
+      ],
+      "windows": [
+        {
+          "first": 10718,
+          "last": 898014,
+          "notes": 274,
+          "programs": [
+            0,
+            40
+          ]
+        },
+        {
+          "first": 904158,
+          "last": 1786846,
+          "notes": 263,
+          "programs": [
+            0,
+            40
+          ]
+        },
+        {
+          "first": 1786846,
+          "last": 2669022,
+          "notes": 195,
+          "programs": [
+            0,
+            40
+          ]
+        }
+      ]
+    }
+  ]
+}

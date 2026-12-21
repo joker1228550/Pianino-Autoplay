@@ -1,0 +1,129 @@
+name: Pianino Dettato 30-fragment real MusicNet development measurement
+on:
+  push:
+    branches: ['verification/musicnet-expanded-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freeze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Offline fixed plan and annotation boundaries
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_musicnet_expanded
+      - name: Fetch and independently verify all 20 exact original mirror members and 30 PCM excerpts before inference
+        run: |
+          python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          python -B rust/baseline/tools/dettato_musicnet_expanded.py stage --root "$RUNNER_TEMP/musicnet-all" --work "$RUNNER_TEMP/cohort"
+          python -B rust/baseline/tools/dettato_musicnet_expanded.py check --root "$RUNNER_TEMP/musicnet-all" --work "$RUNNER_TEMP/cohort"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: expanded-frozen-cohort
+          path: ${{ runner.temp }}/cohort/evidence/expanded-stage.json
+          retention-days: 7
+          if-no-files-found: error
+  measure:
+    needs: freeze
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        track: ['1759','1819','2106','2191','2298','2303','2382','2416','2556','2628']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      TRACK: ${{ matrix.track }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-frozen-cohort
+          path: ${{ runner.temp }}/frozen
+      - name: Recreate exact selected three source intervals and verify original weights
+        run: |
+          python -m venv "$RUNNER_TEMP/dettato-venv"
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py stage --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval"
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py models --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          cd rust
+          cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Verify original native graph and pinned independent upstream
+        run: |
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/eval" --host rust/target/release/pianino-recognize
+          src="$RUNNER_TEMP/dettato-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
+      - name: Measure all three fragments and independently read actual native MIDI
+        run: |
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          set +e
+          "$py" -B rust/baseline/tools/dettato_eval.py evaluate-long --case-timeout 1200 --work "$RUNNER_TEMP/eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+          code=$?
+          set -e
+          # A strict musical-quality failure is retained as a measured result,
+          # not hidden. Incomplete inference or bad source/MIDI fails finalize.
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py finalize --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json" --host rust/target/release/pianino-recognize
+          echo "Original evaluator exit: $code"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: expanded-${{ matrix.track }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/eval/evidence/expanded-measurement.json
+            ${{ runner.temp }}/eval/evidence/long-evaluation.json
+            ${{ runner.temp }}/eval/evidence/*.long.mid
+            ${{ runner.temp }}/eval/evidence/*.measurement.json
+  aggregate:
+    needs: [freeze,measure]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: expanded-*
+          path: ${{ runner.temp }}/results
+      - name: Require all 30 fragments and ten source groups, report by recording
+        run: |
+          python -B rust/baseline/tools/dettato_musicnet_expanded.py aggregate --work "$RUNNER_TEMP/results" --full "$RUNNER_TEMP/results/expanded-frozen-cohort/expanded-stage.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: expanded-summary
+          path: ${{ runner.temp }}/results/expanded-summary.json
+          retention-days: 7
+  strict-quality:
+    needs: aggregate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-summary
+          path: ${{ runner.temp }}/summary
+      - name: Preserve existing per-case strict parity requirement
+        run: |
+          python -c 'import json,sys; r=json.load(open(sys.argv[1],encoding="utf-8")); assert r["complete"] and r["case_count"]==30 and r["strict_parity_pass_count"]==30, "Measured development corpus did not pass strict musical parity"' "$RUNNER_TEMP/summary/expanded-summary.json"
