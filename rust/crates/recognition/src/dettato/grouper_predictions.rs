@@ -34,6 +34,23 @@ pub struct SongPredictions {
 }
 
 impl SongPredictions {
+    pub(super) fn scope_empty(n: usize, d: usize, e: usize, window_seconds: f64) -> Result<Self, String> {
+        if !(1..=384).contains(&d) || !(1..=128).contains(&e)
+            || !(1.0..=24.).contains(&window_seconds)
+        {
+            return Err(INVALID.into());
+        }
+        reserve_bytes(n, 0, d, e)?;
+        let mut probabilities = Vec::new();
+        let mut embeddings = Vec::new();
+        let mut hidden = Vec::new();
+        probabilities.try_reserve_exact(n).map_err(|_| INVALID)?;
+        embeddings.try_reserve_exact(n.checked_mul(e).ok_or(INVALID)?).map_err(|_| INVALID)?;
+        hidden.try_reserve_exact(n.checked_mul(d).ok_or(INVALID)?).map_err(|_| INVALID)?;
+        Ok(Self { probabilities, embeddings, hidden, windows: Vec::new(), window_seconds,
+            hidden_width: d, embedding_width: e })
+    }
+
     pub fn dimensions(&self) -> (usize, usize) {
         (self.hidden_width, self.embedding_width)
     }

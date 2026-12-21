@@ -29,6 +29,7 @@ mod grouper_lane;
 pub mod grouper_model;
 pub mod grouper_predictions;
 mod half;
+pub mod instrument_scope;
 pub mod instrument_study;
 pub mod instruments;
 pub mod lane;
@@ -254,7 +255,26 @@ pub fn stitch_at_rate(
     samples: usize,
     rate: usize,
     cancel: &AtomicBool,
+    tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
+) -> Result<Stitched, String> {
+    stitch_at_rate_observed(samples, rate, cancel, tracks, None)
+}
+
+fn event_order(a: &Event, b: &Event) -> std::cmp::Ordering {
+    a.note
+        .start
+        .total_cmp(&b.note.start)
+        .then(a.program.cmp(&b.program))
+        .then(a.note.pitch.cmp(&b.note.pitch))
+        .then(a.note.end.total_cmp(&b.note.end))
+}
+
+fn stitch_at_rate_observed(
+    samples: usize,
+    rate: usize,
+    cancel: &AtomicBool,
     mut tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
+    mut trace: Option<&mut instrument_scope::StitchTrace>,
 ) -> Result<Stitched, String> {
     check(cancel)?;
     let chunks = chunks_at_rate(samples, rate)?;
@@ -266,7 +286,7 @@ pub fn stitch_at_rate(
         continuations: 0,
     };
     let mut previous: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
-    for chunk in chunks {
+    for (segment, chunk) in chunks.into_iter().enumerate() {
         check(cancel)?;
         let start = time(chunk.core.start);
         let end = time(chunk.core.end);
@@ -275,7 +295,7 @@ pub fn stitch_at_rate(
         let first = song.notes.len();
         // Only older chunks can own matching attacks. Do not collapse
         // simultaneous notes from the current chunk, even on the same key.
-        for track in tracks(&chunk)? {
+        for (track_index, track) in tracks(&chunk)?.into_iter().enumerate() {
             check(cancel)?;
             if track.program > 127 {
                 return Err(INVALID.into());
@@ -290,6 +310,14 @@ pub fn stitch_at_rate(
                     check(cancel)?;
                 }
                 let [on, off, pitch, velocity] = row;
+                let origin = instrument_scope::Origin {
+                    segment,
+                    track: track_index,
+                    row: i,
+                };
+                if let Some(trace) = trace.as_deref_mut() {
+                    trace.raw_row();
+                }
                 if !on.is_finite()
                     || !off.is_finite()
                     || pitch.fract() != 0.
@@ -303,6 +331,9 @@ pub fn stitch_at_rate(
                 let onset = (left + on).max(0.);
                 let release = (left + off).min(right);
                 if onset >= end || release <= onset || tick(release) <= tick(onset) {
+                    if let Some(trace) = trace.as_deref_mut() {
+                        trace.dropped();
+                    }
                     continue;
                 }
                 let mut matches = previous
@@ -321,7 +352,13 @@ pub fn stitch_at_rate(
                         if release > n.end {
                             n.end = release;
                             song.continuations += 1;
+                            if let Some(trace) = trace.as_deref_mut() {
+                                trace.continuation();
+                            }
                         }
+                    }
+                    if let Some(trace) = trace.as_deref_mut() {
+                        trace.dropped();
                     }
                     continue;
                 }
@@ -333,6 +370,9 @@ pub fn stitch_at_rate(
                     n.end = n.end.max(release);
                     n.velocity = n.velocity.max(velocity);
                     song.duplicates += 1;
+                    if let Some(trace) = trace.as_deref_mut() {
+                        trace.duplicate();
+                    }
                     continue;
                 }
                 if song.notes.len() == LIMIT {
@@ -351,6 +391,9 @@ pub fn stitch_at_rate(
                     drum,
                     name: name.clone(),
                 });
+                if let Some(trace) = trace.as_deref_mut() {
+                    trace.created(origin);
+                }
             }
         }
         // Keep extended sustains, including those spanning several chunks.
@@ -368,14 +411,10 @@ pub fn stitch_at_rate(
         }
     }
     check(cancel)?;
-    song.notes.sort_by(|a, b| {
-        a.note
-            .start
-            .total_cmp(&b.note.start)
-            .then(a.program.cmp(&b.program))
-            .then(a.note.pitch.cmp(&b.note.pitch))
-            .then(a.note.end.total_cmp(&b.note.end))
-    });
+    if let Some(trace) = trace {
+        trace.sort(&song.notes, cancel)?;
+    }
+    song.notes.sort_by(event_order);
     check(cancel)?;
     Ok(song)
 }

@@ -1,0 +1,235 @@
+use super::*;
+use crate::{Note, dettato::{Track, chunks_at_rate, stitch_at_rate, stitch_at_rate_observed}};
+use std::sync::atomic::Ordering;
+
+#[test]
+fn scope_preflight_rejects_invalid_source_or_probe_before_model_work() {
+    for (frames, rate) in [(0, 16000), (128 * 16000 + 1, 16000), (1, 7999), (1, 192001), (usize::MAX, 192000)] {
+        assert_eq!(preflight(frames, rate, false), Err("source-limit"));
+    }
+    assert_eq!(preflight(128 * 16000, 16000, false), Ok(()));
+    assert_eq!(preflight(1, 8000, false), Ok(()));
+    assert_eq!(preflight(16000, 16000, true), Err("incompatible-probe"));
+    // The ordinary engine's source contract remains 1800 seconds.
+    assert!(chunks_at_rate(1800 * 16000, 16000).is_ok());
+}
+
+fn track(program: u8, drum: bool, notes: &[[f64; 4]]) -> Track {
+    Track { program, drum, name: Some((if drum { "Drums" } else { "fixture" }).into()), notes: notes.to_vec() }
+}
+
+fn fragments(chunk: &Chunk, rate: usize) -> Vec<Track> {
+    match chunk.core.start / (16 * rate) {
+        0 => vec![
+            track(0, false, &[[1., 1.3, 60., 91.], [1., 1.3, 60., 92.], [15.99, 19.9, 64., 80.], [18., 18.4, 65., 77.]]),
+            track(8, false, &[[1., 1.4, 60., 75.]]),
+            track(0, true, &[[0.1, 0.2, 36., 110.]]),
+        ],
+        1 => vec![
+            track(0, false, &[[3.99, 20.3, 64., 81.], [4.01, 20.5, 64., 88.], [0., 0.3, 70., 50.], [5., 5.3, 67., 90.]]),
+            track(0, true, &[[4.2, 4.3, 38., 100.]]),
+        ],
+        _ => vec![track(0, false, &[[0., 5.5, 64., 81.], [4.5, 4.8, 72., 90.]])],
+    }
+}
+
+#[test]
+fn scope_observer_preserves_baseline_order_unisons_continuations_drums_and_midi() {
+    let stop = AtomicBool::new(false);
+    let rate = 22050;
+    let samples = rate * 33 + rate / 2;
+    let ordinary = stitch_at_rate(samples, rate, &stop, |c| Ok(fragments(c, rate))).unwrap();
+    let mut trace = StitchTrace::new();
+    let observed = stitch_at_rate_observed(samples, rate, &stop, |c| Ok(fragments(c, rate)), Some(&mut trace)).unwrap();
+    assert_eq!(ordinary.notes, observed.notes);
+    assert!(same_events(&ordinary, &observed));
+    assert_eq!(ordinary.midi().unwrap().unwrap().transcription, observed.midi().unwrap().unwrap().transcription);
+    assert_eq!(trace.owners.len(), observed.notes.len());
+    assert_eq!(trace.counts.created + trace.counts.duplicates + trace.counts.dropped, trace.counts.raw_rows);
+    assert_eq!(trace.counts.duplicates, observed.duplicates);
+    assert_eq!(trace.counts.continuations, observed.continuations);
+    assert!(trace.counts.duplicates > 0 && trace.counts.continuations > 0 && trace.counts.dropped > 0);
+    assert_eq!(observed.notes.iter().filter(|n| n.note.start == 1. && n.note.pitch == 60).count(), 3);
+    for (event, origin) in observed.notes.iter().zip(&trace.owners) {
+        let chunks = chunks_at_rate(samples, rate).unwrap();
+        let tracks = fragments(&chunks[origin.segment], rate);
+        let row = tracks[origin.track].notes[origin.row];
+        assert_eq!(event.note.pitch, row[2] as u8);
+        assert_eq!(event.drum, tracks[origin.track].drum);
+        assert_eq!(event.note.start.to_bits(), (chunks[origin.segment].context.start as f64 / rate as f64 + row[0]).max(0.).to_bits());
+    }
+}
+
+fn prediction(n: usize) -> SongPredictions {
+    let mut p = SongPredictions::scope_empty(n, 2, 2, 24.).unwrap();
+    for i in 0..n {
+        let mut prob = [0.; COUNT];
+        prob[0] = 1.;
+        p.probabilities.push(prob);
+        p.embeddings.extend_from_slice(&[1., 0.]);
+        p.hidden.extend_from_slice(&[0x3c00 + i as u16, 0]);
+    }
+    if n != 0 {
+        let mut probabilities = vec![0; n * COUNT];
+        for row in probabilities.chunks_exact_mut(COUNT) { row[0] = 0x3c00; }
+        p.windows.push(WindowPrediction { origin: 0., rows: 0..n, probabilities,
+            embeddings: (0..n).flat_map(|_| [0x3c00, 0]).collect() });
+    }
+    p
+}
+
+fn context(start: usize, ons: &[f32], rate: usize) -> Context {
+    Context {
+        chunk: Chunk { core: start..start + 16 * rate, context: start.saturating_sub(4 * rate)..(start + 20 * rate).min(32 * rate) },
+        values: Predictions {
+            rows: ons.iter().map(|&on| { let mut meta = [0.; 12]; meta[..4].copy_from_slice(&[on, on + 0.3, 60., 0.]); meta[4] = 0.8; CapturedRow { meta } }).collect(),
+            prediction: prediction(ons.len()), rendered: vec![(0..ons.len()).collect()], ratio: 1.,
+        },
+    }
+}
+
+fn event(start: f64, drum: bool) -> Event {
+    Event { note: Note { start, end: start + 0.3, pitch: if drum { 36 } else { 60 }, velocity: 91 },
+        program: if drum { 0 } else { 8 }, drum, name: Some((if drum { "Drums" } else { "old" }).into()) }
+}
+
+fn fixture() -> (Vec<Context>, Stitched, Vec<Origin>) {
+    let rate = 16000;
+    let contexts = vec![context(0, &[1., 2., 17.], rate), context(16 * rate, &[1., 5., 6.], rate)];
+    let baseline = Stitched { notes: vec![event(1., false), event(1.5, true), event(2., false), event(17., false), event(18., false)], duration: 32., duplicates: 1, continuations: 1 };
+    let owners = vec![
+        Origin { segment: 0, track: 0, row: 0 }, Origin { segment: 0, track: 1, row: 0 },
+        Origin { segment: 0, track: 0, row: 1 }, Origin { segment: 1, track: 0, row: 1 }, Origin { segment: 1, track: 0, row: 2 },
+    ];
+    (contexts, baseline, owners)
+}
+
+#[test]
+fn scope_projection_uses_one_initial_owner_and_unchanged_learned_rows() {
+    let stop = AtomicBool::new(false);
+    let (contexts, baseline, owners) = fixture();
+    let (rows, p, lineage, windows) = project(&contexts, &baseline, &owners, 16000, &stop).unwrap();
+    assert_eq!(rows.iter().map(|r| r.source).collect::<Vec<_>>(), [0, 2, 3, 4]);
+    assert_eq!(p.hidden, [0x3c00, 0, 0x3c01, 0, 0x3c01, 0, 0x3c02, 0]);
+    assert_eq!(p.windows.len(), 2);
+    assert_eq!(p.windows[0].rows, 0..2);
+    assert_eq!(p.windows[1].rows, 2..4);
+    assert_eq!(p.windows[1].origin, 12.);
+    assert_eq!(windows[1].events, [3, 4]);
+    assert!(lineage[1].context_row.is_none());
+    assert_eq!(p.probabilities[2], contexts[1].values.prediction.probabilities[1]);
+    assert_eq!(p.windows[1].embeddings, contexts[1].values.prediction.windows[0].embeddings[2..]);
+    let groups = grouper_decode::groups(&rows, &p, Config::default(), &stop).unwrap();
+    assert_eq!(groups, [vec![0, 1, 2, 3]]);
+    let candidate = apply_decisions(&baseline, &rows, &[(0, groups[0].clone())], &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    assert_eq!(candidate.notes[1], baseline.notes[1]);
+    assert!(candidate.notes.iter().filter(|e| !e.drum).all(|e| e.program == TABLE[0].1));
+    assert_eq!(baseline.notes[0].program, 8);
+}
+
+#[test]
+fn scope_mapping_refuses_sparse_duplicate_missing_or_cross_core_owners() {
+    assert_eq!(owner_range(&[(0, 2), (4, 3)]).unwrap(), 2..4);
+    let mut reordered = vec![(0, 0), (1, 2), (2, 1)];
+    reordered.sort_by_key(|&(_, id)| id);
+    assert_eq!(owner_range(&reordered).unwrap(), 0..3);
+    assert_eq!(reordered, [(0, 0), (2, 1), (1, 2)]);
+    for ids in [vec![(0, 2), (1, 4)], vec![(0, 2), (1, 2)], vec![(0, usize::MAX)]] {
+        assert_eq!(owner_range(&ids).unwrap_err(), "noncontiguous-window-owners");
+    }
+    let stop = AtomicBool::new(false);
+    let (mut contexts, baseline, mut owners) = fixture();
+    owners[2] = owners[0];
+    assert!(project(&contexts, &baseline, &owners, 16000, &stop).is_err());
+    let (_, _, owners) = fixture();
+    contexts[1].values.prediction.windows[0].rows.end = 2;
+    assert!(matches!(project(&contexts, &baseline, &owners, 16000, &stop), Err("uncovered-owned-note")));
+    let (contexts, mut baseline, owners) = fixture();
+    baseline.notes[3].note.start = 15.;
+    assert!(matches!(project(&contexts, &baseline, &owners, 16000, &stop), Err("owner-outside-core")));
+}
+
+#[test]
+fn scope_window_permutation_keeps_paired_fp16_observations() {
+    let stop = AtomicBool::new(false);
+    // Two negative refined attacks are both clamped to source zero by the
+    // ordinary stitch. Source pitch order therefore reverses local row order.
+    let mut c = context(0, &[-0.02, -0.01], 16000);
+    c.values.rows[0].meta[2] = 72.;
+    c.values.prediction.windows[0].embeddings = vec![0x3c00, 0, 0, 0x3c00];
+    c.values.prediction.windows[0].probabilities[COUNT] = 0;
+    c.values.prediction.windows[0].probabilities[COUNT + 30] = 0x3c00;
+    let mut notes = vec![event(0., false), event(0., false)];
+    notes[0].note.pitch = 72;
+    let baseline = Stitched { notes, duration: 16., duplicates: 0, continuations: 0 };
+    let owners = [Origin { segment: 0, track: 0, row: 0 }, Origin { segment: 0, track: 0, row: 1 }];
+    let (rows, p, _, windows) = project(&[c], &baseline, &owners, 16000, &stop).unwrap();
+    assert_eq!(rows.iter().map(|r| r.source).collect::<Vec<_>>(), [1, 0]);
+    assert_eq!(p.windows[0].rows, 0..2);
+    assert_eq!(p.windows[0].embeddings, [0, 0x3c00, 0x3c00, 0]);
+    assert_eq!(p.windows[0].probabilities[30], 0x3c00);
+    assert_eq!(p.windows[0].probabilities[COUNT], 0x3c00);
+    assert_eq!(windows[0].events, [1, 0]);
+}
+
+#[test]
+fn scope_labels_preserve_exact_close_unisons_and_refuse_non_bijections() {
+    let stop = AtomicBool::new(false);
+    let (contexts, mut baseline, owners) = fixture();
+    let (rows, _, _, _) = project(&contexts, &baseline, &owners, 16000, &stop).unwrap();
+    // Distinct baseline attacks may become the same GM program. They must
+    // not undergo render_tracks' <=30 ms dedup or any new time rounding.
+    baseline.notes[2].note.start = f64::from_bits(baseline.notes[0].note.start.to_bits() + 1);
+    baseline.notes[2].note.end = baseline.notes[0].note.end;
+    let candidate = apply_decisions(&baseline, &rows, &[(0, vec![0, 1]), (30, vec![2, 3])], &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    assert_eq!(candidate.notes.len(), 5);
+    assert_ne!(candidate.notes[0].note.start.to_bits(), candidate.notes[2].note.start.to_bits());
+    for named in [vec![(0, vec![0, 0, 2, 3])], vec![(0, vec![0, 2, 3])], vec![(COUNT, vec![0, 1, 2, 3])]] {
+        assert!(apply_decisions(&baseline, &rows, &named, &stop).is_err());
+    }
+}
+
+#[test]
+fn scope_capture_budget_overflow_mixed_ratio_and_refusal_are_bounded() {
+    assert_eq!(checked_bytes(&[(usize::MAX, 2)]), None);
+    assert_eq!(checked_bytes(&[(usize::MAX, 1), (1, 1)]), None);
+    let stop = AtomicBool::new(false);
+    let mut capture = Capture::new(32 * 16000, 16000);
+    assert!(capture.active());
+    let p = prediction(2);
+    for budget in [Budget { rows: 1, visits: 2, bytes: CAPTURE_BYTES },
+        Budget { rows: 2, visits: 1, bytes: CAPTURE_BYTES }, Budget { rows: 2, visits: 2, bytes: 1 }] {
+        assert!(!capture_allowed(2, &p, budget));
+    }
+    let mut first = context(0, &[1.], 16000);
+    let geometry = Chunk { core: first.chunk.core.clone(), context: first.chunk.context.clone() };
+    capture.record(&geometry, Some(Fragment::Ready(first.values)), &stop).unwrap();
+    first = context(16 * 16000, &[5.], 16000);
+    first.values.ratio = f64::from_bits(1f64.to_bits() + 1);
+    capture.record(&first.chunk, Some(Fragment::Ready(first.values)), &stop).unwrap();
+    assert_eq!(capture.refusal, Some("mixed-tuning-ratios"));
+    assert!(!capture.active() && capture.contexts.is_empty());
+    assert!(!Capture::new(129 * 16000, 16000).active());
+    let mut trace = StitchTrace::new();
+    for _ in 0..=MAX_TRACE_ROWS { trace.raw_row(); }
+    trace.created(Origin { segment: 0, track: 0, row: 0 });
+    assert_eq!(trace.refusal, Some("trace-row-limit"));
+    assert!(trace.owners.is_empty());
+}
+
+#[test]
+fn scope_cancellation_is_cooperative_in_stitch_projection_and_assignment() {
+    let stop = AtomicBool::new(false);
+    let mut trace = StitchTrace::new();
+    let result = stitch_at_rate_observed(32 * 16000, 16000, &stop, |_| {
+        stop.store(true, Ordering::Release);
+        Ok(Vec::new())
+    }, Some(&mut trace));
+    assert_eq!(result.err().as_deref(), Some(crate::CANCELLED));
+    let (contexts, baseline, owners) = fixture();
+    assert!(matches!(project(&contexts, &baseline, &owners, 16000, &stop), Err("cancelled")));
+    assert!(matches!(apply_decisions(&baseline, &[], &[], &stop), Err("cancelled")));
+    assert!(trace.sort(&baseline.notes, &stop).is_err());
+}

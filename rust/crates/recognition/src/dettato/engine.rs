@@ -6,9 +6,9 @@ use super::{
     checkpoint::{self, Segments},
     chunks_at_rate, diagnostics,
     drum_features::{self, Preparation},
-    drum_model, drum_warning, drums, instrument_study,
+    drum_model, drum_warning, drums, instrument_scope, instrument_study,
     pitched::{self, Pitched},
-    resample, stitch_at_rate,
+    resample,
 };
 use crate::audio::SourceWav;
 use std::{ops::Range, path::Path, sync::atomic::AtomicBool};
@@ -202,6 +202,8 @@ impl Engine {
             Some(&mut trace),
             None,
             None,
+            None,
+            None,
         )?;
         if trace.len() != 3 * count || result.segments.len() != count {
             return Err(INVALID.into());
@@ -252,6 +254,8 @@ impl Engine {
             Some(&mut trace),
             Some(&mut drum_branches),
             None,
+            None,
+            None,
         )?;
         if trace.len() != 3 || result.segments.len() != 1 {
             return Err(INVALID.into());
@@ -290,6 +294,8 @@ impl Engine {
             None,
             None,
             Some(&mut capture),
+            None,
+            None,
         )?;
         if capture.contexts.len() != result.segments.len() {
             return Err(INVALID.into());
@@ -305,6 +311,23 @@ impl Engine {
             study.partition_replay =
                 instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;
         }
+        Ok((result, study))
+    }
+
+    /// Baseline is the ordinary bounded engine pass. A refused source-wide
+    /// decision never substitutes a local label or withholds that baseline.
+    pub fn run_wav_instrument_scope(
+        &self, source: &mut SourceWav, stop: &AtomicBool, progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, instrument_scope::Study), String> {
+        let rate = source.rate();
+        let samples = source.frames();
+        instrument_scope::preflight(samples, rate, instrument_scope::incompatible_parameters())?;
+        let mut capture = instrument_scope::Capture::new(samples, rate);
+        let mut trace = instrument_scope::StitchTrace::new();
+        let result = self.run_ranges_inner(samples, rate, Some(rate), stop,
+            |range| source.read_range(range, stop), progress, None, None, None, None,
+            Some(&mut capture), Some(&mut trace))?;
+        let study = self.pitched.finish_scope(capture, &result.song, trace, stop)?;
         Ok((result, study))
     }
 
@@ -345,6 +368,8 @@ impl Engine {
             None,
             None,
             None,
+            None,
+            None,
         )
     }
 
@@ -361,13 +386,15 @@ impl Engine {
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
         mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
         mut instrument_contexts: Option<&mut instrument_study::StudyCapture>,
+        mut scope: Option<&mut instrument_scope::Capture>,
+        stitch_trace: Option<&mut instrument_scope::StitchTrace>,
     ) -> Result<ResultSong, String> {
         // Only build source-rate tables if an uncached segment actually
         // needs inference. The two immutable rate pairs are reused within
         // this composition and released when the job ends.
         let mut pitched_rate = resample::RateCache::default();
         let mut drum_rate = resample::RateCache::default();
-        process_cached(
+        process_cached_observed(
             samples,
             rate,
             original_rate,
@@ -389,6 +416,8 @@ impl Engine {
                     .as_ref()
                     .is_some_and(|c| c.replay.is_some());
                 let mut observations = instrument_study::FragmentObservation::new(replay);
+                let mut scoped_fragment = None;
+                let scope_budget = scope.as_ref().filter(|capture| capture.active()).map(|capture| capture.budget());
                 if instrument_contexts.is_some() {
                     instrument_study::trace_source_context(chunk, pcm, rate, stop)?;
                 }
@@ -400,6 +429,7 @@ impl Engine {
                     trace.as_deref_mut(),
                     instrument_contexts.is_some().then_some(&mut observations),
                     &mut pitched_rate,
+                    scope_budget.map(|budget| (&mut scoped_fragment, budget)),
                 )?;
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {
@@ -452,9 +482,13 @@ impl Engine {
                 if let Some(capture) = instrument_contexts.as_deref_mut() {
                     capture.record(chunk, observations, &tracks, stop)?;
                 }
+                if let Some(capture) = scope.as_deref_mut() {
+                    capture.record(chunk, scoped_fragment, stop)?;
+                }
                 check(stop)?;
                 Ok((tracks, info))
             },
+            stitch_trace,
         )
     }
 }
@@ -495,8 +529,27 @@ fn process(
     )
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn process_cached(
+    samples: usize,
+    rate: u32,
+    original_rate: Option<u32>,
+    stop: &AtomicBool,
+    read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
+    progress: impl FnMut(Progress),
+    cache: Option<&mut dyn Segments>,
+    evaluate: impl FnMut(
+        &Chunk,
+        &[f32],
+        &mut dyn FnMut(Stage),
+    ) -> Result<(Vec<Track>, SegmentInfo), String>,
+) -> Result<ResultSong, String> {
+    process_cached_observed(samples, rate, original_rate, stop, read, progress, cache, evaluate, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_cached_observed(
     samples: usize,
     rate: u32,
     original_rate: Option<u32>,
@@ -504,11 +557,8 @@ fn process_cached(
     mut read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
     mut progress: impl FnMut(Progress),
     mut cache: Option<&mut dyn Segments>,
-    mut evaluate: impl FnMut(
-        &Chunk,
-        &[f32],
-        &mut dyn FnMut(Stage),
-    ) -> Result<(Vec<Track>, SegmentInfo), String>,
+    mut evaluate: impl FnMut(&Chunk, &[f32], &mut dyn FnMut(Stage)) -> Result<(Vec<Track>, SegmentInfo), String>,
+    trace: Option<&mut instrument_scope::StitchTrace>,
 ) -> Result<ResultSong, String> {
     check(stop)?;
     if original_rate.is_some_and(|r| !(8000..=192000).contains(&r)) {
@@ -516,7 +566,7 @@ fn process_cached(
     }
     let total = chunks_at_rate(samples, rate as usize)?.len();
     let mut segments = Vec::with_capacity(total);
-    let song = stitch_at_rate(samples, rate as usize, stop, |chunk| {
+    let song = super::stitch_at_rate_observed(samples, rate as usize, stop, |chunk| {
         let segment = segments.len() + 1;
         let mut emit = |stage| {
             progress(Progress {
@@ -564,7 +614,7 @@ fn process_cached(
         emit(Stage::ChunkComplete);
         check(stop)?;
         Ok(tracks)
-    })?;
+    }, trace)?;
     check(stop)?;
     Ok(ResultSong {
         song,

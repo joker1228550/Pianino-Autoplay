@@ -61,6 +61,12 @@ impl Default for Config {
 }
 
 impl Config {
+    pub(super) fn scope_receipt(self) -> String {
+        format!(r#"{{"tau":{},"tau2":{},"lam":{},"min_notes":{},"refine":{},"alpha":{},"ec":{},"merge":{},"absorb":{},"absorb_frac":{},"protect_distinct":{}}}"#,
+            self.tau,self.tau2,self.lam,self.min_notes,self.refine,self.alpha,
+            self.expected_credit,self.merge,self.absorb,self.absorb_fraction,self.protect_distinct)
+    }
+
     pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() > 16384 {
             return Err(INVALID.into());
@@ -742,6 +748,76 @@ pub fn decode(
     decode_observed(model, rows, pred, cfg, ratio, stop, None)
 }
 
+/// Same unmodified partition and learned naming rules, with no final note
+/// rendering. The scope caller applies only these labels to frozen events.
+pub(super) fn source_decisions(
+    model: &Model, rows: &[Row], pred: &SongPredictions, cfg: Config, stop: &AtomicBool,
+) -> Result<Vec<(usize, Vec<usize>)>, String> {
+    if cfg.protect_distinct || cfg.min_notes != 30 {
+        return Err(INVALID.into());
+    }
+    let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut existing = [None::<usize>; COUNT];
+    for ids in groups(rows, pred, cfg, stop)? {
+        check(stop)?;
+        let label = label_track(model, rows, pred, &ids, cfg.alpha, cfg.expected_credit, stop)?;
+        if cfg.merge && let Some(i) = existing[label.index] {
+            named[i].1.extend(ids);
+        } else {
+            existing[label.index] = Some(named.len());
+            named.push((label.index, ids));
+        }
+    }
+    for (_, ids) in &mut named { ids.sort_unstable(); }
+    Ok(named)
+}
+
+pub(super) fn decode_scope(
+    model: &Model, rows: &[Row], pred: &SongPredictions, cfg: Config,
+    ratio: f64, stop: &AtomicBool, lineage: &mut Option<Vec<Vec<usize>>>,
+) -> Result<Decoded, String> {
+    decode_inner(model, rows, pred, cfg, ratio, stop, None, Some(lineage))
+}
+
+/// Derive exact source row IDs through the existing local render ordering
+/// and dedup, then verify every resulting row bit-for-bit. Diagnostic only.
+fn rendered_lineage(rows: &[Row], named: &[(usize, Vec<usize>)], ratio: f64, decoded: &Decoded, stop: &AtomicBool) -> Result<Vec<Vec<usize>>, String> {
+    let mut order = Vec::new();
+    order.try_reserve_exact(named.len()).map_err(|_| INVALID)?;
+    order.extend(0..named.len());
+    order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));
+    if order.len() != decoded.tracks.len() { return Err(INVALID.into()); }
+    let mut result = Vec::new();
+    result.try_reserve_exact(order.len()).map_err(|_| INVALID)?;
+    for (i, track) in order.into_iter().zip(&decoded.tracks) {
+        check(stop)?;
+        let mut ids = Vec::new();
+        ids.try_reserve_exact(named[i].1.len()).map_err(|_| INVALID)?;
+        ids.extend_from_slice(&named[i].1);
+        ids.sort_by(|&a, &b| rows[a].meta[2].total_cmp(&rows[b].meta[2])
+            .then((f64::from(rows[a].meta[0]) * ratio).total_cmp(&(f64::from(rows[b].meta[0]) * ratio))));
+        let mut last: Option<(f64, f32)> = None;
+        ids.retain(|&id| {
+            let on = f64::from(rows[id].meta[0]) * ratio;
+            let pitch = rows[id].meta[2];
+            if last.is_some_and(|(previous, p)| p == pitch && on - previous <= 0.03) { false }
+            else { last = Some((on, pitch)); true }
+        });
+        ids.sort_by(|&a, &b| (f64::from(rows[a].meta[0]) * ratio).total_cmp(&(f64::from(rows[b].meta[0]) * ratio)));
+        if ids.len() != track.notes.len() { return Err(INVALID.into()); }
+        for (&id, actual) in ids.iter().zip(&track.notes) {
+            check(stop)?;
+            let r = rows[id].meta;
+            let on = f64::from(r[0]) * ratio;
+            let expected = [on, (f64::from(r[1]) * ratio).max(on + 0.02), f64::from(r[2]),
+                f64::from(velocity_proxy(if r[3] > 0.5 { r[5] } else { r[4] }))];
+            if expected.map(f64::to_bits) != actual.map(f64::to_bits) { return Err(INVALID.into()); }
+        }
+        result.push(ids);
+    }
+    Ok(result)
+}
+
 /// Capture only the actual rendered local tracks, after the ordinary
 /// decoder has finished grouping and deduplication. No model re-inference.
 // Isolate the small-group hypothesis from normal recognition and the
@@ -761,6 +837,20 @@ pub(super) fn decode_observed(
     ratio: f64,
     stop: &AtomicBool,
     observations: Option<&mut Vec<TrackObservation>>,
+) -> Result<Decoded, String> {
+    decode_inner(model, rows, pred, cfg, ratio, stop, observations, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn decode_inner(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    ratio: f64,
+    stop: &AtomicBool,
+    observations: Option<&mut Vec<TrackObservation>>,
+    lineage: Option<&mut Option<Vec<Vec<usize>>>>,
 ) -> Result<Decoded, String> {
     if observations.is_some() && rows.len() > instrument_study::MAX_NOTES {
         return Err("Диагностика инструментов: слишком много нот в контексте".into());
@@ -846,6 +936,10 @@ pub(super) fn decode_observed(
         instrument_study::trace_decoder_context(rows, pred, ratio, &context_members, stop)?;
     }
     let decoded = render_tracks(rows, &named, ratio, stop)?;
+    if let Some(lineage) = lineage {
+        *lineage = rendered_lineage(rows, &named, ratio, &decoded, stop).ok();
+        check(stop)?;
+    }
     #[cfg(feature = "frontend-research")]
     route_study::rendered(&decoded)?;
     if let Some(out) = observations {

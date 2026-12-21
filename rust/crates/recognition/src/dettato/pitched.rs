@@ -5,7 +5,7 @@
 use super::{
     INVALID, Track, assets, check, diagnostics, evidence,
     grouper::{self, Audio, Row},
-    grouper_decode, grouper_model, instrument_study,
+    grouper_decode, grouper_model, instrument_scope, instrument_study,
     network::{self, Network},
     repair, repair_model, spectral, taps,
     transcriber::{self, Candidate, Frame, Maps},
@@ -176,6 +176,7 @@ impl Pitched {
             None,
             None,
             &mut super::resample::RateCache::default(),
+            None,
         )
     }
 
@@ -189,6 +190,7 @@ impl Pitched {
         trace: Option<&mut Vec<diagnostics::Batch>>,
         observations: Option<&mut instrument_study::FragmentObservation>,
         rate_cache: &mut super::resample::RateCache,
+        scope: Option<(&mut Option<instrument_scope::Fragment>, instrument_scope::Budget)>,
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
         let prepared = super::resample::pitched_cached(pcm, source_rate, rate_cache, stop)?;
         let result = self.run_retuned_inner(
@@ -198,6 +200,7 @@ impl Pitched {
             progress,
             trace,
             observations,
+            scope,
         )?;
         Ok((prepared.tuning, result))
     }
@@ -212,9 +215,10 @@ impl Pitched {
         stop: &AtomicBool,
         progress: impl FnMut(Stage),
     ) -> Result<ResultFragment, String> {
-        self.run_retuned_inner(pcm, ratio, stop, progress, None, None)
+        self.run_retuned_inner(pcm, ratio, stop, progress, None, None, None)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn run_retuned_inner(
         &self,
         pcm: &[f32],
@@ -223,6 +227,7 @@ impl Pitched {
         mut progress: impl FnMut(Stage),
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
         observations: Option<&mut instrument_study::FragmentObservation>,
+        scope: Option<(&mut Option<instrument_scope::Fragment>, instrument_scope::Budget)>,
     ) -> Result<ResultFragment, String> {
         spectral::validate_pcm(pcm, 1, stop)?;
         if !(0.9..=1.1).contains(&ratio) {
@@ -274,6 +279,11 @@ impl Pitched {
                 trace.push(diagnostics::grouper(&[], ratio, stop)?);
             }
             report(Stage::Complete, stop, &mut progress)?;
+            if let Some((scope, budget)) = scope {
+                let (d, e) = self.grouper.dimensions();
+                let empty = super::grouper_predictions::SongPredictions::scope_empty(0, d, e, self.grouping.window_seconds())?;
+                *scope = Some(instrument_scope::Fragment::capture(&[], empty, Vec::new(), ratio, budget, stop)?);
+            }
             return Ok(ResultFragment {
                 tracks: Vec::new(),
                 transcribed,
@@ -308,7 +318,12 @@ impl Pitched {
         let predictions = self
             .grouper
             .predict_song(&audio, &rows, self.grouping, stop)?;
-        let decoded = if let Some(observation) = observations {
+        let mut scope_lineage = None;
+        let capture_scope = scope.as_ref().is_some_and(|(_, budget)| instrument_scope::capture_allowed(rows.len(), &predictions, *budget));
+        let decoded = if capture_scope {
+            grouper_decode::decode_scope(&self.grouper, &rows, &predictions, self.decoding,
+                ratio, stop, &mut scope_lineage)?
+        } else if let Some(observation) = observations {
             let decoded = grouper_decode::decode_observed(
                 &self.grouper,
                 &rows,
@@ -339,6 +354,15 @@ impl Pitched {
                 stop,
             )?
         };
+        if let Some((scope, budget)) = scope {
+            *scope = Some(if let Some(scope_lineage) = scope_lineage {
+                instrument_scope::Fragment::capture(&rows, predictions, scope_lineage, ratio, budget, stop)?
+            } else if capture_scope {
+                instrument_scope::Fragment::Refused("local-lineage-refused")
+            } else {
+                instrument_scope::Fragment::Refused("capture-limit")
+            });
+        }
         report(Stage::Complete, stop, &mut progress)?;
         Ok(ResultFragment {
             tracks: decoded.tracks,
@@ -348,6 +372,11 @@ impl Pitched {
             dropped,
             merged_duplicates: decoded.merged_duplicates,
         })
+    }
+
+    pub(super) fn finish_scope(&self, capture: instrument_scope::Capture, baseline: &super::Stitched,
+        trace: instrument_scope::StitchTrace, stop: &AtomicBool) -> Result<instrument_scope::Study, String> {
+        capture.finish(baseline, trace, &self.grouper, self.decoding, stop)
     }
 }
 

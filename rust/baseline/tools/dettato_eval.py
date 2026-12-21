@@ -323,7 +323,7 @@ def create_corpus(work, suite):
     ]
     if suite in ("sampled", "acoustic", "study", "release", "drums"):
         cases = []
-    if suite in ("long", "instruments", "partition-probe", "global-probe"):
+    if suite in ("long", "instruments", "partition-probe", "global-probe", "instrument-scope"):
         # Distinct synthetic attacks in all three ownership intervals,
         # two held notes across the boundaries, and a silent final tail.
         # A complete multi-segment test, not an annotated live recording.
@@ -331,7 +331,7 @@ def create_corpus(work, suite):
                   [note(.25,.8,60), note(7.5,8.05,64), note(15.25,16.14,67),
                    note(16.36,16.85,72), note(23.4,24.0,60),
                    note(31.25,32.14,65), note(32.4,32.96,69)])]
-    if suite in ("instruments", "partition-probe", "global-probe"):
+    if suite in ("instruments", "partition-probe", "global-probe", "instrument-scope"):
         # Separate sources with no common overlap anchors, and two
         # concurrent timbres with distinct pitch ranges near the seam.
         cases += [
@@ -4095,11 +4095,11 @@ def self_test():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "evaluate-long", "reference-child", "reference-context-child"))
+    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "evaluate-long", "evaluate-instrument-scope", "reference-child", "reference-context-child"))
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe", "cluster", "repair-parallel"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe", "cluster", "repair-parallel", "instrument-scope"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
@@ -4151,6 +4151,14 @@ def main():
                  args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note,
                  args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,
                  args.compare_profiles,args.compare_cluster,args.compare_repair)
+    elif args.action == "evaluate-instrument-scope":
+        require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
+        require(not any(value for name, value in vars(args).items()
+                        if name.startswith("compare_") or name.startswith("profile_")),
+                "Instrument scope requires the isolated baseline/candidate route")
+        from dettato_instrument_scope import evaluate_scope
+        evaluate_scope(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
+                       args.case_timeout)
     elif args.action == "evaluate-long":
         require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,

@@ -19,6 +19,7 @@ const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mi
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-instrument-scope MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-frontend-proof INPUT.wav [MODELS]\n\
@@ -115,6 +116,10 @@ fn dettato_instrument_study_task(
     stop: &AtomicBool,
 ) -> Result<u8, String> {
     dettato_task_inner(model, input, output, stop, false, AcousticMode::None, true)
+}
+
+fn dettato_instrument_scope_task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
+    dettato_task_mode(model, input, output, stop, false, AcousticMode::None, false, true)
 }
 
 fn dettato_acoustic_task(
@@ -219,9 +224,20 @@ fn dettato_task_inner(
     acoustic: AcousticMode,
     instrument_study: bool,
 ) -> Result<u8, String> {
+    dettato_task_mode(model, input, output, stop, trace, acoustic, instrument_study, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn dettato_task_mode(
+    model: &Path, input: &Path, output: &Path, stop: &AtomicBool, trace: bool,
+    acoustic: AcousticMode, instrument_study: bool, instrument_scope: bool,
+) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
+    if instrument_scope {
+        dettato::instrument_scope::preflight(source.frames(), source.rate(), dettato::instrument_scope::incompatible_parameters())?;
+    }
     if (trace || acoustic != AcousticMode::None) && source.frames() > 16 * source.rate() as usize {
         return Err("Диагностика Dettato принимает запись до 16 секунд".into());
     }
@@ -268,7 +284,17 @@ fn dettato_task_inner(
             started.elapsed().as_millis()
         );
     };
-    let mut result = if instrument_study {
+    let mut result = if instrument_scope {
+        let (result, mut study) = engine.run_wav_instrument_scope(&mut source, stop, progress)?;
+        let hex = match study.song.as_ref().map(|song| song.midi()).transpose()
+            .and_then(|midi| diagnostic_midi_hex(midi.flatten().as_ref().map(|m| m.transcription.as_slice()), stop)) {
+            Ok(hex) if study.song.is_some() => Some(hex),
+            Ok(_) => None,
+            Err(_) => { cancelled(stop)?; study.refuse_output(); None }
+        };
+        eprintln!("{}", study.receipt(&result.song, hex.as_deref()));
+        result
+    } else if instrument_study {
         let (result, study) = engine.run_wav_instrument_study(&mut source, stop, progress)?;
         let midi = study.song.midi()?.map(|m| m.transcription);
         let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
@@ -542,6 +568,8 @@ fn run() -> Result<u8, String> {
         dettato_trace_task
     } else if args[0] == "--dettato-native-instrument-study" {
         dettato_instrument_study_task
+    } else if args[0] == "--dettato-native-instrument-scope" {
+        dettato_instrument_scope_task
     } else if args[0] == "--dettato-native-acoustic" {
         dettato_acoustic_task
     } else if args[0] == "--dettato-native-acoustic-study" {
