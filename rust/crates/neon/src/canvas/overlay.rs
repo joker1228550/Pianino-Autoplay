@@ -5,6 +5,7 @@ use super::{cap_width, sc};
 use crate::{
     hud::{HEIGHT, WIDTH, over},
     keys::Mapping,
+    training::ComboEvent,
 };
 use ink::*;
 use std::cell::RefCell;
@@ -481,15 +482,15 @@ impl HudFace<'_> {
                 status
             };
             self.text(
-                (177, 25, 188),
-                &format!("Assist   ·   {detail}"),
+                (177, 25, 143),
+                &format!("Assist · {detail}"),
                 15,
                 700,
                 AQUA,
                 0,
             );
             self.text(
-                (365, 25, 112),
+                (324, 25, 69),
                 &format!("{} / {}", score.results.hits(), session.total()),
                 15,
                 600,
@@ -497,15 +498,38 @@ impl HudFace<'_> {
                 1,
             );
             self.text(
-                (490, 25, 129),
+                (399, 25, 97),
                 &format!("{} очк.", score.points),
                 15,
                 700,
                 WHITE_INK,
                 0,
             );
+            let event = t.combo_event.and_then(|(at, event)| {
+                let remaining = event.remaining(app.frame.saturating_sub(at));
+                (app.state == Phase::Playing && remaining != 0).then_some((event, remaining))
+            });
+            let (fill, foreground) = match event {
+                Some((ComboEvent::Milestone, _)) => (0x655023, 0xffe59a),
+                Some((ComboEvent::Reset, _)) => (0x4a253c, 0xffbac4),
+                None => (0x103744, 0xa2f7ff),
+            };
+            if let Some((_, amount)) = event.filter(|_| !app.placement.settings().still) {
+                self.glow([501., 11., 132., 28.], 8., wash(foreground, amount / 4), 4.);
+            }
+            self.shape([501., 11., 132., 28.], 8., flat(fill));
+            let combo = if matches!(event, Some((ComboEvent::Reset, _))) {
+                "Серия сброшена".to_owned()
+            } else {
+                format!(
+                    "Комбо {} · ×{}",
+                    score.combo,
+                    pianino_assist::score::multiplier(score.combo)
+                )
+            };
+            self.text((505, 25, 124), &combo, 14, 700, foreground, 1);
             let next = t.cue(&app.chart, app.keyboard).unwrap_or("—");
-            self.text((605, 25, 69), "Далее", 14, 600, DIM, 2);
+            self.text((637, 25, 41), "Далее", 13, 600, DIM, 2);
             self.glow([683., 11., 34., 28.], 8., wash(AQUA, 56), 5.);
             self.shape([683., 11., 34., 28.], 8., fade(0x94fff6, 0x48cbe7));
             self.text((683, 25, 34), next, 17, 700, KEY_INK, 1);
