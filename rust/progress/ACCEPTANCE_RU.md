@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · CPU caller blocks измерен / WAV readback · 21 декабря 2026
+
+[Результаты](Studio-3187-20261221-CALLER-WAV-READBACK-RESULT.md): [50813743566](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50813743566) SUCCESS exact 8 inference/readback: 660→495 / 2108→1581 запусков потоков (−25%), CPU 167.185→167.310 / 444.865→445.335 s; wall не улучшен, 3% gate FAIL, не продвигать. Новый staged WAV SHA/PCM readback `32a76a0a`, [50816868249](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50816868249) OPEN. Main native durable queue [50815777744](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777744) SUCCESS, full matrix/M0 OPEN. Full acceptance OPEN.
+
 ## Рабочая точка · WAV UI и Cancel интегрированы · 21 декабря 2026
 
 [Интеграция](Studio-3187-20261221-WAV-UI-CANCEL-INTEGRATION.md): M0/Portable [50808800063](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800063) SUCCESS на `486c5d5`, 15 файлов, 128 legacy imports, ZIP 29 568 790 bytes. Точные проверенные исходники `67c6efde` ([50812380934](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50812380934) SUCCESS) перенесены в ветку разработки: полный WAV из Ready Dettato, UI Cancel, cleanup, исходный Ready неизменён. Новый combined CI OPEN; CPU-кандидат отдельно, physical/release/Full acceptance OPEN.
