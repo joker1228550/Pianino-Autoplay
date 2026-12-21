@@ -240,7 +240,10 @@ pub(super) fn export_wav(
     let report = render_wav(&request, &bank, &stop)?;
     print!("{}", request.receipt());
     if verified {
-        print!("{}readback=verified-before-publication\n", report.pcm.lines());
+        print!(
+            "{}readback=verified-before-publication\n",
+            report.pcm.lines()
+        );
     }
     Ok(())
 }

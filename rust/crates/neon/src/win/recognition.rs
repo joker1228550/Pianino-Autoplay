@@ -1016,7 +1016,8 @@ impl Panel {
                             "status=exported-wav\njob={}\nattempt={n}\nresult.sha256={}\nreceipt.sha256={outcome}\ntone=classic\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
                             job.id, verified.digest
                         );
-                        let mut a = job_args("--recognition-export-wav-verified-cancellable", &root, &job)?;
+                        let mut a =
+                            job_args("--recognition-export-wav-verified-cancellable", &root, &job)?;
                         a.push(verified.digest.into());
                         a.push(target.into_os_string());
                         a.push("classic".into());
@@ -1307,8 +1308,12 @@ impl Panel {
                 (Task::ExportWav(expected), Ok(text)) => {
                     let pcm = text
                         .strip_prefix(&expected)
-                        .and_then(|tail| tail.strip_suffix("readback=verified-before-publication\n"))
-                        .and_then(|receipt| pianino_preview::wav::ArchivePcm::parse_lines(receipt).ok());
+                        .and_then(|tail| {
+                            tail.strip_suffix("readback=verified-before-publication\n")
+                        })
+                        .and_then(|receipt| {
+                            pianino_preview::wav::ArchivePcm::parse_lines(receipt).ok()
+                        });
                     if let Some(pcm) = pcm {
                         notice(
                             hwnd,

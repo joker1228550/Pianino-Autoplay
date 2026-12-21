@@ -321,7 +321,12 @@ impl ArchivePcm {
     pub fn parse_lines(text: &str) -> Result<Self, &'static str> {
         const BAD: &str = "Некорректная квитанция PCM WAV";
         let mut lines = text.lines();
-        let mut field = |prefix: &str| lines.next().and_then(|line| line.strip_prefix(prefix)).ok_or(BAD);
+        let mut field = |prefix: &str| {
+            lines
+                .next()
+                .and_then(|line| line.strip_prefix(prefix))
+                .ok_or(BAD)
+        };
         let frames: u64 = field("wav.frames=")?.parse().map_err(|_| BAD)?;
         let bytes: u64 = field("wav.bytes=")?.parse().map_err(|_| BAD)?;
         let peak: u16 = field("wav.peak=")?.parse().map_err(|_| BAD)?;
@@ -332,7 +337,9 @@ impl ArchivePcm {
             || !(1..=ARCHIVE_CEILING).contains(&peak)
             || !(1..=frames * 2).contains(&nonzero_samples)
             || hex.len() != 64
-            || !hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || !hex
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         {
             return Err(BAD);
         }
@@ -340,7 +347,12 @@ impl ArchivePcm {
         for (index, byte) in sha256.iter_mut().enumerate() {
             *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).map_err(|_| BAD)?;
         }
-        let value = Self { frames, peak, nonzero_samples, sha256 };
+        let value = Self {
+            frames,
+            peak,
+            nonzero_samples,
+            sha256,
+        };
         if sha256 == [0; 32] || value.lines() != text {
             return Err(BAD);
         }
@@ -393,7 +405,12 @@ pub fn inspect_archive(
         return Err("WAV пуст или содержит лишние данные".into());
     }
     check(cancel)?;
-    Ok(ArchivePcm { frames, peak, nonzero_samples, sha256: hash.finish() })
+    Ok(ArchivePcm {
+        frames,
+        peak,
+        nonzero_samples,
+        sha256: hash.finish(),
+    })
 }
 
 struct DigestWriter<W> {
@@ -430,7 +447,10 @@ pub(crate) fn export_stereo_with_ceiling(
         cancel,
         true,
         |file| {
-            let mut out = DigestWriter { inner: BufWriter::new(file), hash: Sha256::new() };
+            let mut out = DigestWriter {
+                inner: BufWriter::new(file),
+                hash: Sha256::new(),
+            };
             let stats = render_channels_checked(&mut out, preview, cancel, true, Some(ceiling))?;
             Ok(ArchivePcm {
                 frames,
@@ -530,15 +550,20 @@ mod tests {
             bytes.extend(value.to_le_bytes());
         }
         let receipt = inspect_archive(&bytes[..], 2, &cancel).unwrap();
-        assert_eq!((receipt.bytes(), receipt.peak, receipt.nonzero_samples), (52, 29491, 3));
+        assert_eq!(
+            (receipt.bytes(), receipt.peak, receipt.nonzero_samples),
+            (52, 29491, 3)
+        );
         assert_eq!(receipt.sha256, pianino_midi::project_file::sha256(&bytes));
         assert_eq!(ArchivePcm::parse_lines(&receipt.lines()).unwrap(), receipt);
         for bad in [
             receipt.lines().replace("wav.frames=2", "wav.frames=02"),
             receipt.lines().replace("wav.peak=29491", "wav.peak=29492"),
             receipt.lines().replace("wav.bytes=52", "wav.bytes=53"),
-            receipt.lines().replace("wav.nonzero-samples=3", "wav.nonzero-samples=5"),
-            receipt.lines()+"extra\n",
+            receipt
+                .lines()
+                .replace("wav.nonzero-samples=3", "wav.nonzero-samples=5"),
+            receipt.lines() + "extra\n",
         ] {
             assert!(ArchivePcm::parse_lines(&bad).is_err());
         }
@@ -555,12 +580,16 @@ mod tests {
         bad[46..48].copy_from_slice(&(-11_i16).to_le_bytes());
         assert_ne!(inspect_archive(&bad[..], 2, &cancel).unwrap(), receipt);
         cancel.store(true, Ordering::Release);
-        assert_eq!(inspect_archive(&bytes[..], 2, &cancel).unwrap_err(), CANCELLED);
+        assert_eq!(
+            inspect_archive(&bytes[..], 2, &cancel).unwrap_err(),
+            CANCELLED
+        );
     }
 
     #[test]
     fn archive_readback_refuses_corruption_before_hard_link_and_cleans_owned_partial() {
-        let root = std::env::temp_dir().join(format!("pianino-wav-readback-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("pianino-wav-readback-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let path = root.join("new.wav");
         let cancel = AtomicBool::new(false);
@@ -569,14 +598,16 @@ mod tests {
         data.extend([1, 0, 2, 0]);
         let expected = inspect_archive(&data[..], 1, &cancel).unwrap();
         let result = publish_checked(
-            &path, &cancel, true,
+            &path,
+            &cancel,
+            true,
             |file| {
                 file.write_all(&data).map_err(explain)?;
                 Ok(expected)
             },
             |file, receipt| {
                 file.seek(SeekFrom::Start(44)).map_err(explain)?;
-                file.write_all(&[3,0]).map_err(explain)?;
+                file.write_all(&[3, 0]).map_err(explain)?;
                 file.seek(SeekFrom::Start(0)).map_err(explain)?;
                 let actual = inspect_archive(file, 1, &cancel)?;
                 if actual != *receipt {

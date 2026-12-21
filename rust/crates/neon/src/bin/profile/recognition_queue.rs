@@ -1786,25 +1786,23 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-export-wav"
         | "--recognition-export-wav-cancellable"
         | "--recognition-export-wav-verified"
-        | "--recognition-export-wav-verified-cancellable" => {
-            result_export::export_wav(
-                result_export::ArchiveWavRequest {
-                    root,
-                    id: text(2)?,
-                    attempt: n()?,
-                    expected: text(4)?,
-                    output: Path::new(&args[5]),
-                    tone: match text(6)? {
-                        "classic" => pianino_preview::Tone::Classic,
-                        "expressive" => pianino_preview::Tone::Expressive,
-                        _ => return Err("Выберите classic или expressive.".into()),
-                    },
-                    outcome: text(7)?,
+        | "--recognition-export-wav-verified-cancellable" => result_export::export_wav(
+            result_export::ArchiveWavRequest {
+                root,
+                id: text(2)?,
+                attempt: n()?,
+                expected: text(4)?,
+                output: Path::new(&args[5]),
+                tone: match text(6)? {
+                    "classic" => pianino_preview::Tone::Classic,
+                    "expressive" => pianino_preview::Tone::Expressive,
+                    _ => return Err("Выберите classic или expressive.".into()),
                 },
-                command.ends_with("-cancellable"),
-                command.contains("-verified"),
-            )
-        }
+                outcome: text(7)?,
+            },
+            command.ends_with("-cancellable"),
+            command.contains("-verified"),
+        ),
         "--recognition-check-wav" => result_export::check_wav(root, text(2)?),
         "--recognition-stage-result" => result_export::stage(
             root,
