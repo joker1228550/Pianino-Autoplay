@@ -1,0 +1,60 @@
+name: Pianino real context localization artifact readback
+on:
+  push:
+    branches: ['verification/real-context-readback-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        track: ['1819','2106']
+    env:
+      TRACK: ${{ matrix.track }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: real-context-${{ matrix.track }}
+          run-id: 50840956324
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/context
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-${{ matrix.track }}
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - name: Negative controls and fetch only pinned grouper config
+        working-directory: rust/baseline/tools
+        run: |
+          python -B -m unittest -v test_dettato_real_context_readback test_dettato_real_context_localization test_dettato_context_parity
+          python -B - <<'PY'
+          import os
+          from pathlib import Path
+          import dettato_eval as ev
+          from dettato_real_context_readback import config_pin
+          name, revision, filename, size, checksum = config_pin()
+          path = Path(os.environ["RUNNER_TEMP"]) / "grouper-config.json"
+          ev.fetch_file(f"https://huggingface.co/kobimusic/{name}/resolve/{revision}/{filename}", path, size, checksum)
+          PY
+      - name: Recompute raw native and upstream comparison with prior MIDI
+        shell: bash
+        run: |
+          set -o pipefail
+          python -B rust/baseline/tools/dettato_real_context_readback.py --track "$TRACK" --evidence "$RUNNER_TEMP/context" --previous "$RUNNER_TEMP/prior" --config "$RUNNER_TEMP/grouper-config.json" | tee "$RUNNER_TEMP/readback.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: context-readback-${{ matrix.track }}
+          path: ${{ runner.temp }}/readback.txt
+          retention-days: 7
