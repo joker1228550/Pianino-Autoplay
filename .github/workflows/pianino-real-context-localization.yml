@@ -35,6 +35,12 @@ jobs:
           run-id: 50829654678
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/previous
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: real-context-${{ matrix.track }}
+          run-id: 50836161948
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/retained-native
       - name: Verify offline partial-group and source attribution contracts
         working-directory: rust/baseline/tools
         run: python -B -m unittest -v test_dettato_context_parity test_dettato_real_context_localization
@@ -62,7 +68,7 @@ jobs:
           "$py" -B -m unittest -v test_dettato_context_parity test_dettato_real_context_localization
       - name: Compare failed GM fragment and fixed passing control per track on actual identical context PCM
         run: |
-          "$RUNNER_TEMP/venv/bin/python" -B rust/baseline/tools/dettato_real_context_localization.py --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --host "$PWD/rust/target/release/pianino-recognize" --source "$RUNNER_TEMP/upstream" --prior-folder "$RUNNER_TEMP/previous" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          "$RUNNER_TEMP/venv/bin/python" -B rust/baseline/tools/dettato_real_context_localization.py --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --host "$PWD/rust/target/release/pianino-recognize" --source "$RUNNER_TEMP/upstream" --prior-folder "$RUNNER_TEMP/previous" --full "$RUNNER_TEMP/frozen/expanded-stage.json" --retained-native "$RUNNER_TEMP/retained-native"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -72,5 +78,7 @@ jobs:
             ${{ runner.temp }}/eval/evidence/real-context-localization.json
             ${{ runner.temp }}/eval/evidence/*.context-native.mid
             ${{ runner.temp }}/eval/evidence/*.context-native.stderr.txt
+            ${{ runner.temp }}/eval/evidence/*.context-upstream.stderr.txt
+            ${{ runner.temp }}/eval/evidence/*.context-upstream.stdout.txt
             ${{ runner.temp }}/eval/evidence/*.reference-contexts.json
             ${{ runner.temp }}/eval/evidence/*.measurement.json

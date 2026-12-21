@@ -1,3 +1,7 @@
+import contextlib
+import io
+from pathlib import Path
+import tempfile
 import unittest
 import dettato_real_context_localization as p
 
@@ -12,6 +16,17 @@ class ScopeAlignmentTests(unittest.TestCase):
             "matches-full-only":1,"matches-neither":1,"unmatched-whole-source":1,"unmatched-context":1})
         self.assertFalse(row["context_release_stitch_verified"])
         self.assertFalse(row["automatic_program_relabeling"])
+
+    def test_child_failure_keeps_bounded_actual_diagnostic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"stderr.txt"
+            path.write_bytes(b"x"*20000+b"actual exception")
+            output=io.StringIO()
+            with contextlib.redirect_stderr(output):
+                with self.assertRaises(ValueError):
+                    p.observed_process(dict(exit_code=1,timeout=False,wall_seconds=1.,peak_rss_kib=1),"child",path)
+            self.assertIn("actual exception",output.getvalue())
+            self.assertLess(len(output.getvalue()),16500)
 
     def test_wrong_note_or_missing_note_refused(self):
         old=[dict(on=.1,pitch=60,segment=1,native_program=40,full_program=41)]

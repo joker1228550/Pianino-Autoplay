@@ -53,7 +53,19 @@ def align_scope(prior,local):
                 context_release_stitch_verified=False,automatic_program_relabeling=False)
 
 
-def run(root,work,host,source,prior_folder,full,track):
+def observed_process(result,label,stderr):
+    """Keep the real upstream/native exception visible on failure."""
+    try:
+        scope.process_succeeded(result,label)
+    except ValueError:
+        with stderr.open("rb") as stream:
+            stream.seek(max(0,stderr.stat().st_size-16384))
+            tail=stream.read(16384).decode("utf-8",errors="replace")
+        print("FAILED_CHILD",label,tail,file=sys.stderr,flush=True)
+        raise
+
+
+def run(root,work,host,source,prior_folder,full,track,retained_native=None):
     stage,cases=expanded.check_stage(root,work,full)
     require([r["track"] for r in stage["records"]]==[track],"Unexpected stage recording")
     evidence=work/"evidence"
@@ -88,13 +100,31 @@ def run(root,work,host,source,prior_folder,full,track):
         env=scope.clean_environment(os.environ)
         env["PIANINO_DETTATO_CONTEXT_TRACE"]="1"
         label=name+".context-native"
-        nr,stdout=ev.measured([host,"--dettato-native-instrument-study",work/"models",wav,midi],
-                              evidence,label,1200,env)
-        scope.process_succeeded(nr,name)
+        retained=retained_native is not None and name==CASES[track][0]
+        if retained:
+            # First native processes in run 50836161948 completed and their
+            # actual ordinary MIDI identity already passed. Do not repeat
+            # inference just to reproduce the failed upstream observation.
+            import shutil
+            for suffix in (".mid",".stderr.txt",".measurement.json"):
+                path=retained_native/(label+suffix)
+                require(path.is_file() and not path.is_symlink() and 0<path.stat().st_size<=32*1024*1024,
+                        "Missing retained native evidence: "+path.name)
+                target=evidence/path.name
+                with target.open("xb") as out,path.open("rb") as stream:
+                    shutil.copyfileobj(stream,out)
+                require(ev.digest(target)==ev.digest(path),"Retained native evidence changed")
+            nr=ev.read_json(evidence/(label+".measurement.json"))
+            scope.process_succeeded(nr,name)
+        else:
+            nr,stdout=ev.measured([host,"--dettato-native-instrument-study",work/"models",wav,midi],
+                                  evidence,label,1200,env)
+            observed_process(nr,name,evidence/(label+".stderr.txt"))
         require(ev.digest(midi)==original["midi_sha256"],"Observed native MIDI changed from ordinary prior run")
-        status=json.loads(stdout.strip())
         notes=ev.inspect_native_smf(midi.read_bytes(),case["seconds"])["notes"]
-        require(status["status"]=="completed" and status["notes"]==len(notes),"Wrong native status")
+        if not retained:
+            status=json.loads(stdout.strip())
+            require(status["status"]=="completed" and status["notes"]==len(notes),"Wrong native status")
         with wave.open(str(wav),"rb") as f:
             rate,frames=f.getframerate(),f.getnframes()
         log=evidence/(label+".stderr.txt")
@@ -108,17 +138,28 @@ def run(root,work,host,source,prior_folder,full,track):
         cr,_=ev.measured([sys.executable,Path(ev.__file__).resolve(),"reference-context-child",
                            "--work",work,"--source",source,"--case",name,"--observe-context-grouper"],
                           evidence,name+".context-upstream",1200,scope.clean_environment(os.environ))
-        scope.process_succeeded(cr,name)
+        observed_process(cr,name,evidence/(name+".context-upstream.stderr.txt"))
         reference=ev.read_json(evidence/(name+".reference-contexts.json"))
+        # The previous failed workflow retained native bytes and trace but
+        # not its executable hash. Bind the fresh host only for fresh runs;
+        # explicitly keep the provenance limitation in the reused record.
+        # The runtime source is identical to the prior measured shard.
+        trace_host_sha=previous["native_sha256"] if retained else host_sha
         ctx=parity.compare_context_reference(lines,diagnostic,study,reference,case["source_sha256"],
-                                              frames,rate,ev.SOURCE,host_sha,config)
+                                              frames,rate,ev.SOURCE,trace_host_sha,config)
+        if retained:
+            ctx["native_sha256"]=None
+            ctx["native_sha256_independently_bound"]=False
         local=ev.program_scope_report(notes,[],reference["contexts"],frames,rate)
         previous_map=original["program_scope"]["notes"]
         scope_result=align_scope(previous_map,local["notes"])
         result=dict(id=name,prior_strict_parity=expected,prior_pitch_parity=original["parity_pitch"],
                     prior_program_parity=original["parity_program"],
                     prior_midi_sha256=original["midi_sha256"],native_process=nr,context_process=cr,
-                    native_midi_exact=True,context_pre_writer=ctx,scope=scope_result)
+                    native_midi_exact=True,native_trace_reused=retained,
+                    native_trace_source_run=50836161948 if retained else None,
+                    native_trace_host_sha256_independently_bound=not retained,
+                    context_pre_writer=ctx,scope=scope_result)
         results.append(result)
         print("REAL_CONTEXT_LOCALIZED",json.dumps(dict(id=name,states=scope_result["states"],
               contexts=[dict(segment=x["segment_info"],native_rows=x["native_rows"],
@@ -141,5 +182,6 @@ if __name__=="__main__":
     for name in ("root","work","host","source","prior-folder","full"):
         p.add_argument("--"+name,type=Path,required=True)
     p.add_argument("--track",choices=tuple(CASES),required=True)
+    p.add_argument("--retained-native",type=Path)
     a=p.parse_args()
-    run(a.root,a.work,a.host,a.source,a.prior_folder,a.full,a.track)
+    run(a.root,a.work,a.host,a.source,a.prior_folder,a.full,a.track,a.retained_native)
