@@ -203,7 +203,7 @@ fn read_archive_from(
         if n > limit - data.len() {
             return Err(SIZE.into());
         }
-        data.try_reserve_exact(n).map_err(|_| SIZE)?;
+        data.try_reserve(n).map_err(|_| SIZE)?;
         hash.update(&chunk[..n]).map_err(|_| SIZE)?;
         data.extend_from_slice(&chunk[..n]);
     }

@@ -276,16 +276,15 @@ mod tests {
             );
         }
         assert_eq!(crc32(b"123456789"), 0xcbf43926);
-        assert_eq!(crc32_checked(&expected, || Ok(())).unwrap(), crc32(&expected));
+        assert_eq!(
+            crc32_checked(&expected, || Ok(())).unwrap(),
+            crc32(&expected)
+        );
         let mut calls = 0;
         assert_eq!(
             crc32_checked(&expected, || {
                 calls += 1;
-                if calls == 3 {
-                    Err("cancelled")
-                } else {
-                    Ok(())
-                }
+                if calls == 3 { Err("cancelled") } else { Ok(()) }
             }),
             Err("cancelled")
         );

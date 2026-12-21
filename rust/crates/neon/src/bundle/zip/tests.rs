@@ -574,15 +574,24 @@ fn cancellable_zip_keeps_exact_store_deflate_and_error_contracts() {
     assert_eq!(read_cancellable(&stored, &stop).unwrap(), files);
     for fixture in [FIXED, DYNAMIC] {
         let bytes = hex(fixture);
-        assert_eq!(read_cancellable(&bytes, &stop).unwrap(), read(&bytes).unwrap());
+        assert_eq!(
+            read_cancellable(&bytes, &stop).unwrap(),
+            read(&bytes).unwrap()
+        );
     }
     let mut broken = stored.clone();
     let end = central(&broken);
     broken[end - 1] ^= 1;
     assert_eq!(read_cancellable(&broken, &stop), read(&broken));
     stop.store(true, Ordering::Release);
-    assert_eq!(read_cancellable(&stored, &stop).unwrap_err(), "Проверка отменена.");
-    assert_eq!(write_cancellable(&files, &stop).unwrap_err(), "Проверка отменена.");
+    assert_eq!(
+        read_cancellable(&stored, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+    assert_eq!(
+        write_cancellable(&files, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
 
     for writing in [false, true] {
         let count = std::cell::Cell::new(0usize);
