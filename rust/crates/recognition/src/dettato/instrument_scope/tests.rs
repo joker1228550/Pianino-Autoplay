@@ -628,13 +628,19 @@ fn scope_mixed_clock_scales_window_length_and_origin_without_retiming_notes() {
     let (rows, prediction, _, windows) =
         project(&contexts, &baseline, &owners, 16000, &stop).unwrap();
     assert_eq!(projection_clock(&contexts), Ok((1., true)));
-    assert_eq!(rows.iter().map(|r| r.meta[0]).collect::<Vec<_>>(), [1., 2., 17., 18.]);
+    assert_eq!(
+        rows.iter().map(|r| r.meta[0]).collect::<Vec<_>>(),
+        [1., 2., 17., 18.]
+    );
     assert_eq!(windows[0].seconds, 24. * 0.98);
     assert_eq!(windows[1].origin, 12. + 2. * 1.02);
     assert_eq!(windows[1].seconds, 24. * 1.02);
     assert_eq!(windows[1].local_origin, 2.);
     assert_eq!(prediction.windows[1].rows, 2..4);
-    assert_eq!(prediction.hidden, [0x3c00, 0, 0x3c01, 0, 0x3c01, 0, 0x3c02, 0]);
+    assert_eq!(
+        prediction.hidden,
+        [0x3c00, 0, 0x3c01, 0, 0x3c01, 0, 0x3c02, 0]
+    );
     let candidate = apply_decisions(&baseline, &rows, &[(0, vec![0, 1, 2, 3])], &stop).unwrap();
     assert!(same_events(&baseline, &candidate));
     contexts[1].values.ratio = f64::INFINITY;

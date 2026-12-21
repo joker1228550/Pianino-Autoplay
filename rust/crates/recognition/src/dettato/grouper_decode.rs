@@ -201,8 +201,7 @@ fn chain(
     let mut best = vec![-1f64; n];
     let mut count = 0usize;
     if window_seconds.is_some_and(|values| {
-        values.len() != pred.windows.len()
-            || values.iter().any(|v| !(0.9..=24. * 1.1).contains(v))
+        values.len() != pred.windows.len() || values.iter().any(|v| !(0.9..=24. * 1.1).contains(v))
     }) {
         return Err(INVALID.into());
     }

@@ -1032,9 +1032,11 @@ impl Study {
         } else {
             SCHEMA
         };
-        let clock = self.mixed_window_seconds.map_or_else(String::new, |seconds| {
-            format!(r#","base_window_seconds":{seconds}"#)
-        });
+        let clock = self
+            .mixed_window_seconds
+            .map_or_else(String::new, |seconds| {
+                format!(r#","base_window_seconds":{seconds}"#)
+            });
         format!(
             r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
             self.source_rate,

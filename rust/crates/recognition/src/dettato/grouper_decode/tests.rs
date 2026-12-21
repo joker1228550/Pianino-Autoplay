@@ -344,10 +344,12 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
     let mut ids: Vec<_> = groups.into_iter().flatten().collect();
     ids.sort_unstable();
     assert_eq!(ids, (0..rows.len()).collect::<Vec<_>>());
-    for invalid in [vec![24.], vec![24., f64::NAN], vec![0., 24.], vec![27., 24.]] {
-        assert!(
-            groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop)
-                .is_err()
-        );
+    for invalid in [
+        vec![24.],
+        vec![24., f64::NAN],
+        vec![0., 24.],
+        vec![27., 24.],
+    ] {
+        assert!(groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop).is_err());
     }
 }
