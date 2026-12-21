@@ -49,7 +49,9 @@ jobs:
           ev.fetch_file(f"https://huggingface.co/kobimusic/{name}/resolve/{revision}/{filename}", path, size, checksum)
           PY
       - name: Recompute raw native and upstream comparison with prior MIDI
+        shell: bash
         run: |
+          set -o pipefail
           python -B rust/baseline/tools/dettato_real_context_readback.py --track "$TRACK" --evidence "$RUNNER_TEMP/context" --previous "$RUNNER_TEMP/prior" --config "$RUNNER_TEMP/grouper-config.json" | tee "$RUNNER_TEMP/readback.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
