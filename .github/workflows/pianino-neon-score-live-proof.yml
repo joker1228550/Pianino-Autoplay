@@ -24,10 +24,10 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'neon-score-live'
           python Release3187/native.py prepare --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Reference source recovery failed.' }
-          cargo build --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon
+          cargo build --manifest-path rust/Cargo.toml --release --frozen -p pianino-neon --bin pianino-neon
           if ($LASTEXITCODE -ne 0) { throw 'Native compile failed.' }
           $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
-          $bin = (Resolve-Path 'rust/target/debug').Path
+          $bin = (Resolve-Path 'rust/target/release').Path
           Copy-Item -Recurse "$assets/GUI/Assets/Fonts3180" "$bin/fonts"
           python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
           if ($LASTEXITCODE -ne 0) { throw 'Reference audio resource absent.' }
