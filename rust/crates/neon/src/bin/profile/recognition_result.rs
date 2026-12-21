@@ -116,6 +116,128 @@ pub(super) fn export(
     Ok(())
 }
 
+/// Explicit, separately bound WAV request. Never select studio.mid for this
+/// operation, even when the ready result contains a piano projection.
+pub(super) struct ArchiveWavRequest<'a> {
+    pub(super) root: &'a Path,
+    pub(super) id: &'a str,
+    pub(super) attempt: u32,
+    pub(super) expected: &'a str,
+    pub(super) outcome: &'a str,
+    pub(super) output: &'a Path,
+    pub(super) tone: pianino_preview::Tone,
+}
+
+impl ArchiveWavRequest<'_> {
+    fn receipt(&self) -> String {
+        let tone = match self.tone {
+            pianino_preview::Tone::Classic => "classic",
+            pianino_preview::Tone::Expressive => "expressive",
+        };
+        format!(
+            "status=exported-wav\njob={}\nattempt={}\nresult.sha256={}\nreceipt.sha256={}\ntone={tone}\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
+            self.id, self.attempt, self.expected, self.outcome
+        )
+    }
+}
+
+pub(super) fn render_wav(
+    request: &ArchiveWavRequest<'_>,
+    bank: &pianino_preview::bank::Bank,
+    stop: &AtomicBool,
+) -> Result<pianino_preview::archive::ArchiveExport> {
+    if stop.load(Ordering::Acquire) {
+        return Err(pianino_preview::wav::CANCELLED.into());
+    }
+    let output = checked_path(request.output)?;
+    first_start::isolated(&output)?;
+    first_start::outside_lab(request.root, &output)?;
+    if state(&output) != State::Missing {
+        return Err("Для WAV нужен новый файл, не существующий каталог или запись.".into());
+    }
+    let parent = Directory::acquire(output.parent().ok_or(BAD)?)?;
+    let queue = Queue::open(request.root)?;
+    let job = queue.job(request.id)?;
+    if job.spec.engine != EngineKind::Dettato {
+        return Err("Полный инструментальный WAV доступен для результата Dettato.".into());
+    }
+    let attempt = job.current(request.attempt)?;
+    let _transition = attempt.lock()?;
+    let result = attempt.ready()?;
+    result.check_selected(
+        job.hash,
+        request.attempt,
+        request.expected,
+        Some(request.outcome),
+    )?;
+    job.input()?;
+    let files = ResultFiles::read(&result, &attempt.path)?;
+    let song = pianino_midi::parse(&files.transcription).map_err(|_| BAD)?;
+    if song.notes.len() as u64 != result.notes {
+        return Err(BAD.into());
+    }
+    queue.check()?;
+    job.check()?;
+    if attempt.ready()? != result {
+        return Err(BAD.into());
+    }
+    parent.check()?;
+    // Keep both directory and attempt leases alive while rendering. The
+    // renderer owns the captured, hash-verified full MIDI, not a mutable path.
+    pianino_preview::archive::export_headroom(&song, bank, request.tone, &output, stop)
+}
+
+fn authorize_wav(mut input: impl std::io::Read) -> Result<()> {
+    let mut start = [0u8];
+    if input.read_exact(&mut start).is_err() || start != *b"S" {
+        return Err(pianino_preview::wav::CANCELLED.into());
+    }
+    Ok(())
+}
+
+fn cancel_wav_on_input(mut input: impl std::io::Read, stop: &AtomicBool) {
+    let mut byte = [0u8];
+    // Any subsequent input, EOF or read failure revokes authorization.
+    // No bytes from this pipe are interpreted as filenames or commands.
+    loop {
+        match input.read(&mut byte) {
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            _ => break,
+        }
+    }
+    stop.store(true, Ordering::Release);
+}
+
+pub(super) fn export_wav(request: ArchiveWavRequest<'_>, cooperative: bool) -> Result<()> {
+    // The monitor exists only in the explicitly supervised companion command.
+    // It is intentionally process-lifetime: successful publication must not
+    // block waiting for EOF from the still-open parent's writer.
+    let stop = std::sync::Arc::new(AtomicBool::new(false));
+    if cooperative {
+        authorize_wav(std::io::stdin())?;
+        let observed = std::sync::Arc::clone(&stop);
+        std::thread::Builder::new()
+            .name("archive-wav-cancel-input".into())
+            .spawn(move || cancel_wav_on_input(std::io::stdin(), &observed))
+            .map_err(|_| "Не удалось начать контроль отмены WAV.")?;
+    }
+    // The installed companion uses the same verified bundled piano bank.
+    // Do not search the working directory or accept an arbitrary bank path.
+    const STOCK_BANK: &str = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6";
+    let path = std::env::current_exe()
+        .map_err(|_| BAD)?
+        .with_file_name("bank.bin");
+    let bytes = read(&path, 28_681_288)?;
+    if hex(&sha256(&bytes)) != STOCK_BANK {
+        return Err("Штатный звуковой банк рядом со Студией изменён.".into());
+    }
+    let bank = pianino_preview::bank::Bank::decode(&bytes)?;
+    drop(bytes);
+    render_wav(&request, &bank, &stop)?;
+    print!("{}", request.receipt());
+    Ok(())
+}
+
 // An opening owns an immutable detached image, never the queue's live result
 // path. A retry reuses only the exact fully verified publication; a partial,
 // altered or foreign directory is retained and refused rather than replaced.
@@ -332,4 +454,28 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
         hex(&result.result)
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod wav_control_tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn recognition_wav_control_requires_start_and_treats_eof_as_cancel() {
+        for input in [b"".as_slice(), b"C", b"\0", b"s"] {
+            assert_eq!(
+                authorize_wav(Cursor::new(input)).unwrap_err(),
+                pianino_preview::wav::CANCELLED
+            );
+        }
+        let mut input = Cursor::new(b"S");
+        authorize_wav(&mut input).unwrap();
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(&mut input, &stop);
+        assert!(stop.load(Ordering::Acquire));
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(Cursor::new(b"X"), &stop);
+        assert!(stop.load(Ordering::Acquire));
+    }
 }

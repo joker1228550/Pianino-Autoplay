@@ -242,8 +242,16 @@ fn publish(
         .and_then(|()| check(cancel))
         .and_then(|()| fs::hard_link(&stage, path).map_err(explain));
     let cleanup = fs::remove_file(&stage);
-    result?;
-    cleanup.map_err(|e| format!("WAV сохранён. Не удалось удалить временный файл. {e}"))
+    match (result, cleanup) {
+        (Err(error), Ok(())) => Err(error),
+        (Err(error), Err(cleanup)) => Err(format!(
+            "{error}. Не удалось удалить временный файл. {cleanup}"
+        )),
+        (Ok(()), Err(error)) => Err(format!(
+            "WAV сохранён. Не удалось удалить временный файл. {error}"
+        )),
+        (Ok(()), Ok(())) => Ok(()),
+    }
 }
 
 /// New destination only. The caller owns the worker and its cancellation flag.

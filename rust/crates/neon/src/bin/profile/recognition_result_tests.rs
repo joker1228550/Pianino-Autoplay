@@ -350,6 +350,38 @@ fn v2_header_bounds_and_cross_representation_claims_are_strict_without_big_alloc
     assert!(Outcome::decode(&ready.receipt, ready.job, 2, EngineKind::Dettato).is_err());
 }
 
+/// Long, deterministic writer-only fixture for cancellation after a real
+/// partial PCM file appears. No additional model inference or endpoint.
+#[test]
+#[ignore = "requires a new explicit PIANINO_WAV_CANCEL_FIXTURE_DIR"]
+fn publish_wav_cancel_fixture() {
+    let root = PathBuf::from(
+        std::env::var_os("PIANINO_WAV_CANCEL_FIXTURE_DIR").expect("explicit cancellation fixture"),
+    );
+    first_start::isolated(&root).unwrap();
+    assert_eq!(state(&root), State::Missing);
+    let fixture = Fixture::with_samples(120 * 22_050);
+    let frames = 120 * 22_050;
+    init_kind(&root, EngineKind::Dettato).unwrap();
+    add(&root, ID, &fixture.wav, &hex(&sha256(&fixture.bytes))).unwrap();
+    let rows: Vec<_> = (24..88)
+        .map(|pitch| instrument(0, note(0., 119. * 9600., pitch, 32)))
+        .collect();
+    let output = writer::dettato(&rows, 120.).unwrap();
+    assert_eq!(
+        run_context(&root, ID, 1, EngineKind::Dettato, |_, _, _| {
+            Analysis::Dettato {
+                samples: frames,
+                notes: rows.len(),
+                output,
+            }
+        })
+        .unwrap(),
+        Phase::Ready
+    );
+    check_result(&root, ID, 1).unwrap();
+}
+
 /// Explicit native-proof preparation only. The ordinary profile worker and
 /// Studio consume these queues unchanged; no model or app UI hook is used.
 #[test]
@@ -394,4 +426,124 @@ fn publish_native_fixture() {
         println!("fixture={name}");
         check_result(&root, ID, 1).unwrap();
     }
+}
+
+fn recognition_wav_test_bank() -> pianino_preview::bank::Bank {
+    let mut bytes = b"PNPIANO1".to_vec();
+    bytes.extend(44_100_i32.to_le_bytes());
+    bytes.extend(66_i32.to_le_bytes());
+    bytes.extend(0.6_f64.to_le_bytes());
+    for (lo, hi, polarity) in [(1, 80, 1_i16), (81, 127, -1_i16)] {
+        for region in 0..33_i32 {
+            let first = 21 + region * 88 / 33;
+            let last = 20 + (region + 1) * 88 / 33;
+            for n in [first, last, first, lo, hi, 1, 5, 6] {
+                bytes.extend(n.to_le_bytes());
+            }
+            bytes.extend(0.0_f64.to_le_bytes());
+            bytes.extend(1.0_f64.to_le_bytes());
+            for sample in [4096_i16, 8192, 16384, -8192, -16384, 24576] {
+                bytes.extend((sample * polarity).to_le_bytes());
+            }
+        }
+    }
+    pianino_preview::bank::Bank::decode(&bytes).unwrap()
+}
+
+#[test]
+fn recognition_wav_exports_full_multiport_and_drums_without_changing_ready() {
+    let bank = recognition_wav_test_bank();
+    let stop = AtomicBool::new(false);
+    for programs in [16, 0] {
+        let ready = Ready::new(programs);
+        let digest = ready.digest();
+        let outcome = ready.receipt_digest();
+        let output = ready.target("Full.wav");
+        let request = result_export::ArchiveWavRequest {
+            root: &ready.root,
+            id: ID,
+            attempt: 1,
+            expected: &digest,
+            outcome: &outcome,
+            output: &output,
+            tone: pianino_preview::Tone::Classic,
+        };
+        let report = result_export::render_wav(&request, &bank, &stop).unwrap();
+        assert_eq!(report.notes, ready.outcome.notes as usize);
+        assert_eq!(report.routes, usize::from(programs) + 1);
+        assert_eq!(report.ports, if programs == 16 { 2 } else { 1 });
+        let raw = fs::read(&output).unwrap();
+        assert_eq!(raw.len(), 44 + report.frames as usize * 4);
+        assert_eq!(&raw[..4], b"RIFF");
+        assert_eq!(&raw[22..24], &2_u16.to_le_bytes());
+        assert_eq!(&raw[24..28], &44_100_u32.to_le_bytes());
+        assert_eq!(&raw[34..36], &16_u16.to_le_bytes());
+        assert!(report.peak <= 29_491 && report.nonzero_samples > 0);
+        assert!(result_export::render_wav(&request, &bank, &stop).is_err());
+        assert_eq!(fs::read(&output).unwrap(), raw);
+        assert_eq!(
+            fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(),
+            ready.full
+        );
+        assert_eq!(
+            fs::read(ready.attempt.join("outcome.manifest")).unwrap(),
+            ready.receipt
+        );
+        assert!(!output.with_extension("wav.partial").exists());
+        if let Some(projection) = &ready.projection {
+            assert!(report.notes > pianino_midi::parse(projection).unwrap().notes.len());
+            assert_eq!(
+                fs::read(ready.attempt.join(STUDIO_MIDI)).unwrap(),
+                *projection
+            );
+        }
+    }
+}
+
+#[test]
+fn recognition_wav_refuses_stale_result_protected_path_and_cancel() {
+    let ready = Ready::new(16);
+    let bank = recognition_wav_test_bank();
+    let stop = AtomicBool::new(false);
+    let digest = ready.digest();
+    let outcome = ready.receipt_digest();
+    let invalid = "0".repeat(64);
+    let output = ready.target("Denied.wav");
+    let protected = ready.root.join("Denied.wav");
+    let mut request = result_export::ArchiveWavRequest {
+        root: &ready.root,
+        id: ID,
+        attempt: 1,
+        expected: &digest,
+        outcome: &invalid,
+        output: &output,
+        tone: pianino_preview::Tone::Expressive,
+    };
+    assert!(result_export::render_wav(&request, &bank, &stop).is_err());
+    request.outcome = &outcome;
+    request.expected = &invalid;
+    assert!(result_export::render_wav(&request, &bank, &stop).is_err());
+    request.expected = &digest;
+    request.attempt = 2;
+    assert!(result_export::render_wav(&request, &bank, &stop).is_err());
+    request.attempt = 1;
+    request.output = &protected;
+    assert!(result_export::render_wav(&request, &bank, &stop).is_err());
+    request.output = &output;
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        result_export::render_wav(&request, &bank, &stop).unwrap_err(),
+        pianino_preview::wav::CANCELLED
+    );
+    assert!(
+        !output.exists() && !protected.exists() && !output.with_extension("wav.partial").exists()
+    );
+    assert_eq!(
+        fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(),
+        ready.full
+    );
+    assert_eq!(
+        fs::read(ready.attempt.join("outcome.manifest")).unwrap(),
+        ready.receipt
+    );
 }

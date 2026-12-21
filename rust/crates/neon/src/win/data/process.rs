@@ -239,6 +239,16 @@ fn pipe() -> io::Result<(File, OwnedHandle)> {
     Ok((File::from(read), write))
 }
 
+fn stdin_cancel_pipe() -> io::Result<(OwnedHandle, File)> {
+    let (mut read, mut write) = (null_mut(), null_mut());
+    // SAFETY: both newly created handles start non-inheritable. Only the
+    // child's read end is put in the existing explicit handle allowlist.
+    checked(unsafe { CreatePipe(&mut read, &mut write, null(), 0) })?;
+    let (read, write) = unsafe { (owned(read)?, owned(write)?) };
+    checked(unsafe { SetHandleInformation(read.as_raw_handle(), 1, 1) })?;
+    Ok((read, File::from(write)))
+}
+
 fn stdin_null() -> io::Result<OwnedHandle> {
     let name: Vec<u16> = OsStr::new(r"\\.\NUL").encode_wide().chain([0]).collect();
     // SAFETY: the NUL device name is terminated and no handle is inherited
@@ -337,6 +347,7 @@ fn command_line(exe: &Path, args: &[OsString]) -> io::Result<(Vec<u16>, Vec<u16>
 pub(in crate::win) struct Process {
     pub(in crate::win) stdout: Option<File>,
     pub(in crate::win) stderr: Option<File>,
+    cancel_input: Option<File>,
     process: OwnedHandle,
     job: Option<OwnedHandle>,
     status: Option<ExitStatus>,
@@ -346,6 +357,15 @@ pub(in crate::win) struct Process {
 
 impl Process {
     pub(in crate::win) fn spawn(exe: &Path, args: &[OsString]) -> io::Result<Self> {
+        Self::spawn_mode(exe, args, false)
+    }
+
+    /// A private pipe, not a public named event or a filesystem marker.
+    pub(in crate::win) fn spawn_cancellable(exe: &Path, args: &[OsString]) -> io::Result<Self> {
+        Self::spawn_mode(exe, args, true)
+    }
+
+    fn spawn_mode(exe: &Path, args: &[OsString], cancellable: bool) -> io::Result<Self> {
         let (application, mut command) = command_line(exe, args)?;
         // SAFETY: an unnamed job with null security attributes is not
         // inheritable. It is never included in HANDLE_LIST below.
@@ -367,7 +387,12 @@ impl Process {
                 size_of::<ExtendedLimits>() as u32,
             )
         })?;
-        let stdin = stdin_null()?;
+        let (stdin, cancel_input) = if cancellable {
+            let (reader, writer) = stdin_cancel_pipe()?;
+            (reader, Some(writer))
+        } else {
+            (stdin_null()?, None)
+        };
         let (stdout, out_child) = pipe()?;
         let (stderr, err_child) = pipe()?;
         let mut inherited = [
@@ -415,12 +440,27 @@ impl Process {
         Ok(Self {
             stdout: Some(stdout),
             stderr: Some(stderr),
+            cancel_input,
             process,
             job: Some(job),
             status: None,
             #[cfg(test)]
             pid: result.process_id,
         })
+    }
+
+    pub(in crate::win) fn authorize_cancellable(&mut self) -> io::Result<()> {
+        use std::io::Write;
+        self.cancel_input
+            .as_mut()
+            .ok_or_else(|| io::Error::other("Missing private cancellation pipe"))?
+            .write_all(b"S")
+    }
+
+    pub(in crate::win) fn request_cooperative_cancel(&mut self) {
+        // EOF releases the child's blocking reader without a named object,
+        // a shared path, a second process, or any unowned file deletion.
+        self.cancel_input.take();
     }
 
     fn observe(&mut self, timeout_ms: u32) -> io::Result<Option<ExitStatus>> {
@@ -482,6 +522,7 @@ impl Drop for Process {
     fn drop(&mut self) {
         self.stdout.take();
         self.stderr.take();
+        self.cancel_input.take();
         // Closing the last, never-inherited job handle terminates remaining
         // children even during unwinding. The same close happens in Windows
         // if this owner is killed, without requiring any Rust code to run.
@@ -723,6 +764,70 @@ mod tests {
             WAIT_OBJECT_0
         );
         reader.join().unwrap();
+    }
+
+    #[test]
+    #[ignore = "private stdin child, only selected by its supervisor test"]
+    fn recognition_wav_pipe_child() {
+        use std::io::Read;
+        let mut start = [0];
+        io::stdin().read_exact(&mut start).unwrap();
+        assert_eq!(start, *b"S");
+        println!("WAV_PIPE_AUTHORIZED");
+        io::stdout().flush().unwrap();
+        assert_eq!(io::stdin().read(&mut start).unwrap(), 0);
+        println!("WAV_PIPE_EOF_ACK");
+    }
+
+    #[test]
+    fn recognition_wav_private_pipe_authorizes_then_delivers_eof() {
+        let exe = std::env::current_exe().unwrap();
+        let args = [
+            "--exact",
+            "win::data::process::tests::recognition_wav_pipe_child",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ]
+        .map(OsString::from);
+        let mut child = Process::spawn_cancellable(&exe, &args).unwrap();
+        let output = child.stdout.take().unwrap();
+        let (send, receive) = mpsc::sync_channel(32);
+        let reader = thread::spawn(move || {
+            for line in BufReader::new(output).lines().take(32) {
+                if send.send(line.unwrap_or_default()).is_err() {
+                    break;
+                }
+            }
+        });
+        child.authorize_cancellable().unwrap();
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            let line = receive
+                .recv_timeout(until.saturating_duration_since(Instant::now()))
+                .expect("child did not acknowledge start");
+            if line.contains("WAV_PIPE_AUTHORIZED") {
+                break;
+            }
+        }
+        assert!(child.try_wait().unwrap().is_none());
+        child.request_cooperative_cancel();
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(Instant::now() < until, "child did not exit after EOF");
+            thread::sleep(Duration::from_millis(10));
+        }
+        drop(child);
+        reader.join().unwrap();
+        assert!(
+            receive
+                .try_iter()
+                .any(|line| line.contains("WAV_PIPE_EOF_ACK"))
+        );
     }
 
     #[test]

@@ -108,6 +108,7 @@ enum Task {
     Verify(Job),
     Checkpoints(Job),
     Export,
+    ExportWav(String),
     Open {
         root: PathBuf,
         job: Job,
@@ -433,6 +434,12 @@ fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
     Ok(p)
 }
 
+fn archive_wav_target(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("wav"))
+}
+
 fn selected_range(hwnd: Handle) -> Result<Option<Selection>> {
     let read = |id| -> Result<String> {
         let child = item(hwnd, id);
@@ -656,10 +663,31 @@ impl Panel {
                         .is_some_and(|(job, cache)| Some(job) == row && cache.allows(action)),
             );
         }
+        let wav_export = path(hwnd, OUTPUT)
+            .ok()
+            .is_some_and(|target| archive_wav_target(&target));
+        put(
+            hwnd,
+            EXPORT,
+            if wav_export {
+                "Экспорт WAV"
+            } else {
+                "Экспорт MIDI"
+            },
+        );
         enabled(
             hwnd,
             EXPORT,
-            usable && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
+            usable
+                && self.verified.as_ref().is_some_and(|(j, result)| {
+                    Some(j) == row
+                        && (!wav_export
+                            || engine == Some(Engine::Dettato)
+                                && stopped
+                                && !self.audition_busy()
+                                && !audio_diagnostics::busy(self.owner)
+                                && result.outcome.is_some())
+                }),
         );
         enabled(
             hwnd,
@@ -740,7 +768,11 @@ impl Panel {
         if self.pending.is_some() || self.handoff_pending() {
             return Err("Дождитесь ответа предыдущей команды.".into());
         }
-        let (work, cancel) = if matches!(task, Task::Plan(..) | Task::SourceAdd) {
+        let (work, cancel) = if matches!(task, Task::ExportWav(_)) {
+            let (work, cancel) =
+                command::spawn_cooperative(self.exe.clone(), a, Duration::from_secs(600))?;
+            (work, Some(cancel))
+        } else if matches!(task, Task::Plan(..) | Task::SourceAdd) {
             let (work, cancel) = command::spawn(self.exe.clone(), a, Duration::from_secs(180))?;
             (work, Some(cancel))
         } else {
@@ -823,7 +855,18 @@ impl Panel {
             {
                 cancel.request();
                 self.proposal = None;
-                notice(hwnd, "Останавливается подготовка записи…");
+                let wav = self
+                    .pending
+                    .as_ref()
+                    .is_some_and(|pending| matches!(pending.task, Task::ExportWav(_)));
+                notice(
+                    hwnd,
+                    if wav {
+                        "Отмена WAV запрошена. Ожидается подтверждение…"
+                    } else {
+                        "Останавливается подготовка записи…"
+                    },
+                );
                 self.update(hwnd);
                 return Ok(());
             }
@@ -956,6 +999,35 @@ impl Panel {
                         return Err("Выбрана другая попытка. Повторите проверку.".into());
                     }
                     let target = path(hwnd, OUTPUT)?;
+                    if archive_wav_target(&target) {
+                        if engine != Engine::Dettato
+                            || self.worker.is_some()
+                            || self.audition_busy()
+                            || audio_diagnostics::busy(self.owner)
+                        {
+                            return Err("Для WAV выберите готовый Dettato и завершите другие звуковые задачи.".into());
+                        }
+                        let outcome = verified
+                            .outcome
+                            .as_ref()
+                            .ok_or("Проверьте полную квитанцию MIDI.")?;
+                        let n = job.attempt.ok_or("Нет проверенной попытки.")?;
+                        let expected = format!(
+                            "status=exported-wav\njob={}\nattempt={n}\nresult.sha256={}\nreceipt.sha256={outcome}\ntone=classic\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
+                            job.id, verified.digest
+                        );
+                        let mut a = job_args("--recognition-export-wav-cancellable", &root, &job)?;
+                        a.push(verified.digest.into());
+                        a.push(target.into_os_string());
+                        a.push("classic".into());
+                        a.push(outcome.clone().into());
+                        self.submit(Task::ExportWav(expected), a)?;
+                        notice(
+                            hwnd,
+                            "Экспорт полного MIDI в WAV · Classic · без запуска звука…",
+                        );
+                        return Ok(());
+                    }
                     let mut a = job_args("--recognition-export-result", &root, &job)?;
                     a.push(verified.digest.clone().into());
                     a.push(target.as_os_str().to_owned());
@@ -1229,6 +1301,23 @@ impl Panel {
                         "Контрольные точки недоступны или повреждены. Обычный запуск сохранён.",
                     );
                 }
+                (Task::ExportWav(_), Err(error)) if error == pianino_preview::wav::CANCELLED => {
+                    notice(hwnd, "Экспорт WAV отменён до публикации. Можно повторить.");
+                }
+                (Task::ExportWav(expected), Ok(text)) => {
+                    if text == expected {
+                        notice(
+                            hwnd,
+                            "WAV сохранён: полный MIDI · стерео 44,1 кГц · без клиппинга.",
+                        );
+                    } else {
+                        self.fresh = false;
+                        notice(
+                            hwnd,
+                            "Квитанция WAV не подтверждена. Проверьте указанный файл.",
+                        );
+                    }
+                }
                 (Task::Export, Ok(_)) => {
                     notice(
                         hwnd,
@@ -1462,7 +1551,7 @@ fn controls() -> [Control; 38] {
         c(
             205,
             "STATIC",
-            "Новая папка экспорта MIDI:",
+            "Новая папка MIDI или файл WAV (Classic):",
             0,
             [16, 397, 450, 23],
         ),
@@ -2199,6 +2288,16 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognition_wav_target_is_explicit_extension_only() {
+        for name in ["Music.wav", "Музыка.WAV", "music.WaV"] {
+            assert!(archive_wav_target(Path::new(name)));
+        }
+        for name in ["Music", "Music.mid", "Music.wav.bak", "Music.wav/track"] {
+            assert!(!archive_wav_target(Path::new(name)));
+        }
+    }
 
     struct HandoffWindow {
         owner: Handle,

@@ -1,0 +1,12 @@
+# Cooperative recognition WAV cancellation — 21 December 2026
+
+Independent follow-up from `6b0b814f03e6a889e6fd45e920e88387b945320f`. Previous recognition WAV UI Linux gate passed; Windows still running at the start of this block. The tested main-branch archive export has completed its combined workspace matrix on Linux and Windows. No source-scope quality promotion.
+
+- Explicit supervised companion command `--recognition-export-wav-cancellable` uses the existing private Windows job/handle allowlist plus a one-way stdin pipe. Parent writes one authorization byte S; no start on EOF/invalid input; after start, EOF/any subsequent input requests the renderer's existing cooperative AtomicBool cancellation. No filesystem cancellation marker, named event, shell, or process outside the private job. Ordinary companion commands retain NUL stdin.
+- The UI Cancel and close guard request EOF, not immediate process termination. Allow 30 s for bounded cooperative cleanup after request (also on a 600 s overall budget); if acknowledgement is missing, only the private job can be terminated and the UI reports ambiguous output/partial, not confirmed cancellation. A successful receipt wins a late cancel race. If deletion of our own partial fails, the WAV publisher now preserves the cleanup error rather than reporting clean cancellation. Foreign partial remains refused.
+- Native child test checks S then EOF across actual inherited handles. Companion parser test checks no authorization on invalid byte/EOF. Focused CLI and native Win32 fixture uses a fixed 120 s / 64-note dense writer-only sequence, observes a real partial in the second pass, cancels, demands no output/partial and unchanged Ready queue. Existing short full/Drums UI/CLI proof retained.
+- No tests claimed until actual CI logs complete. No physical audio, external device, production UI or release acceptance. The long fixture is generated only in a disposable test root; no user recording or model is modified.
+
+Initial [50811407495](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811407495) stopped at three pinned rustfmt hunks before compilation. Applied exact CI-reported blobs, no functional assertions changed. Repeat required.
+
+[50811624476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811624476): Linux focused Rust tests passed in both profiles; Clippy rejected production items following the new test module. Moved the intact test module to EOF; no lint suppression, test deletion or behavioral change. Repeat CI required.

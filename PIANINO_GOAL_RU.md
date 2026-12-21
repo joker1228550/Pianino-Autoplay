@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · WAV UI и Cancel интегрированы · 21 декабря 2026
+
+[Интеграция](rust/progress/Studio-3187-20261221-WAV-UI-CANCEL-INTEGRATION.md): M0/Portable [50808800063](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800063) SUCCESS на `486c5d5`, 15 файлов, 128 legacy imports, ZIP 29 568 790 bytes. Точные проверенные исходники `67c6efde` ([50812380934](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50812380934) SUCCESS) перенесены в ветку разработки: полный WAV из Ready Dettato, UI Cancel, cleanup, исходный Ready неизменён. Новый combined CI OPEN; CPU-кандидат отдельно, physical/release/Full acceptance OPEN.
+
 ## Рабочая точка · отмена WAV PASS / снижение числа потоков CPU · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-CANCEL-CPU-RESULT.md): `67c6efde`, [50812380934](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50812380934) SUCCESS Linux/Windows: 120 s / 64 ноты, EOF до старта и во время actual partial, файл не опубликован, partial удалён, Ready SHA unchanged, actual Win32 Cancel/retry PASS. Short WAV hashes unchanged, 38 controls/0 overlap. Global-probe [50800763026](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800763026) 3/3 измерено, full quality FAIL (GM parity 3/7 на three-segments; truth 0/25). Новый forced caller-worker `e8045fd5` [50813743566](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50813743566) offline PASS, native/CPU OPEN; 8 original-weight processes planned, no promotion. M0 [50808800063](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800063) ещё выполняется; проверенные UI/cancel blobs остаются в ветке до его окончания. Full acceptance OPEN, Ordinary UNCONFIGURED.
