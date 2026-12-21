@@ -1,0 +1,70 @@
+name: Pianino deferred WebView2 shell and real startup contract
+on:
+  push:
+    branches: ['verification/browser-deferred-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Package
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50874728727-1
+          run-id: 50874728727
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/failure
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50835216205-1
+          run-id: 50835216205
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - name: Check pinned format and build only native instrumented startup host
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting refused' }
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::browser_window::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Browser window regression failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::browser_window::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Browser window release regression failed' }
+          cargo build --release --frozen --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Native browser build failed' }
+      - name: Preserve 1500ms refusal and separately observe later browser startup
+        run: |
+          python -B rust/baseline/tools/browser_window.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture controls failed' }
+          python -B rust/baseline/tools/browser_startup_probe.py --prior "$env:RUNNER_TEMP/prior" --failure "$env:RUNNER_TEMP/failure" --exe rust/target/release/pianino-neon.exe --midi rust/fixtures/neon-etude.mid --output "$env:RUNNER_TEMP/browser-startup"
+          if ($LASTEXITCODE -ne 0) { throw 'Startup diagnosis incomplete' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-startup-probe
+          path: ${{ runner.temp }}/browser-startup/
+          retention-days: 14

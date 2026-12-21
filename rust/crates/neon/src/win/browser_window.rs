@@ -70,7 +70,32 @@ struct Transfer {
     identity: Identity,
     material: Material,
 }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FirstStart {
+    Pending,
+    Stopped,
+    Dispatched,
+}
+impl FirstStart {
+    fn take(&mut self) -> bool {
+        if *self != Self::Pending {
+            return false;
+        }
+        *self = Self::Dispatched;
+        true
+    }
+
+    fn stop(&mut self) -> bool {
+        if *self != Self::Pending {
+            return false;
+        }
+        *self = Self::Stopped;
+        true
+    }
+}
+
 struct Window {
+    first_start: FirstStart,
     hwnd: Handle,
     owner: Handle,
     provider: SourceId,
@@ -235,6 +260,7 @@ pub(super) fn open(
     url: &str,
     ci: bool,
 ) -> Result<(), String> {
+    browser::startup_mark("open_begin");
     if !matches!(provider, SourceId::OnlineSequencer | SourceId::VirtualPiano) {
         return Err("Встроенное окно доступно для Online Sequencer и Virtual Piano.".into());
     }
@@ -260,6 +286,7 @@ pub(super) fn open(
         }
         return Ok(());
     }
+    browser::startup_mark("window_begin");
     let class_name = wide(CLASS);
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.with(|value| value.get()) {
@@ -367,6 +394,7 @@ pub(super) fn open(
         .then(|| std::env::var("PIANINO_BROWSER_FIXTURE_ORIGIN").ok())
         .flatten();
     let window = Rc::new(RefCell::new(Window {
+        first_start: FirstStart::Pending,
         hwnd,
         owner,
         provider,
@@ -398,25 +426,50 @@ pub(super) fn open(
         cache_confirming: false,
     }));
     WINDOWS.with(|windows| windows.borrow_mut().push(window.clone()));
-    let host = window.borrow().create_host(url);
+    browser::startup_mark("window_end");
     {
         let mut window = window.borrow_mut();
-        match host {
-            Ok(host) => window.host = Some(host),
-            Err(error) => window.fail(error),
-        }
         window.layout();
         window.controls();
     }
+    // Return from the catalog command with a real visible shell. Start
+    // WebView2 on a later message-pump turn, still on this very STA.
+    // No nested pump, cross-thread COM, or synchronous wait for a callback.
+    browser::startup_mark("show_begin");
     unsafe {
-        SetTimer(hwnd, TIMER, 100, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
     }
+    if unsafe { SetTimer(hwnd, TIMER, 100, 0) } == 0 {
+        let mut window = window.borrow_mut();
+        window.first_start = FirstStart::Dispatched;
+        window.fail("Не удалось запланировать открытие сайта. Нажмите «Повторить».".into());
+        window.controls();
+        invalidate(hwnd);
+    }
+    browser::startup_mark("open_end");
     Ok(())
 }
 
 impl Window {
+    /// A cancelled or already dispatched first start ignores even an old
+    /// queued WM_TIMER. A closed window has no Window entry to dispatch.
+    fn dispatch_first_start(&mut self) {
+        if !self.first_start.take() {
+            return;
+        }
+        browser::startup_mark("host_begin");
+        let url = self.url.clone();
+        let host = self.create_host(&url);
+        browser::startup_mark("host_end");
+        match host {
+            Ok(host) => self.host = Some(host),
+            Err(error) => self.fail(error),
+        }
+        self.layout();
+        self.controls();
+    }
+
     fn create_host(&self, url: &str) -> Result<Host, String> {
         match &self.fixture_origin {
             Some(origin) => Host::create_fixture(
@@ -440,6 +493,7 @@ impl Window {
         }
     }
     fn restart(&mut self, url: &str) -> Result<(), String> {
+        self.first_start = FirstStart::Dispatched;
         self.cancel_parse();
         self.sequence = None;
         self.ready = None;
@@ -490,6 +544,14 @@ impl Window {
         if self.cache_blocked() {
             return Err("Дождитесь завершения просмотра или очистки кэша сайта.".into());
         }
+        if self.first_start == FirstStart::Pending {
+            browser::validate_target(self.provider, url, self.fixture_origin.as_deref(), self.ci)?;
+            self.url = url.into();
+            unsafe {
+                SetWindowTextW(self.address, wide(url).as_ptr());
+            }
+            return Ok(());
+        }
         if self
             .host
             .as_ref()
@@ -517,6 +579,9 @@ impl Window {
         })
     }
     fn poll(&mut self) {
+        if self.first_start == FirstStart::Pending {
+            return;
+        }
         let Some(host) = &self.host else {
             unsafe {
                 KillTimer(self.hwnd, TIMER);
@@ -778,6 +843,20 @@ impl Window {
         }
     }
     fn command(&mut self, command: usize) -> Result<(), String> {
+        if self.first_start == FirstStart::Pending {
+            if command != 4 {
+                return Err("Дождитесь открытия сайта или нажмите «Стоп».".into());
+            }
+            self.first_start.stop();
+            unsafe {
+                KillTimer(self.hwnd, TIMER);
+            }
+            self.note = "Открытие сайта остановлено до запуска WebView2.".into();
+            self.error = false;
+            self.controls();
+            invalidate(self.hwnd);
+            return Ok(());
+        }
         if self.cache_blocked() {
             return Err("Дождитесь завершения просмотра или очистки кэша сайта.".into());
         }
@@ -895,7 +974,11 @@ impl Window {
             && !retiring_busy()
     }
     fn command_error(&mut self, error: String) {
-        if self.cache_blocked() {
+        if self.first_start == FirstStart::Pending {
+            // Reject unexpected commands without abandoning the pending
+            // startup or converting a loading shell into a failure.
+            self.note = error;
+        } else if self.cache_blocked() {
             self.note = error;
             self.error = true;
         } else {
@@ -905,11 +988,13 @@ impl Window {
     fn controls(&self) {
         let view = self.host.as_ref().map(Host::snapshot);
         let blocked = self.cache_confirming || view.as_ref().is_some_and(|v| v.cache.pending);
+        let starting = self.first_start == FirstStart::Pending;
         for (id, control) in &self.controls {
             if *id == 3 {
-                let label = if view
-                    .as_ref()
-                    .is_none_or(|v| matches!(v.phase, Phase::Failed | Phase::Stopped))
+                let label = if !starting
+                    && view
+                        .as_ref()
+                        .is_none_or(|v| matches!(v.phase, Phase::Failed | Phase::Stopped))
                 {
                     "Повторить"
                 } else {
@@ -920,6 +1005,7 @@ impl Window {
                 }
             }
             let enabled = match *id {
+                _ if starting => *id == 4 || (*id == 9 && !self.ci),
                 1 => view
                     .as_ref()
                     .is_some_and(|v| v.phase == Phase::Ready && v.can_back),
@@ -953,7 +1039,7 @@ impl Window {
             }
         }
         unsafe {
-            EnableWindow(self.address, i32::from(!blocked));
+            EnableWindow(self.address, i32::from(!blocked && !starting));
         }
     }
     fn layout(&mut self) {
@@ -1075,19 +1161,24 @@ impl Window {
                 r: area.r - 24,
                 b: area.b - 20,
             };
-            let heading = if self
-                .host
-                .as_ref()
-                .is_some_and(|host| host.snapshot().phase == Phase::Stopped)
-            {
-                "Открытие сайта остановлено"
+            let message = if self.first_start == FirstStart::Pending {
+                format!("Подготовка встроенного сайта\n\n{}", self.note)
             } else {
-                "Встроенный сайт недоступен"
+                let heading = if self.first_start == FirstStart::Stopped
+                    || self
+                        .host
+                        .as_ref()
+                        .is_some_and(|host| host.snapshot().phase == Phase::Stopped)
+                {
+                    "Открытие сайта остановлено"
+                } else {
+                    "Встроенный сайт недоступен"
+                };
+                format!(
+                    "{heading}\n\n{}\n\nНажмите «Повторить», чтобы заново открыть сайт в прежнем профиле. Остальные функции Studio доступны; есть кнопка «Внешний браузер».",
+                    self.note
+                )
             };
-            let message = format!(
-                "{heading}\n\n{}\n\nНажмите «Повторить», чтобы заново открыть сайт в прежнем профиле. Остальные функции Studio доступны; есть кнопка «Внешний браузер».",
-                self.note
-            );
             unsafe {
                 DrawTextW(dc, wide(&message).as_ptr(), -1, &mut center, 0x10 | 0x800);
             }
@@ -1099,14 +1190,24 @@ impl Window {
     fn metric(&self, metric: usize) -> isize {
         let view = self.host.as_ref().map(Host::snapshot);
         match metric {
-            0 => view.as_ref().map_or(2, |v| match v.phase {
-                Phase::Starting => 0,
-                Phase::Ready => 1,
-                Phase::Failed => 2,
-                Phase::Closed => 3,
-                Phase::Stopped => 4,
-            }),
-            1 => isize::from(view.as_ref().is_some_and(|v| v.navigating)),
+            0 => view.as_ref().map_or(
+                match self.first_start {
+                    FirstStart::Pending => 0,
+                    FirstStart::Stopped => 4,
+                    FirstStart::Dispatched => 2,
+                },
+                |v| match v.phase {
+                    Phase::Starting => 0,
+                    Phase::Ready => 1,
+                    Phase::Failed => 2,
+                    Phase::Closed => 3,
+                    Phase::Stopped => 4,
+                },
+            ),
+            1 => isize::from(
+                self.first_start == FirstStart::Pending
+                    || view.as_ref().is_some_and(|v| v.navigating),
+            ),
             2 => isize::from(
                 view.as_ref().is_some_and(|v| v.capture_pending)
                     || self.parsing.is_some()
@@ -1238,7 +1339,8 @@ pub(super) fn busy(owner: Handle) -> bool {
             windows.iter().any(|window| {
                 window.try_borrow().map_or(true, |window| {
                     window.owner == owner
-                        && (window.cache_confirming
+                        && (window.first_start == FirstStart::Pending
+                            || window.cache_confirming
                             || window.parsing.is_some()
                             || window.sequence.is_some()
                             || window.html_request.is_some()
@@ -1515,7 +1617,12 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
             }
         },
         CI_METRIC if window.ci => window.metric(wp),
-        browser::WAKE | 0x113 => {
+        0x113 if wp == TIMER => {
+            window.dispatch_first_start();
+            window.poll();
+            0
+        }
+        browser::WAKE => {
             window.poll();
             0
         }
@@ -1665,6 +1772,87 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn initial_start_is_single_use_and_cancelled_timer_cannot_revive_it() {
+        let mut first = FirstStart::Pending;
+        assert!(first.take());
+        assert_eq!(first, FirstStart::Dispatched);
+        assert!(!first.take());
+        assert!(!first.stop());
+
+        let mut stopped = FirstStart::Pending;
+        assert!(stopped.stop());
+        assert_eq!(stopped, FirstStart::Stopped);
+        assert!(!stopped.take());
+        assert!(!stopped.stop());
+    }
+
+    #[test]
+    fn native_loading_shell_stop_and_close_discard_queued_start() {
+        // Real HWND and controls, no actual WebView2 launch or external
+        // traffic: the initial URL is deliberately outside provider policy.
+        // No message pump is run before exercising these exact boundaries.
+        struct Cleanup;
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                close_all();
+            }
+        }
+        let _cleanup = Cleanup;
+        let root = std::env::temp_dir();
+        let url = "about:blank";
+        for stop in [true, false] {
+            open(0, SourceId::OnlineSequencer, &root, url, true).unwrap();
+            let hwnd = WINDOWS.with(|slot| {
+                let windows = slot.borrow();
+                assert_eq!(windows.len(), 1);
+                windows[0].borrow().hwnd
+            });
+            let owned = window(hwnd).unwrap();
+            {
+                let shell = owned.borrow();
+                assert_eq!(shell.first_start, FirstStart::Pending);
+                assert!(shell.host.is_none());
+                assert_eq!(shell.metric(0), 0);
+                assert_eq!(shell.metric(1), 1);
+                assert_eq!(shell.metric(3), 0);
+                assert_eq!(shell.metric(4), 0);
+                let refresh = shell.controls.iter().find(|(id, _)| *id == 3).unwrap().1;
+                assert_eq!(text(refresh).unwrap(), "Обновить");
+            }
+            assert!(busy(0));
+            // An unrelated WM_TIMER cannot consume the startup request.
+            procedure(hwnd, 0x113, TIMER + 1, 0);
+            assert_eq!(owned.borrow().first_start, FirstStart::Pending);
+            // Re-opening the same pending provider with a forbidden target
+            // must reject it, not create a host or a second shell.
+            assert!(open(0, SourceId::OnlineSequencer, &root, "file:///test", true).is_err());
+            assert_eq!(owned.borrow().url, url);
+            assert!(owned.borrow().host.is_none());
+            if stop {
+                assert_eq!(procedure(hwnd, CI_ACTION, 4, 0), 1);
+                // Simulate stale WM_TIMER delivery after KillTimer.
+                for _ in 0..3 {
+                    procedure(hwnd, 0x113, TIMER, 0);
+                }
+                let shell = owned.borrow();
+                assert_eq!(shell.first_start, FirstStart::Stopped);
+                assert!(shell.host.is_none());
+                assert_eq!(shell.metric(0), 4);
+                assert_eq!(shell.metric(1), 0);
+                assert_eq!(shell.metric(3), 0);
+                assert_eq!(shell.metric(4), 0);
+                assert!(!busy(0));
+            }
+            // The other case closes an undispatched shell directly.
+            drop(owned);
+            procedure(hwnd, 0x10, 0, 0);
+            assert!(window(hwnd).is_none());
+            assert!(!busy(0));
+            assert!(WINDOWS.with(|slot| slot.borrow().is_empty()));
+        }
+    }
 
     #[test]
     fn retired_parser_blocks_maintenance_only_until_actual_thread_exit() {

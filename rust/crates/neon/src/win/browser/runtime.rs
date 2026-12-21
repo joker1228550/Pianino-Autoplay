@@ -81,12 +81,15 @@ impl Runtime {
                 return Err("Параметры среды переопределяют изолированный WebView2. Встроенный сайт не запущен; доступен внешний браузер.".into());
             }
         }
+        super::startup_mark("sta_begin");
         let apartment = Apartment::enter()?;
+        super::startup_mark("sta_end");
         let loader = std::env::current_exe()
             .map_err(|_| "Не удалось найти папку приложения.")?
             .parent()
             .ok_or("Не удалось найти папку приложения.")?
             .join("WebView2Loader.dll");
+        super::startup_mark("loader_read_begin");
         let mut file = OpenOptions::new().read(true).share_mode(1).open(&loader)
             .map_err(|_| "В поставке отсутствует WebView2Loader.dll. Переустановите полный Portable; автоматической установки браузера нет.")?;
         let meta = file
@@ -112,6 +115,8 @@ impl Runtime {
                 "SHA-256 WebView2Loader.dll не соответствует закреплённой поставке.".into(),
             );
         }
+        super::startup_mark("loader_read_end");
+        super::startup_mark("loader_load_begin");
         let module =
             unsafe { ffi::LoadLibraryExW(path_wide(&loader)?.as_ptr(), 0, 0x100 | 0x1000) };
         if module == 0 {
@@ -149,7 +154,9 @@ impl Runtime {
                 return Err(error);
             }
         };
+        super::startup_mark("loader_load_end");
         let options = Options::new();
+        super::startup_mark("version_begin");
         let version = match com::string(128, |out| unsafe {
             available(std::ptr::null(), options.raw(), out)
         }) {
@@ -159,6 +166,8 @@ impl Runtime {
                 return Err("Установленный Microsoft WebView2 Runtime не найден. Автоматическая установка отключена; страницу можно открыть во внешнем браузере.".into());
             }
         };
+        super::startup_mark("version_end");
+        super::startup_mark("profile_begin");
         let (profile, directories) = match profile(provider, profile_root) {
             Ok(value) => value,
             Err(error) => {
@@ -166,6 +175,7 @@ impl Runtime {
                 return Err(error);
             }
         };
+        super::startup_mark("profile_end");
         Ok(Rc::new(Self {
             module,
             _loader_file: file,

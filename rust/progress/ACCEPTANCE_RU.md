@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · проверенный отложенный запуск WebView2 и P09 · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-BROWSER-P09-INTEGRATION.md): [50881149307](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50881149307) full CI SUCCESS и [50881149175](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50881149175) M0 SUCCESS на родителе. [50883333690](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883333690) focused SUCCESS, [50883248946](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883248946) full native SUCCESS: 301 client/13 HUD, 161 clean main exits, browser 25+6 snapshots/4 exits, ZIP 29655637 bytes SHA fb95c340844d9676e9b79447ccd895a19eee053c785341b7e984d7a6451bac9f; 128 stock / 4 ranked speeds / 9 rows. Исторический timeout не воспроизведён, причина не доказана. [50883622809](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883622809) 22 P09 arms, 4 controls PASS, CPU time unresolved, cycles −95.90%, OGG elapsed −98.26%, preview elapsed −52.96%. Точные 11 проверенных blobs интегрированы; полная приёмка остаётся OPEN.
+
+
 ## Рабочая точка · единый владелец очистки аудиовыходов и пакетный WASAPI · 21 декабря 2026
 
 [Интеграция](Studio-3187-20261221-BOUNDED-CLEANUP-INTEGRATION.md): [50880074746](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50880074746) SUCCESS, обе ОС Debug/Release, 322 обычных успешных исполнения тестов, P09 26 на профиль, исправлен двойной Reset при Drop без изменения старого теста. A/B 5 ёмкостей × mono/stereo, 843633 кадров, PCM exact, −48.59…54.13% запросов padding на тестовом endpoint; hardware CPU не измерен. 2000 dense cycles, 0 stale/remaining queue. [50874728770](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874728770) предыдущая full CI SUCCESS; [50874728727](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874728727) native FAIL (WebView2 0x8164 timeout), новый Portable не создан. Отдельный startup probe не входит в этот runtime. Full acceptance OPEN.
