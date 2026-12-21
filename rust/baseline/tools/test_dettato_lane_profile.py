@@ -102,7 +102,7 @@ class ProfileTests(unittest.TestCase):
         rows[4]["process"]["wall_seconds"]=99.
         self.assertFalse(p.summarize(rows)["pair_qualifies_for_followup"])
         rows[4]["process"]["wall_seconds"]=95.
-        rows[5]["process"]["peak_rss_kib"]=102000
+        rows[4]["process"]["peak_rss_kib"]=102000
         self.assertFalse(p.summarize(rows)["pair_qualifies_for_followup"])
 
     def test_reject_changed_config_trace_geometry_and_midi(self):
