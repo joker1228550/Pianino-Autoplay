@@ -5,3 +5,5 @@
 New explicit `--archive-audit-headroom` reuses the existing measured pre-quantization 90% ceiling and constant linear attenuation. Never boost, never mutate notes, timings, files, existing output policy or normal preview. No nonlinear limiter. It records unity and attenuated receipts separately and rechecks identical routes/length/seek boundaries/voice shortening; refuses remaining clipping. Quiet material keeps unity. Two extra native tests and a fresh cross-OS stock gate require the original clipping counts to remain exactly reproduced and then zero clipping under the explicit mode.
 
 Implementation on isolated verification branch from `ccc97009380206aec1081415f0c4135f72966358`. CI pending; no corrected real playback or production acceptance claimed. Physical audio, external routing, real instrument quality and final release remain OPEN.
+
+First CI [50801259704](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50801259704) failed before compilation on both OS: pinned rustfmt reported four whitespace-only hunks. Applied exactly those logged changes; no functional assertion changed. Repeat CI required.

@@ -121,12 +121,7 @@ pub fn audit(song: &Song, bank: &Bank, tone: Tone) -> Result<Audit, &'static str
     audit_at_gain(song, bank, tone, 1.0)
 }
 
-fn audit_at_gain(
-    song: &Song,
-    bank: &Bank,
-    tone: Tone,
-    gain: f32,
-) -> Result<Audit, &'static str> {
+fn audit_at_gain(song: &Song, bank: &Bank, tone: Tone, gain: f32) -> Result<Audit, &'static str> {
     let (routes, ports, split_programs) = routes(song)?;
     let mut preview = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
     preview.set_gain(gain);
@@ -209,7 +204,6 @@ fn audit_at_gain(
         shortened_held_layers,
     })
 }
-
 
 /// Explicit offline static headroom, not a limiter or a changed default.
 /// Preserve the unity receipt even if it clips; expose the exact gain.

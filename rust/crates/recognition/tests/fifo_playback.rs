@@ -171,7 +171,6 @@ fn compatible_archive_keeps_ordinary_bytes_and_rendered_samples() {
     }
 }
 
-
 #[test]
 fn explicit_static_headroom_preserves_source_and_removes_real_pcm_clipping() {
     let stop = AtomicBool::new(false);
