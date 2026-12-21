@@ -20,6 +20,8 @@ const ERROR_LIMIT: usize = 256 * 1024;
 const CANCELLED: &str = "Операция остановлена. Повторно проверьте исходные данные и результат.";
 const TIMEOUT: &str = "Операция превысила допустимое время и остановлена. Повторно проверьте исходные данные и результат.";
 const BAD: &str = "Локальный модуль не подтвердил результат подготовки.";
+const WAV_UNCONFIRMED: &str = "Остановка WAV не подтверждена. Проверьте итоговый и временный файлы; автоматически ничего не удалено.";
+const WAV_GRACE: Duration = Duration::from_secs(30);
 
 pub(in crate::win) struct Cancel(Arc<AtomicBool>);
 
@@ -49,6 +51,20 @@ pub(in crate::win) fn spawn(
         .name("local-preparation".into())
         .spawn(move || run(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT))
         .map_err(|_| "Не удалось создать фоновую задачу подготовки.")?;
+    Ok((work, cancel))
+}
+
+pub(in crate::win) fn spawn_cooperative(
+    exe: PathBuf,
+    args: Vec<OsString>,
+    budget: Duration,
+) -> Result<(Work, Cancel)> {
+    let cancel = Cancel(Arc::new(AtomicBool::new(false)));
+    let stop = Arc::clone(&cancel.0);
+    let work = thread::Builder::new()
+        .name("recognition-wav-export".into())
+        .spawn(move || run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, true))
+        .map_err(|_| "Не удалось создать фоновый экспорт WAV.")?;
     Ok((work, cancel))
 }
 
@@ -83,11 +99,32 @@ pub(in crate::win) fn run(
     output_limit: usize,
     error_limit: usize,
 ) -> Result<String> {
+    run_mode(exe, args, stop, budget, output_limit, error_limit, false)
+}
+
+fn run_mode(
+    exe: &Path,
+    args: &[OsString],
+    stop: &AtomicBool,
+    budget: Duration,
+    output_limit: usize,
+    error_limit: usize,
+    cooperative: bool,
+) -> Result<String> {
     if stop.load(Ordering::Acquire) {
-        return Err(CANCELLED.into());
+        return Err(if cooperative {
+            pianino_preview::wav::CANCELLED
+        } else {
+            CANCELLED
+        }
+        .into());
     }
-    let mut child =
-        Process::spawn(exe, args).map_err(|_| "Не удалось запустить локальную подготовку.")?;
+    let mut child = if cooperative {
+        Process::spawn_cancellable(exe, args)
+    } else {
+        Process::spawn(exe, args)
+    }
+    .map_err(|_| "Не удалось запустить локальную подготовку.")?;
     let stdout = child.stdout.take().ok_or(BAD)?;
     let stderr = child.stderr.take().ok_or(BAD)?;
     let failed = Arc::new(AtomicBool::new(false));
@@ -117,8 +154,30 @@ pub(in crate::win) fn run(
     };
     let start = Instant::now();
     let mut refusal = None;
+    let mut cancellation_sent = None;
+    if cooperative
+        && (stop.load(Ordering::Acquire) || child.authorize_cancellable().is_err())
+    {
+        child.request_cooperative_cancel();
+        cancellation_sent = Some(Instant::now());
+    }
     let status = loop {
-        if refusal.is_none() {
+        if cooperative {
+            if cancellation_sent.is_none()
+                && (stop.load(Ordering::Acquire)
+                    || start.elapsed() >= budget
+                    || failed.load(Ordering::Acquire))
+            {
+                child.request_cooperative_cancel();
+                cancellation_sent = Some(Instant::now());
+            }
+            if cancellation_sent.is_some_and(|sent| sent.elapsed() >= WAV_GRACE) {
+                refusal = Some(WAV_UNCONFIRMED);
+                if child.kill().is_err() {
+                    break Err(WAV_UNCONFIRMED);
+                }
+            }
+        } else if refusal.is_none() {
             refusal = if stop.load(Ordering::Acquire) {
                 Some(CANCELLED)
             } else if start.elapsed() >= budget {
@@ -151,13 +210,22 @@ pub(in crate::win) fn run(
     if let Some(reason) = refusal {
         return Err(reason.into());
     }
-    if stop.load(Ordering::Acquire) {
+    // If atomic publication won the race, accept the actual successful
+    // receipt even after Cancel was requested. Never label a saved WAV as
+    // cancelled simply because the UI has set its flag.
+    if !cooperative && stop.load(Ordering::Acquire) {
         return Err(CANCELLED.into());
     }
     if failed.load(Ordering::Acquire) {
         return Err(BAD.into());
     }
     if !status.success() {
+        if cooperative
+            && String::from_utf8_lossy(&stderr).trim()
+                == format!("Стенд переключения: {}", pianino_preview::wav::CANCELLED)
+        {
+            return Err(pianino_preview::wav::CANCELLED.into());
+        }
         let reason: String = String::from_utf8_lossy(&stderr)
             .trim()
             .chars()

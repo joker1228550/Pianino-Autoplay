@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · кооперативная отмена WAV · 21 декабря 2026
+
+[Новый блок](rust/progress/Studio-3187-20261221-RECOGNITION-WAV-CANCEL.md): закрытый stdin pipe с разрешением старта и EOF-отменой, сохранение private JobObject, штатная отмена вместо kill, подтверждение успешной атомарной публикации при поздней отмене, отказ заявлять чистую отмену при ошибке удаления partial. Долгая writer-only композиция, реальный CLI + Win32 Cancel во время записи partial, retry без потери Ready. CI OPEN; M0/физическая приёмка/релиз не повышены.
+
 ## Рабочая точка · экспорт полного WAV из очереди распознавания · 21 декабря 2026
 
 [Новый native блок](rust/progress/Studio-3187-20261221-RECOGNITION-WAV-UI.md): явная команда companion на актуальной проверенной попытке Dettato, полный transcription.mid вместо Studio projection, штатный SHA-256 банка, защищённый новый путь. В существующем поле экспорта суффикс .wav показывает отдельное действие «Экспорт WAV» (Classic), без увеличения окна и без новых контролов. Другие пути сохраняют MIDI-экспорт. Отдельная проверка multiport/drums, stale hashes, protected path и native Win32. CI OPEN; физический звук, cancellation UI и release не приняты.

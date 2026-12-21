@@ -768,7 +768,11 @@ impl Panel {
         if self.pending.is_some() || self.handoff_pending() {
             return Err("Дождитесь ответа предыдущей команды.".into());
         }
-        let (work, cancel) = if matches!(task, Task::Plan(..) | Task::SourceAdd) {
+        let (work, cancel) = if matches!(task, Task::ExportWav(_)) {
+            let (work, cancel) =
+                command::spawn_cooperative(self.exe.clone(), a, Duration::from_secs(600))?;
+            (work, Some(cancel))
+        } else if matches!(task, Task::Plan(..) | Task::SourceAdd) {
             let (work, cancel) = command::spawn(self.exe.clone(), a, Duration::from_secs(180))?;
             (work, Some(cancel))
         } else {
@@ -851,7 +855,17 @@ impl Panel {
             {
                 cancel.request();
                 self.proposal = None;
-                notice(hwnd, "Останавливается подготовка записи…");
+                let wav = self.pending.as_ref().is_some_and(|pending| {
+                    matches!(pending.task, Task::ExportWav(_))
+                });
+                notice(
+                    hwnd,
+                    if wav {
+                        "Отмена WAV запрошена. Ожидается подтверждение…"
+                    } else {
+                        "Останавливается подготовка записи…"
+                    },
+                );
                 self.update(hwnd);
                 return Ok(());
             }
@@ -1001,7 +1015,7 @@ impl Panel {
                             "status=exported-wav\njob={}\nattempt={n}\nresult.sha256={}\nreceipt.sha256={outcome}\ntone=classic\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
                             job.id, verified.digest
                         );
-                        let mut a = job_args("--recognition-export-wav", &root, &job)?;
+                        let mut a = job_args("--recognition-export-wav-cancellable", &root, &job)?;
                         a.push(verified.digest.into());
                         a.push(target.into_os_string());
                         a.push("classic".into());
@@ -1285,6 +1299,9 @@ impl Panel {
                         hwnd,
                         "Контрольные точки недоступны или повреждены. Обычный запуск сохранён.",
                     );
+                }
+                (Task::ExportWav(_), Err(error)) if error == pianino_preview::wav::CANCELLED => {
+                    notice(hwnd, "Экспорт WAV отменён до публикации. Можно повторить.");
                 }
                 (Task::ExportWav(expected), Ok(text)) => {
                     if text == expected {

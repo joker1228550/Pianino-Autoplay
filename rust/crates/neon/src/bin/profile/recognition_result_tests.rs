@@ -350,6 +350,38 @@ fn v2_header_bounds_and_cross_representation_claims_are_strict_without_big_alloc
     assert!(Outcome::decode(&ready.receipt, ready.job, 2, EngineKind::Dettato).is_err());
 }
 
+/// Long, deterministic writer-only fixture for cancellation after a real
+/// partial PCM file appears. No additional model inference or endpoint.
+#[test]
+#[ignore = "requires a new explicit PIANINO_WAV_CANCEL_FIXTURE_DIR"]
+fn publish_wav_cancel_fixture() {
+    let root = PathBuf::from(
+        std::env::var_os("PIANINO_WAV_CANCEL_FIXTURE_DIR").expect("explicit cancellation fixture"),
+    );
+    first_start::isolated(&root).unwrap();
+    assert_eq!(state(&root), State::Missing);
+    let fixture = Fixture::with_samples(120 * 22_050);
+    let frames = 120 * 22_050;
+    init_kind(&root, EngineKind::Dettato).unwrap();
+    add(&root, ID, &fixture.wav, &hex(&sha256(&fixture.bytes))).unwrap();
+    let rows: Vec<_> = (24..88)
+        .map(|pitch| instrument(0, note(0., 119. * 9600., pitch, 32)))
+        .collect();
+    let output = writer::dettato(&rows, 120.).unwrap();
+    assert_eq!(
+        run_context(&root, ID, 1, EngineKind::Dettato, |_, _, _| {
+            Analysis::Dettato {
+                samples: frames,
+                notes: rows.len(),
+                output,
+            }
+        })
+        .unwrap(),
+        Phase::Ready
+    );
+    check_result(&root, ID, 1).unwrap();
+}
+
 /// Explicit native-proof preparation only. The ordinary profile worker and
 /// Studio consume these queues unchanged; no model or app UI hook is used.
 #[test]

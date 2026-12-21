@@ -187,7 +187,64 @@ pub(super) fn render_wav(
     pianino_preview::archive::export_headroom(&song, bank, request.tone, &output, stop)
 }
 
-pub(super) fn export_wav(request: ArchiveWavRequest<'_>) -> Result<()> {
+fn authorize_wav(mut input: impl std::io::Read) -> Result<()> {
+    let mut start = [0u8];
+    if input.read_exact(&mut start).is_err() || start != *b"S" {
+        return Err(pianino_preview::wav::CANCELLED.into());
+    }
+    Ok(())
+}
+
+fn cancel_wav_on_input(mut input: impl std::io::Read, stop: &AtomicBool) {
+    let mut byte = [0u8];
+    // Any subsequent input, EOF or read failure revokes authorization.
+    // No bytes from this pipe are interpreted as filenames or commands.
+    loop {
+        match input.read(&mut byte) {
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            _ => break,
+        }
+    }
+    stop.store(true, Ordering::Release);
+}
+
+#[cfg(test)]
+mod wav_control_tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn recognition_wav_control_requires_start_and_treats_eof_as_cancel() {
+        for input in [b"".as_slice(), b"C", b"\0", b"s"] {
+            assert_eq!(
+                authorize_wav(Cursor::new(input)).unwrap_err(),
+                pianino_preview::wav::CANCELLED
+            );
+        }
+        let mut input = Cursor::new(b"S");
+        authorize_wav(&mut input).unwrap();
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(&mut input, &stop);
+        assert!(stop.load(Ordering::Acquire));
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(Cursor::new(b"X"), &stop);
+        assert!(stop.load(Ordering::Acquire));
+    }
+}
+
+pub(super) fn export_wav(request: ArchiveWavRequest<'_>, cooperative: bool) -> Result<()> {
+    // The monitor exists only in the explicitly supervised companion command.
+    // It is intentionally process-lifetime: successful publication must not
+    // block waiting for EOF from the still-open parent's writer.
+    let stop = std::sync::Arc::new(AtomicBool::new(false));
+    if cooperative {
+        authorize_wav(std::io::stdin())?;
+        let observed = std::sync::Arc::clone(&stop);
+        std::thread::Builder::new()
+            .name("archive-wav-cancel-input".into())
+            .spawn(move || cancel_wav_on_input(std::io::stdin(), &observed))
+            .map_err(|_| "Не удалось начать контроль отмены WAV.")?;
+    }
     // The installed companion uses the same verified bundled piano bank.
     // Do not search the working directory or accept an arbitrary bank path.
     const STOCK_BANK: &str = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6";
@@ -200,7 +257,6 @@ pub(super) fn export_wav(request: ArchiveWavRequest<'_>) -> Result<()> {
     }
     let bank = pianino_preview::bank::Bank::decode(&bytes)?;
     drop(bytes);
-    let stop = AtomicBool::new(false);
     render_wav(&request, &bank, &stop)?;
     print!("{}", request.receipt());
     Ok(())
