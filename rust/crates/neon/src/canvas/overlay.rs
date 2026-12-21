@@ -5,6 +5,7 @@ use super::{cap_width, sc};
 use crate::{
     hud::{HEIGHT, WIDTH, over},
     keys::Mapping,
+    training::{ComboEvent, combo_progress, score_flash_remaining},
 };
 use ink::*;
 use std::cell::RefCell;
@@ -481,31 +482,93 @@ impl HudFace<'_> {
                 status
             };
             self.text(
-                (177, 25, 188),
-                &format!("Assist   ·   {detail}"),
+                (177, 25, 143),
+                &format!("Assist · {detail}"),
                 15,
                 700,
                 AQUA,
                 0,
             );
             self.text(
-                (365, 25, 112),
+                (324, 25, 69),
                 &format!("{} / {}", score.results.hits(), session.total()),
                 15,
                 600,
                 WHITE_INK,
                 1,
             );
+            let motion = !app.placement.settings().still;
+            let score_flash = t.score_event.and_then(|(at, points)| {
+                let remaining = score_flash_remaining(app.frame.saturating_sub(at));
+                (app.state == Phase::Playing && remaining != 0).then_some((points, remaining))
+            });
+            self.shape([396., 7., 100., 33.], 7., flat(0x182541));
+            if let Some((_, amount)) = score_flash.filter(|_| motion) {
+                self.glow(
+                    [396., 8., 100., 32.],
+                    7.,
+                    wash(SKY, u32::from(amount) / 4),
+                    3.,
+                );
+            }
             self.text(
-                (490, 25, 129),
+                (399, 18, 94),
                 &format!("{} очк.", score.points),
-                15,
+                16,
                 700,
                 WHITE_INK,
-                0,
+                1,
             );
+            let (hint, y) = if let Some((extra, amount)) = score_flash {
+                let dy = if motion { i32::from(255 - amount) / 86 } else { 0 };
+                (format!("+{extra}"), 32 - dy)
+            } else {
+                ("СЧЁТ".to_owned(), 32)
+            };
+            self.text((399, y, 94), &hint, 10, 700, SKY, 1);
+            let event = t.combo_event.and_then(|(at, event)| {
+                let remaining = event.remaining(app.frame.saturating_sub(at));
+                (app.state == Phase::Playing && remaining != 0).then_some((event, remaining))
+            });
+            let (fill, foreground) = match event {
+                Some((ComboEvent::Milestone, _)) => (0x655023, 0xffe59a),
+                Some((ComboEvent::Reset, _)) => (0x4a253c, 0xffbac4),
+                None => (0x103744, 0xa2f7ff),
+            };
+            if let Some((_, amount)) = event.filter(|_| motion) {
+                self.glow(
+                    [501., 8., 132., 32.],
+                    8.,
+                    wash(foreground, u32::from(amount) / 4),
+                    4.,
+                );
+            }
+            self.shape([501., 7., 132., 33.], 8., flat(fill));
+            let combo = if matches!(event, Some((ComboEvent::Reset, _))) {
+                "Серия сброшена".to_owned()
+            } else {
+                format!(
+                    "Комбо {} · ×{}",
+                    score.combo,
+                    pianino_assist::multiplier(score.combo)
+                )
+            };
+            self.text((505, 21, 124), &combo, 14, 700, foreground, 1);
+            let (done, goal) = combo_progress(score.combo);
+            for segment in 0_u64..10 {
+                let x = 511. + segment as f32 * 11.5;
+                let fill = (10 * done).saturating_sub(segment * goal).min(goal);
+                self.shape([x, 34., 8., 2.], 1., flat(0x33445b));
+                if fill > 0 {
+                    self.shape(
+                        [x, 34., 8. * fill as f32 / goal as f32, 2.],
+                        1.,
+                        flat(foreground),
+                    );
+                }
+            }
             let next = t.cue(&app.chart, app.keyboard).unwrap_or("—");
-            self.text((605, 25, 69), "Далее", 14, 600, DIM, 2);
+            self.text((637, 25, 41), "Далее", 13, 600, DIM, 2);
             self.glow([683., 11., 34., 28.], 8., wash(AQUA, 56), 5.);
             self.shape([683., 11., 34., 28.], 8., fade(0x94fff6, 0x48cbe7));
             self.text((683, 25, 34), next, 17, 700, KEY_INK, 1);

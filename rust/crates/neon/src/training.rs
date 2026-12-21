@@ -21,6 +21,55 @@ use pianino_preview::practice::ReviewOutcome;
 #[cfg(test)]
 pub(crate) use saved_clip::tests::opened as saved_clip_fixture;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ComboEvent {
+    Milestone,
+    Reset,
+}
+
+impl ComboEvent {
+    fn transition(previous: u64, current: u64) -> Option<Self> {
+        if previous != 0 && current == 0 {
+            Some(Self::Reset)
+        } else if pianino_assist::multiplier(current)
+            > pianino_assist::multiplier(previous)
+        {
+            Some(Self::Milestone)
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn remaining(self, elapsed_frames: u64) -> u8 {
+        let millis = match self {
+            Self::Milestone => 620,
+            Self::Reset => 400,
+        };
+        let frames = u64::from(pianino_preview::RATE) * millis / 1000;
+        (255 * frames.saturating_sub(elapsed_frames) / frames) as u8
+    }
+}
+
+pub(crate) fn score_feedback(previous: i64, current: i64) -> Option<i64> {
+    (current > previous).then_some(current.saturating_sub(previous))
+}
+
+#[cfg(windows)]
+pub(crate) fn score_flash_remaining(elapsed_frames: u64) -> u8 {
+    let frames = u64::from(pianino_preview::RATE) * 280 / 1000;
+    (255 * frames.saturating_sub(elapsed_frames) / frames) as u8
+}
+
+#[cfg(windows)]
+pub(crate) fn combo_progress(combo: u64) -> (u64, u64) {
+    match pianino_assist::multiplier(combo) {
+        1 => (combo, 10),
+        2 => (combo.saturating_sub(10), 15),
+        3 => (combo.saturating_sub(25), 25),
+        _ => (1, 1),
+    }
+}
+
 pub struct Training {
     pub session: Session,
     pub layout: keys::Mapping,
@@ -32,6 +81,8 @@ pub struct Training {
     pub notice: Option<&'static str>,
     pub piano: usize,
     pub last: Option<(u64, Grade, Option<f64>)>,
+    pub(crate) combo_event: Option<(u64, ComboEvent)>,
+    pub(crate) score_event: Option<(u64, i64)>,
     pub active: bool,
     pub song: Song,
     pub desk: Option<Desk>,
@@ -81,6 +132,8 @@ impl Training {
             notice: None,
             piano: 0,
             last: None,
+            combo_event: None,
+            score_event: None,
             active: false,
             song: song.clone(),
             desk: None,
@@ -207,6 +260,8 @@ impl Training {
         chart.retime(&self.original, speed, range.clone());
         self.assign(chart, 0);
         self.last = None;
+        self.combo_event = None;
+        self.score_event = None;
         self.next = 0;
         self.matched.fill(None);
         self.through = keys::horizon(0, duration, 0);
@@ -264,6 +319,8 @@ impl Training {
             self.active = false;
         }
         self.last = None;
+        self.combo_event = None;
+        self.score_event = None;
     }
     pub fn sync(
         &mut self,
@@ -308,7 +365,10 @@ impl Training {
                     scaled_frame(self.length, self.session.speed()),
                     player.committed(),
                 ));
-                if self.session.advance(frame, self.through)? {
+                let combo_before = self.session.score().combo;
+                let changed = self.session.advance(frame, self.through)?;
+                self.track_combo(combo_before, frame);
+                if changed {
                     let first = self.session.changed_from();
                     if !player.reassign(first, &self.session.assigned()[first..]) {
                         return Err("Партия не совпала с очередью звука. Начните заново.");
@@ -333,6 +393,8 @@ impl Training {
             }
             Phase::Paused | Phase::CountPaused => {
                 self.session.set_paused(true);
+                self.combo_event = None;
+                self.score_event = None;
                 self.release(player);
             }
             Phase::Stopping | Phase::Stopped | Phase::Error => self.cancel(player),
@@ -341,7 +403,12 @@ impl Training {
         Ok(())
     }
     pub fn press(&mut self, player: &mut Player, note: u8, frame: u64) -> Result<(), &'static str> {
+        let before = self.session.score();
         if let Some(m) = self.session.press(note, frame)? {
+            self.track_combo(before.combo, frame);
+            if let Some(points) = score_feedback(before.points, self.session.score().points) {
+                self.score_event = Some((frame, points));
+            }
             if m.attack_id.is_some()
                 && let Some(hit) = self.session.events().last()
             {
@@ -351,6 +418,14 @@ impl Training {
             player.note(note, true);
         }
         Ok(())
+    }
+    fn track_combo(&mut self, previous: u64, frame: u64) {
+        if let Some(event) = ComboEvent::transition(previous, self.session.score().combo) {
+            if event == ComboEvent::Reset {
+                self.score_event = None;
+            }
+            self.combo_event = Some((frame, event));
+        }
     }
     pub fn cue(&self, chart: &Chart, keyboard: keys::Mapping) -> Option<&'static str> {
         // Do not announce an uncommitted future note through a long rest.
@@ -1064,5 +1139,50 @@ mod tests {
             Some("Для истории недоступна точная версия партии")
         );
         assert!(!dir.exists());
+    }
+}
+
+#[cfg(test)]
+mod combo_feedback_tests {
+    use super::ComboEvent::{Milestone, Reset};
+    use super::*;
+
+    #[test]
+    fn combo_feedback_uses_existing_score_thresholds_and_rearms_after_a_reset() {
+        for (before, after) in [(9, 10), (24, 25), (49, 50)] {
+            assert_eq!(ComboEvent::transition(before, after), Some(Milestone));
+            assert_eq!(ComboEvent::transition(after, after + 1), None);
+            assert_eq!(ComboEvent::transition(after, 0), Some(Reset));
+        }
+        assert_eq!(ComboEvent::transition(0, 1), None);
+        assert_eq!(ComboEvent::transition(0, 0), None);
+        let rate = u64::from(pianino_preview::RATE);
+        assert_eq!(Milestone.remaining(0), 255);
+        assert!(Milestone.remaining(rate * 400 / 1000) > 0);
+        assert_eq!(Milestone.remaining(rate * 620 / 1000), 0);
+        assert_eq!(Reset.remaining(rate * 400 / 1000), 0);
+    }
+
+    #[test]
+    fn points_feedback_is_the_exact_awarded_delta_not_a_second_score() {
+        assert_eq!(score_feedback(900, 1100), Some(200));
+        assert_eq!(score_feedback(1100, 1100), None);
+        assert_eq!(score_feedback(1100, 0), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn progress_meter_follows_the_tier_boundaries() {
+        assert_eq!(combo_progress(9), (9, 10));
+        assert_eq!(combo_progress(10), (0, 15));
+        assert_eq!(combo_progress(24), (14, 15));
+        assert_eq!(combo_progress(25), (0, 25));
+        assert_eq!(combo_progress(49), (24, 25));
+        assert_eq!(combo_progress(50), (1, 1));
+        assert_eq!(combo_progress(u64::MAX), (1, 1));
+        assert_eq!(
+            score_flash_remaining(u64::from(pianino_preview::RATE) * 280 / 1000),
+            0
+        );
     }
 }
