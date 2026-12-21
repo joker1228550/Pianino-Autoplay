@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · проверка качества двух движков на frozen corpus · 21 декабря 2026
+
+[Новый блок](rust/progress/Studio-3187-20261221-RECOGNITION-QUALITY-READBACK.md): четыре complete legacy/Rust arms, exact WAV/PCM и actual MIDI SHA, independent tempo/FIFO, pitch/onset/offset, Dettato GM, class/split regression 1/3 pp, silence/seam/lost-group gates, worst cases. Offline generated controls, реальный 30+ corpus и независимая музыкальная приёмка OPEN; не менять штатные модели.
+
 ## Рабочая точка · WAV readback и release QA интегрированы · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-WAV-READBACK-QA-INTEGRATION.md): M0 [50815777897](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777897) SUCCESS на `ae91e200`, 15 файлов/128 legacy imports, ZIP 29 634 077 bytes. WAV readback [50818423807](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50818423807) SUCCESS обе ОС, actual PCM/SHA, same-stat tamper/truncation/refusal, native Cancel PASS. Release QA [50819406500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819406500) SUCCESS, matrix + 12 cycles/60 s, private −0.137%, handles stable. Точные проверенные blobs интегрированы; новый combined CI OPEN. §13.4, physical, final checklist, release OPEN.
