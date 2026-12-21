@@ -1,0 +1,57 @@
+name: Pianino full MIDI archive audition proof
+on:
+  push:
+    branches: ['verification/fifo-playback-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact pinned formatter patch
+        if: ${{ matrix.os == 'ubuntu-24.04' }}
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/fifo-playback-rustfmt.patch"
+          cat "$RUNNER_TEMP/fifo-playback-rustfmt.patch"
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Test full archive routes, local render and sample-exact seeks
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/fifo-playback"
+          git rev-parse HEAD > "$RUNNER_TEMP/fifo-playback/commit.txt"
+          cargo test -p pianino-recognition --test fifo_playback --frozen 2>&1 | tee "$RUNNER_TEMP/fifo-playback/debug.txt"
+          cargo test -p pianino-recognition --test fifo_playback --release --frozen 2>&1 | tee "$RUNNER_TEMP/fifo-playback/release.txt"
+          cargo test -p pianino-preview --frozen 2>&1 | tee "$RUNNER_TEMP/fifo-playback/preview.txt"
+          cargo clippy -p pianino-recognition -p pianino-preview --all-targets --frozen -- -D warnings
+      - name: Retain exact formatting evidence
+        if: ${{ always() && matrix.os == 'ubuntu-24.04' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-playback-rustfmt
+          path: ${{ runner.temp }}/fifo-playback-rustfmt.patch
+      - name: Retain test and source evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-playback-${{ matrix.os }}
+          path: ${{ runner.temp }}/fifo-playback/
+          retention-days: 7

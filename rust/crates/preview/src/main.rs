@@ -41,6 +41,21 @@ fn run() -> Result<()> {
         .skip(1)
         .map(PathBuf::from)
         .collect::<Vec<_>>();
+    if let [mode, choice, bank, input] = paths.as_slice()
+        && mode == Path::new("--archive-audit")
+    {
+        let tone = match choice.to_str() {
+            Some("classic") => Tone::Classic,
+            Some("expressive") => Tone::Expressive,
+            _ => return Err("expected classic or expressive".into()),
+        };
+        let data = read_bounded(input, pianino_midi::MAX_FILE_BYTES)?;
+        let song = pianino_midi::parse(&data)?;
+        let bank = Bank::decode(&read_bounded(bank, 28_681_288)?)?;
+        let report = pianino_preview::archive::audit(&song, &bank, tone)?;
+        println!("{}", report.json());
+        return Ok(());
+    }
     let (bank_path, input, output, mode) = match paths.as_slice() {
         [bank, input, out] => (bank, input, out, Mode::Full),
         [mode, choice, bank, input, out] if mode == Path::new("--matched") => {
@@ -65,7 +80,7 @@ fn run() -> Result<()> {
             )
         }
         _ => return Err(
-            "usage: pianino-probe [--part|--guide level | --matched classic|expressive] <bank.bin> <input.mid> <new-output.wav>"
+            "usage: pianino-probe [--part|--guide level | --matched classic|expressive] <bank.bin> <input.mid> <new-output.wav>; or pianino-probe --archive-audit classic|expressive <bank.bin> <input.mid>"
                 .into(),
         ),
     };

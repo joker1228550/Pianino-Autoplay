@@ -11,6 +11,9 @@ frontend-research = []
 [dependencies]
 pianino-midi = { path = "../midi" }
 
+[dev-dependencies]
+pianino-preview = { path = "../preview" }
+
 [[bin]]
 name = "pianino-recognize"
 path = "src/main.rs"
