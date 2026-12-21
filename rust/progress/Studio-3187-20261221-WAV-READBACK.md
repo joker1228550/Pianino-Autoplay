@@ -8,3 +8,5 @@ Independent candidate from integrated development `ae91e200d7792140c0a67ab99dc80
 - No production-default promotion or physical acceptance; new tests must finish. Previous integrated source combined CI proceeds separately. Extra bounded sequential readback adds work, not claimed as a CPU optimization.
 
 Initial [50816868249](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50816868249) stopped at pinned rustfmt before compilation on both OS. Applied exact CI-reported blobs; no functionality or acceptance criteria changed. Repeat CI required.
+
+[50817225294](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50817225294): Linux focused checks reached Clippy, which rejected print! with trailing newline. Replaced with println! preserving exact output bytes. No lint suppression or gate relaxation. Repeat CI required.
