@@ -8,3 +8,5 @@ Independent follow-up from `6b0b814f03e6a889e6fd45e920e88387b945320f`. Previous 
 - No tests claimed until actual CI logs complete. No physical audio, external device, production UI or release acceptance. The long fixture is generated only in a disposable test root; no user recording or model is modified.
 
 Initial [50811407495](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811407495) stopped at three pinned rustfmt hunks before compilation. Applied exact CI-reported blobs, no functional assertions changed. Repeat required.
+
+[50811624476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811624476): Linux focused Rust tests passed in both profiles; Clippy rejected production items following the new test module. Moved the intact test module to EOF; no lint suppression, test deletion or behavioral change. Repeat CI required.

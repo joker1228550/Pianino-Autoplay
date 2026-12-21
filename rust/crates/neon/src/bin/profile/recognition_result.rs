@@ -208,30 +208,6 @@ fn cancel_wav_on_input(mut input: impl std::io::Read, stop: &AtomicBool) {
     stop.store(true, Ordering::Release);
 }
 
-#[cfg(test)]
-mod wav_control_tests {
-    use super::*;
-    use std::io::Cursor;
-
-    #[test]
-    fn recognition_wav_control_requires_start_and_treats_eof_as_cancel() {
-        for input in [b"".as_slice(), b"C", b"\0", b"s"] {
-            assert_eq!(
-                authorize_wav(Cursor::new(input)).unwrap_err(),
-                pianino_preview::wav::CANCELLED
-            );
-        }
-        let mut input = Cursor::new(b"S");
-        authorize_wav(&mut input).unwrap();
-        let stop = AtomicBool::new(false);
-        cancel_wav_on_input(&mut input, &stop);
-        assert!(stop.load(Ordering::Acquire));
-        let stop = AtomicBool::new(false);
-        cancel_wav_on_input(Cursor::new(b"X"), &stop);
-        assert!(stop.load(Ordering::Acquire));
-    }
-}
-
 pub(super) fn export_wav(request: ArchiveWavRequest<'_>, cooperative: bool) -> Result<()> {
     // The monitor exists only in the explicitly supervised companion command.
     // It is intentionally process-lifetime: successful publication must not
@@ -478,4 +454,28 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
         hex(&result.result)
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod wav_control_tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn recognition_wav_control_requires_start_and_treats_eof_as_cancel() {
+        for input in [b"".as_slice(), b"C", b"\0", b"s"] {
+            assert_eq!(
+                authorize_wav(Cursor::new(input)).unwrap_err(),
+                pianino_preview::wav::CANCELLED
+            );
+        }
+        let mut input = Cursor::new(b"S");
+        authorize_wav(&mut input).unwrap();
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(&mut input, &stop);
+        assert!(stop.load(Ordering::Acquire));
+        let stop = AtomicBool::new(false);
+        cancel_wav_on_input(Cursor::new(b"X"), &stop);
+        assert!(stop.load(Ordering::Acquire));
+    }
 }
