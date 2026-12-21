@@ -122,6 +122,8 @@ pub(crate) enum Kind {
     LoopFailed = 5,
     LostEvents = 6,
     ManualMarker = 7,
+    ManualStart = 8,
+    ManualStop = 9,
 }
 
 impl Kind {
@@ -134,6 +136,8 @@ impl Kind {
             5 => "message-loop-failed",
             6 => "lost-events",
             7 => "manual-marker",
+            8 => "manual-start",
+            9 => "manual-stop",
             _ => return None,
         })
     }
@@ -217,6 +221,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
     let mut chunks = body.chunks_exact(PAYLOAD + HASH);
     let mut count = 0usize;
     let mut last = 0u8;
+    let mut manual_open = false;
     for entry in &mut chunks {
         if sha256(&entry[..PAYLOAD]) != entry[PAYLOAD..]
             || number64(entry, 0) != count as u64 + 1
@@ -247,6 +252,17 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         {
             return Err(BAD);
         }
+        if kind == Kind::ManualStart as u8 {
+            if manual_open {
+                return Err(BAD);
+            }
+            manual_open = true;
+        } else if kind == Kind::ManualStop as u8 {
+            if !manual_open {
+                return Err(BAD);
+            }
+            manual_open = false;
+        }
         count += 1;
         last = kind;
         // Enumerations have a documented finite domain; no secret-bearing
@@ -272,7 +288,10 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
             return Err("Технический журнал превышает предел экспорта; исходник сохранён.");
         }
     }
-    let incomplete = !chunks.remainder().is_empty() || !matches!(last, 3..=5);
+    let incomplete = manual_open || !chunks.remainder().is_empty() || !matches!(last, 3..=5);
+    if manual_open {
+        writeln!(text, "manual-verification=interrupted").unwrap();
+    }
     writeln!(
         text,
         "records={count};terminal={};partial-tail={}",
@@ -428,6 +447,7 @@ mod writer {
         worker: Option<JoinHandle<io::Result<()>>>,
         previous: Option<Snapshot>,
         lost: u32,
+        manual_open: bool,
     }
 
     impl Logger {
@@ -442,6 +462,7 @@ mod writer {
                 worker: Some(worker),
                 previous: None,
                 lost: 0,
+                manual_open: false,
             })
         }
 
@@ -491,12 +512,32 @@ mod writer {
         /// Queue an explicit, content-free marker even if the state has not changed.
         /// Success means queued, not yet synced by the background writer.
         pub(crate) fn mark(&mut self, state: Snapshot) -> bool {
+            self.explicit(Kind::ManualMarker, state)
+        }
+
+        pub(crate) fn manual_boundary(&mut self, start: bool, state: Snapshot) -> bool {
+            if self.manual_open == start {
+                return false;
+            }
+            let kind = if start {
+                Kind::ManualStart
+            } else {
+                Kind::ManualStop
+            };
+            if !self.explicit(kind, state) {
+                return false;
+            }
+            self.manual_open = start;
+            true
+        }
+
+        fn explicit(&mut self, kind: Kind, state: Snapshot) -> bool {
             self.observe(state);
             if self.previous.is_none() || !state.valid() {
                 return false;
             }
             let queued = self.send(Event {
-                kind: Kind::ManualMarker,
+                kind,
                 time_ms: clock(),
                 state,
                 lost: 0,
@@ -601,6 +642,29 @@ mod tests {
     }
 
     #[test]
+    fn decoder_preserves_an_unfinished_manual_check_without_calling_it_complete() {
+        let state = Snapshot::default();
+        let mut bytes = header(789);
+        for (i, kind) in [Kind::Started, Kind::ManualStart, Kind::Closed]
+            .into_iter()
+            .enumerate()
+        {
+            bytes.extend(record(
+                i as u64 + 1,
+                Event {
+                    kind,
+                    time_ms: 790 + i as u64,
+                    state,
+                    lost: 0,
+                },
+            ));
+        }
+        let decoded = decode(&bytes).unwrap();
+        assert!(decoded.incomplete);
+        assert!(decoded.text.contains("manual-verification=interrupted"));
+    }
+
+    #[test]
     fn actual_local_writer_keeps_entire_session_and_distinct_files() {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
@@ -619,10 +683,14 @@ mod tests {
             phase: 2,
             ..Snapshot::default()
         });
+        assert!(first.manual_boundary(true, Snapshot::default()));
+        assert!(!first.manual_boundary(true, Snapshot::default()));
         assert!(first.mark(Snapshot {
             phase: 2,
             ..Snapshot::default()
         }));
+        assert!(first.manual_boundary(false, Snapshot::default()));
+        assert!(!first.manual_boundary(false, Snapshot::default()));
         assert!(first.finish(Kind::Closed, Snapshot::default()));
         let second = Logger::start(dir.clone()).unwrap();
         assert!(second.finish(Kind::StartupFailed, Snapshot::default()));
@@ -633,10 +701,9 @@ mod tests {
         assert_eq!(logs.len(), 2);
         assert!(logs.iter().all(|log| !log.incomplete));
         assert!(logs.iter().any(|log| {
-            log.records == 4
-                && log.text.lines().any(|line| {
-                    line.starts_with("event=3;") && line.contains("kind=manual-marker;phase=2;")
-                })
+            log.text.contains("kind=manual-start;")
+                && log.text.contains("kind=manual-marker;phase=2;")
+                && log.text.contains("kind=manual-stop;")
         }));
         assert!(
             logs.iter()

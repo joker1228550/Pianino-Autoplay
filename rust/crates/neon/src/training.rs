@@ -31,9 +31,7 @@ impl ComboEvent {
     fn transition(previous: u64, current: u64) -> Option<Self> {
         if previous != 0 && current == 0 {
             Some(Self::Reset)
-        } else if pianino_assist::multiplier(current)
-            > pianino_assist::multiplier(previous)
-        {
+        } else if pianino_assist::multiplier(current) > pianino_assist::multiplier(previous) {
             Some(Self::Milestone)
         } else {
             None
