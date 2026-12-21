@@ -308,7 +308,14 @@ fn stitch_at_rate_observed(
     trace: Option<&mut instrument_scope::StitchTrace>,
 ) -> Result<Stitched, String> {
     check(cancel)?;
-    stitch_planned(samples, rate, chunks_at_rate(samples, rate)?, cancel, tracks, trace)
+    stitch_planned(
+        samples,
+        rate,
+        chunks_at_rate(samples, rate)?,
+        cancel,
+        tracks,
+        trace,
+    )
 }
 
 fn stitch_planned(

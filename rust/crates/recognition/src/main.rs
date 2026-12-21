@@ -110,7 +110,17 @@ fn dettato_whole_context_task(
     stop: &AtomicBool,
 ) -> Result<u8, String> {
     dettato_task_mode(
-        model, input, output, stop, false, AcousticMode::None, false, false, false, false, true,
+        model,
+        input,
+        output,
+        stop,
+        false,
+        AcousticMode::None,
+        false,
+        false,
+        false,
+        false,
+        true,
     )
 }
 

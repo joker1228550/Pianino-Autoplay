@@ -800,7 +800,10 @@ mod tests {
         for (n, rate) in [(0, 8000), (24 * 8000 + 1, 8000), (1, 7999)] {
             assert!(
                 process_cached_observed(
-                    n, rate, Some(rate), &stop,
+                    n,
+                    rate,
+                    Some(rate),
+                    &stop,
                     |_| panic!("invalid input read"),
                     |_| panic!("invalid input progress"),
                     None,
@@ -814,7 +817,10 @@ mod tests {
         stop.store(true, Ordering::Release);
         assert!(
             process_cached_observed(
-                1, 8000, Some(8000), &stop,
+                1,
+                8000,
+                Some(8000),
+                &stop,
                 |_| panic!("cancelled read"),
                 |_| panic!("cancelled progress"),
                 None,
