@@ -1,4 +1,3 @@
-import copy
 import unittest
 import portable_soak_receipt as p
 
@@ -25,7 +24,7 @@ class SoakReceiptTests(unittest.TestCase):
         self.assertFalse(result["handle_medians_not_increased"])
 
     def test_missing_owner_generation_and_duration(self):
-        for mutation in (lambda r:r.pop(),lambda r:r[-1].update(pid=4),
+        for mutation in (lambda r:r.__delitem__(slice(-3,None)),lambda r:r[-1].update(pid=4),
                          lambda r:r[-1].update(run_id=r[-2]["run_id"]),
                          lambda r:r[-1].update(elapsed_ms=100)):
             rows=samples()
