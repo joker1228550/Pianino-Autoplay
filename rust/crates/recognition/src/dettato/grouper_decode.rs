@@ -191,6 +191,7 @@ fn chain(
     rows: &[Row],
     pred: &SongPredictions,
     cfg: Config,
+    window_seconds: Option<&[f64]>,
     stop: &AtomicBool,
 ) -> Result<Vec<usize>, String> {
     let (_, e) = pred.dimensions();
@@ -199,12 +200,19 @@ fn chain(
     let mut owner = vec![None; n];
     let mut best = vec![-1f64; n];
     let mut count = 0usize;
-    let mut windows: Vec<_> = pred.windows.iter().collect();
-    if !windows.iter().all(|w| w.origin.is_finite()) {
+    if window_seconds.is_some_and(|values| {
+        values.len() != pred.windows.len()
+            || values.iter().any(|v| !(0.9..=24. * 1.1).contains(v))
+    }) {
         return Err(INVALID.into());
     }
-    windows.sort_by(|a, b| a.origin.total_cmp(&b.origin));
-    for w in windows {
+    let mut windows: Vec<_> = pred.windows.iter().enumerate().collect();
+    if !windows.iter().all(|(_, w)| w.origin.is_finite()) {
+        return Err(INVALID.into());
+    }
+    windows.sort_by(|a, b| a.1.origin.total_cmp(&b.1.origin));
+    for (index, w) in windows {
+        let seconds = window_seconds.map_or(pred.window_seconds, |values| values[index]);
         check(stop)?;
         if w.rows.start >= w.rows.end || w.rows.end > n {
             return Err(INVALID.into());
@@ -224,7 +232,7 @@ fn chain(
             let g = global[a];
             owner[i] = g;
             let weight = (1.
-                - ((f64::from(rows[i].meta[0]) - w.origin) / pred.window_seconds - 0.5).abs() * 2.)
+                - ((f64::from(rows[i].meta[0]) - w.origin) / seconds - 0.5).abs() * 2.)
                 .clamp(0.05, 1.);
             if weight > best[i] {
                 best[i] = weight;
@@ -591,8 +599,22 @@ fn groups_with_stages_mode(
     skip_global: bool,
     stop: &AtomicBool,
 ) -> Result<(Vec<Vec<usize>>, [usize; 4]), String> {
+    groups_with_stages_clock(rows, pred, cfg, skip_global, None, stop)
+}
+
+fn groups_with_stages_clock(
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    skip_global: bool,
+    window_seconds: Option<&[f64]>,
+    stop: &AtomicBool,
+) -> Result<(Vec<Vec<usize>>, [usize; 4]), String> {
     cfg.validate()?;
     validate(rows, pred, stop)?;
+    if window_seconds.is_some_and(|values| values.len() != pred.windows.len()) {
+        return Err(INVALID.into());
+    }
     if rows.is_empty() {
         if !pred.windows.is_empty() {
             return Err(INVALID.into());
@@ -600,7 +622,7 @@ fn groups_with_stages_mode(
         return Ok((Vec::new(), [0; 4]));
     }
     let count = |labels: &[usize]| labels.iter().copied().max().map_or(0, |v| v + 1);
-    let mut labels = chain(rows, pred, cfg, stop)?;
+    let mut labels = chain(rows, pred, cfg, window_seconds, stop)?;
     let chained = count(&labels);
     #[cfg(feature = "frontend-research")]
     route_study::stage(&labels)?;
@@ -761,11 +783,12 @@ pub fn decode(
 
 /// Same unmodified partition and learned naming rules, with no final note
 /// rendering. The scope caller applies only these labels to frozen events.
-pub(super) fn source_decisions(
+pub(super) fn source_decisions_with_clock(
     model: &Model,
     rows: &[Row],
     pred: &SongPredictions,
     cfg: Config,
+    window_seconds: Option<&[f64]>,
     stop: &AtomicBool,
 ) -> Result<Vec<(usize, Vec<usize>)>, String> {
     if cfg.protect_distinct || cfg.min_notes != 30 {
@@ -773,7 +796,7 @@ pub(super) fn source_decisions(
     }
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];
-    for ids in groups(rows, pred, cfg, stop)? {
+    for ids in groups_with_stages_clock(rows, pred, cfg, false, window_seconds, stop)?.0 {
         check(stop)?;
         let label = label_track(
             model,

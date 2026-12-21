@@ -427,5 +427,43 @@ class CliPreflightControls(unittest.TestCase):
                                             stdout, stderr, root / "result.mid", root / "missing-models")
 
 
+class MixedClockTests(unittest.TestCase):
+    def fixture(self):
+        data = fixture()
+        row = data[0]
+        row["instrument_scope"] = scope.MIXED_SCOPE
+        row["base_window_seconds"] = 24.
+        row["contexts"][0]["ratio_bits"] = struct.pack(">d", .98).hex()
+        row["contexts"][1]["ratio_bits"] = struct.pack(">d", 1.02).hex()
+        for w in row["windows"]:
+            seg = w["segment"]
+            r = scope.ratio_value(row["contexts"][seg]["ratio_bits"])
+            local = 1.
+            w.update(local_origin=local, seconds=24. * r,
+                     origin=row["contexts"][seg]["context"][0] / data[3] + local * r)
+        return data
+
+    def test_distinct_ratios_have_separate_checked_window_clocks(self):
+        report, midi, notes = review(self.fixture())
+        self.assertEqual(report["instrument_scope"], scope.MIXED_SCOPE)
+        self.assertIsNotNone(midi)
+        self.assertIsNotNone(notes)
+
+    def test_mixed_clock_rejects_tampering(self):
+        for field in ("origin", "local_origin", "seconds"):
+            data = self.fixture()
+            data[0]["windows"][1][field] += .01
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                review(data)
+        data = self.fixture()
+        data[0]["contexts"][1]["ratio_bits"] = data[0]["contexts"][0]["ratio_bits"]
+        with self.assertRaises(ValueError):
+            review(data)
+        data = self.fixture()
+        data[0]["ratio_bits"] = data[0]["contexts"][0]["ratio_bits"]
+        with self.assertRaises(ValueError):
+            review(data)
+
+
 if __name__ == "__main__":
     unittest.main()

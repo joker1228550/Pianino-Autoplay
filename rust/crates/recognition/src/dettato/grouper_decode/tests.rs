@@ -314,3 +314,40 @@ fn evidence_guard_keeps_distinct_small_groups_without_changing_default() {
     );
     assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), base);
 }
+
+#[test]
+fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
+    let stop = AtomicBool::new(false);
+    let rows = [
+        row(0.1, 60),
+        row(1., 72),
+        row(12., 60),
+        row(13., 72),
+        row(18., 60),
+        row(24.1, 72),
+    ];
+    let pred = song(&rows, &stop);
+    let cfg = Config {
+        min_notes: 1,
+        ..Config::default()
+    };
+    let expected = groups_with_stages(&rows, &pred, cfg, &stop).unwrap();
+    let uniform = vec![pred.window_seconds; pred.windows.len()];
+    assert_eq!(
+        groups_with_stages_clock(&rows, &pred, cfg, false, Some(&uniform), &stop).unwrap(),
+        expected
+    );
+    assert_eq!(pred.windows.len(), 2);
+    let mixed = [pred.window_seconds * 0.98, pred.window_seconds * 1.02];
+    let (groups, _) =
+        groups_with_stages_clock(&rows, &pred, cfg, false, Some(&mixed), &stop).unwrap();
+    let mut ids: Vec<_> = groups.into_iter().flatten().collect();
+    ids.sort_unstable();
+    assert_eq!(ids, (0..rows.len()).collect::<Vec<_>>());
+    for invalid in [vec![24.], vec![24., f64::NAN], vec![0., 24.], vec![27., 24.]] {
+        assert!(
+            groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop)
+                .is_err()
+        );
+    }
+}

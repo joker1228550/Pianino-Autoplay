@@ -22,6 +22,7 @@ import dettato_eval as ev
 
 SCHEMA = "pianino-dettato-instrument-scope-evaluation-v1"
 SCOPE = "context-features/source-decision-v1"
+MIXED_SCOPE = "context-features/source-clock-decision-v2"
 COHORT = {
     "three-segments-22k": (
         "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733", 738675),
@@ -188,8 +189,9 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
               "source_rate", "source_frames", "source_decisions", "ratio_bits", "decoder_config",
               "limits", "retained", "contexts", "lineage", "windows", "stitch", "changed_notes",
               "drum_notes", "identity_preserved", "midi_hex")
-    keys(row, fields, "instrument scope")
-    require(row["instrument_scope"] == SCOPE and row["feature_scope"] == "context"
+    mixed = isinstance(row, dict) and row.get("instrument_scope") == MIXED_SCOPE
+    keys(row, fields + (("base_window_seconds",) if mixed else ()), "instrument scope")
+    require(row["instrument_scope"] in (SCOPE, MIXED_SCOPE) and row["feature_scope"] == "context"
             and row["decision_scope"] == "source", "Instrument scope claims different feature/decision provenance")
     require(row["status"] in ("candidate", "refused"), "Unknown instrument-scope status")
     # Empty ordinary output has exit 3 and no SMF. It cannot become a
@@ -245,6 +247,7 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
                     and retained["decoder_rows"] == retained["decoder_windows"]
                         == retained["decoder_window_visits"] == 0,
                     "Pre-projection refusal retains an unexplained decision")
+            require(not mixed, "Early refusal cannot claim a mixed-clock projection")
             return dict(row), None, None
     else:
         require(row["reason"] is None and row["source_decisions"] == 1
@@ -252,6 +255,11 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
                 and stitch["raw_rows"] <= LIMITS["trace_rows"], "Invalid candidate decision or bound")
 
     ratio = ratio_value(row["ratio_bits"])
+    base_seconds = row.get("base_window_seconds")
+    if mixed:
+        require(row["ratio_bits"] == "3ff0000000000000"
+                and type(base_seconds) in (int, float) and 1 <= base_seconds <= 24,
+                "Invalid mixed physical source clock")
     geometry = ev.source_geometry(frames, rate)
     require(len(row["contexts"]) == len(geometry), "Incomplete captured context geometry")
     for i, (context, expected) in enumerate(zip(row["contexts"], geometry)):
@@ -260,9 +268,12 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
                 and context["core"] == expected["core"] and context["context"] == expected["context"]
                 and all(type(v) is int for k in ("core", "context") for v in context[k]),
                 "Captured context source geometry differs")
-        require(context["ratio_bits"] == row["ratio_bits"], "Context tuning ratios differ")
+        ratio_value(context["ratio_bits"])
+        require(mixed or context["ratio_bits"] == row["ratio_bits"], "Context tuning ratios differ")
         integer(context["rows"], 0, LIMITS["captured_rows"], "context rows")
         integer(context["windows"], 0, LIMITS["window_visits"], "context windows")
+    require(not mixed or len({c["ratio_bits"] for c in row["contexts"]}) > 1,
+            "Mixed clock requires distinct tuning ratios")
     require(sum(c["rows"] for c in row["contexts"]) == retained["captured_rows"]
             and sum(c["windows"] for c in row["contexts"]) == retained["windows"],
             "Captured context counters do not account for the retained data")
@@ -314,12 +325,23 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     decoder_ids = {event: i for i, event in enumerate(selected)}
     covered, visits, per_context = set(), 0, Counter()
     for window in row["windows"]:
-        keys(window, ("segment", "origin", "events"), "projected window")
+        keys(window, ("segment", "origin", "events", "local_origin", "seconds") if mixed
+             else ("segment", "origin", "events"), "projected window")
         segment = integer(window["segment"], 0, len(geometry) - 1, "window segment")
-        require(type(window["origin"]) in (int, float) and math.isfinite(window["origin"])
-                and geometry[segment]["context"][0] / rate / ratio <= window["origin"]
+        origin = window["origin"]
+        require(type(origin) in (int, float) and math.isfinite(origin), "Invalid projected window source origin")
+        if mixed:
+            local, duration = window["local_origin"], window["seconds"]
+            local_ratio = ratio_value(row["contexts"][segment]["ratio_bits"])
+            require(type(local) in (int, float) and 0 <= local <= 25.021
+                    and type(duration) in (int, float) and math.isfinite(duration)
+                    and origin == geometry[segment]["context"][0] / rate + local * local_ratio
+                    and duration == base_seconds * local_ratio,
+                    "Invalid mixed window clock")
+        else:
+            require(geometry[segment]["context"][0] / rate / ratio <= origin
                     <= geometry[segment]["context"][0] / rate / ratio + 25.021,
-                "Invalid projected window source origin")
+                    "Invalid projected window source origin")
         events = window["events"]
         require(isinstance(events, list) and 1 <= len(events) <= 4096
                 and all(type(e) is int and e in decoder_ids and row["lineage"][e]["segment"] == segment

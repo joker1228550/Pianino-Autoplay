@@ -13,6 +13,7 @@ use super::{
 use std::{mem::size_of, sync::atomic::AtomicBool};
 
 pub const SCHEMA: &str = "context-features/source-decision-v1";
+const MIXED_SCHEMA: &str = "context-features/source-clock-decision-v2";
 const MAX_SECONDS: usize = 128;
 const MAX_CONTEXTS: usize = 8;
 const MAX_ROWS: usize = 16_384;
@@ -345,12 +346,10 @@ impl Capture {
             self.refuse("context-limit");
             return Ok(());
         }
-        if self
-            .contexts
-            .first()
-            .is_some_and(|c| c.values.ratio.to_bits() != values.ratio.to_bits())
-        {
-            self.refuse("mixed-tuning-ratios");
+        // Each fragment retains its own tuning ratio. Unequal ratios are
+        // projected to physical source seconds only in the explicit study.
+        if !(0.9..=1.1).contains(&values.ratio) {
+            self.refuse("invalid-ratio");
             return Ok(());
         }
         let visits = values
@@ -415,6 +414,8 @@ struct Lineage {
 struct WindowReceipt {
     segment: usize,
     origin: f64,
+    local_origin: f64,
+    seconds: f64,
     events: Vec<usize>,
 }
 
@@ -425,6 +426,7 @@ pub struct Study {
     source_frames: usize,
     decisions: usize,
     ratio: Option<u64>,
+    mixed_window_seconds: Option<f64>,
     config: String,
     retained: Retained,
     contexts: Vec<ContextReceipt>,
@@ -450,6 +452,7 @@ impl Capture {
             source_frames: self.source_frames,
             decisions: 0,
             ratio: None,
+            mixed_window_seconds: None,
             config: config.scope_receipt(),
             retained: self.retained,
             contexts: Vec::new(),
@@ -466,9 +469,12 @@ impl Capture {
         }
         // An ambiguous baseline cannot bind its raw event lineage to the
         // ordinary serialized MIDI. Refuse before publishing that lineage.
-        match midi_pairing_preserved(baseline, stop) {
-            Ok(true) => {}
-            Ok(false) => {
+        match midi_pairing_check(baseline, stop) {
+            Ok(PairingCheck::Preserved) => {}
+            Ok(result) => {
+                if let PairingCheck::Conflict(a, b) = result {
+                    eprintln!("{}", pairing_witness(a, b));
+                }
                 study.reason = Some("midi-pairing-ambiguity");
                 return Ok(study);
             }
@@ -502,7 +508,11 @@ impl Capture {
         study.retained.decoder_windows = prediction.windows.len();
         study.retained.decoder_window_visits =
             prediction.windows.iter().map(|w| w.rows.len()).sum();
-        study.ratio = Some(self.contexts[0].values.ratio.to_bits());
+        let (ratio, mixed) = projection_clock(&self.contexts).map_err(str::to_owned)?;
+        study.ratio = Some(ratio.to_bits());
+        if mixed {
+            study.mixed_window_seconds = Some(prediction.window_seconds);
+        }
         for c in &self.contexts {
             study.contexts.push(ContextReceipt {
                 core: [c.chunk.core.start, c.chunk.core.end],
@@ -519,8 +529,19 @@ impl Capture {
         drop(self.contexts);
         check(stop)?;
         study.decisions = 1;
-        let named = match grouper_decode::source_decisions(model, &rows, &prediction, config, stop)
-        {
+        let durations = if mixed {
+            Some(study.windows.iter().map(|w| w.seconds).collect::<Vec<_>>())
+        } else {
+            None
+        };
+        let named = match grouper_decode::source_decisions_with_clock(
+            model,
+            &rows,
+            &prediction,
+            config,
+            durations.as_deref(),
+            stop,
+        ) {
             Ok(named) => named,
             Err(_) => {
                 check(stop)?;
@@ -541,6 +562,24 @@ impl Capture {
 
 type Projected = (Vec<Row>, SongPredictions, Vec<Lineage>, Vec<WindowReceipt>);
 
+// Equal ratios preserve the old coordinate arithmetic bit-for-bit. Mixed
+// contexts instead share the physical source clock (ratio 1); their window
+// origins AND lengths must be converted together. Learned tensors are not
+// recomputed and the physical-clock track-head result is experimental.
+fn projection_clock(contexts: &[Context]) -> Result<(f64, bool), &'static str> {
+    let first = contexts.first().ok_or("missing-context")?.values.ratio;
+    if contexts
+        .iter()
+        .any(|c| !(0.9..=1.1).contains(&c.values.ratio))
+    {
+        return Err("invalid-ratio");
+    }
+    let mixed = contexts
+        .iter()
+        .any(|c| c.values.ratio.to_bits() != first.to_bits());
+    Ok((if mixed { 1. } else { first }, mixed))
+}
+
 fn project(
     contexts: &[Context],
     baseline: &Stitched,
@@ -560,9 +599,15 @@ fn project(
     if n > MAX_OWNED {
         return Err("owned-note-limit");
     }
-    let ratio = contexts[0].values.ratio;
+    let (ratio, mixed) = projection_clock(contexts)?;
     let (d, e) = contexts[0].values.prediction.dimensions();
     let seconds = contexts[0].values.prediction.window_seconds;
+    if contexts.iter().any(|c| {
+        c.values.prediction.dimensions() != (d, e)
+            || c.values.prediction.window_seconds.to_bits() != seconds.to_bits()
+    }) {
+        return Err("incompatible-context-predictions");
+    }
     let mut lineage = Vec::new();
     let mut selected = Vec::new();
     lineage
@@ -580,12 +625,6 @@ fn project(
         let end = c.chunk.core.end as f64 / f64::from(source_rate);
         if note.note.start < start || note.note.start >= end {
             return Err("owner-outside-core");
-        }
-        if c.values.ratio.to_bits() != ratio.to_bits()
-            || c.values.prediction.dimensions() != (d, e)
-            || c.values.prediction.window_seconds.to_bits() != seconds.to_bits()
-        {
-            return Err("incompatible-context-predictions");
         }
         let context_row = if note.drum {
             None
@@ -706,7 +745,15 @@ fn project(
             if visits > MAX_VISITS {
                 return Err("window-visit-limit");
             }
-            let origin = c.chunk.context.start as f64 / f64::from(source_rate) / ratio + w.origin;
+            if !(0.0..=25.021).contains(&w.origin) {
+                return Err("invalid-window");
+            }
+            let start = c.chunk.context.start as f64 / f64::from(source_rate);
+            let (origin, duration) = if mixed {
+                (start + w.origin * c.values.ratio, seconds * c.values.ratio)
+            } else {
+                (start / ratio + w.origin, seconds)
+            };
             let mut projected = WindowPrediction {
                 origin,
                 rows: range,
@@ -749,6 +796,8 @@ fn project(
             receipts.push(WindowReceipt {
                 segment,
                 origin,
+                local_origin: w.origin,
+                seconds: duration,
                 events,
             });
         }
@@ -791,10 +840,30 @@ fn same_events(a: &Stitched, b: &Stitched) -> bool {
 /// therefore be nondecreasing in that order within each writer track/key.
 /// Equal-tick/equal-velocity attacks are indistinguishable, so sorting their
 /// ends is sufficient to preserve the complete serialized event multiset.
+type PairingInterval = (bool, u8, u8, u32, u8, u32);
+
+#[derive(Debug, PartialEq, Eq)]
+enum PairingCheck {
+    Preserved,
+    Invalid,
+    Conflict(PairingInterval, PairingInterval),
+}
+
+fn pairing_witness(a: PairingInterval, b: PairingInterval) -> String {
+    format!(
+        r#"{{"instrument_scope_pairing":"baseline-fifo-conflict-v1","drum":{},"program":{},"pitch":{},"first":[{},{},{}],"second":[{},{},{}]}}"#,
+        a.0, a.1, a.2, a.3, a.5, a.4, b.3, b.5, b.4
+    )
+}
+
 fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'static str> {
+    Ok(midi_pairing_check(song, stop)? == PairingCheck::Preserved)
+}
+
+fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck, &'static str> {
     check(stop).map_err(|_| "cancelled")?;
     if song.notes.len() > MAX_TRACE_ROWS || !(0.0..=1800.).contains(&song.duration) {
-        return Ok(false);
+        return Ok(PairingCheck::Invalid);
     }
     let tick = |seconds: f64| {
         (seconds * f64::from(crate::writer::TICKS_PER_SECOND)).round_ties_even() as u32
@@ -811,13 +880,13 @@ fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'
             || n.pitch > 127
             || !(1..=127).contains(&n.velocity)
         {
-            return Ok(false);
+            return Ok(PairingCheck::Invalid);
         }
         let begin = tick(n.start);
         let minimum = begin.checked_add(1).ok_or("midi-pairing-ambiguity")?;
         let end = tick(n.end).max(minimum).min(final_tick);
         if end <= begin {
-            return Ok(false);
+            return Ok(PairingCheck::Invalid);
         }
         let program = if event.drum { 0 } else { event.program };
         intervals.push((event.drum, program, n.pitch, begin, n.velocity, end));
@@ -827,11 +896,11 @@ fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'
         check(stop).map_err(|_| "cancelled")?;
         let (a, b) = (pair[0], pair[1]);
         if (a.0, a.1, a.2) == (b.0, b.1, b.2) && a.5 > b.5 {
-            return Ok(false);
+            return Ok(PairingCheck::Conflict(a, b));
         }
     }
     check(stop).map_err(|_| "cancelled")?;
-    Ok(true)
+    Ok(PairingCheck::Preserved)
 }
 
 fn apply_decisions(
@@ -932,10 +1001,17 @@ impl Study {
             .windows
             .iter()
             .map(|w| {
-                format!(
-                    r#"{{"segment":{},"origin":{},"events":{:?}}}"#,
-                    w.segment, w.origin, w.events
-                )
+                if self.mixed_window_seconds.is_some() {
+                    format!(
+                        r#"{{"segment":{},"origin":{},"local_origin":{},"seconds":{},"events":{:?}}}"#,
+                        w.segment, w.origin, w.local_origin, w.seconds, w.events
+                    )
+                } else {
+                    format!(
+                        r#"{{"segment":{},"origin":{},"events":{:?}}}"#,
+                        w.segment, w.origin, w.events
+                    )
+                }
             })
             .collect::<Vec<_>>()
             .join(",");
@@ -951,8 +1027,16 @@ impl Study {
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
         let r = &self.retained;
         let s = &self.stitch;
+        let schema = if self.mixed_window_seconds.is_some() {
+            MIXED_SCHEMA
+        } else {
+            SCHEMA
+        };
+        let clock = self.mixed_window_seconds.map_or_else(String::new, |seconds| {
+            format!(r#","base_window_seconds":{seconds}"#)
+        });
         format!(
-            r#"{{"instrument_scope":"{SCHEMA}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
+            r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
             self.source_rate,
             self.source_frames,
             self.decisions,

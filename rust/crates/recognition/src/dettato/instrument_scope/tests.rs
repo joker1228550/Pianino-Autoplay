@@ -416,7 +416,15 @@ fn scope_capture_budget_overflow_mixed_ratio_and_refusal_are_bounded() {
     capture
         .record(&first.chunk, Some(Fragment::Ready(first.values)), &stop)
         .unwrap();
-    assert_eq!(capture.refusal, Some("mixed-tuning-ratios"));
+    assert!(capture.active());
+    assert_eq!(capture.contexts.len(), 2);
+    assert_eq!(projection_clock(&capture.contexts), Ok((1., true)));
+    first = context(32 * 16000, &[5.], 16000);
+    first.values.ratio = f64::NAN;
+    capture
+        .record(&first.chunk, Some(Fragment::Ready(first.values)), &stop)
+        .unwrap();
+    assert_eq!(capture.refusal, Some("invalid-ratio"));
     assert!(!capture.active() && capture.contexts.is_empty());
     assert!(!Capture::new(129 * 16000, 16000).active());
     let mut trace = StitchTrace::new();
@@ -538,6 +546,16 @@ fn scope_midi_pairing_rejects_nested_intervals_after_program_merge() {
         [(0, 9600, 80), (4800, 19200, 100)]
     );
     assert!(!midi_pairing_preserved(&ambiguous, &stop).unwrap());
+    let a = (false, 0, 60, 0, 80, 19200);
+    let b = (false, 0, 60, 4800, 100, 9600);
+    assert_eq!(
+        midi_pairing_check(&ambiguous, &stop),
+        Ok(PairingCheck::Conflict(a, b))
+    );
+    assert_eq!(
+        pairing_witness(a, b),
+        r#"{"instrument_scope_pairing":"baseline-fifo-conflict-v1","drum":false,"program":0,"pitch":60,"first":[0,19200,80],"second":[4800,9600,100]}"#
+    );
     // A candidate must not claim a faithful baseline when the baseline
     // itself already changes note identity during SMF FIFO reconstruction.
     assert_eq!(
@@ -598,4 +616,45 @@ fn scope_midi_pairing_allows_fifo_overlap_unisons_and_writer_minimum() {
     tiny.notes[0].note.end = unit;
     assert!(!midi_pairing_preserved(&tiny, &stop).unwrap());
     assert!(tiny.midi().is_err());
+}
+
+#[test]
+fn scope_mixed_clock_scales_window_length_and_origin_without_retiming_notes() {
+    let stop = AtomicBool::new(false);
+    let (mut contexts, baseline, owners) = fixture();
+    contexts[0].values.ratio = 0.98;
+    contexts[1].values.ratio = 1.02;
+    contexts[1].values.prediction.windows[0].origin = 2.;
+    let (rows, prediction, _, windows) =
+        project(&contexts, &baseline, &owners, 16000, &stop).unwrap();
+    assert_eq!(projection_clock(&contexts), Ok((1., true)));
+    assert_eq!(rows.iter().map(|r| r.meta[0]).collect::<Vec<_>>(), [1., 2., 17., 18.]);
+    assert_eq!(windows[0].seconds, 24. * 0.98);
+    assert_eq!(windows[1].origin, 12. + 2. * 1.02);
+    assert_eq!(windows[1].seconds, 24. * 1.02);
+    assert_eq!(windows[1].local_origin, 2.);
+    assert_eq!(prediction.windows[1].rows, 2..4);
+    assert_eq!(prediction.hidden, [0x3c00, 0, 0x3c01, 0, 0x3c01, 0, 0x3c02, 0]);
+    let candidate = apply_decisions(&baseline, &rows, &[(0, vec![0, 1, 2, 3])], &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    contexts[1].values.ratio = f64::INFINITY;
+    assert!(matches!(
+        project(&contexts, &baseline, &owners, 16000, &stop),
+        Err("invalid-ratio")
+    ));
+}
+
+#[test]
+fn scope_uniform_nonunit_clock_retains_original_arithmetic() {
+    let stop = AtomicBool::new(false);
+    let (mut contexts, baseline, owners) = fixture();
+    for c in &mut contexts {
+        c.values.ratio = 0.98;
+    }
+    contexts[1].values.prediction.windows[0].origin = 2.;
+    let (rows, _, _, windows) = project(&contexts, &baseline, &owners, 16000, &stop).unwrap();
+    assert_eq!(projection_clock(&contexts), Ok((0.98, false)));
+    assert_eq!(rows[2].meta[0].to_bits(), ((17. / 0.98) as f32).to_bits());
+    assert_eq!(windows[1].origin.to_bits(), (12. / 0.98_f64 + 2.).to_bits());
+    assert_eq!(windows[1].seconds, 24.);
 }
