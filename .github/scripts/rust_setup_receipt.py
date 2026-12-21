@@ -71,7 +71,7 @@ UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", s
 UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 # Exact Windows test harness names, checked against Rust 1.88's cfg-expanded
 # TestDesc catalogue. These are required native log results, not local claims.
-SETUP_TEST_COUNT = 104
+SETUP_TEST_COUNT = 108
 OWNER_PROTOCOL_TESTS = tuple("update_owner::tests::" + name for name in (
     "fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate",
     "all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix",
