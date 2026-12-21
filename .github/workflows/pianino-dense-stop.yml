@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 20
     env:
       PYTHONUTF8: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -22,6 +25,8 @@ jobs:
           sparse-checkout: |
             rust
             .github/scripts
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
       - name: Check source formatting
         working-directory: rust
         shell: bash
