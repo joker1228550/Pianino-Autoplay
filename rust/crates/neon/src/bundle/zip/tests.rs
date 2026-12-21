@@ -782,7 +782,11 @@ fn measured_archive_export_peak_memory() {
         files.insert(format!("originals/{i:064x}.mid"), vec![i as u8; 16 * MIB]);
     }
     let start = Instant::now();
-    let mut out = File::options().create_new(true).write(true).open(&target).unwrap();
+    let mut out = File::options()
+        .create_new(true)
+        .write(true)
+        .open(&target)
+        .unwrap();
     let len = if mode == "previous" {
         let bytes = previous_write(&files, Format::Library, || Ok(())).unwrap();
         out.write_all(&bytes).unwrap();

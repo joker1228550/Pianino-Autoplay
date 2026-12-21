@@ -688,10 +688,7 @@ pub(crate) struct PreparedStore {
 }
 
 impl PreparedStore {
-    pub(crate) fn new(
-        files: BTreeMap<String, Vec<u8>>,
-        stop: &AtomicBool,
-    ) -> Result<Self, String> {
+    pub(crate) fn new(files: BTreeMap<String, Vec<u8>>, stop: &AtomicBool) -> Result<Self, String> {
         let layout = StoreLayout::new(&files, Format::Library, &mut || cancellation(stop))?;
         Ok(Self { files, layout })
     }

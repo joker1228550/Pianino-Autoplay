@@ -581,18 +581,30 @@ fn archive_read_hashes_exact_bytes_and_stops_before_returning_a_prefix() {
 fn streamed_publication_preserves_existing_destination_and_cleans_owned_stage() {
     let f = Temp::new();
     let target = f.0.join("stream.zip");
-    let before: Vec<_> = fs::read_dir(&f.0).unwrap().map(|e| e.unwrap().path()).collect();
-    assert!(publish_with(&target, |file| {
-        file.write_all(b"partial").unwrap();
-        Err("fixture write refusal".into())
-    }).is_err());
+    let before: std::collections::BTreeSet<_> = fs::read_dir(&f.0)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert!(
+        publish_with(&target, |file| {
+            file.write_all(b"partial").unwrap();
+            Err("fixture write refusal".into())
+        })
+        .is_err()
+    );
     assert!(!target.exists());
-    let after: Vec<_> = fs::read_dir(&f.0).unwrap().map(|e| e.unwrap().path()).collect();
+    let after: std::collections::BTreeSet<_> = fs::read_dir(&f.0)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
     assert_eq!(before, after);
     fs::write(&target, b"protected").unwrap();
-    assert!(publish_with(&target, |file| {
-        file.write_all(b"complete candidate").map_err(|_| IO.into())
-    }).is_err());
+    assert!(
+        publish_with(&target, |file| {
+            file.write_all(b"complete candidate").map_err(|_| IO.into())
+        })
+        .is_err()
+    );
     assert_eq!(fs::read(&target).unwrap(), b"protected");
     assert_eq!(fs::read_dir(&f.0).unwrap().count(), before.len() + 1);
 }
