@@ -17,6 +17,7 @@ SECONDS=600
 HOUR_SOURCE="3dca4056faff5d7d35d27a416ecb2f217d16cd78"
 HOUR_SHA="9f5b7b51e68b56ecfa38e79197f13dc18fc59738aa518ea2ca6fcb3795468bc3"
 HOUR_SECONDS=3600
+GITHUB_LONG_SECONDS=21000
 EIGHT_HOUR_SECONDS=28800
 COUNTERS=("private_bytes","working_set_bytes","handles","gdi","user_objects")
 
@@ -32,7 +33,7 @@ def digest(data):
 
 
 def inspect_samples(samples,pid,seconds):
-    require(seconds in (SECONDS,HOUR_SECONDS,EIGHT_HOUR_SECONDS) and isinstance(samples,list)
+    require(seconds in (SECONDS,HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS) and isinstance(samples,list)
             and seconds//5-2<=len(samples)<=6000, "Mixed cycle workload incomplete")
     fields=set(COUNTERS)|{"cpu_100ns","cycle","elapsed_ms","action_ms","run_id","stopped","hud_cancelled","pid"}
     for index,row in enumerate(samples,1):
@@ -47,7 +48,7 @@ def inspect_samples(samples,pid,seconds):
             require(row["run_id"]>prior["run_id"] and row["elapsed_ms"]>prior["elapsed_ms"]
                     and row["cpu_100ns"]>=prior["cpu_100ns"],"Repeated run or nonmonotonic counters")
     require(samples[-1]["elapsed_ms"]>=seconds*1000-10_000,"Last cycle ends too early")
-    if seconds in (HOUR_SECONDS,EIGHT_HOUR_SECONDS):
+    if seconds in (HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS):
         # Check actual start times as well as the final elapsed counter.
         # A delayed cluster of samples cannot replace a continuous run.
         starts=[r["elapsed_ms"]-r["action_ms"] for r in samples]
@@ -84,20 +85,21 @@ def hour_diagnostics(rows):
                 physical_latency_measured=False)
 
 
-def binding(hour, eight_hours, source_commit, portable_sha256):
-    require(type(hour) is bool and type(eight_hours) is bool and not (hour and eight_hours),
-            "Invalid soak profile")
-    if eight_hours:
+def binding(hour, eight_hours, source_commit, portable_sha256, github_long=False):
+    require(all(type(mode) is bool for mode in (hour,eight_hours,github_long))
+            and sum((hour,eight_hours,github_long))<=1,"Invalid soak profile")
+    if eight_hours or github_long:
         require(isinstance(source_commit,str) and re.fullmatch("[0-9a-f]{40}",source_commit)
                 and isinstance(portable_sha256,str) and re.fullmatch("[0-9a-f]{64}",portable_sha256),
-                "Eight-hour mode needs the exact independently confirmed candidate SHA and archive SHA-256")
-        return source_commit,portable_sha256,EIGHT_HOUR_SECONDS
-    require(source_commit is None and portable_sha256 is None,"Overrides require eight-hour mode")
+                "Long mode needs the exact independently confirmed candidate SHA and archive SHA-256")
+        return source_commit,portable_sha256,GITHUB_LONG_SECONDS if github_long else EIGHT_HOUR_SECONDS
+    require(source_commit is None and portable_sha256 is None,"Overrides require a long mode")
     return (HOUR_SOURCE,HOUR_SHA,HOUR_SECONDS) if hour else (SOURCE,SHA,SECONDS)
 
 
-def verify(archive,evidence,*,hour=False,eight_hours=False,source_commit=None,portable_sha256=None):
-    source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256)
+def verify(archive,evidence,*,hour=False,eight_hours=False,github_long=False,
+           source_commit=None,portable_sha256=None):
+    source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256,github_long)
     portable=portable_input(archive,source)
     require(portable.sha256==sha,"Wrong verified Portable")
     raw=read_file(evidence/"result.json",8*1024*1024)
@@ -117,7 +119,7 @@ def verify(archive,evidence,*,hour=False,eight_hours=False,source_commit=None,po
             and report["exe_sha256"]==digest(portable.files["Pianino_Studio.exe"]),
             "Changed package inventory or executable")
     stats=inspect_samples(rows,report["pid"],seconds)
-    if hour or eight_hours:
+    if hour or eight_hours or github_long:
         require(rows[-1]["elapsed_ms"]<=report["elapsed_ms"]<=seconds*1000+15_000,
                 "Invalid complete soak clock")
     require(stats==report["resources"] and stats["private_growth_within_10_percent"]
@@ -144,6 +146,10 @@ def verify(archive,evidence,*,hour=False,eight_hours=False,source_commit=None,po
     if eight_hours:
         result.update(profile="eight-hour-software",continuous_eight_hour_screen_passed=True,
                       timing_and_resource_observations=hour_diagnostics(rows))
+    if github_long:
+        result.update(profile="github-hosted-5h50-software",continuous_github_long_screen_passed=True,
+                      job_budget_seconds=21600,minimum_workload_seconds=GITHUB_LONG_SECONDS,
+                      timing_and_resource_observations=hour_diagnostics(rows))
     return result
 
 
@@ -155,10 +161,11 @@ if __name__=="__main__":
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--hour",action="store_true",help="Use exact pinned one-hour candidate")
     mode.add_argument("--eight-hours",action="store_true",help="Verify an exact 28800-second software soak")
+    mode.add_argument("--github-long",action="store_true",help="Verify 21000 seconds of continuous hosted software soak")
     p.add_argument("--source-commit")
     p.add_argument("--portable-sha256")
     a=p.parse_args()
-    report=verify(a.archive,a.evidence,hour=a.hour,eight_hours=a.eight_hours,
+    report=verify(a.archive,a.evidence,hour=a.hour,eight_hours=a.eight_hours,github_long=a.github_long,
                   source_commit=a.source_commit,portable_sha256=a.portable_sha256)
     with a.report.open("x",encoding="utf-8") as out:
         json.dump(report,out,indent=2,allow_nan=False)

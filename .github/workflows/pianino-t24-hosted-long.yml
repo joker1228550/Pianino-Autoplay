@@ -1,0 +1,134 @@
+name: Pianino T24 six-hour GitHub job
+on:
+  push:
+    branches: ['verification/t24-hosted-run-*']
+    paths: ['rust/progress/t24-hosted-candidate.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      source: ${{ steps.pin.outputs.source }}
+      hash: ${{ steps.pin.outputs.hash }}
+      run: ${{ steps.pin.outputs.run }}
+      artifact: ${{ steps.pin.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/progress/t24-hosted-candidate.json
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+          sparse-checkout-cone-mode: false
+      - run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, pathlib, re, subprocess
+          data=json.loads(pathlib.Path("rust/progress/t24-hosted-candidate.json").read_text())
+          patterns={"source":r"[a-f0-9]{40}","hash":r"[a-f0-9]{64}","run":r"[1-9][0-9]{0,15}",
+                    "artifact":r"windows-piano-proof-[0-9]+-[0-9]+"}
+          assert set(data)==set(patterns)
+          assert all(isinstance(data[k],str) and re.fullmatch(patterns[k],data[k]) for k in patterns)
+          repo=os.environ["GITHUB_REPOSITORY"]
+          root=f"/repos/{repo}/actions/runs/{data['run']}"
+          query=lambda path:json.loads(subprocess.check_output(["gh","api",path]))
+          run=query(root)
+          assert run["head_sha"]==data["source"] and run["conclusion"]=="success"
+          assert run["repository"]["full_name"]==repo and run["name"]=="Pianino Rust M0 source recovery and Windows render"
+          assert any(x["name"]==data["artifact"] and not x["expired"]
+                     for x in query(root+"/artifacts?per_page=100")["artifacts"])
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+              for k,v in data.items(): out.write(f"{k}={v}\n")
+          PY
+  hosted:
+    needs: pin
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      CANDIDATE_SOURCE: ${{ needs.pin.outputs.source }}
+      CANDIDATE_HASH: ${{ needs.pin.outputs.hash }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.pin.outputs.artifact }}
+          run-id: ${{ needs.pin.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/t24-portable
+      - name: Run 21,000 seconds without replacing the Portable process
+        shell: pwsh
+        run: |
+          $zips = @(Get-ChildItem "$env:RUNNER_TEMP/t24-portable" -Recurse -File -Filter "Pianino_Studio_3.18.7_Rust_Portable.zip")
+          if ($zips.Count -ne 1) { throw "Expected one exact Portable" }
+          python -B rust/baseline/tools/portable_mixed_soak.py $zips[0].FullName $env:CANDIDATE_SOURCE $env:CANDIDATE_HASH "$env:RUNNER_TEMP/t24-soak" --seconds 21000
+          if ($LASTEXITCODE -ne 0) { throw "Hosted extended software screen failed" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t24-hosted-5h50-raw
+          path: ${{ runner.temp }}/t24-soak/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: [pin, hosted]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CANDIDATE_SOURCE: ${{ needs.pin.outputs.source }}
+      CANDIDATE_HASH: ${{ needs.pin.outputs.hash }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.pin.outputs.artifact }}
+          run-id: ${{ needs.pin.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/t24-portable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t24-hosted-5h50-raw
+          path: ${{ runner.temp }}/t24-soak
+      - name: Independently validate duration, owner, resources and archive bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t zips < <(find "$RUNNER_TEMP/t24-portable" -name Pianino_Studio_3.18.7_Rust_Portable.zip -type f)
+          test "${#zips[@]}" = 1
+          python -B rust/baseline/tools/portable_soak_receipt.py --github-long \
+            --source-commit "$CANDIDATE_SOURCE" --portable-sha256 "$CANDIDATE_HASH" \
+            --archive "${zips[0]}" --evidence "$RUNNER_TEMP/t24-soak" --report "$RUNNER_TEMP/t24-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: t24-hosted-5h50-readback
+          path: ${{ runner.temp }}/t24-readback.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,20 @@
+name: Pianino T24 hosted-long verifier
+on:
+  push:
+    branches: [verification/t24-hosted-six-hour-20261222]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
