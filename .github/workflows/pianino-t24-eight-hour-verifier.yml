@@ -1,0 +1,14 @@
+name: Pianino T24 eight-hour receipt tests
+on:
+  push:
+    branches: [verification/t24-eight-hour-readback-20261222]
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_portable_soak_receipt test_portable_hour_soak_receipt test_portable_eight_hour_soak_receipt
