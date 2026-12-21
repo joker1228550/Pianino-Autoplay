@@ -1,0 +1,74 @@
+name: Pianino combined real-context three-way label evidence
+on:
+  push:
+    branches: ['verification/context-three-way-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: real-context-*
+          run-id: 50840956324
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/first
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: real-context-*
+          run-id: 50846216569
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/second
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-1819
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior/expanded-1819
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-2106
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior/expanded-2106
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-2382
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior/expanded-2382
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-2416
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior/expanded-2416
+      - name: Offline controls and exact pinned grouper config
+        working-directory: rust/baseline/tools
+        run: |
+          python -B -m unittest -v test_dettato_real_context_three_way test_dettato_real_context_readback test_dettato_real_context_localization test_dettato_context_parity
+          python -B - <<'PY'
+          import os
+          from pathlib import Path
+          import dettato_eval as ev
+          from dettato_real_context_readback import config_pin
+          name,revision,filename,size,checksum=config_pin()
+          ev.fetch_file(f"https://huggingface.co/kobimusic/{name}/resolve/{revision}/{filename}",Path(os.environ["RUNNER_TEMP"])/"grouper-config.json",size,checksum)
+          PY
+      - name: Recompute all eight fragments and distinguish three-way label states
+        run: |
+          python -B rust/baseline/tools/dettato_real_context_three_way.py --first "$RUNNER_TEMP/first" --second "$RUNNER_TEMP/second" --prior "$RUNNER_TEMP/prior" --config "$RUNNER_TEMP/grouper-config.json" --report "$RUNNER_TEMP/context-three-way.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: context-three-way
+          path: ${{ runner.temp }}/context-three-way.json
+          if-no-files-found: error
+          retention-days: 14

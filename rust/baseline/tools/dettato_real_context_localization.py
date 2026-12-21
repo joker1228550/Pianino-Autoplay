@@ -23,8 +23,11 @@ from dettato_musicnet_verified import bounded_read
 CASES={
     "1819":("musicnet-1819-28126-910813","musicnet-1819-1834974-2742238"),
     "2106":("musicnet-2106-9694-893406","musicnet-2106-893917-1781725"),
+    "2382":("musicnet-2382-10206-904670","musicnet-2382-904670-1787357"),
+    "2416":("musicnet-2416-10206-893406","musicnet-2416-899549-1783262"),
 }
-EXPECTED={"1819":(True,False),"2106":(False,True)}
+EXPECTED={"1819":(True,False),"2106":(False,True),"2382":(True,False),"2416":(True,False)}
+RETAINED_TRACKS=frozenset(("1819","2106"))
 SCHEMA="pianino-real-context-localization-v1"
 require=ev.require
 
@@ -66,6 +69,8 @@ def observed_process(result,label,stderr):
 
 
 def run(root,work,host,source,prior_folder,full,track,retained_native=None):
+    require(retained_native is None or track in RETAINED_TRACKS,
+            "No retained native run for this recording")
     stage,cases=expanded.check_stage(root,work,full)
     require([r["track"] for r in stage["records"]]==[track],"Unexpected stage recording")
     evidence=work/"evidence"

@@ -112,7 +112,7 @@ def readback(evidence, previous, config_path, track):
     output = []
     for idx, (row, expected) in enumerate(zip(report["results"], loc.EXPECTED[track])):
         name = row["id"]
-        reused = idx == 0
+        reused = track in loc.RETAINED_TRACKS and idx == 0
         verify_provenance(row, reused)
         old, proof = lookup[name], measured[name]
         require(old["measured"] is True

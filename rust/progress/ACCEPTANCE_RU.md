@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · три направления классификации и независимая проверка кандидатов · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-CONTEXT-THREE-WAY-INTEGRATION.md): точные семь QA blobs, предыдущий [50847796734](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50847796734) full CI SUCCESS. [50846216569](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50846216569) и [50850152193](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50850152193) SUCCESS: 8 фрагментов/16 контекстов/1799 атак, 1519 совпадают во всех трёх путях, 123 native/context-only, 130 whole/context-only, 2 all different; не annotation truth. [Whole-context 50848813259](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50848813259) 9/10 strict (было 6/10), GM annotation onset +2.899 pp, quality FAIL. [Readback 50853472731](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50853472731) SUCCESS, 2382 strict fail, 2416 GM60 loss, fresh upstream 200→201, четыре seam regressions. [Windows-native LTO 50849789888](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50849789888) exact native MIDI, median CPU −4.91%, wall −5.39%; round 2 CPU −1.754% <3%, no promotion. Основной runtime и пороги неизменны, полная приёмка OPEN.
+
+
 ## Рабочая точка · real context scope / 24s bounded candidate / recorded CPU · 21 декабря 2026
 
 [Результаты](Studio-3187-20261221-CONTEXT-SCOPE-RESULT.md): [50840956324](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50840956324) SUCCESS 4 actual excerpts/8 contexts; 22/25 whole-source GM disagreements in failed 1819/2106 reproduced by same-context original upstream. Verified expanded+observer QA blobs integrated. Explicit 24s whole-context candidate `566e949` with fixed ten-fragment strict/nonregression study in separate branch; CI OPEN after exact formatter fix. Real Linux CPU 1288.385→1174.535 s (8.84%), Windows first source staging failed, corrected [50845311309](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50845311309) OPEN. Default unchanged, release OPEN.
