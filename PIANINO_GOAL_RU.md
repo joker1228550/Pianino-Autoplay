@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · ThinLTO CPU PASS Linux / Full+Setup PASS · 21 декабря 2026
+
+[Результаты](rust/progress/Studio-3187-20261221-LTO-FULL-CONTEXT-RESULT.md): [50833000849](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50833000849) SUCCESS Linux 8 exact original-weight runs/readback, actual CPU 167.44→152.53 / 445.865→406.49 s (~8.9/8.8%), all four gates PASS; Windows [50837168255](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50837168255) OPEN. Internal Full v2 [50835358339](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50835358339) and Setup rollback [50835358488](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50835358488) SUCCESS Windows/Linux readback exact runtime ec84c1ce, no publisher. Expanded corpus 27/30 measured, 23/27 strict; targeted same-PCM context [50836161948](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50836161948) OPEN. Full acceptance OPEN, no promotion.
+
 ## Рабочая точка · M0 PASS / exact fixture rustfmt · 21 декабря 2026
 
 [M0 50830023161](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50830023161) SUCCESS на `2a5830c7`: exact Portable 29 649 032 bytes, SHA `8a2b18c65c73605cf9f97b6fa0ed8cd814c6fee342f3aa2f1ce0359d6b8832ef`, 15 files/128 imports, ranked 9 rows, artifact 17452542149. Точный rustfmt blob 24da5c3e интегрирован после окончания M0; исправление только тестового форматирования, новая combined gate требуется. 15/30 MusicNet measured across 5 completed shards, 13/15 strict parity (new 1819 third GM .868035), actual CPU study OPEN. Full acceptance OPEN.
