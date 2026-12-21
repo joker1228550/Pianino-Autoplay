@@ -155,9 +155,7 @@ fn run_mode(
     let start = Instant::now();
     let mut refusal = None;
     let mut cancellation_sent = None;
-    if cooperative
-        && (stop.load(Ordering::Acquire) || child.authorize_cancellable().is_err())
-    {
+    if cooperative && (stop.load(Ordering::Acquire) || child.authorize_cancellable().is_err()) {
         child.request_cooperative_cancel();
         cancellation_sent = Some(Instant::now());
     }

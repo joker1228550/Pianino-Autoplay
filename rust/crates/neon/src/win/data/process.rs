@@ -823,7 +823,11 @@ mod tests {
         }
         drop(child);
         reader.join().unwrap();
-        assert!(receive.try_iter().any(|line| line.contains("WAV_PIPE_EOF_ACK")));
+        assert!(
+            receive
+                .try_iter()
+                .any(|line| line.contains("WAV_PIPE_EOF_ACK"))
+        );
     }
 
     #[test]

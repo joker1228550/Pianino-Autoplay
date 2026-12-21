@@ -855,9 +855,10 @@ impl Panel {
             {
                 cancel.request();
                 self.proposal = None;
-                let wav = self.pending.as_ref().is_some_and(|pending| {
-                    matches!(pending.task, Task::ExportWav(_))
-                });
+                let wav = self
+                    .pending
+                    .as_ref()
+                    .is_some_and(|pending| matches!(pending.task, Task::ExportWav(_)));
                 notice(
                     hwnd,
                     if wav {
