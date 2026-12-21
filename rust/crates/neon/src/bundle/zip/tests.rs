@@ -809,3 +809,34 @@ fn measured_archive_export_peak_memory() {
         peak_working_bytes()
     );
 }
+
+#[test]
+fn reviewed_retry_materializes_only_requested_members_of_the_same_archive() {
+    let name = format!("covers/{:032x}.image", 3);
+    let files = BTreeMap::from([
+        ("library.json".into(), b"{}".to_vec()),
+        (name.clone(), vec![1; 257]),
+        (format!("songs/{:032x}.mid", 4), vec![2; 2 * MIB]),
+    ]);
+    let raw = write(&files).unwrap();
+    assert_eq!(read(&raw).unwrap(), files);
+    let stop = AtomicBool::new(false);
+    let names = std::collections::HashSet::from([name.as_str()]);
+    let selected = read_reviewed_members(&raw, &names, &stop).unwrap();
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[&name], files[&name]);
+    assert!(
+        read_reviewed_members(
+            &raw,
+            &std::collections::HashSet::from(["library.json", "unknown"]),
+            &stop
+        )
+        .is_err()
+    );
+    let mut broken = raw.clone();
+    let offset = central(&broken);
+    broken[offset] ^= 1;
+    assert!(read_reviewed_members(&broken, &names, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(read_reviewed_members(&raw, &names, &stop).is_err());
+}

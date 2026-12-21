@@ -433,6 +433,27 @@ pub(crate) fn read_cancellable(
     read_selected_checked(data, Format::Library, |_| true, || cancellation(stop))
 }
 
+/// For a retry of an already fully validated library archive only. The
+/// caller MUST first compare the SHA-256 of these exact bytes with the
+/// retained review digest. Directory validation remains global and all
+/// selected member CRCs are verified; no unselected payload is decoded.
+pub(crate) fn read_reviewed_members(
+    data: &[u8],
+    names: &std::collections::HashSet<&str>,
+    stop: &AtomicBool,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let files = read_selected_checked(
+        data,
+        Format::Library,
+        |name| names.contains(name),
+        || cancellation(stop),
+    )?;
+    if files.len() != names.len() {
+        return Err("Не найдено проверенное вложение архива.".into());
+    }
+    Ok(files)
+}
+
 /// Read only an exact eight/fifteen-file software inventory. A successful ZIP parse
 /// does not establish publisher trust, a signature, or permission to launch.
 #[allow(dead_code)]

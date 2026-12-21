@@ -608,3 +608,27 @@ fn streamed_publication_preserves_existing_destination_and_cleans_owned_stage() 
     assert_eq!(fs::read(&target).unwrap(), b"protected");
     assert_eq!(fs::read_dir(&f.0).unwrap().count(), before.len() + 1);
 }
+
+#[test]
+fn hash_only_confirmation_uses_the_same_bound_and_no_prefix_authority() {
+    let f = Temp::new();
+    let path = f.0.join("authority.zip");
+    let bytes = vec![0x71u8; 300_000];
+    fs::write(&path, &bytes).unwrap();
+    let stop = AtomicBool::new(false);
+    assert_eq!(hash_archive(&path, &stop).unwrap(), sha256(&bytes));
+    assert_eq!(
+        bounded_archive_hash(&bytes[..], bytes.len() - 1, &stop, |_| Ok(())).unwrap_err(),
+        SIZE
+    );
+    let mut changed = bytes.clone();
+    changed[200_000] ^= 1;
+    fs::write(&path, &changed).unwrap();
+    assert_ne!(hash_archive(&path, &stop).unwrap(), sha256(&bytes));
+    assert!(hash_archive(&f.0, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        hash_archive(&path, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+}

@@ -157,23 +157,34 @@ pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     }
     Ok(data)
 }
-/// Hash the same bounded bytes used by preview/retry, during the original
-/// read. Cancellation never returns a digest or an archive for a prefix.
-fn read_archive(path: &Path, stop: &AtomicBool) -> Result<(Vec<u8>, [u8; 32]), String> {
+/// Open the same bounded ordinary file for preview and final authority
+/// checks. A growing file still has to pass the actual read limit.
+fn open_archive(path: &Path, stop: &AtomicBool) -> Result<(File, usize), String> {
     check(stop)?;
-    let m = fs::symlink_metadata(path).map_err(|_| IO)?;
-    if !m.is_file() {
+    let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
+    if !meta.is_file() {
         return Err("Нужен обычный файл без перенаправления.".into());
     }
-    if m.len() > zip::MAX_ARCHIVE as u64 {
+    if meta.len() > zip::MAX_ARCHIVE as u64 {
         return Err(SIZE.into());
     }
-    let file = File::open(path).map_err(|_| IO)?;
-    read_archive_from(file, m.len() as usize, zip::MAX_ARCHIVE, stop)
+    Ok((File::open(path).map_err(|_| IO)?, meta.len() as usize))
+}
+
+fn read_archive(path: &Path, stop: &AtomicBool) -> Result<(Vec<u8>, [u8; 32]), String> {
+    let (file, capacity) = open_archive(path, stop)?;
+    read_archive_from(file, capacity, zip::MAX_ARCHIVE, stop)
+}
+
+/// Confirm exactly the archive reviewed by the user, without retaining
+/// another complete copy when no payload needs to be decoded.
+fn hash_archive(path: &Path, stop: &AtomicBool) -> Result<[u8; 32], String> {
+    let (file, _) = open_archive(path, stop)?;
+    bounded_archive_hash(file, zip::MAX_ARCHIVE, stop, |_| Ok(()))
 }
 
 fn read_archive_from(
-    mut input: impl Read,
+    input: impl Read,
     capacity: usize,
     limit: usize,
     stop: &AtomicBool,
@@ -184,13 +195,29 @@ fn read_archive_from(
     }
     let mut data = Vec::new();
     data.try_reserve_exact(capacity).map_err(|_| SIZE)?;
+    let hash = bounded_archive_hash(input, limit, stop, |chunk| {
+        data.try_reserve(chunk.len()).map_err(|_| SIZE)?;
+        data.extend_from_slice(chunk);
+        Ok(())
+    })?;
+    Ok((data, hash))
+}
+
+/// Hash exactly the chunks delivered to the consumer. A cancellation,
+/// read failure or growth beyond the limit never returns a prefix hash.
+fn bounded_archive_hash(
+    mut input: impl Read,
+    limit: usize,
+    stop: &AtomicBool,
+    mut accept: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<[u8; 32], String> {
+    check(stop)?;
     let mut hash = Sha256::new();
     let mut chunk = [0u8; 64 * 1024];
+    let mut total = 0usize;
     loop {
         check(stop)?;
-        // Read at most one byte beyond the limit, so growth is refused
-        // without relying on the metadata observed before opening.
-        let wanted = chunk.len().min(limit - data.len() + 1);
+        let wanted = chunk.len().min((limit - total).saturating_add(1));
         let n = match input.read(&mut chunk[..wanted]) {
             Ok(n) => n,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
@@ -198,14 +225,14 @@ fn read_archive_from(
         };
         check(stop)?;
         if n == 0 {
-            return Ok((data, hash.finish()));
+            return Ok(hash.finish());
         }
-        if n > limit - data.len() {
+        if n > wanted || n > limit - total {
             return Err(SIZE.into());
         }
-        data.try_reserve(n).map_err(|_| SIZE)?;
         hash.update(&chunk[..n]).map_err(|_| SIZE)?;
-        data.extend_from_slice(&chunk[..n]);
+        accept(&chunk[..n])?;
+        total += n;
     }
 }
 
