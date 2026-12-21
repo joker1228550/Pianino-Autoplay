@@ -1,0 +1,55 @@
+name: Pianino exact parent and deferred browser Portable raw evidence
+on:
+  push:
+    branches: ['verification/browser-package-readback-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: parent
+            commit: ab2796c014a9de41999356e2a7f533a2b0ae58e3
+            run: 50881149175
+          - arm: deferred
+            commit: a83ee8118aa84c301906cd560d21c716135eb90f
+            run: 50883248946
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.commit }}
+          path: original
+          persist-credentials: false
+          sparse-checkout: |
+            rust/crates
+            rust/fixtures
+            rust/baseline/tools
+            .github/scripts
+            .github/workflows
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-${{ matrix.run }}-1
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original-proof
+      - name: Read original browser and extracted ZIP evidence with exact source closure
+        run: |
+          python -B rust/baseline/tools/browser_package_pair_readback.py "${{ matrix.arm }}" "$RUNNER_TEMP/original-proof" original "$RUNNER_TEMP/native-package-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: browser-package-readback-${{ matrix.arm }}
+          path: ${{ runner.temp }}/native-package-readback.json
+          if-no-files-found: error
+          retention-days: 14

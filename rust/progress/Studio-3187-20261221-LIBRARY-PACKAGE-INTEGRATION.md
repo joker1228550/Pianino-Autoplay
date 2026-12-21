@@ -1,0 +1,7 @@
+# Large-block integration of verified library traversal and Portable evidence — 21 December 2026
+
+Library candidate 83cf406714b0690bbf35be4621ba20102e7489e1, [50890708589](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890708589) SUCCESS on Linux and Windows, 126 ordinary successful test executions plus two explicit large-scale benchmarks. All rows and persisted index bytes equal. Median elapsed per 100 walks in ms: Linux ordinary 2.503999→0.733139, manually ordered 23.924448→1.600567, named 37.244178→24.441886, after removal 34.716885→22.347957. Windows 4.4971→0.9626, 28.7687→2.5251, 49.1957→34.4704, 46.6132→32.488. Actual synthetic 10000-entry traversal, not full GUI latency. Initial formatter failure corrected without changing assertions.
+
+[50891374508](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50891374508) independent exact source and native package readback SUCCESS on both arms. [50890954798](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890954798) browser disk cache cleanup and readback SUCCESS on exact current development parent, native API 14 snapshots and two clean exits.
+
+Five exact library blobs and three exact independent readback blobs staged together from verified source. No changes to public release. Current development matrix/native packaging are not interrupted; combined verification branch remains independent until the running parent checks complete.

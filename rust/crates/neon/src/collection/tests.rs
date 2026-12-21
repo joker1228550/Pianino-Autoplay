@@ -380,3 +380,161 @@ fn filters_empty_and_multiple_marks_cannot_move_or_change_focus() {
     assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
     fs::remove_dir_all(dir).unwrap();
 }
+
+// Preserve the original two-stage lookup as an independent A/B oracle.
+fn previous_rows(lib: &Library, set: Option<Id>) -> Vec<usize> {
+    let songs = lib.songs();
+    lib.ordered_ids(set)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, id)| {
+            if songs[i].id == id {
+                Some(i)
+            } else {
+                songs.binary_search_by_key(&id, |s| s.id).ok()
+            }
+        })
+        .collect()
+}
+
+fn direct_rows(lib: &Library, set: Option<Id>, dst: &mut Vec<usize>) {
+    dst.clear();
+    lib.for_each_ordered_row(set, |row| dst.push(row));
+}
+
+#[test]
+fn direct_order_matches_previous_rows_after_remove_exclude_and_reopen() {
+    let (dir, mut lib, mut view) = four("direct-order");
+    let a = lib.create_set("Три", &[1, 3, 4]).unwrap();
+    let b = lib.create_set("Все", &[1, 2, 3, 4]).unwrap();
+    lib.shift_song(None, 3, false).unwrap();
+    lib.shift_song(Some(a), 4, false).unwrap();
+    lib.shift_song(Some(b), 2, false).unwrap();
+    let mut actual = Vec::new();
+    let compare = |lib: &Library, actual: &mut Vec<usize>| {
+        for scope in [None, Some(a), Some(b), Some(u64::MAX)] {
+            direct_rows(lib, scope, actual);
+            assert_eq!(*actual, previous_rows(lib, scope));
+        }
+    };
+    compare(&lib, &mut actual);
+    lib.remove(&[1, 4]).unwrap();
+    compare(&lib, &mut actual);
+    lib = Library::open(dir.clone()).unwrap();
+    compare(&lib, &mut actual);
+    lib.undo().unwrap();
+    lib.exclude(a, &[3]).unwrap();
+    compare(&lib, &mut actual);
+    lib.undo_exclude().unwrap();
+    compare(&lib, &mut actual);
+    lib.delete_set(b).unwrap();
+    compare(&lib, &mut actual);
+
+    view.set = Some(a);
+    view.rebuild(&lib, Some(4));
+    assert_eq!(view.rows, previous_rows(&lib, Some(a)));
+    assert_eq!(view.ids(), [4]);
+    assert_eq!(view.selected(&lib), Some(4));
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    for _ in 0..20 {
+        view.filter(&lib, Some(4));
+        assert_eq!(view.rows, previous_rows(&lib, Some(a)));
+    }
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "explicit large library A/B measurement on CI"]
+fn measured_ordered_row_traversal_10000() {
+    use std::{hint::black_box, time::Instant};
+
+    let dir = std::env::temp_dir().join(format!("pn-view-order-ab-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let count = 10_000u64;
+    lib.add(
+        (1..=count)
+            .map(|id| {
+                let mut digest = [0; 32];
+                digest[..8].copy_from_slice(&id.to_le_bytes());
+                (dir.join(format!("Композиция-{id:05}.mid")), digest)
+            })
+            .collect(),
+    )
+    .unwrap();
+    assert_eq!(lib.songs().len(), count as usize);
+    let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+    let set = lib
+        .create_set(
+            "Нечётные",
+            &ids.iter().step_by(2).copied().collect::<Vec<_>>(),
+        )
+        .unwrap();
+    // Compare four distinct real index states, including persistent manual
+    // order, a sparse named set and a removed group in both orders.
+    for case in 0..4 {
+        if case == 1 {
+            lib.shift_song(None, ids[100], true).unwrap();
+            lib.shift_song(Some(set), ids[200], true).unwrap();
+        }
+        if case == 3 {
+            lib.remove(&ids[100..500]).unwrap();
+            lib = Library::open(dir.clone()).unwrap();
+        }
+        let scope = (case >= 2).then_some(set);
+        let expected = previous_rows(&lib, scope);
+        let mut dst = Vec::with_capacity(expected.len());
+        direct_rows(&lib, scope, &mut dst);
+        assert_eq!(dst, expected);
+        let index = fs::read(dir.join("music.pnlib")).unwrap();
+        let mut timings = [Vec::new(), Vec::new()];
+        for trial in 0..5 {
+            for old in if trial % 2 == 0 {
+                [true, false]
+            } else {
+                [false, true]
+            } {
+                let start = Instant::now();
+                for _ in 0..100 {
+                    if old {
+                        dst.clear();
+                        // The previous view reused its output allocation,
+                        // but had to allocate and fill a separate ID vector.
+                        let songs = lib.songs();
+                        dst.extend(lib.ordered_ids(scope).into_iter().enumerate().filter_map(
+                            |(i, id)| {
+                                if songs[i].id == id {
+                                    Some(i)
+                                } else {
+                                    songs.binary_search_by_key(&id, |s| s.id).ok()
+                                }
+                            },
+                        ));
+                    } else {
+                        direct_rows(&lib, scope, &mut dst);
+                    }
+                    assert_eq!(dst, expected);
+                    black_box(&dst);
+                }
+                let ns = start.elapsed().as_nanos();
+                println!(
+                    "LIBRARY_ORDER_TRIAL case={case} trial={trial} old={old} elapsed_ns={ns} rows={} passes=100",
+                    expected.len()
+                );
+                timings[usize::from(!old)].push(ns);
+            }
+        }
+        for arm in &mut timings {
+            arm.sort_unstable();
+        }
+        assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), index);
+        println!(
+            "LIBRARY_ORDER_RESULT case={case} old_ns={} direct_ns={} rows={} exact=true",
+            timings[0][2],
+            timings[1][2],
+            expected.len()
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

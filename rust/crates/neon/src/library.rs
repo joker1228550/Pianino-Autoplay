@@ -887,6 +887,44 @@ impl Library {
         }
     }
 
+    /// Visit live row indices in the exact same manual order as ordered_ids.
+    /// The visitor cannot mutate the index. Removed songs keep their slots
+    /// for Undo but are never delivered to the view. The full unarranged
+    /// library needs no search or temporary ID vector.
+    #[allow(dead_code)]
+    pub fn for_each_ordered_row(&self, set: Option<Id>, mut visit: impl FnMut(usize)) {
+        let scope = match set {
+            None => None,
+            Some(id) => match self.sets().iter().find(|s| s.id == id) {
+                Some(s) => Some(s),
+                None => return,
+            },
+        };
+        let songs = self.songs();
+        let mut emit = |slot: usize, id: Id| {
+            if songs.get(slot).is_some_and(|s| s.id == id) {
+                visit(slot);
+            } else if let Ok(row) = songs.binary_search_by_key(&id, |s| s.id) {
+                visit(row);
+            }
+        };
+        if let Some(order) = self.index.orders.get(&set.unwrap_or(0)) {
+            for (slot, &id) in order.iter().enumerate() {
+                if scope.is_none_or(|s| s.members.contains(&id)) {
+                    emit(slot, id);
+                }
+            }
+        } else if let Some(set) = scope {
+            for (slot, &id) in set.members.iter().enumerate() {
+                emit(slot, id);
+            }
+        } else {
+            for row in 0..songs.len() {
+                visit(row);
+            }
+        }
+    }
+
     pub fn shift_song(&mut self, set: Option<Id>, id: Id, down: bool) -> Result<(), String> {
         let visible = self.ordered_ids(set);
         let pos = visible.iter().position(|&song| song == id).ok_or(UNKNOWN)?;

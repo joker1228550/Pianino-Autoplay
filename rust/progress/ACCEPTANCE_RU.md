@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · большая библиотека и точные Portable · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-LIBRARY-PACKAGE-INTEGRATION.md): library A/B [50890708589](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890708589) обе ОС SUCCESS, 126 обычных исполнений тестов плюс 2 explicit benchmarks, Windows 1.43–11.39×, Linux 1.52–14.95×, точные строки и байты индекса. [50891374508](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50891374508) independent Portable pair SUCCESS, [50890954798](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890954798) browser cache SUCCESS. Сборка и физическая приёмка остаются отдельными воротами.
+
+
 ## Рабочая точка · проверенный отложенный запуск WebView2 и P09 · 21 декабря 2026
 
 [Интеграция](Studio-3187-20261221-BROWSER-P09-INTEGRATION.md): [50881149307](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50881149307) full CI SUCCESS и [50881149175](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50881149175) M0 SUCCESS на родителе. [50883333690](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883333690) focused SUCCESS, [50883248946](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883248946) full native SUCCESS: 301 client/13 HUD, 161 clean main exits, browser 25+6 snapshots/4 exits, ZIP 29655637 bytes SHA fb95c340844d9676e9b79447ccd895a19eee053c785341b7e984d7a6451bac9f; 128 stock / 4 ranked speeds / 9 rows. Исторический timeout не воспроизведён, причина не доказана. [50883622809](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50883622809) 22 P09 arms, 4 controls PASS, CPU time unresolved, cycles −95.90%, OGG elapsed −98.26%, preview elapsed −52.96%. Точные 11 проверенных blobs интегрированы; полная приёмка остаётся OPEN.

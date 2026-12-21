@@ -88,21 +88,13 @@ impl View {
                     .filter(matches),
             );
         } else {
-            // The song table stays in ID order. Unmoved rows in the full
-            // library already match their slot, so searches can skip a lookup.
-            self.rows.extend(
-                lib.ordered_ids(self.set)
-                    .into_iter()
-                    .enumerate()
-                    .filter_map(|(i, id)| {
-                        if songs[i].id == id {
-                            Some(i)
-                        } else {
-                            songs.binary_search_by_key(&id, |s| s.id).ok()
-                        }
-                    })
-                    .filter(matches),
-            );
+            // Walk live row indices directly. No intermediate ID vector
+            // or second lookup for manually moved rows.
+            lib.for_each_ordered_row(self.set, |i| {
+                if matches(&i) {
+                    self.rows.push(i);
+                }
+            });
         }
         let pos = keep
             .and_then(|id| self.rows.iter().position(|&i| songs[i].id == id))
