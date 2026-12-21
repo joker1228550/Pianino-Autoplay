@@ -1,0 +1,71 @@
+name: Pianino bounded WASAPI packet padding and output compatibility
+on:
+  push:
+    branches: ['verification/bounded-padding-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Formatting and all output Debug and Release regression tests
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-output
+          cargo test --release --frozen -p pianino-output
+          cargo clippy --frozen -p pianino-output --all-targets -- -D warnings
+      - name: Exact PCM and measured padding-call reductions in Release
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/bounded-padding"
+          set -o pipefail
+          cargo test --release --frozen -p pianino-output --test transport bounded_batch_removes_one_query_per_packet_and_preserves_exact_pcm -- --nocapture | tee "$RUNNER_TEMP/bounded-padding/padding.txt"
+      - name: Existing dual-route P09 output and acapella compatibility
+        working-directory: rust
+        run: |
+          cargo test --frozen -p pianino-neon --lib acapella::audio::output::tests
+          cargo test --release --frozen -p pianino-neon --lib acapella::audio::output::tests
+      - name: Repeat real dense software Stop and independent count check
+        run: |
+          python -B -m unittest discover -s .github/scripts -p test_dense_stop_receipt.py -v
+          cd rust
+          python -B - <<'PY'
+          import os,pathlib,subprocess,sys
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"bounded-padding"
+          env=dict(os.environ,PIANINO_DENSE_STOP_CSV=str(root/"dense-stop.csv"))
+          subprocess.run(["cargo","test","--release","--frozen","-p","pianino-output","--test","transport",
+                          "dense_stop_measurement","--","--ignored","--nocapture"],env=env,check=True)
+          subprocess.run([sys.executable,"-B","../.github/scripts/dense_stop_receipt.py",str(root/"dense-stop.csv"),
+                          str(root/"dense-stop.json")],check=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bounded-padding-${{ matrix.os }}
+          path: ${{ runner.temp }}/bounded-padding/
+          retention-days: 14

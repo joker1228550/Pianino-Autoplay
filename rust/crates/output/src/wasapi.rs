@@ -706,9 +706,10 @@ impl Sink for Wasapi {
         let mut dst = ptr::null_mut();
         let v = self.render.table();
         let this = self.render.raw();
-        // SAFETY: the sole producer runs on this thread. The queue can
-        // only drain between observed padding and GetBuffer. GetBuffer
-        // itself must succeed before any write. Successful acquisition
+        // SAFETY: the sole producer runs on this thread. The bound includes
+        // every acknowledged packet since the actual padding observation.
+        // Consumption only lowers actual padding. GetBuffer must still
+        // succeed before any write. Successful acquisition
         // grants exclusive access to frames * channels * 2 bytes until ReleaseBuffer.
         // The input slice is separate Rust memory, and a byte copy does not
         // require endpoint alignment. No fallible work or user code occurs
@@ -722,6 +723,12 @@ impl Sink for Wasapi {
             ptr::copy_nonoverlapping(pcm.as_ptr().cast::<u8>(), dst, std::mem::size_of_val(pcm));
             check((v.release_buffer)(this, frames, 0), "ReleaseBuffer")
         }
+    }
+
+    fn submit_bounded(&mut self, pcm: &[i16], queued_upper: usize) -> Result<(), String> {
+        // Shared-mode stream, immutable capacity, and one render owner.
+        // Retain the exact GetBuffer/ReleaseBuffer checks.
+        self.submit_observed(pcm, queued_upper)
     }
 
     fn start(&mut self) -> Result<(), String> {

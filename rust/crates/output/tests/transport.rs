@@ -40,6 +40,7 @@ struct Pipe {
     running: bool,
     starts: usize,
     submits: usize,
+    resets: usize,
     invalid_padding: bool,
     lose_submit: bool,
     fail_on: &'static str,
@@ -127,6 +128,7 @@ impl Sink for Fake {
     }
 
     fn reset(&mut self) -> Result<(), String> {
+        self.0.borrow_mut().resets += 1;
         self.fault("reset")?;
         let mut p = self.0.borrow_mut();
         p.running = false;
@@ -740,3 +742,88 @@ fn stop_during_final_device_reset_never_reports_natural_completion() {
 
 #[path = "transport/dense_stop.rs"]
 mod dense_stop;
+
+#[test]
+fn failed_terminal_reset_is_retried_on_drop_without_reopening_the_output() {
+    for operation in ["stop", "drain"] {
+        let (device, mut player) = example(9, 16);
+        player.play().unwrap();
+        if operation == "drain" {
+            device.consume(9);
+        }
+        device.0.borrow_mut().fail_on = "reset";
+        let result = if operation == "stop" {
+            player.stop()
+        } else {
+            player.pump().map(|_| ())
+        };
+        assert_eq!(result.unwrap_err(), "reset");
+        assert_eq!(player.status().state, State::Failed);
+        assert_eq!(device.0.borrow().resets, 1);
+        assert!(device.0.borrow().running);
+        assert!(!player.pump().unwrap());
+        assert!(player.play().is_err());
+        device.0.borrow_mut().fail_on = "";
+        drop(player);
+        let pipe = device.0.borrow();
+        assert_eq!(pipe.resets, 2);
+        assert_eq!(pipe.starts, 1);
+        assert!(!pipe.running);
+        assert!(pipe.queue.is_empty());
+    }
+}
+
+#[test]
+fn confirmed_cleanup_is_not_retried_just_because_the_transport_failed() {
+    let (device, mut player) = example(9, 16);
+    player.play().unwrap();
+    device.0.borrow_mut().fail_on = "reset";
+    assert!(player.stop().is_err());
+    device.0.borrow_mut().fail_on = "";
+    player.stop().unwrap();
+    assert_eq!(player.status().state, State::Failed);
+    assert!(!player.pump().unwrap());
+    assert!(player.play().is_err());
+    drop(player);
+    let pipe = device.0.borrow();
+    assert_eq!(pipe.resets, 2);
+    assert_eq!(pipe.starts, 1);
+    assert!(!pipe.running && pipe.queue.is_empty());
+}
+
+#[test]
+fn failed_cleanup_after_another_device_fault_keeps_its_reset_obligation() {
+    let (device, mut player) = example(9, 16);
+    player.play().unwrap();
+    {
+        let mut pipe = device.0.borrow_mut();
+        pipe.invalid_padding = true;
+        pipe.fail_on = "reset";
+    }
+    assert_eq!(player.pump().unwrap_err(), "inconsistent output padding");
+    assert_eq!(player.status().state, State::Failed);
+    assert_eq!(device.0.borrow().resets, 1);
+    assert_eq!(device.0.borrow().queue.len(), 9);
+    device.0.borrow_mut().fail_on = "";
+    drop(player);
+    let pipe = device.0.borrow();
+    assert_eq!(pipe.resets, 2);
+    assert!(!pipe.running && pipe.queue.is_empty());
+}
+
+#[test]
+fn persistent_reset_failure_has_one_bounded_drop_retry() {
+    let (device, mut player) = example(9, 16);
+    player.play().unwrap();
+    device.0.borrow_mut().fail_on = "reset";
+    assert!(player.stop().is_err());
+    drop(player);
+    let pipe = device.0.borrow();
+    assert_eq!(pipe.resets, 2);
+    assert_eq!(pipe.starts, 1);
+    // The fixture deliberately refuses cleanup. Do not claim it succeeded.
+    assert!(pipe.running && !pipe.queue.is_empty());
+}
+
+#[path = "transport/bounded_padding.rs"]
+mod bounded_padding;
