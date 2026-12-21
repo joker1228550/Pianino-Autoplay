@@ -14,6 +14,7 @@ use std::{
 pub mod acoustic;
 pub mod assets;
 pub mod checkpoint;
+pub mod context_labels;
 pub mod diagnostics;
 pub mod drum_features;
 pub mod drum_model;

@@ -1,0 +1,85 @@
+name: Pianino Dettato retained whole-context label projection
+on:
+  push:
+    branches: ['verification/context-labels-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Core recognition and exact interval contracts
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-recognition --lib context_labels
+          cargo test --release --frozen -p pianino-recognition --test fifo_playback
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+  cohort:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: whole-context-*
+          run-id: 50848813259
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/whole
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: expanded-*
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - name: Execute Rust label projection on actual retained native MIDI and score every frozen case
+        run: |
+          cd rust
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          python -B baseline/tools/dettato_context_labels.py --whole "$RUNNER_TEMP/whole" --prior "$RUNNER_TEMP/prior" --host "$PWD/target/release/pianino-recognize" --report "$RUNNER_TEMP/context-labels"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-context-labels
+          path: ${{ runner.temp }}/context-labels
+          retention-days: 14
+  quality:
+    needs: [contracts, cohort]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-context-labels
+          path: ${{ runner.temp }}/result
+      - name: Original strict gate without threshold or reference changes
+        run: |
+          python -c 'import json,sys; r=json.load(open(sys.argv[1],encoding="utf-8")); assert r["candidate_qualifies_for_expanded_study"],"Projected candidate still not qualified; exact result retained"' "$RUNNER_TEMP/result/summary.json"

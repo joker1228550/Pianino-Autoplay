@@ -5,7 +5,7 @@ mod frontend_proof;
 use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, dettato, writer};
 use std::{
     fs::{self, File},
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     process::ExitCode,
     sync::{
@@ -17,6 +17,7 @@ use std::{
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-context-labels BASELINE.mid WHOLE.mid NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless-proof MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -93,6 +94,55 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
     );
     Ok(0)
 }
+/// Explicit retained-output experiment. Inputs are ordinary native SMFs,
+/// not an instruction to reclassify or overwrite the user's source files.
+fn context_labels_task(
+    baseline: &Path,
+    whole: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    let read = |path: &Path| -> Result<Vec<u8>, String> {
+        cancelled(stop)?;
+        let meta = fs::symlink_metadata(path).map_err(|_| "Нет исходного MIDI")?;
+        if !meta.is_file() || meta.len() > dettato::context_labels::MAX_BYTES as u64 {
+            return Err("Недопустимый исходный MIDI исследования".into());
+        }
+        let mut file = File::open(path).map_err(|_| "Нет исходного MIDI")?;
+        let mut data = Vec::new();
+        let mut chunk = [0u8; 64 * 1024];
+        loop {
+            cancelled(stop)?;
+            let n = file.read(&mut chunk).map_err(|_| "Не удалось прочитать MIDI")?;
+            if n == 0 {
+                break;
+            }
+            if n > dettato::context_labels::MAX_BYTES - data.len() {
+                return Err("Превышен размер исходного MIDI".into());
+            }
+            data.extend_from_slice(&chunk[..n]);
+        }
+        cancelled(stop)?;
+        Ok(data)
+    };
+    let original = read(baseline)?;
+    let donor = read(whole)?;
+    let result = dettato::context_labels::project(&original, &donor, stop)?;
+    cancelled(stop)?;
+    publish(output, &result.midi, stop)?;
+    println!(
+        r#"{{"status":"completed","engine":"dettato-context-labels-v1","notes":{},"matched":{},"unmatched":{},"ambiguous":{},"offset_rejected":{},"changed":{},"blocked_pitches":{:?},"geometry_exact":true}}"#,
+        result.notes,
+        result.matched,
+        result.unmatched,
+        result.ambiguous,
+        result.offset_rejected,
+        result.changed,
+        result.blocked_pitches
+    );
+    Ok(0)
+}
+
 fn dettato_task(
     model: &Path,
     input: &Path,
@@ -695,6 +745,8 @@ fn run() -> Result<u8, String> {
     }
     let run_task = if args[0] == "--basic-pitch" {
         task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
+    } else if args[0] == "--dettato-context-labels" {
+        context_labels_task
     } else if args[0] == "--dettato-native" {
         dettato_task
     } else if args[0] == "--dettato-native-lossless" {
