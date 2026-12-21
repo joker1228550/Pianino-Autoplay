@@ -1,0 +1,83 @@
+name: Pianino 10-minute Portable mixed software soak
+on:
+  push:
+    branches: ['verification/portable-soak-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50815777897-1
+          run-id: 50815777897
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-portable
+      - name: Run continuous ten-minute owned Windows transport and HUD draft screen
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_portable_soak_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Readback controls failed" }
+          $zips = @(Get-ChildItem "$env:RUNNER_TEMP/prior-portable" -Recurse -File -Filter "Pianino_Studio_3.18.7_Rust_Portable.zip")
+          if ($zips.Count -ne 1) { throw "Expected one pinned Portable" }
+          python -B rust/baseline/tools/portable_mixed_soak.py $zips[0].FullName ae91e200d7792140c0a67ab99dc80d061f1c1616 d6f5ab1a1fb8f5d2ccefae8b2f7b42286d3db3ff92751511b5e0ca5666fc9732 "$env:RUNNER_TEMP/soak-result" --seconds 600
+          if ($LASTEXITCODE -ne 0) { throw "Native mixed soak screen failed" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mixed-soak-10min
+          path: ${{ runner.temp }}/soak-result/
+          retention-days: 7
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50815777897-1
+          run-id: 50815777897
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-portable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mixed-soak-10min
+          path: ${{ runner.temp }}/soak-result
+      - name: Recompute every retained resource counter comparison without running Windows PE
+        shell: bash
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_portable_soak_receipt.py -v
+          mapfile -t zips < <(find "$RUNNER_TEMP/prior-portable" -name Pianino_Studio_3.18.7_Rust_Portable.zip -type f)
+          test "${#zips[@]}" = 1
+          python -B rust/baseline/tools/portable_soak_receipt.py \
+            --archive "${zips[0]}" --evidence "$RUNNER_TEMP/soak-result" --report "$RUNNER_TEMP/soak-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mixed-soak-10min-readback
+          path: ${{ runner.temp }}/soak-readback.json
+          retention-days: 7
