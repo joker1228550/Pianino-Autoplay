@@ -1,11 +1,7 @@
 //! Same actual restoration contract on both the prior and candidate source.
 //! No private user library; exact project envelopes and real file publication.
 use super::*;
-use std::{
-    hint::black_box,
-    sync::atomic::AtomicBool,
-    time::Instant,
-};
+use std::{hint::black_box, sync::atomic::AtomicBool, time::Instant};
 
 fn entry(n: usize) -> restore::Entry {
     restore::Entry {
@@ -34,8 +30,7 @@ fn restore_90(lib: &mut Library) -> Vec<restore::Entry> {
 fn full_reverse_batch_preserves_expired_removed_and_live_ids_and_protected_files() {
     let dir = temp("restore-batch-155");
     let mut lib = Library::open(dir.clone()).unwrap();
-    lib.add((1..=65).map(|n| track(&dir, n)).collect())
-        .unwrap();
+    lib.add((1..=65).map(|n| track(&dir, n)).collect()).unwrap();
     let mut entries = restore_90(&mut lib);
     let original: Vec<_> = lib.songs()[65..].to_vec();
     let set = lib.create_set("Сцена", &[65, 101, 130, 155]).unwrap();
