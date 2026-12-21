@@ -381,7 +381,6 @@ fn filters_empty_and_multiple_marks_cannot_move_or_change_focus() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-
 // Preserve the original two-stage lookup as an independent A/B oracle.
 fn previous_rows(lib: &Library, set: Option<Id>) -> Vec<usize> {
     let songs = lib.songs();
@@ -466,7 +465,12 @@ fn measured_ordered_row_traversal_10000() {
     .unwrap();
     assert_eq!(lib.songs().len(), count as usize);
     let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
-    let set = lib.create_set("Нечётные", &ids.iter().step_by(2).copied().collect::<Vec<_>>()).unwrap();
+    let set = lib
+        .create_set(
+            "Нечётные",
+            &ids.iter().step_by(2).copied().collect::<Vec<_>>(),
+        )
+        .unwrap();
     // Compare four distinct real index states, including persistent manual
     // order, a sparse named set and a removed group in both orders.
     for case in 0..4 {
@@ -486,7 +490,11 @@ fn measured_ordered_row_traversal_10000() {
         let index = fs::read(dir.join("music.pnlib")).unwrap();
         let mut timings = [Vec::new(), Vec::new()];
         for trial in 0..5 {
-            for old in if trial % 2 == 0 { [true, false] } else { [false, true] } {
+            for old in if trial % 2 == 0 {
+                [true, false]
+            } else {
+                [false, true]
+            } {
                 let start = Instant::now();
                 for _ in 0..100 {
                     if old {
@@ -523,7 +531,9 @@ fn measured_ordered_row_traversal_10000() {
         assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), index);
         println!(
             "LIBRARY_ORDER_RESULT case={case} old_ns={} direct_ns={} rows={} exact=true",
-            timings[0][2], timings[1][2], expected.len()
+            timings[0][2],
+            timings[1][2],
+            expected.len()
         );
     }
     fs::remove_dir_all(dir).unwrap();
