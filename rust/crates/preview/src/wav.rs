@@ -202,7 +202,8 @@ fn render_channels_checked(
         out.write_all(&bytes[..count * channels * 2])
             .map_err(explain)?;
     }
-    if ceiling.is_some() && (stats.nonzero_samples == 0 || preview.status().state != State::Finished)
+    if ceiling.is_some()
+        && (stats.nonzero_samples == 0 || preview.status().state != State::Finished)
     {
         return Err("archive WAV is silent or incomplete".into());
     }
