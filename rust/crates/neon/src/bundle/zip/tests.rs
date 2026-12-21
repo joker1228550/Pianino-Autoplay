@@ -721,7 +721,9 @@ fn prepared_export_matches_previous_zip_bytes_and_rejects_short_writer() {
     }
 }
 
-#[cfg(target_os = "linux")]
+// The standalone Setup includes this ZIP module but has no MIDI project_file.
+// Keep the application-only memory benchmark (and its helpers) out of Setup tests.
+#[cfg(all(target_os = "linux", not(current_setup)))]
 fn peak_working_bytes() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .unwrap()
@@ -736,7 +738,7 @@ fn peak_working_bytes() -> u64 {
         * 1024
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, not(current_setup)))]
 fn peak_working_bytes() -> u64 {
     #[repr(C)]
     struct Counters {
@@ -771,7 +773,7 @@ fn peak_working_bytes() -> u64 {
     data.peak_working as u64
 }
 
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(all(any(target_os = "linux", windows), not(current_setup)))]
 #[test]
 #[ignore = "separate process for each actual 128 MiB memory measurement"]
 fn measured_archive_export_peak_memory() {

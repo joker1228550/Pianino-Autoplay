@@ -12,3 +12,7 @@ pianino-output = { path = "../output" }
 pianino-assist = { path = "../assist" }
 pianino-recognition = { path = "../recognition" }
 lewton = { path = "../../vendor/lewton", default-features = false }
+
+[lints.rust]
+# The shared ZIP module is also included by the standalone rustc Setup build.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(current_setup)'] }
