@@ -13,7 +13,7 @@ GM onset F1 is measured separately against the whole-source upstream model and a
 | URMP Jupiter | 146 / 143 | mixed-tuning-ratios | .588235 → — | .597222 → — |
 | URMP Spring | 204 / 203 | candidate, 1 changed program | .889435 → .884521 | .980296 → .975369 |
 | MusicNet 2382 | 455 / 414 | mixed-tuning-ratios | .292290 → — | .933495 → — |
-| MusicNet 2416 | 295 / 284 | candidate, 7 changed programs | .708475 → .735751 | .961268 → .982394 |
+| MusicNet 2416 | 295 / 284 | candidate, 7 changed programs | .721934 → .735751 | .961268 → .982394 |
 | MusicNet 2628 | 408 / 407 | midi-pairing-ambiguity | .890798 → — | .985185 → — |
 
 There are 1508 annotated events and 1451 ordinary predicted events (these are counts, not a recall measurement). Both produced candidates preserve all 487 note events on canonical 9600 Hz ticks, including multiplicity, pitch, duration, velocity and drum status. Both pass the upstream strict F1 thresholds but both fail independent nonregression and observed partition gates. Spring loses one correct annotation GM assignment; MusicNet 2416 has five improved, one worsened and one ambiguous annotation attribution. Spring's mutually unique matched subset is 180/204 annotated notes: erroneous merged pairs 433→522 and split pairs 442→522. For 2416 the subset is 246/295: merges 2497→2249, splits 1787→1809. Neither is complete partition coverage. Annotation velocity is unobserved; no invented velocity error is reported.

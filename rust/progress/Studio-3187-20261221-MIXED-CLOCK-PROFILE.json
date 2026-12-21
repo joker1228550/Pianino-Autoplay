@@ -1,0 +1,97 @@
+{
+  "schema": "pianino-dettato-recorded-profile-readback-v1",
+  "source_commit": "de99e69119b7883b597e0b1031f16eecf9f45e81",
+  "run_id": 50733848855,
+  "artifact_id": 17412823736,
+  "artifact_sha256": "aaf1e7788a14d04da556a5a994dd19210ec4e01337f63cc4286160ca6b557a5d",
+  "all_observed_profiles_successful": true,
+  "all_stage_clocks_monotonic": true,
+  "worker_breakdown_available": false,
+  "native_wall_seconds": 2994.640075665,
+  "stage_intervals_ms": {
+    "models_ready": 0,
+    "read": 1969,
+    "transcriber": 2856733,
+    "evidence": 1942,
+    "grouper": 28319,
+    "drums": 101347,
+    "chunk_complete": 13
+  },
+  "lane_post_depthwise_seconds": 1563.059342,
+  "lane_calls": 2696,
+  "layer_profiles_are_nested": true,
+  "cpu_speedup_proved": false,
+  "cases": [
+    {
+      "case": "urmp-01-jupiter",
+      "source_frames": 3007804,
+      "processed_context_frames": 4159804,
+      "tuning_cents": [
+        6.505613560808072,
+        8.92203400594422,
+        11.450639607139522,
+        5.399554294123114
+      ],
+      "native_wall_seconds": 1029.590848133,
+      "transcriber_interval_ms": 982435,
+      "lane_post_depthwise_us": 537686148,
+      "lane_calls": 925
+    },
+    {
+      "case": "urmp-08-spring",
+      "source_frames": 1681680,
+      "processed_context_frames": 2403360,
+      "tuning_cents": [
+        0.2545274039585479,
+        2.9577571298558993,
+        6.38342061136283
+      ],
+      "native_wall_seconds": 619.5679837130001,
+      "transcriber_interval_ms": 590991,
+      "lane_post_depthwise_us": 323844638,
+      "lane_calls": 562
+    },
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "source_frames": 1233920,
+      "processed_context_frames": 1586720,
+      "tuning_cents": [
+        32.26775567227605,
+        33.69937467911613
+      ],
+      "native_wall_seconds": 467.2757476699999,
+      "transcriber_interval_ms": 446364,
+      "lane_post_depthwise_us": 243790357,
+      "lane_calls": 420
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "source_frames": 1231872,
+      "processed_context_frames": 1584672,
+      "tuning_cents": [
+        6.637454262824839,
+        4.115862411375534
+      ],
+      "native_wall_seconds": 430.0695846130002,
+      "transcriber_interval_ms": 409579,
+      "lane_post_depthwise_us": 224067446,
+      "lane_calls": 386
+    },
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "source_frames": 1238528,
+      "processed_context_frames": 1591328,
+      "tuning_cents": [
+        7.153746987992186,
+        7.47651300807113
+      ],
+      "native_wall_seconds": 448.1359115360001,
+      "transcriber_interval_ms": 427364,
+      "lane_post_depthwise_us": 233670753,
+      "lane_calls": 403
+    }
+  ],
+  "raw_discarded_ratio_bits_observed": false,
+  "model_rerun_for_this_profile": false,
+  "accepted": false
+}
