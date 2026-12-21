@@ -1,0 +1,92 @@
+name: Pianino real FIFO archive proof
+on:
+  push:
+    branches: ['verification/fifo-real-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  CARGO_TERM_COLOR: never
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify source and offline controls; build exact native executable
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fifo-real-build"
+          git rev-parse HEAD > "$RUNNER_TEMP/fifo-real-build/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/fifo-real-build/rustc.txt"
+          cargo fmt --all -- --check
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_fifo_recorded.py' -v
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_pairing_witness.py' -v
+          cargo test -p pianino-recognition --frozen
+          cargo clippy -p pianino-recognition --all-targets --frozen -- -D warnings
+          cargo build -p pianino-recognition --release --frozen --bin pianino-recognize
+          sha256sum target/release/pianino-recognize > "$RUNNER_TEMP/fifo-real-build/host.sha256"
+      - name: Obtain exact previous measurement, not an inferred baseline
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-recorded-scope-50785724933-1
+          run-id: 50785724933
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fifo-historical
+      - name: Prepare pinned corpus and weights
+        run: |
+          set -euo pipefail
+          python3.12 -B -m venv "$RUNNER_TEMP/fifo-venv"
+          py="$RUNNER_TEMP/fifo-venv/bin/python"
+          "$py" -B -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$RUNNER_TEMP/fifo-source" --work "$RUNNER_TEMP/fifo-corpus"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models --root "$RUNNER_TEMP/fifo-source" --work "$RUNNER_TEMP/fifo-corpus"
+      - name: Two fixed recorded cases, no retries and no second neural inference
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/fifo-venv/bin/python" -B rust/baseline/tools/dettato_fifo_recorded.py evaluate \
+            --work "$RUNNER_TEMP/fifo-corpus" --source-root "$RUNNER_TEMP/fifo-source" \
+            --host rust/target/release/pianino-recognize \
+            --historical "$RUNNER_TEMP/fifo-historical/instrument-scope-recorded-evaluation.json" \
+            --evidence "$RUNNER_TEMP/fifo-real"
+      - name: Preserve source and raw evidence including failed cases
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-real-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/fifo-real/
+      - name: Retain build receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-real-build
+          retention-days: 7
+          path: ${{ runner.temp }}/fifo-real-build/
+  readback:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: fifo-real-evidence
+          path: ${{ runner.temp }}/fifo-real
+      - name: Independently recompute all raw and SMF identities without inference
+        run: |
+          python -B rust/baseline/tools/dettato_fifo_recorded.py readback --evidence "$RUNNER_TEMP/fifo-real"

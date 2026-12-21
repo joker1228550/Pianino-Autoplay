@@ -18,6 +18,7 @@ use std::{
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-lossless-proof MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-scope MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -117,6 +118,27 @@ fn dettato_lossless_task(
         false,
         false,
         true,
+        false,
+    )
+}
+
+fn dettato_lossless_proof_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_mode(
+        model,
+        input,
+        output,
+        stop,
+        false,
+        AcousticMode::None,
+        false,
+        false,
+        true,
+        true,
     )
 }
 
@@ -153,6 +175,7 @@ fn dettato_instrument_scope_task(
         AcousticMode::None,
         false,
         true,
+        false,
         false,
     )
 }
@@ -269,6 +292,7 @@ fn dettato_task_inner(
         instrument_study,
         false,
         false,
+        false,
     )
 }
 
@@ -283,6 +307,7 @@ fn dettato_task_mode(
     instrument_study: bool,
     instrument_scope: bool,
     lossless: bool,
+    lossless_proof: bool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
@@ -494,7 +519,9 @@ fn dettato_task_mode(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if lossless {
+    let engine_name = if lossless_proof {
+        "dettato-native-lossless-proof"
+    } else if lossless {
         "dettato-native-lossless"
     } else if acoustic == AcousticMode::V1 {
         "dettato-native-acoustic"
@@ -550,6 +577,33 @@ fn dettato_task_mode(
                 summary.velocity_changed,
                 summary.offset_changed,
                 start.elapsed().as_millis()
+            );
+        }
+    }
+    // Explicit proof only: both archives come from this single inference.
+    // Keep raw intended intervals, not an attempted reconstruction from MIDI.
+    if lossless_proof {
+        cancelled(stop)?;
+        let ordinary = result.song.midi()?;
+        let hex = diagnostic_midi_hex(
+            ordinary.as_ref().map(|midi| midi.transcription.as_slice()),
+            stop,
+        )?;
+        eprintln!(
+            r#"{{"fifo_proof":"raw-intervals-v1","count":{},"duration":{},"ordinary_hex":"{hex}"}}"#,
+            result.song.notes.len(),
+            result.song.duration
+        );
+        for (index, row) in result.song.notes.iter().enumerate() {
+            cancelled(stop)?;
+            eprintln!(
+                r#"{{"fifo_row":{index},"drum":{},"program":{},"pitch":{},"on":{},"off":{},"velocity":{}}}"#,
+                row.drum,
+                row.program,
+                row.note.pitch,
+                row.note.start,
+                row.note.end,
+                row.note.velocity
             );
         }
     }
@@ -645,6 +699,8 @@ fn run() -> Result<u8, String> {
         dettato_task
     } else if args[0] == "--dettato-native-lossless" {
         dettato_lossless_task
+    } else if args[0] == "--dettato-native-lossless-proof" {
+        dettato_lossless_proof_task
     } else if args[0] == "--dettato-native-trace" {
         dettato_trace_task
     } else if args[0] == "--dettato-native-instrument-study" {
