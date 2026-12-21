@@ -1,11 +1,11 @@
 //! Portable libraries. Preview the exact bytes before any writes. Archive
 //! paths are keys in memory only. Local paths are generated from digests.
-#[cfg(test)]
-#[path = "bundle/attachments.rs"]
-mod attachments;
 #[cfg(all(test, any(target_os = "linux", windows)))]
 #[path = "bundle/archive_memory_tests.rs"]
 mod archive_memory_tests;
+#[cfg(test)]
+#[path = "bundle/attachments.rs"]
+mod attachments;
 #[path = "bundle/manifest.rs"]
 pub(crate) mod manifest;
 #[path = "bundle/retry.rs"]
