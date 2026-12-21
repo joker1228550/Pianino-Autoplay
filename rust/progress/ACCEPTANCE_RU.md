@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · WAV readback и release QA интегрированы · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-WAV-READBACK-QA-INTEGRATION.md): M0 [50815777897](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777897) SUCCESS на `ae91e200`, 15 файлов/128 legacy imports, ZIP 29 634 077 bytes. WAV readback [50818423807](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50818423807) SUCCESS обе ОС, actual PCM/SHA, same-stat tamper/truncation/refusal, native Cancel PASS. Release QA [50819406500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819406500) SUCCESS, matrix + 12 cycles/60 s, private −0.137%, handles stable. Точные проверенные blobs интегрированы; новый combined CI OPEN. §13.4, physical, final checklist, release OPEN.
+
 ## Рабочая точка · готовность к релизу / software soak · 21 декабря 2026
 
 [Результаты](Studio-3187-20261221-RELEASE-STATUS-RESULT.md): [50815777762](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777762) SUCCESS Linux 2365 / Windows 2659 passed на профиль, 0 failed; combined 10 048 executions. WAV readback `fef2ca18` Linux PASS, Windows OPEN [50818423807](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50818423807). Строгий inventory [50819406500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819406500) matrix PASS both OS, 41 partial + 1 open из 42, P09 41 partial + 5 open, 0/18 final checks; исторический ориентир ~93% не формальная приёмка. Native short soak [50819213477](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819213477) 12 cycles / 60.015 s, 214→214 handles, private −0.129%, T24 OPEN. Полная Windows M0 `50815777897` ещё OPEN; production release, physical/Ordinary не приняты.

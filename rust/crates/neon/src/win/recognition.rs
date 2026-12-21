@@ -1016,7 +1016,8 @@ impl Panel {
                             "status=exported-wav\njob={}\nattempt={n}\nresult.sha256={}\nreceipt.sha256={outcome}\ntone=classic\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
                             job.id, verified.digest
                         );
-                        let mut a = job_args("--recognition-export-wav-cancellable", &root, &job)?;
+                        let mut a =
+                            job_args("--recognition-export-wav-verified-cancellable", &root, &job)?;
                         a.push(verified.digest.into());
                         a.push(target.into_os_string());
                         a.push("classic".into());
@@ -1305,10 +1306,21 @@ impl Panel {
                     notice(hwnd, "Экспорт WAV отменён до публикации. Можно повторить.");
                 }
                 (Task::ExportWav(expected), Ok(text)) => {
-                    if text == expected {
+                    let pcm = text
+                        .strip_prefix(&expected)
+                        .and_then(|tail| {
+                            tail.strip_suffix("readback=verified-before-publication\n")
+                        })
+                        .and_then(|receipt| {
+                            pianino_preview::wav::ArchivePcm::parse_lines(receipt).ok()
+                        });
+                    if let Some(pcm) = pcm {
                         notice(
                             hwnd,
-                            "WAV сохранён: полный MIDI · стерео 44,1 кГц · без клиппинга.",
+                            &format!(
+                                "WAV сохранён: проверен · полный MIDI · стерео 44,1 кГц · {:.2} с.",
+                                pcm.frames as f64 / 44_100.
+                            ),
                         );
                     } else {
                         self.fresh = false;

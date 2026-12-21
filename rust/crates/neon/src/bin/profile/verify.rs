@@ -175,6 +175,24 @@ pub(super) fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
 
 // The larger limit is used only to read back our newly created archive.
 pub(super) fn read_stable_limited(probe: &Probe, limit: u64) -> Result<Vec<u8>, &'static str> {
+    with_stable_file(probe, limit, |file, expected| {
+        let mut bytes = Vec::with_capacity(expected as usize);
+        file.take(limit + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "Не удалось прочитать файл.")?;
+        if bytes.len() as u64 != expected {
+            return Err("Открытый файл изменился во время проверки.");
+        }
+        Ok(bytes)
+    })
+}
+
+/// Same stable descriptor checks, without mandatory full-file allocation.
+pub(super) fn with_stable_file<T>(
+    probe: &Probe,
+    limit: u64,
+    inspect: impl FnOnce(&File, u64) -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
     let State::File(expected) = probe.state else {
         return Err("Это не доступный обычный файл.");
     };
@@ -198,13 +216,9 @@ pub(super) fn read_stable_limited(probe: &Probe, limit: u64) -> Result<Vec<u8>, 
     if !same_open_path(&file, &canonical) {
         return Err("Открытый дескриптор не совпал с нормализованным путём.");
     }
-    let mut bytes = Vec::with_capacity(expected as usize);
-    (&file)
-        .take(limit + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| "Не удалось прочитать файл.")?;
+    let value = inspect(&file, expected)?;
     let after = file.metadata().map_err(|_| "Дескриптор недоступен.")?;
-    if bytes.len() as u64 != expected || !same_stamp(&opened, &after) {
+    if !same_stamp(&opened, &after) {
         return Err("Открытый файл изменился во время проверки.");
     }
     if state(&probe.path) != probe.state
@@ -224,7 +238,7 @@ pub(super) fn read_stable_limited(probe: &Probe, limit: u64) -> Result<Vec<u8>, 
     {
         return Err("Файл по проверенному пути был заменён.");
     }
-    Ok(bytes)
+    Ok(value)
 }
 
 pub(super) fn settings(

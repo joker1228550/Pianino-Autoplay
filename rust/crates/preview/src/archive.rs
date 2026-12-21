@@ -269,6 +269,7 @@ pub struct ArchiveExport {
     pub gain: f32,
     pub peak: u16,
     pub nonzero_samples: u64,
+    pub pcm: crate::wav::ArchivePcm,
 }
 
 impl ArchiveExport {
@@ -356,5 +357,6 @@ pub fn export_headroom(
         gain,
         peak: stats.peak,
         nonzero_samples: stats.nonzero_samples,
+        pcm: stats,
     })
 }

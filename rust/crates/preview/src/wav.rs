@@ -1,9 +1,10 @@
 //! Offline only. Stream the same prepared plan as playback. Never use a live
 //! input, alter the bank or normalize the selected performance on export.
 use crate::{Preview, RATE, State};
+use pianino_midi::project_file::Sha256;
 use std::{
     fs::{self, File},
-    io::{self, BufWriter, Write},
+    io::{self, BufWriter, Read, Seek, SeekFrom, Write},
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -219,6 +220,16 @@ fn publish(
     cancel: &AtomicBool,
     write: impl FnOnce(&mut File) -> Result<(), String>,
 ) -> Result<(), String> {
+    publish_checked(path, cancel, false, write, |_, _| Ok(()))
+}
+
+fn publish_checked<T>(
+    path: &Path,
+    cancel: &AtomicBool,
+    readback: bool,
+    write: impl FnOnce(&mut File) -> Result<T, String>,
+    verify: impl FnOnce(&mut File, &T) -> Result<(), String>,
+) -> Result<T, String> {
     check(cancel)?;
     if path.try_exists().map_err(explain)? {
         return Err(explain(io::ErrorKind::AlreadyExists.into()));
@@ -227,30 +238,35 @@ fn publish(
     name.push(".partial");
     let stage = path.with_file_name(name);
     let mut options = File::options();
-    options.write(true).create_new(true);
+    options.read(readback).write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
     let mut file = options.open(&stage).map_err(explain)?;
-    let result = write(&mut file)
-        .and_then(|()| check(cancel))
-        .and_then(|()| file.sync_all().map_err(explain));
+    let result = write(&mut file).and_then(|value| {
+        check(cancel)?;
+        file.sync_all().map_err(explain)?;
+        verify(&mut file, &value)?;
+        Ok(value)
+    });
     drop(file);
-    let result = result
-        .and_then(|()| check(cancel))
-        .and_then(|()| fs::hard_link(&stage, path).map_err(explain));
+    let result = result.and_then(|value| {
+        check(cancel)?;
+        fs::hard_link(&stage, path).map_err(explain)?;
+        Ok(value)
+    });
     let cleanup = fs::remove_file(&stage);
     match (result, cleanup) {
         (Err(error), Ok(())) => Err(error),
         (Err(error), Err(cleanup)) => Err(format!(
             "{error}. Не удалось удалить временный файл. {cleanup}"
         )),
-        (Ok(()), Err(error)) => Err(format!(
+        (Ok(_), Err(error)) => Err(format!(
             "WAV сохранён. Не удалось удалить временный файл. {error}"
         )),
-        (Ok(()), Ok(())) => Ok(()),
+        (Ok(value), Ok(())) => Ok(value),
     }
 }
 
@@ -270,26 +286,188 @@ pub fn export_stereo(path: &Path, preview: Preview<'_>, cancel: &AtomicBool) -> 
     })
 }
 
-/// Explicit archive export only. Check every actual PCM sample before the
-/// existing no-overwrite publication point; ordinary WAV exports are unchanged.
+/// Digest and statistics for the complete RIFF byte stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ArchivePcm {
+    pub frames: u64,
+    pub peak: u16,
+    pub nonzero_samples: u64,
+    pub sha256: [u8; 32],
+}
+
+const MAX_ARCHIVE_FRAMES: u64 = RATE as u64 * 1801;
+const ARCHIVE_CEILING: u16 = 29_491;
+
+impl ArchivePcm {
+    pub fn bytes(&self) -> u64 {
+        44 + self.frames * 4
+    }
+
+    pub fn lines(&self) -> String {
+        use std::fmt::Write as _;
+        let mut sha = String::with_capacity(64);
+        for byte in self.sha256 {
+            write!(&mut sha, "{byte:02x}").expect("String write");
+        }
+        format!(
+            "wav.frames={}\nwav.bytes={}\nwav.peak={}\nwav.nonzero-samples={}\nwav.sha256={sha}\n",
+            self.frames,
+            self.bytes(),
+            self.peak,
+            self.nonzero_samples
+        )
+    }
+
+    pub fn parse_lines(text: &str) -> Result<Self, &'static str> {
+        const BAD: &str = "Некорректная квитанция PCM WAV";
+        let mut lines = text.lines();
+        let mut field = |prefix: &str| {
+            lines
+                .next()
+                .and_then(|line| line.strip_prefix(prefix))
+                .ok_or(BAD)
+        };
+        let frames: u64 = field("wav.frames=")?.parse().map_err(|_| BAD)?;
+        let bytes: u64 = field("wav.bytes=")?.parse().map_err(|_| BAD)?;
+        let peak: u16 = field("wav.peak=")?.parse().map_err(|_| BAD)?;
+        let nonzero_samples: u64 = field("wav.nonzero-samples=")?.parse().map_err(|_| BAD)?;
+        let hex = field("wav.sha256=")?;
+        if !(1..=MAX_ARCHIVE_FRAMES).contains(&frames)
+            || bytes != 44 + frames * 4
+            || !(1..=ARCHIVE_CEILING).contains(&peak)
+            || !(1..=frames * 2).contains(&nonzero_samples)
+            || hex.len() != 64
+            || !hex
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(BAD);
+        }
+        let mut sha256 = [0; 32];
+        for (index, byte) in sha256.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).map_err(|_| BAD)?;
+        }
+        let value = Self {
+            frames,
+            peak,
+            nonzero_samples,
+            sha256,
+        };
+        if sha256 == [0; 32] || value.lines() != text {
+            return Err(BAD);
+        }
+        Ok(value)
+    }
+}
+
+/// Actual descriptor readback. Enforce canonical stereo PCM16/44.1 kHz,
+/// exact length, non-silence and ceiling; constant memory for any duration.
+pub fn inspect_archive(
+    mut input: impl Read,
+    frames: u64,
+    cancel: &AtomicBool,
+) -> Result<ArchivePcm, String> {
+    check(cancel)?;
+    if !(1..=MAX_ARCHIVE_FRAMES).contains(&frames) {
+        return Err("Некорректная длительность WAV".into());
+    }
+    let mut expected = Vec::with_capacity(44);
+    header_stereo(&mut expected, frames).map_err(explain)?;
+    let mut header = [0; 44];
+    input.read_exact(&mut header).map_err(explain)?;
+    if header.as_slice() != expected {
+        return Err("Некорректный заголовок WAV".into());
+    }
+    let mut hash = Sha256::new();
+    hash.update(&header).map_err(explain)?;
+    let mut remaining = frames * 4;
+    let mut buffer = [0; 32 * 1024];
+    let mut peak = 0;
+    let mut nonzero_samples = 0;
+    while remaining != 0 {
+        check(cancel)?;
+        let size = remaining.min(buffer.len() as u64) as usize;
+        let block = &mut buffer[..size];
+        input.read_exact(block).map_err(explain)?;
+        hash.update(block).map_err(explain)?;
+        for sample in block.chunks_exact(2) {
+            let magnitude = i16::from_le_bytes([sample[0], sample[1]]).unsigned_abs();
+            if magnitude > ARCHIVE_CEILING {
+                return Err("PCM WAV превышает допустимый уровень".into());
+            }
+            peak = peak.max(magnitude);
+            nonzero_samples += u64::from(magnitude != 0);
+        }
+        remaining -= size as u64;
+    }
+    let mut extra = [0];
+    if input.read(&mut extra).map_err(explain)? != 0 || peak == 0 {
+        return Err("WAV пуст или содержит лишние данные".into());
+    }
+    check(cancel)?;
+    Ok(ArchivePcm {
+        frames,
+        peak,
+        nonzero_samples,
+        sha256: hash.finish(),
+    })
+}
+
+struct DigestWriter<W> {
+    inner: W,
+    hash: Sha256,
+}
+
+impl<W: Write> Write for DigestWriter<W> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let count = self.inner.write(data)?;
+        self.hash.update(&data[..count])?;
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+/// Hash the intended bytes while writing. Sync and independently inspect
+/// staged file bytes before the existing atomic no-overwrite commit point.
 pub(crate) fn export_stereo_with_ceiling(
     path: &Path,
     preview: Preview<'_>,
     cancel: &AtomicBool,
     ceiling: u16,
-) -> Result<PcmStats, String> {
-    let mut stats = None;
-    publish(path, cancel, |file| {
-        stats = Some(render_channels_checked(
-            &mut BufWriter::new(file),
-            preview,
-            cancel,
-            true,
-            Some(ceiling),
-        )?);
-        Ok(())
-    })?;
-    stats.ok_or_else(|| "missing archive PCM statistics".into())
+) -> Result<ArchivePcm, String> {
+    if ceiling != ARCHIVE_CEILING {
+        return Err("Некорректный предел архива WAV".into());
+    }
+    let frames = length(&preview)?;
+    publish_checked(
+        path,
+        cancel,
+        true,
+        |file| {
+            let mut out = DigestWriter {
+                inner: BufWriter::new(file),
+                hash: Sha256::new(),
+            };
+            let stats = render_channels_checked(&mut out, preview, cancel, true, Some(ceiling))?;
+            Ok(ArchivePcm {
+                frames,
+                peak: stats.peak,
+                nonzero_samples: stats.nonzero_samples,
+                sha256: out.hash.finish(),
+            })
+        },
+        |file, expected| {
+            file.seek(SeekFrom::Start(0)).map_err(explain)?;
+            let actual = inspect_archive(file, frames, cancel)?;
+            if actual != *expected {
+                return Err("Записанный PCM WAV отличается от рендера".into());
+            }
+            Ok(())
+        },
+    )
 }
 
 #[cfg(test)]
@@ -361,6 +539,86 @@ mod tests {
             assert!(render(&mut out, invalid, &cancel).is_err());
             assert!(out.is_empty());
         }
+    }
+
+    #[test]
+    fn archive_readback_checks_exact_bytes_geometry_peak_and_receipt() {
+        let cancel = AtomicBool::new(false);
+        let mut bytes = Vec::new();
+        header_stereo(&mut bytes, 2).unwrap();
+        for value in [0_i16, -10, 29491, 42] {
+            bytes.extend(value.to_le_bytes());
+        }
+        let receipt = inspect_archive(&bytes[..], 2, &cancel).unwrap();
+        assert_eq!(
+            (receipt.bytes(), receipt.peak, receipt.nonzero_samples),
+            (52, 29491, 3)
+        );
+        assert_eq!(receipt.sha256, pianino_midi::project_file::sha256(&bytes));
+        assert_eq!(ArchivePcm::parse_lines(&receipt.lines()).unwrap(), receipt);
+        for bad in [
+            receipt.lines().replace("wav.frames=2", "wav.frames=02"),
+            receipt.lines().replace("wav.peak=29491", "wav.peak=29492"),
+            receipt.lines().replace("wav.bytes=52", "wav.bytes=53"),
+            receipt
+                .lines()
+                .replace("wav.nonzero-samples=3", "wav.nonzero-samples=5"),
+            receipt.lines() + "extra\n",
+        ] {
+            assert!(ArchivePcm::parse_lines(&bad).is_err());
+        }
+        for bad in [&bytes[..51], &bytes[..44]] {
+            assert!(inspect_archive(bad, 2, &cancel).is_err());
+        }
+        let mut bad = bytes.clone();
+        bad.push(0);
+        assert!(inspect_archive(&bad[..], 2, &cancel).is_err());
+        let mut bad = bytes.clone();
+        bad[48..50].copy_from_slice(&(-32768_i16).to_le_bytes());
+        assert!(inspect_archive(&bad[..], 2, &cancel).is_err());
+        let mut bad = bytes.clone();
+        bad[46..48].copy_from_slice(&(-11_i16).to_le_bytes());
+        assert_ne!(inspect_archive(&bad[..], 2, &cancel).unwrap(), receipt);
+        cancel.store(true, Ordering::Release);
+        assert_eq!(
+            inspect_archive(&bytes[..], 2, &cancel).unwrap_err(),
+            CANCELLED
+        );
+    }
+
+    #[test]
+    fn archive_readback_refuses_corruption_before_hard_link_and_cleans_owned_partial() {
+        let root =
+            std::env::temp_dir().join(format!("pianino-wav-readback-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("new.wav");
+        let cancel = AtomicBool::new(false);
+        let mut data = Vec::new();
+        header_stereo(&mut data, 1).unwrap();
+        data.extend([1, 0, 2, 0]);
+        let expected = inspect_archive(&data[..], 1, &cancel).unwrap();
+        let result = publish_checked(
+            &path,
+            &cancel,
+            true,
+            |file| {
+                file.write_all(&data).map_err(explain)?;
+                Ok(expected)
+            },
+            |file, receipt| {
+                file.seek(SeekFrom::Start(44)).map_err(explain)?;
+                file.write_all(&[3, 0]).map_err(explain)?;
+                file.seek(SeekFrom::Start(0)).map_err(explain)?;
+                let actual = inspect_archive(file, 1, &cancel)?;
+                if actual != *receipt {
+                    return Err("changed PCM".into());
+                }
+                Ok(())
+            },
+        );
+        assert_eq!(result.unwrap_err(), "changed PCM");
+        assert!(!path.exists() && !path.with_extension("wav.partial").exists());
+        fs::remove_dir_all(root).unwrap();
     }
 
     struct Interrupt<'a> {

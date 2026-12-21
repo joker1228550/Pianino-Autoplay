@@ -384,6 +384,62 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
     finish_sha256(state, blocks.remainder(), bytes.len() as u64)
 }
 
+/// Incremental SHA-256 reusing the project's original compression and padding.
+pub struct Sha256 {
+    state: [u32; 8],
+    pending: [u8; 64],
+    used: usize,
+    length: u64,
+}
+
+impl Default for Sha256 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sha256 {
+    pub fn new() -> Self {
+        Self {
+            state: SHA256_INITIAL,
+            pending: [0; 64],
+            used: 0,
+            length: 0,
+        }
+    }
+
+    pub fn update(&mut self, mut bytes: &[u8]) -> std::io::Result<()> {
+        self.length = self
+            .length
+            .checked_add(bytes.len() as u64)
+            .filter(|&n| n <= u64::MAX / 8)
+            .ok_or(std::io::ErrorKind::InvalidData)?;
+        if self.used != 0 {
+            let count = bytes.len().min(64 - self.used);
+            self.pending[self.used..self.used + count].copy_from_slice(&bytes[..count]);
+            self.used += count;
+            bytes = &bytes[count..];
+            if self.used < 64 {
+                return Ok(());
+            }
+            compress(&mut self.state, &self.pending);
+            self.used = 0;
+        }
+        let mut blocks = bytes.chunks_exact(64);
+        for block in &mut blocks {
+            compress(&mut self.state, block);
+        }
+        let tail = blocks.remainder();
+        self.pending[..tail.len()].copy_from_slice(tail);
+        self.used = tail.len();
+        Ok(())
+    }
+
+    pub fn finish(self) -> [u8; 32] {
+        finish_sha256(self.state, &self.pending[..self.used], self.length)
+    }
+}
+
 /// Hash an arbitrary reader with bounded memory. Share the exact compression
 /// and padding with the existing project digest. A cancelled or failed read
 /// never returns a digest for a partial file.
@@ -534,6 +590,25 @@ mod streaming_digest_tests {
                 0xf2, 0x00, 0x15, 0xad,
             ]
         );
+    }
+
+    #[test]
+    fn archive_readback_incremental_digest_matches_original_at_every_boundary() {
+        let data: Vec<u8> = (0..131_143).map(|i| (i % 251) as u8).collect();
+        for n in [0, 1, 55, 56, 63, 64, 65, 65535, 65536, 65537, data.len()] {
+            for size in [1, 7, 63, 64, 65, 4096, 65537] {
+                let mut digest = Sha256::new();
+                for bytes in data[..n].chunks(size) {
+                    digest.update(bytes).unwrap();
+                    digest.update(&[]).unwrap();
+                }
+                assert_eq!(digest.finish(), sha256(&data[..n]));
+            }
+        }
+        let mut digest = Sha256::new();
+        digest.update(b"a").unwrap();
+        digest.update(b"bc").unwrap();
+        assert_eq!(digest.finish(), sha256(b"abc"));
     }
 
     #[test]
