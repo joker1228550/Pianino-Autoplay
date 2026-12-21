@@ -623,7 +623,7 @@ def inspect_native_smf(data, seconds, *, allow_repeated_programs=False):
                 tracks=tracks, notes=notes)
 
 
-def midi_events(path, seconds):
+def midi_events(path, seconds, *, allow_repeated_programs=False):
     import mido
     mf = mido.MidiFile(path, clip=False)
     require(mf.type == 1 and mf.ticks_per_beat == 4800, "Expected native SMF1 clock")
@@ -653,7 +653,8 @@ def midi_events(path, seconds):
                     rows.append(note(start / 9600, tick / 9600, message.note,
                                      0 if drum else program, drum, velocity))
         require(not any(active.values()), "Unpaired note-on")
-    canonical = inspect_native_smf(path.read_bytes(), seconds)
+    canonical = inspect_native_smf(path.read_bytes(), seconds,
+                                   allow_repeated_programs=allow_repeated_programs)
     require(rows == canonical["notes"], "Independent native SMF readers disagree")
     return rows
 

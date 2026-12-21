@@ -286,6 +286,7 @@ struct Retained {
 }
 
 pub(super) struct Capture {
+    lossless_archive: bool,
     contexts: Vec<Context>,
     retained: Retained,
     source_rate: u32,
@@ -296,12 +297,18 @@ pub(super) struct Capture {
 impl Capture {
     pub(super) fn new(source_frames: usize, source_rate: u32) -> Self {
         Self {
+            lossless_archive: false,
             contexts: Vec::new(),
             retained: Retained::default(),
             source_rate,
             source_frames,
             refusal: preflight(source_frames, source_rate, incompatible_parameters()).err(),
         }
+    }
+
+    pub(super) fn with_lossless_archive(mut self, enabled: bool) -> Self {
+        self.lossless_archive = enabled;
+        self
     }
 
     pub(super) fn active(&self) -> bool {
@@ -467,21 +474,31 @@ impl Capture {
             study.reason = Some("no-result");
             return Ok(study);
         }
-        // An ambiguous baseline cannot bind its raw event lineage to the
-        // ordinary serialized MIDI. Refuse before publishing that lineage.
-        match midi_pairing_check(baseline, stop) {
-            Ok(PairingCheck::Preserved) => {}
-            Ok(result) => {
-                if let PairingCheck::Conflict(a, b) = result {
-                    eprintln!("{}", pairing_witness(a, b));
-                }
-                study.reason = Some("midi-pairing-ambiguity");
-                return Ok(study);
-            }
-            Err(reason) => {
+        if self.lossless_archive {
+            // Explicit alternate transport: only the actual verified archive
+            // can establish lineage when ordinary FIFO would exchange ends.
+            if let Err(reason) = archive_pairing_preserved(baseline, stop) {
                 check(stop)?;
                 study.reason = Some(reason);
                 return Ok(study);
+            }
+        } else {
+            // An ambiguous baseline cannot bind its raw event lineage to the
+            // ordinary serialized MIDI. Refuse before publishing that lineage.
+            match midi_pairing_check(baseline, stop) {
+                Ok(PairingCheck::Preserved) => {}
+                Ok(result) => {
+                    if let PairingCheck::Conflict(a, b) = result {
+                        eprintln!("{}", pairing_witness(a, b));
+                    }
+                    study.reason = Some("midi-pairing-ambiguity");
+                    return Ok(study);
+                }
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
+                }
             }
         }
         if baseline.notes.len() != trace.owners.len() || self.contexts.is_empty() {
@@ -549,7 +566,12 @@ impl Capture {
                 return Ok(study);
             }
         };
-        match apply_decisions(baseline, &rows, &named, stop) {
+        let candidate = if self.lossless_archive {
+            apply_decisions_mode(baseline, &rows, &named, true, stop)
+        } else {
+            apply_decisions(baseline, &rows, &named, stop)
+        };
+        match candidate {
             Ok(song) => study.song = Some(song),
             Err(reason) => {
                 check(stop)?;
@@ -903,10 +925,33 @@ fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck
     Ok(PairingCheck::Preserved)
 }
 
+fn archive_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<(), &'static str> {
+    // Writer round-trip verifies each quantized interval, GM, velocity and
+    // multiplicity. Invalid/drum-ambiguous/over-cap archives still refuse.
+    match song.midi_lossless(stop) {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) => Err("no-result"),
+        Err(_) => {
+            check(stop).map_err(|_| "cancelled")?;
+            Err("midi-pairing-ambiguity")
+        }
+    }
+}
+
 fn apply_decisions(
     baseline: &Stitched,
     rows: &[Row],
     named: &[(usize, Vec<usize>)],
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    apply_decisions_mode(baseline, rows, named, false, stop)
+}
+
+fn apply_decisions_mode(
+    baseline: &Stitched,
+    rows: &[Row],
+    named: &[(usize, Vec<usize>)],
+    lossless_archive: bool,
     stop: &AtomicBool,
 ) -> Result<Stitched, &'static str> {
     check(stop).map_err(|_| "cancelled")?;
@@ -915,7 +960,9 @@ fn apply_decisions(
         // Do not describe an absent serialization as a successful candidate.
         return Err("no-result");
     }
-    if !midi_pairing_preserved(baseline, stop)? {
+    if lossless_archive {
+        archive_pairing_preserved(baseline, stop)?;
+    } else if !midi_pairing_preserved(baseline, stop)? {
         return Err("midi-pairing-ambiguity");
     }
     let mut assigned = Vec::new();
@@ -963,7 +1010,9 @@ fn apply_decisions(
     {
         return Err("lineage-not-bijective");
     }
-    if !midi_pairing_preserved(&candidate, stop)? {
+    if lossless_archive {
+        archive_pairing_preserved(&candidate, stop)?;
+    } else if !midi_pairing_preserved(&candidate, stop)? {
         return Err("midi-pairing-ambiguity");
     }
     Ok(candidate)

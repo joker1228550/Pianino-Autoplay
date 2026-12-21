@@ -664,3 +664,40 @@ fn scope_uniform_nonunit_clock_retains_original_arithmetic() {
     assert_eq!(windows[1].origin.to_bits(), (12. / 0.98_f64 + 2.).to_bits());
     assert_eq!(windows[1].seconds, 24.);
 }
+
+#[test]
+fn scope_archive_transport_keeps_nested_intervals_and_ordinary_refusal() {
+    let stop = AtomicBool::new(false);
+    let mut baseline = pairing_song((0., 2., 80), (0.5, 1., 100));
+    baseline.notes[1].program = 0;
+    let rows = assignment_rows(&baseline);
+    let original = baseline.midi_lossless(&stop).unwrap().unwrap().transcription;
+    let ordinary = baseline.midi().unwrap().unwrap().transcription;
+    assert_eq!(
+        apply_decisions(&baseline, &rows, &[(0, vec![0, 1])], &stop).unwrap_err(),
+        "midi-pairing-ambiguity"
+    );
+    let candidate =
+        apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 1])], true, &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    let bytes = candidate.midi_lossless(&stop).unwrap().unwrap().transcription;
+    let parsed = pianino_midi::parse(&bytes).unwrap();
+    let intervals: Vec<_> = parsed
+        .notes
+        .iter()
+        .map(|n| (n.start_tick, n.end_tick, n.velocity))
+        .collect();
+    assert_eq!(intervals, [(0, 19200, 80), (4800, 9600, 100)]);
+    assert_eq!(baseline.midi().unwrap().unwrap().transcription, ordinary);
+    assert_eq!(
+        baseline.midi_lossless(&stop).unwrap().unwrap().transcription,
+        original
+    );
+    assert!(apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 0])], true, &stop).is_err());
+    baseline.notes[0].drum = true;
+    baseline.notes[1].drum = true;
+    assert_eq!(
+        archive_pairing_preserved(&baseline, &stop),
+        Err("midi-pairing-ambiguity")
+    );
+}

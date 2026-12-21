@@ -322,10 +322,31 @@ impl Engine {
         stop: &AtomicBool,
         progress: impl FnMut(Progress),
     ) -> Result<(ResultSong, instrument_scope::Study), String> {
+        self.run_wav_instrument_scope_mode(source, false, stop, progress)
+    }
+
+    /// Explicit alternate archive transport, never ordinary recognition.
+    pub fn run_wav_instrument_scope_archive(
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, instrument_scope::Study), String> {
+        self.run_wav_instrument_scope_mode(source, true, stop, progress)
+    }
+
+    fn run_wav_instrument_scope_mode(
+        &self,
+        source: &mut SourceWav,
+        lossless_archive: bool,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, instrument_scope::Study), String> {
         let rate = source.rate();
         let samples = source.frames();
         instrument_scope::preflight(samples, rate, instrument_scope::incompatible_parameters())?;
-        let mut capture = instrument_scope::Capture::new(samples, rate);
+        let mut capture =
+            instrument_scope::Capture::new(samples, rate).with_lossless_archive(lossless_archive);
         let mut trace = instrument_scope::StitchTrace::new();
         let result = self.run_ranges_inner(
             samples,

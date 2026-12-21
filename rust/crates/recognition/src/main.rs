@@ -22,6 +22,7 @@ const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mi
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-scope MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-instrument-scope-archive MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-frontend-proof INPUT.wav [MODELS]\n\
@@ -177,6 +178,26 @@ fn dettato_instrument_scope_task(
         true,
         false,
         false,
+    )
+}
+
+fn dettato_instrument_scope_archive_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_mode(
+        model,
+        input,
+        output,
+        stop,
+        false,
+        AcousticMode::None,
+        false,
+        true,
+        true,
+        true,
     )
 }
 
@@ -369,11 +390,24 @@ fn dettato_task_mode(
         );
     };
     let mut result = if instrument_scope {
-        let (result, mut study) = engine.run_wav_instrument_scope(&mut source, stop, progress)?;
+        let (result, mut study) = if lossless {
+            engine.run_wav_instrument_scope_archive(&mut source, stop, progress)?
+        } else {
+            engine.run_wav_instrument_scope(&mut source, stop, progress)?
+        };
+        if lossless {
+            eprintln!(r#"{{"instrument_scope_archive":"verified-interval-routes-v1"}}"#);
+        }
         let hex = match study
             .song
             .as_ref()
-            .map(|song| song.midi())
+            .map(|song| {
+                if lossless {
+                    song.midi_lossless(stop)
+                } else {
+                    song.midi()
+                }
+            })
             .transpose()
             .and_then(|midi| {
                 diagnostic_midi_hex(
@@ -519,7 +553,9 @@ fn dettato_task_mode(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if lossless_proof {
+    let engine_name = if instrument_scope && lossless {
+        "dettato-native-instrument-scope-archive"
+    } else if lossless_proof {
         "dettato-native-lossless-proof"
     } else if lossless {
         "dettato-native-lossless"
@@ -707,6 +743,8 @@ fn run() -> Result<u8, String> {
         dettato_instrument_study_task
     } else if args[0] == "--dettato-native-instrument-scope" {
         dettato_instrument_scope_task
+    } else if args[0] == "--dettato-native-instrument-scope-archive" {
+        dettato_instrument_scope_archive_task
     } else if args[0] == "--dettato-native-acoustic" {
         dettato_acoustic_task
     } else if args[0] == "--dettato-native-acoustic-study" {

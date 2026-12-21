@@ -178,7 +178,7 @@ def same_constants(actual, expected, label):
             require(type(actual[key]) is type(value) and actual[key] == value, label + " changed " + key)
 
 
-def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
+def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, allow_repeated_programs=False):
     """Independent geometry/lineage/window checks against the actual SMF.
 
     Capture byte counts are bounded native observations, not reconstructed
@@ -205,7 +205,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     same_constants(row["limits"], LIMITS, "scope limits")
     same_constants(row["decoder_config"], DECODER, "original decoder")
     integer(row["source_decisions"], 0, 1, "source decision count")
-    baseline = ev.inspect_native_smf(baseline_bytes, frames / rate)["notes"]
+    baseline = ev.inspect_native_smf(baseline_bytes, frames / rate,
+                                     allow_repeated_programs=allow_repeated_programs)["notes"]
     ev.validate_source_geometry(diagnostic, frames, rate, len(baseline))
     integer(row["drum_notes"], 0, len(baseline), "drum count")
     require(row["drum_notes"] == sum(n["drum"] for n in baseline), "Scope drum count differs from MIDI")
@@ -365,7 +366,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     require(isinstance(encoded, str) and 0 < len(encoded) <= 1024 * 1024 and len(encoded) % 2 == 0
             and re.fullmatch(r"[0-9a-f]+", encoded), "Invalid candidate MIDI encoding")
     data = bytes.fromhex(encoded)
-    candidate = ev.inspect_native_smf(data, frames / rate)["notes"]
+    candidate = ev.inspect_native_smf(data, frames / rate,
+                                      allow_repeated_programs=allow_repeated_programs)["notes"]
     require(Counter(event_key(n, True) for n in lineage_candidate)
             == Counter(event_key(n, True) for n in candidate), "Candidate programs differ from actual MIDI")
     require(Counter(event_key(n) for n in baseline) == Counter(event_key(n) for n in candidate),
