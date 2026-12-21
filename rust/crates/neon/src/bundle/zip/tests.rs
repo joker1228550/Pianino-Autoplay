@@ -754,7 +754,11 @@ fn peak_working_bytes() -> u64 {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentProcess() -> *mut std::ffi::c_void;
-        fn K32GetProcessMemoryInfo(process: *mut std::ffi::c_void, data: *mut Counters, cb: u32) -> i32;
+        fn K32GetProcessMemoryInfo(
+            process: *mut std::ffi::c_void,
+            data: *mut Counters,
+            cb: u32,
+        ) -> i32;
     }
     // SAFETY: initialized writable PROCESS_MEMORY_COUNTERS with exact size.
     let mut data: Counters = unsafe { std::mem::zeroed() };
