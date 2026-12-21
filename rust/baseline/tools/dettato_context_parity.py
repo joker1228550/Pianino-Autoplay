@@ -272,6 +272,65 @@ def _pair_rows(a, b):
     return [(i, j) for i, j in enumerate(candidates) if j is not None and reverse[j] == 1]
 
 
+def paired_partition_summary(native, upstream, native_naming, upstream_naming, pairs):
+    """Contingency on mutually unique notes, without requiring a full pairing.
+
+    Count only observed pairs. A missing/ambiguous row is never classified as
+    a merge, split or wrong program. Full partition/naming gates stay separate.
+    """
+    def owner(decoder):
+        result = {}
+        for group, members in enumerate(decoder["pre_merge_members"]):
+            for note in members:
+                require(note not in result, "Duplicate partition membership")
+                result[note] = group
+        require(len(result) == decoder["rows"], "Incomplete partition membership")
+        return result
+
+    a, b = owner(native), owner(upstream)
+    require(len({i for i, _ in pairs}) == len(pairs) == len({j for _, j in pairs}),
+            "Paired subset is not one-to-one")
+    counts = Counter((a[i], b[j]) for i, j in pairs)
+    left, right, confusion = Counter(), Counter(), Counter()
+    same_name = 0
+    for (i, j), n in sorted(counts.items()):
+        left[i] += n
+        right[j] += n
+        x = native_naming["groups"][i]["chosen"]
+        y = upstream_naming["groups"][j]["chosen"]
+        confusion[x, y] += n
+        if x == y:
+            same_name += n
+
+    def combinations(n):
+        return n * (n - 1) // 2
+
+    both = sum(combinations(n) for n in counts.values())
+    native_same = sum(combinations(n) for n in left.values())
+    upstream_same = sum(combinations(n) for n in right.values())
+    total = combinations(len(pairs))
+    merged = native_same - both
+    split = upstream_same - both
+    neither = total - both - merged - split
+    require(min(both, merged, split, neither) >= 0, "Partition pair accounting differs")
+    return dict(
+        matched_rows=len(pairs), possible_pairs=total,
+        same_group_both=both, native_merged_pairs=merged, native_split_pairs=split,
+        different_group_both=neither,
+        partition_agreement=(both + neither) / total if total else None,
+        native_groups_observed=len(left), upstream_groups_observed=len(right),
+        native_unmatched_rows=native["rows"]-len(pairs),
+        upstream_unmatched_rows=upstream["rows"]-len(pairs),
+        chosen_program_equal_rows=same_name,
+        chosen_program_agreement=same_name / len(pairs) if pairs else None,
+        program_confusion=[dict(native=x, upstream=y, rows=n)
+                           for (x, y), n in sorted(confusion.items())],
+        group_intersections=[dict(native_group=i, upstream_group=j, rows=n)
+                             for (i, j), n in sorted(counts.items())],
+        full_pairing=len(pairs)==native["rows"]==upstream["rows"],
+        observed_subset_only=True, annotation_truth_verified=False)
+
+
 def compare_decoders(native, upstream, native_naming, upstream_naming, native_components, upstream_components):
     validate_decoder(native, native_naming, native_components)
     validate_decoder(upstream, upstream_naming, upstream_components)
@@ -317,6 +376,7 @@ def compare_decoders(native, upstream, native_naming, upstream_naming, native_co
             -upstream["notes"][j][1]*upstream["ratio"]) for i, j in pairs), default=None),
         matched_slot_differences=sum(native["notes"][i][3] != upstream["notes"][j][3] for i, j in pairs),
         pre_merge_partition_equal=partition_equal, pre_merge_programs_equal=naming_equal,
+        paired_subset=paired_partition_summary(native, upstream, native_naming, upstream_naming, pairs),
         first_observed_bit_difference=first, groups=groups,
         unmatched_or_ambiguous_native=[i for i in range(native["rows"]) if i not in mapping],
         unmatched_or_ambiguous_upstream=[j for j in range(upstream["rows"]) if j not in set(mapping.values())],

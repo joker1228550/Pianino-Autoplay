@@ -115,6 +115,42 @@ class ContextComparisonTests(unittest.TestCase):
         self.assertEqual(report["mutually_unique_rows"],0)
         self.assertIsNone(report["pre_merge_programs_equal"])
 
+    def test_partial_partition_counts_keep_unmatched_and_ambiguity_out(self):
+        notes = [[.1,.2,60.,0.],[.4,.5,61.,0.],[.7,.8,62.,0.],
+                 [1.,1.1,63.,0.],[1.3,1.4,64.,0.]]
+        a,na,ca=decoder(notes=notes,members=[[0,1],[2,3,4]])
+        b,nb,cb=decoder(notes=notes[:4],members=[[0,2],[1,3]])
+        na["groups"][1]["chosen"]=40
+        nb["groups"][1]["chosen"]=40
+        row=audit.compare_decoders(a,b,na,nb,ca,cb)
+        self.assertFalse(row["input_note_pairing_complete"])
+        self.assertIsNone(row["pre_merge_partition_equal"])
+        self.assertIsNone(row["pre_merge_programs_equal"])
+        part=row["paired_subset"]
+        self.assertEqual(part["matched_rows"],4)
+        self.assertEqual(part["native_unmatched_rows"],1)
+        self.assertEqual(part["possible_pairs"],6)
+        self.assertEqual(part["same_group_both"],0)
+        self.assertEqual(part["native_merged_pairs"],2)
+        self.assertEqual(part["native_split_pairs"],2)
+        self.assertEqual(part["different_group_both"],2)
+        self.assertEqual(part["chosen_program_equal_rows"],2)
+        self.assertFalse(part["full_pairing"])
+        self.assertFalse(part["annotation_truth_verified"])
+
+    def test_no_pairs_or_single_pair_does_not_prove_partition_agreement(self):
+        a,na,ca=decoder(notes=[[.25,.55,60.,0.],[.26,.6,60.,1.]])
+        row=audit.compare_decoders(a,a,na,na,ca,ca)
+        self.assertEqual(row["paired_subset"]["matched_rows"],0)
+        self.assertIsNone(row["paired_subset"]["partition_agreement"])
+        self.assertIsNone(row["paired_subset"]["chosen_program_agreement"])
+        a,na,ca=decoder(notes=[[.1,.2,60.,0.]])
+        b,nb,cb=decoder(notes=[[.1,.2,60.,0.],[.7,.8,62.,0.]])
+        row=audit.compare_decoders(a,b,na,nb,ca,cb)
+        self.assertEqual(row["paired_subset"]["matched_rows"],1)
+        self.assertIsNone(row["paired_subset"]["partition_agreement"])
+        self.assertEqual(row["paired_subset"]["chosen_program_agreement"],1.)
+
     def test_bit_drift_is_not_instrument_truth_or_proved_numeric_cause(self):
         a,na,ca=decoder()
         b=copy.deepcopy(a)
