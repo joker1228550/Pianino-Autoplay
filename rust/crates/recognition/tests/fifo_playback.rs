@@ -1,12 +1,21 @@
 //! Integration: use the real Dettato writer and the real local preview
 //! renderer, never a piano projection or a model-free replacement writer.
 use pianino_midi::{Song, parse};
-use pianino_preview::{Preview, Tone, archive::audit, bank::Bank};
+use pianino_preview::{
+    Preview, Tone,
+    archive::{audit, audit_headroom, export_headroom},
+    bank::Bank,
+};
 use pianino_recognition::{
     Note,
     writer::{InstrumentNote, dettato, dettato_lossless},
 };
-use std::sync::atomic::AtomicBool;
+use std::{
+    fs,
+    path::PathBuf,
+    sync::atomic::{AtomicBool, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 fn bank() -> Bank {
     // Small synthetic PNPIANO1, with both complete velocity layers.
@@ -165,4 +174,135 @@ fn compatible_archive_keeps_ordinary_bytes_and_rendered_samples() {
         assert_eq!(pcm(&old, &bank, tone), pcm(&new, &bank, tone));
         assert_eq!(audit(&old, &bank, tone), audit(&new, &bank, tone));
     }
+}
+
+#[test]
+fn explicit_static_headroom_preserves_source_and_removes_real_pcm_clipping() {
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    let rows = vec![note(0, 60, 0, 5000, 80); 20];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    for tone in [Tone::Classic, Tone::Expressive] {
+        let raw = audit(&song, &bank, tone).unwrap();
+        assert!(raw.clipped_samples > 0);
+        let measured = audit_headroom(&song, &bank, tone, &stop).unwrap();
+        assert_eq!(measured.unity, raw);
+        assert!(measured.gain > 0.0 && measured.gain < 1.0);
+        assert_eq!(measured.attenuated.clipped_samples, 0);
+        assert!(measured.attenuated.peak <= 29_491);
+        assert_eq!(measured.attenuated.notes, raw.notes);
+        assert_eq!(measured.attenuated.frames, raw.frames);
+        assert_eq!(measured.attenuated.shortened_held_layers, 0);
+        assert_eq!(audit(&song, &bank, tone).unwrap(), raw);
+    }
+    assert_eq!(parse(&bytes).unwrap(), song);
+}
+
+#[test]
+fn explicit_headroom_leaves_quiet_archive_at_exact_unity() {
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    let rows = [note(0, 60, 0, 5000, 20)];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    for tone in [Tone::Classic, Tone::Expressive] {
+        let measured = audit_headroom(&song, &bank, tone, &stop).unwrap();
+        assert_eq!(measured.gain, 1.0);
+        assert_eq!(measured.unity, measured.attenuated);
+    }
+}
+
+struct ExportDir(PathBuf);
+
+impl ExportDir {
+    fn new() -> Self {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "pianino-archive-export-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for ExportDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn archive_wav_matches_measured_pcm_and_refuses_overwrite_or_cancel() {
+    let root = ExportDir::new();
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    for (count, velocity) in [(1, 20), (20, 80)] {
+        let rows = vec![note(0, 60, 0, 5000, velocity); count];
+        let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+        let song = parse(&bytes).unwrap();
+        for (label, tone) in [("classic", Tone::Classic), ("expressive", Tone::Expressive)] {
+            let path = root.0.join(format!("{count}-{label}.wav"));
+            let audit = audit_headroom(&song, &bank, tone, &stop).unwrap();
+            let report = export_headroom(&song, &bank, tone, &path, &stop).unwrap();
+            assert_eq!(report.gain, audit.gain);
+            assert_eq!(report.peak, audit.attenuated.peak);
+            assert_eq!(report.nonzero_samples, audit.attenuated.nonzero_samples);
+            assert_eq!(report.frames, audit.attenuated.frames);
+            assert_eq!(report.notes, count);
+            let raw = fs::read(&path).unwrap();
+            let mut expected = Vec::new();
+            pianino_preview::wav::header_stereo(&mut expected, report.frames).unwrap();
+            let mut preview = Preview::prepare_tone(&song, &bank, 100, None, None, tone).unwrap();
+            preview.set_gain(report.gain);
+            preview.play();
+            let mut block = [0i16; 514];
+            while preview.status().position < report.frames {
+                let n = preview.render_stereo(&mut block).unwrap();
+                assert!(n > 0);
+                expected.extend(block[..n * 2].iter().flat_map(|s| s.to_le_bytes()));
+            }
+            assert_eq!(raw, expected);
+            assert!(export_headroom(&song, &bank, tone, &path, &stop).is_err());
+            assert_eq!(fs::read(&path).unwrap(), raw);
+            assert!(!path.with_extension("wav.partial").exists());
+        }
+        assert_eq!(parse(&bytes).unwrap(), song);
+    }
+    let rows = [note(0, 60, 0, 5000, 20)];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    let path = root.0.join("cancel.wav");
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        export_headroom(&song, &bank, Tone::Classic, &path, &stop).unwrap_err(),
+        pianino_preview::wav::CANCELLED
+    );
+    assert!(!path.exists() && !path.with_extension("wav.partial").exists());
+    stop.store(false, Ordering::Release);
+    let partial = path.with_extension("wav.partial");
+    fs::write(&partial, b"foreign").unwrap();
+    assert!(export_headroom(&song, &bank, Tone::Classic, &path, &stop).is_err());
+    assert!(!path.exists());
+    assert_eq!(fs::read(&partial).unwrap(), b"foreign");
+    let invalid = root.0.join("not-wav.mid");
+    assert!(export_headroom(&song, &bank, Tone::Classic, &invalid, &stop).is_err());
+    assert!(!invalid.exists());
+}
+
+#[test]
+fn archive_export_refuses_unrenderable_voice_budget_without_publication() {
+    let root = ExportDir::new();
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    let rows = vec![note(0, 60, 0, 5000, 80); 97];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    let path = root.0.join("overfull.wav");
+    assert!(export_headroom(&song, &bank, Tone::Classic, &path, &stop).is_err());
+    assert!(!path.exists() && !path.with_extension("wav.partial").exists());
 }

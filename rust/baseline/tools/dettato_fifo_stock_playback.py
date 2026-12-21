@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 import zipfile
@@ -32,7 +33,7 @@ def bank_bytes(root):
     return data
 
 
-def audit(probe, portable, recorded, evidence):
+def audit(probe, portable, recorded, evidence, headroom=False):
     evidence.mkdir()
     proof = fifo.inspect(recorded)
     require(proof["all_two_pass"] is True, "Recorded raw interval proof incomplete")
@@ -45,7 +46,8 @@ def audit(probe, portable, recorded, evidence):
         require(ev.digest(midi) == checksum, "Recorded archive identity differs")
         for tone in ("classic", "expressive"):
             label = case+"-"+tone
-            process = subprocess.run([str(probe.resolve()), "--archive-audit", tone,
+            mode = "--archive-audit-headroom" if headroom else "--archive-audit"
+            process = subprocess.run([str(probe.resolve()), mode, tone,
                                       str(bank.resolve()), str(midi.resolve())],
                                      capture_output=True, timeout=180, check=False)
             (evidence/(label+".stdout.txt")).write_bytes(process.stdout)
@@ -54,6 +56,24 @@ def audit(probe, portable, recorded, evidence):
                        exit_code=process.returncode, receipt=None, route_render_pass=False)
             if process.returncode == 0:
                 receipt = json.loads(process.stdout)
+                if headroom:
+                    h = receipt
+                    require(h["schema"]=="pianino-archive-headroom-v1"
+                            and h["physical_accepted"] is False
+                            and type(h["gain"]) in (int,float) and math.isfinite(h["gain"])
+                            and 0 < h["gain"] <= 1, "Invalid explicit headroom receipt")
+                    raw, receipt = h["unity"], h["attenuated"]
+                    expected_clips = 0 if notes == 414 else (658 if tone == "classic" else 252)
+                    require(raw["clipped_samples"] == expected_clips
+                            and raw["sample_exact_seek"] is True
+                            and all(raw[k] == receipt[k] for k in
+                                    ("notes","routes","ports","split_programs","frames","seek_probes",
+                                     "shortened_tails","shortened_held_layers")),
+                            "Unity control or render plan differs")
+                    require(receipt["peak"] <= 29491
+                            and (h["gain"] == 1 and raw == receipt if notes == 414
+                                 else h["gain"] < 1), "Headroom did not preserve quiet/control gain")
+                    row.update(unity_receipt=raw, gain=h["gain"])
                 require(receipt["schema"]=="pianino-archive-audition-v1"
                         and receipt["notes"]==notes and receipt["routes"]==3
                         and receipt["split_programs"]==1
@@ -69,6 +89,7 @@ def audit(probe, portable, recorded, evidence):
     require(ev.digest(bank)==BANK_SHA,"Stock bank changed during probe")
     result=dict(schema="pianino-fifo-stock-playback-v1",probe_sha256=ev.digest(probe),
                 bank_sha256=BANK_SHA,portable_sha256=PORTABLE_SHA,results=reports,
+                explicit_static_headroom=headroom,
                 all_render_pass=all(r["route_render_pass"] for r in reports),
                 no_clipping_or_held_shortening=all(r["receipt"] is not None
                     and r["receipt"]["clipped_samples"]==0
@@ -85,5 +106,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("probe","portable","recorded","evidence"):
         p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--headroom",action="store_true")
     a=p.parse_args()
-    audit(a.probe,a.portable,a.recorded,a.evidence)
+    audit(a.probe,a.portable,a.recorded,a.evidence,a.headroom)

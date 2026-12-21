@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · полноценный экспорт WAV из архива Dettato · 21 декабря 2026
+
+[Экспортный блок](rust/progress/Studio-3187-20261221-FIFO-WAV-EXPORT.md): проверенный headroom из `010bf1b9` перенесён в изолированный интеграционный кандидат на текущем HEAD; новый явный двухпроходный stereo WAV export с проверкой каждого PCM-сэмпла до атомарной публикации, без замены MIDI/сокращения голосов. Сравнение двух реальных архивов в обоих тонах на Windows/Linux, повторные хэши, no-overwrite и отдельная проверка межплатформенного совпадения. **CI OPEN**, штатный UI/экспорт/production default не изменены.
+
 ## Рабочая точка · headroom PASS и CPU panel без ускорения · 21 декабря 2026
 
 [Измеренные результаты](rust/progress/Studio-3187-20261221-HEADROOM-CPU-RESULT.md): [50801781830](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50801781830) SUCCESS Windows/Linux, 6 тестов на профиль, 2382 unity сохранён; 2628 клиппинг Classic 658→0, Expressive 252→0 при явном постоянном gain, все 821 нота и длительность сохранены, seek точный. [50800904690](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800904690) SUCCESS measurement/readback, pair-panel 36.445 s wall / 70.010 CPU против Wide 36.174 / 69.385; порог 3% не выполнен, эксперимент не продвигается. Новый scope-archive в `130ebe8d`, [50802751326](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50802751326) OPEN; старые guards/пороги сохранены. Headroom source подтверждён в отдельной ветке, интеграция отложена до завершения уже запущенной матрицы (не отменять длительные прогоны). Production default / физический звук / Full acceptance OPEN.
