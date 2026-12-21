@@ -8,3 +8,5 @@ The real FIFO archives are already verified (414 + 407 exact intervals). The pre
 - Implementation isolated pending CI. No claim of improved instrument accuracy, holdout, default change, physical playback, or release acceptance.
 
 Preflight readback correction: use the historical `annotation_truth_sha256` binding (the actual recorded schema field), canonical JSON comparison, and pinned Python 3.12 environments in both readback jobs.
+
+Initial CI [50802449018](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50802449018) and repeat [50802526325](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50802526325) failed before compilation at three formatter hunks in the new unit test; no inference. Exact pinned blob 0d8cf7be8bdb942b0d48b33b321a372431e51602 applied. No test assertions changed.
