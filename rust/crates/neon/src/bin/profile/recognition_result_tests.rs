@@ -449,12 +449,21 @@ fn recognition_wav_exports_full_multiport_and_drums_without_changing_ready() {
         assert!(report.peak <= 29_491 && report.nonzero_samples > 0);
         assert!(result_export::render_wav(&request, &bank, &stop).is_err());
         assert_eq!(fs::read(&output).unwrap(), raw);
-        assert_eq!(fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(), ready.full);
-        assert_eq!(fs::read(ready.attempt.join("outcome.manifest")).unwrap(), ready.receipt);
+        assert_eq!(
+            fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(),
+            ready.full
+        );
+        assert_eq!(
+            fs::read(ready.attempt.join("outcome.manifest")).unwrap(),
+            ready.receipt
+        );
         assert!(!output.with_extension("wav.partial").exists());
         if let Some(projection) = &ready.projection {
             assert!(report.notes > pianino_midi::parse(projection).unwrap().notes.len());
-            assert_eq!(fs::read(ready.attempt.join(STUDIO_MIDI)).unwrap(), *projection);
+            assert_eq!(
+                fs::read(ready.attempt.join(STUDIO_MIDI)).unwrap(),
+                *projection
+            );
         }
     }
 }
@@ -494,7 +503,15 @@ fn recognition_wav_refuses_stale_result_protected_path_and_cancel() {
         result_export::render_wav(&request, &bank, &stop).unwrap_err(),
         pianino_preview::wav::CANCELLED
     );
-    assert!(!output.exists() && !protected.exists() && !output.with_extension("wav.partial").exists());
-    assert_eq!(fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(), ready.full);
-    assert_eq!(fs::read(ready.attempt.join("outcome.manifest")).unwrap(), ready.receipt);
+    assert!(
+        !output.exists() && !protected.exists() && !output.with_extension("wav.partial").exists()
+    );
+    assert_eq!(
+        fs::read(ready.attempt.join(TRANSCRIPTION)).unwrap(),
+        ready.full
+    );
+    assert_eq!(
+        fs::read(ready.attempt.join("outcome.manifest")).unwrap(),
+        ready.receipt
+    );
 }

@@ -669,7 +669,11 @@ impl Panel {
         put(
             hwnd,
             EXPORT,
-            if wav_export { "Экспорт WAV" } else { "Экспорт MIDI" },
+            if wav_export {
+                "Экспорт WAV"
+            } else {
+                "Экспорт MIDI"
+            },
         );
         enabled(
             hwnd,
@@ -988,7 +992,10 @@ impl Panel {
                         {
                             return Err("Для WAV выберите готовый Dettato и завершите другие звуковые задачи.".into());
                         }
-                        let outcome = verified.outcome.as_ref().ok_or("Проверьте полную квитанцию MIDI.")?;
+                        let outcome = verified
+                            .outcome
+                            .as_ref()
+                            .ok_or("Проверьте полную квитанцию MIDI.")?;
                         let n = job.attempt.ok_or("Нет проверенной попытки.")?;
                         let expected = format!(
                             "status=exported-wav\njob={}\nattempt={n}\nresult.sha256={}\nreceipt.sha256={outcome}\ntone=classic\nrender=full-midi\nencoding=pcm16-stereo-44100\ninput-audio=excluded\nactivation=none\n",
@@ -1000,7 +1007,10 @@ impl Panel {
                         a.push("classic".into());
                         a.push(outcome.clone().into());
                         self.submit(Task::ExportWav(expected), a)?;
-                        notice(hwnd, "Экспорт полного MIDI в WAV · Classic · без запуска звука…");
+                        notice(
+                            hwnd,
+                            "Экспорт полного MIDI в WAV · Classic · без запуска звука…",
+                        );
                         return Ok(());
                     }
                     let mut a = job_args("--recognition-export-result", &root, &job)?;
@@ -1278,10 +1288,16 @@ impl Panel {
                 }
                 (Task::ExportWav(expected), Ok(text)) => {
                     if text == expected {
-                        notice(hwnd, "WAV сохранён: полный MIDI · стерео 44,1 кГц · без клиппинга.");
+                        notice(
+                            hwnd,
+                            "WAV сохранён: полный MIDI · стерео 44,1 кГц · без клиппинга.",
+                        );
                     } else {
                         self.fresh = false;
-                        notice(hwnd, "Квитанция WAV не подтверждена. Проверьте указанный файл.");
+                        notice(
+                            hwnd,
+                            "Квитанция WAV не подтверждена. Проверьте указанный файл.",
+                        );
                     }
                 }
                 (Task::Export, Ok(_)) => {
