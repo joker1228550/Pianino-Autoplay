@@ -97,7 +97,7 @@ fn status(library: &Library, binding: Option<&receipt::Binding>) -> Status {
     };
     match library.retained_song(binding.native) {
         Some(song) if song.digest != binding.project => Status::Changed(song.id),
-        Some(song) if library.songs().iter().any(|s| s.id == song.id) => Status::Restored(song.id),
+        Some(song) if library.live_song(song.id).is_some() => Status::Restored(song.id),
         _ => Status::Removed(binding.native),
     }
 }
@@ -115,7 +115,7 @@ fn link_status(id: &str, rows: &[Row], map: &Mapping, library: &Library) -> Link
         .iter()
         .find(|row| row.legacy.eq_ignore_ascii_case(id))
     {
-        return match library.songs().iter().find(|song| song.id == mapped.native) {
+        return match library.live_song(mapped.native) {
             Some(song) if song.digest == mapped.digest => LinkStatus::Ready(song.id),
             Some(song) => LinkStatus::Changed(song.id),
             None => LinkStatus::Unavailable,
@@ -267,6 +267,7 @@ impl Snapshot {
         let mut selected = HashSet::new();
         let mut entries = Vec::with_capacity(ids.len());
         let mut bindings = Vec::with_capacity(ids.len());
+        let known = self.library.known_songs(ids.len());
         for id in ids {
             check(cancel)?;
             if !selected.insert(id.to_ascii_lowercase()) {
@@ -289,9 +290,7 @@ impl Snapshot {
             } else {
                 // The index may have committed before the ledger. The normal
                 // library codec guarantees that this exact digest is unique.
-                self.library
-                    .snapshot_by_digest(&hash)
-                    .map(|song| (song.id, song.digest))
+                known.song(&hash).map(|song| (song.id, song.digest))
             };
             if identity.is_some_and(|(id, _)| self.initial_ids.contains(&id)) {
                 return Err("Такая копия уже связана с другой исходной записью. Прежние ID не объединяются.".into());

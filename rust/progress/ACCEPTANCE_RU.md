@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · массовое восстановление сохранённых проектов · 22 декабря 2026
+
+[Интеграция](Studio-3187-20261222-RESTORE-BATCH-INTEGRATION.md): [50900183193](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50900183193) обе ОС SUCCESS, 268 обычных успешных исполнений + 2 prior regression + 12 explicit A/B; 90 проектов / 9910 существующих строк, Windows 1707.1099→596.8848 ms, Linux 625.577791→67.144341 ms, точные байты и IDs; повтор без дублей. [50899258903](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50899258903), [50899258904](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50899258904), [50899259026](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50899259026) parent full SUCCESS, ZIP 29669339 bytes SHA 4b6f83012d6d3a573bd642782f24c5618f50d5d67464783d1d949f684baf13c6. Новый интегрированный код требует собственной полной проверки. Не hardware CPU, не final release.
+
+
 ## Рабочая точка · большой блок библиотеки, архива и Portable · 22 декабря 2026
 
 [Интеграция](Studio-3187-20261222-LIBRARY-INDEX-INTEGRATION.md): [50894560424](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50894560424) обе ОС SUCCESS, 722 обычных исполнения, 4 explicit benchmark, 2048 digest queries Windows 17.5778→1.1637 ms, Linux 23.740053→0.820048 ms; точный результат/байты индекса. [50890956454](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890956454), [50890954856](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890954856), [50890954798](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50890954798) exact parent full CI/native/cache SUCCESS; Portable 29655632 bytes SHA b81eb52ba33580ae1beb5304c66869033ca5c30411df7c3f49a28093316bf9a4. Новый интегрированный код требует собственной матрицы и native proof. Hardware/release OPEN.
