@@ -19,6 +19,7 @@ jobs:
       GIT_CONFIG_VALUE_0: 'true'
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
+      MSYS2_ARG_CONV_EXCL: '*'
     defaults:
       run:
         shell: bash
@@ -42,10 +43,12 @@ jobs:
       - name: Reacquire historical actual WAV and CSV, original model weights and bind host hashes
         run: |
           python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
-          python -B rust/baseline/tools/dettato_lto_recorded.py stage --root "$RUNNER_${{ runner.temp }}/recorded-source" --work "$RUNNER_${{ runner.temp }}/recorded-lto"
           python -B - <<'PY'
           import hashlib,json,os,pathlib,subprocess,sys
-          base=pathlib.Path("rust/target")
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable,"-B","rust/baseline/tools/dettato_lto_recorded.py","stage",
+                          "--root",str(root/"recorded-source"),"--work",str(root/"recorded-lto")],check=True)
+          base=pathlib.Path("rust/target").resolve()
           exe="pianino-recognize.exe" if sys.platform=="win32" else "pianino-recognize"
           paths={"release":base/"release"/exe,"thin":base/"release-thin"/exe}
           ident=lambda p:dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
@@ -61,19 +64,27 @@ jobs:
           PY
       - name: Verify original graph identities and measure four serial ordinary real-recording runs
         run: |
-          root="$RUNNER_${{ runner.temp }}/recorded-lto"
-          exe=pianino-recognize
-          if [ "$RUNNER_OS" = Windows ]; then
-            exe=pianino-recognize.exe
-            python -B rust/baseline/tools/dettato_portable_lto.py windows-graphs --work "$root" --host "rust/target/release/$exe" --thin-host "rust/target/release-thin/$exe"
-          else
-            python -B rust/baseline/tools/dettato_eval.py graph --work "$root" --host "rust/target/release/$exe"
-            mkdir -p "$RUNNER_${{ runner.temp }}/recorded-thin-graph/evidence"
-            ln -s "$root/models" "$RUNNER_${{ runner.temp }}/recorded-thin-graph/models"
-            python -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_${{ runner.temp }}/recorded-thin-graph" --host "rust/target/release-thin/$exe"
-            cp "$RUNNER_${{ runner.temp }}/recorded-thin-graph/evidence/graph-verification.json" "$root/evidence/thin-graph-verification.json"
-          fi
-          python -B rust/baseline/tools/dettato_lto_recorded.py measure --root "$RUNNER_${{ runner.temp }}/recorded-source" --work "$root" --host "$PWD/rust/target/release/$exe" --thin-host "$PWD/rust/target/release-thin/$exe" --host-receipt "$RUNNER_${{ runner.temp }}/recorded-hosts.json"
+          python -B - <<'PY'
+          import os,pathlib,shutil,subprocess,sys
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=root/"recorded-lto"
+          exe="pianino-recognize.exe" if sys.platform=="win32" else "pianino-recognize"
+          base=pathlib.Path("rust/target").resolve()
+          a,b=base/"release"/exe,base/"release-thin"/exe
+          def run(script,*args):
+              subprocess.run([sys.executable,"-B",str(pathlib.Path("rust/baseline/tools")/script),*map(str,args)],check=True)
+          if sys.platform=="win32":
+              run("dettato_portable_lto.py","windows-graphs","--work",work,"--host",a,"--thin-host",b)
+          else:
+              run("dettato_eval.py","graph","--work",work,"--host",a)
+              other=root/"recorded-thin-graph"
+              (other/"evidence").mkdir(parents=True)
+              (other/"models").symlink_to(work/"models",target_is_directory=True)
+              run("dettato_eval.py","graph","--work",other,"--host",b)
+              shutil.copyfile(other/"evidence/graph-verification.json",work/"evidence/thin-graph-verification.json")
+          run("dettato_lto_recorded.py","measure","--root",root/"recorded-source","--work",work,
+              "--host",a,"--thin-host",b,"--host-receipt",root/"recorded-hosts.json")
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -95,5 +106,5 @@ jobs:
           path: ${{ runner.temp }}/results
       - name: Recompute both OS actual recorded CPU/MIDI gates without inference
         run: |
-          python -B rust/baseline/tools/dettato_lto_recorded.py readback --evidence "$RUNNER_${{ runner.temp }}/results/recorded-lto-ubuntu-24.04"
-          python -B rust/baseline/tools/dettato_lto_recorded.py readback --evidence "$RUNNER_${{ runner.temp }}/results/recorded-lto-windows-2022"
+          python -B rust/baseline/tools/dettato_lto_recorded.py readback --evidence "$RUNNER_TEMP/results/recorded-lto-ubuntu-24.04"
+          python -B rust/baseline/tools/dettato_lto_recorded.py readback --evidence "$RUNNER_TEMP/results/recorded-lto-windows-2022"
