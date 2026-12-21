@@ -1,0 +1,41 @@
+name: Pianino whole-context candidate independent rejection readback
+on:
+  push:
+    branches: ['verification/whole-readback-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: whole-context-*
+          run-id: 50848813259
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/whole
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: expanded-*
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - name: Offline controls for exact metric and seam witnesses
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_whole_context_readback test_dettato_whole_context test_dettato_musicnet_expanded
+      - name: Independently read original actual MIDI and all frozen rejection causes
+        run: |
+          python -B rust/baseline/tools/dettato_whole_context_readback.py --folder "$RUNNER_TEMP/whole" --prior "$RUNNER_TEMP/prior" --frozen "$RUNNER_TEMP/prior/expanded-frozen-cohort/expanded-stage.json" --summary "$RUNNER_TEMP/whole/whole-context-summary/whole-context-summary.json" --report "$RUNNER_TEMP/whole-context-independent.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: whole-context-independent
+          path: ${{ runner.temp }}/whole-context-independent.json
+          if-no-files-found: error
+          retention-days: 14
