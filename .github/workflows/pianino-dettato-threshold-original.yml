@@ -7,6 +7,7 @@ on:
     # weight workflow, not multiple expensive model reruns. Keep manual
     # workflow_dispatch available for explicit full threshold validation.
     paths:
+      - '.github/workflows/pianino-dettato-threshold-original.yml'
       - 'rust/crates/recognition/src/dettato/transcriber/threshold_study.rs'
       - 'rust/crates/recognition/src/dettato/transcriber.rs'
       - 'rust/crates/recognition/src/dettato/pitched.rs'
@@ -30,6 +31,10 @@ jobs:
       run:
         shell: bash
     env:
+      # Retained evidence paths must be checkoutable before Windows preflight.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
       CARGO_TERM_COLOR: never
@@ -37,7 +42,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Refuse invalid formatting, candidate thresholds or research host
         working-directory: rust
         run: |
@@ -103,7 +110,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: dettato-threshold-original-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
