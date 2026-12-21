@@ -80,7 +80,12 @@ def preflight(host):
         target.unlink()
         flag=folder/"cancel.flag"
         flag.touch()
-        check([*args,"--cancel-file",flag],"отменено")
+        r=subprocess.run([str(host),*map(str,args),"--cancel-file",str(flag)],
+                         capture_output=True,text=True,encoding="utf-8",errors="replace",
+                         env=env,timeout=20)
+        require(r.returncode==130 and json.loads(r.stdout)=={"status":"cancelled"} and not r.stderr,
+                "Unexpected cancellation receipt: "+r.stdout+" "+r.stderr)
+        require(not target.with_name("new.mid.partial").exists(),"Cancelled command left temporary MIDI")
         require(not target.exists(),"Cancelled command published MIDI")
     print("WHOLE_CONTEXT_PREFLIGHT_PASS",flush=True)
 
