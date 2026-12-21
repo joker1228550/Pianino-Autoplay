@@ -1,0 +1,99 @@
+name: Pianino ThinLTO Windows actual CPU replication
+on:
+  push:
+    branches: ['verification/portable-lto-windows-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-2022
+    timeout-minutes: 75
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Validate Windows counter and exact CPU gate controls
+        working-directory: rust/baseline/tools
+        run: |
+          python -B -m unittest -v test_dettato_portable_lto test_dettato_portable_lto_windows
+          if ($LASTEXITCODE -ne 0) { throw 'CPU counter controls failed' }
+      - name: Build and test same generic Windows source under both profiles
+        working-directory: rust
+        env:
+          RUSTFLAGS: '-C target-cpu=generic'
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting failed' }
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline host build failed' }
+          cargo build --profile release-thin --frozen -p pianino-recognition --bin pianino-recognize
+          if ($LASTEXITCODE -ne 0) { throw 'Thin host build failed' }
+          cargo test --profile release-thin --frozen -p pianino-recognition --lib
+          if ($LASTEXITCODE -ne 0) { throw 'Thin library tests failed' }
+          cargo test --profile release-thin --frozen -p pianino-recognition --test fifo_playback
+          if ($LASTEXITCODE -ne 0) { throw 'Thin FIFO integration failed' }
+      - name: Bind both executable hashes and original two source fixtures
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'lto-windows'
+          python -B rust/baseline/tools/dettato_eval.py prepare --suite repair-parallel --work $root
+          if ($LASTEXITCODE -ne 0) { throw 'Original input/weight staging failed' }
+          @'
+          import hashlib,json,os,pathlib,subprocess
+          base=pathlib.Path("rust/target")
+          paths={"release":base/"release/pianino-recognize.exe","thin":base/"release-thin/pianino-recognize.exe"}
+          ident=lambda p:dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          revision=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert revision==os.environ["GITHUB_SHA"]
+          row=dict(schema="pianino-portable-lto-hosts-v1",source_commit=revision,
+              builds={k:ident(v) for k,v in paths.items()},
+              profiles=dict(release=dict(lto="false",codegen_units=16),
+                            thin=dict(lto="thin",codegen_units=1)),
+              overflow_checks=True,target_cpu="generic",platform="windows",
+              compiler=subprocess.check_output(["rustc","-Vv"],text=True))
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"lto-windows-hosts.json").write_text(json.dumps(row)+"\n",encoding="utf-8")
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Host binding failed' }
+      - name: Verify both original graph inventories and perform eight exact inference comparisons
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'lto-windows'
+          $a = (Resolve-Path rust/target/release/pianino-recognize.exe).Path
+          $b = (Resolve-Path rust/target/release-thin/pianino-recognize.exe).Path
+          python -B rust/baseline/tools/dettato_portable_lto.py windows-graphs --work $root --host $a --thin-host $b
+          if ($LASTEXITCODE -ne 0) { throw 'Original graph verification failed' }
+          python -B rust/baseline/tools/dettato_portable_lto.py measure --work $root --host $a --thin-host $b --host-receipt "$env:RUNNER_${{ runner.temp }}/lto-windows-hosts.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual native CPU measurement incomplete' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: portable-lto-windows-evidence
+          path: ${{ runner.temp }}/lto-windows/evidence/
+          retention-days: 7
+  readback:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: portable-lto-windows-evidence
+          path: ${{ runner.temp }}/windows-evidence
+      - name: Recompute actual Windows counter and exact-output gate without executing PE
+        run: |
+          cd rust/baseline/tools
+          python -B -m unittest -v test_dettato_portable_lto test_dettato_portable_lto_windows
+          python -B dettato_portable_lto.py readback --evidence "$RUNNER_${{ runner.temp }}/windows-evidence"

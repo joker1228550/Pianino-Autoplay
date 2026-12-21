@@ -10,6 +10,7 @@ import re
 import signal
 import statistics
 import subprocess
+import sys
 import time
 import wave
 
@@ -33,7 +34,20 @@ def label(case, round_no, optimized):
 
 
 def cpu_stats(path):
-    fields = path.read_text(encoding="ascii").splitlines()
+    raw=path.read_text(encoding="ascii")
+    if raw.startswith("{"):
+        row=json.loads(raw)
+        require(set(row)=={"schema","user_100ns","kernel_100ns","peak_working_set_bytes","terminal_peak_confirmed"}
+                and row["schema"]=="pianino-win-process-times-v1"
+                and row["terminal_peak_confirmed"] is True
+                and all(type(row[k]) is int and row[k]>=0 for k in
+                        ("user_100ns","kernel_100ns","peak_working_set_bytes"))
+                and row["user_100ns"]+row["kernel_100ns"]>0
+                and row["peak_working_set_bytes"]>0,"Invalid terminal Windows process counters")
+        user,system=row["user_100ns"]/10_000_000,row["kernel_100ns"]/10_000_000
+        return dict(user_seconds=user,system_seconds=system,cpu_seconds=user+system,
+                    peak_rss_kib=(row["peak_working_set_bytes"]+1023)//1024)
+    fields = raw.splitlines()
     require(len(fields)==3 and all(re.fullmatch(r"[0-9]+\.[0-9]{2}", f) for f in fields[:2])
             and re.fullmatch(r"[0-9]+",fields[2]),"Invalid GNU time receipt")
     user, system = map(float, fields[:2])
@@ -42,9 +56,119 @@ def cpu_stats(path):
     return dict(user_seconds=user,system_seconds=system,cpu_seconds=user+system,peak_rss_kib=rss)
 
 
+def windows_process(argv,evidence,name,env,timeout=1200):
+    """Retain a real process handle across exit for kernel CPU and peak memory.
+
+    No sampled or wall-clock substitute for GetProcessTimes. Missing terminal
+    peak working set makes the performance gate incomplete, not a pass.
+    """
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    class Counters(c.Structure):
+        _fields_=[("cb",w.DWORD),("PageFaultCount",w.DWORD)]+[
+            (field,c.c_size_t) for field in ("PeakWorkingSetSize","WorkingSetSize",
+            "QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage",
+            "QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
+
+    def api(dll,name,result,*args):
+        fn=getattr(dll,name)
+        fn.restype,fn.argtypes=result,args
+        return fn
+
+    kernel=c.WinDLL("kernel32",use_last_error=True)
+    psapi=c.WinDLL("psapi",use_last_error=True)
+    open_process=api(kernel,"OpenProcess",w.HANDLE,w.DWORD,w.BOOL,w.DWORD)
+    close_handle=api(kernel,"CloseHandle",w.BOOL,w.HANDLE)
+    get_pid=api(kernel,"GetProcessId",w.DWORD,w.HANDLE)
+    get_times=api(kernel,"GetProcessTimes",w.BOOL,w.HANDLE,*([c.POINTER(w.FILETIME)]*4))
+    get_memory=api(psapi,"GetProcessMemoryInfo",w.BOOL,w.HANDLE,c.POINTER(Counters),w.DWORD)
+    start=time.monotonic()
+    timed_out=False
+    peak=0
+    counters=None
+    with (evidence/(name+".stdout.txt")).open("xb") as out,(evidence/(name+".stderr.txt")).open("xb") as err:
+        child=subprocess.Popen(list(map(str,argv)),stdout=out,stderr=err,env=env)
+        handle=None
+        try:
+            handle=open_process(0x00100410,False,child.pid)
+            require(handle and get_pid(handle)==child.pid,"Cannot retain actual Windows process")
+            def query():
+                row=Counters()
+                row.cb=c.sizeof(row)
+                return int(row.PeakWorkingSetSize) if get_memory(handle,c.byref(row),row.cb) else 0
+            while child.poll() is None:
+                peak=max(peak,query())
+                if time.monotonic()-start>=timeout:
+                    timed_out=True
+                    child.kill()
+                    break
+                time.sleep(.025)
+            code=child.wait(timeout=10)
+            elapsed=time.monotonic()-start
+            terminal=query()
+            creation,exit_time,kernel_time,user_time=[w.FILETIME() for _ in range(4)]
+            require(get_times(handle,c.byref(creation),c.byref(exit_time),
+                              c.byref(kernel_time),c.byref(user_time)),"Missing final Windows process CPU time")
+            ticks=lambda ft:(ft.dwHighDateTime<<32)|ft.dwLowDateTime
+            counters=dict(schema="pianino-win-process-times-v1",
+                          user_100ns=ticks(user_time),kernel_100ns=ticks(kernel_time),
+                          peak_working_set_bytes=max(peak,terminal),
+                          terminal_peak_confirmed=terminal>0 and terminal>=peak)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=10)
+            if handle:
+                require(close_handle(handle),"Retained process handle did not close")
+    time_path=evidence/(name+".time.txt")
+    with time_path.open("x",encoding="ascii",newline="\n") as out:
+        out.write(json.dumps(counters,allow_nan=False)+"\n")
+    process=dict(exit_code=code,timeout=timed_out,wall_seconds=elapsed,
+                 peak_rss_kib=(counters["peak_working_set_bytes"]+1023)//1024,
+                 peak_memory_metric="windows-peak-working-set",
+                 peak_memory_final_read=counters["terminal_peak_confirmed"])
+    ev.write_json(evidence/(name+".measurement.json"),process)
+    require(code==0 and not timed_out,"Windows native study failed: "+name)
+    cpu_stats(time_path)
+    return process,(evidence/(name+".stdout.txt")).read_text(encoding="utf-8")
+
+
+def windows_graph(work,host,thin_host):
+    evidence=work/"evidence"
+    models=ev.verify_models(work/"models")
+    env=scope.clean_environment(os.environ)
+    for mode,binary in (("release",host),("thin",thin_host)):
+        checks={}
+        for flag,name,marker in (
+            ("--dettato-check-models","containers","status=verified-dettato-containers;inference=none;writes=none"),
+            ("--dettato-check-graph","graphs","status=verified-dettato-four-graphs;inference=none;writes=none")):
+            process,stdout=windows_process([binary,flag,work/"models"],evidence,
+                                            mode+"-graph-"+name,env,180)
+            lines=stdout.splitlines()
+            require(len(lines)==5 and lines[-1]==marker,"Invalid Windows graph receipt")
+            names=[]
+            for line in lines[:-1]:
+                m=re.fullmatch(r"model=([a-z-]+);tensors=([0-9]+);data\.bytes=([0-9]+)",line)
+                require(m and int(m[2])>0 and int(m[3])>0,"Invalid tensor receipt")
+                names.append(m[1])
+            require(names==[p[0] for p in ev.PINS],"Wrong original model order")
+            checks[name]=dict(process,tensor_receipts=lines[:-1])
+        path=evidence/("graph-verification.json" if mode=="release" else "thin-graph-verification.json")
+        ev.write_json(path,dict(passed=True,inference=False,checks=checks))
+    require(ev.verify_models(work/"models")==models,"Model mutated during graph inspection")
+    a=scope.read_json(evidence/"graph-verification.json")
+    b=scope.read_json(evidence/"thin-graph-verification.json")
+    require(all(a["checks"][k]["tensor_receipts"]==b["checks"][k]["tensor_receipts"]
+                for k in a["checks"]),"Build graph receipts differ")
+
+
 def run_one(argv,evidence,name,optimized):
     env = scope.clean_environment(os.environ)
     env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_DENSE_KERNEL="wide",LC_ALL="C")
+    if sys.platform=="win32":
+        windows_process(argv,evidence,name,env)
+        return
     start=time.monotonic()
     with (evidence/(name+".stdout.txt")).open("xb") as out, (evidence/(name+".stderr.txt")).open("xb") as err:
         child=subprocess.Popen(["/usr/bin/time","-f","%U\n%S\n%M","-o",
@@ -75,8 +199,13 @@ def inspect(evidence,case,round_no,optimized):
         files[ext]=ev.digest(p)
     process=scope.read_json(evidence/(name+".measurement.json"))
     scope.process_succeeded(process,name)
-    cpu=cpu_stats(evidence/(name+".time.txt"))
+    time_path=evidence/(name+".time.txt")
+    cpu=cpu_stats(time_path)
+    windows=time_path.read_text(encoding="ascii").startswith("{")
     require(cpu["peak_rss_kib"]==process["peak_rss_kib"],"RSS mismatch")
+    if windows:
+        require(process["peak_memory_metric"]=="windows-peak-working-set"
+                and process["peak_memory_final_read"] is True,"Incomplete terminal Windows memory")
     midi=evidence/(name+".mid")
     require(ev.digest(midi)==midi_sha,"Historical pinned MIDI differs")
     notes=ev.inspect_native_smf(midi.read_bytes(),frames/rate)["notes"]
@@ -100,7 +229,8 @@ def inspect(evidence,case,round_no,optimized):
                 status=status,geometry=geometry,segment_receipts=diag["segment_receipts"],
                 stitch_receipt=diag["stitch_receipt"],stage_sequence=[s["stage"] for s in diag["stages"]],
                 trace_sha256=hashlib.sha256(("\n".join(trace)+"\n").encode()).hexdigest(),
-                layer_calls={k:v["calls"] for k,v in layers.items()},files=files)
+                layer_calls={k:v["calls"] for k,v in layers.items()},files=files,
+                cpu_clock="windows-get-process-times-100ns" if windows else "linux-gnu-time")
 
 
 def summarize(rows):
@@ -156,6 +286,10 @@ def readback(evidence):
     graphs=scope.read_json(evidence/"thin-graph-verification.json")
     require(graphs["passed"] is True,"Missing candidate graph verification")
     rows=[inspect(evidence,*arm) for arm in PLAN]
+    clocks={r["cpu_clock"] for r in rows}
+    require(len(clocks)==1,"Mixed process clocks")
+    require(host.get("platform")==("windows" if "windows-get-process-times-100ns" in clocks else "linux"),
+            "Executable/measurement platform mismatch")
     return dict(schema=SCHEMA,host=host,model_lock_sha256=ev.LOCK,planned_processes=8,retries=0,
                 arms=rows,**summarize(rows))
 
@@ -204,11 +338,16 @@ if __name__=="__main__":
     m=sub.add_parser("measure")
     for k in ("work","host","thin-host","host-receipt"):
         m.add_argument("--"+k,type=Path,required=True)
+    g=sub.add_parser("windows-graphs")
+    for k in ("work","host","thin-host"):
+        g.add_argument("--"+k,type=Path,required=True)
     r=sub.add_parser("readback")
     r.add_argument("--evidence",type=Path,required=True)
     a=p.parse_args()
     if a.action=="measure":
         measure(a.work,a.host,a.thin_host,a.host_receipt)
+    elif a.action=="windows-graphs":
+        windows_graph(a.work,a.host,a.thin_host)
     else:
         canonical=lambda v:json.dumps(v,sort_keys=True,separators=(",",":"),allow_nan=False)
         require(canonical(readback(a.evidence))==canonical(scope.read_json(a.evidence/"portable-lto-result.json",32*1024*1024)),
