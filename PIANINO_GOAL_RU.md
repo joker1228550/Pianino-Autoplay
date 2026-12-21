@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · готовность к релизу / software soak · 21 декабря 2026
+
+[Результаты](rust/progress/Studio-3187-20261221-RELEASE-STATUS-RESULT.md): [50815777762](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777762) SUCCESS Linux 2365 / Windows 2659 passed на профиль, 0 failed; combined 10 048 executions. WAV readback `fef2ca18` Linux PASS, Windows OPEN [50818423807](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50818423807). Строгий inventory [50819406500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819406500) matrix PASS both OS, 41 partial + 1 open из 42, P09 41 partial + 5 open, 0/18 final checks; исторический ориентир ~93% не формальная приёмка. Native short soak [50819213477](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819213477) 12 cycles / 60.015 s, 214→214 handles, private −0.129%, T24 OPEN. Полная Windows M0 `50815777897` ещё OPEN; production release, physical/Ordinary не приняты.
+
 ## Рабочая точка · CPU caller blocks измерен / WAV readback · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-CALLER-WAV-READBACK-RESULT.md): [50813743566](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50813743566) SUCCESS exact 8 inference/readback: 660→495 / 2108→1581 запусков потоков (−25%), CPU 167.185→167.310 / 444.865→445.335 s; wall не улучшен, 3% gate FAIL, не продвигать. Новый staged WAV SHA/PCM readback `32a76a0a`, [50816868249](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50816868249) OPEN. Main native durable queue [50815777744](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777744) SUCCESS, full matrix/M0 OPEN. Full acceptance OPEN.
