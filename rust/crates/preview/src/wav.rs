@@ -59,6 +59,12 @@ fn measure(mut preview: Preview<'_>, cancel: &AtomicBool, stereo: bool) -> Resul
     })
 }
 
+/// Explicit offline stereo headroom from the actual pre-quantization mix.
+/// Reuse the same measured 90% ceiling as matched audition, never boost.
+pub fn headroom_stereo(preview: Preview<'_>, cancel: &AtomicBool) -> Result<f32, String> {
+    measure(preview, cancel, true).map(|level| level.ceiling as f32)
+}
+
 /// Return linear gains for fresh [classic, expressive] previews. Match
 /// ungated RMS over each complete render, tails included. Never boost either
 /// side. A genuinely silent side cannot be matched, so preserve the other.
@@ -139,15 +145,32 @@ fn render(out: &mut impl Write, preview: Preview<'_>, cancel: &AtomicBool) -> Re
 
 fn render_channels(
     out: &mut impl Write,
-    mut preview: Preview<'_>,
+    preview: Preview<'_>,
     cancel: &AtomicBool,
     stereo: bool,
 ) -> Result<(), String> {
+    render_channels_checked(out, preview, cancel, stereo, None).map(|_| ())
+}
+
+#[derive(Default)]
+pub(crate) struct PcmStats {
+    pub(crate) peak: u16,
+    pub(crate) nonzero_samples: u64,
+}
+
+fn render_channels_checked(
+    out: &mut impl Write,
+    mut preview: Preview<'_>,
+    cancel: &AtomicBool,
+    stereo: bool,
+    ceiling: Option<u16>,
+) -> Result<PcmStats, String> {
     let frames = length(&preview)?;
     let channels = if stereo { 2 } else { 1 };
     header_channels(out, frames, channels as u16).map_err(explain)?;
     let mut samples = [0; BLOCK * 2];
     let mut bytes = [0; BLOCK * 4];
+    let mut stats = PcmStats::default();
     preview.play();
     while preview.status().position < frames {
         check(cancel)?;
@@ -166,12 +189,26 @@ fn render_channels(
             .iter()
             .zip(bytes.chunks_exact_mut(2))
         {
+            if let Some(limit) = ceiling {
+                let peak = sample.unsigned_abs();
+                if peak > limit {
+                    return Err("archive WAV exceeded its measured peak ceiling".into());
+                }
+                stats.peak = stats.peak.max(peak);
+                stats.nonzero_samples += u64::from(*sample != 0);
+            }
             pair.copy_from_slice(&sample.to_le_bytes());
         }
         out.write_all(&bytes[..count * channels * 2])
             .map_err(explain)?;
     }
-    out.flush().map_err(explain)
+    if ceiling.is_some()
+        && (stats.nonzero_samples == 0 || preview.status().state != State::Finished)
+    {
+        return Err("archive WAV is silent or incomplete".into());
+    }
+    out.flush().map_err(explain)?;
+    Ok(stats)
 }
 
 /// Publish only after every sample and the filesystem sync have succeeded.
@@ -223,6 +260,28 @@ pub fn export_stereo(path: &Path, preview: Preview<'_>, cancel: &AtomicBool) -> 
     publish(path, cancel, |file| {
         render_channels(&mut BufWriter::new(file), preview, cancel, true)
     })
+}
+
+/// Explicit archive export only. Check every actual PCM sample before the
+/// existing no-overwrite publication point; ordinary WAV exports are unchanged.
+pub(crate) fn export_stereo_with_ceiling(
+    path: &Path,
+    preview: Preview<'_>,
+    cancel: &AtomicBool,
+    ceiling: u16,
+) -> Result<PcmStats, String> {
+    let mut stats = None;
+    publish(path, cancel, |file| {
+        stats = Some(render_channels_checked(
+            &mut BufWriter::new(file),
+            preview,
+            cancel,
+            true,
+            Some(ceiling),
+        )?);
+        Ok(())
+    })?;
+    stats.ok_or_else(|| "missing archive PCM statistics".into())
 }
 
 #[cfg(test)]

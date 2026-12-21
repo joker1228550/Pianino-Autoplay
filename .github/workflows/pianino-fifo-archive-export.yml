@@ -1,0 +1,100 @@
+name: Pianino full archive stereo WAV export
+on:
+  push:
+    branches: ['verification/fifo-archive-export-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audition:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_TERM_COLOR: never
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify archive export regressions and pinned formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          python -B -m unittest discover -s baseline/tools -p test_dettato_fifo_archive_export.py -v
+          cargo test -p pianino-recognition --test fifo_playback --frozen
+          cargo test -p pianino-recognition --test fifo_playback --release --frozen
+          cargo clippy -p pianino-recognition -p pianino-preview --all-targets --frozen -- -D warnings
+      - name: Build fresh local probe from exact integration commit
+        working-directory: rust
+        run: cargo build -p pianino-preview --release --frozen --bin pianino-probe
+      - name: Download the verified real FIFO evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: fifo-real-evidence
+          run-id: 50797678048
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fifo-recorded
+      - name: Download the verified previous Portable evidence, bank only
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50786328801-1
+          run-id: 50786328801
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fifo-portable
+      - name: Export both real archives twice in both tones and inspect actual PCM
+        run: |
+          set -euo pipefail
+          probe=rust/target/release/pianino-probe
+          if [ "$RUNNER_OS" = Windows ]; then probe="$probe.exe"; fi
+          python -B rust/baseline/tools/dettato_fifo_archive_export.py measure \
+            --probe "$probe" --portable "$RUNNER_TEMP/fifo-portable" \
+            --recorded "$RUNNER_TEMP/fifo-recorded" --evidence "$RUNNER_TEMP/fifo-export-result" --os "${{ matrix.os }}"
+      - name: Retain export receipts, not generated WAV, bank or Portable
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-archive-export-${{ matrix.os }}
+          path: ${{ runner.temp }}/fifo-export-result/
+          retention-days: 7
+
+  parity:
+    needs: audition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: fifo-archive-export-*
+          path: ${{ runner.temp }}/fifo-export-platforms
+      - name: Compare measured PCM and complete WAV hashes across platforms
+        run: |
+          python -B rust/baseline/tools/dettato_fifo_archive_export.py compare \
+            --linux "$RUNNER_TEMP/fifo-export-platforms/fifo-archive-export-ubuntu-24.04/result.json" \
+            --windows "$RUNNER_TEMP/fifo-export-platforms/fifo-archive-export-windows-2022/result.json" \
+            --output "$RUNNER_TEMP/fifo-export-parity.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fifo-archive-wav-parity
+          path: ${{ runner.temp }}/fifo-export-parity.json
+          retention-days: 7

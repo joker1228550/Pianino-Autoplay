@@ -2,7 +2,11 @@
 //! piano projection. No device, source rewrite, or automatic fallback.
 use crate::{MAX_VOICES, Preview, RATE, State, Tone, bank::Bank};
 use pianino_midi::{ControlMessage, Song};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 const PROBE_FRAMES: u64 = 257;
 
@@ -115,8 +119,13 @@ fn routes(song: &Song) -> Result<(usize, usize, usize), &'static str> {
 /// windows, then verify that seeking reproduces every captured sample.
 /// Shortened voices and clipping are reported, never silently normalized.
 pub fn audit(song: &Song, bank: &Bank, tone: Tone) -> Result<Audit, &'static str> {
+    audit_at_gain(song, bank, tone, 1.0)
+}
+
+fn audit_at_gain(song: &Song, bank: &Bank, tone: Tone, gain: f32) -> Result<Audit, &'static str> {
     let (routes, ports, split_programs) = routes(song)?;
     let mut preview = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
+    preview.set_gain(gain);
     let frames = preview.status().duration;
     if frames == 0 || frames > u64::from(RATE) * 1801 {
         return Err("invalid archive audition duration");
@@ -194,5 +203,158 @@ pub fn audit(song: &Song, bank: &Bank, tone: Tone) -> Result<Audit, &'static str
         clipped_samples,
         shortened_tails,
         shortened_held_layers,
+    })
+}
+
+/// Explicit offline static headroom, not a limiter or a changed default.
+/// Preserve the unity receipt even if it clips; expose the exact gain.
+#[derive(Debug)]
+pub struct HeadroomAudit {
+    pub unity: Audit,
+    pub attenuated: Audit,
+    pub gain: f32,
+}
+
+impl HeadroomAudit {
+    pub fn json(&self) -> String {
+        format!(
+            r#"{{"schema":"pianino-archive-headroom-v1","gain":{},"unity":{},"attenuated":{},"physical_accepted":false}}"#,
+            self.gain,
+            self.unity.json(),
+            self.attenuated.json()
+        )
+    }
+}
+
+pub fn audit_headroom(
+    song: &Song,
+    bank: &Bank,
+    tone: Tone,
+    cancel: &AtomicBool,
+) -> Result<HeadroomAudit, String> {
+    let unity = audit(song, bank, tone)?;
+    let prepared = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
+    let gain = crate::wav::headroom_stereo(prepared, cancel)?;
+    let attenuated = audit_at_gain(song, bank, tone, gain)?;
+    if attenuated.clipped_samples != 0
+        || attenuated.peak > 29_491
+        || attenuated.notes != unity.notes
+        || attenuated.routes != unity.routes
+        || attenuated.ports != unity.ports
+        || attenuated.split_programs != unity.split_programs
+        || attenuated.frames != unity.frames
+        || attenuated.probes != unity.probes
+        || attenuated.shortened_tails != unity.shortened_tails
+        || attenuated.shortened_held_layers != unity.shortened_held_layers
+        || gain == 1.0 && attenuated != unity
+    {
+        return Err("archive headroom changed the plan or exceeded its peak bound".into());
+    }
+    Ok(HeadroomAudit {
+        unity,
+        attenuated,
+        gain,
+    })
+}
+
+/// A complete stereo file, verified before atomic publication. Gain is
+/// constant over the entire render and never applied to the source MIDI.
+#[derive(Debug, PartialEq)]
+pub struct ArchiveExport {
+    pub notes: usize,
+    pub routes: usize,
+    pub ports: usize,
+    pub split_programs: usize,
+    pub frames: u64,
+    pub gain: f32,
+    pub peak: u16,
+    pub nonzero_samples: u64,
+}
+
+impl ArchiveExport {
+    pub fn json(&self) -> String {
+        format!(
+            concat!(
+                r#"{{"schema":"pianino-archive-wav-v1","notes":{},"routes":{},"ports":{},"split_programs":{},"#,
+                r#""frames":{},"gain":{},"peak":{},"nonzero_samples":{},"#,
+                r#""sample_rate":44100,"channels":2,"bits":16,"clipped_samples":0,"#,
+                r#""shortened_tails":0,"shortened_held_layers":0,"physical_accepted":false}}"#
+            ),
+            self.notes,
+            self.routes,
+            self.ports,
+            self.split_programs,
+            self.frames,
+            self.gain,
+            self.peak,
+            self.nonzero_samples
+        )
+    }
+}
+
+/// Two bounded passes: measure the actual floating-point stereo peak,
+/// then publish a fresh full render with the measured linear headroom.
+/// An overfull/shortened voice plan, clipping, cancellation or collision
+/// refuses export; no fallback to a piano projection or another gain.
+pub fn export_headroom(
+    song: &Song,
+    bank: &Bank,
+    tone: Tone,
+    path: &Path,
+    cancel: &AtomicBool,
+) -> Result<ArchiveExport, String> {
+    use crate::wav;
+    let check = || {
+        if cancel.load(Ordering::Acquire) {
+            Err(wav::CANCELLED.to_owned())
+        } else {
+            Ok(())
+        }
+    };
+    check()?;
+    if !path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+    {
+        return Err("archive destination must be a WAV file".into());
+    }
+    if path.try_exists().map_err(|e| e.to_string())? {
+        return Err("archive destination already exists".into());
+    }
+    let (routes, ports, split_programs) = routes(song)?;
+    let prepare = || -> Result<Preview<'_>, String> {
+        check()?;
+        let preview = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
+        if preview.shortened() != (0, 0) {
+            return Err("archive export requires every original voice and release tail".into());
+        }
+        let frames = preview.status().duration;
+        if frames == 0 || frames > u64::from(RATE) * 1801 {
+            return Err("invalid archive export duration".into());
+        }
+        Ok(preview)
+    };
+    let measured = prepare()?;
+    let frames = measured.status().duration;
+    let gain = wav::headroom_stereo(measured, cancel)?;
+    if !gain.is_finite() || gain <= 0.0 || gain > 1.0 {
+        return Err("invalid measured archive gain".into());
+    }
+    let mut preview = prepare()?;
+    if preview.status().duration != frames {
+        return Err("archive render duration changed".into());
+    }
+    preview.set_gain(gain);
+    let stats = wav::export_stereo_with_ceiling(path, preview, cancel, 29_491)?;
+    Ok(ArchiveExport {
+        notes: song.notes.len(),
+        routes,
+        ports,
+        split_programs,
+        frames,
+        gain,
+        peak: stats.peak,
+        nonzero_samples: stats.nonzero_samples,
     })
 }

@@ -1,0 +1,71 @@
+name: Pianino explicit stock archive static headroom
+on:
+  push:
+    branches: ['verification/fifo-stock-headroom-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audition:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_TERM_COLOR: never
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify explicit headroom regressions and pinned formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          cargo test -p pianino-recognition --test fifo_playback --frozen
+          cargo test -p pianino-recognition --test fifo_playback --release --frozen
+          cargo clippy -p pianino-recognition -p pianino-preview --all-targets --frozen -- -D warnings
+      - name: Build fresh local probe from exact integration commit
+        working-directory: rust
+        run: cargo build -p pianino-preview --release --frozen --bin pianino-probe
+      - name: Download the verified real FIFO evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: fifo-real-evidence
+          run-id: 50797678048
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fifo-recorded
+      - name: Download the verified previous Portable evidence, bank only
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50786328801-1
+          run-id: 50786328801
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fifo-portable
+      - name: Verify both real archives in both tones with exact stock bank
+        run: |
+          set -euo pipefail
+          probe=rust/target/release/pianino-probe
+          if [ "$RUNNER_OS" = Windows ]; then probe="$probe.exe"; fi
+          python -B rust/baseline/tools/dettato_fifo_stock_playback.py \
+            --probe "$probe" --portable "$RUNNER_TEMP/fifo-portable" \
+            --recorded "$RUNNER_TEMP/fifo-recorded" --evidence "$RUNNER_TEMP/fifo-stock-result" --headroom
+      - name: Retain real render gate receipts, not stock bank or Portable
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-stock-headroom-${{ matrix.os }}
+          path: ${{ runner.temp }}/fifo-stock-result/
+          retention-days: 7

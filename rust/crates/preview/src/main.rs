@@ -42,7 +42,7 @@ fn run() -> Result<()> {
         .map(PathBuf::from)
         .collect::<Vec<_>>();
     if let [mode, choice, bank, input] = paths.as_slice()
-        && mode == Path::new("--archive-audit")
+        && (mode == Path::new("--archive-audit") || mode == Path::new("--archive-audit-headroom"))
     {
         let tone = match choice.to_str() {
             Some("classic") => Tone::Classic,
@@ -52,7 +52,30 @@ fn run() -> Result<()> {
         let data = read_bounded(input, pianino_midi::MAX_FILE_BYTES)?;
         let song = pianino_midi::parse(&data)?;
         let bank = Bank::decode(&read_bounded(bank, 28_681_288)?)?;
-        let report = pianino_preview::archive::audit(&song, &bank, tone)?;
+        if mode == Path::new("--archive-audit-headroom") {
+            let cancel = AtomicBool::new(false);
+            let report = pianino_preview::archive::audit_headroom(&song, &bank, tone, &cancel)?;
+            println!("{}", report.json());
+        } else {
+            let report = pianino_preview::archive::audit(&song, &bank, tone)?;
+            println!("{}", report.json());
+        }
+        return Ok(());
+    }
+    if let [mode, choice, bank, input, output] = paths.as_slice()
+        && mode == Path::new("--archive-export-headroom")
+    {
+        let tone = match choice.to_str() {
+            Some("classic") => Tone::Classic,
+            Some("expressive") => Tone::Expressive,
+            _ => return Err("expected classic or expressive".into()),
+        };
+        let data = read_bounded(input, pianino_midi::MAX_FILE_BYTES)?;
+        let song = pianino_midi::parse(&data)?;
+        let bank = Bank::decode(&read_bounded(bank, 28_681_288)?)?;
+        let cancel = AtomicBool::new(false);
+        let report =
+            pianino_preview::archive::export_headroom(&song, &bank, tone, output, &cancel)?;
         println!("{}", report.json());
         return Ok(());
     }
@@ -80,7 +103,7 @@ fn run() -> Result<()> {
             )
         }
         _ => return Err(
-            "usage: pianino-probe [--part|--guide level | --matched classic|expressive] <bank.bin> <input.mid> <new-output.wav>; or pianino-probe --archive-audit classic|expressive <bank.bin> <input.mid>"
+            "usage: pianino-probe [--part|--guide level | --matched classic|expressive] <bank.bin> <input.mid> <new-output.wav>; or pianino-probe --archive-audit|--archive-audit-headroom classic|expressive <bank.bin> <input.mid>; or pianino-probe --archive-export-headroom classic|expressive <bank.bin> <input.mid> <new-output.wav>"
                 .into(),
         ),
     };

@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · интеграция проверенного WAV export · 21 декабря 2026
+
+[Интеграция](rust/progress/Studio-3187-20261221-WAV-INTEGRATION.md): Windows M0/Portable [50800762973](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800762973) SUCCESS на прежнем `ccc9700`, 15 файлов, 128 stock imports; Portable 29 568 217 bytes, SHA-256 97538744343715df42c9ecf09a0e639dec87a54695b875a792b6d35c76feeec4. Точные исходники headroom/WAV из `54978646` перенесены в ветку разработки, без изменения нейросети. Новый combined CI OPEN; обычный режим, UI, physical acceptance, release не повышены.
+
 ## Рабочая точка · WAV export PASS, source-scope transport PASS / quality FAIL · 21 декабря 2026
 
 [Подробные результаты](rust/progress/Studio-3187-20261221-WAV-SCOPE-RESULT.md): full matrix [50800763007](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800763007) SUCCESS, Linux 2358 / Windows 2650 passed на профиль, 0 failed, 33/38 ignored. На `54978646` [50804683381](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50804683381) SUCCESS: stereo PCM16 44.1 kHz, 16 WAV рендеров, 4/4 cross-OS WAV/PCM SHA exact, 8 Rust tests на профиль и 4 Python на ОС; 821 нота, 0 clipped/shortened, неизменные MIDI/банк. Новый явный CLI, не штатный UI. Scope `130ebe8d` [50802751326](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50802751326): оба кандидата, 24/1 relabelings, 821 raw intervals exact; исправленный [readback 50805398528](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50805398528) PASS 17 файлов, 0 новых inference, отдельный quality FAIL (annotation F1 ухудшился на обеих записях). WAV/headroom проверены в отдельной ветке, интеграция после действующих долгих M0/global-probe. Full acceptance OPEN, Ordinary UNCONFIGURED.
