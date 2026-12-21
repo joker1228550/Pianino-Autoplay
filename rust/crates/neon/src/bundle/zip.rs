@@ -11,7 +11,7 @@ use std::{
 
 #[cfg(test)]
 #[path = "zip/tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[path = "../music_transfer/paths.rs"]
 pub(crate) mod music_paths;

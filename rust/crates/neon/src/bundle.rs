@@ -3,6 +3,9 @@
 #[cfg(test)]
 #[path = "bundle/attachments.rs"]
 mod attachments;
+#[cfg(all(test, any(target_os = "linux", windows)))]
+#[path = "bundle/archive_memory_tests.rs"]
+mod archive_memory_tests;
 #[path = "bundle/manifest.rs"]
 pub(crate) mod manifest;
 #[path = "bundle/retry.rs"]

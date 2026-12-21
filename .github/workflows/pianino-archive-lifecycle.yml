@@ -1,7 +1,7 @@
 name: Pianino complete archive lifecycle and memory gate
 on:
   push:
-    branches: ['verification/archive-lifecycle-*']
+    branches: ['verification/archive-lifecycle-*', 'verification/full-m7-*']
   workflow_dispatch:
 permissions:
   contents: read
