@@ -64,10 +64,7 @@ impl Probe {
         self.remaining.set(self.remaining.get() - 1);
         if self.remaining.get() == 0 {
             self.request.send(()).unwrap();
-            let stamp = self
-                .response
-                .recv_timeout(Duration::from_secs(10))
-                .unwrap();
+            let stamp = self.response.recv_timeout(Duration::from_secs(10)).unwrap();
             assert!(!self.gate.is_current(self.id.get()));
             self.stamp.set(Some(stamp));
         }
