@@ -54,6 +54,13 @@ class ReadbackContracts(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.verify_provenance(row, False)
 
+    def test_remaining_frozen_tracks_do_not_reuse_native_trace(self):
+        for track in ("2382", "2416"):
+            self.assertNotIn(track, p.loc.RETAINED_TRACKS)
+            self.assertEqual(p.loc.EXPECTED[track], (True, False))
+            self.assertEqual(len(p.loc.CASES[track]), 2)
+            self.assertTrue(all(x.startswith("musicnet-" + track + "-") for x in p.loc.CASES[track]))
+
     def test_receipts_require_exact_json(self):
         self.assertTrue(p.same_json({"a": 1, "b": 2}, {"b": 2, "a": 1}))
         self.assertFalse(p.same_json({"a": 1}, {"a": True}))
