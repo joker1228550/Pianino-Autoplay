@@ -1,0 +1,78 @@
+name: Pianino release readiness and mixed software soak
+on:
+  push:
+    branches: ['verification/release-readiness-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/progress/ACCEPTANCE_RU.md
+            RUST_MIGRATION_3.18.7_RU.md
+          sparse-checkout-cone-mode: false
+      - name: Exact matrix and checklist inventory, including negative controls
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_release_status.py -v
+          python -B rust/baseline/tools/release_status.py --output "$RUNNER_TEMP/release-status.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-status-${{ matrix.os }}
+          path: ${{ runner.temp }}/release-status.json
+          retention-days: 7
+  native-soak:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50808800063-1
+          run-id: 50808800063
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior-portable
+      - name: Exercise 60 seconds of real local transport and HUD draft cycles
+        shell: pwsh
+        run: |
+          $zips = @(Get-ChildItem "$env:RUNNER_TEMP/prior-portable" -Recurse -File -Filter "Pianino_Studio_3.18.7_Rust_Portable.zip")
+          if ($zips.Count -ne 1) { throw "Expected one pinned Portable" }
+          python -B rust/baseline/tools/portable_mixed_soak.py $zips[0].FullName 486c5d501984afae6481528a229ff925417893e0 a10ceb0b92eb3877b56625ed529920795e87fc215a6538ed53d3094598b47868 "$env:RUNNER_TEMP/soak-result" --seconds 60
+          if ($LASTEXITCODE -ne 0) { throw "Native mixed soak screen failed" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mixed-soak-windows
+          path: ${{ runner.temp }}/soak-result/
+          retention-days: 7

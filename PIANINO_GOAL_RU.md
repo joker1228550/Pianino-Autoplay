@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · реестр готовности релиза и длительная программная проверка · 21 декабря 2026
+
+[Блок](rust/progress/Studio-3187-20261221-RELEASE-READINESS.md): 43 строки / 42 действующих / 41 partial / T24 open / 0 accepted; P09 41 partial + 5 open, checklist 0/18. Исторический инженерный ориентир ~93%, не процент приёмки. Новый строгий read-only inventory с negative controls и отдельный native mixed soak exact prior Portable; CI OPEN, 60 секунд не заменяют 8 часов и физическую приёмку. T30 обновлено фактическое программное доказательство штатного банка, статус сохранён.
+
 ## Рабочая точка · CPU caller blocks измерен / WAV readback · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-CALLER-WAV-READBACK-RESULT.md): [50813743566](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50813743566) SUCCESS exact 8 inference/readback: 660→495 / 2108→1581 запусков потоков (−25%), CPU 167.185→167.310 / 444.865→445.335 s; wall не улучшен, 3% gate FAIL, не продвигать. Новый staged WAV SHA/PCM readback `32a76a0a`, [50816868249](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50816868249) OPEN. Main native durable queue [50815777744](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777744) SUCCESS, full matrix/M0 OPEN. Full acceptance OPEN.
