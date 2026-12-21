@@ -1,0 +1,146 @@
+name: Pianino full native context-label recognition cohort
+on:
+  push:
+    branches: ['verification/native-context-pair-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Pinned formatting and exact patch on failure
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Real core context/ordinary engine, FIFO and CLI refusal tests
+        working-directory: rust
+        run: |
+          cargo test --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-recognition --lib whole_context
+          cargo test --release --frozen -p pianino-recognition --lib context_labels
+          cargo test --release --frozen -p pianino-recognition --test fifo_playback
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          python -B - <<'PY'
+          import pathlib,subprocess,sys
+          host=pathlib.Path("target/release")/("pianino-recognize.exe" if sys.platform=="win32" else "pianino-recognize")
+          subprocess.run([sys.executable,"-B","baseline/tools/dettato_native_context_pair.py","preflight","--host",str(host.resolve())],check=True)
+          PY
+  measure:
+    needs: contracts
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        track: ['1759','1819','2106','2191','2298','2303','2382','2416','2556','2628']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TRACK: ${{ matrix.track }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-frozen-cohort
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-${{ matrix.track }}
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous
+      - name: Recreate frozen sources and original model graph
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py stage --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval"
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py models --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          cd rust
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Bind original graph and fresh original upstream reference
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/eval" --host rust/target/release/pianino-recognize
+          src="$RUNNER_TEMP/upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
+      - name: Execute both actual native passes and original reference across all 30 fixed cases
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -B rust/baseline/tools/dettato_native_context_pair.py measure --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --host "$PWD/rust/target/release/pianino-recognize" --source "$RUNNER_TEMP/upstream" --prior-folder "$RUNNER_TEMP/previous" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-context-pair-${{ matrix.track }}
+          retention-days: 7
+          path: ${{ runner.temp }}/eval/evidence/
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/baseline/fixtures
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: native-context-pair-*
+          path: ${{ runner.temp }}/results
+      - name: Require entire fixed cohort, rehash actual outputs and calculate admission
+        run: python -B rust/baseline/tools/dettato_native_context_pair.py aggregate --work "$RUNNER_TEMP/results"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-context-pair-summary
+          path: ${{ runner.temp }}/results/native-context-pair-summary.json
+          retention-days: 7
+  quality:
+    needs: aggregate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: whole-context-summary
+          path: ${{ runner.temp }}/summary
+      - name: Preserve strict admission and real annotation nonregression
+        run: |
+          python -c 'import json,sys; r=json.load(open(sys.argv[1],encoding="utf-8")); assert r["qualifies_for_next_study"],"Paired recognition candidate not qualified; measured failure retained"' "$RUNNER_TEMP/summary/native-context-pair-summary.json"

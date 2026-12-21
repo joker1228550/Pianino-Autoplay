@@ -5,7 +5,7 @@ mod frontend_proof;
 use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, dettato, writer};
 use std::{
     fs::{self, File},
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     process::ExitCode,
     sync::{
@@ -17,6 +17,8 @@ use std::{
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-context-labels BASELINE.mid WHOLE.mid NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-context-labels MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless-proof MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -93,6 +95,144 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
     );
     Ok(0)
 }
+/// Explicit retained-output experiment. Inputs are ordinary native SMFs,
+/// not an instruction to reclassify or overwrite the user's source files.
+fn context_labels_task(
+    baseline: &Path,
+    whole: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    let read = |path: &Path| -> Result<Vec<u8>, String> {
+        cancelled(stop)?;
+        let meta = fs::symlink_metadata(path).map_err(|_| "Нет исходного MIDI")?;
+        if !meta.is_file() || meta.len() > dettato::context_labels::MAX_BYTES as u64 {
+            return Err("Недопустимый исходный MIDI исследования".into());
+        }
+        let mut file = File::open(path).map_err(|_| "Нет исходного MIDI")?;
+        let mut data = Vec::new();
+        let mut chunk = [0u8; 64 * 1024];
+        loop {
+            cancelled(stop)?;
+            let n = file
+                .read(&mut chunk)
+                .map_err(|_| "Не удалось прочитать MIDI")?;
+            if n == 0 {
+                break;
+            }
+            if n > dettato::context_labels::MAX_BYTES - data.len() {
+                return Err("Превышен размер исходного MIDI".into());
+            }
+            data.extend_from_slice(&chunk[..n]);
+        }
+        cancelled(stop)?;
+        Ok(data)
+    };
+    let original = read(baseline)?;
+    let donor = read(whole)?;
+    let result = dettato::context_labels::project(&original, &donor, stop)?;
+    cancelled(stop)?;
+    publish(output, &result.midi, stop)?;
+    println!(
+        r#"{{"status":"completed","engine":"dettato-context-labels-v1","notes":{},"matched":{},"unmatched":{},"ambiguous":{},"offset_rejected":{},"changed":{},"blocked_pitches":{:?},"geometry_exact":true}}"#,
+        result.notes,
+        result.matched,
+        result.unmatched,
+        result.ambiguous,
+        result.offset_rejected,
+        result.changed,
+        result.blocked_pitches
+    );
+    Ok(0)
+}
+
+/// Native composition-to-MIDI experiment with a single source snapshot
+/// and graph load. Never publish the baseline or donor as a second file.
+fn native_context_labels_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    cancelled(stop)?;
+    let started = Instant::now();
+    let mut source = audio::SourceWav::open(input, stop)?;
+    let frames = source.frames();
+    let rate = source.rate();
+    dettato::whole_context_at_rate(frames, rate as usize)?;
+    if frames <= 16 * rate as usize || dettato::instrument_scope::incompatible_parameters() {
+        return Err("incompatible-context-pair".into());
+    }
+    let pcm = source.read_range(0..frames, stop)?;
+    let mut hash = pianino_midi::project_file::Sha256::new();
+    for block in pcm.chunks(4096) {
+        cancelled(stop)?;
+        for sample in block {
+            hash.update(&sample.to_le_bytes()).map_err(|e| e.to_string())?;
+        }
+    }
+    let pcm_sha: String = hash
+        .finish()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let engine = dettato::engine::Engine::open(model, stop)?;
+    let (ordinary, whole) = engine.run_context_label_pair(&pcm, rate, stop, |whole, p| {
+        eprintln!(
+            r#"{{"context_pair_progress":"v1","whole":{whole},"segment":{},"total":{},"stage":"{:?}","elapsed_ms":{}}}"#,
+            p.segment,
+            p.total,
+            p.stage,
+            started.elapsed().as_millis()
+        );
+    })?;
+    cancelled(stop)?;
+    let Some(baseline) = ordinary.song.midi()? else {
+        println!(r#"{{"status":"no_notes","engine":"dettato-native-context-labels-v1","notes":0}}"#);
+        return Ok(3);
+    };
+    let Some(donor) = whole.song.midi()? else {
+        return Err("Нет инструментальных данных полного контекста".into());
+    };
+    let candidate = dettato::context_labels::project(
+        &baseline.transcription,
+        &donor.transcription,
+        stop,
+    )?;
+    let a = diagnostic_midi_hex(Some(&baseline.transcription), stop)?;
+    let b = diagnostic_midi_hex(Some(&donor.transcription), stop)?;
+    let geometry = |segments: &[dettato::engine::SegmentInfo]| {
+        segments
+            .iter()
+            .map(|x| {
+                format!(
+                    r#"{{"core":[{},{}],"context":[{},{}]}}"#,
+                    x.core.start, x.core.end, x.context.start, x.context.end
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    eprintln!(
+        r#"{{"context_pair":"native-v1","source_frames":{frames},"source_rate":{rate},"pcm_sha256":"{pcm_sha}","model_loads":1,"ordinary_geometry":[{}],"whole_geometry":[{}],"baseline_hex":"{a}","donor_hex":"{b}"}}"#,
+        geometry(&ordinary.segments),
+        geometry(&whole.segments)
+    );
+    cancelled(stop)?;
+    publish(output, &candidate.midi, stop)?;
+    println!(
+        r#"{{"status":"completed","engine":"dettato-native-context-labels-v1","notes":{},"matched":{},"unmatched":{},"ambiguous":{},"offset_rejected":{},"changed":{},"blocked_pitches":{:?},"geometry_exact":true}}"#,
+        candidate.notes,
+        candidate.matched,
+        candidate.unmatched,
+        candidate.ambiguous,
+        candidate.offset_rejected,
+        candidate.changed,
+        candidate.blocked_pitches
+    );
+    Ok(0)
+}
+
 fn dettato_task(
     model: &Path,
     input: &Path,
@@ -695,6 +835,10 @@ fn run() -> Result<u8, String> {
     }
     let run_task = if args[0] == "--basic-pitch" {
         task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
+    } else if args[0] == "--dettato-native-context-labels" {
+        native_context_labels_task
+    } else if args[0] == "--dettato-context-labels" {
+        context_labels_task
     } else if args[0] == "--dettato-native" {
         dettato_task
     } else if args[0] == "--dettato-native-lossless" {
