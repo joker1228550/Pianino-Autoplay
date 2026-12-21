@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · корректный Stop и повтор эталона · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-DENSE-REFERENCE-INTEGRATION.md): [50873301383](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50873301383) обе ОС SUCCESS, 194 обычных успешных исполнения тестов плюс два явных dense measurement; 2000 циклов / 96 голосов / 44.1 kHz mono+stereo, 0 stale submissions / queued after. Max simulated cleanup Linux 1.740237 ms, Windows 1.3578 ms; не физическая задержка. [50871958214](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50871958214) 4/4 exact fresh 201 events, прежние 200 не воспроизведены, root cause OPEN. Новая защита от неподтверждённого Reset [50874418221](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874418221) отдельно, в этот commit не входит. Full acceptance и публичная поставка не повышены.
+
+
 ## Рабочая точка · часовая проверка Windows Portable · 21 декабря 2026
 
 [Результат и интеграция](Studio-3187-20261221-HOUR-SOAK-INTEGRATION.md): [50847228123](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50847228123) SUCCESS, 3600.015 с/720 циклов, private bytes 47,718,400→47,624,192 (−0.1974%), handles 214→207, GDI/USER без роста по медиане. Action p95 594/p99 610/max 750 ms включает штатные паузы стенда, не физическую задержку. Exact три QA blobs интегрированы, восемь зависимостей совпадают. [50853827427](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50853827427) full CI SUCCESS на точном родителе. [50846952089](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50846952089) repair diagnostic PASS, global-probe strict full-composition FAIL. Основной runtime и пороги неизменны; T24 8h/physical/Full acceptance OPEN.

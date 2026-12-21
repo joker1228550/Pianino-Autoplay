@@ -44,6 +44,7 @@ struct Pipe {
     lose_submit: bool,
     fail_on: &'static str,
     cancel: Option<Rc<StartGate>>,
+    reset_hook: Option<Box<dyn FnOnce()>>,
 }
 
 #[derive(Clone, Default)]
@@ -130,6 +131,11 @@ impl Sink for Fake {
         let mut p = self.0.borrow_mut();
         p.running = false;
         p.queue.clear();
+        let hook = p.reset_hook.take();
+        drop(p);
+        if let Some(hook) = hook {
+            hook();
+        }
         Ok(())
     }
 }
@@ -690,3 +696,47 @@ fn cancelled_render_never_submits_and_inflight_submit_cannot_queue_more() {
     }
     assert_eq!(sink.0.borrow().starts, 500);
 }
+
+#[test]
+fn stop_during_final_device_reset_never_reports_natural_completion() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    // The driver may return after Stop, a replacement generation, or
+    // independent cancellation. The old generation owns only its cleanup.
+    for mode in 0..3 {
+        let gate = Rc::new(StartGate::new());
+        let cancel = Rc::new(AtomicBool::new(false));
+        let id = gate.request();
+        let (device, mut player) = example(9, 16);
+        assert!(player.play_cancellable(&gate, id, &cancel).unwrap());
+        device.consume(9);
+        let g = gate.clone();
+        let c = cancel.clone();
+        device.0.borrow_mut().reset_hook = Some(Box::new(move || match mode {
+            0 => g.cancel(),
+            1 => {
+                g.request();
+            }
+            _ => c.store(true, Ordering::Release),
+        }));
+        assert!(!player.pump_cancellable(&gate, id, &cancel).unwrap());
+        assert_ne!(player.status().state, State::Finished);
+        assert!(!player.pump_cancellable(&gate, id, &cancel).unwrap());
+        assert!(!device.0.borrow().running);
+        assert!(device.0.borrow().queue.is_empty());
+        player.stop().unwrap();
+        assert_eq!(player.status().state, State::Stopped);
+        assert_eq!(player.status().position, 0);
+        assert_eq!(player.status().queued, 0);
+        let next = gate.request();
+        cancel.store(false, Ordering::Release);
+        assert!(player.play_cancellable(&gate, next, &cancel).unwrap());
+        device.consume(9);
+        assert!(player.pump_cancellable(&gate, next, &cancel).unwrap());
+        assert_eq!(player.status().state, State::Finished);
+        assert!(!player.pump_cancellable(&gate, next, &cancel).unwrap());
+    }
+}
+
+#[path = "transport/dense_stop.rs"]
+mod dense_stop;

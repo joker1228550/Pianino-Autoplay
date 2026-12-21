@@ -1,0 +1,109 @@
+name: Pianino exact original 2416 upstream reference repeat
+on:
+  push:
+    branches: ['verification/reference-repeat-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: ['a','b']
+    env:
+      REPLICA: ${{ matrix.replica }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-frozen-cohort
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-2416
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: whole-context-2416
+          run-id: 50848813259
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fresh
+      - name: Exact note identity controls
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_reference_repeat test_dettato_musicnet_expanded
+      - name: Recreate only exact 2416 source, original weights and reference
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py stage --track 2416 --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval"
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py models --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          src="$RUNNER_TEMP/upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
+      - name: Two independent unmodified upstream processes
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -B rust/baseline/tools/dettato_reference_repeat.py measure --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --source "$RUNNER_TEMP/upstream" --prior "$RUNNER_TEMP/prior" --fresh "$RUNNER_TEMP/fresh" --full "$RUNNER_TEMP/frozen/expanded-stage.json" --replica "$REPLICA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: reference-repeat-${{ matrix.replica }}
+          retention-days: 14
+          path: ${{ runner.temp }}/eval/evidence/
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-frozen-cohort
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-2416
+          run-id: 50829654678
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: whole-context-2416
+          run-id: 50848813259
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/fresh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: reference-repeat-*
+          path: ${{ runner.temp }}/results
+      - name: Recompute raw notes and all same/cross-runner differences
+        run: |
+          python -B rust/baseline/tools/dettato_reference_repeat.py aggregate --work "$RUNNER_TEMP/results" --prior "$RUNNER_TEMP/prior" --fresh "$RUNNER_TEMP/fresh" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reference-repeat-summary
+          path: ${{ runner.temp }}/results/reference-repeat-summary.json
+          retention-days: 14
+          if-no-files-found: error
