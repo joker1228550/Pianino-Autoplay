@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · MusicNet 30 реальных фрагментов / 10 записей · 21 декабря 2026
+
+[Блок](rust/progress/Studio-3187-20261221-MUSICNET-EXPANDED.md): pinned 20 Git blobs, 10 source groups, 30 fixed clean sample intervals, 6214 annotated notes planned, development-only. Freeze actual WAV/PCM/CSV before inference, 10 shards ordinary native/upstream, strict quality unchanged, independent actual SMF readback, aggregate. CI OPEN; not independent final set or both-engine release acceptance.
+
 ## Рабочая точка · 600s soak PASS / quality QA интеграция · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-QUALITY-SOAK-INTEGRATION.md): full matrix [50820788359](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50820788359) SUCCESS, 2368 Linux / 2662 Windows per profile, 0 failed; M0 [50820788186](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50820788186) SUCCESS, 15 files/128 imports. Ten-minute native+readback [50822230466](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50822230466) SUCCESS 120 cycles/600 s, private −0.164%, handles 214→207. Точные QA blobs интегрированы. Реальный 30+ corpus, full §13.4, eight-hour T24, physical/release OPEN.
