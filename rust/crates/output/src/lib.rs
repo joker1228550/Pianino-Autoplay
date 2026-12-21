@@ -670,6 +670,12 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 self.status.state = State::Failed;
                 return Err(e);
             }
+            // Reset may block in the device driver. A Stop or replacement
+            // observed during it must not turn into a natural completion.
+            // As with cancellation during feed, the owner finishes Stop.
+            if !allowed() {
+                return Ok(false);
+            }
             self.status.state = State::Finished;
             return Ok(true);
         }

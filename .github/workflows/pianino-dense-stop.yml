@@ -1,0 +1,66 @@
+name: Pianino terminal drain and dense software Stop
+on:
+  push:
+    branches: ['verification/dense-stop-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - name: Check source formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Check regression and all existing output tests in both profiles
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo test --frozen -p pianino-output
+          cargo test --release --frozen -p pianino-output
+          cargo clippy --frozen -p pianino-output --all-targets -- -D warnings
+      - name: Measure 1000 real dense-render Stop races
+        shell: bash
+        run: |
+          python -B -m unittest discover -s .github/scripts -p test_dense_stop_receipt.py -v
+          cd rust
+          python -B - <<'PY'
+          import os,pathlib,subprocess
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"dense-stop"
+          root.mkdir()
+          env=dict(os.environ,PIANINO_DENSE_STOP_CSV=str(root/"dense-stop.csv"))
+          subprocess.run(["cargo","test","--release","--frozen","-p","pianino-output","--test","transport",
+                          "dense_stop_measurement","--","--ignored","--nocapture"],env=env,check=True)
+          PY
+      - name: Read back every native cancellation receipt
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import os,pathlib,subprocess,sys
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"dense-stop"
+          subprocess.run([sys.executable,"-B",".github/scripts/dense_stop_receipt.py",str(root/"dense-stop.csv"),
+                          str(root/"dense-stop.json")],check=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dense-stop-${{ matrix.os }}
+          path: ${{ runner.temp }}/dense-stop/
+          retention-days: 14
