@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · native Full v2 / Update A/B на latest verified runtime · 21 декабря 2026
+
+[План](rust/progress/Studio-3187-20261221-FULL-READBACK-CANDIDATE.md): exact successful A=ae91e200, B=ec84c1ce, fixture sequence 102→103, unchanged original binaries, reuse Full v2 and Setup A/B/rollback, public synthetic library only. Ordinary UNCONFIGURED, CI OPEN, no production publication.
+
 ## Рабочая точка · M0 PASS / exact fixture rustfmt · 21 декабря 2026
 
 [M0 50830023161](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50830023161) SUCCESS на `2a5830c7`: exact Portable 29 649 032 bytes, SHA `8a2b18c65c73605cf9f97b6fa0ed8cd814c6fee342f3aa2f1ce0359d6b8832ef`, 15 files/128 imports, ranked 9 rows, artifact 17452542149. Точный rustfmt blob 24da5c3e интегрирован после окончания M0; исправление только тестового форматирования, новая combined gate требуется. 15/30 MusicNet measured across 5 completed shards, 13/15 strict parity (new 1819 third GM .868035), actual CPU study OPEN. Full acceptance OPEN.
