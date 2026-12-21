@@ -683,7 +683,10 @@ mod tests {
             .unwrap();
             for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
                 for (weights, &actual) in raw.chunks_exact(cin).zip(dst) {
-                    let expected = weights.iter().zip(row).fold(-0.0_f32, |a, (&w, &x)| a + w * x);
+                    let expected = weights
+                        .iter()
+                        .zip(row)
+                        .fold(-0.0_f32, |a, (&w, &x)| a + w * x);
                     assert_eq!(actual.to_bits(), expected.to_bits());
                 }
             }
