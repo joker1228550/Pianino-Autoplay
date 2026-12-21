@@ -242,6 +242,7 @@ enum DenseKernel {
     Wide,
     Split,
     Pair,
+    PairPanel,
     #[cfg(test)]
     ExplicitFour,
 }
@@ -252,6 +253,7 @@ impl DenseKernel {
             Self::Wide => "wide",
             Self::Split => "split",
             Self::Pair => "pair",
+            Self::PairPanel => "pair-panel",
             #[cfg(test)]
             Self::ExplicitFour => "explicit-four",
         }
@@ -304,6 +306,7 @@ fn explicit(value: &str) -> Result<Option<DenseKernel>, String> {
         "wide" => Ok(Some(DenseKernel::Wide)),
         "split" => Ok(Some(DenseKernel::Split)),
         "pair" => Ok(Some(DenseKernel::Pair)),
+        "pair-panel" => Ok(Some(DenseKernel::PairPanel)),
         _ => Err("Неизвестный режим CPU Dettato".into()),
     }
 }
@@ -450,6 +453,19 @@ fn dense_rows_with(
     {
         return Err(INVALID.into());
     }
+    // Diagnostic-only cache tiling. Keep the same two-row arithmetic and
+    // packed weights, but finish 16 input rows before moving to the next
+    // panel. Bounds, cancellation and finite checks remain in the Pair path.
+    if kernel == DenseKernel::PairPanel {
+        if input.is_empty() {
+            return check(stop);
+        }
+        let rows = (input.len() / cin).min(16);
+        for (x, y) in input.chunks(rows * cin).zip(output.chunks_mut(rows * cout)) {
+            dense_rows_with(x, cin, weights, bias, y, DenseKernel::Pair, stop)?;
+        }
+        return check(stop);
+    }
     for first in (0..cout).step_by(WIDTH) {
         check(stop)?;
         let end = (first + WIDTH).min(cout);
@@ -461,6 +477,7 @@ fn dense_rows_with(
             check(stop)?;
             if x.len() == tile * cin && len == WIDTH {
                 match kernel {
+                    DenseKernel::PairPanel => unreachable!("panel dispatch already handled"),
                     DenseKernel::Pair => {
                         let sums = tile2(x, cin, w, block_bias.try_into().unwrap());
                         for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
@@ -631,6 +648,88 @@ mod tests {
     }
 
     #[test]
+    fn pair_panel_preserves_scalar_order_at_every_panel_boundary() {
+        let stop = AtomicBool::new(false);
+        for (cin, cout, count) in [
+            (7, 19, 0),
+            (1, 16, 1),
+            (9, 33, 15),
+            (9, 33, 16),
+            (9, 33, 17),
+            (31, 37, 31),
+            (31, 37, 32),
+            (31, 37, 33),
+            (368, 736, 65),
+            (736, 368, 65),
+        ] {
+            let raw: Vec<_> = (0..cin * cout)
+                .map(|i| (i % 31) as f32 / 17. - 0.8)
+                .collect();
+            let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
+            let input: Vec<_> = (0..cin * count)
+                .map(|i| (i % 37) as f32 / 19. - 0.4)
+                .collect();
+            let bias = vec![-0.; cout];
+            let mut result = vec![0.; count * cout];
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut result,
+                DenseKernel::PairPanel,
+                &stop,
+            )
+            .unwrap();
+            for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
+                for (weights, &actual) in raw.chunks_exact(cin).zip(dst) {
+                    let expected = weights.iter().zip(row).fold(-0.0_f32, |a, (&w, &x)| a + w * x);
+                    assert_eq!(actual.to_bits(), expected.to_bits());
+                }
+            }
+        }
+        let mut out = [0.; 17 * 16];
+        let zero = [-0.; 16];
+        dense_rows_with(
+            &[0.; 17],
+            1,
+            &zero,
+            &zero,
+            &mut out,
+            DenseKernel::PairPanel,
+            &stop,
+        )
+        .unwrap();
+        assert!(out.iter().all(|v| v.to_bits() == (-0.0_f32).to_bits()));
+        assert!(
+            dense_rows_with(
+                &[2.; 17],
+                1,
+                &[f32::MAX; 16],
+                &zero,
+                &mut out,
+                DenseKernel::PairPanel,
+                &stop,
+            )
+            .is_err()
+        );
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            dense_rows_with(
+                &[0.; 17],
+                1,
+                &zero,
+                &zero,
+                &mut out,
+                DenseKernel::PairPanel,
+                &stop,
+            )
+            .unwrap_err(),
+            crate::CANCELLED
+        );
+    }
+
+    #[test]
     fn paired_kernel_preserves_signed_zero_and_rejects_nonfinite_output() {
         let stop = AtomicBool::new(false);
         let weights = vec![-0.; 3 * 17];
@@ -736,7 +835,9 @@ mod tests {
                         Wide => wide.push(elapsed),
                         Split => split.push(elapsed),
                         Pair => pair.push(elapsed),
-                        DenseKernel::ExplicitFour => unreachable!("not in the legacy matrix"),
+                        DenseKernel::ExplicitFour | DenseKernel::PairPanel => {
+                            unreachable!("not in the legacy matrix")
+                        }
                     }
                 }
             }
@@ -931,6 +1032,10 @@ mod tests {
         assert_eq!(explicit("wide").unwrap(), Some(DenseKernel::Wide));
         assert_eq!(explicit("split").unwrap(), Some(DenseKernel::Split));
         assert_eq!(explicit("pair").unwrap(), Some(DenseKernel::Pair));
+        assert_eq!(
+            explicit("pair-panel").unwrap(),
+            Some(DenseKernel::PairPanel)
+        );
         assert!(explicit("unknown").is_err());
         let stop = AtomicBool::new(true);
         assert_eq!(calibrate(&stop).err().as_deref(), Some(crate::CANCELLED));

@@ -1044,8 +1044,8 @@ def native_diagnostics(path):
     mode = ready.get("kernel_mode")
     wide, split = ready.get("wide_median_ns"), ready.get("split_median_ns")
     if kernel is not None:
-        require(kernel in ("wide", "split", "pair") and mode in ("calibrated", "forced", "debug")
-                and (kernel != "pair" or mode == "forced"),
+        require(kernel in ("wide", "split", "pair", "pair-panel") and mode in ("calibrated", "forced", "debug")
+                and (kernel not in ("pair", "pair-panel") or mode == "forced"),
                 "Invalid native CPU kernel receipt")
         if mode == "calibrated":
             require(type(wide) is int and wide > 0 and type(split) is int and split > 0
