@@ -991,9 +991,10 @@ impl Window {
         let starting = self.first_start == FirstStart::Pending;
         for (id, control) in &self.controls {
             if *id == 3 {
-                let label = if view
-                    .as_ref()
-                    .is_none_or(|v| matches!(v.phase, Phase::Failed | Phase::Stopped))
+                let label = if !starting
+                    && view
+                        .as_ref()
+                        .is_none_or(|v| matches!(v.phase, Phase::Failed | Phase::Stopped))
                 {
                     "Повторить"
                 } else {
@@ -1785,6 +1786,72 @@ mod tests {
         assert_eq!(stopped, FirstStart::Stopped);
         assert!(!stopped.take());
         assert!(!stopped.stop());
+    }
+
+    #[test]
+    fn native_loading_shell_stop_and_close_discard_queued_start() {
+        // Real HWND and controls, no actual WebView2 launch or external
+        // traffic: the initial URL is deliberately outside provider policy.
+        // No message pump is run before exercising these exact boundaries.
+        struct Cleanup;
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                close_all();
+            }
+        }
+        let _cleanup = Cleanup;
+        let root = std::env::temp_dir();
+        let url = "about:blank";
+        for stop in [true, false] {
+            open(0, SourceId::OnlineSequencer, &root, url, true).unwrap();
+            let hwnd = WINDOWS.with(|slot| {
+                let windows = slot.borrow();
+                assert_eq!(windows.len(), 1);
+                windows[0].borrow().hwnd
+            });
+            let owned = window(hwnd).unwrap();
+            {
+                let shell = owned.borrow();
+                assert_eq!(shell.first_start, FirstStart::Pending);
+                assert!(shell.host.is_none());
+                assert_eq!(shell.metric(0), 0);
+                assert_eq!(shell.metric(1), 1);
+                assert_eq!(shell.metric(3), 0);
+                assert_eq!(shell.metric(4), 0);
+                let refresh = shell.controls.iter().find(|(id, _)| *id == 3).unwrap().1;
+                assert_eq!(text(refresh).unwrap(), "Обновить");
+            }
+            assert!(busy(0));
+            // An unrelated WM_TIMER cannot consume the startup request.
+            procedure(hwnd, 0x113, TIMER + 1, 0);
+            assert_eq!(owned.borrow().first_start, FirstStart::Pending);
+            // Re-opening the same pending provider with a forbidden target
+            // must reject it, not create a host or a second shell.
+            assert!(open(0, SourceId::OnlineSequencer, &root, "file:///test", true).is_err());
+            assert_eq!(owned.borrow().url, url);
+            assert!(owned.borrow().host.is_none());
+            if stop {
+                assert_eq!(procedure(hwnd, CI_ACTION, 4, 0), 1);
+                // Simulate stale WM_TIMER delivery after KillTimer.
+                for _ in 0..3 {
+                    procedure(hwnd, 0x113, TIMER, 0);
+                }
+                let shell = owned.borrow();
+                assert_eq!(shell.first_start, FirstStart::Stopped);
+                assert!(shell.host.is_none());
+                assert_eq!(shell.metric(0), 4);
+                assert_eq!(shell.metric(1), 0);
+                assert_eq!(shell.metric(3), 0);
+                assert_eq!(shell.metric(4), 0);
+                assert!(!busy(0));
+            }
+            // The other case closes an undispatched shell directly.
+            drop(owned);
+            procedure(hwnd, 0x10, 0, 0);
+            assert!(window(hwnd).is_none());
+            assert!(!busy(0));
+            assert!(WINDOWS.with(|slot| slot.borrow().is_empty()));
+        }
     }
 
     #[test]
