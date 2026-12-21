@@ -168,14 +168,11 @@ fn native_context_labels_task(
     for block in pcm.chunks(4096) {
         cancelled(stop)?;
         for sample in block {
-            hash.update(&sample.to_le_bytes()).map_err(|e| e.to_string())?;
+            hash.update(&sample.to_le_bytes())
+                .map_err(|e| e.to_string())?;
         }
     }
-    let pcm_sha: String = hash
-        .finish()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let pcm_sha: String = hash.finish().iter().map(|b| format!("{b:02x}")).collect();
     let engine = dettato::engine::Engine::open(model, stop)?;
     let (ordinary, whole) = engine.run_context_label_pair(&pcm, rate, stop, |whole, p| {
         eprintln!(
@@ -188,17 +185,16 @@ fn native_context_labels_task(
     })?;
     cancelled(stop)?;
     let Some(baseline) = ordinary.song.midi()? else {
-        println!(r#"{{"status":"no_notes","engine":"dettato-native-context-labels-v1","notes":0}}"#);
+        println!(
+            r#"{{"status":"no_notes","engine":"dettato-native-context-labels-v1","notes":0}}"#
+        );
         return Ok(3);
     };
     let Some(donor) = whole.song.midi()? else {
         return Err("Нет инструментальных данных полного контекста".into());
     };
-    let candidate = dettato::context_labels::project(
-        &baseline.transcription,
-        &donor.transcription,
-        stop,
-    )?;
+    let candidate =
+        dettato::context_labels::project(&baseline.transcription, &donor.transcription, stop)?;
     let a = diagnostic_midi_hex(Some(&baseline.transcription), stop)?;
     let b = diagnostic_midi_hex(Some(&donor.transcription), stop)?;
     let geometry = |segments: &[dettato::engine::SegmentInfo]| {

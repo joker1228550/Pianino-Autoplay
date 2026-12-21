@@ -219,14 +219,9 @@ impl Engine {
             let samples = pcm.get(range).ok_or(INVALID)?;
             Ok(samples.to_vec())
         };
-        let ordinary = self.run_ranges(
-            pcm.len(),
-            rate,
-            Some(rate),
-            stop,
-            read,
-            |p| progress(false, p),
-        )?;
+        let ordinary = self.run_ranges(pcm.len(), rate, Some(rate), stop, read, |p| {
+            progress(false, p)
+        })?;
         check(stop)?;
         let whole = self.run_ranges_inner(
             pcm.len(),
