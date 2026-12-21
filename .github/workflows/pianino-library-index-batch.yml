@@ -1,0 +1,62 @@
+name: Pianino large library identity, selection and archive compatibility
+on:
+  push:
+    branches: ['verification/library-index-batch-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Check Rust format and collection/library contracts
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-neon --bin pianino-neon collection::tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon library::tests
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon library::tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon bundle::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle::
+          cargo test --frozen -p pianino-neon --bin pianino-profile library::tests
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile library::tests
+          cargo clippy --frozen -p pianino-neon --bin pianino-neon --tests -- -D warnings
+      - name: Compare exact manual-order rows and actual elapsed time on 10000 entries
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/library-order"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_ordered_row_traversal_10000 -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/library-order/order.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_batch_library_identity_10000 -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/library-order/identity.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: library-order-${{ matrix.os }}
+          path: ${{ runner.temp }}/library-order/
+          retention-days: 14

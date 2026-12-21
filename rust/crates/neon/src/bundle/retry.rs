@@ -99,19 +99,22 @@ impl Install {
         }
         // A binding created after the preview belongs to the local user. Do
         // not publish the song transaction against an outdated attachment plan.
-        let store = VocalStore::new(&lib.directory().join("P09"));
-        for (row, _) in &vocals {
-            if let Some(id) = lib.known_song_id(digests[*row])
-                && store
-                    .load(SongIdentity {
-                        id,
-                        digest: digests[*row],
-                    })?
-                    .is_some()
-            {
-                return Err(
-                    "Привязка акапеллы изменилась. Выполните проверку архива заново.".into(),
-                );
+        {
+            let store = VocalStore::new(&lib.directory().join("P09"));
+            let known = lib.known_songs(vocals.len());
+            for (row, _) in &vocals {
+                if let Some(id) = known.get(digests[*row])
+                    && store
+                        .load(SongIdentity {
+                            id,
+                            digest: digests[*row],
+                        })?
+                        .is_some()
+                {
+                    return Err(
+                        "Привязка акапеллы изменилась. Выполните проверку архива заново.".into(),
+                    );
+                }
             }
         }
         if files.is_empty() && vocals.is_empty() {
@@ -251,12 +254,7 @@ impl Pending {
     }
     fn check_owner(&self, lib: &Library, row: usize) -> Result<(), String> {
         let (id, digest) = self.expected[row];
-        let song = lib
-            .songs()
-            .binary_search_by_key(&id, |s| s.id)
-            .ok()
-            .map(|i| &lib.songs()[i])
-            .ok_or("Запись удалена.")?;
+        let song = lib.live_song(id).ok_or("Запись удалена.")?;
         if song.digest != digest
             || song.path.parent() != Some(&self.dir)
             || song.path.file_stem() != Some(hex(&digest).as_ref())
@@ -271,9 +269,8 @@ impl Pending {
             let row = *item.owners.first().ok_or(BAD)?;
             let (id, digest) = self.expected[row];
             let song = lib
-                .songs()
-                .iter()
-                .find(|song| song.id == id && song.digest == digest)
+                .live_song(id)
+                .filter(|song| song.digest == digest)
                 .ok_or("Композиция изменилась или удалена.")?;
             if !crate::library::source_matches(song) {
                 return Err("Исходник композиции изменён или недоступен.".into());

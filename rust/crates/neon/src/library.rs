@@ -203,6 +203,23 @@ pub struct Library {
     index: Index,
 }
 
+/// An immutable, short-lived lookup for archive metadata. Small requests
+/// keep the original allocation-free scan; large batches index the existing
+/// snapshot once. No persistent cache, stale IDs or filesystem access.
+pub(crate) struct KnownSongs<'a> {
+    library: &'a Library,
+    by_digest: Option<HashMap<Digest, Id>>,
+}
+
+impl KnownSongs<'_> {
+    pub(crate) fn get(&self, digest: Digest) -> Option<Id> {
+        match &self.by_digest {
+            Some(index) => index.get(&digest).copied(),
+            None => self.library.known_song_id(digest),
+        }
+    }
+}
+
 /// The importer supplies a fresh local destination and a digest of validated
 /// bytes. Neither filenames nor ordinal numbers from the archive are IDs.
 #[derive(Clone, Debug)]
@@ -863,6 +880,32 @@ impl Library {
             .map(|song| song.id)
     }
 
+    /// Resolve the current live row by its stable identity, never a
+    /// persisted row position or a temporarily removed record.
+    pub(crate) fn live_song(&self, id: Id) -> Option<&Song> {
+        self.songs()
+            .binary_search_by_key(&id, |s| s.id)
+            .ok()
+            .map(|row| &self.songs()[row])
+    }
+
+    pub(crate) fn known_songs(&self, requests: usize) -> KnownSongs<'_> {
+        let size = self.index.songs.len() + self.index.removed.len();
+        let by_digest = (requests >= 16 && size >= 64).then(|| {
+            let mut index = HashMap::with_capacity(size);
+            for song in self.index.songs.iter().chain(&self.index.removed) {
+                // Match the original live-first, first-occurrence scan,
+                // including restored/removed IDs and any equal digest.
+                index.entry(song.digest).or_insert(song.id);
+            }
+            index
+        });
+        KnownSongs {
+            library: self,
+            by_digest,
+        }
+    }
+
     /// Visible order before applying search, favorites or title sorting.
     /// songs() itself always remains in ID order for binary search.
     pub fn ordered_ids(&self, set: Option<Id>) -> Vec<Id> {
@@ -884,6 +927,63 @@ impl Library {
         match scope {
             None => self.songs().iter().map(|s| s.id).collect(),
             Some(s) => s.members.iter().copied().filter(live).collect(),
+        }
+    }
+
+    /// Visit live row indices in the exact same manual order as ordered_ids.
+    /// The visitor cannot mutate the index. Removed songs keep their slots
+    /// for Undo but are never delivered to the view. The full unarranged
+    /// library needs no search or temporary ID vector.
+    #[allow(dead_code)]
+    pub fn for_each_ordered_row(&self, set: Option<Id>, mut visit: impl FnMut(usize)) {
+        let scope = match set {
+            None => None,
+            Some(id) => match self.sets().iter().find(|s| s.id == id) {
+                Some(s) => Some(s),
+                None => return,
+            },
+        };
+        let songs = self.songs();
+        let mut emit = |slot: usize, id: Id| {
+            if songs.get(slot).is_some_and(|s| s.id == id) {
+                visit(slot);
+            } else if let Ok(row) = songs.binary_search_by_key(&id, |s| s.id) {
+                visit(row);
+            }
+        };
+        if let Some(order) = self.index.orders.get(&set.unwrap_or(0)) {
+            for (slot, &id) in order.iter().enumerate() {
+                if scope.is_none_or(|s| s.members.contains(&id)) {
+                    emit(slot, id);
+                }
+            }
+        } else if let Some(set) = scope {
+            if set.members.len() >= 16 && set.members.len() >= songs.len() / 8 {
+                // Both inputs are sorted by ID. A dense, unarranged set
+                // can intersect the live table in a single pass, without
+                // repeated searches or an allocated row/digest map.
+                let mut members = set.members.iter().copied().peekable();
+                for (row, song) in songs.iter().enumerate() {
+                    while members.peek().is_some_and(|&id| id < song.id) {
+                        members.next();
+                    }
+                    if members.peek() == Some(&song.id) {
+                        visit(row);
+                        members.next();
+                    }
+                    if members.peek().is_none() {
+                        break;
+                    }
+                }
+            } else {
+                for (slot, &id) in set.members.iter().enumerate() {
+                    emit(slot, id);
+                }
+            }
+        } else {
+            for row in 0..songs.len() {
+                visit(row);
+            }
         }
     }
 
@@ -1283,13 +1383,18 @@ impl Library {
             return Err(UNKNOWN.into());
         }
         let selected: HashSet<_> = ids.iter().copied().collect();
-        if self
-            .songs()
-            .iter()
-            .filter(|s| selected.contains(&s.id))
-            .count()
-            != selected.len()
-        {
+        let valid = if selected.len() <= self.songs().len() / 16 {
+            // Single-card actions and sparse selections need only their
+            // own IDs, not a full walk of the library's 10,000 records.
+            selected.iter().all(|&id| self.live_song(id).is_some())
+        } else {
+            self.songs()
+                .iter()
+                .filter(|s| selected.contains(&s.id))
+                .count()
+                == selected.len()
+        };
+        if !valid {
             return Err(UNKNOWN.into());
         }
         Ok(selected)

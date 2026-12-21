@@ -1731,3 +1731,159 @@ fn portable_paths_are_canonical_and_reject_traversal_even_with_a_new_checksum() 
     assert!(Library::open(dir.clone()).is_err());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn batch_digest_lookup_keeps_live_and_undo_identity_without_stale_cache() {
+    let dir = temp("batch-digest");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=128).map(|n| track(&dir, n)).collect())
+        .unwrap();
+    let digest = |n: u32| track(&dir, n).1;
+    let compare = |lib: &Library| {
+        for requests in [0, 1, 15, 16, 5000] {
+            let lookup = lib.known_songs(requests);
+            for n in 1..=140 {
+                assert_eq!(lookup.get(digest(n)), lib.known_song_id(digest(n)));
+            }
+            assert_eq!(lookup.get([0; 32]), None);
+        }
+    };
+    compare(&lib);
+    lib.remove(&[3, 65, 127]).unwrap();
+    assert!(lib.live_song(65).is_none());
+    assert_eq!(lib.known_songs(128).get(digest(65)), Some(65));
+    compare(&lib);
+    lib = Library::open(dir.clone()).unwrap();
+    compare(&lib);
+    lib.undo().unwrap();
+    assert_eq!(lib.live_song(65).unwrap().digest, digest(65));
+    lib.remove(&[3, 65]).unwrap();
+    lib.remove(&[127]).unwrap();
+    assert_eq!(lib.known_songs(128).get(digest(65)), None);
+    compare(&lib);
+    lib.add(vec![track(&dir, 65)]).unwrap();
+    assert_eq!(lib.known_songs(128).get(digest(65)), Some(129));
+    compare(&lib);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn dense_sparse_selection_and_sorted_membership_match_original_lookup() {
+    let dir = temp("indexed-selection");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=512).map(|n| track(&dir, n)).collect())
+        .unwrap();
+    let dense = lib
+        .create_set("Большая", &(1..=512).step_by(2).collect::<Vec<_>>())
+        .unwrap();
+    let sparse = lib.create_set("Редкая", &[3, 101, 501]).unwrap();
+    let check = |lib: &Library| {
+        for scope in [None, Some(dense), Some(sparse), Some(u64::MAX)] {
+            let mut rows = Vec::new();
+            lib.for_each_ordered_row(scope, |row| rows.push(lib.songs()[row].id));
+            assert_eq!(rows, lib.ordered_ids(scope));
+        }
+        let cases = [
+            vec![],
+            vec![512, 512],
+            vec![3, 512],
+            vec![u64::MAX],
+            (1..=256).collect(),
+            (1..=512).collect(),
+            (1..=64).chain([u64::MAX]).collect(),
+        ];
+        for ids in cases {
+            let distinct: HashSet<_> = ids.iter().copied().collect();
+            let previous = !ids.is_empty()
+                && lib
+                    .songs()
+                    .iter()
+                    .filter(|s| distinct.contains(&s.id))
+                    .count()
+                    == distinct.len();
+            let actual = lib.selected(&ids);
+            assert_eq!(actual.is_ok(), previous);
+            if let Ok(set) = actual {
+                assert_eq!(set, distinct);
+            }
+        }
+    };
+    check(&lib);
+    lib.remove(&[3, 101, 501]).unwrap();
+    check(&lib);
+    lib.exclude(dense, &[5, 7, 9]).unwrap();
+    check(&lib);
+    lib = Library::open(dir.clone()).unwrap();
+    check(&lib);
+    lib.undo_exclude().unwrap();
+    lib.undo().unwrap();
+    check(&lib);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "explicit real 10,000-entry lookup A/B"]
+fn measured_batch_library_identity_10000() {
+    use std::{hint::black_box, time::Instant};
+
+    let dir = temp("identity-ab");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=10_000).map(|n| track(&dir, n)).collect())
+        .unwrap();
+    lib.remove(&(9001..=9200).collect::<Vec<_>>()).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    // Every group includes active IDs, removed IDs, missing digests and
+    // duplicates. The map is recreated for each measured complete batch.
+    let queries: Vec<_> = (0..2048u32)
+        .map(|i| match i % 8 {
+            0 => track(&dir, 9001 + i % 200).1,
+            1 => track(&dir, 10_001 + i % 200).1,
+            2 => track(&dir, 9_999).1,
+            _ => track(&dir, 1 + i * 19 % 10_000).1,
+        })
+        .collect();
+    let expected: Vec<_> = queries.iter().map(|&d| lib.known_song_id(d)).collect();
+    assert!(expected.iter().any(Option::is_none));
+    assert!(
+        expected
+            .iter()
+            .flatten()
+            .any(|&id| (9001..=9200).contains(&id))
+    );
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    let mut ns = [Vec::new(), Vec::new()];
+    for trial in 0..5 {
+        for old in if trial % 2 == 0 {
+            [true, false]
+        } else {
+            [false, true]
+        } {
+            let start = Instant::now();
+            let actual: Vec<_> = if old {
+                queries
+                    .iter()
+                    .map(|&d| lib.known_song_id(black_box(d)))
+                    .collect()
+            } else {
+                let lookup = lib.known_songs(queries.len());
+                queries.iter().map(|&d| lookup.get(black_box(d))).collect()
+            };
+            assert_eq!(actual, expected);
+            black_box(actual);
+            let elapsed = start.elapsed().as_nanos();
+            ns[usize::from(!old)].push(elapsed);
+            println!(
+                "LIBRARY_IDENTITY_TRIAL trial={trial} old={old} elapsed_ns={elapsed} queries=2048 live=9800 removed=200"
+            );
+        }
+    }
+    for arm in &mut ns {
+        arm.sort_unstable();
+    }
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    println!(
+        "LIBRARY_IDENTITY_RESULT old_ns={} indexed_ns={} queries=2048 exact=true",
+        ns[0][2], ns[1][2]
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
