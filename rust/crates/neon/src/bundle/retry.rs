@@ -348,8 +348,8 @@ impl Summary {
         {
             return Err(CHANGED.into());
         }
-        let raw = read(&self.path, zip::MAX_ARCHIVE)?;
-        if sha256(&raw) != pending.hash {
+        let (raw, hash) = read_archive(&self.path, stop)?;
+        if hash != pending.hash {
             return Err(CHANGED.into());
         }
         let archive = if pending
@@ -357,7 +357,7 @@ impl Summary {
             .iter()
             .any(|f| matches!(f.data, Payload::Member(_)))
         {
-            zip::read(&raw)?
+            zip::read_cancellable(&raw, stop)?
         } else {
             Files::new()
         };

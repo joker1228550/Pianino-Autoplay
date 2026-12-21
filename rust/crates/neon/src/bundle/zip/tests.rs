@@ -561,3 +561,53 @@ const MODEL_DEFLATE: &str = concat!(
     "00000000000000a481b60000007075626c69736865722e727361504b05060000000004000400",
     "fa000000e80000000000",
 );
+
+#[test]
+fn cancellable_zip_keeps_exact_store_deflate_and_error_contracts() {
+    let stop = AtomicBool::new(false);
+    let files = BTreeMap::from([
+        ("library.json".into(), b"{}".to_vec()),
+        (format!("originals/{:064x}.mid", 1), vec![0x5a; 512 * 1024]),
+    ]);
+    let stored = write(&files).unwrap();
+    assert_eq!(write_cancellable(&files, &stop).unwrap(), stored);
+    assert_eq!(read_cancellable(&stored, &stop).unwrap(), files);
+    for fixture in [FIXED, DYNAMIC] {
+        let bytes = hex(fixture);
+        assert_eq!(read_cancellable(&bytes, &stop).unwrap(), read(&bytes).unwrap());
+    }
+    let mut broken = stored.clone();
+    let end = central(&broken);
+    broken[end - 1] ^= 1;
+    assert_eq!(read_cancellable(&broken, &stop), read(&broken));
+    stop.store(true, Ordering::Release);
+    assert_eq!(read_cancellable(&stored, &stop).unwrap_err(), "Проверка отменена.");
+    assert_eq!(write_cancellable(&files, &stop).unwrap_err(), "Проверка отменена.");
+
+    for writing in [false, true] {
+        let count = std::cell::Cell::new(0usize);
+        let run = |fail| {
+            let mut checkpoint = || {
+                count.set(count.get() + 1);
+                if Some(count.get()) == fail {
+                    Err("fixture cancelled")
+                } else {
+                    Ok(())
+                }
+            };
+            if writing {
+                write_as_checked(&files, Format::Library, &mut checkpoint).map(|_| ())
+            } else {
+                read_selected_checked(&stored, Format::Library, |_| true, &mut checkpoint)
+                    .map(|_| ())
+            }
+        };
+        run(None).unwrap();
+        let checkpoints = count.get();
+        assert!(checkpoints > 20);
+        for target in 1..=checkpoints {
+            count.set(0);
+            assert_eq!(run(Some(target)).unwrap_err(), "fixture cancelled");
+        }
+    }
+}

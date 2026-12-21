@@ -1,7 +1,12 @@
 //! Classic, single-disk library bundles. No member name is used as a filesystem
 //! path. Validate the entire directory and local record layout before inflating.
+#[cfg(test)]
 use pianino_midi::deflate::{crc32, raw};
-use std::collections::{BTreeMap, BTreeSet};
+use pianino_midi::deflate::{crc32_checked, raw_checked};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 #[cfg(test)]
 #[path = "zip/tests.rs"]
@@ -308,7 +313,12 @@ impl<'a> Member<'a> {
     }
 }
 
-fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static str> {
+fn directory_as<'a>(
+    data: &'a [u8],
+    format: Format,
+    checkpoint: &mut impl FnMut() -> Result<(), &'static str>,
+) -> Result<Vec<Member<'a>>, &'static str> {
+    checkpoint()?;
     if data.len() > format.archive_limit() {
         return Err(LIMIT);
     }
@@ -340,6 +350,7 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
     let mut members = Vec::with_capacity(count);
     let mut budget = Budget::default();
     for _ in 0..count {
+        checkpoint()?;
         let (h, rest) = central.split_first_chunk::<46>().ok_or(BAD)?;
         if &h[..4] != b"PK\x01\x02" {
             return Err(BAD);
@@ -392,6 +403,7 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
     members.sort_unstable_by_key(|entry| entry.offset);
     let mut stop = records.len();
     for member in members.iter_mut().rev() {
+        checkpoint()?;
         member.local(records.get(member.offset..stop).ok_or(BAD)?)?;
         stop = member.offset;
     }
@@ -403,6 +415,21 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
 
 pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Library)
+}
+
+fn cancellation(stop: &AtomicBool) -> Result<(), &'static str> {
+    if stop.load(Ordering::Acquire) {
+        Err("Проверка отменена.")
+    } else {
+        Ok(())
+    }
+}
+
+pub(crate) fn read_cancellable(
+    data: &[u8],
+    stop: &AtomicBool,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_selected_checked(data, Format::Library, |_| true, || cancellation(stop))
 }
 
 /// Read only an exact eight/fifteen-file software inventory. A successful ZIP parse
@@ -475,24 +502,38 @@ fn read_selected(
     format: Format,
     include: impl Fn(&str) -> bool,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_selected_checked(data, format, include, || Ok(()))
+}
+
+fn read_selected_checked(
+    data: &[u8],
+    format: Format,
+    include: impl Fn(&str) -> bool,
+    mut checkpoint: impl FnMut() -> Result<(), &'static str>,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut files = BTreeMap::new();
-    for member in directory_as(data, format)? {
+    for member in directory_as(data, format, &mut checkpoint)? {
+        checkpoint()?;
         if !include(member.name) {
             continue;
         }
         let bytes = if word(member.header, 10) == 8 {
-            raw(member.body, member.size)?
+            raw_checked(member.body, member.size, &mut checkpoint)?
         } else {
             let mut bytes = Vec::new();
             bytes.try_reserve_exact(member.size).map_err(|_| MEMORY)?;
-            bytes.extend_from_slice(member.body);
+            for chunk in member.body.chunks(64 * 1024) {
+                checkpoint()?;
+                bytes.extend_from_slice(chunk);
+            }
             bytes
         };
-        if crc32(&bytes) != dword(member.header, 16) {
+        if crc32_checked(&bytes, &mut checkpoint)? != dword(member.header, 16) {
             return Err(format!("Не совпадает CRC-32 файла {}.", member.name));
         }
         files.insert(member.name.to_owned(), bytes);
     }
+    checkpoint()?;
     Ok(files)
 }
 
@@ -500,6 +541,13 @@ fn read_selected(
 /// The file and size limits keep every offset well within a 32-bit ZIP.
 pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Library)
+}
+
+pub(crate) fn write_cancellable(
+    files: &BTreeMap<String, Vec<u8>>,
+    stop: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    write_as_checked(files, Format::Library, || cancellation(stop))
 }
 
 #[allow(dead_code)]
@@ -518,12 +566,22 @@ pub(crate) fn write_preservation(files: &BTreeMap<String, Vec<u8>>) -> Result<Ve
 }
 
 fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>, String> {
+    write_as_checked(files, format, || Ok(()))
+}
+
+fn write_as_checked(
+    files: &BTreeMap<String, Vec<u8>>,
+    format: Format,
+    mut checkpoint: impl FnMut() -> Result<(), &'static str>,
+) -> Result<Vec<u8>, String> {
+    checkpoint()?;
     if files.len() > format.file_limit() {
         return Err(LIMIT.into());
     }
     let mut budget = Budget::default();
     let mut overhead = 22;
     for (name, bytes) in files {
+        checkpoint()?;
         budget.add_as(name, bytes.len(), format)?;
         overhead += 30 + 46 + 2 * name.len();
     }
@@ -532,19 +590,23 @@ fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>
     out.try_reserve_exact(len).map_err(|_| MEMORY)?;
     let mut central = Vec::new();
     for (name, bytes) in files {
+        checkpoint()?;
         let offset = out.len() as u32;
         let size = (bytes.len() as u32).to_le_bytes();
         let mut local = [0u8; 30];
         local[..4].copy_from_slice(b"PK\x03\x04");
         local[4] = 20;
         local[12] = 33; // 1980-01-01
-        local[14..18].copy_from_slice(&crc32(bytes).to_le_bytes());
+        local[14..18].copy_from_slice(&crc32_checked(bytes, &mut checkpoint)?.to_le_bytes());
         local[18..22].copy_from_slice(&size);
         local[22..26].copy_from_slice(&size);
         local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
         out.extend_from_slice(&local);
         out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(bytes);
+        for chunk in bytes.chunks(64 * 1024) {
+            checkpoint()?;
+            out.extend_from_slice(chunk);
+        }
         let mut h = [0u8; 46];
         h[..4].copy_from_slice(b"PK\x01\x02");
         h[4] = 20;
@@ -554,7 +616,10 @@ fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>
         central.extend_from_slice(name.as_bytes());
     }
     let offset = out.len() as u32;
-    out.extend_from_slice(&central);
+    for chunk in central.chunks(64 * 1024) {
+        checkpoint()?;
+        out.extend_from_slice(chunk);
+    }
     out.extend_from_slice(b"PK\x05\x06\0\0\0\0");
     for _ in 0..2 {
         out.extend_from_slice(&(files.len() as u16).to_le_bytes());
@@ -563,5 +628,6 @@ fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>
     out.extend_from_slice(&offset.to_le_bytes());
     out.extend_from_slice(&[0; 2]);
     debug_assert_eq!(out.len(), len);
+    checkpoint()?;
     Ok(out)
 }

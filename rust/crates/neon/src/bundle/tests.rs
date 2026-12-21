@@ -536,3 +536,43 @@ fn preview_sizes_do_not_round_small_archives_to_zero() {
         assert!(s.heading().ends_with(size));
     }
 }
+
+#[test]
+fn archive_read_hashes_exact_bytes_and_stops_before_returning_a_prefix() {
+    let bytes = vec![0x31u8; 200_000];
+    let stop = AtomicBool::new(false);
+    let (read, hash) = read_archive_from(&bytes[..], 0, bytes.len(), &stop).unwrap();
+    assert_eq!(read, bytes);
+    assert_eq!(hash, sha256(&bytes));
+    assert_eq!(
+        read_archive_from(&bytes[..], 0, bytes.len() - 1, &stop).unwrap_err(),
+        SIZE
+    );
+
+    struct CancelReader<'a> {
+        bytes: &'a [u8],
+        stop: &'a AtomicBool,
+        reads: usize,
+    }
+
+    impl Read for CancelReader<'_> {
+        fn read(&mut self, dst: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.bytes.read(dst)?;
+            self.reads += 1;
+            if self.reads == 2 {
+                self.stop.store(true, Ordering::Release);
+            }
+            Ok(n)
+        }
+    }
+
+    let reader = CancelReader {
+        bytes: &bytes,
+        stop: &stop,
+        reads: 0,
+    };
+    assert_eq!(
+        read_archive_from(reader, bytes.len(), bytes.len(), &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+}

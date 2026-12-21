@@ -21,7 +21,7 @@ use crate::{
     notes::writing::Input,
 };
 use manifest::{Group, Manifest, Track};
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use pianino_neon::acapella::binding::{Binding, Portable, SongIdentity, Store as VocalStore};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -157,6 +157,58 @@ pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     }
     Ok(data)
 }
+/// Hash the same bounded bytes used by preview/retry, during the original
+/// read. Cancellation never returns a digest or an archive for a prefix.
+fn read_archive(path: &Path, stop: &AtomicBool) -> Result<(Vec<u8>, [u8; 32]), String> {
+    check(stop)?;
+    let m = fs::symlink_metadata(path).map_err(|_| IO)?;
+    if !m.is_file() {
+        return Err("Нужен обычный файл без перенаправления.".into());
+    }
+    if m.len() > zip::MAX_ARCHIVE as u64 {
+        return Err(SIZE.into());
+    }
+    let file = File::open(path).map_err(|_| IO)?;
+    read_archive_from(file, m.len() as usize, zip::MAX_ARCHIVE, stop)
+}
+
+fn read_archive_from(
+    mut input: impl Read,
+    capacity: usize,
+    limit: usize,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, [u8; 32]), String> {
+    check(stop)?;
+    if capacity > limit {
+        return Err(SIZE.into());
+    }
+    let mut data = Vec::new();
+    data.try_reserve_exact(capacity).map_err(|_| SIZE)?;
+    let mut hash = Sha256::new();
+    let mut chunk = [0u8; 64 * 1024];
+    loop {
+        check(stop)?;
+        // Read at most one byte beyond the limit, so growth is refused
+        // without relying on the metadata observed before opening.
+        let wanted = chunk.len().min(limit - data.len() + 1);
+        let n = match input.read(&mut chunk[..wanted]) {
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(IO.into()),
+        };
+        check(stop)?;
+        if n == 0 {
+            return Ok((data, hash.finish()));
+        }
+        if n > limit - data.len() {
+            return Err(SIZE.into());
+        }
+        data.try_reserve_exact(n).map_err(|_| SIZE)?;
+        hash.update(&chunk[..n]).map_err(|_| SIZE)?;
+        data.extend_from_slice(&chunk[..n]);
+    }
+}
+
 pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut opts = OpenOptions::new();
     opts.create_new(true).write(true);
@@ -444,7 +496,7 @@ pub fn export(
     let json = manifest::encode(&doc)?;
     let native = manifest::is_native(&doc);
     files.insert("library.json".into(), json);
-    let data = zip::write(&files)?;
+    let data = zip::write_cancellable(&files, stop)?;
     check(stop)?;
     Ok(Plan {
         summary: Summary {
@@ -477,13 +529,12 @@ pub(crate) fn import_verified(
 ) -> Result<Plan, String> {
     path_ok(&path)?;
     check(stop)?;
-    let data = read(&path, zip::MAX_ARCHIVE)?;
+    let (data, hash) = read_archive(&path, stop)?;
     let bytes = data.len();
-    let hash = sha256(&data);
     if expected.is_some_and(|value| value != hash) {
         return Err(CHANGED.into());
     }
-    let mut archive = zip::read(&data)?;
+    let mut archive = zip::read_cancellable(&data, stop)?;
     drop(data);
     check(stop)?;
     let mut doc = manifest::parse(&archive.remove("library.json").ok_or(BAD)?)?;
