@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · native WAV UI PASS / кооперативная отмена · 21 декабря 2026
+
+[Результаты](rust/progress/Studio-3187-20261221-RECOGNITION-WAV-RESULT.md): [50808800002](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800002) full matrix SUCCESS, Linux 2362 / Windows 2654 passed на профиль, 0 failed; 33/38 ignored. UI `6b0b814f`, [50809999035](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50809999035) SUCCESS, full Multiport 21 / Drums 2, PCM/WAV SHA exact Windows/Linux и actual Win32 button; 38 controls, 0 overlaps, 28 labels fit, 2 PNG automated (manual view OPEN). Новый private-pipe Cancel `3dc72448`, [50811624476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811624476) CI OPEN. Repair parallel exact, 32.806→32.950 / 88.960→89.021 s wall, ускорение не доказано. M0/Portable и global-probe ещё OPEN; не отменять. Full acceptance OPEN.
+
 ## Рабочая точка · интеграция проверенного WAV export · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-WAV-INTEGRATION.md): Windows M0/Portable [50800762973](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800762973) SUCCESS на прежнем `ccc9700`, 15 файлов, 128 stock imports; Portable 29 568 217 bytes, SHA-256 97538744343715df42c9ecf09a0e639dec87a54695b875a792b6d35c76feeec4. Точные исходники headroom/WAV из `54978646` перенесены в ветку разработки, без изменения нейросети. Новый combined CI OPEN; обычный режим, UI, physical acceptance, release не повышены.
