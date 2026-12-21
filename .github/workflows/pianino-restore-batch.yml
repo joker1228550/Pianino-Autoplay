@@ -1,0 +1,84 @@
+name: Pianino bulk saved-project restoration and exact prior A/B
+on:
+  push:
+    branches: ['verification/restore-batch-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Format, library, legacy restoration and music-only companion contracts
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-neon --bin pianino-neon library::tests
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon library::tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon legacy_restore::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon legacy_restore::
+          cargo test --frozen -p pianino-neon --bin pianino-profile music_transfer
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile music_transfer
+          cargo clippy --frozen -p pianino-neon --bin pianino-neon --bin pianino-profile --tests -- -D warnings
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 46eb26d681384d601ec093a5dccf6736510f1a64
+          path: prior
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Compile exact previous implementation with identical test-only fixture
+        run: |
+          test "$(git -C prior rev-parse HEAD)" = '46eb26d681384d601ec093a5dccf6736510f1a64'
+          mkdir -p prior/rust/crates/neon/src/library/tests
+          cp rust/crates/neon/src/library/tests/restore_batch.rs prior/rust/crates/neon/src/library/tests/restore_batch.rs
+          printf '\n#[path = "tests/restore_batch.rs"]\nmod restore_batch;\n' >> prior/rust/crates/neon/src/library/tests.rs
+          cd prior/rust
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon full_reverse_batch_preserves_expired_removed_and_live_ids_and_protected_files
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon --no-run
+      - name: Paired actual create and repeat measurements, original and new implementation
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/restore-batch"
+          for round in 0 1 2; do
+            if [ "$round" = 1 ]; then arms="candidate prior"; else arms="prior candidate"; fi
+            for arm in $arms; do
+              if [ "$arm" = prior ]; then source=prior/rust; else source=rust; fi
+              (cd "$source" && cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_restore_90_large_library -- --ignored --nocapture --test-threads=1) | tee "$RUNNER_TEMP/restore-batch/$round-$arm.log"
+              grep -q 'RESTORE_BATCH_RESULT .*exact=true' "$RUNNER_TEMP/restore-batch/$round-$arm.log"
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: restore-batch-${{ matrix.os }}
+          path: ${{ runner.temp }}/restore-batch/
+          retention-days: 14

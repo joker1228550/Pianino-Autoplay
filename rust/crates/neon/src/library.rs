@@ -218,6 +218,13 @@ impl KnownSongs<'_> {
             None => self.library.known_song_id(digest),
         }
     }
+
+    pub(crate) fn song(&self, digest: &Digest) -> Option<&Song> {
+        match &self.by_digest {
+            Some(index) => self.library.retained_song(*index.get(digest)?),
+            None => self.library.snapshot_by_digest(digest),
+        }
+    }
 }
 
 /// The importer supplies a fresh local destination and a digest of validated
@@ -486,18 +493,29 @@ impl Library {
         Ok(id)
     }
 
+    fn snapshot_paths(&self) -> Result<HashSet<String>, &'static str> {
+        self.songs()
+            .iter()
+            .chain(&self.index.removed)
+            .map(|s| path_key(&s.path))
+            .collect()
+    }
+
     fn store_snapshot(&self, id: Id, bytes: &[u8]) -> Result<PathBuf, String> {
+        self.store_snapshot_with_paths(id, bytes, &self.snapshot_paths()?)
+    }
+
+    fn store_snapshot_with_paths(
+        &self,
+        id: Id,
+        bytes: &[u8],
+        reserved: &HashSet<String>,
+    ) -> Result<PathBuf, String> {
         use std::time::{SystemTime, UNIX_EPOCH};
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let reserved = self
-            .songs()
-            .iter()
-            .chain(&self.index.removed)
-            .map(|s| path_key(&s.path))
-            .collect::<Result<HashSet<_>, _>>()?;
         let mut opts = File::options();
         opts.write(true).create_new(true);
         #[cfg(unix)]

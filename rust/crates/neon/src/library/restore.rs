@@ -30,11 +30,13 @@ fn check(cancel: &AtomicBool) -> Result<(), String> {
 
 impl Library {
     pub(crate) fn retained_song(&self, id: Id) -> Option<&Song> {
-        self.index
-            .songs
-            .iter()
-            .chain(&self.index.removed)
-            .find(|s| s.id == id)
+        self.live_song(id).or_else(|| {
+            self.index
+                .removed
+                .binary_search_by_key(&id, |s| s.id)
+                .ok()
+                .map(|row| &self.index.removed[row])
+        })
     }
 
     pub(crate) fn snapshot_by_digest(&self, hash: &Digest) -> Option<&Song> {
@@ -63,7 +65,8 @@ impl Library {
         let mut plans = Vec::with_capacity(entries.len());
         let mut seen = HashSet::new();
         let mut assigned = HashSet::new();
-        let mut added = 0;
+        let mut additions = Vec::new();
+        let known = self.known_songs(entries.len());
         for entry in entries {
             check(cancel)?;
             if entry.bytes.len() > pianino_midi::project_file::writing::MAX_BYTES
@@ -79,7 +82,7 @@ impl Library {
             if !seen.insert(digest) {
                 return Err(DUPLICATE.into());
             }
-            let same = self.snapshot_by_digest(&digest);
+            let same = known.song(&digest);
             let old = if let Some((id, expected)) = entry.identity {
                 if expected != digest
                     || id == 0
@@ -127,7 +130,7 @@ impl Library {
             if !assigned.insert(song.id) {
                 return Err(CONFLICT.into());
             }
-            if position.is_err() && next.songs.len() == LIMIT {
+            if position.is_err() && next.songs.len() + additions.len() == LIMIT {
                 return Err(FULL.into());
             }
             let write = match old {
@@ -152,24 +155,44 @@ impl Library {
             plans.push((song.id, write, &entry.bytes));
             match position {
                 Ok(i) => next.songs[i] = song,
-                Err(i) => {
-                    next.removed.retain(|s| s.id != song.id);
-                    next.songs.insert(i, song);
-                    added += 1;
-                }
+                Err(_) => additions.push(song),
             }
+        }
+        let added = additions.len();
+        if added != 0 {
+            // Validate each original identity in caller order, but merge
+            // new and restored rows only once. Assigned IDs are unique.
+            next.removed.retain(|s| !assigned.contains(&s.id));
+            next.songs.append(&mut additions);
+            next.songs.sort_unstable_by_key(|s| s.id);
         }
         next.encode(self.directory())?;
         self.verify_current()?;
         check(cancel)?;
+        // The original index remains immutable throughout this transaction.
+        // Reserve its live/removed paths once instead of once per file.
+        // Distinct assigned IDs and exclusive create_new still prevent
+        // newly created paths from overwriting anything.
+        let reserved = plans
+            .iter()
+            .any(|(_, write, _)| *write)
+            .then(|| self.snapshot_paths())
+            .transpose()?;
         let mut created = Vec::new();
         let result = (|| {
             for (id, write, bytes) in plans {
                 check(cancel)?;
                 if write {
-                    let path = self.store_snapshot(id, bytes)?;
-                    let song = next.songs.iter_mut().find(|s| s.id == id).ok_or(CONFLICT)?;
-                    song.path = path;
+                    let row = next
+                        .songs
+                        .binary_search_by_key(&id, |s| s.id)
+                        .map_err(|_| CONFLICT)?;
+                    let song = &mut next.songs[row];
+                    song.path = self.store_snapshot_with_paths(
+                        id,
+                        bytes,
+                        reserved.as_ref().ok_or(CONFLICT)?,
+                    )?;
                     created.push(song.clone());
                 }
             }

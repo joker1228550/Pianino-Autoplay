@@ -1887,3 +1887,6 @@ fn measured_batch_library_identity_10000() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[path = "tests/restore_batch.rs"]
+mod restore_batch;
