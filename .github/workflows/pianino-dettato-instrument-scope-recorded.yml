@@ -1,0 +1,347 @@
+name: Pianino Dettato fixed recorded-development source decision scope
+
+on:
+  push:
+    branches: ['verification/recorded-scope-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pianino-recorded-scope-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  CARGO_TERM_COLOR: never
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            rust
+            Release3187Upgrade/Current
+      - name: Record the exact build source and toolchain
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/recorded-scope-build"
+          git rev-parse HEAD > "$RUNNER_TEMP/recorded-scope-build/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/recorded-scope-build/rustc.txt"
+          cargo -V > "$RUNNER_TEMP/recorded-scope-build/cargo.txt"
+          python -B -VV > "$RUNNER_TEMP/recorded-scope-build/python.txt"
+      - name: Prepare pinned dependencies for complete Python contract coverage
+        run: |
+          python3.12 -B -m venv "$RUNNER_TEMP/recorded-scope-contract-venv"
+          py="$RUNNER_TEMP/recorded-scope-contract-venv/bin/python"
+          "$py" -B -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+          "$py" -B -m pip freeze > "$RUNNER_TEMP/recorded-scope-build/python-contract-environment.txt"
+          "$py" -B -VV > "$RUNNER_TEMP/recorded-scope-build/python-contract-version.txt"
+      - name: Check formatting, source index and offline evaluator contracts
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          python -B baseline/tools/verify.py
+          python -B baseline/tools/dettato_eval.py self-test
+      - name: Check all recorded and existing source-scope Python contracts
+        working-directory: rust/baseline/tools
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/recorded-scope-contract-venv/bin/python" -B -m unittest -v \
+            test_dettato_instrument_scope_recorded test_dettato_instrument_scope \
+            test_dettato_context_parity test_dettato_partition_report \
+            test_dettato_urmp_sample test_dettato_urmp_diverse \
+            test_dettato_musicnet_mirror test_dettato_musicnet_verified \
+            2>&1 | tee "$RUNNER_TEMP/recorded-scope-build/python-contracts.txt"
+      # The implementation branch separately owns the complete Linux/Windows
+      # workspace matrix. This job checks the exact recognition source and
+      # publishes the fresh Linux executable used below, never an older host.
+      - name: Test native recognition and build the fresh release executable
+        working-directory: rust
+        run: |
+          set -o pipefail
+          cargo test -p pianino-recognition --frozen 2>&1 | tee "$RUNNER_TEMP/recorded-scope-build/debug-tests.txt"
+          cargo build -p pianino-recognition --release --frozen --bin pianino-recognize
+          cargo test -p pianino-recognition --release --frozen 2>&1 | tee "$RUNNER_TEMP/recorded-scope-build/release-tests.txt"
+          cargo clippy -p pianino-recognition --all-targets --frozen -- -D warnings
+      - name: Exercise actual scope CLI refusal before model loading
+        working-directory: rust
+        run: |
+          python -B baseline/tools/dettato_instrument_scope.py cli-preflight \
+            --host target/release/pianino-recognize \
+            --output "$RUNNER_TEMP/recorded-scope-build/preflight"
+      - name: Bind executable bytes and tracked build inputs to this workflow commit
+        run: |
+          python -B - <<'PY'
+          import hashlib,json,os,pathlib,shutil,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          revision=git('rev-parse','HEAD')
+          if revision!=os.environ['GITHUB_SHA']:
+              raise SystemExit('Build checkout differs from the workflow source')
+          subprocess.run(['git','diff','--exit-code','HEAD','--','rust',
+                          '.github/workflows/pianino-dettato-instrument-scope-recorded.yml'],check=True)
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'recorded-scope-host'
+          root.mkdir()
+          exe=root/'pianino-recognize'
+          shutil.copyfile('rust/target/release/pianino-recognize',exe)
+          tracked={p:git('rev-parse','HEAD:'+p) for p in (
+              'rust','rust/crates/recognition','rust/crates/midi','rust/vendor',
+              'rust/Cargo.toml','rust/Cargo.lock','rust/rust-toolchain.toml','rust/.cargo/config.toml')}
+          workflow=pathlib.Path('.github/workflows/pianino-dettato-instrument-scope-recorded.yml')
+          receipt={'schema':'pianino-instrument-scope-recorded-host-v1',
+                   'source_commit':revision,'run_id':os.environ['GITHUB_RUN_ID'],
+                   'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'tracked_build_inputs':tracked,
+                   'workflow_sha256':hashlib.sha256(workflow.read_bytes()).hexdigest(),
+                   'file':exe.name,'bytes':exe.stat().st_size,
+                   'sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
+                   'build_command':['cargo','build','-p','pianino-recognition','--release','--frozen',
+                                    '--bin','pianino-recognize']}
+          (root/'host.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          shutil.copyfile(root/'host.json',pathlib.Path(os.environ['RUNNER_TEMP'])/'recorded-scope-build'/'host.json')
+          PY
+      - name: Keep this run's byte-bound native host for measurement and readback
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recorded-scope-host-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/recorded-scope-host/
+      - name: Retain native and Python contract results even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recorded-scope-build-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/recorded-scope-build/*.txt
+            ${{ runner.temp }}/recorded-scope-build/*.json
+            ${{ runner.temp }}/recorded-scope-build/preflight/*.json
+            ${{ runner.temp }}/recorded-scope-build/preflight/*.stdout.txt
+            ${{ runner.temp }}/recorded-scope-build/preflight/*.stderr.txt
+
+  measure:
+    needs: native
+    runs-on: ubuntu-24.04
+    # 5 upstream + 5 scope + 1 ordinary Jupiter process, serial and without
+    # retries. 11 * 1800 s = 19,800 s = 330 min; reserve 20 min for pinned
+    # acquisition, graph validation, report checks and always-run uploads.
+    # Native unit tests, CLI preflight and graph checks are outside the eleven
+    # full-inference processes; they never reuse or repeat their predictions.
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            rust
+      - name: Record fixed process budget and workflow source before acquisition
+        run: |
+          mkdir -p "$RUNNER_TEMP/recorded-scope-job"
+          git rev-parse HEAD > "$RUNNER_TEMP/recorded-scope-job/commit.txt"
+          python -B - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'recorded-scope-job'
+          budget={'schema':'pianino-recorded-scope-process-budget-v1',
+                  'cohort':'recorded-development-fixed-five','requested_cases':5,
+                  'whole_source_upstream_processes':5,'shared_native_scope_processes':5,
+                  'ordinary_control_processes':1,'planned_inference_processes':11,
+                  'ordinary_control':'urmp-01-jupiter','serial':True,'retries':0,
+                  'budget_unit':'full-inference child processes; excludes unit, preflight and graph checks',
+                  'per_process_timeout_seconds':1800,'process_timeout_envelope_seconds':19800,
+                  'job_timeout_minutes':350,'setup_and_evidence_allowance_minutes':20,
+                  'independent_holdout':False,'minimum_30_fragment_acceptance':False,
+                  'promoted':False,'production_default_changed':False}
+          (root/'process-budget.json').write_text(json.dumps(budget,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          PY
+      - name: Read only the fresh executable from this run's successful build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: recorded-scope-host-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recorded-scope-host
+      - name: Verify native bytes, tracked build inputs and run identity before execution
+        run: |
+          python -B - <<'PY'
+          import hashlib,json,os,pathlib,shutil,subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'recorded-scope-host'
+          r=json.loads((root/'host.json').read_text(encoding='utf-8'))
+          exe=root/'pianino-recognize'
+          fields={'schema','source_commit','run_id','run_attempt','tracked_build_inputs',
+                  'workflow_sha256','file','bytes','sha256','build_command'}
+          tracked={p:git('rev-parse','HEAD:'+p) for p in (
+              'rust','rust/crates/recognition','rust/crates/midi','rust/vendor',
+              'rust/Cargo.toml','rust/Cargo.lock','rust/rust-toolchain.toml','rust/.cargo/config.toml')}
+          workflow=pathlib.Path('.github/workflows/pianino-dettato-instrument-scope-recorded.yml')
+          if (set(r)!=fields or r['schema']!='pianino-instrument-scope-recorded-host-v1'
+              or r['source_commit']!=os.environ['GITHUB_SHA'] or r['source_commit']!=git('rev-parse','HEAD')
+              or r['run_id']!=os.environ['GITHUB_RUN_ID'] or r['run_attempt']!=os.environ['GITHUB_RUN_ATTEMPT']
+              or r['tracked_build_inputs']!=tracked
+              or r['workflow_sha256']!=hashlib.sha256(workflow.read_bytes()).hexdigest()
+              or r['file']!=exe.name or not exe.is_file() or exe.is_symlink()
+              or type(r['bytes']) is not int or r['bytes']<=0 or r['bytes']!=exe.stat().st_size
+              or r['sha256']!=hashlib.sha256(exe.read_bytes()).hexdigest()
+              or r['build_command']!=['cargo','build','-p','pianino-recognition','--release','--frozen',
+                                     '--bin','pianino-recognize']):
+              raise SystemExit('Fresh native host identity differs')
+          exe.chmod(0o700)
+          shutil.copyfile(root/'host.json',pathlib.Path(os.environ['RUNNER_TEMP'])/'recorded-scope-job'/'host.json')
+          PY
+      - name: Prepare pinned source decoding dependencies
+        run: |
+          python3.12 -B -m venv "$RUNNER_TEMP/recorded-scope-venv"
+          py="$RUNNER_TEMP/recorded-scope-venv/bin/python"
+          "$py" -B -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+          "$py" -B -VV > "$RUNNER_TEMP/recorded-scope-job/python.txt"
+      - name: Stage the fixed two URMP pieces and all three MusicNet recordings
+        run: |
+          py="$RUNNER_TEMP/recorded-scope-venv/bin/python"
+          "$py" -B rust/baseline/tools/dettato_urmp_sample.py stage --mirror --work "$RUNNER_TEMP/recorded-scope-jupiter"
+          "$py" -B rust/baseline/tools/dettato_urmp_diverse.py --work "$RUNNER_TEMP/recorded-scope-spring"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/recorded-scope-musicnet-source" --work "$RUNNER_TEMP/recorded-scope-musicnet"
+      - name: Acquire the exact eight original model and config files once
+        run: |
+          "$RUNNER_TEMP/recorded-scope-venv/bin/python" -B rust/baseline/tools/dettato_urmp_sample.py models \
+            --work "$RUNNER_TEMP/recorded-scope-jupiter"
+      - name: Freeze and independently verify the complete recorded-development cohort
+        run: |
+          "$RUNNER_TEMP/recorded-scope-venv/bin/python" -B rust/baseline/tools/dettato_instrument_scope_recorded.py prepare \
+            --work "$RUNNER_TEMP/recorded-scope" \
+            --urmp-jupiter "$RUNNER_TEMP/recorded-scope-jupiter" \
+            --urmp-spring "$RUNNER_TEMP/recorded-scope-spring" \
+            --musicnet "$RUNNER_TEMP/recorded-scope-musicnet" \
+            --musicnet-root "$RUNNER_TEMP/recorded-scope-musicnet-source" \
+            --models "$RUNNER_TEMP/recorded-scope-jupiter/models"
+      - name: Verify all original tensors and native graphs before inference
+        run: |
+          python -B rust/baseline/tools/dettato_eval.py graph \
+            --work "$RUNNER_TEMP/recorded-scope" --host "$RUNNER_TEMP/recorded-scope-host/pianino-recognize"
+      - name: Prepare the independently pinned upstream CPU reference
+        run: |
+          src="$RUNNER_TEMP/recorded-scope-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          py="$RUNNER_TEMP/recorded-scope-venv/bin/python"
+          "$py" -B -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch==2.5.1"
+          "$py" -B -m pip install --disable-pip-version-check "numpy==1.26.4" "scipy==1.14.1" "soundfile==0.13.1" "soxr==0.5.0.post1" "pretty_midi==0.2.10" "safetensors==0.5.3" "mido==1.3.3"
+          "$py" -B -m pip freeze > "$RUNNER_TEMP/recorded-scope/evidence/reference-environment.txt"
+          git -C "$src" rev-parse HEAD > "$RUNNER_TEMP/recorded-scope/evidence/upstream-commit.txt"
+      - name: Measure all five recordings once and retain candidate refusals
+        id: measure
+        run: |
+          "$RUNNER_TEMP/recorded-scope-venv/bin/python" -B rust/baseline/tools/dettato_instrument_scope_recorded.py evaluate \
+            --work "$RUNNER_TEMP/recorded-scope" \
+            --host "$RUNNER_TEMP/recorded-scope-host/pianino-recognize" \
+            --source "$RUNNER_TEMP/recorded-scope-upstream" --case-timeout 1800
+      - name: Require complete all-five measurement separately from candidate quality
+        if: ${{ always() && (steps.measure.outcome == 'success' || steps.measure.outcome == 'failure') }}
+        run: |
+          python -B - "$RUNNER_TEMP/recorded-scope/evidence/instrument-scope-recorded-evaluation.json" "$RUNNER_TEMP/recorded-scope-host/host.json" <<'PY'
+          import json,pathlib,sys
+          r=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
+          host=json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'))
+          names={'urmp-01-jupiter','urmp-08-spring','musicnet-2382-10206-1244126',
+                 'musicnet-2416-10206-1242078','musicnet-2628-10718-1249246'}
+          plan={'whole_source_reference':5,'scope_native':5,'ordinary_control':1,
+                'reference_context':0,'partition_probe':0,'global_probe':0,
+                'case_timeout_seconds':1800,'maximum_inference_processes':11}
+          if (r.get('schema')!='pianino-dettato-instrument-scope-recorded-evaluation-v1'
+              or r.get('measurement_complete') is not True
+              or type(r.get('requested_cases')) is not int or r['requested_cases']!=5
+              or type(r.get('measured_cases')) is not int or r['measured_cases']!=5
+              or len(r.get('results',[]))!=5 or {x.get('case') for x in r['results']}!=names
+              or any(x.get('measured') is not True for x in r['results'])
+              or r.get('execution_plan')!=plan
+              or r.get('native_sha256')!=host.get('sha256')
+              or r.get('model_lock_sha256')!='c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605'
+              or r.get('original_source_commit')!='097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a'
+              or r.get('ordinary_baseline_bytes_verified') is not True):
+              raise SystemExit('Fixed all-five recorded measurement is incomplete')
+          for key in ('accepted','promoted','heldout_confirmed','real_recordings_accepted',
+                      'release_accepted','production_default_changed'):
+              if r.get(key) is not False:
+                  raise SystemExit('Recorded-development evidence must not claim acceptance: '+key)
+          print('RECORDED_SCOPE_MEASUREMENT_COMPLETE',json.dumps({
+              'cases':5,'candidate_refusals':r.get('candidate_refusals'),
+              'candidate_quality_gate_pass':r.get('candidate_quality_gate_pass')},allow_nan=False))
+          PY
+      - name: Preserve source, budget and raw preparation receipts even on failure
+        if: always()
+        run: |
+          python -B - <<'PY'
+          import os,pathlib,shutil,subprocess
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          evidence=temp/'recorded-scope'/'evidence'
+          evidence.mkdir(parents=True,exist_ok=True)
+          job=temp/'recorded-scope-job'
+          if job.is_dir():
+              shutil.copytree(job,evidence/'workflow',dirs_exist_ok=True)
+          host=temp/'recorded-scope-host'/'host.json'
+          if host.is_file():
+              shutil.copyfile(host,evidence/'host.json')
+          for label in ('jupiter','spring','musicnet'):
+              staged=temp/('recorded-scope-'+label)/'evidence'
+              if staged.is_dir():
+                  shutil.copytree(staged,evidence/'staging'/label,dirs_exist_ok=True)
+          (evidence/'commit.txt').write_text(subprocess.check_output(['git','rev-parse','HEAD'],text=True),encoding='utf-8')
+          PY
+      - name: Retain complete and failed raw evidence without weights, source audio or upstream runtime
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-recorded-scope-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/recorded-scope/evidence/
+
+  candidate-quality:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the completed measurement without repeating inference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-recorded-scope-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recorded-scope-evidence
+      - name: Apply the frozen candidate gate to all five measured recordings
+        run: |
+          python -B - "$RUNNER_TEMP/recorded-scope-evidence/instrument-scope-recorded-evaluation.json" <<'PY'
+          import json,pathlib,sys
+          r=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
+          if r.get('measurement_complete') is not True:
+              raise SystemExit('Candidate verdict requires a completed measurement')
+          gates={key:r.get(key) for key in ('candidate_strict_gate_pass',
+              'candidate_nonregression_gate_pass','candidate_observed_partition_nonregression_gate_pass',
+              'candidate_quality_gate_pass')}
+          print('RECORDED_SCOPE_CANDIDATE_VERDICT',json.dumps({
+              'measurement_complete':True,'candidate_refusals':r.get('candidate_refusals'),
+              'gates':gates,'promoted':False,'independent_holdout':False,
+              'minimum_30_fragment_acceptance':False},allow_nan=False))
+          for key in ('accepted','promoted','heldout_confirmed','real_recordings_accepted',
+                      'release_accepted','production_default_changed'):
+              if r.get(key) is not False:
+                  raise SystemExit('Diagnostic candidate verdict must not promote acceptance: '+key)
+          if (type(r.get('candidate_cases')) is not int or r['candidate_cases']!=5
+              or r.get('candidate_refusals')!=[] or any(value is not True for value in gates.values())):
+              raise SystemExit('Recorded candidate quality did not pass; complete measurement and refusals remain evidence')
+          print('RECORDED_SCOPE_CANDIDATE_QUALITY_PASS_WITHOUT_PROMOTION')
+          PY

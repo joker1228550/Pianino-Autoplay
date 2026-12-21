@@ -392,11 +392,11 @@ def checked_corpus(work):
     return corpus
 
 
-def native_result(evidence, label, stdout, midi, case, process):
+def native_result(evidence, label, stdout, midi, case, process, frames=None):
     process_succeeded(process, label)
     status = parse_json(stdout)
     keys(status, ("status", "engine", "source_rate", "segments", "notes"), "native status")
-    frames = COHORT[case["id"]][1]
+    frames = COHORT[case["id"]][1] if frames is None else frames
     geometry = ev.source_geometry(frames, case["rate"])
     require(status["status"] == "completed" and status["engine"] == "dettato-native"
             and type(status["source_rate"]) is int and status["source_rate"] == case["rate"]
@@ -410,7 +410,7 @@ def native_result(evidence, label, stdout, midi, case, process):
     return notes, diagnostic, coverage
 
 
-def ordinary_control(work, host, case, env, baseline, diagnostic, timeout):
+def ordinary_control(work, host, case, env, baseline, diagnostic, timeout, frames=None):
     label = case["id"] + ".ordinary"
     path = work / "evidence" / (label + ".mid")
     require(diagnostic["dense_kernel"] in ("wide", "split"), "Missing ordinary-control kernel")
@@ -418,7 +418,7 @@ def ordinary_control(work, host, case, env, baseline, diagnostic, timeout):
     process, stdout = ev.measured(
         [host, "--dettato-native", work / "models", work / "corpus" / case["file"], path],
         work / "evidence", label, timeout, ordinary_env)
-    _, observed, coverage = native_result(work / "evidence", label, stdout, path, case, process)
+    _, observed, coverage = native_result(work / "evidence", label, stdout, path, case, process, frames)
     require(ev.exact_config_matches(diagnostic, observed, {}), "Ordinary-control CPU configuration differs")
     require(observed["segment_receipts"] == diagnostic["segment_receipts"]
             and observed["stitch_receipt"] == diagnostic["stitch_receipt"],
