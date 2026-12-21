@@ -541,8 +541,7 @@ fn scope_midi_pairing_rejects_nested_intervals_after_program_merge() {
     // A candidate must not claim a faithful baseline when the baseline
     // itself already changes note identity during SMF FIFO reconstruction.
     assert_eq!(
-        apply_decisions(&ambiguous, &rows, &[(0, vec![0]), (30, vec![1])], &stop)
-            .unwrap_err(),
+        apply_decisions(&ambiguous, &rows, &[(0, vec![0]), (30, vec![1])], &stop).unwrap_err(),
         "midi-pairing-ambiguity"
     );
 }
@@ -561,7 +560,10 @@ fn scope_midi_pairing_uses_tick_coalescence_and_velocity_order() {
     baseline.notes[1].note.velocity = 80;
     let candidate = apply_decisions(&baseline, &rows, &[(0, vec![0, 1])], &stop).unwrap();
     assert!(same_events(&baseline, &candidate));
-    assert_eq!(parsed_intervals(&candidate), [(0, 9600, 80), (0, 19200, 100)]);
+    assert_eq!(
+        parsed_intervals(&candidate),
+        [(0, 9600, 80), (0, 19200, 100)]
+    );
 }
 
 #[test]
@@ -573,11 +575,7 @@ fn scope_midi_pairing_allows_fifo_overlap_unisons_and_writer_minimum() {
             (0.5, 2., 100),
             [(0, 9600, 80), (4800, 19200, 100)],
         ),
-        (
-            (0., 1., 80),
-            (0., 1., 100),
-            [(0, 9600, 80), (0, 9600, 100)],
-        ),
+        ((0., 1., 80), (0., 1., 100), [(0, 9600, 80), (0, 9600, 100)]),
         (
             (0., 1., 80),
             (1., 2., 100),
