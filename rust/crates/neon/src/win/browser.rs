@@ -29,6 +29,26 @@ pub use runtime::Apartment;
 pub const WAKE: u32 = 0x8076;
 static NEXT_HOST: AtomicU64 = AtomicU64::new(1);
 
+/// Opt-in timing for a private CI loopback fixture. No URLs, profile names,
+/// user data or COM objects are recorded. Ordinary launches do no trace I/O.
+pub(super) fn startup_mark(stage: &'static str) {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    if !*ENABLED.get_or_init(|| {
+        std::env::var_os("PIANINO_BROWSER_STARTUP_TRACE").is_some()
+            && std::env::var_os("PIANINO_BROWSER_FIXTURE_ORIGIN").is_some()
+            && std::env::args_os().any(|arg| arg == "--ci")
+    }) {
+        return;
+    }
+    use std::io::Write;
+    let elapsed = START.get_or_init(Instant::now).elapsed().as_micros();
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "BROWSER_STARTUP {stage} {elapsed}"
+    );
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
     Starting,
@@ -413,7 +433,9 @@ impl Host {
             return Err("Нужен действительный владелец окна браузера.".into());
         }
         let initial_url = policy.navigate_target(initial_url)?;
+        startup_mark("runtime_begin");
         let runtime = runtime::Runtime::load(policy.provider, profile_root)?;
+        startup_mark("runtime_end");
         let generation = NEXT_HOST
             .fetch_add(1, Ordering::Relaxed)
             .checked_mul(1u64 << 32)
@@ -464,6 +486,7 @@ impl Host {
         }));
         let callback = handlers::Callback::create(&state, handlers::Kind::Environment);
         let profile = runtime::path_wide(&runtime.profile)?;
+        startup_mark("environment_call_begin");
         com::checked(
             unsafe {
                 (runtime.create)(
@@ -475,6 +498,7 @@ impl Host {
             },
             "Не удалось начать создание WebView2",
         )?;
+        startup_mark("environment_call_end");
         Ok(Self { state })
     }
     pub fn poll(&self) {

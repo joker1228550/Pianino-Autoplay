@@ -235,6 +235,7 @@ pub(super) fn open(
     url: &str,
     ci: bool,
 ) -> Result<(), String> {
+    browser::startup_mark("open_begin");
     if !matches!(provider, SourceId::OnlineSequencer | SourceId::VirtualPiano) {
         return Err("Встроенное окно доступно для Online Sequencer и Virtual Piano.".into());
     }
@@ -260,6 +261,7 @@ pub(super) fn open(
         }
         return Ok(());
     }
+    browser::startup_mark("window_begin");
     let class_name = wide(CLASS);
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.with(|value| value.get()) {
@@ -398,7 +400,10 @@ pub(super) fn open(
         cache_confirming: false,
     }));
     WINDOWS.with(|windows| windows.borrow_mut().push(window.clone()));
+    browser::startup_mark("window_end");
+    browser::startup_mark("host_begin");
     let host = window.borrow().create_host(url);
+    browser::startup_mark("host_end");
     {
         let mut window = window.borrow_mut();
         match host {
@@ -408,11 +413,13 @@ pub(super) fn open(
         window.layout();
         window.controls();
     }
+    browser::startup_mark("show_begin");
     unsafe {
         SetTimer(hwnd, TIMER, 100, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
     }
+    browser::startup_mark("open_end");
     Ok(())
 }
 
