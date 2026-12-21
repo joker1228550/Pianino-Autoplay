@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · M0 PASS / exact fixture rustfmt · 21 декабря 2026
+
+[M0 50830023161](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50830023161) SUCCESS на `2a5830c7`: exact Portable 29 649 032 bytes, SHA `8a2b18c65c73605cf9f97b6fa0ed8cd814c6fee342f3aa2f1ce0359d6b8832ef`, 15 files/128 imports, ranked 9 rows, artifact 17452542149. Точный rustfmt blob 24da5c3e интегрирован после окончания M0; исправление только тестового форматирования, новая combined gate требуется. 15/30 MusicNet measured across 5 completed shards, 13/15 strict parity (new 1819 third GM .868035), actual CPU study OPEN. Full acceptance OPEN.
+
 ## Рабочая точка · Windows isolation PASS / первые 9 MusicNet / ThinLTO · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-MUSICNET-LTO-RESULT.md): [50830023146](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50830023146) Linux/Windows Rust + numeric SUCCESS, 2369/2663 passed per profile, 16-thread regression PASS, formatter-only FAIL исправлен exact blob отдельно, M0 OPEN. [50829654678](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50829654678) 9/30 actual measured in 3 completed shards, strict 8/9; 2106 first GM .873449 despite pitch .997519. Новый opt-in portable ThinLTO `1e8786c3`, [50833000849](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50833000849) offline PASS обе ОС; actual CPU/trace OPEN. Full acceptance OPEN; ~93% historical.

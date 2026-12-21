@@ -255,7 +255,9 @@ fn archive_export_temp_directories_are_unique_at_the_same_clock_tick() {
     use std::{collections::BTreeSet, sync::Barrier, thread};
 
     let parent = ExportDir::new();
-    let foreign = parent.0.join(format!("pianino-archive-export-{}-7-0", std::process::id()));
+    let foreign = parent
+        .0
+        .join(format!("pianino-archive-export-{}-7-0", std::process::id()));
     fs::create_dir(&foreign).unwrap();
     fs::write(foreign.join("sentinel"), b"foreign").unwrap();
     let sequence = AtomicU64::new(0);
