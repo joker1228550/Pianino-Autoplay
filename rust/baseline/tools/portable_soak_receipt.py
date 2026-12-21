@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics
 
 from portable_zip_receipt import portable_input, inventory, zip_binding
@@ -16,6 +17,7 @@ SECONDS=600
 HOUR_SOURCE="3dca4056faff5d7d35d27a416ecb2f217d16cd78"
 HOUR_SHA="9f5b7b51e68b56ecfa38e79197f13dc18fc59738aa518ea2ca6fcb3795468bc3"
 HOUR_SECONDS=3600
+EIGHT_HOUR_SECONDS=28800
 COUNTERS=("private_bytes","working_set_bytes","handles","gdi","user_objects")
 
 
@@ -30,7 +32,7 @@ def digest(data):
 
 
 def inspect_samples(samples,pid,seconds):
-    require(seconds in (SECONDS,HOUR_SECONDS) and isinstance(samples,list)
+    require(seconds in (SECONDS,HOUR_SECONDS,EIGHT_HOUR_SECONDS) and isinstance(samples,list)
             and seconds//5-2<=len(samples)<=6000, "Mixed cycle workload incomplete")
     fields=set(COUNTERS)|{"cpu_100ns","cycle","elapsed_ms","action_ms","run_id","stopped","hud_cancelled","pid"}
     for index,row in enumerate(samples,1):
@@ -45,14 +47,15 @@ def inspect_samples(samples,pid,seconds):
             require(row["run_id"]>prior["run_id"] and row["elapsed_ms"]>prior["elapsed_ms"]
                     and row["cpu_100ns"]>=prior["cpu_100ns"],"Repeated run or nonmonotonic counters")
     require(samples[-1]["elapsed_ms"]>=seconds*1000-10_000,"Last cycle ends too early")
-    if seconds==HOUR_SECONDS:
-        # Check actual start times in addition to the final elapsed counter.
-        # A delayed cluster of samples cannot stand in for an hour of cycles.
+    if seconds in (HOUR_SECONDS,EIGHT_HOUR_SECONDS):
+        # Check actual start times as well as the final elapsed counter.
+        # A delayed cluster of samples cannot replace a continuous run.
         starts=[r["elapsed_ms"]-r["action_ms"] for r in samples]
-        require(718<=len(samples)<=722 and 0<=starts[0]<=1000
+        expected_cycles=seconds//5
+        require(expected_cycles-2<=len(samples)<=expected_cycles+2 and 0<=starts[0]<=1000
                 and all(0<b-a<=15_000 for a,b in zip(starts,starts[1:]))
                 and samples[-1]["elapsed_ms"]<=seconds*1000+15_000,
-                "Hour cycle coverage has gaps or an invalid clock")
+                "Soak cycle coverage has gaps or an invalid clock")
         require(all(a["elapsed_ms"]<=b["elapsed_ms"]-b["action_ms"]
                     for a,b in zip(samples,samples[1:])), "Sequential native cycles overlap")
     stable=samples[3:]
@@ -81,9 +84,20 @@ def hour_diagnostics(rows):
                 physical_latency_measured=False)
 
 
-def verify(archive,evidence,*,hour=False):
-    require(type(hour) is bool,"Invalid soak profile")
-    source,sha,seconds=(HOUR_SOURCE,HOUR_SHA,HOUR_SECONDS) if hour else (SOURCE,SHA,SECONDS)
+def binding(hour, eight_hours, source_commit, portable_sha256):
+    require(type(hour) is bool and type(eight_hours) is bool and not (hour and eight_hours),
+            "Invalid soak profile")
+    if eight_hours:
+        require(isinstance(source_commit,str) and re.fullmatch("[0-9a-f]{40}",source_commit)
+                and isinstance(portable_sha256,str) and re.fullmatch("[0-9a-f]{64}",portable_sha256),
+                "Eight-hour mode needs the exact independently confirmed candidate SHA and archive SHA-256")
+        return source_commit,portable_sha256,EIGHT_HOUR_SECONDS
+    require(source_commit is None and portable_sha256 is None,"Overrides require eight-hour mode")
+    return (HOUR_SOURCE,HOUR_SHA,HOUR_SECONDS) if hour else (SOURCE,SHA,SECONDS)
+
+
+def verify(archive,evidence,*,hour=False,eight_hours=False,source_commit=None,portable_sha256=None):
+    source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256)
     portable=portable_input(archive,source)
     require(portable.sha256==sha,"Wrong verified Portable")
     raw=read_file(evidence/"result.json",8*1024*1024)
@@ -103,9 +117,9 @@ def verify(archive,evidence,*,hour=False):
             and report["exe_sha256"]==digest(portable.files["Pianino_Studio.exe"]),
             "Changed package inventory or executable")
     stats=inspect_samples(rows,report["pid"],seconds)
-    if hour:
+    if hour or eight_hours:
         require(rows[-1]["elapsed_ms"]<=report["elapsed_ms"]<=seconds*1000+15_000,
-                "Invalid complete hour clock")
+                "Invalid complete soak clock")
     require(stats==report["resources"] and stats["private_growth_within_10_percent"]
             and stats["handle_medians_not_increased"],"Independent resource gate failed")
     require(len(report["captures"])==1 and report["captures"][0]["file"]=="soak-final.png",
@@ -127,6 +141,9 @@ def verify(archive,evidence,*,hour=False):
     if hour:
         result.update(profile="one-hour-software",continuous_hour_screen_passed=True,
                       timing_and_resource_observations=hour_diagnostics(rows))
+    if eight_hours:
+        result.update(profile="eight-hour-software",continuous_eight_hour_screen_passed=True,
+                      timing_and_resource_observations=hour_diagnostics(rows))
     return result
 
 
@@ -135,9 +152,14 @@ if __name__=="__main__":
     p.add_argument("--archive",type=Path,required=True)
     p.add_argument("--evidence",type=Path,required=True)
     p.add_argument("--report",type=Path,required=True)
-    p.add_argument("--hour",action="store_true",help="Use exact pinned one-hour candidate")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--hour",action="store_true",help="Use exact pinned one-hour candidate")
+    mode.add_argument("--eight-hours",action="store_true",help="Verify an exact 28800-second software soak")
+    p.add_argument("--source-commit")
+    p.add_argument("--portable-sha256")
     a=p.parse_args()
-    report=verify(a.archive,a.evidence,hour=a.hour)
+    report=verify(a.archive,a.evidence,hour=a.hour,eight_hours=a.eight_hours,
+                  source_commit=a.source_commit,portable_sha256=a.portable_sha256)
     with a.report.open("x",encoding="utf-8") as out:
         json.dump(report,out,indent=2,allow_nan=False)
         out.write("\n")
