@@ -1,10 +1,25 @@
 # Personal music Full v2 — контракт реализации
 
-Статус этого документа: код подготовлен для проверки Rust/Windows CI. Локальная
-компиляция не заявляется: в текущем рабочем окружении нет Cargo/rustfmt. Результат
-сборки, нативной установки, повторного открытия и восстановления должен быть
-зафиксирован отдельным отчётом с SHA проверенного коммита. Этот документ не
-закрывает Full release или физическую приёмку.
+Статус: реализация и регрессии проверены в Linux/Windows Rust matrix исходника
+`d170aa182f0221fb625c3890f0a61fe97b38227f`:
+[run 50691903710](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710).
+[Настоящий music-only корпус](Studio-3187-20261221-PERSONAL-FULL-RESULT.md)
+прошёл отдельный полный Linux цикл с сохранением 65 active + 90 inactive в
+Prepared; 155 active получены только явным восстановлением в тестовом профиле.
+[M0/Portable d170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691906373)
+завершился SUCCESS, все 7 workflows этой ревизии прошли.
+Публичный синтетический [Windows/Linux Full v2](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50695609886)
+на исходнике проверки `5b52eba7` с тем же приложением B=`d170` — SUCCESS:
+27 действий, 17 наблюдений, 26 отрицательных контролей; две разные сохранённые
+записи восстановлены, отмена сохраняет профиль, повтор не даёт дублей.
+Визуальная проверка **9 кадров Full при 96 DPI — PASS**: 5 Studio 960×600
+и 4 Setup 924×665; управляющие подписи читаемы, перекрытий не обнаружено.
+[Повторный read-only reader 50696785886](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50696785886/job/156436318798)
+снова прошёл с 26 отрицательными контролями. Это не физическая проверка
+разных DPI или Narrator. Первый capture FAIL run
+50694515294 и границы нового результата сохранены в [общей сводке](Studio-3187-20261221-FULL-V2-INTEGRATION.md).
+Этот документ сохраняет контракт формата и не закрывает личный Windows Full,
+все legacy settings, Full release или физическую приёмку.
 
 ## Назначение и совместимость
 
@@ -134,7 +149,13 @@ install → перенос папки → reopen → restore двух разли
 музыкальными bytes → повторный restore → обратный экспорт; изменение staging,
 source, native origin и гонку существующей Music; отсутствие fallback; PNFULL2
 и data-only copy; подтверждение PNCURRENT2; невозможность автоматического
-подключения вокала. Тесты внесены, но их исполнение требует свежего CI.
+подключения вокала. Эти регрессии прошли Linux/Windows debug и release в
+[Rust matrix d170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710).
+Фактические 9 команд на настоящем музыкальном пакете описаны в отдельном
+[Linux music-only результате](Studio-3187-20261221-PERSONAL-FULL-RESULT.md).
+Нативный публичный Windows Full v2 и независимый Linux reader прошли в
+[run 50695609886](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50695609886);
+визуальная проверка 9 кадров Full при 96 DPI — PASS; физическая приёмка и Narrator остаются открытыми. Первый capture FAIL не удалён из истории.
 
 Публичная native fixture должна использовать синтетический источник: 1 active,
 2 trash, 1 pending queue, metadata primary/backup и raw MIDI. Реальные личные

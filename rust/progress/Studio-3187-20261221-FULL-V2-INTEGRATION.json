@@ -1,0 +1,868 @@
+{
+  "schema": "pianino.studio3187.full-v2.integration.v1",
+  "date": "2026-12-21",
+  "timezone": "Europe/Moscow",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/neon-studio-20261207",
+  "product_source_commit": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+  "full_proof_source_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+  "dettato_source_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+  "status": "IMPLEMENTATION_AND_SCOPED_CI_VERIFIED_ACCEPTANCE_OPEN",
+  "release_accepted": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "personal_windows_full_accepted": false,
+  "ordinary_channel_configured": false,
+  "architecture": {
+    "current_schema": "pianino-current-bundle-v2",
+    "tokens": [
+      "PNCURRENT2",
+      "PNFULL2",
+      "PNINITIAL2"
+    ],
+    "v1_compatibility_preserved": true,
+    "origin": "Music/MusicTransferOrigin",
+    "installation_publication": "atomic Music directory",
+    "preserves": [
+      "active music",
+      "inactive trash with distinct legacy IDs",
+      "raw indices",
+      "raw MIDI",
+      "primary and backup metadata",
+      "inactive pending queue/cache"
+    ],
+    "automatic_playback": false,
+    "automatic_voice_or_seat_input": false,
+    "automatic_trash_restore": false,
+    "automatic_audio_relink": false,
+    "limits": {
+      "manifest_max_bytes": 524288,
+      "zip_max_bytes": 268435456,
+      "inflated_max_bytes": 268435456,
+      "active_min": 1,
+      "active_max": 1024,
+      "trash_min": 0,
+      "trash_max": 10000,
+      "archive_members_max": 20001
+    }
+  },
+  "matrix": {
+    "run_id": 50691903710,
+    "source_commit": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+    "status": "success",
+    "linux": {
+      "debug": {
+        "targets": 50,
+        "passed": 2331,
+        "failed": 0,
+        "ignored": 33
+      },
+      "release": {
+        "targets": 50,
+        "passed": 2331,
+        "failed": 0,
+        "ignored": 33
+      }
+    },
+    "windows": {
+      "debug": {
+        "targets": 50,
+        "passed": 2623,
+        "failed": 0,
+        "ignored": 38,
+        "filtered": 0
+      },
+      "release": {
+        "targets": 50,
+        "passed": 2623,
+        "failed": 0,
+        "ignored": 38,
+        "filtered": 0
+      }
+    },
+    "format": "PASS",
+    "clippy_linux": "PASS",
+    "clippy_windows": "PASS",
+    "numeric_review": "PASS_NOT_MODEL_INFERENCE",
+    "note": "Counts are per debug/release command; focused diagnostics are not added to these totals."
+  },
+  "product_workflows": [
+    {
+      "id": 50691903910,
+      "name": "Pianino Rust explicit signed package resume",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903910"
+    },
+    {
+      "id": 50691903474,
+      "name": "Pianino current bundle focused",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903474"
+    },
+    {
+      "id": 50691903633,
+      "name": "Pianino signed models focused",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903633"
+    },
+    {
+      "id": 50691903955,
+      "name": "Pianino Rust local setup and retained launcher",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903955"
+    },
+    {
+      "id": 50691903550,
+      "name": "Pianino Rust explicit signed package download",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903550"
+    },
+    {
+      "id": 50691903710,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710"
+    },
+    {
+      "id": 50691906373,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691906373"
+    }
+  ],
+  "portable": {
+    "run_id": 50691906373,
+    "job_id": 156420899163,
+    "source_commit": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+    "artifact_id": 17393219481,
+    "artifact_bytes": 80222457,
+    "artifact_sha256": "9760475fd9f5ea3fab41fcc0b823f9b61314557ebba3b1af4fd435a110f82539",
+    "bytes": 29546330,
+    "sha256": "669a0510ce40427c2327be969749a62939ad0383b5e1eb3a04d5f8d45e03793b",
+    "inventory_sha256": "aa00cecd2708ffbe2b9bd95d49d58d0fdc3142e166f5a36ffb41b8d7855abad6",
+    "files": 15,
+    "checksum_lines": 14,
+    "exact_payload_verification": true,
+    "byte_exact_rezip_from_unchanged_payload": true,
+    "packaging_cli_reexecuted_on_linux": false,
+    "native_processes": 2,
+    "clean_exits": 2,
+    "uia_observations": 22,
+    "visually_reviewed_pngs": 3,
+    "png_dimensions": [
+      880,
+      520
+    ],
+    "dpi": 96,
+    "text_scale_125_preserved": true,
+    "extracted_zip_fixed_and_adaptive_trials": "PASS",
+    "packaging_tests": {
+      "discovered": 28,
+      "passed": 25,
+      "skipped": 3,
+      "failed": 0
+    },
+    "fixture_production_cli": {
+      "count": 3,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "byte_checked_stdout": true,
+      "settings_migrated": false,
+      "autoplay": false
+    },
+    "fixture": {
+      "schema": "public-music-only-full-native-fixture-v2",
+      "active": 1,
+      "trash": 2,
+      "pending_queue": 1,
+      "raw_midi": 1,
+      "retained_files_including_manifest": 9,
+      "primary_and_backup_metadata_distinct": true,
+      "active_original_attachments": 0,
+      "optional_auto_missing": 1
+    },
+    "full_fixture_json_sha256": "747edcad5b721f9e9c563b7e58aeacb7fdf11f9a414aec88fded996e4097b308"
+  },
+  "personal_music": {
+    "result": "PASS_LINUX_MUSIC_ONLY",
+    "report": "Studio-3187-20261221-PERSONAL-FULL-RESULT.md",
+    "companion_artifact_id": 17392866946,
+    "companion_artifact_bytes": 6177230,
+    "companion_artifact_sha256": "7ef7fce7f2dccd8e522343bd326cabee88514f1d9fa146d61dd5e4af2619814d",
+    "companion_bytes": 6773120,
+    "companion_sha256": "aabfb043f6e7c72dd738edb2b87bc81574ad6b02adce652af5686f67a8671e96",
+    "cli_invocations": 9,
+    "successful_invocations": 8,
+    "expected_repeat_initial_refusals": 1,
+    "initial_active": 65,
+    "initial_inactive": 90,
+    "prepared_active": 65,
+    "prepared_inactive": 90,
+    "explicit_restore_added": 90,
+    "after_restore_active": 155,
+    "repeat_restore_added": 0,
+    "repeat_restore_existing": 90,
+    "retained_files_including_manifest": 1245,
+    "raw_metadata_files": 1214,
+    "raw_midi_files": 24,
+    "active_original_attachments": 7,
+    "covers_or_cache_images": 1,
+    "optional_auto_missing": 6,
+    "inactive_pending_queue_links": 1,
+    "reverse_export_files": 1399,
+    "reverse_export_inventory": {
+      "music": 155,
+      "indices": 2,
+      "raw_metadata": 1214,
+      "raw_midi": 24,
+      "image": 1,
+      "preservation_proofs": 2,
+      "scope_receipt": 1
+    },
+    "exact_retained_and_reverse_export_comparison": true,
+    "original_zip_unchanged": true,
+    "extracted_source_unchanged": true,
+    "prepared_source_unchanged": true,
+    "archive_sha256": "022ccf7ddf88ba644ef904c12a91e4cb3ed2f5ff72084deff91d2f0c7eb59843",
+    "current_manifest_sha256": "40c570722ba7de17c8cdb74ca9788697231064137ef70ea3786297cad679eede",
+    "private_payload_published": false,
+    "settings_accepted": false,
+    "windows_full_accepted": false,
+    "physical_acceptance": false
+  },
+  "full_native": {
+    "run_id": 50695609886,
+    "attempt": 1,
+    "source_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+    "windows_job": 156432563106,
+    "linux_reader_job": 156433477650,
+    "conclusion": "success",
+    "artifact": {
+      "key": "full",
+      "run": 50695609886,
+      "commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+      "conclusion": "success",
+      "workflow": ".github/workflows/pianino-rust-full.yml",
+      "id": 17393869171,
+      "name": "pianino-rust-full-50695609886-1",
+      "bytes": 247205161,
+      "sha": "8eb885eda014a6ea3002e1318bd7f70f0adc7f9dd0608fe025e97762bcff5e8c",
+      "verified": true,
+      "source_status": "completed",
+      "source_conclusion": "success"
+    },
+    "readback": {
+      "accessibility_accepted": false,
+      "application": {
+        "inventory_sha256": "aa00cecd2708ffbe2b9bd95d49d58d0fdc3142e166f5a36ffb41b8d7855abad6",
+        "portable_bytes": 29546330,
+        "portable_schema": "pianino-rust-portable-15-v1",
+        "portable_sha256": "669a0510ce40427c2327be969749a62939ad0383b5e1eb3a04d5f8d45e03793b",
+        "source_commit": "d170aa182f0221fb625c3890f0a61fe97b38227f"
+      },
+      "application_ci_mode": true,
+      "application_recompiled": false,
+      "duplicate_restore_unchanged": true,
+      "existing_profile_unchanged": true,
+      "full_sha256": "39d9d1e0382ee4669969568ea13e3f5dcd22cf0d65be7027b3de1e1abdc645d6",
+      "inference": false,
+      "initial_music": {
+        "archive_sha256": "e338d4f7234fa7ccfe774c9fadd79020bb77327cac4f8fd2dc784c42ff99cfba",
+        "bytes": 26559,
+        "covers": 0,
+        "manifest_sha256": "08170f03671986908e011dd0c1c69e82adcdd7688724b2c3a1b60e8ace9fcd57",
+        "metadata_files": 2,
+        "optional_auto_missing": 1,
+        "originals": 0,
+        "package_manifest_sha256": "59bf31ca48dd9b12c19dccaf02048a85ce5d890920881930b3614b760b06917c",
+        "tracks": 1,
+        "trash": 2
+      },
+      "initial_profile_index_verified": true,
+      "installed_reopen_verified": true,
+      "native_music_actions": 27,
+      "native_music_observations": 17,
+      "negative_controls": [
+        "personal-acceptance",
+        "personal-full-acceptance",
+        "accessibility-overclaim",
+        "ordinary-trust",
+        "wrong-actual-row-count",
+        "library-loaded-document",
+        "library-autoplay",
+        "library-not-open",
+        "update-seeded",
+        "studio-wrong-image",
+        "companion-did-not-exit",
+        "missing-source-binding",
+        "race-accepted",
+        "ordinary-created-install",
+        "missing-user-consent",
+        "lost-original-metadata-backup",
+        "cancel-wrote-library",
+        "implicit-trash-activation",
+        "same-native-id-for-two-trash-records",
+        "pending-queue-activated",
+        "reopen-lost-restored-state",
+        "duplicate-restore-added-records",
+        "missing-native-restore-confirmation",
+        "foreign-restore-window",
+        "companion-reports-old-trash",
+        "reopen-profile-changed"
+      ],
+      "ordinary_channel_configured": false,
+      "passed": true,
+      "pending_queue_preserved_inactive": true,
+      "personal_full_accepted": false,
+      "personal_music_used": false,
+      "physical_audio": false,
+      "physical_input": false,
+      "private_full_accepted": false,
+      "proof_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+      "raw_music_origin_verified": true,
+      "release_accepted": false,
+      "restore_cancel_unchanged": true,
+      "schema": "pianino.rust-full.readback.v2",
+      "seed_failure_halts_before_studio": true,
+      "synthetic_initial_music": true,
+      "two_distinct_trash_ids_restored": true,
+      "unchanged_portable": true,
+      "update_seed_absent": true
+    },
+    "native_studio_trials": [
+      {
+        "label": "new",
+        "mode": "first",
+        "pid": 5392,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "1bbea9e92af81b7e79afe5ee7eb35a55c9632005e0c30a18f99dbc350321155d"
+      },
+      {
+        "label": "reopen-restore",
+        "mode": "launch-installed",
+        "pid": 2060,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "1bbea9e92af81b7e79afe5ee7eb35a55c9632005e0c30a18f99dbc350321155d"
+      },
+      {
+        "label": "reopen-restored",
+        "mode": "launch-installed",
+        "pid": 6792,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "1bbea9e92af81b7e79afe5ee7eb35a55c9632005e0c30a18f99dbc350321155d"
+      },
+      {
+        "label": "existing",
+        "mode": "first",
+        "pid": 2324,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "1bbea9e92af81b7e79afe5ee7eb35a55c9632005e0c30a18f99dbc350321155d"
+      },
+      {
+        "label": "update-A",
+        "mode": "first",
+        "pid": 1212,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44"
+      },
+      {
+        "label": "update-B",
+        "mode": "install-first",
+        "pid": 3408,
+        "helper_exit_code": 0,
+        "child_exit_code": 0,
+        "image_sha256": "1bbea9e92af81b7e79afe5ee7eb35a55c9632005e0c30a18f99dbc350321155d"
+      }
+    ],
+    "cli_listings": [
+      {
+        "stage": "initial",
+        "exit_code": 0,
+        "image_sha256": "b2e32e51ca2ed2d0a2c65fc570ca598c7222458efb8d1f2e870d667c581830c8"
+      },
+      {
+        "stage": "restored",
+        "exit_code": 0,
+        "image_sha256": "b2e32e51ca2ed2d0a2c65fc570ca598c7222458efb8d1f2e870d667c581830c8"
+      },
+      {
+        "stage": "retried",
+        "exit_code": 0,
+        "image_sha256": "b2e32e51ca2ed2d0a2c65fc570ca598c7222458efb8d1f2e870d667c581830c8"
+      }
+    ],
+    "focused_setup_unit_runs": [
+      {
+        "name": "setup::initial_contract::tests::full_selector_is_exact_bounded_and_cannot_supply_runtime_trust",
+        "exit_code": 0
+      },
+      {
+        "name": "setup::initial_contract::tests::initial_manifest_must_be_pinned_by_the_already_signed_portable_build",
+        "exit_code": 0
+      },
+      {
+        "name": "setup::initial_contract::tests::personal_selector_preserves_scope_counts_and_refuses_version_downgrade",
+        "exit_code": 0
+      },
+      {
+        "name": "setup::initial_contract::tests::personal_manifest_binds_retained_package_and_metadata_count",
+        "exit_code": 0
+      }
+    ],
+    "focused_setup_unit_note": "Four individually selected tests: 1 passed and 103 filtered per run; not 104 executed in each focused command.",
+    "source_manifest_files": 128,
+    "script_selftests_windows": 26,
+    "script_selftests_linux": 26,
+    "visual": {
+      "result": "PASS_SCOPED",
+      "reviewer": "root",
+      "frames": [
+        {
+          "file": "ordinary-refused.png",
+          "bytes": 23542,
+          "sha256": "7f3c2e0e6d9d3cb222504f3708915101a4e5f81220677b5128301e5e91eea355",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Setup 924x665, 96 DPI"
+        },
+        {
+          "file": "new-plan.png",
+          "bytes": 33583,
+          "sha256": "dd82c12c548617dd8eac8ef1fc97c859b615194e205aaef356ca4c3342f8b4a3",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Setup 924x665, 96 DPI"
+        },
+        {
+          "file": "new-initial-library.png",
+          "bytes": 40024,
+          "sha256": "a10f13889f3a33b3173fb5cbb0426eabe4e1ff7f1295ce659e309422582e4813",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Studio 960x600, 96 DPI"
+        },
+        {
+          "file": "r1-confirm-cancel.png",
+          "bytes": 37658,
+          "sha256": "2df1989affdfc714f9ed98aa38ef8f2752ddc92f54a4c347905f693b66c377df",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Studio 960x600, 96 DPI"
+        },
+        {
+          "file": "r1-restored-c.png",
+          "bytes": 35998,
+          "sha256": "5c5ba5a65e73219e26e48632af26d53a2563c326cb087abb478121d326970bee",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Studio 960x600, 96 DPI"
+        },
+        {
+          "file": "r2-reopened-c.png",
+          "bytes": 36990,
+          "sha256": "5cd87f7fa5837af1d4ced2a5d9ab3aadc458898ed33b41b96568f7f64104c579",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Studio 960x600, 96 DPI"
+        },
+        {
+          "file": "r2-confirm-repeat.png",
+          "bytes": 37900,
+          "sha256": "2d0a71270c1bf5b19b54da4e80cafaf5317e7e7d5a91601dd2f3ff08df1c053c",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Studio 960x600, 96 DPI"
+        },
+        {
+          "file": "existing-plan.png",
+          "bytes": 32207,
+          "sha256": "5099d278e1cf5c142c222fbbf79d26b43387e2f16d23c9675beb78b9c9f85210",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Setup 924x665, 96 DPI"
+        },
+        {
+          "file": "race-failed.png",
+          "bytes": 26229,
+          "sha256": "e2957e61b946e43d3330f20bf62666e1b1a139b8d165354fdaeb59b498788c70",
+          "visual_review": "PASS_SCOPED",
+          "scope": "Setup 924x665, 96 DPI"
+        }
+      ],
+      "scope": "Nine actual CI PNGs at 96 DPI. No observed control overlap or unreadable control labels. Long library identifier is intentionally ellipsized; Setup status has a vertical scrollbar. No physical accessibility or monitor-DPI acceptance."
+    },
+    "saved_trash_captures": [
+      {
+        "label": "r1-confirm-cancel",
+        "marked": true,
+        "palette": {
+          "background": 324497,
+          "surface": 26325,
+          "border": 0,
+          "cyan": 9964,
+          "marked": 73936
+        },
+        "geometry": {
+          "client": [
+            960,
+            600
+          ],
+          "dpi": 96,
+          "origin": [
+            8,
+            69
+          ],
+          "virtual": [
+            0,
+            0,
+            1024,
+            768
+          ]
+        }
+      },
+      {
+        "label": "r1-restored-c",
+        "marked": false,
+        "palette": {
+          "background": 326113,
+          "surface": 109257,
+          "border": 112,
+          "cyan": 1016,
+          "marked": 0
+        },
+        "geometry": {
+          "client": [
+            960,
+            600
+          ],
+          "dpi": 96,
+          "origin": [
+            8,
+            69
+          ],
+          "virtual": [
+            0,
+            0,
+            1024,
+            768
+          ]
+        }
+      },
+      {
+        "label": "r2-reopened-c",
+        "marked": false,
+        "palette": {
+          "background": 324728,
+          "surface": 109257,
+          "border": 112,
+          "cyan": 1016,
+          "marked": 0
+        },
+        "geometry": {
+          "client": [
+            960,
+            600
+          ],
+          "dpi": 96,
+          "origin": [
+            8,
+            69
+          ],
+          "virtual": [
+            0,
+            0,
+            1024,
+            768
+          ]
+        }
+      },
+      {
+        "label": "r2-confirm-repeat",
+        "marked": true,
+        "palette": {
+          "background": 324495,
+          "surface": 26325,
+          "border": 0,
+          "cyan": 10242,
+          "marked": 73904
+        },
+        "geometry": {
+          "client": [
+            960,
+            600
+          ],
+          "dpi": 96,
+          "origin": [
+            8,
+            69
+          ],
+          "virtual": [
+            0,
+            0,
+            1024,
+            768
+          ]
+        }
+      }
+    ],
+    "same_portable_as_m0": true,
+    "personal_music_used": false,
+    "settings_migration_accepted": false,
+    "additional_structural_readback": {
+      "uia_commands": 64,
+      "uia_client_exit_code": 0,
+      "profile_snapshots": 16,
+      "library_counts_at_open": [
+        1,
+        1,
+        3,
+        1,
+        0,
+        0
+      ],
+      "cancel_profile_files": 18,
+      "restored_reopened_retried_files": 22,
+      "existing_profile_files": 9,
+      "update_profile_files": 2
+    }
+  },
+  "prior_full_failure": {
+    "run_id": 50694515294,
+    "source_commit": "ad76e2f61a20dcbfb04b1e1640cea3c56b949d63",
+    "job_id": 156429128945,
+    "conclusion": "failure",
+    "stage": "r1-confirm-cancel capture",
+    "completed_actions": 9,
+    "completed_observations": 5,
+    "actual_state": {
+      "active": 1,
+      "marked": 2,
+      "phase": 4,
+      "confirm": 1,
+      "error": 0
+    },
+    "refused_frame_retained": false,
+    "diagnosis": "Generic capture demanded more than 30 BORDER pixels. Source inspection indicated valid selected CYAN checkboxes could have zero BORDER. Exact first-run raster cause cannot be proved because that refused frame was not retained. New successful marked frames independently contain BORDER=0.",
+    "fix_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+    "fix_scope": "Full harness only; product executable and shared recognition/candidate capture unchanged",
+    "region_checks": 8,
+    "retains_both_refused_rasters": true,
+    "printwindow_success_required": true
+  },
+  "evidence_export": {
+    "branch": "verification/proof-export-20261221",
+    "source_commit": "427fd82c2ea9dc4b2e1fffbab5227b78eabb3028",
+    "run_id": 50696785886,
+    "job_id": 156436318798,
+    "status": "success",
+    "pinned_checkout": "5b52eba72e2d380f1eb948521d81928722da9abf",
+    "completion": {
+      "files": 62,
+      "bytes": 1473760,
+      "full_source_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+      "dettato_source_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+      "new_inference": false,
+      "personal_data": false
+    },
+    "downloads": [
+      {
+        "key": "full",
+        "run": 50695609886,
+        "commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+        "conclusion": "success",
+        "workflow": ".github/workflows/pianino-rust-full.yml",
+        "id": 17393869171,
+        "name": "pianino-rust-full-50695609886-1",
+        "bytes": 247205161,
+        "sha": "8eb885eda014a6ea3002e1318bd7f70f0adc7f9dd0608fe025e97762bcff5e8c",
+        "verified": true,
+        "source_status": "completed",
+        "source_conclusion": "success"
+      },
+      {
+        "key": "dettato",
+        "run": 50690684841,
+        "commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+        "conclusion": "failure",
+        "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+        "id": 17393654036,
+        "name": "dettato-cpu-evidence-global-probe-50690684841-1",
+        "bytes": 198087,
+        "sha": "74a163ee8d56c1843416eb51da47919a02d757b2e34ba1ddc5e3a0e326500046",
+        "verified": true,
+        "source_status": "completed",
+        "source_conclusion": "failure"
+      },
+      {
+        "key": "repair",
+        "run": 50690684841,
+        "commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+        "conclusion": "failure",
+        "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+        "id": 17392661787,
+        "name": "dettato-cpu-evidence-repair-parallel-50690684841-1",
+        "bytes": 85523,
+        "sha": "38bf84281ee99a25396989aac0dc2a6e725b314103d0ac9fab3743a12af4236a",
+        "verified": true,
+        "source_status": "completed",
+        "source_conclusion": "failure"
+      }
+    ],
+    "exact_download_size_and_sha256_checked_in_ci": true,
+    "bounded_archive_extraction": true,
+    "full_reader_and_26_negative_controls_rerun": true,
+    "root_received_json_files": 53,
+    "root_received_png_files": 9,
+    "root_chunk_sequence_and_decoded_length_checked": true,
+    "root_full_png_visual_review": true,
+    "full_native_json": {
+      "bytes": 300388,
+      "sha256": "ad41d437960b8be46d78ef2caa7a42bfc7f1fa31106f7dec487e50cd2b8d9500"
+    },
+    "full_readback_json": {
+      "bytes": 2469,
+      "sha256": "60f5570c7d356d2da31574dad697d5439a4ce0328b6318fbd893236fb193ac97"
+    },
+    "new_inference": false,
+    "personal_payload": false,
+    "environment_note": "Local executor went offline after product/source publication and after local M0 and private music proof. Final Full artifact verification used this additional read-only GitHub Actions job; no local final Full artifact readback is claimed.",
+    "independent_export_hash_checks": {
+      "windows_agent": {
+        "json_files": 3,
+        "png_files": 9,
+        "size_and_sha256_matches": 12
+      },
+      "recognition_agent": {
+        "json_files": 51,
+        "bytes": 866772,
+        "global_json_files": 21,
+        "global_json_bytes": 505061,
+        "size_and_sha256_matches": 51
+      },
+      "shared_file": "download-provenance.json",
+      "all_distinct_exported_files_verified": 62
+    }
+  },
+  "dettato": {
+    "report": "Studio-3187-20261221-DETTATO-CONTEXT-PARITY.md",
+    "run_id": 50690684841,
+    "source_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+    "conclusion": "failure",
+    "global_job": 156417029332,
+    "repair_job": 156417029675,
+    "repair_job_conclusion": "success",
+    "global_artifact": {
+      "key": "dettato",
+      "run": 50690684841,
+      "commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+      "conclusion": "failure",
+      "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+      "id": 17393654036,
+      "name": "dettato-cpu-evidence-global-probe-50690684841-1",
+      "bytes": 198087,
+      "sha": "74a163ee8d56c1843416eb51da47919a02d757b2e34ba1ddc5e3a0e326500046",
+      "verified": true,
+      "source_status": "completed",
+      "source_conclusion": "failure"
+    },
+    "context_cases": 3,
+    "contexts": 7,
+    "overlapping_input_rows": 42,
+    "owned_attacks": 25,
+    "same_source_pcm_every_context": true,
+    "note_four_fields_hash_equal_all_contexts": true,
+    "premerge_partitions_and_programs_equal_all_contexts": true,
+    "all_context_processes_exited_zero": true,
+    "context_timeouts": 0,
+    "three_segments_context_program_parity": {
+      "matches": 7,
+      "total": 7,
+      "programs": [
+        71,
+        68,
+        80
+      ]
+    },
+    "three_segments_whole_song_program_parity": {
+      "matches": 3,
+      "total": 7,
+      "passed": false
+    },
+    "whole_song_disagreements_reproduced_by_upstream_on_same_contexts": 4,
+    "controls": {
+      "disjoint_program_matches": 6,
+      "disjoint_notes": 6,
+      "dual_program_matches": 12,
+      "dual_notes": 12
+    },
+    "truth_gm_matches": {
+      "three_segments": [
+        0,
+        7
+      ],
+      "disjoint": [
+        0,
+        6
+      ],
+      "dual": [
+        0,
+        12
+      ]
+    },
+    "first_observed_differing_stage": "grouper input features: full meta/probabilities/embeddings/hidden hashes differ in all 7 contexts",
+    "numerical_root_cause_proved": false,
+    "writer_fault_proved": false,
+    "full_song_gate_unchanged": true,
+    "raw_stderr_comparator_rerun_in_export": false,
+    "router_acceptance": "ineligible/nullable in every context; no routing/audio acceptance",
+    "local_trace_tests": 10,
+    "negative_trace_controls": 29,
+    "previous_partition_tests": 9,
+    "model_defaults_thresholds_changed": false,
+    "automatic_program_relabeling": false,
+    "real_music_quality_accepted": false,
+    "release_accepted": false,
+    "raw_json_readback": {
+      "export_run_id": 50696785886,
+      "consistency_checks": 137,
+      "previous_terminal_checks": 72,
+      "all_three_case_objects_exactly_match_terminal_records": true,
+      "recomputed_f32le_note_hashes": 7,
+      "recomputed_owned_attack_matches": 25,
+      "raw_stderr_comparator_rerun": false,
+      "native_pcm_bytes_rehashed": false
+    }
+  },
+  "history_preserved": [
+    "1f development matrix canceled; not reported as all green.",
+    "40ec fixes CI formatting, full sparse source closure and Windows long paths; new historical inference not performed.",
+    "9e3 corrects Setup helper expected test count 103 to 104.",
+    "d170 fixes Clippy duplicate_mod with a shared music_paths module; no lint suppression.",
+    "First private reader omitted 2 preservation proof files; exact inventory reader corrected.",
+    "First d170 private install ended exit 137 with unknown cause; fresh complete run passed; OOM is not proved.",
+    "40ec deployment/dirty workflow first attempts GitHub 502; failed-job reruns succeeded.",
+    "First Full run remains FAIL; fresh Full run succeeded after scoped capture correction.",
+    "Historical b458 evidence remains historical and unchanged."
+  ],
+  "open_gates": [
+    "Personal Windows Full install with the real music corpus and explicitly selected settings",
+    "Physical Windows 10/11, audio routing/output devices, MIDI, PTT before E, gameplay, long load",
+    "Narrator, IME and real monitor DPI/accessibility",
+    "Dettato full-song program parity and measured real-recording quality",
+    "Arbitrary YouTube source support",
+    "Publisher signature and real update feed; ordinary channel remains UNCONFIGURED"
+  ],
+  "acceptance_matrix": {
+    "rows": 43,
+    "active": 42,
+    "fully_accepted": 0,
+    "overall": "OPEN"
+  }
+}

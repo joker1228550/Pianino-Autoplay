@@ -1,6 +1,53 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
-## Рабочая точка · 21 декабря 2026
+## Рабочая точка · Full v2 · 21 декабря 2026
+
+Исходник нового программного блока —
+[`d170aa18`](https://github.com/joker1228550/Pianino-Autoplay/commit/d170aa182f0221fb625c3890f0a61fe97b38227f).
+[Personal music Full v2](rust/progress/Studio-3187-20261221-PERSONAL-FULL-RESULT.md)
+прошёл полный свежий Linux music-only цикл на настоящем музыкальном пакете.
+Prepared сохраняет **65 активных + 90 неактивных** композиций; только отдельный
+тестовый профиль после явного восстановления содержит **155 активных**.
+Повтор добавил 0. Исходный пакет, retained source и Prepared не изменились;
+155 музыкальных файлов и исходные метаданные обратного экспорта сверены побайтово.
+Музыка, голос и очередь автоматически не запускаются.
+
+[Rust matrix d170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710):
+Linux debug/release каждый **2331 passed / 0 failed / 33 ignored**, Windows
+debug/release каждый **2623 / 0 / 38**, по 50 test targets. Clippy обеих ОС
+и numeric-review PASS; ignored не засчитаны выполненными.
+Основной [M0/Portable d170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691906373)
+и все **7 workflows d170 — SUCCESS**. Независимый reader подтвердил
+15 файлов, 14 checksum-строк, два запуска извлечённого ZIP, два чистых
+завершения, 22 UIA-команды и три просмотренных кадра.
+
+Публичный [Windows/Linux Full v2](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50695609886)
+на исходнике проверки `5b52eba7`, с тем же B=`d170`, завершился **SUCCESS**:
+27 действий, 17 наблюдений, 26 отрицательных контролей, восстановление двух
+различных сохранённых ID, отмена без изменений и повтор без дублей.
+Визуальная проверка **9 кадров Full при 96 DPI — PASS**: 5 Studio 960×600
+и 4 Setup 924×665; управляющие подписи читаемы, перекрытий не обнаружено.
+[Повторный read-only reader 50696785886](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50696785886/job/156436318798)
+снова прошёл с 26 отрицательными контролями. Это не физическая проверка
+разных DPI или Narrator. Первый capture FAIL
+run 50694515294 сохранён в истории. Синтетическая fixture не является личным Full.
+
+[Сравнение контекстов Dettato](rust/progress/Studio-3187-20261221-DETTATO-CONTEXT-PARITY.md)
+подтвердило одинаковые labels и partitions на 7 контекстах. Для three-segments
+native/upstream на одинаковых контекстах совпали **7/7**; исходный whole-song
+результат **3/7 остаётся FAIL**. Все четыре отличия от full-source повторяются
+у upstream на тех же контекстах. Численная причина не доказана; truth GM
+**0/7, 0/6 и 0/12** и качество на реальных записях остаются OPEN.
+[Общая сводка](rust/progress/Studio-3187-20261221-FULL-V2-INTEGRATION.md)
+разделяет эти доказательства; исторический результат `b458` сохранён ниже.
+
+Полная приёмка **OPEN**: **43 основные строки / 42 действующих маршрута /
+0 полностью принятых**. Личный Windows Full и выбранный legacy `settings.json`,
+качество Dettato, произвольный YouTube URL, физические Windows 10/11,
+звук/MIDI/игра, Narrator/IME/DPI, длительная нагрузка и production publisher/feed
+остаются отдельными условиями. Ordinary — **UNCONFIGURED**, итоговый Release не принят.
+
+### Предыдущая рабочая точка · b45877bc · 21 декабря 2026
 
 Контрольный исходник —
 [`b45877bc`](https://github.com/joker1228550/Pianino-Autoplay/commit/b45877bc698e0f39061944a00f3ed63ff872cb31).

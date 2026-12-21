@@ -1,8 +1,8 @@
 {
   "schema": "pianino.dettato.context-parity-implementation.v1",
-  "observed_at_moscow": "2026-12-21T01:43:31+03:00",
+  "observed_at_moscow": "2026-12-21T02:56:34+03:00",
   "base_commit": "eaa11a1089e84b6729d09ff7a166356cbe5eecca",
-  "implementation_commit": "PENDING_ROOT_COMMIT",
+  "implementation_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
   "original_source_commit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
   "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
   "prior_failure": {
@@ -148,7 +148,7 @@
       "passed": true
     },
     "rust_compile": "NOT_RUN_LOCAL_TOOLCHAIN_UNAVAILABLE",
-    "rust_format": "STATIC_REVIEW_ONLY_CI_PENDING"
+    "rust_format": "NOT_RUN_LOCAL_TOOLCHAIN_UNAVAILABLE"
   },
   "planned_ci": {
     "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
@@ -170,7 +170,7 @@
       "*.long-comparison.json",
       "long-evaluation.json"
     ],
-    "native_original_weight_result": "PENDING_NEW_COMMIT_RUN",
+    "native_original_weight_result": "EXECUTED_50690684841_STRICT_FULL_SONG_FAIL_SAME_CONTEXT_DIAGNOSTIC_OBSERVED",
     "full_song_gate_may_remain_failure": true
   },
   "boundaries": {
@@ -178,8 +178,1251 @@
     "model_thresholds_changed": false,
     "inference_rules_changed": false,
     "inference_restarted_locally": false,
-    "dettato_programme_3_7": "OPEN",
+    "dettato_programme_3_7": "OPEN_STRICT_FULL_SONG_GATE_FAILED_CONTEXT_DEPENDENCE_OBSERVED",
     "model_quality_accepted": false,
-    "release_accepted": false
+    "release_accepted": false,
+    "native_upstream_same_context_pre_writer": "ARCHIVED_RESULT_CONFIRMED_7_OF_7_CONTEXTS",
+    "independent_global_artifact_readback": "VERIFIED_READ_ONLY_EXPORT_AND_HASHED_JSON_RECOUNT_NO_NATIVE_STDERR_COMPARATOR_RERUN"
+  },
+  "implementation_recorded_at_moscow": "2026-12-21T01:43:31+03:00",
+  "actual_ci": {
+    "run_id": 50690684841,
+    "source_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50690684841",
+    "global_job": {
+      "id": 156417029332,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50690684841/job/156417029332",
+      "conclusion": "failure",
+      "started_at": "2026-12-20T22:48:11Z",
+      "completed_at": "2026-12-20T23:43:47Z",
+      "wall_seconds": 3336,
+      "inference_step": 11,
+      "inference_started_at": "2026-12-20T22:49:51Z",
+      "inference_completed_at": "2026-12-20T23:43:41Z",
+      "inference_seconds": 3230,
+      "timed_out": false,
+      "failure": "Full-composition diagnostic gate did not pass",
+      "upload_conclusion": "success"
+    },
+    "artifact": {
+      "id": 17393654036,
+      "name": "dettato-cpu-evidence-global-probe-50690684841-1",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50690684841/artifacts/17393654036",
+      "bytes": 198087,
+      "sha256": "74a163ee8d56c1843416eb51da47919a02d757b2e34ba1ddc5e3a0e326500046",
+      "sha256_observed_in": [
+        "GitHub Actions artifact API",
+        "terminal upload log",
+        "Independent read-only export re-download length/SHA-256 check"
+      ],
+      "connector_download_completed": true,
+      "independent_zip_readback": true,
+      "independent_zip_readback_status": "VERIFIED_READ_ONLY_CI_EXTRACTION_AND_INDEPENDENT_HASHED_JSON_READBACK",
+      "independent_zip_readback_method": "Export run 50696785886 verifies exact run/API/artifact identity and complete ZIP length/SHA-256, extracts bounded members, exports bytes; this agent independently decodes JSON chunks, verifies length/SHA-256 and checks archived semantics"
+    },
+    "observed_data_source": "Terminal M1_DETTATO_LONG_CASE records crosschecked against byte-verified exported original artifact JSON; all three archived comparisons are exactly equal",
+    "independent_log_consistency_checks": {
+      "passed": true,
+      "count": 72,
+      "contexts": 7,
+      "context_note_rows": 42,
+      "checks": "source/native identities, exact reported geometry, row/PCM/decision flags, baseline naming and posterior crosschecks, recomputed owned-scope counts",
+      "limitation": "Historical first readback used terminal records only; subsequent exported raw-JSON verification is recorded separately"
+    },
+    "native_release_build": "PASS_IN_THIS_JOB",
+    "pinned_numpy_observer_unittests": "10/10_PASS_IN_THIS_JOB",
+    "native_sha256": "3629550e827ebfaab10e9325fabbfb33ea2290cbd6b326596f6b5a4937dd0a77",
+    "measured_cases": 3,
+    "contexts": 7,
+    "context_note_rows": 42,
+    "distinct_owned_source_attacks": 25,
+    "source_pcm_equal_contexts": 7,
+    "complete_note_pairings": 7,
+    "equal_pre_merge_partitions": 7,
+    "equal_pre_merge_namings": 7,
+    "context_rows_are_overlapping_and_not_distinct_source_attacks": true,
+    "reference_context_total_seconds": 523.6640100889999,
+    "cases": [
+      {
+        "case": "three-segments-22k",
+        "source_sha256": "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733",
+        "midi_sha256": "e934b653a8730af4098439bd2b8342e0fd81a325487cfefde8c09bdd299e77d5",
+        "source_seconds": 33.5,
+        "measured": true,
+        "diagnostic_parity_pass": false,
+        "synthetic_seam_pass": true,
+        "full_song_pitch_matches": 7,
+        "full_song_program_matches": 3,
+        "total_owned_notes": 7,
+        "same_context_owned_program_matches": 7,
+        "full_disagreements_reproduced_by_upstream_context": 4,
+        "owned_program_scope_states": {
+          "matches_both": 3,
+          "matches_context_only": 4
+        },
+        "native_program_counts": {
+          "68": 3,
+          "71": 3,
+          "80": 1
+        },
+        "whole_upstream_program_counts": {
+          "68": 7
+        },
+        "context_upstream_program_counts": {
+          "68": 3,
+          "71": 3,
+          "80": 1
+        },
+        "native_truth_program_matches": 0,
+        "whole_upstream_truth_program_matches": 0,
+        "reference_context_process": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 226.52385421100007,
+          "peak_rss_kib": 1858928
+        },
+        "contexts": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "source_pcm_sha256": "4b7a6a7c842a662153008c492bed6721c46188ded2c77bc7254443acc7f1c401",
+            "source_pcm_exact": true,
+            "native_rows": 4,
+            "upstream_rows": 4,
+            "mutually_unique_rows": 4,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "native_naming": {
+                  "notes": 4,
+                  "chosen": 71,
+                  "argmax": 73,
+                  "expected_credit": 71
+                },
+                "upstream_naming": {
+                  "notes": 4,
+                  "chosen": 71,
+                  "argmax": 73,
+                  "expected_credit": 71
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              705600
+            ],
+            "context": [
+              264600,
+              738675
+            ],
+            "source_pcm_sha256": "6a4c80a758cf6d98b6ef88248e9ea7028ea63a64b9aa7179aa6b12f560968761",
+            "source_pcm_exact": true,
+            "native_rows": 5,
+            "upstream_rows": 5,
+            "mutually_unique_rows": 5,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "native_naming": {
+                  "notes": 5,
+                  "chosen": 68,
+                  "argmax": 68,
+                  "expected_credit": 68
+                },
+                "upstream_naming": {
+                  "notes": 5,
+                  "chosen": 68,
+                  "argmax": 68,
+                  "expected_credit": 68
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          },
+          {
+            "segment_info": 3,
+            "core": [
+              705600,
+              738675
+            ],
+            "context": [
+              617400,
+              738675
+            ],
+            "source_pcm_sha256": "17fe0c7d651b49f9d4f887392ee0c95de4d4fa2dcca8881fb5dca34f6109d2b0",
+            "source_pcm_exact": true,
+            "native_rows": 2,
+            "upstream_rows": 2,
+            "mutually_unique_rows": 2,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1
+                ],
+                "upstream_members": [
+                  0,
+                  1
+                ],
+                "native_naming": {
+                  "notes": 2,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "upstream_naming": {
+                  "notes": 2,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          }
+        ]
+      },
+      {
+        "case": "disjoint-timbres-22k",
+        "source_sha256": "ff3fdb2985280f355f38e9621dd2a616a6a9a3672d7971e2d0069bee15783bb2",
+        "midi_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35",
+        "source_seconds": 21,
+        "measured": true,
+        "diagnostic_parity_pass": true,
+        "synthetic_seam_pass": true,
+        "full_song_pitch_matches": 6,
+        "full_song_program_matches": 6,
+        "total_owned_notes": 6,
+        "same_context_owned_program_matches": 6,
+        "full_disagreements_reproduced_by_upstream_context": 0,
+        "owned_program_scope_states": {
+          "matches_both": 6
+        },
+        "native_program_counts": {
+          "80": 6
+        },
+        "whole_upstream_program_counts": {
+          "80": 6
+        },
+        "context_upstream_program_counts": {
+          "80": 6
+        },
+        "native_truth_program_matches": 0,
+        "whole_upstream_truth_program_matches": 0,
+        "reference_context_process": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 151.38383060500018,
+          "peak_rss_kib": 1681432
+        },
+        "contexts": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "source_pcm_sha256": "4b1f0fb25008675b2197c6b96c75853a3acab8a506a20f478dd14aa9ca381a6b",
+            "source_pcm_exact": true,
+            "native_rows": 6,
+            "upstream_rows": 6,
+            "mutually_unique_rows": 6,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "native_naming": {
+                  "notes": 6,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "upstream_naming": {
+                  "notes": 6,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ],
+            "source_pcm_sha256": "e8007cf060bd02a74bea3834d421321ef2da9bc6d663f016465fcd5829d9a9b3",
+            "source_pcm_exact": true,
+            "native_rows": 3,
+            "upstream_rows": 3,
+            "mutually_unique_rows": 3,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2
+                ],
+                "native_naming": {
+                  "notes": 3,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "upstream_naming": {
+                  "notes": 3,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          }
+        ]
+      },
+      {
+        "case": "dual-timbres-22k",
+        "source_sha256": "e09fd7c5ce2df647ac14c302ee557af74081dfc3129bebdd4f8a2d95899baba7",
+        "midi_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+        "source_seconds": 21,
+        "measured": true,
+        "diagnostic_parity_pass": true,
+        "synthetic_seam_pass": true,
+        "full_song_pitch_matches": 12,
+        "full_song_program_matches": 12,
+        "total_owned_notes": 12,
+        "same_context_owned_program_matches": 12,
+        "full_disagreements_reproduced_by_upstream_context": 0,
+        "owned_program_scope_states": {
+          "matches_both": 12
+        },
+        "native_program_counts": {
+          "80": 12
+        },
+        "whole_upstream_program_counts": {
+          "80": 12
+        },
+        "context_upstream_program_counts": {
+          "80": 12
+        },
+        "native_truth_program_matches": 0,
+        "whole_upstream_truth_program_matches": 0,
+        "reference_context_process": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 145.75632527299967,
+          "peak_rss_kib": 1731304
+        },
+        "contexts": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "source_pcm_sha256": "8d9821a623a63396e4110ae9ff6f0ada8781c6866d10da98baf2e234d8b61d61",
+            "source_pcm_exact": true,
+            "native_rows": 12,
+            "upstream_rows": 12,
+            "mutually_unique_rows": 12,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "native_naming": {
+                  "notes": 12,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "upstream_naming": {
+                  "notes": 12,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ],
+            "source_pcm_sha256": "ac6171d25505110e65c5b5d13a128088bbc4b1cca21aaed9995e7fe9a0cea644",
+            "source_pcm_exact": true,
+            "native_rows": 10,
+            "upstream_rows": 10,
+            "mutually_unique_rows": 10,
+            "input_note_pairing_complete": true,
+            "input_note_bits_equal": true,
+            "tuning_ratio_equal": true,
+            "native_tuning_ratio": 1,
+            "upstream_tuning_ratio": 1,
+            "pre_merge_partition_equal": true,
+            "pre_merge_programs_equal": true,
+            "first_observed_bit_difference": "grouper_input_features",
+            "array_bits_equal": {
+              "notes": true,
+              "meta": false,
+              "probs": false,
+              "embeddings": false,
+              "hidden": false
+            },
+            "groups": [
+              {
+                "native_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "upstream_members": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "native_naming": {
+                  "notes": 10,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "upstream_naming": {
+                  "notes": 10,
+                  "chosen": 80,
+                  "argmax": 80,
+                  "expected_credit": 80
+                },
+                "component_top1_equal": {
+                  "note": true,
+                  "head": true,
+                  "blended": true
+                }
+              }
+            ],
+            "numeric_cause_proved": false
+          }
+        ]
+      }
+    ],
+    "interpretation": {
+      "observed_scope_dependence": "All four three-segments whole-song program disagreements are reproduced by pinned upstream on the native source contexts; native/upstream pre-writer naming agrees on every context",
+      "observed_context_programs": [
+        71,
+        68,
+        80
+      ],
+      "whole_song_upstream_program": 68,
+      "native_numeric_error_proved": false,
+      "all_meta_and_prediction_bits_equal": false,
+      "first_observed_bit_difference": "grouper_input_features",
+      "numeric_difference_cause": "UNRESOLVED; identical first-four-field hashes and unequal full 12-field meta hashes locate an observed difference among additional Grouper inputs, without proving a cause of incorrect naming",
+      "writer_fault_needed_to_explain_four_disagreements": false,
+      "full_song_gate_pass": false,
+      "truth_program_quality_pass": false,
+      "model_quality_accepted": false,
+      "release_accepted": false,
+      "router_evidence": "All seven router rows were ineligible with null scores; passed comparator bookkeeping is not positive router or audio proof",
+      "next_scope": "Design or evaluate the instrument-decision scope for segmented versus whole-source inference while preserving source-ground-truth and multi-instrument controls; no relabeling or gate relaxation is authorized by this result"
+    },
+    "repair_parallel": {
+      "job_id": 156417029675,
+      "conclusion": "success",
+      "completed_at": "2026-12-20T22:55:40Z",
+      "artifact_id": 17392661787,
+      "artifact_bytes": 85523,
+      "artifact_sha256": "38bf84281ee99a25396989aac0dc2a6e725b314103d0ac9fab3743a12af4236a",
+      "independent_zip_readback_before_executor_offline": true,
+      "measured_all": true,
+      "diagnostic_parity_pass": true,
+      "serial_parallel_exact_cases": [
+        "pitched-smoke",
+        "sampled-dusk"
+      ],
+      "source_parity": [
+        {
+          "case": "pitched-smoke",
+          "matched": 2,
+          "predicted": 2
+        },
+        {
+          "case": "sampled-dusk",
+          "matched": 28,
+          "predicted": 30,
+          "false_positive": 2
+        }
+      ],
+      "real_recordings_accepted": false,
+      "release_accepted": false
+    },
+    "timing_history": {
+      "prior_run_id": 50675560049,
+      "prior_global_job_id": 156369184043,
+      "prior_job_started_at": "2026-12-20T20:24:35Z",
+      "prior_job_completed_at": "2026-12-20T21:11:06Z",
+      "prior_job_seconds": 2791,
+      "prior_inference_seconds": 2696,
+      "prior_measured_process_seconds": 2694.9684596080006,
+      "current_job_seconds": 3336,
+      "current_inference_seconds": 3230,
+      "current_job_timeout_seconds": 5400,
+      "added_reference_context_seconds": 523.6640100889999,
+      "new_inference_started_only_once": true
+    },
+    "related_historical_expanded": {
+      "run_id": 50690684891,
+      "source_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+      "conclusion": "failure",
+      "classification": "PREFLIGHT_BLOCKED_NO_NUMERIC_RESULT",
+      "linux_job_id": 156417029372,
+      "linux_failure": "cargo fmt differences and sparse checkout missing Release3187Upgrade/Current/signed.rs",
+      "windows_job_id": 156417029545,
+      "windows_failure": "checkout Filename too long in retained progress paths",
+      "artifact_id": 17392366462,
+      "artifact_bytes": 434,
+      "artifact_sha256": "9422810b0d30947b37754e3bf5f306a574a1ef3b8c4cc23dc24e75a57bdfca23",
+      "artifact_members": [
+        "commit.txt",
+        "rustc.txt"
+      ],
+      "inference_executed": false,
+      "maintenance_fix_ref": "40ec",
+      "maintenance_fix_scope": "core.longpaths and Current source closure only; no new numeric PASS claimed"
+    },
+    "read_only_export": {
+      "run_id": 50696785886,
+      "job_id": 156436318798,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50696785886/job/156436318798",
+      "workflow": ".github/workflows/pianino-proof-export.yml",
+      "workflow_commit": "427fd82c2ea9dc4b2e1fffbab5227b78eabb3028",
+      "checkout_commit": "5b52eba72e2d380f1eb948521d81928722da9abf",
+      "conclusion": "success",
+      "original_inference_commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+      "completed_at": "2026-12-20T23:49:48Z",
+      "new_inference": false,
+      "personal_data": false,
+      "retained_binaries_executed": false,
+      "export_inventory_files": 62,
+      "export_inventory_bytes": 1473760,
+      "independently_decoded_json_files": 51,
+      "independently_verified_json_bytes": 866772,
+      "global_json_files": 21,
+      "global_json_bytes": 505061,
+      "repair_json_files": 29,
+      "provenance_json_sha256": "62b3fe742b7246e6185f2f00bf0737ffd1c5713f159ba84284fb42c6604c2806",
+      "byte_verification": "Canonical Base64 decode, exact byte length, independent SHA-256 of each reconstructed JSON, then UTF-8/JSON parsing",
+      "sha256_known_vectors_checked": 3,
+      "byte_hash_checks": 51,
+      "long_evaluation": {
+        "path": "dettato/long-evaluation.json",
+        "bytes": 225177,
+        "sha256": "b6135f25b67f5a4766e276125872fd8e321e2880057638e6fe6bd48b7b87f7e1"
+      },
+      "consistency_checks": {
+        "passed": true,
+        "count": 137,
+        "contexts": 7,
+        "context_note_rows": 42,
+        "archived_case_equals_terminal_case": 3,
+        "archived_summary_equals_case": 3,
+        "raw_reference_note_f32le_hashes_recomputed": 7,
+        "independent_program_match_recount": [
+          {
+            "case": "three-segments-22k",
+            "notes": 7,
+            "whole_matches": 3,
+            "context_matches": 7,
+            "states": {
+              "matches_both": 3,
+              "matches_context_only": 4
+            }
+          },
+          {
+            "case": "disjoint-timbres-22k",
+            "notes": 6,
+            "whole_matches": 6,
+            "context_matches": 6,
+            "states": {
+              "matches_both": 6
+            }
+          },
+          {
+            "case": "dual-timbres-22k",
+            "notes": 12,
+            "whole_matches": 12,
+            "context_matches": 12,
+            "states": {
+              "matches_both": 12
+            }
+          }
+        ],
+        "raw_upstream_parameters_observer_calls_memberships_posteriors_verified": true,
+        "native_stderr_comparator_rerun": false,
+        "native_stderr_exported": false,
+        "raw_native_pcm_rehashed": false,
+        "limitation": "Native trace equality results originate in the original comparator. This independent readback validates original archived JSON, upstream note bytes and source bindings, and recounts output labels; it does not rerun compare_context_reference on raw native stderr.",
+        "check_names": [
+          "artifact run/source identity",
+          "artifact full ZIP verified by exporter",
+          "true terminal outcome retained",
+          "read-only export scope",
+          "summary model/runtime identity",
+          "diagnostic observation without promotion",
+          "three archived cases",
+          "three-segments-22k: archived comparison equals original terminal record",
+          "three-segments-22k: independent summary payload equals case",
+          "three-segments-22k: independent paired/scope files equal summary",
+          "three-segments-22k: corpus/source revision",
+          "three-segments-22k: observer source binding",
+          "three-segments-22k: context clock",
+          "three-segments-22k:0: exact integer geometry",
+          "three-segments-22k:0: raw upstream input binding",
+          "three-segments-22k:0: actual decoded row counts",
+          "three-segments-22k:0: original observer execution invariants",
+          "three-segments-22k:0: pinned effective parameters",
+          "three-segments-22k:0: tuning ratio",
+          "three-segments-22k:0: actual upstream first-four-field f32le bytes hash",
+          "three-segments-22k:0: original upstream naming/posterior",
+          "three-segments-22k:0: original upstream memberships",
+          "three-segments-22k:0: complete unique memberships",
+          "three-segments-22k:0: source ownership",
+          "three-segments-22k:1: exact integer geometry",
+          "three-segments-22k:1: raw upstream input binding",
+          "three-segments-22k:1: actual decoded row counts",
+          "three-segments-22k:1: original observer execution invariants",
+          "three-segments-22k:1: pinned effective parameters",
+          "three-segments-22k:1: tuning ratio",
+          "three-segments-22k:1: actual upstream first-four-field f32le bytes hash",
+          "three-segments-22k:1: original upstream naming/posterior",
+          "three-segments-22k:1: original upstream memberships",
+          "three-segments-22k:1: complete unique memberships",
+          "three-segments-22k:1: source ownership",
+          "three-segments-22k:2: exact integer geometry",
+          "three-segments-22k:2: raw upstream input binding",
+          "three-segments-22k:2: actual decoded row counts",
+          "three-segments-22k:2: original observer execution invariants",
+          "three-segments-22k:2: pinned effective parameters",
+          "three-segments-22k:2: tuning ratio",
+          "three-segments-22k:2: actual upstream first-four-field f32le bytes hash",
+          "three-segments-22k:2: original upstream naming/posterior",
+          "three-segments-22k:2: original upstream memberships",
+          "three-segments-22k:2: complete unique memberships",
+          "three-segments-22k:2: source ownership",
+          "three-segments-22k: full reference source",
+          "three-segments-22k: mutually unique owned attack 72@16.365",
+          "three-segments-22k: mutually unique owned attack 60@23.407291666666666",
+          "three-segments-22k: mutually unique owned attack 65@31.2575",
+          "three-segments-22k: mutually unique owned attack 60@0.25895833333333335",
+          "three-segments-22k: mutually unique owned attack 64@7.505416666666667",
+          "three-segments-22k: mutually unique owned attack 67@15.2525",
+          "three-segments-22k: mutually unique owned attack 69@32.4003125",
+          "three-segments-22k: independently recomputed scope classification",
+          "three-segments-22k: independently recomputed program match counts",
+          "disjoint-timbres-22k: archived comparison equals original terminal record",
+          "disjoint-timbres-22k: independent summary payload equals case",
+          "disjoint-timbres-22k: independent paired/scope files equal summary",
+          "disjoint-timbres-22k: corpus/source revision",
+          "disjoint-timbres-22k: observer source binding",
+          "disjoint-timbres-22k: context clock",
+          "disjoint-timbres-22k:0: exact integer geometry",
+          "disjoint-timbres-22k:0: raw upstream input binding",
+          "disjoint-timbres-22k:0: actual decoded row counts",
+          "disjoint-timbres-22k:0: original observer execution invariants",
+          "disjoint-timbres-22k:0: pinned effective parameters",
+          "disjoint-timbres-22k:0: tuning ratio",
+          "disjoint-timbres-22k:0: actual upstream first-four-field f32le bytes hash",
+          "disjoint-timbres-22k:0: original upstream naming/posterior",
+          "disjoint-timbres-22k:0: original upstream memberships",
+          "disjoint-timbres-22k:0: complete unique memberships",
+          "disjoint-timbres-22k:0: source ownership",
+          "disjoint-timbres-22k:1: exact integer geometry",
+          "disjoint-timbres-22k:1: raw upstream input binding",
+          "disjoint-timbres-22k:1: actual decoded row counts",
+          "disjoint-timbres-22k:1: original observer execution invariants",
+          "disjoint-timbres-22k:1: pinned effective parameters",
+          "disjoint-timbres-22k:1: tuning ratio",
+          "disjoint-timbres-22k:1: actual upstream first-four-field f32le bytes hash",
+          "disjoint-timbres-22k:1: original upstream naming/posterior",
+          "disjoint-timbres-22k:1: original upstream memberships",
+          "disjoint-timbres-22k:1: complete unique memberships",
+          "disjoint-timbres-22k:1: source ownership",
+          "disjoint-timbres-22k: full reference source",
+          "disjoint-timbres-22k: mutually unique owned attack 60@0.4139583333333333",
+          "disjoint-timbres-22k: mutually unique owned attack 64@4.008333333333334",
+          "disjoint-timbres-22k: mutually unique owned attack 67@8.006979166666667",
+          "disjoint-timbres-22k: mutually unique owned attack 48@17.002916666666668",
+          "disjoint-timbres-22k: mutually unique owned attack 52@18.0034375",
+          "disjoint-timbres-22k: mutually unique owned attack 55@19.0028125",
+          "disjoint-timbres-22k: independently recomputed scope classification",
+          "disjoint-timbres-22k: independently recomputed program match counts",
+          "dual-timbres-22k: archived comparison equals original terminal record",
+          "dual-timbres-22k: independent summary payload equals case",
+          "dual-timbres-22k: independent paired/scope files equal summary",
+          "dual-timbres-22k: corpus/source revision",
+          "dual-timbres-22k: observer source binding",
+          "dual-timbres-22k: context clock",
+          "dual-timbres-22k:0: exact integer geometry",
+          "dual-timbres-22k:0: raw upstream input binding",
+          "dual-timbres-22k:0: actual decoded row counts",
+          "dual-timbres-22k:0: original observer execution invariants",
+          "dual-timbres-22k:0: pinned effective parameters",
+          "dual-timbres-22k:0: tuning ratio",
+          "dual-timbres-22k:0: actual upstream first-four-field f32le bytes hash",
+          "dual-timbres-22k:0: original upstream naming/posterior",
+          "dual-timbres-22k:0: original upstream memberships",
+          "dual-timbres-22k:0: complete unique memberships",
+          "dual-timbres-22k:0: source ownership",
+          "dual-timbres-22k:1: exact integer geometry",
+          "dual-timbres-22k:1: raw upstream input binding",
+          "dual-timbres-22k:1: actual decoded row counts",
+          "dual-timbres-22k:1: original observer execution invariants",
+          "dual-timbres-22k:1: pinned effective parameters",
+          "dual-timbres-22k:1: tuning ratio",
+          "dual-timbres-22k:1: actual upstream first-four-field f32le bytes hash",
+          "dual-timbres-22k:1: original upstream naming/posterior",
+          "dual-timbres-22k:1: original upstream memberships",
+          "dual-timbres-22k:1: complete unique memberships",
+          "dual-timbres-22k:1: source ownership",
+          "dual-timbres-22k: full reference source",
+          "dual-timbres-22k: mutually unique owned attack 60@0.5053125",
+          "dual-timbres-22k: mutually unique owned attack 48@1.0108333333333333",
+          "dual-timbres-22k: mutually unique owned attack 64@13.003333333333334",
+          "dual-timbres-22k: mutually unique owned attack 50@13.50875",
+          "dual-timbres-22k: mutually unique owned attack 67@14.008854166666667",
+          "dual-timbres-22k: mutually unique owned attack 52@14.508541666666666",
+          "dual-timbres-22k: mutually unique owned attack 69@15.712083333333334",
+          "dual-timbres-22k: mutually unique owned attack 55@15.799479166666666",
+          "dual-timbres-22k: mutually unique owned attack 72@16.716145833333332",
+          "dual-timbres-22k: mutually unique owned attack 57@17.012916666666666",
+          "dual-timbres-22k: mutually unique owned attack 67@18.008229166666666",
+          "dual-timbres-22k: mutually unique owned attack 52@18.509375",
+          "dual-timbres-22k: independently recomputed scope classification",
+          "dual-timbres-22k: independently recomputed program match counts",
+          "complete seven-context/42-row archive coverage"
+        ]
+      },
+      "verified_json_files": [
+        {
+          "name": "download-provenance.json",
+          "bytes": 1440,
+          "sha256": "62b3fe742b7246e6185f2f00bf0737ffd1c5713f159ba84284fb42c6604c2806"
+        },
+        {
+          "name": "repair/containers.measurement.json",
+          "bytes": 103,
+          "sha256": "c52f669c58fedf15fae884b755a5cf089fa26b8f1fd7cbcc3577a0aa6155252f"
+        },
+        {
+          "name": "repair/corpus.json",
+          "bytes": 6055,
+          "sha256": "480d93ee3240edfd2115386a9a10722b4a2edda33a627531190efe0033f104db"
+        },
+        {
+          "name": "repair/evaluation.json",
+          "bytes": 88274,
+          "sha256": "163b5d70fec66abd25dc8f7a49bf7bbf71d1241d75dcc3c5d3ef41850638c873"
+        },
+        {
+          "name": "repair/graph-verification.json",
+          "bytes": 916,
+          "sha256": "33da011b8973d934e9407f412f5471a6e1f50c9a89d8db9acdde27a36daf2963"
+        },
+        {
+          "name": "repair/graphs.measurement.json",
+          "bytes": 106,
+          "sha256": "4bd08ee839f331fa3b972f4f71104131d0a4b7ad9282f471af372db852f8cbb6"
+        },
+        {
+          "name": "repair/pitched-smoke.attribution.json",
+          "bytes": 4922,
+          "sha256": "1fd4bdfbf5214ae557a0e03c40f14643d7111e1b2db3da8211e5d2f00934754c"
+        },
+        {
+          "name": "repair/pitched-smoke.comparison.json",
+          "bytes": 33247,
+          "sha256": "b3517bff46c5385f901a9b900119b7b0964b24ad9ed736230b63de14ce5c1c01"
+        },
+        {
+          "name": "repair/pitched-smoke.native-events.json",
+          "bytes": 273,
+          "sha256": "19a16be79e5efae4189c4b333892bc3ad6059b3075c72bac99862a7b3a57c705"
+        },
+        {
+          "name": "repair/pitched-smoke.native.measurement.json",
+          "bytes": 105,
+          "sha256": "828d66e82fb0c9d08f56ad0dbe8ec0d33f7fe0a8235ea6f7a31bff609433223e"
+        },
+        {
+          "name": "repair/pitched-smoke.reference.json",
+          "bytes": 889,
+          "sha256": "1cf22e4aec4e80c24139d2de4cb75c382ecb0a94df090bf7157e29020475b4da"
+        },
+        {
+          "name": "repair/pitched-smoke.reference.measurement.json",
+          "bytes": 106,
+          "sha256": "aad1e825066d91851789e19fdc6d392e948316f2e0dfe4bcaae0ae95a221ff46"
+        },
+        {
+          "name": "repair/pitched-smoke.release-attribution.json",
+          "bytes": 3578,
+          "sha256": "c46501b4e82a01147f54916336bd3d5f27c86993790762e2030ebc1244af14a6"
+        },
+        {
+          "name": "repair/pitched-smoke.repair-parallel.measurement.json",
+          "bytes": 105,
+          "sha256": "389e59c3e64630e771434e01320f8a69a04061dfbc535c445ef991a2970aa294"
+        },
+        {
+          "name": "repair/pitched-smoke.repair-serial.measurement.json",
+          "bytes": 105,
+          "sha256": "e655a89f3dd469565a46617546b95ffa5878f19d3ed94a553a61c331bc97a364"
+        },
+        {
+          "name": "repair/pitched-smoke.stage-notes.json",
+          "bytes": 7768,
+          "sha256": "35c8ae82d5ef0e55a0b8c837432750f0315228ffcac87a40ebaf4c9105e44ff5"
+        },
+        {
+          "name": "repair/sampled-dusk.attribution.json",
+          "bytes": 36083,
+          "sha256": "c0960d211fde4802d2871523d28018722b1ad7e23ed25ea32195455ce3823ec1"
+        },
+        {
+          "name": "repair/sampled-dusk.comparison.json",
+          "bytes": 39535,
+          "sha256": "885d460c8fc7b0a62057fef88b6622f1382bc93c98ca2108b40de9daaa4ef085"
+        },
+        {
+          "name": "repair/sampled-dusk.drum-branches.json",
+          "bytes": 4789,
+          "sha256": "5172c37059fe07d1324c66195e76fcc9bf50b06b246ac3f7fa6ebc4dfadec422"
+        },
+        {
+          "name": "repair/sampled-dusk.drum-kit-events.json",
+          "bytes": 3,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "name": "repair/sampled-dusk.drum-orchestral-events.json",
+          "bytes": 3,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "name": "repair/sampled-dusk.native-events.json",
+          "bytes": 4013,
+          "sha256": "3d9c9d1b9d1969b9903045dcd4297b1283fc28bab770e813a05af10eeb1d5662"
+        },
+        {
+          "name": "repair/sampled-dusk.native.measurement.json",
+          "bytes": 99,
+          "sha256": "489849828cea942d6aa9ea373a1b50dd7472a87abddbd828cb82ffeb9fc537b2"
+        },
+        {
+          "name": "repair/sampled-dusk.reference.json",
+          "bytes": 5018,
+          "sha256": "1beb03535bca1bca5e2c222a6e3bcb93097d89658562c50d4205deca02742ac8"
+        },
+        {
+          "name": "repair/sampled-dusk.reference.measurement.json",
+          "bytes": 100,
+          "sha256": "a464638a8f396d69f9b9c8cba8cf9cb5c1800de7d7aa43964994fcfdfca7ccc0"
+        },
+        {
+          "name": "repair/sampled-dusk.release-attribution.json",
+          "bytes": 48815,
+          "sha256": "acbf3fb90cbb3aa2258b98dfaa6581f41f335a81949a0d1f334eb9bd5ef42305"
+        },
+        {
+          "name": "repair/sampled-dusk.repair-parallel.measurement.json",
+          "bytes": 99,
+          "sha256": "c718a96da12443b154b2a3a6b5cd8306d30ea9a3140542f1eb6d15a69f314ca7"
+        },
+        {
+          "name": "repair/sampled-dusk.repair-serial.measurement.json",
+          "bytes": 104,
+          "sha256": "5d23bc1cd62befd0da57c27cde770e1676a30039f7358db90b057b8d886cd551"
+        },
+        {
+          "name": "repair/sampled-dusk.stage-notes.json",
+          "bytes": 72949,
+          "sha256": "1fc315ca00164785b970a595a819b60653fa932b0fc117f03f97fd3f0e8c034f"
+        },
+        {
+          "name": "repair/weights.json",
+          "bytes": 2109,
+          "sha256": "ea8a374e943f73a79f4fa9855a968cfeb2e1e4fa5ca31a3714a743eed74955e4"
+        },
+        {
+          "name": "dettato/corpus.json",
+          "bytes": 4561,
+          "sha256": "ff8bdabcf3a61f3af579f9fe56a8cd5e7bdb2035c43e425acbe9351d5cdd4b7c"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.context-parity.json",
+          "bytes": 8331,
+          "sha256": "b70acdcb0a7d5585625738571bae83bad4d53b867eaf4050ae187668900231e4"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.long-comparison.json",
+          "bytes": 57844,
+          "sha256": "e2ce3c278ed89ba73aa2bd3e80fc7b6cc98fe69a4054e3f0ac3aa353b5245231"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.long-events.json",
+          "bytes": 825,
+          "sha256": "e88f287041df6c9affc0a3548643266daeafe88f0e64358fe52f1bed44a87b33"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.program-scope.json",
+          "bytes": 2179,
+          "sha256": "caf3c3df4f0da48fe3f2cc27d47f3e427034bb8ebbc0d3cf00341e1fbbc3caa1"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.reference-contexts.json",
+          "bytes": 10500,
+          "sha256": "3750af3cf63da40948654de478e5c741c30fce8683108e7779d56d7e9559c6de"
+        },
+        {
+          "name": "dettato/disjoint-timbres-22k.reference.json",
+          "bytes": 1525,
+          "sha256": "daedaabc2b375f91987a7e4d7db9c71d86f798f81aae1573b763b365a0bc4d8b"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.context-parity.json",
+          "bytes": 8749,
+          "sha256": "78e7eb95b41a0304a063fe2c7058b637039b8e2e1a8f55780bc870559076fdfd"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.long-comparison.json",
+          "bytes": 61726,
+          "sha256": "93658a966c46a53bbf1a046895798323c02c3bf7eb40dd2bbcf9b19cb4a57c9f"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.long-events.json",
+          "bytes": 1639,
+          "sha256": "46bbbf1dfaa386a9752c83e00d6af99c6ed550f51c2dc2b206a04ced5d7575bc"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.program-scope.json",
+          "bytes": 3356,
+          "sha256": "0b81b31eb66fa446613a3966969761090df9a7be594a13032b9b3a264c674119"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.reference-contexts.json",
+          "bytes": 13645,
+          "sha256": "5a0352bf59fc7e2ebea0506384a54b64bd7c49ae3612c12297c18a35676afbd8"
+        },
+        {
+          "name": "dettato/dual-timbres-22k.reference.json",
+          "bytes": 2489,
+          "sha256": "3393901f12e3a115260816e66bef31ac81c9f853c13882801c88e2fdfea5372c"
+        },
+        {
+          "name": "dettato/graph-verification.json",
+          "bytes": 916,
+          "sha256": "6be410de22ae89c453c6bdbe21604ab35aa06c5fef8c45058bee092d8cacb77e"
+        },
+        {
+          "name": "dettato/long-evaluation.json",
+          "bytes": 225177,
+          "sha256": "b6135f25b67f5a4766e276125872fd8e321e2880057638e6fe6bd48b7b87f7e1"
+        },
+        {
+          "name": "dettato/three-segments-22k.context-parity.json",
+          "bytes": 11698,
+          "sha256": "9c188e964ab81dd3c8be453122e8cbbaf78ca8f640e1b99e68a8de0c5149c434"
+        },
+        {
+          "name": "dettato/three-segments-22k.long-comparison.json",
+          "bytes": 69940,
+          "sha256": "d92fddb817a1538d99eb59534aaf7b2ca672e671f1075c23519e0d4574301951"
+        },
+        {
+          "name": "dettato/three-segments-22k.long-events.json",
+          "bytes": 965,
+          "sha256": "eb97beceb8d4aa7747449e3484408055471ea2b37a785175d84f478d6f88d07d"
+        },
+        {
+          "name": "dettato/three-segments-22k.program-scope.json",
+          "bytes": 2527,
+          "sha256": "465f5e04dfa66d54c8ef088ec02c16812441feb087ab2e6619e9bb7e338ad046"
+        },
+        {
+          "name": "dettato/three-segments-22k.reference-contexts.json",
+          "bytes": 14785,
+          "sha256": "b3e2d3390b83803a3e7c69b05feaafa02010ce77c759e95b4a5a09def36d9a30"
+        },
+        {
+          "name": "dettato/three-segments-22k.reference.json",
+          "bytes": 1684,
+          "sha256": "ac24f0752a62fffc4a85ed2abeedc33cd500b4f40f4e26f2fc6f06cf19aee4d5"
+        }
+      ],
+      "artifact_download_provenance": [
+        {
+          "key": "dettato",
+          "run": 50690684841,
+          "commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+          "conclusion": "failure",
+          "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+          "id": 17393654036,
+          "name": "dettato-cpu-evidence-global-probe-50690684841-1",
+          "bytes": 198087,
+          "sha": "74a163ee8d56c1843416eb51da47919a02d757b2e34ba1ddc5e3a0e326500046",
+          "verified": true,
+          "source_status": "completed",
+          "source_conclusion": "failure"
+        },
+        {
+          "key": "repair",
+          "run": 50690684841,
+          "commit": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+          "conclusion": "failure",
+          "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+          "id": 17392661787,
+          "name": "dettato-cpu-evidence-repair-parallel-50690684841-1",
+          "bytes": 85523,
+          "sha": "38bf84281ee99a25396989aac0dc2a6e725b314103d0ac9fab3743a12af4236a",
+          "verified": true,
+          "source_status": "completed",
+          "source_conclusion": "failure"
+        }
+      ]
+    }
   }
 }
