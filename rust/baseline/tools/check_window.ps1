@@ -8,6 +8,7 @@ param(
     [Parameter(Mandatory)][string]$OutputDir,
     [string]$RecognizedMidi,
     [string]$FirstStart,
+    [switch]$HudScoreOnly,
     [switch]$P09Only,
     [switch]$CatalogOnly,
     [switch]$CatalogMaterialOnly,
@@ -1107,6 +1108,52 @@ try {
     # capture tests. Keep the full regression and all its acceptance rules.
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
+    if ($HudScoreOnly) {
+        $demo = Join-Path $OutputDir 'Neon - Ten hit demo.mid'
+        # 13 chords: C4 is human, C2 accompanies. No test overrides to points or combo.
+        # Format 0, PPQN 100 at 120 BPM: first at 500 ms, then 600 ms apart.
+        $bytes = [Collections.Generic.List[byte]]::new()
+        $bytes.AddRange([byte[]](77,84,104,100,0,0,0,6,0,0,0,1,0,100,77,84,114,107,0,0,0,212))
+        foreach ($i in 1..13) {
+            $bytes.AddRange([byte[]](100,144,36,70,0,144,60,85,20,128,36,0,0,128,60,0))
+        }
+        $bytes.AddRange([byte[]](0,255,47,0))
+        [IO.File]::WriteAllBytes($demo,$bytes.ToArray())
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--extended-keys','--layout','studio','--part','easy',$Bank,$demo)) {
+            $info.ArgumentList.Add($item)
+        }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Neon score demo'
+        Set-PianinoClientSize 1024 640
+        $window.SimulateFocus($true)
+        Send-PianinoKey 0x2D
+        Test-PianinoHud $true 'Score demo overlay' ($window.FocusState())
+        Send-PianinoKey 0x71
+        Wait-PianinoState Playing 'Score demo start'
+        for ($i=0; $i -lt 10; $i++) {
+            [void]$window.WaitForFrame(496 + 600*$i)
+            Send-PianinoKey 0x51
+        }
+        if ($window.Practice(1,0) -ne 10 -or $window.Practice(3,0) -ne 1100 -or
+            $window.Practice(2,0) -ne 0 -or $window.Practice(7,0) -ne 0) {
+            throw "Threshold state differs: hits=$($window.Practice(1,0)) score=$($window.Practice(3,0))"
+        }
+        Save-PianinoFrame hud-combo-ten Playing -Hud
+        [void]$window.WaitForFrame(6800)
+        if ($window.Practice(7,0) -ne 1 -or $window.Practice(3,0) -ne 1100) {
+            throw 'A late miss did not preserve the total score.'
+        }
+        Save-PianinoFrame hud-combo-after-miss Playing -Hud
+        Close-PianinoRun Playing
+        $evidence.schema='pianino.neon.score-hud.focused.window.v1'
+        $evidence['score_unchanged_after_miss']=1100
+        $evidence['midi_sha256']=(Get-FileHash -LiteralPath $demo).Hash.ToLowerInvariant()
+        $evidence.closed_cleanly=$true
+        $evidence.passed=$true
+        return
+    }
     Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
     if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly -and -not $CatalogDownloadOnly -and -not $CatalogVirtualOnly) {

@@ -1,0 +1,39 @@
+name: Pianino native MIDI score HUD capture
+on:
+  push:
+    branches: [verification/neon-score-live-proof-20261222]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Restore licensed input and compile native snapshot target
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'neon-score-live'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Reference source recovery failed.' }
+          cargo build --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Native compile failed.' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          $bin = (Resolve-Path 'rust/target/debug').Path
+          Copy-Item -Recurse "$assets/GUI/Assets/Fonts3180" "$bin/fonts"
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Reference audio resource absent.' }
+          ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi (Resolve-Path 'rust/fixtures/neon-etude.mid').Path -OutputDir "$root/proof" -HudScoreOnly
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: neon-midi-score-focused
+          path: |
+            ${{ runner.temp }}/neon-score-live/proof/hud-combo-*.png
+            ${{ runner.temp }}/neon-score-live/proof/Neon - Ten hit demo.mid
+            ${{ runner.temp }}/neon-score-live/proof/window-check.json
+          if-no-files-found: error
+          retention-days: 14
