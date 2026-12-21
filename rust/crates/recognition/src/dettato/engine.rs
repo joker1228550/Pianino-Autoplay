@@ -784,7 +784,8 @@ mod tests {
             true,
         )
         .unwrap();
-        assert_eq!(reads, [0..samples]);
+        assert_eq!(reads.len(), 1);
+        assert_eq!(reads[0], 0..samples);
         assert_eq!(out.segments.len(), 1);
         assert!(progress.iter().all(|p| p.segment == 1 && p.total == 1));
         assert_eq!(out.song.notes.len(), 2);
