@@ -52,14 +52,14 @@ jobs:
       - name: Create two explicit writer-backed Ready fixtures
         working-directory: rust
         run: |
-          export PIANINO_DUAL_RESULT_FIXTURE_DIR="$RUNNER_${{ runner.temp }}/recognition-wav-fixtures"
+          export PIANINO_DUAL_RESULT_FIXTURE_DIR="$RUNNER_TEMP/recognition-wav-fixtures"
           cargo test -p pianino-neon --bin pianino-profile --release --frozen publish_native_fixture -- --ignored --nocapture
       - name: Actual profile CLI and native Windows queue action
         run: |
           python -B rust/baseline/tools/recognition_wav_window.py \
-            --target rust/target/release --portable "$RUNNER_${{ runner.temp }}/recognition-wav-portable" \
-            --fixtures "$RUNNER_${{ runner.temp }}/recognition-wav-fixtures" \
-            --evidence "$RUNNER_${{ runner.temp }}/recognition-wav-result" --os "${{ matrix.os }}"
+            --target rust/target/release --portable "$RUNNER_TEMP/recognition-wav-portable" \
+            --fixtures "$RUNNER_TEMP/recognition-wav-fixtures" \
+            --evidence "$RUNNER_TEMP/recognition-wav-result" --os "${{ matrix.os }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
