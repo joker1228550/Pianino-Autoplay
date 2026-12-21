@@ -71,9 +71,7 @@ fn read(bytes: &[u8], stop: &AtomicBool) -> Result<Song, String> {
         } else {
             *programs.get(&(n.port, n.channel)).ok_or(INVALID)?
         };
-        if n.start_tick >= n.end_tick
-            || n.end_tick > song.duration_ticks
-            || n.release_velocity != 0
+        if n.start_tick >= n.end_tick || n.end_tick > song.duration_ticks || n.release_velocity != 0
         {
             return Err(INVALID.into());
         }
@@ -264,19 +262,43 @@ mod tests {
     use super::*;
 
     fn row(program: u8, pitch: u8, on: u64, off: u64) -> Row {
-        Row { drum: false, program, pitch, on, off, velocity: 80 }
+        Row {
+            drum: false,
+            program,
+            pitch,
+            on,
+            off,
+            velocity: 80,
+        }
     }
 
     #[test]
     fn projection_changes_only_labels_on_mutually_unique_attacks() {
         let stop = AtomicBool::new(false);
-        let a = vec![row(0, 60, 1000, 2000), row(0, 61, 3000, 4000),
-                     row(40, 62, 5000, 6000), row(40, 63, 7000, 8000)];
-        let b = vec![row(40, 60, 1100, 2100), row(60, 61, 3010, 7000),
-                     row(0, 63, 7010, 8010), row(40, 63, 7020, 8040),
-                     row(0, 64, 10000, 11000)];
+        let a = vec![
+            row(0, 60, 1000, 2000),
+            row(0, 61, 3000, 4000),
+            row(40, 62, 5000, 6000),
+            row(40, 63, 7000, 8000),
+        ];
+        let b = vec![
+            row(40, 60, 1100, 2100),
+            row(60, 61, 3010, 7000),
+            row(0, 63, 7010, 8010),
+            row(40, 63, 7020, 8040),
+            row(0, 64, 10000, 11000),
+        ];
         let result = project(&midi(&a, 12000).unwrap(), &midi(&b, 12000).unwrap(), &stop).unwrap();
-        assert_eq!((result.matched, result.unmatched, result.ambiguous, result.offset_rejected, result.changed), (1, 1, 1, 1, 1));
+        assert_eq!(
+            (
+                result.matched,
+                result.unmatched,
+                result.ambiguous,
+                result.offset_rejected,
+                result.changed
+            ),
+            (1, 1, 1, 1, 1)
+        );
         let out = read(&result.midi, &stop).unwrap();
         assert_eq!(geometry(&a), geometry(&out.rows));
         assert_eq!(out.rows.iter().find(|r| r.pitch == 60).unwrap().program, 40);
@@ -286,10 +308,16 @@ mod tests {
     #[test]
     fn collision_restores_only_affected_pitch_and_keeps_other_evidence() {
         let stop = AtomicBool::new(false);
-        let a = vec![row(0, 60, 1000, 6000), row(40, 60, 2000, 4000),
-                     row(0, 61, 7000, 8000)];
-        let b = vec![row(40, 60, 1000, 5000), row(40, 60, 2000, 6000),
-                     row(40, 61, 7000, 8000)];
+        let a = vec![
+            row(0, 60, 1000, 6000),
+            row(40, 60, 2000, 4000),
+            row(0, 61, 7000, 8000),
+        ];
+        let b = vec![
+            row(40, 60, 1000, 5000),
+            row(40, 60, 2000, 6000),
+            row(40, 61, 7000, 8000),
+        ];
         // The donor's second release is too different. Moving only the
         // first attack would make the baseline intervals descend.
         let result = project(&midi(&a, 10000).unwrap(), &midi(&b, 10000).unwrap(), &stop).unwrap();
@@ -304,9 +332,21 @@ mod tests {
     #[test]
     fn drums_reciprocal_ambiguity_duration_and_cancel_remain_protected() {
         let stop = AtomicBool::new(false);
-        let a = vec![row(0, 60, 1000, 2000), row(0, 60, 1200, 2200),
-                     Row { drum: true, ..row(0, 36, 5000, 6000) }];
-        let b = vec![row(40, 60, 1100, 2100), Row { drum: true, ..row(0, 40, 5200, 6200) }];
+        let a = vec![
+            row(0, 60, 1000, 2000),
+            row(0, 60, 1200, 2200),
+            Row {
+                drum: true,
+                ..row(0, 36, 5000, 6000)
+            },
+        ];
+        let b = vec![
+            row(40, 60, 1100, 2100),
+            Row {
+                drum: true,
+                ..row(0, 40, 5200, 6200)
+            },
+        ];
         let original = midi(&a, 8000).unwrap();
         let donor = midi(&b, 8000).unwrap();
         let result = project(&original, &donor, &stop).unwrap();
@@ -315,6 +355,9 @@ mod tests {
         assert_eq!(result.midi, original);
         assert!(project(&original, &midi(&b, 8001).unwrap(), &stop).is_err());
         stop.store(true, std::sync::atomic::Ordering::Release);
-        assert_eq!(project(&original, &donor, &stop).unwrap_err(), crate::CANCELLED);
+        assert_eq!(
+            project(&original, &donor, &stop).unwrap_err(),
+            crate::CANCELLED
+        );
     }
 }

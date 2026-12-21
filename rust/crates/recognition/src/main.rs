@@ -113,7 +113,9 @@ fn context_labels_task(
         let mut chunk = [0u8; 64 * 1024];
         loop {
             cancelled(stop)?;
-            let n = file.read(&mut chunk).map_err(|_| "Не удалось прочитать MIDI")?;
+            let n = file
+                .read(&mut chunk)
+                .map_err(|_| "Не удалось прочитать MIDI")?;
             if n == 0 {
                 break;
             }
