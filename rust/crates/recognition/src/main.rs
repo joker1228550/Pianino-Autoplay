@@ -498,12 +498,10 @@ fn dettato_task_mode(
             }
         }
         result
+    } else if whole_context {
+        engine.run_wav_whole_context(&mut source, stop, progress)?
     } else {
-        if whole_context {
-            engine.run_wav_whole_context(&mut source, stop, progress)?
-        } else {
-            engine.run_wav(&mut source, stop, progress)?
-        }
+        engine.run_wav(&mut source, stop, progress)?
     };
     eprintln!(
         r#"{{"stage":"stitched","elapsed_ms":{}}}"#,
