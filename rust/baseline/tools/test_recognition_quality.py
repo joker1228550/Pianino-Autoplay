@@ -9,7 +9,7 @@ import unittest
 import mido
 import recognition_corpus_freeze as freeze
 import recognition_quality as q
-from test_recognition_corpus_freeze import FreezeTests
+import test_recognition_corpus_freeze as fixtures
 
 
 def midi_bytes(notes,ppq=480,tempo=500000):
@@ -49,7 +49,7 @@ class QualityTests(unittest.TestCase):
     def setUp(self):
         # Reuse the frozen transport fixture construction without inheriting
         # its TestCase (no repeated test discovery).
-        base=FreezeTests("test_full_structure_and_cli_round_trip")
+        base=fixtures.FreezeTests("test_full_structure_and_cli_round_trip")
         base.setUp()
         self.addCleanup(base.doCleanups)
         self.base=base
