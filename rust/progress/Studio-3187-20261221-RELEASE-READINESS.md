@@ -9,3 +9,5 @@ New mixed-soak harness uses only the exact previously verified Portable from [50
 T30 evidence correction: the M0 run 50808800063 included and passed explicit built-in bank choice with apply/cancel/reopen and independent readback (see named workflow step, original source/fixture only). Existing matrix text saying no program route existed was stale. The full T30 physical sound/load/final-candidate acceptance remains partial; no route promotion.
 
 Priority remains Dettato recorded quality / numerical parity and actual CPU optimization, final candidate package/rollback and physical acceptance. Ordinary stays UNCONFIGURED. No release.
+
+Initial inventory [50819213477](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819213477): Linux passed, Windows four negative-control tests passed but exact checkout bytes differed from Git for the specification due to checkout line-ending conversion. Set core.autocrlf=false before checkout, preserving the strict byte identity rather than relaxing it. Prior Windows mixed-soak job remains independent. Repeat CI required.
