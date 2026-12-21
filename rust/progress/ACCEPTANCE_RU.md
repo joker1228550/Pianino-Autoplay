@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · 600s soak PASS / quality QA интеграция · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-QUALITY-SOAK-INTEGRATION.md): full matrix [50820788359](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50820788359) SUCCESS, 2368 Linux / 2662 Windows per profile, 0 failed; M0 [50820788186](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50820788186) SUCCESS, 15 files/128 imports. Ten-minute native+readback [50822230466](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50822230466) SUCCESS 120 cycles/600 s, private −0.164%, handles 214→207. Точные QA blobs интегрированы. Реальный 30+ corpus, full §13.4, eight-hour T24, physical/release OPEN.
+
 ## Рабочая точка · оба движка: frozen quality reader / длительный soak · 21 декабря 2026
 
 [Результаты](Studio-3187-20261221-QUALITY-SOAK-RESULT.md): `ec84c1ce` интегрировал 15 verified WAV/QA blobs; combined Linux PASS, Windows/M0 OPEN. Frozen quality `7b62b5b0` [50821773798](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50821773798) SUCCESS 24 tests/OS, 4 arms, actual SMF/PCM binding, pitch/onset/offset/GM, 1/3 pp nonregression, silence/seam/lost-group. Real cohort 30+ и реальный inference OPEN. Ten-minute soak `26e26e50` [50822230466](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50822230466) OPEN, pinned prior Portable ae91e200. Full acceptance OPEN; ~93% historical estimate unchanged.
