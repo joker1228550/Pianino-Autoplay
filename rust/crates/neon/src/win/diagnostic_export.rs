@@ -26,6 +26,7 @@ const CANCEL: usize = 113;
 const CLOSE: usize = 114;
 const CONTENTS: usize = 115;
 const STATUS: usize = 116;
+const MARK: usize = 117;
 const CI_METRIC: u32 = 0x8185;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
@@ -187,6 +188,7 @@ impl Panel {
             (OUTPUT, idle),
             (PICK_OUTPUT, idle),
             (PREVIEW, idle),
+            (MARK, idle),
             (EXPORT, idle && self.review.available()),
             (CANCEL, self.pending.is_some() && !self.closing),
         ] {
@@ -399,6 +401,19 @@ impl Panel {
                     Ok(())
                 })
             }
+            MARK => {
+                if super::mark_diagnostics(self.owner) {
+                    self.invalidate();
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        "Отметка сбоя поставлена в очередь записи. Проверьте её в новом отчёте.",
+                    );
+                    Ok(())
+                } else {
+                    Err("Не удалось поставить отметку: журнал недоступен или очередь занята.".into())
+                }
+            }
             PREVIEW => self.begin(Action::Preview),
             EXPORT => self.begin(Action::Export),
             _ => Ok(()),
@@ -419,7 +434,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 18] {
+fn controls() -> [Control; 19] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -477,10 +492,11 @@ fn controls() -> [Control; 18] {
         ),
         edit(OUTPUT, 226),
         button(PICK_OUTPUT, "Выбрать…", 636, 224, 106, 30),
-        button(PREVIEW, "Просмотреть состав", 18, 266, 220, 32),
-        button(EXPORT, "Сохранить отчёт", 250, 266, 220, 32),
-        button(CANCEL, "Отмена", 482, 266, 124, 32),
-        button(CLOSE, "Закрыть", 618, 266, 124, 32),
+        button(PREVIEW, "Просмотреть состав", 18, 266, 166, 32),
+        button(EXPORT, "Сохранить отчёт", 194, 266, 144, 32),
+        button(MARK, "Отметить сбой", 348, 266, 148, 32),
+        button(CANCEL, "Отмена", 506, 266, 113, 32),
+        button(CLOSE, "Закрыть", 629, 266, 113, 32),
         Control {
             id: CONTENTS,
             class: "EDIT",

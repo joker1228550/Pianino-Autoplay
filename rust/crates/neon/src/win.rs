@@ -642,6 +642,21 @@ fn observe_diagnostics(hwnd: Handle, app: &mut App) {
     }
 }
 
+fn mark_diagnostics(hwnd: Handle) -> bool {
+    APP.with(|slot| {
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return false;
+        };
+        let Some(app) = slot.as_mut() else {
+            return false;
+        };
+        let snapshot = diagnostic_snapshot(hwnd, app);
+        app.diagnostic
+            .as_mut()
+            .is_some_and(|logger| logger.mark(snapshot))
+    })
+}
+
 fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
     APP.with(|slot| {
         if let Some(app) = slot.borrow_mut().as_mut() {

@@ -121,6 +121,7 @@ pub(crate) enum Kind {
     StartupFailed = 4,
     LoopFailed = 5,
     LostEvents = 6,
+    ManualMarker = 7,
 }
 
 impl Kind {
@@ -132,6 +133,7 @@ impl Kind {
             4 => "startup-failed",
             5 => "message-loop-failed",
             6 => "lost-events",
+            7 => "manual-marker",
             _ => return None,
         })
     }
@@ -486,6 +488,25 @@ mod writer {
             }
         }
 
+        /// Queue an explicit, content-free marker even if the state has not changed.
+        /// Success means queued, not yet synced by the background writer.
+        pub(crate) fn mark(&mut self, state: Snapshot) -> bool {
+            self.observe(state);
+            if self.previous.is_none() || !state.valid() {
+                return false;
+            }
+            let queued = self.send(Event {
+                kind: Kind::ManualMarker,
+                time_ms: clock(),
+                state,
+                lost: 0,
+            });
+            if !queued {
+                self.lost = self.lost.saturating_add(1);
+            }
+            queued
+        }
+
         /// Only called after the window message pump is finished (never
         /// inside audio, a render callback or a key handler).
         pub(crate) fn finish(mut self, kind: Kind, state: Snapshot) -> bool {
@@ -598,6 +619,10 @@ mod tests {
             phase: 2,
             ..Snapshot::default()
         });
+        assert!(first.mark(Snapshot {
+            phase: 2,
+            ..Snapshot::default()
+        }));
         assert!(first.finish(Kind::Closed, Snapshot::default()));
         let second = Logger::start(dir.clone()).unwrap();
         assert!(second.finish(Kind::StartupFailed, Snapshot::default()));
@@ -607,7 +632,12 @@ mod tests {
             .collect();
         assert_eq!(logs.len(), 2);
         assert!(logs.iter().all(|log| !log.incomplete));
-        assert!(logs.iter().any(|log| log.records == 3));
+        assert!(logs.iter().any(|log| {
+            log.records == 4
+                && log.text.lines().any(|line| {
+                    line.starts_with("event=3;") && line.contains("kind=manual-marker;phase=2;")
+                })
+        }));
         assert!(
             logs.iter()
                 .any(|log| log.text.contains("kind=startup-failed"))
