@@ -27,6 +27,8 @@ const CLOSE: usize = 114;
 const CONTENTS: usize = 115;
 const STATUS: usize = 116;
 const MARK: usize = 117;
+const MANUAL_START: usize = 118;
+const MANUAL_STOP: usize = 119;
 const CI_METRIC: u32 = 0x8185;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
@@ -189,6 +191,8 @@ impl Panel {
             (PICK_OUTPUT, idle),
             (PREVIEW, idle),
             (MARK, idle),
+            (MANUAL_START, idle),
+            (MANUAL_STOP, idle),
             (EXPORT, idle && self.review.available()),
             (CANCEL, self.pending.is_some() && !self.closing),
         ] {
@@ -401,6 +405,25 @@ impl Panel {
                     Ok(())
                 })
             }
+            MANUAL_START | MANUAL_STOP => {
+                let start = id == MANUAL_START;
+                if super::manual_diagnostics_boundary(self.owner, start) {
+                    self.invalidate();
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        if start {
+                            "Начало ручной проверки поставлено в очередь записи."
+                        } else {
+                            "Конец ручной проверки поставлен в очередь. Проверьте обе отметки в отчёте."
+                        },
+                    );
+                    Ok(())
+                } else {
+                    Err("Граница не записана: проверьте состояние сеанса и доступность журнала."
+                        .into())
+                }
+            }
             MARK => {
                 if super::mark_diagnostics(self.owner) {
                     self.invalidate();
@@ -434,7 +457,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 19] {
+fn controls() -> [Control; 21] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -497,12 +520,14 @@ fn controls() -> [Control; 19] {
         button(MARK, "Отметить сбой", 348, 266, 148, 32),
         button(CANCEL, "Отмена", 506, 266, 113, 32),
         button(CLOSE, "Закрыть", 629, 266, 113, 32),
+        button(MANUAL_START, "Начать ручную проверку", 18, 308, 235, 32),
+        button(MANUAL_STOP, "Закончить проверку", 265, 308, 235, 32),
         Control {
             id: CONTENTS,
             class: "EDIT",
             text: "",
             style: 0x00a10844,
-            rect: [18, 312, 724, 164],
+            rect: [18, 351, 724, 125],
         },
         Control {
             id: STATUS,

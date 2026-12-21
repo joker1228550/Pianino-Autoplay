@@ -1,0 +1,21 @@
+name: Pianino manual QA session boundaries
+on:
+  push:
+    branches: [verification/manual-qa-boundaries-20261222]
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify start, stop, export, interruption, and native control geometry
+        run: |
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon diagnostics::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon win::diagnostic_export::tests::diagnostics_native_controls_fit_without_overlap -- --test-threads=1
