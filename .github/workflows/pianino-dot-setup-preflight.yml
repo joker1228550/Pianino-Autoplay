@@ -1,0 +1,51 @@
+name: Pianino standalone Setup archive compile preflight
+on:
+  push:
+    branches: ['verification/dot-setup-archive-compile-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    defaults:
+      run:
+        working-directory: rust
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Build ordinary standalone Setup test binary exactly as failing jobs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:PN_CURRENT_ANCHOR -ErrorAction SilentlyContinue
+          $testExe = Join-Path $env:RUNNER_TEMP 'ordinary-policy.exe'
+          rustc --edition=2024 -Dwarnings --test --cfg current_setup ../Release3187Upgrade/Current/supervisor.rs -o $testExe
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary policy build failed' }
+          & $testExe setup::zip::tests:: --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Shared Setup ZIP tests failed' }
+          & $testExe setup::download_policy:: --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary transport policy failed' }
+      - name: Ensure Neon retains its application-only ignored memory benchmark
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting check failed' }
+          $tests = cargo test --frozen -p pianino-neon --bin pianino-neon measured_archive_export_peak_memory -- --list
+          if ($LASTEXITCODE -ne 0) { throw 'Neon benchmark test binary failed to compile' }
+          $tests | Write-Output
+          if (-not ($tests | Select-String 'measured_archive_export_peak_memory: test')) { throw 'The existing benchmark is missing' }
