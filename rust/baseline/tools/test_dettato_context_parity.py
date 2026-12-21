@@ -115,6 +115,26 @@ class ContextComparisonTests(unittest.TestCase):
         self.assertEqual(report["mutually_unique_rows"],0)
         self.assertIsNone(report["pre_merge_programs_equal"])
 
+    def test_upstream_unassigned_rows_are_explicit_not_wrong_labels(self):
+        a,na,ca=decoder()
+        b,nb,cb=decoder(members=[[0]])
+        b["upstream_tracklet_labels"]=[0,-1]
+        row=audit.compare_decoders(a,b,na,nb,ca,cb)
+        self.assertTrue(row["input_note_pairing_complete"])
+        self.assertFalse(row["assigned_note_pairing_complete"])
+        self.assertIsNone(row["pre_merge_partition_equal"])
+        self.assertEqual(row["upstream_unassigned_rows"],[1])
+        self.assertEqual(row["mutually_unique_but_upstream_unassigned"],[dict(native=1,upstream=1)])
+        self.assertEqual(row["paired_subset"]["matched_rows"],1)
+        self.assertEqual(row["unmatched_or_ambiguous_native"],[])
+        for labels in ([0,0],[-1,-1],[True,-1],[0]):
+            b["upstream_tracklet_labels"]=labels
+            with self.assertRaises(ValueError):
+                audit.compare_decoders(a,b,na,nb,ca,cb)
+        b["upstream_tracklet_labels"]=[0,-1]
+        with self.assertRaises(ValueError):
+            audit.validate_decoder(b,nb,cb)  # native cannot claim upstream omission
+
     def test_partial_partition_counts_keep_unmatched_and_ambiguity_out(self):
         notes = [[.1,.2,60.,0.],[.4,.5,61.,0.],[.7,.8,62.,0.],
                  [1.,1.1,63.,0.],[1.3,1.4,64.,0.]]
@@ -253,12 +273,20 @@ class ObserverCallTests(unittest.TestCase):
             return np.log(mass/mass.sum())
         dec.track_logits=logits
 
+        def tracklet(pred,on,tau1,tau2,lam):
+            calls["tracklet"]+=1
+            return np.zeros(len(on),np.int64)
+        dec.group_tracklet=tracklet
+
         def decode(pred,notes,head,tau=.1,tau2=.4,lam=.5,min_notes=30,refine=2,
                    alpha=.5,ec=True,merge=True,absorb=.3,absorb_frac=.25):
             calls["decode"]+=1
             if fail:
                 raise RuntimeError("original decode failure")
-            ids=np.arange(len(notes[0]))
+            labels=dec.group_tracklet(pred,notes[0],tau,tau2,lam)
+            ids=np.nonzero(labels>=0)[0]
+            if not len(ids):
+                return []
             z=dec.track_logits(ids,pred,notes,head,alpha)
             return [(int(np.argmax(z)),ids)]
         core.decode=decode
@@ -305,6 +333,8 @@ class ObserverCallTests(unittest.TestCase):
         self.assertIs(out,model.output)
         self.assertEqual({k:calls[k] for k in ("transcribe","predict","decode","group")},
                          dict(transcribe=1,predict=1,decode=1,group=1))
+        self.assertEqual(calls["tracklet"],1)
+        self.assertEqual(proof["decoder"]["upstream_tracklet_labels"],[0,0])
         self.assertEqual(calls["logits"],3)  # actual naming plus two pure arithmetic summaries
         self.assertFalse(proof["additional_model_inference"])
         self.assertTrue(proof["output_groups_verified"])
@@ -312,6 +342,21 @@ class ObserverCallTests(unittest.TestCase):
         self.assertIs(dec.track_logits,original_logits)
         self.assertNotIn("predict",vars(model.grouper))
         self.assertNotIn("group",vars(model.grouper))
+
+    def test_original_unassigned_tracklet_is_observed_without_modifying_result(self):
+        import numpy as np
+        model,calls,core,dec,inst=self.fake()
+        dec.group_tracklet=lambda *args:np.array([0,-1],np.int64)
+        original=dec.group_tracklet
+        modules={"dettato.grouper.core":core,"dettato.grouper.decode":dec,"dettato.grouper.instruments":inst}
+        with patch.dict(sys.modules,modules):
+            out,proof=audit.observed_reference(model,np.zeros(160,np.float32),16000,
+                                              dict(core=[0,160],context=[0,160]))
+        self.assertIs(dec.group_tracklet,original)
+        self.assertEqual(proof["decoder"]["upstream_tracklet_labels"],[0,-1])
+        self.assertEqual(proof["decoder"]["pre_merge_members"],[[0]])
+        self.assertEqual(out.tracks[0][1].tolist(),[0])
+        self.assertEqual(calls["decode"],1)
 
     def test_original_failure_restores_every_observer(self):
         import numpy as np

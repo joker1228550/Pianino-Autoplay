@@ -80,6 +80,7 @@ def observed_reference(model, samples, rate, geometry):
     grouper = model.grouper
     original_predict, original_group = grouper.predict, grouper.group
     original_decode, original_logits = core.decode, decoder.track_logits
+    original_tracklet = decoder.group_tracklet
     params_before = dict(grouper.params)
     state = dict(group=0, predict=0, decode=0, naming=[], components=[], members=[])
 
@@ -160,8 +161,25 @@ def observed_reference(model, samples, rate, geometry):
                 head=top_two(track), blended=top_two(result)))
             return result
 
-        with patched_attribute(decoder, "track_logits", logits):
+        def tracklet(actual_pred, on, tau1, tau2, lam):
+            require("tracklet" not in state and actual_pred is pred
+                    and np.array_equal(on, notes[0])
+                    and (tau1,tau2,lam)==(config["tau"],config["tau2"],config["lam"]),
+                    "Unbound upstream tracklet invocation")
+            value=original_tracklet(actual_pred,on,tau1,tau2,lam)
+            require(value.shape==(state["snapshot"]["rows"],)
+                    and np.issubdtype(value.dtype,np.integer) and np.all(value>=-1),
+                    "Invalid original tracklet labels")
+            state["tracklet"]=value.astype(np.int64).tolist()
+            return value
+
+        with ExitStack() as stack:
+            stack.enter_context(patched_attribute(decoder,"track_logits",logits))
+            stack.enter_context(patched_attribute(decoder,"group_tracklet",tracklet))
             result = original_decode(pred, notes, head, **params)
+        require("tracklet" in state,"Missing actual upstream tracklet labels")
+        verify_membership(state["snapshot"]["rows"],state["members"],state["tracklet"])
+        state["snapshot"]["upstream_tracklet_labels"]=state["tracklet"]
         require(predictions(pred) == {k: state["snapshot"][k] for k in
                                      ("probs_sha256", "embeddings_sha256", "hidden_sha256")},
                 "Upstream decoder changed prediction arrays")
@@ -205,7 +223,7 @@ def observed_reference(model, samples, rate, geometry):
                       merge=state["params"]["merge"], groups=state["naming"])
         components = dict(instrument_components="posterior-top2-v1", rows=snapshot["rows"],
                           alpha=state["params"]["alpha"], groups=state["components"])
-        validate_decoder(snapshot, naming, components)
+        validate_decoder(snapshot, naming, components, upstream=True)
     return output, dict(input=input_row, decoder=snapshot, naming=naming, components=components,
         params=state.get("params"), pinned_params=params_before, group_info=state["group_info"],
         observer_calls={k: state[k] for k in ("group", "predict", "decode")},
@@ -213,9 +231,28 @@ def observed_reference(model, samples, rate, geometry):
         additional_model_inference=False, parameters_changed=False)
 
 
-def validate_decoder(row, naming, components):
-    require(type(row) is dict and set(row) == {"instrument_context_decode", "rows", "ratio", "notes",
-            *HASHES, "dimensions", "pre_merge_members"} and row["instrument_context_decode"] == DECODE,
+def verify_membership(count,members,tracklet=None):
+    """Native owns all rows; upstream may discard exactly original -1 rows."""
+    require(type(members) is list and len(members)<=count
+            and all(type(ids) is list and ids and all(type(i) is int and 0<=i<count for i in ids)
+                    and ids==sorted(set(ids)) for ids in members),"Invalid group members")
+    if tracklet is None:
+        expected=list(range(count))
+    else:
+        require(type(tracklet) is list and len(tracklet)==count
+                and all(type(x) is int and -1<=x<=count*MAX_ROWS for x in tracklet),
+                "Invalid observed original tracklet labels")
+        expected=[i for i,x in enumerate(tracklet) if x>=0]
+    require(sorted(i for ids in members for i in ids)==expected,
+            "Pre-merge membership differs from original assigned rows")
+    return [i for i in range(count) if tracklet is not None and tracklet[i]==-1]
+
+
+def validate_decoder(row, naming, components, upstream=False):
+    fields={"instrument_context_decode","rows","ratio","notes",*HASHES,"dimensions","pre_merge_members"}
+    require(type(row) is dict and (set(row)==fields or
+            upstream and set(row)==fields|{"upstream_tracklet_labels"})
+            and row["instrument_context_decode"] == DECODE,
             "Invalid pre-writer context envelope")
     count = row["rows"]
     require(type(count) is int and 1 <= count <= MAX_ROWS and _number(row["ratio"])
@@ -230,11 +267,7 @@ def validate_decoder(row, naming, components):
     require(type(dimensions) is list and len(dimensions) == 3 and dimensions[0] == 73
             and all(type(x) is int and 1 <= x <= 4096 for x in dimensions), "Invalid prediction dimensions")
     members = row["pre_merge_members"]
-    require(type(members) is list and 1 <= len(members) <= count
-            and all(type(ids) is list and ids and all(type(i) is int and 0 <= i < count for i in ids)
-                    and ids == sorted(set(ids)) for ids in members)
-            and sorted(i for ids in members for i in ids) == list(range(count)),
-            "Pre-merge membership does not cover context exactly once")
+    verify_membership(count,members,row.get("upstream_tracklet_labels"))
     require(type(naming) is dict and naming.get("instrument_naming") == "pre-merge-v1"
             and type(naming.get("rows")) is int and naming["rows"] == count and type(naming.get("merge")) is bool
             and type(naming.get("groups")) is list and len(naming["groups"]) == len(members)
@@ -284,7 +317,8 @@ def paired_partition_summary(native, upstream, native_naming, upstream_naming, p
             for note in members:
                 require(note not in result, "Duplicate partition membership")
                 result[note] = group
-        require(len(result) == decoder["rows"], "Incomplete partition membership")
+        require(len(result)==decoder["rows"]-sum(x==-1 for x in decoder.get("upstream_tracklet_labels",[])),
+                "Incomplete partition membership")
         return result
 
     a, b = owner(native), owner(upstream)
@@ -333,11 +367,14 @@ def paired_partition_summary(native, upstream, native_naming, upstream_naming, p
 
 def compare_decoders(native, upstream, native_naming, upstream_naming, native_components, upstream_components):
     validate_decoder(native, native_naming, native_components)
-    validate_decoder(upstream, upstream_naming, upstream_components)
+    validate_decoder(upstream, upstream_naming, upstream_components, upstream=True)
     require(native_naming["merge"] == upstream_naming["merge"]
             and native_components["alpha"] == upstream_components["alpha"],
             "Context naming parameters differ")
-    pairs = _pair_rows(native, upstream)
+    input_pairs = _pair_rows(native, upstream)
+    unassigned=set(verify_membership(upstream["rows"],upstream["pre_merge_members"],
+                                     upstream.get("upstream_tracklet_labels")))
+    pairs=[(i,j) for i,j in input_pairs if j not in unassigned]
     complete = len(pairs) == native["rows"] == upstream["rows"]
     mapping = dict(pairs)
     groups = []
@@ -366,7 +403,11 @@ def compare_decoders(native, upstream, native_naming, upstream_naming, native_co
              "pre_merge_partition" if partition_equal is False else
              "pre_merge_naming" if naming_equal is False else "none_observed")
     return dict(native_rows=native["rows"], upstream_rows=upstream["rows"],
-        mutually_unique_rows=len(pairs), input_note_pairing_complete=complete,
+        mutually_unique_rows=len(input_pairs),
+        input_note_pairing_complete=len(input_pairs)==native["rows"]==upstream["rows"],
+        assigned_note_pairing_complete=complete,
+        upstream_unassigned_rows=sorted(unassigned),
+        mutually_unique_but_upstream_unassigned=[dict(native=i,upstream=j) for i,j in input_pairs if j in unassigned],
         input_note_bits_equal=hashes["notes"], array_bits_equal=hashes,
         tuning_ratio_equal=native["ratio"] == upstream["ratio"],
         native_tuning_ratio=native["ratio"], upstream_tuning_ratio=upstream["ratio"],
@@ -378,8 +419,8 @@ def compare_decoders(native, upstream, native_naming, upstream_naming, native_co
         pre_merge_partition_equal=partition_equal, pre_merge_programs_equal=naming_equal,
         paired_subset=paired_partition_summary(native, upstream, native_naming, upstream_naming, pairs),
         first_observed_bit_difference=first, groups=groups,
-        unmatched_or_ambiguous_native=[i for i in range(native["rows"]) if i not in mapping],
-        unmatched_or_ambiguous_upstream=[j for j in range(upstream["rows"]) if j not in set(mapping.values())],
+        unmatched_or_ambiguous_native=[i for i in range(native["rows"]) if i not in dict(input_pairs)],
+        unmatched_or_ambiguous_upstream=[j for j in range(upstream["rows"]) if j not in {j for _,j in input_pairs}],
         numeric_cause_proved=False, automatic_program_relabeling=False)
 
 
@@ -440,7 +481,7 @@ def compare_context_reference(lines, diagnostic, study, reference, source_sha, f
                 and group_info["notes_in"] == (0 if reference_decoder is None else reference_decoder.get("rows")),
                 "Upstream decoder observation differs from actual group input count")
         if reference_decoder is not None:
-            validate_decoder(reference_decoder, observed.get("naming"), observed.get("components"))
+            validate_decoder(reference_decoder, observed.get("naming"), observed.get("components"), upstream=True)
             require(json.dumps(observed.get("params"), sort_keys=True, allow_nan=False)
                     == json.dumps(dict(DECODE_DEFAULTS, **expected_params), sort_keys=True, allow_nan=False),
                     "Effective context decoder parameters differ from pinned source/config")
