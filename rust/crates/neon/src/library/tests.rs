@@ -1844,7 +1844,12 @@ fn measured_batch_library_identity_10000() {
         .collect();
     let expected: Vec<_> = queries.iter().map(|&d| lib.known_song_id(d)).collect();
     assert!(expected.iter().any(Option::is_none));
-    assert!(expected.iter().flatten().any(|&id| (9001..=9200).contains(&id)));
+    assert!(
+        expected
+            .iter()
+            .flatten()
+            .any(|&id| (9001..=9200).contains(&id))
+    );
     let before = fs::read(dir.join("music.pnlib")).unwrap();
     let mut ns = [Vec::new(), Vec::new()];
     for trial in 0..5 {
