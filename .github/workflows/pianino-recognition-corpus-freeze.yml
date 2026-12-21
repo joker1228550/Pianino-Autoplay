@@ -1,0 +1,34 @@
+name: Pianino recognition corpus structure
+on:
+  push:
+    branches:
+      - 'verification/corpus-freeze-*'
+    paths:
+      - '.github/workflows/pianino-recognition-corpus-freeze.yml'
+      - 'rust/baseline/tools/recognition_corpus_freeze.py'
+      - 'rust/baseline/tools/test_recognition_corpus_freeze.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Validate freeze and verification on generated PCM fixtures
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_recognition_corpus_freeze
