@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · экспорт полного WAV из очереди распознавания · 21 декабря 2026
+
+[Новый native блок](rust/progress/Studio-3187-20261221-RECOGNITION-WAV-UI.md): явная команда companion на актуальной проверенной попытке Dettato, полный transcription.mid вместо Studio projection, штатный SHA-256 банка, защищённый новый путь. В существующем поле экспорта суффикс .wav показывает отдельное действие «Экспорт WAV» (Classic), без увеличения окна и без новых контролов. Другие пути сохраняют MIDI-экспорт. Отдельная проверка multiport/drums, stale hashes, protected path и native Win32. CI OPEN; физический звук, cancellation UI и release не приняты.
+
 ## Рабочая точка · интеграция проверенного WAV export · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-WAV-INTEGRATION.md): Windows M0/Portable [50800762973](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800762973) SUCCESS на прежнем `ccc9700`, 15 файлов, 128 stock imports; Portable 29 568 217 bytes, SHA-256 97538744343715df42c9ecf09a0e639dec87a54695b875a792b6d35c76feeec4. Точные исходники headroom/WAV из `54978646` перенесены в ветку разработки, без изменения нейросети. Новый combined CI OPEN; обычный режим, UI, physical acceptance, release не повышены.
