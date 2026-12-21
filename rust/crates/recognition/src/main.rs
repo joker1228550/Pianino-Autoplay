@@ -17,6 +17,7 @@ use std::{
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-whole-context MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-lossless-proof MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -102,6 +103,17 @@ fn dettato_task(
     dettato_task_inner(model, input, output, stop, false, AcousticMode::None, false)
 }
 
+fn dettato_whole_context_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_mode(
+        model, input, output, stop, false, AcousticMode::None, false, false, false, false, true,
+    )
+}
+
 fn dettato_lossless_task(
     model: &Path,
     input: &Path,
@@ -118,6 +130,7 @@ fn dettato_lossless_task(
         false,
         false,
         true,
+        false,
         false,
     )
 }
@@ -139,6 +152,7 @@ fn dettato_lossless_proof_task(
         false,
         true,
         true,
+        false,
     )
 }
 
@@ -175,6 +189,7 @@ fn dettato_instrument_scope_task(
         AcousticMode::None,
         false,
         true,
+        false,
         false,
         false,
     )
@@ -293,6 +308,7 @@ fn dettato_task_inner(
         false,
         false,
         false,
+        false,
     )
 }
 
@@ -308,10 +324,17 @@ fn dettato_task_mode(
     instrument_scope: bool,
     lossless: bool,
     lossless_proof: bool,
+    whole_context: bool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
+    if whole_context {
+        dettato::whole_context_at_rate(source.frames(), source.rate() as usize)?;
+        if dettato::instrument_scope::incompatible_parameters() {
+            return Err("incompatible-probe".into());
+        }
+    }
     if instrument_scope {
         dettato::instrument_scope::preflight(
             source.frames(),
@@ -476,7 +499,11 @@ fn dettato_task_mode(
         }
         result
     } else {
-        engine.run_wav(&mut source, stop, progress)?
+        if whole_context {
+            engine.run_wav_whole_context(&mut source, stop, progress)?
+        } else {
+            engine.run_wav(&mut source, stop, progress)?
+        }
     };
     eprintln!(
         r#"{{"stage":"stitched","elapsed_ms":{}}}"#,
@@ -519,7 +546,9 @@ fn dettato_task_mode(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if lossless_proof {
+    let engine_name = if whole_context {
+        "dettato-native-whole-context"
+    } else if lossless_proof {
         "dettato-native-lossless-proof"
     } else if lossless {
         "dettato-native-lossless"
@@ -697,6 +726,8 @@ fn run() -> Result<u8, String> {
         task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
     } else if args[0] == "--dettato-native" {
         dettato_task
+    } else if args[0] == "--dettato-native-whole-context" {
+        dettato_whole_context_task
     } else if args[0] == "--dettato-native-lossless" {
         dettato_lossless_task
     } else if args[0] == "--dettato-native-lossless-proof" {

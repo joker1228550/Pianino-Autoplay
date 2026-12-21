@@ -181,6 +181,18 @@ pub fn chunks_at_rate(samples: usize, rate: usize) -> Result<Vec<Chunk>, String>
         .collect())
 }
 
+/// Explicit experiment: one source-wide context without increasing the
+/// maximum size of any ordinary 24-second context. No checkpoint reuse.
+pub fn whole_context_at_rate(samples: usize, rate: usize) -> Result<Vec<Chunk>, String> {
+    if !(8000..=192_000).contains(&rate) || !(1..=24 * rate).contains(&samples) {
+        return Err("Исследование Dettato принимает запись до 24 секунд".into());
+    }
+    Ok(vec![Chunk {
+        core: 0..samples,
+        context: 0..samples,
+    }])
+}
+
 /// The rate is that of the original recording, before any conversion.
 pub fn drum_warning(source_rate: Option<u32>) -> Option<&'static str> {
     match source_rate {
@@ -292,11 +304,22 @@ fn stitch_at_rate_observed(
     samples: usize,
     rate: usize,
     cancel: &AtomicBool,
+    tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
+    trace: Option<&mut instrument_scope::StitchTrace>,
+) -> Result<Stitched, String> {
+    check(cancel)?;
+    stitch_planned(samples, rate, chunks_at_rate(samples, rate)?, cancel, tracks, trace)
+}
+
+fn stitch_planned(
+    samples: usize,
+    rate: usize,
+    chunks: Vec<Chunk>,
+    cancel: &AtomicBool,
     mut tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
     mut trace: Option<&mut instrument_scope::StitchTrace>,
 ) -> Result<Stitched, String> {
     check(cancel)?;
-    let chunks = chunks_at_rate(samples, rate)?;
     let time = |s: usize| s as f64 / rate as f64;
     let mut song = Stitched {
         notes: Vec::new(),

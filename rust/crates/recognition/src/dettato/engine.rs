@@ -8,7 +8,7 @@ use super::{
     drum_features::{self, Preparation},
     drum_model, drum_warning, drums, instrument_scope, instrument_study,
     pitched::{self, Pitched},
-    resample,
+    resample, whole_context_at_rate,
 };
 use crate::audio::SourceWav;
 use std::{ops::Range, path::Path, sync::atomic::AtomicBool};
@@ -168,6 +168,37 @@ impl Engine {
         )
     }
 
+    /// Explicit diagnostic path with one full context, no cached segments,
+    /// no change to the ordinary engine or its durable ownership plan.
+    pub fn run_wav_whole_context(
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<ResultSong, String> {
+        let samples = source.frames();
+        let rate = source.rate();
+        whole_context_at_rate(samples, rate as usize)?;
+        if instrument_scope::incompatible_parameters() {
+            return Err("incompatible-probe".into());
+        }
+        self.run_ranges_inner(
+            samples,
+            rate,
+            Some(rate),
+            stop,
+            |range| source.read_range(range, stop),
+            progress,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            true,
+        )
+    }
+
     /// Consume a newly opened engine for a bounded, direct, read-only
     /// arithmetic A/B. No modified engine can be returned to a queue or
     /// checkpoint caller. Both modes use the same actual padded graphs.
@@ -204,6 +235,7 @@ impl Engine {
             None,
             None,
             None,
+            false,
         )?;
         if trace.len() != 3 * count || result.segments.len() != count {
             return Err(INVALID.into());
@@ -256,6 +288,7 @@ impl Engine {
             None,
             None,
             None,
+            false,
         )?;
         if trace.len() != 3 || result.segments.len() != 1 {
             return Err(INVALID.into());
@@ -296,6 +329,7 @@ impl Engine {
             Some(&mut capture),
             None,
             None,
+            false,
         )?;
         if capture.contexts.len() != result.segments.len() {
             return Err(INVALID.into());
@@ -340,6 +374,7 @@ impl Engine {
             None,
             Some(&mut capture),
             Some(&mut trace),
+            false,
         )?;
         let study = self
             .pitched
@@ -386,6 +421,7 @@ impl Engine {
             None,
             None,
             None,
+            false,
         )
     }
 
@@ -404,6 +440,7 @@ impl Engine {
         mut instrument_contexts: Option<&mut instrument_study::StudyCapture>,
         mut scope: Option<&mut instrument_scope::Capture>,
         stitch_trace: Option<&mut instrument_scope::StitchTrace>,
+        whole_context: bool,
     ) -> Result<ResultSong, String> {
         // Only build source-rate tables if an uncached segment actually
         // needs inference. The two immutable rate pairs are reused within
@@ -508,6 +545,7 @@ impl Engine {
                 Ok((tracks, info))
             },
             stitch_trace,
+            whole_context,
         )
     }
 }
@@ -574,6 +612,7 @@ fn process_cached(
         cache,
         evaluate,
         None,
+        false,
     )
 }
 
@@ -592,16 +631,26 @@ fn process_cached_observed(
         &mut dyn FnMut(Stage),
     ) -> Result<(Vec<Track>, SegmentInfo), String>,
     trace: Option<&mut instrument_scope::StitchTrace>,
+    whole_context: bool,
 ) -> Result<ResultSong, String> {
     check(stop)?;
     if original_rate.is_some_and(|r| !(8000..=192000).contains(&r)) {
         return Err(INVALID.into());
     }
-    let total = chunks_at_rate(samples, rate as usize)?.len();
+    let chunks = if whole_context {
+        if cache.is_some() || trace.is_some() {
+            return Err(INVALID.into());
+        }
+        whole_context_at_rate(samples, rate as usize)?
+    } else {
+        chunks_at_rate(samples, rate as usize)?
+    };
+    let total = chunks.len();
     let mut segments = Vec::with_capacity(total);
-    let song = super::stitch_at_rate_observed(
+    let song = super::stitch_planned(
         samples,
         rate as usize,
+        chunks,
         stop,
         |chunk| {
             let segment = segments.len() + 1;
@@ -683,6 +732,98 @@ mod tests {
             drum_model: None,
             router: None,
         }
+    }
+
+    #[test]
+    fn whole_context_uses_one_bounded_source_read_and_keeps_same_key_attacks() {
+        let stop = AtomicBool::new(false);
+        for rate in [8000u32, 44100, 48000, 192000] {
+            let n = 24 * rate as usize;
+            assert!(whole_context_at_rate(n + 1, rate as usize).is_err());
+            assert_eq!(
+                whole_context_at_rate(n, rate as usize).unwrap(),
+                [Chunk {
+                    core: 0..n,
+                    context: 0..n,
+                }]
+            );
+            assert_eq!(
+                whole_context_at_rate(16 * rate as usize, rate as usize).unwrap(),
+                chunks_at_rate(16 * rate as usize, rate as usize).unwrap()
+            );
+        }
+        let rate = 8000u32;
+        let samples = 20 * rate as usize;
+        let mut reads = Vec::new();
+        let mut progress = Vec::new();
+        let out = process_cached_observed(
+            samples,
+            rate,
+            Some(rate),
+            &stop,
+            |r| {
+                let count = r.len();
+                reads.push(r);
+                Ok(vec![0.; count])
+            },
+            |p| progress.push(p),
+            None,
+            |c, _, emit| {
+                emit(Stage::Transcriber);
+                Ok((
+                    vec![Track {
+                        program: 40,
+                        drum: false,
+                        name: None,
+                        notes: vec![[15.9, 16.4, 60., 80.], [16.1, 20.5, 60., 70.]],
+                    }],
+                    receipt(c),
+                ))
+            },
+            None,
+            true,
+        )
+        .unwrap();
+        assert_eq!(reads, [0..samples]);
+        assert_eq!(out.segments.len(), 1);
+        assert!(progress.iter().all(|p| p.segment == 1 && p.total == 1));
+        assert_eq!(out.song.notes.len(), 2);
+        assert_eq!(out.song.notes[1].note.end, 20.);
+        assert_eq!(out.song.duplicates, 0);
+        assert_eq!(out.song.continuations, 0);
+        assert!(out.song.midi_lossless(&stop).unwrap().is_some());
+    }
+
+    #[test]
+    fn whole_context_refuses_invalid_geometry_before_read() {
+        let stop = AtomicBool::new(false);
+        for (n, rate) in [(0, 8000), (24 * 8000 + 1, 8000), (1, 7999)] {
+            assert!(
+                process_cached_observed(
+                    n, rate, Some(rate), &stop,
+                    |_| panic!("invalid input read"),
+                    |_| panic!("invalid input progress"),
+                    None,
+                    |_, _, _| panic!("invalid input inference"),
+                    None,
+                    true,
+                )
+                .is_err()
+            );
+        }
+        stop.store(true, Ordering::Release);
+        assert!(
+            process_cached_observed(
+                1, 8000, Some(8000), &stop,
+                |_| panic!("cancelled read"),
+                |_| panic!("cancelled progress"),
+                None,
+                |_, _, _| panic!("cancelled inference"),
+                None,
+                true,
+            )
+            .is_err()
+        );
     }
 
     #[test]
