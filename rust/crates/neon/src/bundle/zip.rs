@@ -561,6 +561,7 @@ fn read_selected_checked(
 
 /// Deterministic STORE. All allowed names are ASCII, at most 78 bytes.
 /// The file and size limits keep every offset well within a 32-bit ZIP.
+#[allow(dead_code)] // Shared with the companion and exact wire-format regression tests.
 pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Library)
 }
