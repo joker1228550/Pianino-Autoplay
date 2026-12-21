@@ -1,0 +1,17 @@
+name: Pianino manual journal preflight
+on:
+  push:
+    branches: [verification/manual-qa-journal-20261222]
+permissions:
+  contents: read
+jobs:
+  journal:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify binary journal, marker and diagnostics layout
+        run: |
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon diagnostics::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon win::diagnostic_export::tests::diagnostics_native_controls_fit_without_overlap -- --test-threads=1
