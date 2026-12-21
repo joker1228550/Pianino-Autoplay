@@ -2,6 +2,7 @@
 //! Deterministic source preview. The piano plan borrows the decoded bank.
 //! No device access, input hooks, network, or file operations in the mixer.
 
+pub mod archive;
 pub mod bank;
 mod budget;
 pub mod compare;

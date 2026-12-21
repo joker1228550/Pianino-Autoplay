@@ -513,7 +513,7 @@ def graph(work, host):
     print("M1_DETTATO_ORIGINAL_GRAPHS_PASS", flush=True)
 
 
-def inspect_native_smf(data, seconds):
+def inspect_native_smf(data, seconds, *, allow_repeated_programs=False):
     """Independently validate the exact native writer's bounded SMF1 subset.
 
     Unlike a generic MIDI reader, require a fixed source clock, one
@@ -525,7 +525,9 @@ def inspect_native_smf(data, seconds):
             and math.isfinite(seconds) and 0 < seconds <= 1800, "Invalid native MIDI envelope")
     require(data[:8] == b"MThd\0\0\0\x06", "Invalid native SMF header")
     fmt, count, ppq = struct.unpack_from(">HHH", data, 8)
-    require(fmt == 1 and 2 <= count <= 130 and ppq == 4800, "Invalid native SMF geometry")
+    require(type(allow_repeated_programs) is bool, "Invalid native routing mode")
+    maximum_tracks = 137 if allow_repeated_programs else 130
+    require(fmt == 1 and 2 <= count <= maximum_tracks and ppq == 4800, "Invalid native SMF geometry")
     end_tick = round(seconds * 9600)
     cursor = 14
     tracks, notes = [], []
@@ -580,7 +582,8 @@ def inspect_native_smf(data, seconds):
             require(port == 0, "Invalid native drum port")
         drum = channel == 9
         route, instrument = (port, channel), (drum, program)
-        require(route not in routes and instrument not in instruments, "Duplicate native track routing")
+        require(route not in routes and (instrument not in instruments
+                or allow_repeated_programs and not drum), "Duplicate native track routing")
         routes.add(route)
         instruments.add(instrument)
         active = defaultdict(deque)
