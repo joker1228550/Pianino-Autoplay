@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · Windows isolation PASS / первые 9 MusicNet / ThinLTO · 21 декабря 2026
+
+[Результаты](rust/progress/Studio-3187-20261221-MUSICNET-LTO-RESULT.md): [50830023146](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50830023146) Linux/Windows Rust + numeric SUCCESS, 2369/2663 passed per profile, 16-thread regression PASS, formatter-only FAIL исправлен exact blob отдельно, M0 OPEN. [50829654678](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50829654678) 9/30 actual measured in 3 completed shards, strict 8/9; 2106 first GM .873449 despite pitch .997519. Новый opt-in portable ThinLTO `1e8786c3`, [50833000849](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50833000849) offline PASS обе ОС; actual CPU/trace OPEN. Full acceptance OPEN; ~93% historical.
+
 ## Рабочая точка · Windows test isolation / 30 real MusicNet PCM · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-TEST-DIRECTORY-COLLISION.md): QA integration [50828506184](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50828506184) Linux/formatter PASS, Windows FAIL ERROR_ALREADY_EXISTS в тестовой ExportDir до рендера. Exclusive allocation с atomic ticket и 16 same-tick regression; повтор OPEN. MusicNet [50829654678](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50829654678) freeze PASS: 10 реальных source groups, 30 PCM, 6214 annotated notes, 7 GM. Actual inference shards OPEN, development only. Full acceptance OPEN.
