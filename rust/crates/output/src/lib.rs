@@ -70,6 +70,14 @@ pub trait Sink {
     fn pause(&mut self) -> Result<(), String>;
     fn reset(&mut self) -> Result<(), String>;
 
+    /// A composite sink may still owe an initial cleanup even in a quiet
+    /// transport state. The Engine is the sole final Reset owner; a wrapper
+    /// must not also reset from its own destructor. This does not permit
+    /// skipping an active or previously unconfirmed Engine reset.
+    fn needs_idle_reset_on_drop(&self) -> bool {
+        false
+    }
+
     /// Optional hardware clock, sampled on the same worker as padding.
     /// A device that exposes a clock must report failures as errors.
     fn clock(&self) -> Result<Option<DeviceClock>, String> {
@@ -886,7 +894,10 @@ impl<S: Sink> Engine<Preview<'_>, S> {
 impl<R: Source, S: Sink> Drop for Engine<R, S> {
     fn drop(&mut self) {
         self.source.cancel_pending();
-        if self.reset_pending || matches!(self.status.state, State::Playing | State::Paused) {
+        if self.reset_pending
+            || matches!(self.status.state, State::Playing | State::Paused)
+            || self.sink.needs_idle_reset_on_drop()
+        {
             // Bounded best effort on this owner: retry an unconfirmed reset
             // once. A successful earlier reset is not repeated merely because
             // the terminal transport was Failed. No device reopen or resume.
