@@ -1,0 +1,504 @@
+{
+  "schema": "pianino-scope-native-artifact-readback-v1",
+  "source_commit": "6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa",
+  "run_id": 50722398815,
+  "artifacts": [
+    {
+      "id": 17404792170,
+      "name": "instrument-scope-host-50722398815-1",
+      "zip_bytes": 1220595,
+      "zip_sha256": "92fa76889bbd8b79d9418fbc2a14289022756bb3a5383d4333aeeb273099c598",
+      "members": {
+        "host.json": {
+          "bytes": 245,
+          "sha256": "7323e4a75804b4b62069ba64618ee0d0a033c2ca6177e6f2b406114011b0256c"
+        },
+        "pianino-recognize": {
+          "bytes": 3061832,
+          "sha256": "04f1929724c0c0230296518ff86fd8c689de30bfb1d88e71181ccb53de3683f3"
+        }
+      }
+    },
+    {
+      "id": 17405370817,
+      "name": "instrument-scope-build-ubuntu-24.04-50722398815-1",
+      "zip_bytes": 20537,
+      "zip_sha256": "10e78d2a4d187a55ce603f23a4e58dabac0c7feb54ba9ccca16317b84c5552b8",
+      "members": {
+        "commit.txt": {
+          "bytes": 41,
+          "sha256": "d333dbe759c407292c4f2a48ad60b8bccc91e812134c48c93675c9241a08f8f5"
+        },
+        "debug-tests.txt": {
+          "bytes": 22631,
+          "sha256": "98f5d8b61a16622fde08b449fa3e60fa0ba0ca259a5dad8d41f3aa54d54d432e"
+        },
+        "preflight/cli-preflight.json": {
+          "bytes": 6397,
+          "sha256": "8b7112703e698e490310ab1a6833cc89f53a1ba4156e9f58d59b75a52bc1b9b9"
+        },
+        "preflight/incompatible-probe.stderr.txt": {
+          "bytes": 19,
+          "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+        },
+        "preflight/incompatible-probe.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/incompatible-probe.wav": {
+          "bytes": 16044,
+          "sha256": "56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9"
+        },
+        "preflight/source-at-limit.stderr.txt": {
+          "bytes": 53,
+          "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+        },
+        "preflight/source-at-limit.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/source-at-limit.wav": {
+          "bytes": 2048044,
+          "sha256": "ee602a09ea1f4abcc2a1d2cbaeaa0916ed944123ae1b9f1529e5f6e67e6eaab9"
+        },
+        "preflight/source-over-limit.stderr.txt": {
+          "bytes": 13,
+          "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+        },
+        "preflight/source-over-limit.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/source-over-limit.wav": {
+          "bytes": 2064044,
+          "sha256": "fc37b26e6b4bc8e7be9f571b50276fc7f335347d68ccf263c595edc451f1db27"
+        },
+        "release-tests.txt": {
+          "bytes": 22088,
+          "sha256": "371ccb897a6421dfc1f0a483b88670e58cddf2cf4af86ccf382e21ea5ecca96e"
+        },
+        "rustc.txt": {
+          "bytes": 196,
+          "sha256": "2775ffb86baebfb4c9959501cdd336fe315dd8e1229ffaede4f428f33862f10d"
+        }
+      }
+    },
+    {
+      "id": 17404613487,
+      "name": "instrument-scope-build-windows-2022-50722398815-1",
+      "zip_bytes": 20493,
+      "zip_sha256": "579a4c3a90e6babdd4b2bbf04ab2cdfe57a06ace8c1a94c0a9c8f19f8f7b57e8",
+      "members": {
+        "commit.txt": {
+          "bytes": 41,
+          "sha256": "d333dbe759c407292c4f2a48ad60b8bccc91e812134c48c93675c9241a08f8f5"
+        },
+        "debug-tests.txt": {
+          "bytes": 22621,
+          "sha256": "2467afe82d9aab2301d3dfc67952a92fb16bfcbc67cc94a033c92b95c41ceea5"
+        },
+        "preflight/cli-preflight.json": {
+          "bytes": 6492,
+          "sha256": "e28868f8ce6bfc20a329efb44215bf36b920b4f33bd8056118f4c1787e624544"
+        },
+        "preflight/incompatible-probe.stderr.txt": {
+          "bytes": 19,
+          "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+        },
+        "preflight/incompatible-probe.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/incompatible-probe.wav": {
+          "bytes": 16044,
+          "sha256": "56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9"
+        },
+        "preflight/source-at-limit.stderr.txt": {
+          "bytes": 53,
+          "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+        },
+        "preflight/source-at-limit.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/source-at-limit.wav": {
+          "bytes": 2048044,
+          "sha256": "ee602a09ea1f4abcc2a1d2cbaeaa0916ed944123ae1b9f1529e5f6e67e6eaab9"
+        },
+        "preflight/source-over-limit.stderr.txt": {
+          "bytes": 13,
+          "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+        },
+        "preflight/source-over-limit.stdout.txt": {
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        "preflight/source-over-limit.wav": {
+          "bytes": 2064044,
+          "sha256": "fc37b26e6b4bc8e7be9f571b50276fc7f335347d68ccf263c595edc451f1db27"
+        },
+        "release-tests.txt": {
+          "bytes": 22095,
+          "sha256": "792546166d4000790e455df8cfc3a14a15e8b22086465b1996c18daca034cd22"
+        },
+        "rustc.txt": {
+          "bytes": 194,
+          "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+        }
+      }
+    }
+  ],
+  "platforms": {
+    "linux": {
+      "artifact_id": 17405370817,
+      "native_executable_bytes_independently_verified": true,
+      "native": {
+        "file": "pianino-recognize",
+        "bytes": 3061832,
+        "sha256": "04f1929724c0c0230296518ff86fd8c689de30bfb1d88e71181ccb53de3683f3"
+      },
+      "harness_sha256": "6232a799947b7f447665267f5bc88713833e15761da9f2f7e99e3ba39cb327b2",
+      "tests": {
+        "debug": {
+          "passed": 195,
+          "failed": 0,
+          "ignored": 15,
+          "targets": 6
+        },
+        "release": {
+          "passed": 195,
+          "failed": 0,
+          "ignored": 15,
+          "targets": 6
+        }
+      },
+      "preflight": [
+        {
+          "case": "source-over-limit",
+          "source_frames": 1032000,
+          "source_rate": 8000,
+          "source_seconds": 129,
+          "source_sha256": "fc37b26e6b4bc8e7be9f571b50276fc7f335347d68ccf263c595edc451f1db27",
+          "expected_reason": "source-limit",
+          "command": [
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/target/release/pianino-recognize",
+            "--dettato-native-instrument-scope",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/intentionally-missing-models",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/source-over-limit.wav",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/source-over-limit.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.001513725999984672
+          },
+          "observed_reason": "source-limit",
+          "observed_message": "source-limit",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": false,
+          "process_output": {
+            "source-over-limit.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "source-over-limit.stderr.txt": {
+              "bytes": 13,
+              "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+            }
+          }
+        },
+        {
+          "case": "incompatible-probe",
+          "source_frames": 8000,
+          "source_rate": 8000,
+          "source_seconds": 1,
+          "source_sha256": "56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9",
+          "expected_reason": "incompatible-probe",
+          "command": [
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/target/release/pianino-recognize",
+            "--dettato-native-instrument-scope",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/intentionally-missing-models",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/incompatible-probe.wav",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/incompatible-probe.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PIANINO_DETTATO_PARTITION_PROBE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.0013427969997792388
+          },
+          "observed_reason": "incompatible-probe",
+          "observed_message": "incompatible-probe",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": false,
+          "process_output": {
+            "incompatible-probe.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "incompatible-probe.stderr.txt": {
+              "bytes": 19,
+              "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+            }
+          }
+        },
+        {
+          "case": "source-at-limit",
+          "source_frames": 1024000,
+          "source_rate": 8000,
+          "source_seconds": 128,
+          "source_sha256": "ee602a09ea1f4abcc2a1d2cbaeaa0916ed944123ae1b9f1529e5f6e67e6eaab9",
+          "expected_reason": "missing-model-directory",
+          "command": [
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/target/release/pianino-recognize",
+            "--dettato-native-instrument-scope",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/intentionally-missing-models",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/source-at-limit.wav",
+            "/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/evidence/instrument-scope-build/preflight/source-at-limit.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.0013130720001299778
+          },
+          "observed_reason": "missing-model-directory",
+          "observed_message": "Нет каталога модели Dettato dettato",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": true,
+          "process_output": {
+            "source-at-limit.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "source-at-limit.stderr.txt": {
+              "bytes": 53,
+              "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+            }
+          }
+        }
+      ],
+      "actual_cli_processes": 3
+    },
+    "windows": {
+      "artifact_id": 17404613487,
+      "native_executable_bytes_independently_verified": false,
+      "native": {
+        "file": "pianino-recognize.exe",
+        "bytes": 2560000,
+        "sha256": "806a53b294e319afc768e00cdd44f44de669b87996d07dd446254937b4eb7575"
+      },
+      "harness_sha256": "6232a799947b7f447665267f5bc88713833e15761da9f2f7e99e3ba39cb327b2",
+      "tests": {
+        "debug": {
+          "passed": 195,
+          "failed": 0,
+          "ignored": 15,
+          "targets": 6
+        },
+        "release": {
+          "passed": 195,
+          "failed": 0,
+          "ignored": 15,
+          "targets": 6
+        }
+      },
+      "preflight": [
+        {
+          "case": "source-over-limit",
+          "source_frames": 1032000,
+          "source_rate": 8000,
+          "source_seconds": 129,
+          "source_sha256": "fc37b26e6b4bc8e7be9f571b50276fc7f335347d68ccf263c595edc451f1db27",
+          "expected_reason": "source-limit",
+          "command": [
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-recognize.exe",
+            "--dettato-native-instrument-scope",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\intentionally-missing-models",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\source-over-limit.wav",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\source-over-limit.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.016000000000076398
+          },
+          "observed_reason": "source-limit",
+          "observed_message": "source-limit",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": false,
+          "process_output": {
+            "source-over-limit.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "source-over-limit.stderr.txt": {
+              "bytes": 13,
+              "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+            }
+          }
+        },
+        {
+          "case": "incompatible-probe",
+          "source_frames": 8000,
+          "source_rate": 8000,
+          "source_seconds": 1,
+          "source_sha256": "56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9",
+          "expected_reason": "incompatible-probe",
+          "command": [
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-recognize.exe",
+            "--dettato-native-instrument-scope",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\intentionally-missing-models",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\incompatible-probe.wav",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\incompatible-probe.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PIANINO_DETTATO_PARTITION_PROBE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.015000000000100044
+          },
+          "observed_reason": "incompatible-probe",
+          "observed_message": "incompatible-probe",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": false,
+          "process_output": {
+            "incompatible-probe.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "incompatible-probe.stderr.txt": {
+              "bytes": 19,
+              "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+            }
+          }
+        },
+        {
+          "case": "source-at-limit",
+          "source_frames": 1024000,
+          "source_rate": 8000,
+          "source_seconds": 128,
+          "source_sha256": "ee602a09ea1f4abcc2a1d2cbaeaa0916ed944123ae1b9f1529e5f6e67e6eaab9",
+          "expected_reason": "missing-model-directory",
+          "command": [
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-recognize.exe",
+            "--dettato-native-instrument-scope",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\intentionally-missing-models",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\source-at-limit.wav",
+            "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\evidence\\instrument-scope-build\\preflight\\source-at-limit.mid"
+          ],
+          "environment": {
+            "HF_HUB_OFFLINE": "1",
+            "MKL_NUM_THREADS": "2",
+            "OMP_NUM_THREADS": "2",
+            "OPENBLAS_NUM_THREADS": "2",
+            "PIANINO_DETTATO_LAYER_PROFILE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "passed": true,
+          "process": {
+            "exit_code": 1,
+            "timeout": false,
+            "wall_seconds": 0.0
+          },
+          "observed_reason": "missing-model-directory",
+          "observed_message": "Нет каталога модели Dettato dettato",
+          "scope_receipt_observed": false,
+          "models_ready_observed": false,
+          "output_exists": false,
+          "partial_output_exists": false,
+          "models_directory_exists": false,
+          "scope_preflight_passed": true,
+          "process_output": {
+            "source-at-limit.stdout.txt": {
+              "bytes": 19,
+              "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+            },
+            "source-at-limit.stderr.txt": {
+              "bytes": 53,
+              "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+            }
+          }
+        }
+      ],
+      "actual_cli_processes": 3
+    }
+  },
+  "accepted": false,
+  "model_inference_verified": false,
+  "raw_float_identity_independently_verified": false,
+  "preflight_wall_time_is_performance_evidence": false,
+  "reader_note": "One Windows preflight records 0.0 seconds; retain that observation without a speed claim.",
+  "linux_host": {
+    "bytes": 3061832,
+    "file": "pianino-recognize",
+    "schema": "pianino-instrument-scope-host-v1",
+    "sha256": "04f1929724c0c0230296518ff86fd8c689de30bfb1d88e71181ccb53de3683f3",
+    "source_commit": "6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa"
+  },
+  "artifact_and_cli_readback_pass": true
+}

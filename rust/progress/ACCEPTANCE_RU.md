@@ -1,6 +1,38 @@
 # Сквозная приёмка 3.18.7 на Rust
 
-## Текущая точка · Full v2 · 21 декабря 2026
+## Текущая точка · общее определение инструментов · 21 декабря 2026
+
+Программный исходник — `6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa`;
+workflow-only исправление — `3d883110d44274520401cd49fa41bd989ccccaa7`.
+[Результат нового блока](Studio-3187-20261221-INSTRUMENT-SCOPE-RESULT.md)
+разделяет исходники, фактические MIDI, synthetic upstream parity,
+качество по разметке и общую приёмку.
+
+Явный кандидат общего decoder/head прошёл три заранее закреплённых примера:
+GM parity **3/7 → 7/7**, **6/6 → 6/6**, **12/12 → 12/12** при сохранении
+времён, высот, velocity и стыков. Отказы пустого результата и неоднозначного
+объединения одинаковых высот проверены. Область признаков остаётся контекстной;
+whole-source feature parity и независимое чтение внутренних float bits
+не заявлены. Truth GM — **0/7, 0/6, 0/12**; две исходные партии в контрольных
+примерах остаются слитыми. §13.4 и real-recording acceptance открыты.
+
+[Полная matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883054)
+SUCCESS: Linux debug/release по **2344/0/33**, Windows по **2636/0/38**
+(passed/failed/ignored), по 50 targets. Formatter, Clippy, Python и
+numeric-review PASS; ignored и дополнительные probes не прибавлены к PASS.
+[Windows M0/Portable 50722883114](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883114)
+того же исходника — SUCCESS. Root проверил фактические 15 файлов / 14 сумм,
+source и binary bindings, два процесса, два clean exit, 22 UIA-команды
+и просмотрел три PNG 880×520 / 96 DPI / 125% текста: блокирующих перекрытий нет.
+Независимые Portable и Options readers PASS. Это не физическая Windows 10/11,
+Narrator, мониторный DPI, прослушивание или игра.
+
+Пороги, веса, production default, Ordinary UNCONFIGURED и итоговый Release
+не повышены. Полная матрица сохраняет **43 строки / 42 действующих маршрута /
+0 полностью принятых**. Прежний Full v2, личный Linux music-only результат
+и их визуальные проверки ниже относятся к указанным там SHA.
+
+## Предыдущая точка · Full v2 · 21 декабря 2026
 
 Новый программный исходник — `d170aa182f0221fb625c3890f0a61fe97b38227f`.
 [Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710)

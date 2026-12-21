@@ -2,11 +2,13 @@
 
 ## Status and evidence boundary
 
-This block implements an **explicit diagnostic candidate**, based on repository
-`d8803b0486bc6155f72c0add51e6730e0cbdcc52`. This document describes the working-tree
-implementation and its pending CI checks; it is not a result of a fresh model
-inference and does not assign a new parity score. Integration commit and actual
-run/artifact identities belong in the subsequent measured result.
+This block implements an **explicit diagnostic candidate**, originally based on
+repository `d8803b0486bc6155f72c0add51e6730e0cbdcc52`. The implementation-time
+test plan below is preserved as a contract. The subsequent
+[measured result](Studio-3187-20261221-INSTRUMENT-SCOPE-RESULT.md) records the
+final application source `6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa`, actual
+native runs, model measurement, artifacts and independent readbacks. Historical
+observations below are not substituted for those new measurements.
 
 The preceding verified result remains unchanged: on the three-segment fixture,
 whole-source upstream program parity was 3/7 while reference inference on the
@@ -110,7 +112,11 @@ velocity, drum identity, duration, and original duplicate/continuation counts.
 In particular, simultaneous unisons and attacks within the renderer's 30 ms
 dedup distance cannot disappear merely because they receive the same new GM
 program. The MIDI writer is used only to serialize the separate frozen-event
-candidate.
+candidate. This preserves note identity, not every SMF container event or route:
+grouping by the new GM programs can change the number of SMF tracks and the
+writer-assigned pitched channels. The measured three-segments case changes
+four MTrk chunks to two and pitched channels 0/1/2 to 0 while retaining the
+note ticks, pitch, velocity and multiplicity.
 
 SMF note-off events do not contain an event ID. Before a candidate is accepted,
 a scope-only representability guard checks both baseline and candidate on the
@@ -190,7 +196,7 @@ Thirteen focused Rust controls cover:
 been claimed as locally executed. They require the real matrix/formatter gates.
 
 The independent Python evaluator/reader is owned by the harness block. It keeps
-the original whole-source thresholds, checks actual baseline/candidate SMF event
+the original whole-source thresholds, checks actual baseline/candidate SMF note
 multiplicity on the canonical 9600 Hz tick clock, validates owner geometry and
 projected coverage, and distinguishes candidate refusal from a strict numeric
 PASS. Its tick-level readback is not described as independent verification of

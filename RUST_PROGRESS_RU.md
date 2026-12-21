@@ -1,6 +1,41 @@
 # Pianino Studio 3.18.7 · продолжение перехода на Rust
 
-## Текущая разработка · Full v2 · 21 декабря 2026
+## Текущая разработка · общее определение инструментов · 21 декабря 2026
+
+Ветка — `implementation/neon-studio-20261207`; исходник приложения —
+[`6c7b031e`](https://github.com/joker1228550/Pianino-Autoplay/commit/6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa).
+Отдельный `3d883110` исправляет только checkout/paths threshold workflow.
+[Новый блок](rust/progress/Studio-3187-20261221-INSTRUMENT-SCOPE-RESULT.md)
+добавляет ограниченный явный source-wide decoder/head по фактическим
+контекстным предсказаниям и точным владельцам сохранённых событий.
+Один первоначальный inference сохраняет ordinary baseline и отдельного
+кандидата; повторных нейросетевых проходов и сшивки нет.
+
+Три закреплённых синтетических примера прошли свежую строгую проверку
+upstream parity: **3/7 → 7/7**, **6/6 → 6/6**, **12/12 → 12/12**.
+MIDI-времена, высоты, velocity и кратность нот сохранены;
+ordinary dual-контроль совпал побайтно.
+Исправлены ложный успех при пустом результате и изменение MIDI-связей
+одинаковых высот при объединении GM. Кандидат не становится production default:
+truth GM остаётся нулевым, объединение двух исходных партий не исправлено.
+
+Final [Rust matrix 50722883054](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883054)
+SUCCESS: Linux по **2344/0/33**, Windows по **2636/0/38** в каждом
+debug/release профиле (passed/failed/ignored), по 50 test targets.
+Clippy всего workspace, formatter, 218 Python tests на каждой ОС и
+numeric-review прошли. Отдельный focused CI и независимое чтение его
+артефактов подтвердили по три настоящих CLI preflight процесса на обеих ОС.
+[M0/Portable 50722883114](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883114)
+того же `6c7b031e` — SUCCESS. Фактический ZIP (29 562 620 байт) и все
+15 файлов / 14 сумм прочитаны независимо. Подтверждены два процесса,
+два clean exit, 22 UIA-команды и сохранённые 125% текста; все три кадра
+880×520 при 96 DPI просмотрены, блокирующих перекрытий не обнаружено.
+
+Подробный результат сохраняет затраты процессов, исходные отказы CI,
+ограничения чтения и открытые gates. Полная приёмка — **OPEN, 43/42/0**;
+Ordinary — **UNCONFIGURED**, итоговый Release не принят.
+
+## Предыдущая разработка · Full v2 · 21 декабря 2026
 
 Рабочая ветка — `implementation/neon-studio-20261207`; исходник нового блока —
 [`d170aa18`](https://github.com/joker1228550/Pianino-Autoplay/commit/d170aa182f0221fb625c3890f0a61fe97b38227f).

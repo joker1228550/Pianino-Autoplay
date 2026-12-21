@@ -1,0 +1,4556 @@
+{
+  "schema": "pianino-dettato-instrument-scope-evaluation-v1",
+  "scope": "context-features/source-decision-v1",
+  "measurement_complete": true,
+  "requested_cases": 3,
+  "measured_cases": 3,
+  "baseline_strict_gate_pass": false,
+  "candidate_strict_gate_pass": true,
+  "candidate_refusals": [],
+  "ordinary_baseline_bytes_verified": true,
+  "accepted": false,
+  "promoted": false,
+  "real_recordings_accepted": false,
+  "release_accepted": false,
+  "production_default_changed": false,
+  "results": [
+    {
+      "case": "three-segments-22k",
+      "source_sha256": "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733",
+      "source_seconds": 33.5,
+      "source_frames": 738675,
+      "source_rate": 22050,
+      "kind": "synthetic",
+      "measured": true,
+      "reference": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 123.380709776,
+        "peak_rss_kib": 1814340
+      },
+      "native": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 275.41712949600003,
+        "peak_rss_kib": 501752
+      },
+      "scope": {
+        "instrument_scope": "context-features/source-decision-v1",
+        "status": "candidate",
+        "reason": null,
+        "feature_scope": "context",
+        "decision_scope": "source",
+        "source_rate": 22050,
+        "source_frames": 738675,
+        "source_decisions": 1,
+        "ratio_bits": "3ff0000000000000",
+        "decoder_config": {
+          "tau": 0.1,
+          "tau2": 0.4,
+          "lam": 0.5,
+          "min_notes": 30,
+          "refine": 2,
+          "alpha": 0.5,
+          "ec": true,
+          "merge": true,
+          "absorb": 0.3,
+          "absorb_frac": 0.25,
+          "protect_distinct": false
+        },
+        "limits": {
+          "seconds": 128,
+          "contexts": 8,
+          "captured_rows": 16384,
+          "owned_notes": 8192,
+          "window_visits": 32768,
+          "trace_rows": 65536,
+          "capture_bytes": 67108864
+        },
+        "retained": {
+          "contexts": 3,
+          "captured_rows": 11,
+          "windows": 3,
+          "window_visits": 11,
+          "capture_bytes": 12498,
+          "decoder_rows": 7,
+          "decoder_windows": 3,
+          "decoder_window_visits": 7
+        },
+        "contexts": [
+          {
+            "segment": 0,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 4,
+            "windows": 1
+          },
+          {
+            "segment": 1,
+            "core": [
+              352800,
+              705600
+            ],
+            "context": [
+              264600,
+              738675
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 5,
+            "windows": 1
+          },
+          {
+            "segment": 2,
+            "core": [
+              705600,
+              738675
+            ],
+            "context": [
+              617400,
+              738675
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 2,
+            "windows": 1
+          }
+        ],
+        "lineage": [
+          {
+            "event": 0,
+            "segment": 0,
+            "track": 0,
+            "row": 0,
+            "context_row": 0,
+            "onset": 0.2590000033378601,
+            "offset": 0.7824000120162964,
+            "pitch": 60,
+            "velocity": 102,
+            "drum": false,
+            "baseline_program": 71,
+            "candidate_program": 68
+          },
+          {
+            "event": 1,
+            "segment": 0,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 7.50540018081665,
+            "offset": 8.02340030670166,
+            "pitch": 64,
+            "velocity": 103,
+            "drum": false,
+            "baseline_program": 71,
+            "candidate_program": 68
+          },
+          {
+            "event": 2,
+            "segment": 0,
+            "track": 0,
+            "row": 2,
+            "context_row": 2,
+            "onset": 15.2524995803833,
+            "offset": 16.118000030517578,
+            "pitch": 67,
+            "velocity": 104,
+            "drum": false,
+            "baseline_program": 71,
+            "candidate_program": 68
+          },
+          {
+            "event": 3,
+            "segment": 1,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 16.364999771118164,
+            "offset": 16.807400226593018,
+            "pitch": 72,
+            "velocity": 116,
+            "drum": false,
+            "baseline_program": 68,
+            "candidate_program": 68
+          },
+          {
+            "event": 4,
+            "segment": 1,
+            "track": 0,
+            "row": 2,
+            "context_row": 2,
+            "onset": 23.407299995422363,
+            "offset": 23.98169994354248,
+            "pitch": 60,
+            "velocity": 104,
+            "drum": false,
+            "baseline_program": 68,
+            "candidate_program": 68
+          },
+          {
+            "event": 5,
+            "segment": 1,
+            "track": 0,
+            "row": 3,
+            "context_row": 3,
+            "onset": 31.25749969482422,
+            "offset": 32.124900817871094,
+            "pitch": 65,
+            "velocity": 104,
+            "drum": false,
+            "baseline_program": 68,
+            "candidate_program": 68
+          },
+          {
+            "event": 6,
+            "segment": 2,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 32.40030002593994,
+            "offset": 32.938600063323975,
+            "pitch": 69,
+            "velocity": 114,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 68
+          }
+        ],
+        "windows": [
+          {
+            "segment": 0,
+            "origin": 0,
+            "events": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "segment": 1,
+            "origin": 12,
+            "events": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "segment": 2,
+            "origin": 28,
+            "events": [
+              6
+            ]
+          }
+        ],
+        "stitch": {
+          "raw_rows": 11,
+          "created": 7,
+          "duplicates": 0,
+          "continuations": 0,
+          "dropped": 4
+        },
+        "changed_notes": 4,
+        "drum_notes": 0,
+        "identity_preserved": true,
+        "candidate_midi_sha256": "5e4046df21f7dd566ba55af67495e51752835395f6b2b78954e5ba38153ec044",
+        "capture_budget_is_process_rss": false,
+        "feature_tensor_values_verified": false,
+        "source_lineage_and_projected_coverage_verified": true,
+        "independent_timing_identity": "canonical-smf-9600hz-ticks",
+        "raw_float_identity_independently_verified": false
+      },
+      "baseline_midi_sha256": "e934b653a8730af4098439bd2b8342e0fd81a325487cfefde8c09bdd299e77d5",
+      "source_geometry": {
+        "segments": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ]
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              705600
+            ],
+            "context": [
+              264600,
+              738675
+            ]
+          },
+          {
+            "segment_info": 3,
+            "core": [
+              705600,
+              738675
+            ],
+            "context": [
+              617400,
+              738675
+            ]
+          }
+        ],
+        "source_frames": 738675,
+        "source_rate": 22050,
+        "stitch": {
+          "stitch_info": "source-samples-v1",
+          "frames": 738675,
+          "rate": 22050,
+          "segments": 3,
+          "duplicates": 0,
+          "continuations": 0,
+          "notes": 7
+        },
+        "computed_segments": [
+          1,
+          2,
+          3
+        ],
+        "source_clock_verified": true
+      },
+      "native_configuration": {
+        "dense_kernel": "split",
+        "worker_cap": 4,
+        "gru_batch": 1,
+        "conv_panel": true,
+        "attention_panel": true,
+        "lane_fused": true,
+        "lane_plan": false,
+        "lane_panel": 64,
+        "note_panel": true,
+        "tap_fused": true,
+        "stem_stream": true,
+        "grid_release": true,
+        "profile_stream": true,
+        "cluster_parallel": true,
+        "repair_parallel": true,
+        "kernel_mode": "calibrated",
+        "wide_median_ns": 5490554,
+        "split_median_ns": 5159267
+      },
+      "baseline_strict": {
+        "pitch": {
+          "reference": 7,
+          "predicted": 7,
+          "matched": 7,
+          "false_positive": 0,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "onset_f1": 1.0,
+          "offset_f1": 1.0,
+          "onset_mae_ms": 1.437640530721905,
+          "offset_mae_ms": 8.682206698825832,
+          "velocity_mae": 0.0
+        },
+        "program": {
+          "reference": 7,
+          "predicted": 7,
+          "matched": 3,
+          "false_positive": 4,
+          "missed": 4,
+          "precision": 0.42857142857142855,
+          "recall": 0.42857142857142855,
+          "onset_f1": 0.42857142857142855,
+          "offset_f1": 0.42857142857142855,
+          "onset_mae_ms": 3.3304935031459593,
+          "offset_mae_ms": 20.222023857963716,
+          "velocity_mae": 0.0
+        },
+        "passed": false
+      },
+      "baseline_synthetic_seams": {
+        "boundaries": [
+          {
+            "seam_seconds": 16,
+            "crossing": [
+              {
+                "truth_index": 2,
+                "pitch": 67,
+                "drum": false,
+                "predicted_index": 5,
+                "continuous": true,
+                "offset_within_tolerance": true,
+                "offset_error_ms": -21.979166666667993
+              }
+            ],
+            "near_attack_truth": [
+              3
+            ],
+            "missing_near_attacks": [],
+            "unmatched_near_attacks": [],
+            "crossing_continuous": 1
+          },
+          {
+            "seam_seconds": 32,
+            "crossing": [
+              {
+                "truth_index": 5,
+                "pitch": 65,
+                "drum": false,
+                "predicted_index": 2,
+                "continuous": true,
+                "offset_within_tolerance": true,
+                "offset_error_ms": -15.10416666666714
+              }
+            ],
+            "near_attack_truth": [
+              6
+            ],
+            "missing_near_attacks": [],
+            "unmatched_near_attacks": [],
+            "crossing_continuous": 1
+          }
+        ],
+        "expected_crossings": 2,
+        "continuous_crossings": 2,
+        "missing_near_attacks": 0,
+        "unmatched_near_attacks": 0,
+        "all_observed_seams_clean": true,
+        "onset_match_tolerance_ms": 50,
+        "near_window_seconds": 0.5
+      },
+      "baseline_synthetic_seam_pass": true,
+      "baseline_strict_gate_pass": false,
+      "baseline_source_quality": {
+        "velocity_truth": "annotation",
+        "unsupported_truth_programs": [],
+        "supported_truth_note_fraction": 1.0,
+        "dataset": "unspecified",
+        "training_exposure": "unverified",
+        "heldout_confirmed": false,
+        "native": {
+          "program_metrics": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 0,
+            "false_positive": 7,
+            "missed": 7,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 7,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 68,
+              "reference": 0,
+              "predicted": 3,
+              "matched": 0,
+              "false_positive": 3,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 71,
+              "reference": 0,
+              "predicted": 3,
+              "matched": 0,
+              "false_positive": 3,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 80,
+              "reference": 0,
+              "predicted": 1,
+              "matched": 0,
+              "false_positive": 1,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 68,
+              "count": 3
+            },
+            {
+              "truth": 0,
+              "predicted": 71,
+              "count": 3
+            },
+            {
+              "truth": 0,
+              "predicted": 80,
+              "count": 1
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 7,
+            "truth_notes": 7,
+            "baseline_notes": 7,
+            "truth_groups": 1,
+            "before": {
+              "groups": 3,
+              "merged_pairs": 0,
+              "split_pairs": 15
+            },
+            "after": {
+              "groups": 3,
+              "merged_pairs": 0,
+              "split_pairs": 15
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "upstream": {
+          "program_metrics": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 0,
+            "false_positive": 7,
+            "missed": 7,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 7,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 68,
+              "reference": 0,
+              "predicted": 7,
+              "matched": 0,
+              "false_positive": 7,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 68,
+              "count": 7
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 7,
+            "truth_notes": 7,
+            "baseline_notes": 7,
+            "truth_groups": 1,
+            "before": {
+              "groups": 1,
+              "merged_pairs": 0,
+              "split_pairs": 0
+            },
+            "after": {
+              "groups": 1,
+              "merged_pairs": 0,
+              "split_pairs": 0
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "unique_program_attribution": {
+          "schema": "pianino-dettato-unique-gm-attribution-v1",
+          "truth_pitched_notes": 7,
+          "states": [
+            "absent",
+            "ambiguous",
+            "correct",
+            "wrong"
+          ],
+          "joint": [
+            {
+              "upstream": "absent",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "wrong",
+              "count": 7
+            }
+          ],
+          "by_truth_program": [
+            {
+              "program": 0,
+              "truth_notes": 7,
+              "joint": [
+                {
+                  "upstream": "absent",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "wrong",
+                  "count": 7
+                }
+              ]
+            }
+          ],
+          "mutually_unique_confusion": {
+            "native": [
+              {
+                "truth": 0,
+                "predicted": 68,
+                "count": 3
+              },
+              {
+                "truth": 0,
+                "predicted": 71,
+                "count": 3
+              },
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 1
+              }
+            ],
+            "upstream": [
+              {
+                "truth": 0,
+                "predicted": 68,
+                "count": 7
+              }
+            ]
+          },
+          "both_wrong_same_label": 3,
+          "both_wrong_different_label": 4,
+          "predictions_without_onset_candidate": {
+            "native": 0,
+            "upstream": 0
+          },
+          "shared_error_cause_verified": false,
+          "physical_source_identity_verified": false
+        },
+        "physical_same_program_identity_verified": false,
+        "real_recordings_accepted": false
+      },
+      "candidate_strict_gate_pass": true,
+      "candidate": {
+        "identity_exact": true,
+        "drum_events_exact": true,
+        "upstream": {
+          "identity_exact": true,
+          "drum_events_exact": true,
+          "changed_notes": 4,
+          "before_program_parity": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 3,
+            "false_positive": 4,
+            "missed": 4,
+            "precision": 0.42857142857142855,
+            "recall": 0.42857142857142855,
+            "onset_f1": 0.42857142857142855,
+            "offset_f1": 0.42857142857142855,
+            "onset_mae_ms": 3.3304935031459593,
+            "offset_mae_ms": 20.222023857963716,
+            "velocity_mae": 0.0
+          },
+          "after_program_parity": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 7,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.437640530721905,
+            "offset_mae_ms": 8.682206698825832,
+            "velocity_mae": 0.0
+          },
+          "improved": 4,
+          "worsened": 0,
+          "ambiguous": 0,
+          "other": 0,
+          "candidate_for_further_validation": true,
+          "promoted": false,
+          "real_recordings_accepted": false
+        },
+        "annotation_partition": {
+          "complete": true,
+          "unique_matches": 7,
+          "truth_notes": 7,
+          "baseline_notes": 7,
+          "truth_groups": 1,
+          "before": {
+            "groups": 3,
+            "merged_pairs": 0,
+            "split_pairs": 15
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "upstream_partition": {
+          "complete": true,
+          "unique_matches": 7,
+          "truth_notes": 7,
+          "baseline_notes": 7,
+          "truth_groups": 1,
+          "before": {
+            "groups": 3,
+            "merged_pairs": 0,
+            "split_pairs": 15
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "source_instrument_quality": {
+          "velocity_truth": "annotation",
+          "unsupported_truth_programs": [],
+          "supported_truth_note_fraction": 1.0,
+          "dataset": "unspecified",
+          "training_exposure": "unverified",
+          "heldout_confirmed": false,
+          "native": {
+            "program_metrics": {
+              "reference": 7,
+              "predicted": 7,
+              "matched": 0,
+              "false_positive": 7,
+              "missed": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 7,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 7,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 68,
+                "reference": 0,
+                "predicted": 7,
+                "matched": 0,
+                "false_positive": 7,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 68,
+                "count": 7
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 7,
+              "truth_notes": 7,
+              "baseline_notes": 7,
+              "truth_groups": 1,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 0,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 0,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "upstream": {
+            "program_metrics": {
+              "reference": 7,
+              "predicted": 7,
+              "matched": 0,
+              "false_positive": 7,
+              "missed": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 7,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 7,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 68,
+                "reference": 0,
+                "predicted": 7,
+                "matched": 0,
+                "false_positive": 7,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 68,
+                "count": 7
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 7,
+              "truth_notes": 7,
+              "baseline_notes": 7,
+              "truth_groups": 1,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 0,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 0,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "unique_program_attribution": {
+            "schema": "pianino-dettato-unique-gm-attribution-v1",
+            "truth_pitched_notes": 7,
+            "states": [
+              "absent",
+              "ambiguous",
+              "correct",
+              "wrong"
+            ],
+            "joint": [
+              {
+                "upstream": "absent",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "wrong",
+                "count": 7
+              }
+            ],
+            "by_truth_program": [
+              {
+                "program": 0,
+                "truth_notes": 7,
+                "joint": [
+                  {
+                    "upstream": "absent",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "wrong",
+                    "count": 7
+                  }
+                ]
+              }
+            ],
+            "mutually_unique_confusion": {
+              "native": [
+                {
+                  "truth": 0,
+                  "predicted": 68,
+                  "count": 7
+                }
+              ],
+              "upstream": [
+                {
+                  "truth": 0,
+                  "predicted": 68,
+                  "count": 7
+                }
+              ]
+            },
+            "both_wrong_same_label": 7,
+            "both_wrong_different_label": 0,
+            "predictions_without_onset_candidate": {
+              "native": 0,
+              "upstream": 0
+            },
+            "shared_error_cause_verified": false,
+            "physical_source_identity_verified": false
+          },
+          "physical_same_program_identity_verified": false,
+          "real_recordings_accepted": false
+        },
+        "strict": {
+          "pitch": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 7,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.437640530721905,
+            "offset_mae_ms": 8.682206698825832,
+            "velocity_mae": 0.0
+          },
+          "program": {
+            "reference": 7,
+            "predicted": 7,
+            "matched": 7,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.437640530721905,
+            "offset_mae_ms": 8.682206698825832,
+            "velocity_mae": 0.0
+          },
+          "passed": true
+        },
+        "midi_sha256": "5e4046df21f7dd566ba55af67495e51752835395f6b2b78954e5ba38153ec044"
+      }
+    },
+    {
+      "case": "disjoint-timbres-22k",
+      "source_sha256": "ff3fdb2985280f355f38e9621dd2a616a6a9a3672d7971e2d0069bee15783bb2",
+      "source_seconds": 21.0,
+      "source_frames": 463050,
+      "source_rate": 22050,
+      "kind": "synthetic",
+      "measured": true,
+      "reference": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 81.81114893699998,
+        "peak_rss_kib": 1690952
+      },
+      "native": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 171.35820919399998,
+        "peak_rss_kib": 461088
+      },
+      "scope": {
+        "instrument_scope": "context-features/source-decision-v1",
+        "status": "candidate",
+        "reason": null,
+        "feature_scope": "context",
+        "decision_scope": "source",
+        "source_rate": 22050,
+        "source_frames": 463050,
+        "source_decisions": 1,
+        "ratio_bits": "3ff0000000000000",
+        "decoder_config": {
+          "tau": 0.1,
+          "tau2": 0.4,
+          "lam": 0.5,
+          "min_notes": 30,
+          "refine": 2,
+          "alpha": 0.5,
+          "ec": true,
+          "merge": true,
+          "absorb": 0.3,
+          "absorb_frac": 0.25,
+          "protect_distinct": false
+        },
+        "limits": {
+          "seconds": 128,
+          "contexts": 8,
+          "captured_rows": 16384,
+          "owned_notes": 8192,
+          "window_visits": 32768,
+          "trace_rows": 65536,
+          "capture_bytes": 67108864
+        },
+        "retained": {
+          "contexts": 2,
+          "captured_rows": 9,
+          "windows": 2,
+          "window_visits": 9,
+          "capture_bytes": 10094,
+          "decoder_rows": 6,
+          "decoder_windows": 2,
+          "decoder_window_visits": 6
+        },
+        "contexts": [
+          {
+            "segment": 0,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 6,
+            "windows": 1
+          },
+          {
+            "segment": 1,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 3,
+            "windows": 1
+          }
+        ],
+        "lineage": [
+          {
+            "event": 0,
+            "segment": 0,
+            "track": 0,
+            "row": 0,
+            "context_row": 0,
+            "onset": 0.414000004529953,
+            "offset": 1.0859999656677246,
+            "pitch": 60,
+            "velocity": 104,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 1,
+            "segment": 0,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 4.008299827575684,
+            "offset": 4.681300163269043,
+            "pitch": 64,
+            "velocity": 113,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 2,
+            "segment": 0,
+            "track": 0,
+            "row": 2,
+            "context_row": 2,
+            "onset": 8.006999969482422,
+            "offset": 8.58240032196045,
+            "pitch": 67,
+            "velocity": 112,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 3,
+            "segment": 1,
+            "track": 0,
+            "row": 0,
+            "context_row": 0,
+            "onset": 17.00290012359619,
+            "offset": 17.681300163269043,
+            "pitch": 48,
+            "velocity": 114,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 4,
+            "segment": 1,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 18.00339984893799,
+            "offset": 18.682400226593018,
+            "pitch": 52,
+            "velocity": 112,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 5,
+            "segment": 1,
+            "track": 0,
+            "row": 2,
+            "context_row": 2,
+            "onset": 19.00279998779297,
+            "offset": 19.68340015411377,
+            "pitch": 55,
+            "velocity": 114,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          }
+        ],
+        "windows": [
+          {
+            "segment": 0,
+            "origin": 0,
+            "events": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "segment": 1,
+            "origin": 12,
+            "events": [
+              3,
+              4,
+              5
+            ]
+          }
+        ],
+        "stitch": {
+          "raw_rows": 9,
+          "created": 6,
+          "duplicates": 0,
+          "continuations": 0,
+          "dropped": 3
+        },
+        "changed_notes": 0,
+        "drum_notes": 0,
+        "identity_preserved": true,
+        "candidate_midi_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35",
+        "capture_budget_is_process_rss": false,
+        "feature_tensor_values_verified": false,
+        "source_lineage_and_projected_coverage_verified": true,
+        "independent_timing_identity": "canonical-smf-9600hz-ticks",
+        "raw_float_identity_independently_verified": false
+      },
+      "baseline_midi_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35",
+      "source_geometry": {
+        "segments": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ]
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ]
+          }
+        ],
+        "source_frames": 463050,
+        "source_rate": 22050,
+        "stitch": {
+          "stitch_info": "source-samples-v1",
+          "frames": 463050,
+          "rate": 22050,
+          "segments": 2,
+          "duplicates": 0,
+          "continuations": 0,
+          "notes": 6
+        },
+        "computed_segments": [
+          1,
+          2
+        ],
+        "source_clock_verified": true
+      },
+      "native_configuration": {
+        "dense_kernel": "split",
+        "worker_cap": 4,
+        "gru_batch": 1,
+        "conv_panel": true,
+        "attention_panel": true,
+        "lane_fused": true,
+        "lane_plan": false,
+        "lane_panel": 64,
+        "note_panel": true,
+        "tap_fused": true,
+        "stem_stream": true,
+        "grid_release": true,
+        "profile_stream": true,
+        "cluster_parallel": true,
+        "repair_parallel": true,
+        "kernel_mode": "calibrated",
+        "wide_median_ns": 5440034,
+        "split_median_ns": 5109808
+      },
+      "baseline_strict": {
+        "pitch": {
+          "reference": 6,
+          "predicted": 6,
+          "matched": 6,
+          "false_positive": 0,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "onset_f1": 1.0,
+          "offset_f1": 1.0,
+          "onset_mae_ms": 0.027114351590806773,
+          "offset_mae_ms": 0.03129641215012432,
+          "velocity_mae": 0.0
+        },
+        "program": {
+          "reference": 6,
+          "predicted": 6,
+          "matched": 6,
+          "false_positive": 0,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "onset_f1": 1.0,
+          "offset_f1": 1.0,
+          "onset_mae_ms": 0.027114351590806773,
+          "offset_mae_ms": 0.03129641215012432,
+          "velocity_mae": 0.0
+        },
+        "passed": true
+      },
+      "baseline_synthetic_seams": {
+        "boundaries": [
+          {
+            "seam_seconds": 16,
+            "crossing": [],
+            "near_attack_truth": [],
+            "missing_near_attacks": [],
+            "unmatched_near_attacks": [],
+            "crossing_continuous": 0
+          }
+        ],
+        "expected_crossings": 0,
+        "continuous_crossings": 0,
+        "missing_near_attacks": 0,
+        "unmatched_near_attacks": 0,
+        "all_observed_seams_clean": true,
+        "onset_match_tolerance_ms": 50,
+        "near_window_seconds": 0.5
+      },
+      "baseline_synthetic_seam_pass": true,
+      "baseline_strict_gate_pass": true,
+      "baseline_source_quality": {
+        "velocity_truth": "annotation",
+        "unsupported_truth_programs": [],
+        "supported_truth_note_fraction": 1.0,
+        "dataset": "unspecified",
+        "training_exposure": "unverified",
+        "heldout_confirmed": false,
+        "native": {
+          "program_metrics": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 0,
+            "false_positive": 6,
+            "missed": 6,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 3,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 3,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 71,
+              "reference": 3,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 3,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 80,
+              "reference": 0,
+              "predicted": 6,
+              "matched": 0,
+              "false_positive": 6,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 80,
+              "count": 3
+            },
+            {
+              "truth": 71,
+              "predicted": 80,
+              "count": 3
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 6,
+            "truth_notes": 6,
+            "baseline_notes": 6,
+            "truth_groups": 2,
+            "before": {
+              "groups": 1,
+              "merged_pairs": 9,
+              "split_pairs": 0
+            },
+            "after": {
+              "groups": 1,
+              "merged_pairs": 9,
+              "split_pairs": 0
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "upstream": {
+          "program_metrics": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 0,
+            "false_positive": 6,
+            "missed": 6,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 3,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 3,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 71,
+              "reference": 3,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 3,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 80,
+              "reference": 0,
+              "predicted": 6,
+              "matched": 0,
+              "false_positive": 6,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 80,
+              "count": 3
+            },
+            {
+              "truth": 71,
+              "predicted": 80,
+              "count": 3
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 6,
+            "truth_notes": 6,
+            "baseline_notes": 6,
+            "truth_groups": 2,
+            "before": {
+              "groups": 1,
+              "merged_pairs": 9,
+              "split_pairs": 0
+            },
+            "after": {
+              "groups": 1,
+              "merged_pairs": 9,
+              "split_pairs": 0
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "unique_program_attribution": {
+          "schema": "pianino-dettato-unique-gm-attribution-v1",
+          "truth_pitched_notes": 6,
+          "states": [
+            "absent",
+            "ambiguous",
+            "correct",
+            "wrong"
+          ],
+          "joint": [
+            {
+              "upstream": "absent",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "wrong",
+              "count": 6
+            }
+          ],
+          "by_truth_program": [
+            {
+              "program": 0,
+              "truth_notes": 3,
+              "joint": [
+                {
+                  "upstream": "absent",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "wrong",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "program": 71,
+              "truth_notes": 3,
+              "joint": [
+                {
+                  "upstream": "absent",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "wrong",
+                  "count": 3
+                }
+              ]
+            }
+          ],
+          "mutually_unique_confusion": {
+            "native": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 3
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 3
+              }
+            ],
+            "upstream": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 3
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 3
+              }
+            ]
+          },
+          "both_wrong_same_label": 6,
+          "both_wrong_different_label": 0,
+          "predictions_without_onset_candidate": {
+            "native": 0,
+            "upstream": 0
+          },
+          "shared_error_cause_verified": false,
+          "physical_source_identity_verified": false
+        },
+        "physical_same_program_identity_verified": false,
+        "real_recordings_accepted": false
+      },
+      "candidate_strict_gate_pass": true,
+      "candidate": {
+        "identity_exact": true,
+        "drum_events_exact": true,
+        "upstream": {
+          "identity_exact": true,
+          "drum_events_exact": true,
+          "changed_notes": 0,
+          "before_program_parity": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 0.027114351590806773,
+            "offset_mae_ms": 0.03129641215012432,
+            "velocity_mae": 0.0
+          },
+          "after_program_parity": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 0.027114351590806773,
+            "offset_mae_ms": 0.03129641215012432,
+            "velocity_mae": 0.0
+          },
+          "improved": 0,
+          "worsened": 0,
+          "ambiguous": 0,
+          "other": 0,
+          "candidate_for_further_validation": false,
+          "promoted": false,
+          "real_recordings_accepted": false
+        },
+        "annotation_partition": {
+          "complete": true,
+          "unique_matches": 6,
+          "truth_notes": 6,
+          "baseline_notes": 6,
+          "truth_groups": 2,
+          "before": {
+            "groups": 1,
+            "merged_pairs": 9,
+            "split_pairs": 0
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 9,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "upstream_partition": {
+          "complete": true,
+          "unique_matches": 6,
+          "truth_notes": 6,
+          "baseline_notes": 6,
+          "truth_groups": 1,
+          "before": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "source_instrument_quality": {
+          "velocity_truth": "annotation",
+          "unsupported_truth_programs": [],
+          "supported_truth_note_fraction": 1.0,
+          "dataset": "unspecified",
+          "training_exposure": "unverified",
+          "heldout_confirmed": false,
+          "native": {
+            "program_metrics": {
+              "reference": 6,
+              "predicted": 6,
+              "matched": 0,
+              "false_positive": 6,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 3,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 3,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 71,
+                "reference": 3,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 3,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 80,
+                "reference": 0,
+                "predicted": 6,
+                "matched": 0,
+                "false_positive": 6,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 3
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 3
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 6,
+              "truth_notes": 6,
+              "baseline_notes": 6,
+              "truth_groups": 2,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 9,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 9,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "upstream": {
+            "program_metrics": {
+              "reference": 6,
+              "predicted": 6,
+              "matched": 0,
+              "false_positive": 6,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 3,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 3,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 71,
+                "reference": 3,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 3,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 80,
+                "reference": 0,
+                "predicted": 6,
+                "matched": 0,
+                "false_positive": 6,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 3
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 3
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 6,
+              "truth_notes": 6,
+              "baseline_notes": 6,
+              "truth_groups": 2,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 9,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 9,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "unique_program_attribution": {
+            "schema": "pianino-dettato-unique-gm-attribution-v1",
+            "truth_pitched_notes": 6,
+            "states": [
+              "absent",
+              "ambiguous",
+              "correct",
+              "wrong"
+            ],
+            "joint": [
+              {
+                "upstream": "absent",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "wrong",
+                "count": 6
+              }
+            ],
+            "by_truth_program": [
+              {
+                "program": 0,
+                "truth_notes": 3,
+                "joint": [
+                  {
+                    "upstream": "absent",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "wrong",
+                    "count": 3
+                  }
+                ]
+              },
+              {
+                "program": 71,
+                "truth_notes": 3,
+                "joint": [
+                  {
+                    "upstream": "absent",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "wrong",
+                    "count": 3
+                  }
+                ]
+              }
+            ],
+            "mutually_unique_confusion": {
+              "native": [
+                {
+                  "truth": 0,
+                  "predicted": 80,
+                  "count": 3
+                },
+                {
+                  "truth": 71,
+                  "predicted": 80,
+                  "count": 3
+                }
+              ],
+              "upstream": [
+                {
+                  "truth": 0,
+                  "predicted": 80,
+                  "count": 3
+                },
+                {
+                  "truth": 71,
+                  "predicted": 80,
+                  "count": 3
+                }
+              ]
+            },
+            "both_wrong_same_label": 6,
+            "both_wrong_different_label": 0,
+            "predictions_without_onset_candidate": {
+              "native": 0,
+              "upstream": 0
+            },
+            "shared_error_cause_verified": false,
+            "physical_source_identity_verified": false
+          },
+          "physical_same_program_identity_verified": false,
+          "real_recordings_accepted": false
+        },
+        "strict": {
+          "pitch": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 0.027114351590806773,
+            "offset_mae_ms": 0.03129641215012432,
+            "velocity_mae": 0.0
+          },
+          "program": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 0.027114351590806773,
+            "offset_mae_ms": 0.03129641215012432,
+            "velocity_mae": 0.0
+          },
+          "passed": true
+        },
+        "midi_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35"
+      }
+    },
+    {
+      "case": "dual-timbres-22k",
+      "source_sha256": "e09fd7c5ce2df647ac14c302ee557af74081dfc3129bebdd4f8a2d95899baba7",
+      "source_seconds": 21.0,
+      "source_frames": 463050,
+      "source_rate": 22050,
+      "kind": "synthetic",
+      "measured": true,
+      "reference": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 82.80761933100007,
+        "peak_rss_kib": 1690872
+      },
+      "native": {
+        "exit_code": 0,
+        "timeout": false,
+        "wall_seconds": 171.26594239500002,
+        "peak_rss_kib": 461096
+      },
+      "scope": {
+        "instrument_scope": "context-features/source-decision-v1",
+        "status": "candidate",
+        "reason": null,
+        "feature_scope": "context",
+        "decision_scope": "source",
+        "source_rate": 22050,
+        "source_frames": 463050,
+        "source_decisions": 1,
+        "ratio_bits": "3ff0000000000000",
+        "decoder_config": {
+          "tau": 0.1,
+          "tau2": 0.4,
+          "lam": 0.5,
+          "min_notes": 30,
+          "refine": 2,
+          "alpha": 0.5,
+          "ec": true,
+          "merge": true,
+          "absorb": 0.3,
+          "absorb_frac": 0.25,
+          "protect_distinct": false
+        },
+        "limits": {
+          "seconds": 128,
+          "contexts": 8,
+          "captured_rows": 16384,
+          "owned_notes": 8192,
+          "window_visits": 32768,
+          "trace_rows": 65536,
+          "capture_bytes": 67108864
+        },
+        "retained": {
+          "contexts": 2,
+          "captured_rows": 22,
+          "windows": 2,
+          "window_visits": 22,
+          "capture_bytes": 23732,
+          "decoder_rows": 12,
+          "decoder_windows": 2,
+          "decoder_window_visits": 12
+        },
+        "contexts": [
+          {
+            "segment": 0,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 12,
+            "windows": 1
+          },
+          {
+            "segment": 1,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ],
+            "ratio_bits": "3ff0000000000000",
+            "rows": 10,
+            "windows": 1
+          }
+        ],
+        "lineage": [
+          {
+            "event": 0,
+            "segment": 0,
+            "track": 0,
+            "row": 0,
+            "context_row": 0,
+            "onset": 0.505299985408783,
+            "offset": 1.0293999910354614,
+            "pitch": 60,
+            "velocity": 110,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 1,
+            "segment": 0,
+            "track": 0,
+            "row": 1,
+            "context_row": 1,
+            "onset": 1.0108000040054321,
+            "offset": 1.538699984550476,
+            "pitch": 48,
+            "velocity": 111,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 2,
+            "segment": 0,
+            "track": 0,
+            "row": 2,
+            "context_row": 2,
+            "onset": 13.003299713134766,
+            "offset": 13.529899597167969,
+            "pitch": 64,
+            "velocity": 112,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 3,
+            "segment": 0,
+            "track": 0,
+            "row": 3,
+            "context_row": 3,
+            "onset": 13.50879955291748,
+            "offset": 14.038299560546875,
+            "pitch": 50,
+            "velocity": 112,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 4,
+            "segment": 0,
+            "track": 0,
+            "row": 4,
+            "context_row": 4,
+            "onset": 14.008899688720703,
+            "offset": 14.536199569702148,
+            "pitch": 67,
+            "velocity": 113,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 5,
+            "segment": 0,
+            "track": 0,
+            "row": 5,
+            "context_row": 5,
+            "onset": 14.508500099182129,
+            "offset": 15.035699844360352,
+            "pitch": 52,
+            "velocity": 113,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 6,
+            "segment": 0,
+            "track": 0,
+            "row": 6,
+            "context_row": 6,
+            "onset": 15.7121000289917,
+            "offset": 16.24720001220703,
+            "pitch": 69,
+            "velocity": 119,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 7,
+            "segment": 0,
+            "track": 0,
+            "row": 7,
+            "context_row": 7,
+            "onset": 15.799500465393066,
+            "offset": 16.335599899291992,
+            "pitch": 55,
+            "velocity": 117,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 8,
+            "segment": 1,
+            "track": 0,
+            "row": 6,
+            "context_row": 6,
+            "onset": 16.716100215911865,
+            "offset": 17.24090003967285,
+            "pitch": 72,
+            "velocity": 117,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 9,
+            "segment": 1,
+            "track": 0,
+            "row": 7,
+            "context_row": 7,
+            "onset": 17.01289987564087,
+            "offset": 17.545199871063232,
+            "pitch": 57,
+            "velocity": 115,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 10,
+            "segment": 1,
+            "track": 0,
+            "row": 8,
+            "context_row": 8,
+            "onset": 18.00820016860962,
+            "offset": 18.53630018234253,
+            "pitch": 67,
+            "velocity": 114,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          },
+          {
+            "event": 11,
+            "segment": 1,
+            "track": 0,
+            "row": 9,
+            "context_row": 9,
+            "onset": 18.509399890899658,
+            "offset": 19.03630018234253,
+            "pitch": 52,
+            "velocity": 110,
+            "drum": false,
+            "baseline_program": 80,
+            "candidate_program": 80
+          }
+        ],
+        "windows": [
+          {
+            "segment": 0,
+            "origin": 0,
+            "events": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "segment": 1,
+            "origin": 12,
+            "events": [
+              8,
+              9,
+              10,
+              11
+            ]
+          }
+        ],
+        "stitch": {
+          "raw_rows": 22,
+          "created": 12,
+          "duplicates": 0,
+          "continuations": 1,
+          "dropped": 10
+        },
+        "changed_notes": 0,
+        "drum_notes": 0,
+        "identity_preserved": true,
+        "candidate_midi_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+        "capture_budget_is_process_rss": false,
+        "feature_tensor_values_verified": false,
+        "source_lineage_and_projected_coverage_verified": true,
+        "independent_timing_identity": "canonical-smf-9600hz-ticks",
+        "raw_float_identity_independently_verified": false
+      },
+      "baseline_midi_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+      "source_geometry": {
+        "segments": [
+          {
+            "segment_info": 1,
+            "core": [
+              0,
+              352800
+            ],
+            "context": [
+              0,
+              441000
+            ]
+          },
+          {
+            "segment_info": 2,
+            "core": [
+              352800,
+              463050
+            ],
+            "context": [
+              264600,
+              463050
+            ]
+          }
+        ],
+        "source_frames": 463050,
+        "source_rate": 22050,
+        "stitch": {
+          "stitch_info": "source-samples-v1",
+          "frames": 463050,
+          "rate": 22050,
+          "segments": 2,
+          "duplicates": 0,
+          "continuations": 1,
+          "notes": 12
+        },
+        "computed_segments": [
+          1,
+          2
+        ],
+        "source_clock_verified": true
+      },
+      "native_configuration": {
+        "dense_kernel": "split",
+        "worker_cap": 4,
+        "gru_batch": 1,
+        "conv_panel": true,
+        "attention_panel": true,
+        "lane_fused": true,
+        "lane_plan": false,
+        "lane_panel": 64,
+        "note_panel": true,
+        "tap_fused": true,
+        "stem_stream": true,
+        "grid_release": true,
+        "profile_stream": true,
+        "cluster_parallel": true,
+        "repair_parallel": true,
+        "kernel_mode": "calibrated",
+        "wide_median_ns": 5384790,
+        "split_median_ns": 5007432
+      },
+      "baseline_strict": {
+        "pitch": {
+          "reference": 12,
+          "predicted": 12,
+          "matched": 12,
+          "false_positive": 0,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "onset_f1": 1.0,
+          "offset_f1": 1.0,
+          "onset_mae_ms": 1.2767466571592296,
+          "offset_mae_ms": 2.1043213208519393,
+          "velocity_mae": 0.0
+        },
+        "program": {
+          "reference": 12,
+          "predicted": 12,
+          "matched": 12,
+          "false_positive": 0,
+          "missed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "onset_f1": 1.0,
+          "offset_f1": 1.0,
+          "onset_mae_ms": 1.2767466571592296,
+          "offset_mae_ms": 2.1043213208519393,
+          "velocity_mae": 0.0
+        },
+        "passed": true
+      },
+      "baseline_synthetic_seams": {
+        "boundaries": [
+          {
+            "seam_seconds": 16,
+            "crossing": [
+              {
+                "truth_index": 6,
+                "pitch": 69,
+                "drum": false,
+                "predicted_index": 6,
+                "continuous": true,
+                "offset_within_tolerance": true,
+                "offset_error_ms": -2.8125000000009948
+              },
+              {
+                "truth_index": 7,
+                "pitch": 55,
+                "drum": false,
+                "predicted_index": 7,
+                "continuous": true,
+                "offset_within_tolerance": true,
+                "offset_error_ms": -14.375000000001137
+              }
+            ],
+            "near_attack_truth": [
+              6,
+              7
+            ],
+            "missing_near_attacks": [],
+            "unmatched_near_attacks": [],
+            "crossing_continuous": 2
+          }
+        ],
+        "expected_crossings": 2,
+        "continuous_crossings": 2,
+        "missing_near_attacks": 0,
+        "unmatched_near_attacks": 0,
+        "all_observed_seams_clean": true,
+        "onset_match_tolerance_ms": 50,
+        "near_window_seconds": 0.5
+      },
+      "baseline_synthetic_seam_pass": true,
+      "baseline_strict_gate_pass": true,
+      "baseline_source_quality": {
+        "velocity_truth": "annotation",
+        "unsupported_truth_programs": [],
+        "supported_truth_note_fraction": 1.0,
+        "dataset": "unspecified",
+        "training_exposure": "unverified",
+        "heldout_confirmed": false,
+        "native": {
+          "program_metrics": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 0,
+            "false_positive": 12,
+            "missed": 12,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 6,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 71,
+              "reference": 6,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 80,
+              "reference": 0,
+              "predicted": 12,
+              "matched": 0,
+              "false_positive": 12,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 80,
+              "count": 6
+            },
+            {
+              "truth": 71,
+              "predicted": 80,
+              "count": 6
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 12,
+            "truth_notes": 12,
+            "baseline_notes": 12,
+            "truth_groups": 2,
+            "before": {
+              "groups": 1,
+              "merged_pairs": 36,
+              "split_pairs": 0
+            },
+            "after": {
+              "groups": 1,
+              "merged_pairs": 36,
+              "split_pairs": 0
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "upstream": {
+          "program_metrics": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 0,
+            "false_positive": 12,
+            "missed": 12,
+            "precision": 0.0,
+            "recall": 0.0,
+            "onset_f1": 0.0,
+            "offset_f1": 0.0,
+            "onset_mae_ms": null,
+            "offset_mae_ms": null,
+            "velocity_mae": null
+          },
+          "pitched_by_program": [
+            {
+              "program": 0,
+              "reference": 6,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 71,
+              "reference": 6,
+              "predicted": 0,
+              "matched": 0,
+              "false_positive": 0,
+              "missed": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            {
+              "program": 80,
+              "reference": 0,
+              "predicted": 12,
+              "matched": 0,
+              "false_positive": 12,
+              "missed": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            }
+          ],
+          "ordered_onset_confusion": [
+            {
+              "truth": 0,
+              "predicted": 80,
+              "count": 6
+            },
+            {
+              "truth": 71,
+              "predicted": 80,
+              "count": 6
+            }
+          ],
+          "unique_partition": {
+            "complete": true,
+            "unique_matches": 12,
+            "truth_notes": 12,
+            "baseline_notes": 12,
+            "truth_groups": 2,
+            "before": {
+              "groups": 1,
+              "merged_pairs": 36,
+              "split_pairs": 0
+            },
+            "after": {
+              "groups": 1,
+              "merged_pairs": 36,
+              "split_pairs": 0
+            },
+            "nonregression": true
+          },
+          "unique_truth_coverage": 1.0
+        },
+        "unique_program_attribution": {
+          "schema": "pianino-dettato-unique-gm-attribution-v1",
+          "truth_pitched_notes": 12,
+          "states": [
+            "absent",
+            "ambiguous",
+            "correct",
+            "wrong"
+          ],
+          "joint": [
+            {
+              "upstream": "absent",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "absent",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "ambiguous",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "correct",
+              "native": "wrong",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "absent",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "ambiguous",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "correct",
+              "count": 0
+            },
+            {
+              "upstream": "wrong",
+              "native": "wrong",
+              "count": 12
+            }
+          ],
+          "by_truth_program": [
+            {
+              "program": 0,
+              "truth_notes": 6,
+              "joint": [
+                {
+                  "upstream": "absent",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "wrong",
+                  "count": 6
+                }
+              ]
+            },
+            {
+              "program": 71,
+              "truth_notes": 6,
+              "joint": [
+                {
+                  "upstream": "absent",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "absent",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "ambiguous",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "correct",
+                  "native": "wrong",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "absent",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "ambiguous",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "correct",
+                  "count": 0
+                },
+                {
+                  "upstream": "wrong",
+                  "native": "wrong",
+                  "count": 6
+                }
+              ]
+            }
+          ],
+          "mutually_unique_confusion": {
+            "native": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 6
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 6
+              }
+            ],
+            "upstream": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 6
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 6
+              }
+            ]
+          },
+          "both_wrong_same_label": 12,
+          "both_wrong_different_label": 0,
+          "predictions_without_onset_candidate": {
+            "native": 0,
+            "upstream": 0
+          },
+          "shared_error_cause_verified": false,
+          "physical_source_identity_verified": false
+        },
+        "physical_same_program_identity_verified": false,
+        "real_recordings_accepted": false
+      },
+      "candidate_strict_gate_pass": true,
+      "candidate": {
+        "identity_exact": true,
+        "drum_events_exact": true,
+        "upstream": {
+          "identity_exact": true,
+          "drum_events_exact": true,
+          "changed_notes": 0,
+          "before_program_parity": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.2767466571592296,
+            "offset_mae_ms": 2.1043213208519393,
+            "velocity_mae": 0.0
+          },
+          "after_program_parity": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.2767466571592296,
+            "offset_mae_ms": 2.1043213208519393,
+            "velocity_mae": 0.0
+          },
+          "improved": 0,
+          "worsened": 0,
+          "ambiguous": 0,
+          "other": 0,
+          "candidate_for_further_validation": false,
+          "promoted": false,
+          "real_recordings_accepted": false
+        },
+        "annotation_partition": {
+          "complete": true,
+          "unique_matches": 12,
+          "truth_notes": 12,
+          "baseline_notes": 12,
+          "truth_groups": 2,
+          "before": {
+            "groups": 1,
+            "merged_pairs": 36,
+            "split_pairs": 0
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 36,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "upstream_partition": {
+          "complete": true,
+          "unique_matches": 12,
+          "truth_notes": 12,
+          "baseline_notes": 12,
+          "truth_groups": 1,
+          "before": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "after": {
+            "groups": 1,
+            "merged_pairs": 0,
+            "split_pairs": 0
+          },
+          "nonregression": true
+        },
+        "source_instrument_quality": {
+          "velocity_truth": "annotation",
+          "unsupported_truth_programs": [],
+          "supported_truth_note_fraction": 1.0,
+          "dataset": "unspecified",
+          "training_exposure": "unverified",
+          "heldout_confirmed": false,
+          "native": {
+            "program_metrics": {
+              "reference": 12,
+              "predicted": 12,
+              "matched": 0,
+              "false_positive": 12,
+              "missed": 12,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 6,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 6,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 71,
+                "reference": 6,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 6,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 80,
+                "reference": 0,
+                "predicted": 12,
+                "matched": 0,
+                "false_positive": 12,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 6
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 6
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 12,
+              "truth_notes": 12,
+              "baseline_notes": 12,
+              "truth_groups": 2,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 36,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 36,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "upstream": {
+            "program_metrics": {
+              "reference": 12,
+              "predicted": 12,
+              "matched": 0,
+              "false_positive": 12,
+              "missed": 12,
+              "precision": 0.0,
+              "recall": 0.0,
+              "onset_f1": 0.0,
+              "offset_f1": 0.0,
+              "onset_mae_ms": null,
+              "offset_mae_ms": null,
+              "velocity_mae": null
+            },
+            "pitched_by_program": [
+              {
+                "program": 0,
+                "reference": 6,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 6,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 71,
+                "reference": 6,
+                "predicted": 0,
+                "matched": 0,
+                "false_positive": 0,
+                "missed": 6,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              },
+              {
+                "program": 80,
+                "reference": 0,
+                "predicted": 12,
+                "matched": 0,
+                "false_positive": 12,
+                "missed": 0,
+                "precision": 0.0,
+                "recall": 0.0,
+                "onset_f1": 0.0,
+                "offset_f1": 0.0,
+                "onset_mae_ms": null,
+                "offset_mae_ms": null,
+                "velocity_mae": null
+              }
+            ],
+            "ordered_onset_confusion": [
+              {
+                "truth": 0,
+                "predicted": 80,
+                "count": 6
+              },
+              {
+                "truth": 71,
+                "predicted": 80,
+                "count": 6
+              }
+            ],
+            "unique_partition": {
+              "complete": true,
+              "unique_matches": 12,
+              "truth_notes": 12,
+              "baseline_notes": 12,
+              "truth_groups": 2,
+              "before": {
+                "groups": 1,
+                "merged_pairs": 36,
+                "split_pairs": 0
+              },
+              "after": {
+                "groups": 1,
+                "merged_pairs": 36,
+                "split_pairs": 0
+              },
+              "nonregression": true
+            },
+            "unique_truth_coverage": 1.0
+          },
+          "unique_program_attribution": {
+            "schema": "pianino-dettato-unique-gm-attribution-v1",
+            "truth_pitched_notes": 12,
+            "states": [
+              "absent",
+              "ambiguous",
+              "correct",
+              "wrong"
+            ],
+            "joint": [
+              {
+                "upstream": "absent",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "absent",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "ambiguous",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "correct",
+                "native": "wrong",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "absent",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "ambiguous",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "correct",
+                "count": 0
+              },
+              {
+                "upstream": "wrong",
+                "native": "wrong",
+                "count": 12
+              }
+            ],
+            "by_truth_program": [
+              {
+                "program": 0,
+                "truth_notes": 6,
+                "joint": [
+                  {
+                    "upstream": "absent",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "wrong",
+                    "count": 6
+                  }
+                ]
+              },
+              {
+                "program": 71,
+                "truth_notes": 6,
+                "joint": [
+                  {
+                    "upstream": "absent",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "absent",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "ambiguous",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "correct",
+                    "native": "wrong",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "absent",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "ambiguous",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "correct",
+                    "count": 0
+                  },
+                  {
+                    "upstream": "wrong",
+                    "native": "wrong",
+                    "count": 6
+                  }
+                ]
+              }
+            ],
+            "mutually_unique_confusion": {
+              "native": [
+                {
+                  "truth": 0,
+                  "predicted": 80,
+                  "count": 6
+                },
+                {
+                  "truth": 71,
+                  "predicted": 80,
+                  "count": 6
+                }
+              ],
+              "upstream": [
+                {
+                  "truth": 0,
+                  "predicted": 80,
+                  "count": 6
+                },
+                {
+                  "truth": 71,
+                  "predicted": 80,
+                  "count": 6
+                }
+              ]
+            },
+            "both_wrong_same_label": 12,
+            "both_wrong_different_label": 0,
+            "predictions_without_onset_candidate": {
+              "native": 0,
+              "upstream": 0
+            },
+            "shared_error_cause_verified": false,
+            "physical_source_identity_verified": false
+          },
+          "physical_same_program_identity_verified": false,
+          "real_recordings_accepted": false
+        },
+        "strict": {
+          "pitch": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.2767466571592296,
+            "offset_mae_ms": 2.1043213208519393,
+            "velocity_mae": 0.0
+          },
+          "program": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "false_positive": 0,
+            "missed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "onset_f1": 1.0,
+            "offset_f1": 1.0,
+            "onset_mae_ms": 1.2767466571592296,
+            "offset_mae_ms": 2.1043213208519393,
+            "velocity_mae": 0.0
+          },
+          "passed": true
+        },
+        "midi_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467"
+      },
+      "ordinary_control": {
+        "case": "dual-timbres-22k",
+        "passed": true,
+        "midi_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+        "process": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 171.59390971999994,
+          "peak_rss_kib": 461096
+        },
+        "environment": {
+          "HF_HUB_OFFLINE": "1",
+          "MKL_NUM_THREADS": "2",
+          "OMP_NUM_THREADS": "2",
+          "OPENBLAS_NUM_THREADS": "2",
+          "PIANINO_DETTATO_DENSE_KERNEL": "split",
+          "PIANINO_DETTATO_LAYER_PROFILE": "1",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "source_geometry": {
+          "segments": [
+            {
+              "segment_info": 1,
+              "core": [
+                0,
+                352800
+              ],
+              "context": [
+                0,
+                441000
+              ]
+            },
+            {
+              "segment_info": 2,
+              "core": [
+                352800,
+                463050
+              ],
+              "context": [
+                264600,
+                463050
+              ]
+            }
+          ],
+          "source_frames": 463050,
+          "source_rate": 22050,
+          "stitch": {
+            "stitch_info": "source-samples-v1",
+            "frames": 463050,
+            "rate": 22050,
+            "segments": 2,
+            "duplicates": 0,
+            "continuations": 1,
+            "notes": 12
+          },
+          "computed_segments": [
+            1,
+            2
+          ],
+          "source_clock_verified": true
+        },
+        "native_configuration": {
+          "dense_kernel": "split",
+          "worker_cap": 4,
+          "gru_batch": 1,
+          "conv_panel": true,
+          "attention_panel": true,
+          "lane_fused": true,
+          "lane_plan": false,
+          "lane_panel": 64,
+          "note_panel": true,
+          "tap_fused": true,
+          "stem_stream": true,
+          "grid_release": true,
+          "profile_stream": true,
+          "cluster_parallel": true,
+          "repair_parallel": true,
+          "kernel_mode": "forced",
+          "wide_median_ns": null,
+          "split_median_ns": null
+        },
+        "purpose": "fresh-ordinary-vs-scope-byte-equality",
+        "production_speedup_claimed": false
+      }
+    }
+  ],
+  "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
+  "original_source_commit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
+  "native_sha256": "04f1929724c0c0230296518ff86fd8c689de30bfb1d88e71181ccb53de3683f3",
+  "corpus_sha256": "ff8bdabcf3a61f3af579f9fe56a8cd5e7bdb2035c43e425acbe9351d5cdd4b7c",
+  "model_files": [
+    {
+      "model": "dettato",
+      "revision": "a0d1e354d282c4ed458b83b287065587979b053e",
+      "file": "config.json",
+      "bytes": 915,
+      "sha256": "d56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff"
+    },
+    {
+      "model": "dettato",
+      "revision": "a0d1e354d282c4ed458b83b287065587979b053e",
+      "file": "model.safetensors",
+      "bytes": 61227952,
+      "sha256": "696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5"
+    },
+    {
+      "model": "dettato-evidence",
+      "revision": "5633f28ee330a48bc31bdd3f9f98bb1a71206141",
+      "file": "config.json",
+      "bytes": 251,
+      "sha256": "5052292c6442556ffc86a849842b227f8a78a31580caa69b63057b2462c769cd"
+    },
+    {
+      "model": "dettato-evidence",
+      "revision": "5633f28ee330a48bc31bdd3f9f98bb1a71206141",
+      "file": "model.safetensors",
+      "bytes": 19731388,
+      "sha256": "25f06767a6ad72a9d409701b11ae500bd54622b3d7ddde8dd51152a148a3833a"
+    },
+    {
+      "model": "dettato-grouper",
+      "revision": "5a94cea2329f53228d7bcf1fd6a9f8d9778cc75b",
+      "file": "config.json",
+      "bytes": 2229,
+      "sha256": "025e37426753b3b6b648d905d004bad94d4bce49f81511d7125fc37dd468e667"
+    },
+    {
+      "model": "dettato-grouper",
+      "revision": "5a94cea2329f53228d7bcf1fd6a9f8d9778cc75b",
+      "file": "model.safetensors",
+      "bytes": 11603972,
+      "sha256": "4d46f18dc59201d4392b5ee31a3e0640ea89268cf1fa7b8b087dcd910193e07c"
+    },
+    {
+      "model": "dettato-drums",
+      "revision": "97801f2328e32e4c87b12586aa81121f62cacacb",
+      "file": "config.json",
+      "bytes": 1539,
+      "sha256": "99e1e546a015c9527cde1e58d52e0a6f00ba41f375c685604abd54dd4a0b61e2"
+    },
+    {
+      "model": "dettato-drums",
+      "revision": "97801f2328e32e4c87b12586aa81121f62cacacb",
+      "file": "model.safetensors",
+      "bytes": 20195244,
+      "sha256": "fbdf6243f721dc2e445270671a9361104028d331b6b9d4641ce24102cdef9613"
+    }
+  ],
+  "evaluator_sources": {
+    "dettato_instrument_scope.py": "6232a799947b7f447665267f5bc88713833e15761da9f2f7e99e3ba39cb327b2",
+    "dettato_eval.py": "0b61c29ec752f18e2ebd015c95a4d08b5fd8e7a154bcfa160040af4a1da1dcd9",
+    "dettato_context_parity.py": "c706cffc7020cb541b90672785261ea9e6acd9f94bb7c6b9b6cc14a77e1460df"
+  },
+  "environment": {
+    "HF_HUB_OFFLINE": "1",
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PIANINO_DETTATO_LAYER_PROFILE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "feature_scope": "context",
+  "decision_scope": "source",
+  "whole_source_feature_parity": false,
+  "original_full_composition_gate_unchanged": true,
+  "strict_thresholds": {
+    "pitch_onset_f1": 0.95,
+    "pitch_offset_f1": 0.9,
+    "program_onset_f1": 0.9,
+    "synthetic_seams_required": true
+  },
+  "performance": {
+    "measured_cases": 3,
+    "requested_cases": 3,
+    "complete": true,
+    "native": {
+      "total_wall_seconds": 618.041281085,
+      "source_seconds": 75.5,
+      "source_weighted_rtf": 8.185977232913908,
+      "max_peak_rss_kib": 501752
+    },
+    "reference": {
+      "total_wall_seconds": 287.99947804400006,
+      "source_seconds": 75.5,
+      "source_weighted_rtf": 3.8145626230993384,
+      "max_peak_rss_kib": 1814340
+    },
+    "includes_model_load_and_diagnostics": true,
+    "nested_layer_timings_summed": false,
+    "cases": [
+      {
+        "case": "three-segments-22k",
+        "source_seconds": 33.5,
+        "native": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 275.41712949600003,
+          "peak_rss_kib": 501752
+        },
+        "reference": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 123.380709776,
+          "peak_rss_kib": 1814340
+        }
+      },
+      {
+        "case": "disjoint-timbres-22k",
+        "source_seconds": 21.0,
+        "native": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 171.35820919399998,
+          "peak_rss_kib": 461088
+        },
+        "reference": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 81.81114893699998,
+          "peak_rss_kib": 1690952
+        }
+      },
+      {
+        "case": "dual-timbres-22k",
+        "source_seconds": 21.0,
+        "native": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 171.26594239500002,
+          "peak_rss_kib": 461096
+        },
+        "reference": {
+          "exit_code": 0,
+          "timeout": false,
+          "wall_seconds": 82.80761933100007,
+          "peak_rss_kib": 1690872
+        }
+      }
+    ]
+  },
+  "performance_scope": "combined-baseline-and-experimental-decision-process",
+  "execution_plan": {
+    "whole_source_reference": 3,
+    "scope_native": 3,
+    "ordinary_control": 1,
+    "partition_probe": 0,
+    "global_probe": 0,
+    "reference_context": 0
+  },
+  "cooperative_cancellation_measured": false,
+  "process_timeout_is_cancellation_proof": false
+}

@@ -1,6 +1,38 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
-## Рабочая точка · Full v2 · 21 декабря 2026
+## Рабочая точка · общее определение инструментов · 21 декабря 2026
+
+Исходник приложения — [`6c7b031e`](https://github.com/joker1228550/Pianino-Autoplay/commit/6c7b031ecc8f96963fa233a53a7d81e9fb2ad0aa);
+[`3d883110`](https://github.com/joker1228550/Pianino-Autoplay/commit/3d883110d44274520401cd49fa41bd989ccccaa7)
+добавляет только исправление подготовки threshold CI. Новый явный режим
+`--dettato-native-instrument-scope` принимает одно общее решение об инструментах
+по исходным контекстным признакам и владельцам окончательных нот.
+Обычный MIDI сохраняется отдельно. Повторных AMT/Grouper, render/stitch нет;
+пустой результат и неоднозначное MIDI-объединение получают явный отказ.
+
+[Измерение на исходных весах](rust/progress/Studio-3187-20261221-INSTRUMENT-SCOPE-RESULT.md)
+подтвердило исправление **3/7 → 7/7** назначений GM относительно whole-source
+upstream в three-segments; контроли **6/6 и 12/12** сохранены. Сохранены
+MIDI-времена, высоты, velocity и кратность нот; отдельный ordinary
+dual-контроль совпал побайтно. Это экспериментальная совместимость:
+GM относительно разметки по-прежнему **0/7, 0/6, 0/12**; две партии
+в disjoint/dual всё ещё объединяются. Качество реальной музыки не принято.
+
+[Полная Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883054)
+на `6c7b031e` — SUCCESS: Linux debug/release каждый **2344 passed / 0 failed /
+33 ignored**, Windows каждый **2636 / 0 / 38**, по 50 test targets;
+formatter, Clippy и numeric-review PASS. Ignored не засчитаны выполненными.
+[Windows M0/Portable 50722883114](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50722883114)
+на том же исходнике — SUCCESS. Независимо проверены 15 файлов / 14 сумм,
+два процесса, два clean exit и 22 UIA-команды; три кадра 880×520 при
+96 DPI и тексте 125% просмотрены, блокирующих перекрытий нет.
+
+Веса, исходные пороги и production default не изменены. Полная приёмка
+остаётся **OPEN: 43 строки / 42 действующих маршрута / 0 полностью принятых**.
+Ordinary — **UNCONFIGURED**. Предыдущие Full v2 и личный music-only результат
+ниже сохраняют свои точные SHA и область доказательств.
+
+## Предыдущая рабочая точка · Full v2 · 21 декабря 2026
 
 Исходник нового программного блока —
 [`d170aa18`](https://github.com/joker1228550/Pianino-Autoplay/commit/d170aa182f0221fb625c3890f0a61fe97b38227f).
