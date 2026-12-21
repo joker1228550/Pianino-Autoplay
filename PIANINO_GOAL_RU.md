@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · оба движка: frozen quality reader / длительный soak · 21 декабря 2026
+
+[Результаты](rust/progress/Studio-3187-20261221-QUALITY-SOAK-RESULT.md): `ec84c1ce` интегрировал 15 verified WAV/QA blobs; combined Linux PASS, Windows/M0 OPEN. Frozen quality `7b62b5b0` [50821773798](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50821773798) SUCCESS 24 tests/OS, 4 arms, actual SMF/PCM binding, pitch/onset/offset/GM, 1/3 pp nonregression, silence/seam/lost-group. Real cohort 30+ и реальный inference OPEN. Ten-minute soak `26e26e50` [50822230466](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50822230466) OPEN, pinned prior Portable ae91e200. Full acceptance OPEN; ~93% historical estimate unchanged.
+
 ## Рабочая точка · WAV readback и release QA интегрированы · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-WAV-READBACK-QA-INTEGRATION.md): M0 [50815777897](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50815777897) SUCCESS на `ae91e200`, 15 файлов/128 legacy imports, ZIP 29 634 077 bytes. WAV readback [50818423807](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50818423807) SUCCESS обе ОС, actual PCM/SHA, same-stat tamper/truncation/refusal, native Cancel PASS. Release QA [50819406500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50819406500) SUCCESS, matrix + 12 cycles/60 s, private −0.137%, handles stable. Точные проверенные blobs интегрированы; новый combined CI OPEN. §13.4, physical, final checklist, release OPEN.
