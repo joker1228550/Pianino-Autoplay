@@ -208,7 +208,11 @@ fn cancel_wav_on_input(mut input: impl std::io::Read, stop: &AtomicBool) {
     stop.store(true, Ordering::Release);
 }
 
-pub(super) fn export_wav(request: ArchiveWavRequest<'_>, cooperative: bool) -> Result<()> {
+pub(super) fn export_wav(
+    request: ArchiveWavRequest<'_>,
+    cooperative: bool,
+    verified: bool,
+) -> Result<()> {
     // The monitor exists only in the explicitly supervised companion command.
     // It is intentionally process-lifetime: successful publication must not
     // block waiting for EOF from the still-open parent's writer.
@@ -233,8 +237,34 @@ pub(super) fn export_wav(request: ArchiveWavRequest<'_>, cooperative: bool) -> R
     }
     let bank = pianino_preview::bank::Bank::decode(&bytes)?;
     drop(bytes);
-    render_wav(&request, &bank, &stop)?;
+    let report = render_wav(&request, &bank, &stop)?;
     print!("{}", request.receipt());
+    if verified {
+        print!("{}readback=verified-before-publication\n", report.pcm.lines());
+    }
+    Ok(())
+}
+
+/// Read-only check of a previously retained PCM receipt, not inference.
+pub(super) fn check_wav(path: &Path, receipt: &str) -> Result<()> {
+    let path = checked_path(path)?;
+    let expected = pianino_preview::wav::ArchivePcm::parse_lines(receipt)?;
+    let cancel = AtomicBool::new(false);
+    let actual = verify::with_stable_file(
+        &probe(path, "archive-wav-readback"),
+        expected.bytes(),
+        |file, bytes| {
+            if bytes != expected.bytes() {
+                return Err("Размер сохранённого WAV изменился.");
+            }
+            pianino_preview::wav::inspect_archive(file, expected.frames, &cancel)
+                .map_err(|_| "PCM сохранённого WAV не подтверждён.")
+        },
+    )?;
+    if actual != expected {
+        return Err("SHA-256 или PCM сохранённого WAV изменились.".into());
+    }
+    print!("status=verified-wav\n{}writes=none\n", actual.lines());
     Ok(())
 }
 

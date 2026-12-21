@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · контроль PCM WAV перед публикацией · 21 декабря 2026
+
+[Новый блок](rust/progress/Studio-3187-20261221-WAV-READBACK.md): потоковый SHA-256 записываемых байтов, sync и независимое чтение полного staged WAV с проверкой header/frames/peak/nonzero/hash перед атомарным hard link. Отдельный read-only CLI проверки сохранённого WAV по квитанции, новый versioned export receipt и UI parse, legacy ответы сохранены. Tests corruption/length/same-stat mutation/cancel and actual native Win32. CI OPEN; hardware/production release OPEN.
+
 ## Рабочая точка · WAV UI и Cancel интегрированы · 21 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261221-WAV-UI-CANCEL-INTEGRATION.md): M0/Portable [50808800063](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800063) SUCCESS на `486c5d5`, 15 файлов, 128 legacy imports, ZIP 29 568 790 bytes. Точные проверенные исходники `67c6efde` ([50812380934](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50812380934) SUCCESS) перенесены в ветку разработки: полный WAV из Ready Dettato, UI Cancel, cleanup, исходный Ready неизменён. Новый combined CI OPEN; CPU-кандидат отдельно, physical/release/Full acceptance OPEN.

@@ -137,6 +137,39 @@ def measure(target,portable,fixtures,evidence,os_name,cancel_fixture=None):
                 row["native_pcm_exact"]=True
             require(snapshot(root)==before,"Native action changed Ready")
             gui.unlink()
+        verified_path=evidence/(name+"-verified.wav")
+        verified_receipt=run(profile,"--recognition-export-wav-verified",root,ID,1,digest,verified_path,"classic",outcome)
+        pcm=(f'wav.frames={frames}\nwav.bytes={actual["bytes"]}\nwav.peak={actual["peak"]}\n'
+             f'wav.nonzero-samples={actual["nonzero_samples"]}\nwav.sha256={actual["sha256"]}\n')
+        require(verified_receipt==expected+pcm+"readback=verified-before-publication\n",
+                "Actual readback receipt differs from independent reader")
+        require(wav.inspect_wav(verified_path,frames)==actual,"Readback changed rendered bytes")
+        require(run(profile,"--recognition-check-wav",verified_path,pcm)
+                =="status=verified-wav\n"+pcm+"writes=none\n","Detached readback failed")
+        original=verified_path.read_bytes()
+        bad=evidence/(name+"-modified.wav")
+        # Invert one nonzero, non-minimal sample. Keep geometry, abs peak
+        # and nonzero count unchanged: only exact digest detects the mutation.
+        altered=bytearray(original)
+        for i in range(44,len(altered),2):
+            value=int.from_bytes(altered[i:i+2],"little",signed=True)
+            if value:
+                altered[i:i+2]=(-value).to_bytes(2,"little",signed=True)
+                break
+        require(altered!=original,"Missing nonzero sample")
+        bad.write_bytes(altered)
+        run(profile,"--recognition-check-wav",bad,pcm,ok=False)
+        require(bad.read_bytes()==altered,"Detached check wrote to damaged file")
+        bad.unlink()
+        bad.write_bytes(original[:-1])
+        run(profile,"--recognition-check-wav",bad,pcm,ok=False)
+        bad.unlink()
+        run(profile,"--recognition-check-wav",verified_path,pcm.replace("wav.frames=","wav.frames=0"),ok=False)
+        require(verified_path.read_bytes()==original,"Readback altered verified WAV")
+        row["pcm_readback"]=dict(actual_receipt_exact=True,detached_verified=True,
+                                 same_stats_changed_digest_refused=True,truncation_refused=True,
+                                 noncanonical_receipt_refused=True)
+        verified_path.unlink()
         output.unlink()
         cases.append(row)
     require(ev.digest(bank)==stock.BANK_SHA,"Bundled bank changed")

@@ -1677,7 +1677,11 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-stage-result"
         | "--recognition-stage-audition" => 5,
         "--recognition-export-result" => 6,
-        "--recognition-export-wav" | "--recognition-export-wav-cancellable" => 8,
+        "--recognition-export-wav"
+        | "--recognition-export-wav-cancellable"
+        | "--recognition-export-wav-verified"
+        | "--recognition-export-wav-verified-cancellable" => 8,
+        "--recognition-check-wav" => 3,
         "--recognition-dettato-cpu-plan" => 7,
         "--recognition-check-export" => 3,
         "--recognition-cancel"
@@ -1779,7 +1783,10 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             Path::new(&args[5]),
             if extended { Some(text(6)?) } else { None },
         ),
-        "--recognition-export-wav" | "--recognition-export-wav-cancellable" => {
+        "--recognition-export-wav"
+        | "--recognition-export-wav-cancellable"
+        | "--recognition-export-wav-verified"
+        | "--recognition-export-wav-verified-cancellable" => {
             result_export::export_wav(
                 result_export::ArchiveWavRequest {
                     root,
@@ -1794,9 +1801,11 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
                     },
                     outcome: text(7)?,
                 },
-                command == "--recognition-export-wav-cancellable",
+                command.ends_with("-cancellable"),
+                command.contains("-verified"),
             )
         }
+        "--recognition-check-wav" => result_export::check_wav(root, text(2)?),
         "--recognition-stage-result" => result_export::stage(
             root,
             text(2)?,
