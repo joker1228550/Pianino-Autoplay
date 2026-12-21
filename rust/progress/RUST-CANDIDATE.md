@@ -1,5 +1,9 @@
 # Rust Full/Update · программный кандидат и восстановление запуска
 
+## Рабочая точка · пять записей Dettato · 21 декабря 2026
+
+[Recorded scope: итог](Studio-3187-20261221-INSTRUMENT-SCOPE-RECORDED-RESULT.md) — измерение 5/5, **candidate-quality FAIL**. На de99e691 выполнены 11 inference-процессов без timeout; три отказа: Jupiter и MusicNet 2382 — mixed-tuning-ratios, MusicNet 2628 — midi-pairing-ambiguity. Два кандидата (Spring и 2416) сохраняют все 487 нот, но не проходят nonregression/partition gates. Независимо разобраны 8 SMF, пересчитаны 38 наборов метрик и сверены 56 файлов по хэшам. Обычный контроль Jupiter побайтно совпадает с baseline. Результаты [50733848855](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50733848855) и [матрица 50734241641](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50734241641) сохранены; обычный режим не изменён. Native RTF 16,482 на этом runner — ускорение не подтверждено. Full §13.4, release и аппаратные проверки остаются OPEN; предыдущие статусы не повышены.
+
 ## Текущий срез кандидата · общее определение инструментов · 21 декабря 2026
 
 Исходник приложения —

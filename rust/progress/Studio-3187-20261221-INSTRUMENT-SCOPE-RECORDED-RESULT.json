@@ -1,0 +1,119 @@
+{
+  "schema": "pianino-recorded-scope-independent-readback-v1",
+  "source_commit": "de99e69119b7883b597e0b1031f16eecf9f45e81",
+  "run_id": 50733848855,
+  "archive_id": 17412823736,
+  "archive_sha256": "aaf1e7788a14d04da556a5a994dd19210ec4e01337f63cc4286160ca6b557a5d",
+  "archive_members": 101,
+  "archive_bytes": 340130,
+  "host_archive_sha256": "b4b03753be40976907f13a9795f611e6c083dc3f30c53caa0d8ba90db74f463b",
+  "host_executable_sha256": "04f1929724c0c0230296518ff86fd8c689de30bfb1d88e71181ccb53de3683f3",
+  "measurement_sha256": "7ff4f0e872f26dee34916cd2b1210e67a4505edb76b97b81603783a6d6ce0c86",
+  "midi_files_parsed": 8,
+  "metric_sets_recomputed": 38,
+  "file_receipts_verified": 56,
+  "ordinary_midi_byte_equal": true,
+  "measurement_complete": true,
+  "candidate_quality_gate_pass": false,
+  "accepted": false,
+  "heldout_confirmed": false,
+  "model_inference_repeated": false,
+  "original_audio_and_weights_rehashed_locally": false,
+  "cases": [
+    {
+      "case": "urmp-01-jupiter",
+      "notes": 143,
+      "annotation_notes": 146,
+      "status": "refused",
+      "reason": "mixed-tuning-ratios",
+      "changed_programs": 0,
+      "baseline_midi_sha256": "13c8d2f02c452be5fa7f08a79aaf8b7c6d8829fb118223ea0b37205bf92cdd0a",
+      "annotation_program_f1_before": 0.588235294117647,
+      "upstream_program_f1_before": 0.5972222222222222
+    },
+    {
+      "case": "urmp-08-spring",
+      "notes": 203,
+      "annotation_notes": 204,
+      "status": "candidate",
+      "reason": null,
+      "changed_programs": 1,
+      "baseline_midi_sha256": "974b4336fc49951aa2756c02661cafdfc4969ff3ede6d2599caf456892a58b0e",
+      "candidate_midi_sha256": "66db6f31e6c6dd4a734950923a4872b7dbfed154ee60eadb83d8a78820778a0a",
+      "candidate_note_identity": true,
+      "annotation_program_f1_before": 0.8894348894348895,
+      "annotation_program_f1_after": 0.8845208845208845,
+      "upstream_program_f1_before": 0.9802955665024631,
+      "upstream_program_f1_after": 0.9753694581280788,
+      "partition": {
+        "unique_matches": 180,
+        "truth_notes": 204,
+        "complete": false,
+        "before": {
+          "groups": 2,
+          "merged_pairs": 433,
+          "split_pairs": 442
+        },
+        "after": {
+          "groups": 2,
+          "merged_pairs": 522,
+          "split_pairs": 522
+        },
+        "nonregression": false
+      }
+    },
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "notes": 414,
+      "annotation_notes": 455,
+      "status": "refused",
+      "reason": "mixed-tuning-ratios",
+      "changed_programs": 0,
+      "baseline_midi_sha256": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+      "annotation_program_f1_before": 0.29228998849252014,
+      "upstream_program_f1_before": 0.9334945586457073
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "notes": 284,
+      "annotation_notes": 295,
+      "status": "candidate",
+      "reason": null,
+      "changed_programs": 7,
+      "baseline_midi_sha256": "c4333fe959fd478f753e6692c4e0202b1fa74f4a955d6f84fbb7813e3c426b33",
+      "candidate_midi_sha256": "a70bc5172ba34a33fcc6e5a04bff53d962aaa47e0043819128217c88f0f7447b",
+      "candidate_note_identity": true,
+      "annotation_program_f1_before": 0.7219343696027634,
+      "annotation_program_f1_after": 0.7357512953367877,
+      "upstream_program_f1_before": 0.9612676056338029,
+      "upstream_program_f1_after": 0.9823943661971831,
+      "partition": {
+        "unique_matches": 246,
+        "truth_notes": 295,
+        "complete": false,
+        "before": {
+          "groups": 3,
+          "merged_pairs": 2497,
+          "split_pairs": 1787
+        },
+        "after": {
+          "groups": 3,
+          "merged_pairs": 2249,
+          "split_pairs": 1809
+        },
+        "nonregression": false
+      }
+    },
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "notes": 407,
+      "annotation_notes": 408,
+      "status": "refused",
+      "reason": "midi-pairing-ambiguity",
+      "changed_programs": 0,
+      "baseline_midi_sha256": "6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322",
+      "annotation_program_f1_before": 0.8907975460122699,
+      "upstream_program_f1_before": 0.9851851851851852
+    }
+  ]
+}
