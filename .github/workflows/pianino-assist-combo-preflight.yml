@@ -1,0 +1,21 @@
+name: Pianino Assist HUD combo preflight
+on:
+  push:
+    branches: [verification/assist-hud-combo-20261222]
+permissions:
+  contents: read
+jobs:
+  hud:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify scoring boundaries and HUD build
+        run: |
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon combo_feedback_tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path rust/Cargo.toml --frozen -p pianino-neon --bin pianino-neon canvas::overlay::tests -- --test-threads=1
