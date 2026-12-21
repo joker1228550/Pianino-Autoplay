@@ -67,8 +67,12 @@ fn routes(song: &Song) -> Result<(usize, usize, usize), &'static str> {
             || n.port > 8
             || n.channel > 15
             || n.channel == 9 && n.port != 0
-            || by_track.insert(n.track, route).is_some_and(|old| old != route)
-            || by_route.insert(route, n.track).is_some_and(|old| old != n.track)
+            || by_track
+                .insert(n.track, route)
+                .is_some_and(|old| old != route)
+            || by_route
+                .insert(route, n.track)
+                .is_some_and(|old| old != n.track)
         {
             return Err(INVALID);
         }

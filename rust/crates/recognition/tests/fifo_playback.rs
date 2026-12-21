@@ -83,7 +83,10 @@ fn nested_same_program_archive_is_audibly_distinct_from_ordinary_fifo_pairing() 
         assert_ne!(old.notes[0].end_tick, new.notes[0].end_tick);
         for tone in [Tone::Classic, Tone::Expressive] {
             let report = audit(&new, &bank, tone).unwrap();
-            assert_eq!((report.notes, report.routes, report.split_programs), (2, 2, 1));
+            assert_eq!(
+                (report.notes, report.routes, report.split_programs),
+                (2, 2, 1)
+            );
             assert_eq!(report.shortened_held_layers, 0);
             assert_eq!(report.shortened_tails, 0);
             assert!(report.probes >= 8 && report.nonzero_samples > 0);
@@ -104,14 +107,24 @@ fn split_program_crosses_midi_port_without_switching_to_piano_projection() {
     assert!(result.studio.is_some());
     let song = parse(&result.transcription).unwrap();
     assert_eq!(song.notes.len(), rows.len());
-    let pair: Vec<_> = song.notes.iter().filter(|n| n.pitch == 58 && n.start_tick < 8000).collect();
+    let pair: Vec<_> = song
+        .notes
+        .iter()
+        .filter(|n| n.pitch == 58 && n.start_tick < 8000)
+        .collect();
     assert_eq!(pair.len(), 2);
     assert_ne!(pair[0].port, pair[1].port);
     for tone in [Tone::Classic, Tone::Expressive] {
         let report = audit(&song, &bank, tone).unwrap();
-        assert_eq!((report.routes, report.ports, report.split_programs), (16, 2, 1));
+        assert_eq!(
+            (report.routes, report.ports, report.split_programs),
+            (16, 2, 1)
+        );
         assert_eq!(report.notes, rows.len());
-        assert_eq!((report.shortened_tails, report.shortened_held_layers), (0, 0));
+        assert_eq!(
+            (report.shortened_tails, report.shortened_held_layers),
+            (0, 0)
+        );
     }
     // The distinct piano projection is not a valid substitute for the archive.
     let projection = parse(result.studio.as_ref().unwrap()).unwrap();
