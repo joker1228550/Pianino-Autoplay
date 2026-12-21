@@ -624,6 +624,12 @@ fn dettato_task_mode(
         return Err("Ошибка проверки результата MIDI Dettato".into());
     }
     publish(output, &midi.transcription, stop)?;
+    if let Some((caller, calls, partitions, spawned, inline)) = dettato::cpu_caller_blocks_receipt()
+    {
+        eprintln!(
+            r#"{{"caller_blocks_study":"v1","caller":{caller},"calls":{calls},"partitions":{partitions},"spawned":{spawned},"inline":{inline}}}"#
+        );
+    }
     println!(
         r#"{{"status":"completed","engine":"{engine_name}","source_rate":{},"segments":{},"notes":{}}}"#,
         result.source_rate,

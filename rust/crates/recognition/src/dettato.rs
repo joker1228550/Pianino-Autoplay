@@ -56,6 +56,12 @@ pub fn cpu_worker_cap() -> usize {
     parallel::worker_cap()
 }
 
+/// Explicit A/B study only: caller mode, successful multi-partition calls,
+/// logical partitions, newly spawned threads, and partitions run inline.
+pub fn cpu_caller_blocks_receipt() -> Option<(bool, usize, usize, usize, usize)> {
+    parallel::study_receipt()
+}
+
 /// A JOB-4 request may lower the existing bounded worker ceiling. It cannot
 /// change graph arithmetic or raise the native maximum. Historical callers
 /// retain the previous process default. The override is scoped to this task.

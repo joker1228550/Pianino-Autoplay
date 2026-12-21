@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · сокращение создания потоков Dettato · 21 декабря 2026
+
+[Отдельный CPU блок](rust/progress/Studio-3187-20261221-CALLER-BLOCKS.md): forced эксперимент выполняет первую независимую партицию в вызывающем потоке вместо запуска ещё одного потока; прежние границы, арифметика, порядок ошибок и join. Две закреплённые записи, восемь запусков, идентичные MIDI/trace и фактические счётчики запусков, GNU time CPU/wall/RSS. Порог 3% обоих порядков и обоих источников. **CI OPEN**, штатный режим не изменён.
+
 ## Рабочая точка · native WAV UI PASS / кооперативная отмена · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-RECOGNITION-WAV-RESULT.md): [50808800002](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50808800002) full matrix SUCCESS, Linux 2362 / Windows 2654 passed на профиль, 0 failed; 33/38 ignored. UI `6b0b814f`, [50809999035](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50809999035) SUCCESS, full Multiport 21 / Drums 2, PCM/WAV SHA exact Windows/Linux и actual Win32 button; 38 controls, 0 overlaps, 28 labels fit, 2 PNG automated (manual view OPEN). Новый private-pipe Cancel `3dc72448`, [50811624476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50811624476) CI OPEN. Repair parallel exact, 32.806→32.950 / 88.960→89.021 s wall, ускорение не доказано. M0/Portable и global-probe ещё OPEN; не отменять. Full acceptance OPEN.

@@ -2503,6 +2503,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     # No inherited operator override may silently alter a benchmark.
     env.pop("PIANINO_DETTATO_DENSE_KERNEL", None)
     env.pop("PIANINO_DETTATO_CPU_LIMIT", None)
+    env.pop("PIANINO_DETTATO_CALLER_BLOCKS", None)
     env.pop("PIANINO_DETTATO_GRU_BATCH", None)
     env.pop("PIANINO_DETTATO_CONV_PANEL", None)
     env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
