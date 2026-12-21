@@ -12,8 +12,8 @@ use pianino_recognition::{
 };
 use std::{
     fs,
-    path::PathBuf,
-    sync::atomic::{AtomicBool, Ordering},
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -217,16 +217,30 @@ struct ExportDir(PathBuf);
 
 impl ExportDir {
     fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "pianino-archive-export-{}-{nonce}",
-            std::process::id()
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
+        Self::claim(&std::env::temp_dir(), nonce, &NEXT)
+    }
+
+    fn claim(base: &Path, nonce: u128, sequence: &AtomicU64) -> Self {
+        // SystemTime may return identical values to concurrent test threads.
+        // Claim each name exclusively; never reuse or remove a foreign entry.
+        for _ in 0..128 {
+            let ticket = sequence.fetch_add(1, Ordering::Relaxed);
+            let path = base.join(format!(
+                "pianino-archive-export-{}-{nonce}-{ticket}",
+                std::process::id()
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("cannot claim isolated archive test directory: {e}"),
+            }
+        }
+        panic!("cannot claim isolated archive test directory after 128 names");
     }
 }
 
@@ -234,6 +248,41 @@ impl Drop for ExportDir {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+#[test]
+fn archive_export_temp_directories_are_unique_at_the_same_clock_tick() {
+    use std::{collections::BTreeSet, sync::Barrier, thread};
+
+    let parent = ExportDir::new();
+    let foreign = parent.0.join(format!("pianino-archive-export-{}-7-0", std::process::id()));
+    fs::create_dir(&foreign).unwrap();
+    fs::write(foreign.join("sentinel"), b"foreign").unwrap();
+    let sequence = AtomicU64::new(0);
+    let barrier = Barrier::new(16);
+    let dirs = thread::scope(|scope| {
+        let jobs: Vec<_> = (0..16)
+            .map(|_| {
+                let base = &parent.0;
+                let sequence = &sequence;
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    barrier.wait();
+                    ExportDir::claim(base, 7, sequence)
+                })
+            })
+            .collect();
+        jobs.into_iter()
+            .map(|job| job.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    let names: BTreeSet<_> = dirs.iter().map(|dir| dir.0.clone()).collect();
+    assert_eq!(names.len(), 16);
+    assert!(!names.contains(&foreign));
+    assert_eq!(fs::read(foreign.join("sentinel")).unwrap(), b"foreign");
+    drop(dirs);
+    assert!(names.iter().all(|path| !path.exists()));
+    assert_eq!(fs::read(foreign.join("sentinel")).unwrap(), b"foreign");
 }
 
 #[test]
