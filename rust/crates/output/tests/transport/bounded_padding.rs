@@ -211,8 +211,8 @@ fn failed_bounded_acquisition_does_not_retry_or_complete() {
     for channels in [1, 2] {
         for during_play in [false, true] {
             let device = Device::new(2048, channels, true);
-            let mut out = Engine::new(Preview::prepare(&song, &bank).unwrap(), device.clone())
-                .unwrap();
+            let mut out =
+                Engine::new(Preview::prepare(&song, &bank).unwrap(), device.clone()).unwrap();
             if during_play {
                 out.play().unwrap();
                 device.drain(2048);
