@@ -1,0 +1,105 @@
+name: Pianino Windows native-equivalent real recording CPU study
+on:
+  push:
+    branches: ['verification/windows-native-lto-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      MSYS2_ARG_CONV_EXCL: '*'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify real recording and exact CPU negative controls
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_lto_recorded test_dettato_portable_lto_windows test_dettato_lto_windows_native
+      - name: Build both generic CPU executables from exact source
+        working-directory: rust
+        env:
+          RUSTFLAGS: '-C target-cpu=generic'
+        run: |
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          cargo build --profile release-thin --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Reacquire historical actual WAV and CSV, original model weights and bind host hashes
+        run: |
+          python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          python -B - <<'PY'
+          import hashlib,json,os,pathlib,subprocess,sys
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable,"-B","rust/baseline/tools/dettato_lto_windows_native.py","stage",
+                          "--root",str(root/"recorded-source"),"--work",str(root/"recorded-lto")],check=True)
+          base=pathlib.Path("rust/target").resolve()
+          exe="pianino-recognize.exe" if sys.platform=="win32" else "pianino-recognize"
+          paths={"release":base/"release"/exe,"thin":base/"release-thin"/exe}
+          ident=lambda p:dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          revision=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert revision==os.environ["GITHUB_SHA"]
+          row=dict(schema="pianino-portable-lto-hosts-v1",source_commit=revision,
+                   builds={k:ident(v) for k,v in paths.items()},
+                   profiles=dict(release=dict(lto="false",codegen_units=16),thin=dict(lto="thin",codegen_units=1)),
+                   overflow_checks=True,target_cpu="generic",
+                   platform="windows" if sys.platform=="win32" else "linux",
+                   compiler=subprocess.check_output(["rustc","-Vv"],text=True))
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"recorded-hosts.json").write_text(json.dumps(row)+"\n",encoding="utf-8")
+          PY
+      - name: Verify original graph identities and measure four serial ordinary real-recording runs
+        run: |
+          python -B - <<'PY'
+          import os,pathlib,shutil,subprocess,sys
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          work=root/"recorded-lto"
+          exe="pianino-recognize.exe" if sys.platform=="win32" else "pianino-recognize"
+          base=pathlib.Path("rust/target").resolve()
+          a,b=base/"release"/exe,base/"release-thin"/exe
+          def run(script,*args):
+              subprocess.run([sys.executable,"-B",str(pathlib.Path("rust/baseline/tools")/script),*map(str,args)],check=True)
+          if sys.platform=="win32":
+              run("dettato_portable_lto.py","windows-graphs","--work",work,"--host",a,"--thin-host",b)
+          else:
+              run("dettato_eval.py","graph","--work",work,"--host",a)
+              other=root/"recorded-thin-graph"
+              (other/"evidence").mkdir(parents=True)
+              (other/"models").symlink_to(work/"models",target_is_directory=True)
+              run("dettato_eval.py","graph","--work",other,"--host",b)
+              shutil.copyfile(other/"evidence/graph-verification.json",work/"evidence/thin-graph-verification.json")
+          run("dettato_lto_windows_native.py","measure","--root",root/"recorded-source","--work",work,
+              "--host",a,"--thin-host",b,"--host-receipt",root/"recorded-hosts.json")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: recorded-lto-windows-native
+          retention-days: 7
+          path: ${{ runner.temp }}/recorded-lto/evidence/
+  readback:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: recorded-lto-windows-native
+          path: ${{ runner.temp }}/results
+      - name: Independently recompute Windows native-only gates, historical refusal retained
+        run: |
+          python -B rust/baseline/tools/dettato_lto_windows_native.py readback --evidence "$RUNNER_TEMP/results"
