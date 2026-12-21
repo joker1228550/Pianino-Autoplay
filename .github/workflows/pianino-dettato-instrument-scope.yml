@@ -74,13 +74,21 @@ jobs:
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_instrument_scope.py' -v
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_context_parity.py' -v
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_partition_report.py' -v
-      - name: Test the ordinary and diagnostic paths in debug and release
+      # The implementation branch separately runs the complete workspace
+      # matrix. This pre-publication job exercises the changed recognition
+      # crate on both OS and binds the exact host used by the fresh study.
+      - name: Test recognition in debug and release
         run: |
           mkdir -p evidence/instrument-scope-build
           set -o pipefail
-          cargo test --workspace --frozen 2>&1 | tee evidence/instrument-scope-build/debug-tests.txt
-          cargo build --workspace --release --frozen
-          cargo test --workspace --release --frozen 2>&1 | tee evidence/instrument-scope-build/release-tests.txt
+          cargo test -p pianino-recognition --frozen 2>&1 | tee evidence/instrument-scope-build/debug-tests.txt
+          cargo build -p pianino-recognition --release --frozen --bin pianino-recognize
+          cargo test -p pianino-recognition --release --frozen 2>&1 | tee evidence/instrument-scope-build/release-tests.txt
+      - name: Check actual CLI preflight before model loading
+        run: |
+          host=target/release/pianino-recognize
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B baseline/tools/dettato_instrument_scope.py cli-preflight --host "$host" --output evidence/instrument-scope-build/preflight
       - name: Lint every target with warnings denied
         if: always()
         run: cargo clippy --workspace --all-targets --frozen -- -D warnings

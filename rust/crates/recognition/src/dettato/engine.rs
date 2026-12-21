@@ -317,17 +317,33 @@ impl Engine {
     /// Baseline is the ordinary bounded engine pass. A refused source-wide
     /// decision never substitutes a local label or withholds that baseline.
     pub fn run_wav_instrument_scope(
-        &self, source: &mut SourceWav, stop: &AtomicBool, progress: impl FnMut(Progress),
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
     ) -> Result<(ResultSong, instrument_scope::Study), String> {
         let rate = source.rate();
         let samples = source.frames();
         instrument_scope::preflight(samples, rate, instrument_scope::incompatible_parameters())?;
         let mut capture = instrument_scope::Capture::new(samples, rate);
         let mut trace = instrument_scope::StitchTrace::new();
-        let result = self.run_ranges_inner(samples, rate, Some(rate), stop,
-            |range| source.read_range(range, stop), progress, None, None, None, None,
-            Some(&mut capture), Some(&mut trace))?;
-        let study = self.pitched.finish_scope(capture, &result.song, trace, stop)?;
+        let result = self.run_ranges_inner(
+            samples,
+            rate,
+            Some(rate),
+            stop,
+            |range| source.read_range(range, stop),
+            progress,
+            None,
+            None,
+            None,
+            None,
+            Some(&mut capture),
+            Some(&mut trace),
+        )?;
+        let study = self
+            .pitched
+            .finish_scope(capture, &result.song, trace, stop)?;
         Ok((result, study))
     }
 
@@ -417,7 +433,10 @@ impl Engine {
                     .is_some_and(|c| c.replay.is_some());
                 let mut observations = instrument_study::FragmentObservation::new(replay);
                 let mut scoped_fragment = None;
-                let scope_budget = scope.as_ref().filter(|capture| capture.active()).map(|capture| capture.budget());
+                let scope_budget = scope
+                    .as_ref()
+                    .filter(|capture| capture.active())
+                    .map(|capture| capture.budget());
                 if instrument_contexts.is_some() {
                     instrument_study::trace_source_context(chunk, pcm, rate, stop)?;
                 }
@@ -545,7 +564,17 @@ fn process_cached(
         &mut dyn FnMut(Stage),
     ) -> Result<(Vec<Track>, SegmentInfo), String>,
 ) -> Result<ResultSong, String> {
-    process_cached_observed(samples, rate, original_rate, stop, read, progress, cache, evaluate, None)
+    process_cached_observed(
+        samples,
+        rate,
+        original_rate,
+        stop,
+        read,
+        progress,
+        cache,
+        evaluate,
+        None,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -557,7 +586,11 @@ fn process_cached_observed(
     mut read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
     mut progress: impl FnMut(Progress),
     mut cache: Option<&mut dyn Segments>,
-    mut evaluate: impl FnMut(&Chunk, &[f32], &mut dyn FnMut(Stage)) -> Result<(Vec<Track>, SegmentInfo), String>,
+    mut evaluate: impl FnMut(
+        &Chunk,
+        &[f32],
+        &mut dyn FnMut(Stage),
+    ) -> Result<(Vec<Track>, SegmentInfo), String>,
     trace: Option<&mut instrument_scope::StitchTrace>,
 ) -> Result<ResultSong, String> {
     check(stop)?;
@@ -566,55 +599,61 @@ fn process_cached_observed(
     }
     let total = chunks_at_rate(samples, rate as usize)?.len();
     let mut segments = Vec::with_capacity(total);
-    let song = super::stitch_at_rate_observed(samples, rate as usize, stop, |chunk| {
-        let segment = segments.len() + 1;
-        let mut emit = |stage| {
-            progress(Progress {
-                segment,
-                total,
-                stage,
-            })
-        };
-        emit(Stage::Read);
-        check(stop)?;
-        let pcm = read(chunk.context.clone())?;
-        if pcm.len() != chunk.context.len() {
-            return Err(INVALID.into());
-        }
-        super::spectral::validate_pcm_limit(&pcm, 1, 25 * rate as usize, stop)?;
-        let digest = if cache.is_some() {
-            checkpoint::pcm_digest(&pcm, stop)?
-        } else {
-            [0; 32]
-        };
-        let saved = match cache.as_mut() {
-            Some(store) => store.read(segment - 1, digest)?,
-            None => None,
-        };
-        let restored = saved.is_some();
-        let (tracks, info) = match saved {
-            Some(value) => value,
-            None => evaluate(chunk, &pcm, &mut emit)?,
-        };
-        check(stop)?;
-        if info.core != chunk.core
-            || info.context != chunk.context
-            || !info.tuning_cents.is_finite()
-        {
-            return Err(INVALID.into());
-        }
-        if !restored && let Some(store) = cache.as_mut() {
-            store.save(segment - 1, digest, &tracks, &info)?;
-        }
-        check(stop)?;
-        segments.push(info);
-        if restored {
-            emit(Stage::ChunkRestored);
-        }
-        emit(Stage::ChunkComplete);
-        check(stop)?;
-        Ok(tracks)
-    }, trace)?;
+    let song = super::stitch_at_rate_observed(
+        samples,
+        rate as usize,
+        stop,
+        |chunk| {
+            let segment = segments.len() + 1;
+            let mut emit = |stage| {
+                progress(Progress {
+                    segment,
+                    total,
+                    stage,
+                })
+            };
+            emit(Stage::Read);
+            check(stop)?;
+            let pcm = read(chunk.context.clone())?;
+            if pcm.len() != chunk.context.len() {
+                return Err(INVALID.into());
+            }
+            super::spectral::validate_pcm_limit(&pcm, 1, 25 * rate as usize, stop)?;
+            let digest = if cache.is_some() {
+                checkpoint::pcm_digest(&pcm, stop)?
+            } else {
+                [0; 32]
+            };
+            let saved = match cache.as_mut() {
+                Some(store) => store.read(segment - 1, digest)?,
+                None => None,
+            };
+            let restored = saved.is_some();
+            let (tracks, info) = match saved {
+                Some(value) => value,
+                None => evaluate(chunk, &pcm, &mut emit)?,
+            };
+            check(stop)?;
+            if info.core != chunk.core
+                || info.context != chunk.context
+                || !info.tuning_cents.is_finite()
+            {
+                return Err(INVALID.into());
+            }
+            if !restored && let Some(store) = cache.as_mut() {
+                store.save(segment - 1, digest, &tracks, &info)?;
+            }
+            check(stop)?;
+            segments.push(info);
+            if restored {
+                emit(Stage::ChunkRestored);
+            }
+            emit(Stage::ChunkComplete);
+            check(stop)?;
+            Ok(tracks)
+        },
+        trace,
+    )?;
     check(stop)?;
     Ok(ResultSong {
         song,

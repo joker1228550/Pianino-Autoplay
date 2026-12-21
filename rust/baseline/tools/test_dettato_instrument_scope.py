@@ -120,6 +120,7 @@ class ScopeReadbackTests(unittest.TestCase):
 
     def test_refusal_is_not_success_and_cancellation_is_not_a_refusal(self):
         mutations = [dict(reason=None), dict(reason="cancelled"), dict(reason="unknown"),
+                     dict(reason="no-result"),
                      dict(reason="source-limit"), dict(reason="incompatible-probe"),
                      dict(midi_hex="00"), dict(identity_preserved=True), dict(changed_notes=1),
                      dict(source_decisions=1)]
@@ -252,6 +253,56 @@ class ScopeReadbackTests(unittest.TestCase):
                 data[0]["midi_hex"] = smf(notes, 17.).hex()
                 review(data)
 
+    def test_nested_unison_gm_merge_changes_fifo_pairs_and_must_refuse_candidate(self):
+        # Separate programs preserve these two nested note pairs. Merging
+        # the GM tracks keeps all raw MIDI events but FIFO parsing connects
+        # the first attack to the first release, changing both durations.
+        data = fixture()
+        row, _, frames, rate, diagnostic = data
+        notes = [ev.note(.25, 1.5, 60, 68, velocity=80), ev.note(.5, 1., 60, 71, velocity=90)]
+        proposed = [dict(n, program=68) for n in notes]
+        baseline, merged = smf(notes, 17.), smf(proposed, 17.)
+        parsed = ev.inspect_native_smf(merged, 17.)["notes"]
+        self.assertEqual([(n["on"], n["off"]) for n in parsed], [(.25, 1.), (.5, 1.5)])
+        row["lineage"] = [dict(event=i, segment=0, track=i, row=0, context_row=i,
+                               onset=n["on"], offset=n["off"], pitch=n["pitch"], velocity=n["velocity"],
+                               drum=False, baseline_program=n["program"], candidate_program=68)
+                          for i, n in enumerate(notes)]
+        row["contexts"][0].update(rows=2, windows=1)
+        row["contexts"][1].update(rows=0, windows=0)
+        row["retained"].update(captured_rows=2, windows=1, window_visits=2,
+                               decoder_rows=2, decoder_windows=1, decoder_window_visits=2)
+        row["windows"] = [dict(segment=0, origin=0., events=[0, 1])]
+        row["stitch"].update(raw_rows=2, created=2, duplicates=0, continuations=0, dropped=0)
+        row.update(changed_notes=1, drum_notes=0, midi_hex=merged.hex())
+        diagnostic["stitch_receipt"].update(notes=2, continuations=0)
+        data = row, baseline, frames, rate, diagnostic
+        with self.assertRaisesRegex(ValueError, "actual MIDI"):
+            review(data)
+        refused = refuse(data, True)
+        refused[0]["reason"] = "midi-pairing-ambiguity"
+        report, candidate_bytes, candidate_notes = review(refused)
+        self.assertEqual(report["status"], "refused")
+        self.assertFalse(report["identity_preserved"])
+        self.assertIsNone(candidate_bytes)
+        self.assertIsNone(candidate_notes)
+        # If the ordinary baseline itself already has nested unisons on a
+        # single GM track, its raw owner durations cannot be claimed equal
+        # to FIFO-read SMF. Keep that gate strict; an early refusal may omit
+        # the unavailable raw lineage instead of claiming identity for it.
+        for link in refused[0]["lineage"]:
+            link["baseline_program"] = link["candidate_program"] = 68
+        ambiguous_baseline = refused[0], merged, frames, rate, diagnostic
+        with self.assertRaisesRegex(ValueError, "actual baseline MIDI"):
+            review(ambiguous_baseline)
+        early = refuse(ambiguous_baseline)
+        early[0]["reason"] = "midi-pairing-ambiguity"
+        report, candidate_bytes, _ = review(early)
+        self.assertEqual(report["source_decisions"], 0)
+        self.assertEqual(report["lineage"], [])
+        self.assertFalse(report["identity_preserved"])
+        self.assertIsNone(candidate_bytes)
+
     def test_existing_owned_segment_cannot_be_replayed_as_fresh(self):
         data = fixture()
         data[4]["stages"][0]["stage"] = "chunk_restored"
@@ -343,10 +394,37 @@ class ScopeRouteTests(unittest.TestCase):
     def test_process_timeout_or_missing_rss_never_means_a_completed_measurement(self):
         good = dict(exit_code=0, timeout=False, wall_seconds=1.2, peak_rss_kib=100)
         scope.process_succeeded(good, "fixture")
-        for mutation in (dict(exit_code=130), dict(exit_code=False), dict(timeout=True),
+        for mutation in (dict(exit_code=3), dict(exit_code=130), dict(exit_code=False), dict(timeout=True),
                          dict(peak_rss_kib=None), dict(wall_seconds=float("nan")), dict(wall_seconds=0)):
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 scope.process_succeeded(dict(good, **mutation), "fixture")
+
+
+class CliPreflightControls(unittest.TestCase):
+    def test_late_model_rejection_cannot_masquerade_as_source_preflight(self):
+        # This is the concrete ordering regression: main opens the model
+        # before rejecting a 129s source. Exit code and absent MIDI still look
+        # correct, so the harness must inspect the actual stable error.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            stdout, stderr = root / "stdout.txt", root / "stderr.txt"
+            stdout.write_text('{"status":"error"}\n', encoding="utf-8")
+            stderr.write_text("Нет каталога модели Dettato dettato\n", encoding="utf-8")
+            process = dict(exit_code=1, timeout=False)
+            with self.assertRaisesRegex(ValueError, "expected preflight boundary"):
+                scope.inspect_cli_preflight("source-limit", process, stdout, stderr,
+                                            root / "result.mid", root / "missing-models")
+
+    def test_error_message_cannot_hide_a_partial_output_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            stdout, stderr = root / "stdout.txt", root / "stderr.txt"
+            stdout.write_text('{"status":"error"}\n', encoding="utf-8")
+            stderr.write_text("source-limit\n", encoding="utf-8")
+            (root / "result.mid.partial").write_bytes(b"unexpected output")
+            with self.assertRaisesRegex(ValueError, "wrote a MIDI or partial"):
+                scope.inspect_cli_preflight("source-limit", dict(exit_code=1, timeout=False),
+                                            stdout, stderr, root / "result.mid", root / "missing-models")
 
 
 if __name__ == "__main__":

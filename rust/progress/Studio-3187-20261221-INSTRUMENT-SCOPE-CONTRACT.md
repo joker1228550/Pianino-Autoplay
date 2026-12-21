@@ -46,6 +46,11 @@ The mode has two distinct refusal stages:
    fallback. Cancellation remains cooperative cancellation and does not publish
    a partial result.
 
+An empty ordinary baseline is a separate `no-result` refusal. The ordinary
+writer produces no SMF in that case, so the candidate must not claim success
+with an empty hexadecimal string. Ordinary `no_notes`/exit-code-3/no-output
+semantics remain unchanged; this is not a successful measured comparison.
+
 For a valid source, the command performs one ordinary native model pass. Its
 output path receives the **ordinary baseline**, not the candidate. A candidate
 is transported only through its bounded diagnostic receipt. Ordinary
@@ -107,6 +112,20 @@ dedup distance cannot disappear merely because they receive the same new GM
 program. The MIDI writer is used only to serialize the separate frozen-event
 candidate.
 
+SMF note-off events do not contain an event ID. Before a candidate is accepted,
+a scope-only representability guard checks both baseline and candidate on the
+writer's exact 9600 Hz ticks, including ties-to-even rounding, the one-tick
+minimum and source-end clamp. Within each `(drum, program, pitch)` group, attacks
+are ordered by `(on_tick, velocity, end_tick)` and release ticks must be
+nondecreasing. This matches the writer's note-on ordering and FIFO readback;
+identical attacks remain a multiset. Nested same-key intervals created by a GM
+merge, or incompatible velocity order after attacks coalesce onto one tick,
+produce `midi-pairing-ambiguity`. No notes are removed, shifted or merged to make
+the candidate pass. An ambiguous baseline is refused before publishing raw
+lineage; an ambiguity introduced only by candidate labels retains the valid
+baseline lineage in its post-projection refusal. Ordinary writer behavior is
+unchanged.
+
 ## Memory and time limits
 
 | Diagnostic quantity | Limit |
@@ -139,7 +158,7 @@ Actual CPU wall time and process RSS require the new CI run.
 
 ## Verification prepared
 
-Nine focused Rust controls cover:
+Thirteen focused Rust controls cover:
 
 - Preflight exact-limit/limit-plus-one, invalid rates, `usize::MAX`, incompatible
   parameters, and the unchanged ordinary 1800-second source bound.
@@ -157,6 +176,14 @@ Nine focused Rust controls cover:
 - Checked arithmetic overflow, independent row/visit/byte budget exhaustion,
   exact-bit mixed tuning ratio refusal and bounded trace storage.
 - Cooperative cancellation in stitch, projection, owner sorting and assignment.
+- Empty-result serialization absence and refusal to create a candidate without
+  a real MIDI result.
+- Nested same-pitch intervals after a GM merge, with actual SMF/FIFO readback
+  demonstrating the swapped releases, and baseline ambiguity refusal.
+- Tick-coalesced attacks and velocity ordering, including a representable
+  ordering that must still be accepted.
+- Allowed FIFO overlaps and unisons, plus exact writer minimum-duration and
+  source-end behavior.
 
 `git diff --check` passed locally. This executor has no `cargo`, `rustc` or
 `rustfmt`; the new Rust tests, compilation, Clippy and formatting have **not**

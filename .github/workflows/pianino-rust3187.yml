@@ -135,6 +135,11 @@ jobs:
         run: |
           cargo build --workspace --release --frozen
           PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
+      - name: Check actual diagnostic preflight before model loading
+        run: |
+          host=target/release/pianino-recognize
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B baseline/tools/dettato_instrument_scope.py cli-preflight --host "$host" --output evidence/instrument-scope-build/preflight
       - name: Verify actual portable Windows CPU planning without inference
         if: runner.os == 'Windows'
         run: python -B baseline/tools/dettato_cpu_preflight.py --worker target/release/pianino-profile.exe --output evidence/dettato-cpu-plan.json

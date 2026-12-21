@@ -6,6 +6,7 @@ independent process. A successful measurement is distinct from either strict
 quality gate, and local features are never described as whole-source features.
 """
 from collections import Counter
+import argparse
 import json
 import math
 import os
@@ -14,6 +15,7 @@ import re
 import struct
 import subprocess
 import sys
+import time
 import wave
 
 import dettato_eval as ev
@@ -46,6 +48,7 @@ REFUSALS = frozenset((
     "noncontiguous-window-owners", "window-visit-limit", "uncovered-owned-note",
     "decoder-refused", "invalid-instrument", "invalid-ratio",
     "owner-outside-core", "local-lineage-refused", "candidate-output-limit",
+    "midi-pairing-ambiguity",
 ))
 
 
@@ -189,6 +192,9 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     require(row["instrument_scope"] == SCOPE and row["feature_scope"] == "context"
             and row["decision_scope"] == "source", "Instrument scope claims different feature/decision provenance")
     require(row["status"] in ("candidate", "refused"), "Unknown instrument-scope status")
+    # Empty ordinary output has exit 3 and no SMF. It cannot become a
+    # successful nonempty-baseline measurement by supplying a refusal row.
+    require(row["reason"] != "no-result", "Empty no-result is not a completed nonempty-MIDI measurement")
     integer(row["source_rate"], 8000, 192000, "source rate")
     # Known source/probe preflight failures do not run inference or publish a
     # baseline; only dynamic candidate refusals can reach this CLI receipt.
@@ -554,3 +560,123 @@ def evaluate_scope(work, host, source, timeout):
     ev.write_json(evidence / "instrument-scope-evaluation.json", result)
     require(summary["measurement_complete"], "Instrument-scope measurement/readback is incomplete")
     print("M1_DETTATO_INSTRUMENT_SCOPE_MEASUREMENT_PASS", flush=True)
+
+
+PREFLIGHT_REASONS = {
+    "source-limit": "source-limit",
+    "incompatible-probe": "incompatible-probe",
+    "missing-model-directory": "Нет каталога модели Dettato dettato",
+}
+
+
+def inspect_cli_preflight(expected, process, stdout_path, stderr_path, midi, models):
+    """Require the actual CLI's ordering witness, not merely a nonzero exit."""
+    require(expected in PREFLIGHT_REASONS, "Unknown preflight expectation")
+    require(type(process.get("exit_code")) is int and process["exit_code"] != 0
+            and process.get("timeout") is False, "Preflight process did not return a controlled error")
+    for path in (stdout_path, stderr_path):
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 65536,
+                "Missing or oversized preflight process output")
+    stdout = stdout_path.read_text(encoding="utf-8")
+    stderr = stderr_path.read_text(encoding="utf-8")
+    require(parse_json(stdout) == {"status": "error"}, "Preflight CLI did not report an error status")
+    require(stderr.strip() == PREFLIGHT_REASONS[expected], "CLI did not fail at the expected preflight boundary")
+    # Exact error-only stderr also excludes stage/decision output. Keep
+    # explicit observations in the receipt so consumers need not infer this.
+    require('"instrument_scope"' not in stdout + stderr and '"models_ready"' not in stdout + stderr,
+            "Preflight emitted a model/decision receipt")
+    partial = midi.with_name(midi.name + ".partial")
+    require(all(not p.exists() and not p.is_symlink() for p in (midi, partial)),
+            "Failed preflight wrote a MIDI or partial output")
+    require(not models.exists() and not models.is_symlink(), "Preflight created the absent model directory")
+    return dict(observed_reason=expected, observed_message=stderr.strip(),
+                scope_receipt_observed=False, models_ready_observed=False,
+                output_exists=False, partial_output_exists=False, models_directory_exists=False,
+                scope_preflight_passed=expected == "missing-model-directory")
+
+
+def cli_preflight(host, output):
+    """Run three small real CLI failures after a native release build.
+
+    The absent model root is intentional. The 128-second boundary must reach
+    the existing asset preflight, whose stable message has no OS errno/path.
+    No weights are fetched and no neural inference is possible on this route.
+    """
+    host = Path(host).resolve(strict=True)
+    output = Path(output)
+    require(host.is_file() and not host.is_symlink(), "Missing regular preflight host")
+    require(not output.exists() and not output.is_symlink(), "Use a new CLI-preflight output directory")
+    output.mkdir(parents=True)
+    output = output.resolve()
+    models = output / "intentionally-missing-models"
+    host_sha = ev.digest(host)
+    host_bytes = host.stat().st_size
+    cases = (("source-over-limit", 129, None, "source-limit"),
+             ("incompatible-probe", 1, "PIANINO_DETTATO_PARTITION_PROBE", "incompatible-probe"),
+             ("source-at-limit", 128, None, "missing-model-directory"))
+    results = []
+    for name, seconds, probe, expected in cases:
+        wav = output / (name + ".wav")
+        frames, rate = seconds * 8000, 8000
+        with wav.open("xb") as stream, wave.open(stream, "wb") as audio:
+            audio.setparams((1, 2, rate, frames, "NONE", "not compressed"))
+            remaining = frames
+            while remaining:
+                count = min(remaining, rate)
+                audio.writeframesraw(b"\0\0" * count)
+                remaining -= count
+        source_sha = ev.digest(wav)
+        with wave.open(str(wav), "rb") as audio:
+            require(audio.getparams()[:5] == (1, 2, rate, frames, "NONE"), "Preflight WAV geometry differs")
+        midi = output / (name + ".mid")
+        stdout_path = output / (name + ".stdout.txt")
+        stderr_path = output / (name + ".stderr.txt")
+        env = clean_environment(os.environ)
+        if probe:
+            env[probe] = "1"
+        argv = [str(host), "--dettato-native-instrument-scope", str(models), str(wav), str(midi)]
+        row = dict(case=name, source_frames=frames, source_rate=rate, source_seconds=seconds,
+                   source_sha256=source_sha, expected_reason=expected, command=argv,
+                   environment=environment_binding(env), passed=False)
+        process = dict(exit_code=None, timeout=False)
+        started = time.monotonic()
+        try:
+            with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
+                child = subprocess.Popen(argv, stdout=stdout, stderr=stderr, env=env)
+                try:
+                    process["exit_code"] = child.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+                    process["timeout"] = True
+            process["wall_seconds"] = time.monotonic() - started
+            row["process"] = process
+            row.update(inspect_cli_preflight(expected, process, stdout_path, stderr_path, midi, models))
+            require(ev.digest(wav) == source_sha and ev.digest(host) == host_sha,
+                    "Preflight input or executable changed during execution")
+            row["passed"] = True
+        except (OSError, ValueError) as exc:
+            process["wall_seconds"] = time.monotonic() - started
+            row.update(process=process, failure=str(exc))
+        row["process_output"] = {path.name: dict(bytes=path.stat().st_size, sha256=ev.digest(path))
+                                 for path in (stdout_path, stderr_path) if path.is_file()}
+        results.append(row)
+    report = dict(schema="pianino-dettato-instrument-scope-cli-preflight-v1",
+                  passed=all(row["passed"] for row in results), cases=results, requested_cases=3,
+                  native=dict(file=host.name, bytes=host_bytes, sha256=host_sha),
+                  harness_sha256=ev.digest(Path(__file__)), platform=sys.platform,
+                  weights_downloaded=False, model_inference_measured=False,
+                  real_recordings_accepted=False, release_accepted=False, production_default_changed=False)
+    ev.write_json(output / "cli-preflight.json", report)
+    require(report["passed"], "Native CLI preflight proof did not pass")
+    print("M1_DETTATO_INSTRUMENT_SCOPE_CLI_PREFLIGHT_PASS 3 actual processes", flush=True)
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Explicit native scope CLI preflight proof; no weights or inference")
+    parser.add_argument("action", choices=("cli-preflight",))
+    parser.add_argument("--host", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    cli_preflight(args.host, args.output)
