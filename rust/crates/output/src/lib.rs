@@ -262,6 +262,9 @@ pub struct Engine<R: Source, S: Sink> {
     submitted: u64,
     fence: u64,
     seeking: bool,
+    // Failed Reset leaves the endpoint's queue/clock unconfirmed, even
+    // when the public transport is already terminal.
+    reset_pending: bool,
     clock: ClockGuard,
     samples: [i16; CHUNK * 2],
     gain: f32,
@@ -299,6 +302,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             submitted: 0,
             fence: duration,
             seeking: false,
+            reset_pending: false,
             clock: ClockGuard::default(),
             samples: [0; CHUNK * 2],
             gain: 1.0,
@@ -390,13 +394,22 @@ impl<R: Source, S: Sink> Engine<R, S> {
         }
     }
 
+    /// Only a successful endpoint Reset acknowledges cleanup. Keep the
+    /// obligation separate from State::Failed and the logical queue count.
+    fn reset_sink(&mut self) -> Result<(), String> {
+        self.reset_pending = true;
+        self.sink.reset()?;
+        self.reset_pending = false;
+        Ok(())
+    }
+
     fn clean_failure(&mut self) {
         self.seeking = false;
         self.status.state = State::Failed;
         self.source.cancel_pending();
         self.source.rewind();
         self.status.queued = 0;
-        let _ = self.sink.reset();
+        let _ = self.reset_sink();
     }
 
     fn padding(&self) -> Result<usize, String> {
@@ -601,7 +614,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.fence = self.status.duration;
         self.status.queued = 0;
         self.status.position = 0;
-        if let Err(e) = self.sink.reset() {
+        if let Err(e) = self.reset_sink() {
             self.status.state = State::Failed;
             return Err(e);
         }
@@ -666,7 +679,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             return Ok(false);
         }
         if self.submitted == self.status.duration && self.status.queued == 0 {
-            if let Err(e) = self.sink.reset() {
+            if let Err(e) = self.reset_sink() {
                 self.status.state = State::Failed;
                 return Err(e);
             }
@@ -698,7 +711,7 @@ impl<R: SeekSource, S: Sink> Engine<R, S> {
         let result = (|| {
             self.source.check_health()?;
             self.check_frozen()?;
-            self.sink.reset()?;
+            self.reset_sink()?;
             if self.sink.capacity() != self.capacity || self.sink.padding()? != 0 {
                 return Err("output did not confirm an empty queue after seek reset".into());
             }
@@ -841,8 +854,7 @@ impl<S: Sink> Engine<Preview<'_>, S> {
         if self.source.monitoring() && self.status.position < self.status.duration {
             let position = self.status.position;
             if let Err(e) = self
-                .sink
-                .reset()
+                .reset_sink()
                 .and_then(|()| self.source.seek(position).map_err(String::from))
             {
                 self.clean_failure();
@@ -860,8 +872,11 @@ impl<S: Sink> Engine<Preview<'_>, S> {
 impl<R: Source, S: Sink> Drop for Engine<R, S> {
     fn drop(&mut self) {
         self.source.cancel_pending();
-        if matches!(self.status.state, State::Playing | State::Paused) {
-            let _ = self.sink.reset();
+        if self.reset_pending || matches!(self.status.state, State::Playing | State::Paused) {
+            // Bounded best effort on this owner: retry an unconfirmed reset
+            // once. A successful earlier reset is not repeated merely because
+            // the terminal transport was Failed. No device reopen or resume.
+            let _ = self.reset_sink();
         }
     }
 }
