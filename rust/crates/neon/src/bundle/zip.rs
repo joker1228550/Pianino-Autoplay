@@ -624,7 +624,7 @@ impl StoreLayout {
             local[..4].copy_from_slice(b"PK\x03\x04");
             local[4] = 20;
             local[12] = 33;
-            local[14..18].copy_from_slice(&crc32_checked(bytes, checkpoint)?.to_le_bytes());
+            local[14..18].copy_from_slice(&crc32_checked(bytes, &mut *checkpoint)?.to_le_bytes());
             local[18..22].copy_from_slice(&size);
             local[22..26].copy_from_slice(&size);
             local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
