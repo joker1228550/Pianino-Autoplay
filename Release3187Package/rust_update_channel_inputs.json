@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.rust-update-channel.inputs.v1",
+  "slots": {
+    "A": {
+      "commit": "46eb26d681384d601ec093a5dccf6736510f1a64",
+      "portable_sha256": "4b6f83012d6d3a573bd642782f24c5618f50d5d67464783d1d949f684baf13c6",
+      "run_id": 50899259026,
+      "run_attempt": 1,
+      "sequence": 102
+    },
+    "B": {
+      "commit": "a70a8e7a72b9584c6d02af8aa34ac92cbfbaf244",
+      "portable_sha256": "6b05e6cab517f82d7ea2c7234f0110b77c51fcbbd584f277ceab01c6109fff0e",
+      "run_id": 50906001687,
+      "run_attempt": 1,
+      "sequence": 103
+    }
+  }
+}

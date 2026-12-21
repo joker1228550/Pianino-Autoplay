@@ -2,7 +2,7 @@ name: Pianino Rust local setup and retained launcher
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/full-m7-*']
     paths:
       - '.github/workflows/pianino-rust-setup.yml'
       - '.github/scripts/rust_setup_*.py'

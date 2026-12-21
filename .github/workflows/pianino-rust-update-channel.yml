@@ -4,7 +4,7 @@ name: Pianino Rust native update channel policies
 # implementation pushes cannot accidentally launch an unprepared native proof.
 on:
   push:
-    branches: ['verification/update-channel-*']
+    branches: ['verification/update-channel-*', 'verification/full-m7-*']
   workflow_dispatch:
 
 permissions:
