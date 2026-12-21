@@ -21,7 +21,7 @@ use crate::{
     notes::writing::Input,
 };
 use manifest::{Group, Manifest, Track};
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use pianino_neon::acapella::binding::{Binding, Portable, SongIdentity, Store as VocalStore};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -106,7 +106,7 @@ pub struct Plan {
     work: Work,
 }
 enum Work {
-    Export(Vec<u8>),
+    Export(zip::PreparedStore),
     Import(Box<Install>),
 }
 fn check(stop: &AtomicBool) -> Result<(), String> {
@@ -157,7 +157,93 @@ pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     }
     Ok(data)
 }
+/// Open the same bounded ordinary file for preview and final authority
+/// checks. A growing file still has to pass the actual read limit.
+fn open_archive(path: &Path, stop: &AtomicBool) -> Result<(File, usize), String> {
+    check(stop)?;
+    let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
+    if !meta.is_file() {
+        return Err("Нужен обычный файл без перенаправления.".into());
+    }
+    if meta.len() > zip::MAX_ARCHIVE as u64 {
+        return Err(SIZE.into());
+    }
+    Ok((File::open(path).map_err(|_| IO)?, meta.len() as usize))
+}
+
+fn read_archive(path: &Path, stop: &AtomicBool) -> Result<(Vec<u8>, [u8; 32]), String> {
+    let (file, capacity) = open_archive(path, stop)?;
+    read_archive_from(file, capacity, zip::MAX_ARCHIVE, stop)
+}
+
+/// Confirm exactly the archive reviewed by the user, without retaining
+/// another complete copy when no payload needs to be decoded.
+fn hash_archive(path: &Path, stop: &AtomicBool) -> Result<[u8; 32], String> {
+    let (file, _) = open_archive(path, stop)?;
+    bounded_archive_hash(file, zip::MAX_ARCHIVE, stop, |_| Ok(()))
+}
+
+fn read_archive_from(
+    input: impl Read,
+    capacity: usize,
+    limit: usize,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, [u8; 32]), String> {
+    check(stop)?;
+    if capacity > limit {
+        return Err(SIZE.into());
+    }
+    let mut data = Vec::new();
+    data.try_reserve_exact(capacity).map_err(|_| SIZE)?;
+    let hash = bounded_archive_hash(input, limit, stop, |chunk| {
+        data.try_reserve(chunk.len()).map_err(|_| SIZE)?;
+        data.extend_from_slice(chunk);
+        Ok(())
+    })?;
+    Ok((data, hash))
+}
+
+/// Hash exactly the chunks delivered to the consumer. A cancellation,
+/// read failure or growth beyond the limit never returns a prefix hash.
+fn bounded_archive_hash(
+    mut input: impl Read,
+    limit: usize,
+    stop: &AtomicBool,
+    mut accept: impl FnMut(&[u8]) -> Result<(), String>,
+) -> Result<[u8; 32], String> {
+    check(stop)?;
+    let mut hash = Sha256::new();
+    let mut chunk = [0u8; 64 * 1024];
+    let mut total = 0usize;
+    loop {
+        check(stop)?;
+        let wanted = chunk.len().min((limit - total).saturating_add(1));
+        let n = match input.read(&mut chunk[..wanted]) {
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(IO.into()),
+        };
+        check(stop)?;
+        if n == 0 {
+            return Ok(hash.finish());
+        }
+        if n > wanted || n > limit - total {
+            return Err(SIZE.into());
+        }
+        hash.update(&chunk[..n]).map_err(|_| SIZE)?;
+        accept(&chunk[..n])?;
+        total += n;
+    }
+}
+
 pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    create_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
+}
+
+fn create_with(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<(), String> {
     let mut opts = OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
@@ -172,20 +258,26 @@ pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
             IO
         }
     })?;
-    let result = f.write_all(bytes).and_then(|_| f.sync_all());
+    let result = write(&mut f).and_then(|()| f.sync_all().map_err(|_| IO.into()));
     drop(f);
     if result.is_err() {
         let _ = fs::remove_file(path);
-        return Err(IO.into());
     }
-    Ok(())
+    result
 }
 fn publish(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    publish_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
+}
+
+fn publish_with(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<(), String> {
     if !path.is_absolute() {
         return Err(IO.into());
     }
     let stage = path.with_file_name(format!("pn-{}.writing", token()));
-    create(&stage, bytes)?;
+    create_with(&stage, write)?;
     let result = fs::hard_link(&stage, path);
     let _ = fs::remove_file(stage);
     result.map_err(|err| {
@@ -444,7 +536,7 @@ pub fn export(
     let json = manifest::encode(&doc)?;
     let native = manifest::is_native(&doc);
     files.insert("library.json".into(), json);
-    let data = zip::write(&files)?;
+    let data = zip::PreparedStore::new(files, stop)?;
     check(stop)?;
     Ok(Plan {
         summary: Summary {
@@ -477,13 +569,12 @@ pub(crate) fn import_verified(
 ) -> Result<Plan, String> {
     path_ok(&path)?;
     check(stop)?;
-    let data = read(&path, zip::MAX_ARCHIVE)?;
+    let (data, hash) = read_archive(&path, stop)?;
     let bytes = data.len();
-    let hash = sha256(&data);
     if expected.is_some_and(|value| value != hash) {
         return Err(CHANGED.into());
     }
-    let mut archive = zip::read(&data)?;
+    let mut archive = zip::read_cancellable(&data, stop)?;
     drop(data);
     check(stop)?;
     let mut doc = manifest::parse(&archive.remove("library.json").ok_or(BAD)?)?;
@@ -741,7 +832,9 @@ fn verify_imported(
     let Work::Export(bytes) = export(lib, None, target, stop)?.work else {
         return Err(BAD.into());
     };
-    if zip::read(&bytes)? != remapped {
+    // Keep the original independent wire-format readback for migration.
+    let bytes = bytes.into_bytes(stop)?;
+    if zip::read_cancellable(&bytes, stop)? != remapped {
         return Err("Повторный экспорт нативной библиотеки отличается от кандидата.".into());
     }
     Ok(())

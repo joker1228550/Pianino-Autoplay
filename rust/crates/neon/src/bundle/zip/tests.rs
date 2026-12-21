@@ -561,3 +561,286 @@ const MODEL_DEFLATE: &str = concat!(
     "00000000000000a481b60000007075626c69736865722e727361504b05060000000004000400",
     "fa000000e80000000000",
 );
+
+#[test]
+fn cancellable_zip_keeps_exact_store_deflate_and_error_contracts() {
+    let stop = AtomicBool::new(false);
+    let files = BTreeMap::from([
+        ("library.json".into(), b"{}".to_vec()),
+        (format!("originals/{:064x}.mid", 1), vec![0x5a; 512 * 1024]),
+    ]);
+    let stored = write(&files).unwrap();
+    assert_eq!(write_cancellable(&files, &stop).unwrap(), stored);
+    assert_eq!(read_cancellable(&stored, &stop).unwrap(), files);
+    for fixture in [FIXED, DYNAMIC] {
+        let bytes = hex(fixture);
+        assert_eq!(
+            read_cancellable(&bytes, &stop).unwrap(),
+            read(&bytes).unwrap()
+        );
+    }
+    let mut broken = stored.clone();
+    let end = central(&broken);
+    broken[end - 1] ^= 1;
+    assert_eq!(read_cancellable(&broken, &stop), read(&broken));
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        read_cancellable(&stored, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+    assert_eq!(
+        write_cancellable(&files, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+
+    for writing in [false, true] {
+        let count = std::cell::Cell::new(0usize);
+        let run = |fail| {
+            let mut checkpoint = || {
+                count.set(count.get() + 1);
+                if Some(count.get()) == fail {
+                    Err("fixture cancelled")
+                } else {
+                    Ok(())
+                }
+            };
+            if writing {
+                write_as_checked(&files, Format::Library, &mut checkpoint).map(|_| ())
+            } else {
+                read_selected_checked(&stored, Format::Library, |_| true, &mut checkpoint)
+                    .map(|_| ())
+            }
+        };
+        run(None).unwrap();
+        let checkpoints = count.get();
+        assert!(checkpoints > 20);
+        for target in 1..=checkpoints {
+            count.set(0);
+            assert_eq!(run(Some(target)).unwrap_err(), "fixture cancelled");
+        }
+    }
+}
+
+// The exact pre-streaming implementation is retained only as an A/B oracle.
+// It deliberately materializes a second archive-sized buffer.
+fn previous_write(
+    files: &BTreeMap<String, Vec<u8>>,
+    format: Format,
+    mut checkpoint: impl FnMut() -> Result<(), &'static str>,
+) -> Result<Vec<u8>, String> {
+    checkpoint()?;
+    if files.len() > format.file_limit() {
+        return Err(LIMIT.into());
+    }
+    let mut budget = Budget::default();
+    let mut overhead = 22;
+    for (name, bytes) in files {
+        checkpoint()?;
+        budget.add_as(name, bytes.len(), format)?;
+        overhead += 30 + 46 + 2 * name.len();
+    }
+    let len = budget.finish_as(format)? + overhead;
+    let mut out = Vec::new();
+    out.try_reserve_exact(len).map_err(|_| MEMORY)?;
+    let mut central = Vec::new();
+    for (name, bytes) in files {
+        checkpoint()?;
+        let offset = out.len() as u32;
+        let size = (bytes.len() as u32).to_le_bytes();
+        let mut local = [0u8; 30];
+        local[..4].copy_from_slice(b"PK\x03\x04");
+        local[4] = 20;
+        local[12] = 33; // 1980-01-01
+        local[14..18].copy_from_slice(&crc32_checked(bytes, &mut checkpoint)?.to_le_bytes());
+        local[18..22].copy_from_slice(&size);
+        local[22..26].copy_from_slice(&size);
+        local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&local);
+        out.extend_from_slice(name.as_bytes());
+        for chunk in bytes.chunks(64 * 1024) {
+            checkpoint()?;
+            out.extend_from_slice(chunk);
+        }
+        let mut h = [0u8; 46];
+        h[..4].copy_from_slice(b"PK\x01\x02");
+        h[4] = 20;
+        h[6..32].copy_from_slice(&local[4..30]);
+        h[42..].copy_from_slice(&offset.to_le_bytes());
+        central.extend_from_slice(&h);
+        central.extend_from_slice(name.as_bytes());
+    }
+    let offset = out.len() as u32;
+    for chunk in central.chunks(64 * 1024) {
+        checkpoint()?;
+        out.extend_from_slice(chunk);
+    }
+    out.extend_from_slice(b"PK\x05\x06\0\0\0\0");
+    for _ in 0..2 {
+        out.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    }
+    out.extend_from_slice(&(central.len() as u32).to_le_bytes());
+    out.extend_from_slice(&offset.to_le_bytes());
+    out.extend_from_slice(&[0; 2]);
+    debug_assert_eq!(out.len(), len);
+    checkpoint()?;
+    Ok(out)
+}
+
+#[test]
+fn prepared_export_matches_previous_zip_bytes_and_rejects_short_writer() {
+    let files = BTreeMap::from([
+        ("library.json".into(), b"{}".to_vec()),
+        (format!("songs/{:032x}.mid", 1), vec![1; 2 * MIB]),
+        (format!("covers/{:032x}.image", 2), vec![2; 77]),
+        (format!("originals/{:064x}.mid", 3), vec![3; 129]),
+    ]);
+    let expected = previous_write(&files, Format::Library, || Ok(())).unwrap();
+    let plan = PreparedStore::new(files, &AtomicBool::new(false)).unwrap();
+    assert_eq!(plan.len(), expected.len());
+    let mut actual = Vec::new();
+    plan.write_to(&mut actual).unwrap();
+    assert_eq!(actual, expected);
+    assert_eq!(read(&actual).unwrap(), plan.files);
+
+    struct Refuse(usize);
+    impl Write for Refuse {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if self.0 == 0 {
+                return Err(std::io::Error::other("fixture refusal"));
+            }
+            let n = buf.len().min(self.0);
+            self.0 -= n;
+            Ok(n)
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    for boundary in [0, 1, 30, 65_536, plan.len() - 1] {
+        assert_eq!(plan.write_to(Refuse(boundary)).unwrap_err(), WRITE);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn peak_working_bytes() -> u64 {
+    std::fs::read_to_string("/proc/self/status")
+        .unwrap()
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")
+                .and_then(|value| value.split_whitespace().next())
+        })
+        .unwrap()
+        .parse::<u64>()
+        .unwrap()
+        * 1024
+}
+
+#[cfg(windows)]
+fn peak_working_bytes() -> u64 {
+    #[repr(C)]
+    struct Counters {
+        cb: u32,
+        faults: u32,
+        peak_working: usize,
+        working: usize,
+        peak_paged_pool: usize,
+        paged_pool: usize,
+        peak_nonpaged_pool: usize,
+        nonpaged_pool: usize,
+        pagefile: usize,
+        peak_pagefile: usize,
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+        fn K32GetProcessMemoryInfo(
+            process: *mut std::ffi::c_void,
+            data: *mut Counters,
+            cb: u32,
+        ) -> i32;
+    }
+    // SAFETY: initialized writable PROCESS_MEMORY_COUNTERS with exact size.
+    let mut data: Counters = unsafe { std::mem::zeroed() };
+    data.cb = std::mem::size_of::<Counters>() as u32;
+    let cb = data.cb;
+    assert_ne!(
+        unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut data, cb) },
+        0
+    );
+    data.peak_working as u64
+}
+
+#[cfg(any(target_os = "linux", windows))]
+#[test]
+#[ignore = "separate process for each actual 128 MiB memory measurement"]
+fn measured_archive_export_peak_memory() {
+    use pianino_midi::project_file::sha256_reader;
+    use std::{fs::File, time::Instant};
+
+    let mode = std::env::var("PIANINO_ARCHIVE_MEMORY_MODE").unwrap();
+    let target = std::env::var_os("PIANINO_ARCHIVE_MEMORY_OUTPUT").unwrap();
+    let stop = AtomicBool::new(false);
+    let mut files = BTreeMap::from([("library.json".into(), b"{}".to_vec())]);
+    for i in 0..8 {
+        files.insert(format!("originals/{i:064x}.mid"), vec![i as u8; 16 * MIB]);
+    }
+    let start = Instant::now();
+    let mut out = File::options()
+        .create_new(true)
+        .write(true)
+        .open(&target)
+        .unwrap();
+    let len = if mode == "previous" {
+        let bytes = previous_write(&files, Format::Library, || Ok(())).unwrap();
+        out.write_all(&bytes).unwrap();
+        std::hint::black_box(&files);
+        bytes.len()
+    } else {
+        assert_eq!(mode, "stream");
+        let plan = PreparedStore::new(files, &stop).unwrap();
+        plan.write_to(&mut out).unwrap();
+        plan.len()
+    };
+    out.sync_all().unwrap();
+    drop(out);
+    let elapsed = start.elapsed().as_nanos();
+    let hash = sha256_reader(File::open(&target).unwrap(), &stop).unwrap();
+    let hash: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(std::fs::metadata(&target).unwrap().len(), len as u64);
+    println!(
+        "ARCHIVE_MEMORY mode={mode} bytes={len} sha256={hash} peak_working_bytes={} elapsed_ns={elapsed}",
+        peak_working_bytes()
+    );
+}
+
+#[test]
+fn reviewed_retry_materializes_only_requested_members_of_the_same_archive() {
+    let name = format!("covers/{:032x}.image", 3);
+    let files = BTreeMap::from([
+        ("library.json".into(), b"{}".to_vec()),
+        (name.clone(), vec![1; 257]),
+        (format!("songs/{:032x}.mid", 4), vec![2; 2 * MIB]),
+    ]);
+    let raw = write(&files).unwrap();
+    assert_eq!(read(&raw).unwrap(), files);
+    let stop = AtomicBool::new(false);
+    let names = std::collections::HashSet::from([name.as_str()]);
+    let selected = read_reviewed_members(&raw, &names, &stop).unwrap();
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[&name], files[&name]);
+    assert!(
+        read_reviewed_members(
+            &raw,
+            &std::collections::HashSet::from(["library.json", "unknown"]),
+            &stop
+        )
+        .is_err()
+    );
+    let mut broken = raw.clone();
+    let offset = central(&broken);
+    broken[offset] ^= 1;
+    assert!(read_reviewed_members(&broken, &names, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(read_reviewed_members(&raw, &names, &stop).is_err());
+}

@@ -1,5 +1,10 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · полный архивный цикл / T15, T17, T22 · 22 декабря 2026
+
+[Интеграция](rust/progress/Studio-3187-20261222-ARCHIVE-INTEGRATION.md): [50912104514](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50912104514) обе ОС SUCCESS, 3606 обычных исполнений + 12 A/B. Exact ZIP 134219708 bytes, peak working set Windows 276713472→142503936 (−48.50%), Linux 257314816→123170816 (−52.13%); Windows elapsed +4.70%, не ускорение всей программы. Отмена в кодеке, потоковая запись, hash-only confirm, selective retry. [50912104581](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50912104581) bundle SUCCESS, [50912104465](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50912104465) signed models SUCCESS. Parent full [50906001619](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50906001619) / [50906001687](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50906001687) SUCCESS, ZIP 29675955 bytes SHA 6b05e6cab517f82d7ea2c7234f0110b77c51fcbbd584f277ceab01c6109fff0e. T18 [50912239953](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50912239953) 9/10 strict, exact geometry; quality FAIL, 2382/reference OPEN. Final acceptance OPEN.
+
+
 ## Рабочая точка · real context scope / 24s bounded candidate / recorded CPU · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-CONTEXT-SCOPE-RESULT.md): [50840956324](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50840956324) SUCCESS 4 actual excerpts/8 contexts; 22/25 whole-source GM disagreements in failed 1819/2106 reproduced by same-context original upstream. Verified expanded+observer QA blobs integrated. Explicit 24s whole-context candidate `566e949` with fixed ten-fragment strict/nonregression study in separate branch; CI OPEN after exact formatter fix. Real Linux CPU 1288.385→1174.535 s (8.84%), Windows first source staging failed, corrected [50845311309](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50845311309) OPEN. Default unchanged, release OPEN.

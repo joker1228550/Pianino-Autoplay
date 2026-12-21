@@ -536,3 +536,99 @@ fn preview_sizes_do_not_round_small_archives_to_zero() {
         assert!(s.heading().ends_with(size));
     }
 }
+
+#[test]
+fn archive_read_hashes_exact_bytes_and_stops_before_returning_a_prefix() {
+    let bytes = vec![0x31u8; 200_000];
+    let stop = AtomicBool::new(false);
+    let (read, hash) = read_archive_from(&bytes[..], 0, bytes.len(), &stop).unwrap();
+    assert_eq!(read, bytes);
+    assert_eq!(hash, sha256(&bytes));
+    assert_eq!(
+        read_archive_from(&bytes[..], 0, bytes.len() - 1, &stop).unwrap_err(),
+        SIZE
+    );
+
+    struct CancelReader<'a> {
+        bytes: &'a [u8],
+        stop: &'a AtomicBool,
+        reads: usize,
+    }
+
+    impl Read for CancelReader<'_> {
+        fn read(&mut self, dst: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.bytes.read(dst)?;
+            self.reads += 1;
+            if self.reads == 2 {
+                self.stop.store(true, Ordering::Release);
+            }
+            Ok(n)
+        }
+    }
+
+    let reader = CancelReader {
+        bytes: &bytes,
+        stop: &stop,
+        reads: 0,
+    };
+    assert_eq!(
+        read_archive_from(reader, bytes.len(), bytes.len(), &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+}
+
+#[test]
+fn streamed_publication_preserves_existing_destination_and_cleans_owned_stage() {
+    let f = Temp::new();
+    let target = f.0.join("stream.zip");
+    let before: std::collections::BTreeSet<_> = fs::read_dir(&f.0)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert!(
+        publish_with(&target, |file| {
+            file.write_all(b"partial").unwrap();
+            Err("fixture write refusal".into())
+        })
+        .is_err()
+    );
+    assert!(!target.exists());
+    let after: std::collections::BTreeSet<_> = fs::read_dir(&f.0)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(before, after);
+    fs::write(&target, b"protected").unwrap();
+    assert!(
+        publish_with(&target, |file| {
+            file.write_all(b"complete candidate").map_err(|_| IO.into())
+        })
+        .is_err()
+    );
+    assert_eq!(fs::read(&target).unwrap(), b"protected");
+    assert_eq!(fs::read_dir(&f.0).unwrap().count(), before.len() + 1);
+}
+
+#[test]
+fn hash_only_confirmation_uses_the_same_bound_and_no_prefix_authority() {
+    let f = Temp::new();
+    let path = f.0.join("authority.zip");
+    let bytes = vec![0x71u8; 300_000];
+    fs::write(&path, &bytes).unwrap();
+    let stop = AtomicBool::new(false);
+    assert_eq!(hash_archive(&path, &stop).unwrap(), sha256(&bytes));
+    assert_eq!(
+        bounded_archive_hash(&bytes[..], bytes.len() - 1, &stop, |_| Ok(())).unwrap_err(),
+        SIZE
+    );
+    let mut changed = bytes.clone();
+    changed[200_000] ^= 1;
+    fs::write(&path, &changed).unwrap();
+    assert_ne!(hash_archive(&path, &stop).unwrap(), sha256(&bytes));
+    assert!(hash_archive(&f.0, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        hash_archive(&path, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+}

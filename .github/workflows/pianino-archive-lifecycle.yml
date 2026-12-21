@@ -1,0 +1,71 @@
+name: Pianino complete archive lifecycle and memory gate
+on:
+  push:
+    branches: ['verification/archive-lifecycle-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Exact formatting and combined codec and archive tests
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-midi
+          cargo test --release --frozen -p pianino-midi
+          cargo test --frozen -p pianino-neon --bin pianino-neon bundle::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle::
+          cargo test --frozen -p pianino-neon --bin pianino-neon legacy_restore::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon legacy_restore::
+          cargo test --frozen -p pianino-neon --bin pianino-profile
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile
+          cargo clippy --frozen -p pianino-midi --all-targets -- -D warnings
+          cargo clippy --frozen -p pianino-neon --bin pianino-neon --bin pianino-profile --tests -- -D warnings
+      - name: Measure exact 128 MiB ZIP in six separate test processes
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/archive-memory"
+          for round in 0 1 2; do
+            if [ "$round" = 1 ]; then arms="stream previous"; else arms="previous stream"; fi
+            for arm in $arms; do
+              export PIANINO_ARCHIVE_MEMORY_MODE="$arm"
+              export PIANINO_ARCHIVE_MEMORY_OUTPUT="$RUNNER_TEMP/archive-memory/$round-$arm.zip"
+              cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_archive_export_peak_memory -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/archive-memory/$round-$arm.log"
+              rm "$PIANINO_ARCHIVE_MEMORY_OUTPUT"
+            done
+          done
+          python -B baseline/tools/archive_memory_readback.py "$RUNNER_TEMP/archive-memory"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: archive-memory-${{ matrix.os }}
+          path: ${{ runner.temp }}/archive-memory/
+          retention-days: 14

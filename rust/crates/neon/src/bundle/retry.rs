@@ -67,7 +67,7 @@ impl Plan {
         let s = self.summary;
         match self.work {
             Work::Export(data) => {
-                publish(&s.path, &data)?;
+                publish_with(&s.path, |file| data.write_to(file))?;
                 Ok(s)
             }
             Work::Import(plan) => plan.install(s, lib, &mut writer),
@@ -92,7 +92,7 @@ impl Install {
             digests,
             vocals,
         } = self;
-        if sha256(&read(&s.path, zip::MAX_ARCHIVE)?) != hash
+        if hash_archive(&s.path, &AtomicBool::new(false))? != hash
             || dir.parent() != Some(lib.directory())
         {
             return Err(CHANGED.into());
@@ -348,20 +348,32 @@ impl Summary {
         {
             return Err(CHANGED.into());
         }
-        let raw = read(&self.path, zip::MAX_ARCHIVE)?;
-        if sha256(&raw) != pending.hash {
-            return Err(CHANGED.into());
-        }
-        let archive = if pending
+        // Include even already successful repairs: every target is checked
+        // again before committing the deferred groups. Nothing may replace
+        // local edits. The whole original archive SHA is still mandatory.
+        let members: HashSet<&str> = pending
             .repairs
             .iter()
-            .any(|f| matches!(f.data, Payload::Member(_)))
-        {
-            zip::read(&raw)?
-        } else {
+            .filter_map(|repair| match &repair.data {
+                Payload::Member(name) => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        let archive = if members.is_empty() {
+            if hash_archive(&self.path, stop)? != pending.hash {
+                return Err(CHANGED.into());
+            }
             Files::new()
+        } else {
+            let (raw, hash) = read_archive(&self.path, stop)?;
+            if hash != pending.hash {
+                return Err(CHANGED.into());
+            }
+            // The exact bytes have already passed full decoding and
+            // manifest validation in the original review. Revalidate the
+            // complete structure and only materialize retained targets.
+            zip::read_reviewed_members(&raw, &members, stop)?
         };
-        drop(raw);
         let mut next = (**pending).clone();
         lib.verify_current()?;
         check(stop)?;

@@ -5,6 +5,11 @@ const INVALID: &str = "Повреждён поток DEFLATE или превыш
 
 /// Standard IEEE CRC-32 used by gzip and ZIP.
 pub fn crc32(bytes: &[u8]) -> u32 {
+    crc32_checked(bytes, || Ok(())).expect("infallible CRC checkpoint")
+}
+
+/// A checksum is returned only after every checkpoint has succeeded.
+pub fn crc32_checked(bytes: &[u8], mut checkpoint: impl FnMut() -> Read<()>) -> Read<u32> {
     const TABLE: [u32; 256] = {
         let mut table = [0u32; 256];
         let mut i = 0;
@@ -21,15 +26,31 @@ pub fn crc32(bytes: &[u8]) -> u32 {
         table
     };
     let mut crc = !0u32;
-    for &byte in bytes {
-        crc = (crc >> 8) ^ TABLE[usize::from(crc as u8 ^ byte)];
+    for chunk in bytes.chunks(64 * 1024) {
+        checkpoint()?;
+        for &byte in chunk {
+            crc = (crc >> 8) ^ TABLE[usize::from(crc as u8 ^ byte)];
+        }
     }
-    !crc
+    checkpoint()?;
+    Ok(!crc)
 }
 
 /// Decode exactly one complete RFC 1951 stream of the specified output size.
 /// The caller checks the stricter per-entry budget before invoking this function.
 pub fn raw(compressed: &[u8], size: usize) -> Result<Vec<u8>, &'static str> {
+    raw_checked(compressed, size, || Ok(()))
+}
+
+/// The strict decoder checks before allocation, at block boundaries and
+/// after bounded spans of expanded output. The original entry point remains
+/// available for callers that do not have a cancellable operation.
+pub fn raw_checked(
+    compressed: &[u8],
+    size: usize,
+    mut checkpoint: impl FnMut() -> Read<()>,
+) -> Read<Vec<u8>> {
+    checkpoint()?;
     if size > 128 * 1024 * 1024 || compressed.len() > usize::MAX / 8 {
         return Err(INVALID);
     }
@@ -45,6 +66,7 @@ pub fn raw(compressed: &[u8], size: usize) -> Result<Vec<u8>, &'static str> {
     lengths[256..280].fill(7);
     let fixed = (Codes::new(&lengths)?, Codes::new(&[5; 32])?);
     for _ in 0..65536 {
+        checkpoint()?;
         let last = bits.get(1)? != 0;
         match bits.get(2)? {
             0 => {
@@ -57,10 +79,10 @@ pub fn raw(compressed: &[u8], size: usize) -> Result<Vec<u8>, &'static str> {
                 out.extend_from_slice(compressed.get(pos..pos + len).ok_or(INVALID)?);
                 bits.offset += len * 8;
             }
-            1 => expand(&mut bits, &mut out, size, &fixed)?,
+            1 => expand(&mut bits, &mut out, size, &fixed, &mut checkpoint)?,
             2 => {
                 let tables = dynamic(&mut bits)?;
-                expand(&mut bits, &mut out, size, &tables)?;
+                expand(&mut bits, &mut out, size, &tables, &mut checkpoint)?;
             }
             _ => return Err(INVALID),
         }
@@ -68,6 +90,7 @@ pub fn raw(compressed: &[u8], size: usize) -> Result<Vec<u8>, &'static str> {
             if bits.offset.div_ceil(8) != compressed.len() || out.len() != size {
                 return Err(INVALID);
             }
+            checkpoint()?;
             return Ok(out);
         }
     }
@@ -180,6 +203,7 @@ fn expand(
     out: &mut Vec<u8>,
     size: usize,
     tables: &(Codes, Codes),
+    checkpoint: &mut impl FnMut() -> Read<()>,
 ) -> Read<()> {
     const LENGTH: [usize; 29] = [
         3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115,
@@ -189,7 +213,12 @@ fn expand(
         1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
         2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
     ];
+    let mut next_check = out.len() + 64 * 1024;
     loop {
+        if out.len() >= next_check {
+            checkpoint()?;
+            next_check = out.len() + 64 * 1024;
+        }
         match tables.0.symbol(bits)? {
             n @ 0..=255 if out.len() < size => out.push(n as u8),
             256 => return Ok(()),
@@ -212,5 +241,53 @@ fn expand(
             }
             _ => return Err(INVALID),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checked_crc_and_stored_inflate_never_publish_a_partial_result() {
+        let mut compressed = Vec::new();
+        let mut expected = Vec::new();
+        for i in 0..5u8 {
+            let count = 65_535u16;
+            compressed.push(u8::from(i == 4));
+            compressed.extend(count.to_le_bytes());
+            compressed.extend((!count).to_le_bytes());
+            compressed.extend(std::iter::repeat_n(i, usize::from(count)));
+            expected.extend(std::iter::repeat_n(i, usize::from(count)));
+        }
+        assert_eq!(raw(&compressed, expected.len()).unwrap(), expected);
+        for target in 1..=7 {
+            let mut calls = 0;
+            assert_eq!(
+                raw_checked(&compressed, expected.len(), || {
+                    calls += 1;
+                    if calls == target {
+                        Err("cancelled")
+                    } else {
+                        Ok(())
+                    }
+                }),
+                Err("cancelled")
+            );
+        }
+        assert_eq!(crc32(b"123456789"), 0xcbf43926);
+        assert_eq!(
+            crc32_checked(&expected, || Ok(())).unwrap(),
+            crc32(&expected)
+        );
+        let mut calls = 0;
+        assert_eq!(
+            crc32_checked(&expected, || {
+                calls += 1;
+                if calls == 3 { Err("cancelled") } else { Ok(()) }
+            }),
+            Err("cancelled")
+        );
+        assert_eq!(calls, 3);
     }
 }
