@@ -89,9 +89,9 @@ jobs:
       - name: Compare measured PCM and complete WAV hashes across platforms
         run: |
           python -B rust/baseline/tools/dettato_fifo_archive_export.py compare \
-            --linux "$RUNNER_${{ runner.temp }}/fifo-export-platforms/fifo-archive-export-ubuntu-24.04/result.json" \
-            --windows "$RUNNER_${{ runner.temp }}/fifo-export-platforms/fifo-archive-export-windows-2022/result.json" \
-            --output "$RUNNER_${{ runner.temp }}/fifo-export-parity.json"
+            --linux "$RUNNER_TEMP/fifo-export-platforms/fifo-archive-export-ubuntu-24.04/result.json" \
+            --windows "$RUNNER_TEMP/fifo-export-platforms/fifo-archive-export-windows-2022/result.json" \
+            --output "$RUNNER_TEMP/fifo-export-parity.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
