@@ -5,6 +5,7 @@ use pianino_midi::deflate::{crc32, raw};
 use pianino_midi::deflate::{crc32_checked, raw_checked};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    io::Write,
     sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -543,6 +544,7 @@ pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Library)
 }
 
+#[cfg(test)]
 pub(crate) fn write_cancellable(
     files: &BTreeMap<String, Vec<u8>>,
     stop: &AtomicBool,
@@ -574,60 +576,139 @@ fn write_as_checked(
     format: Format,
     mut checkpoint: impl FnMut() -> Result<(), &'static str>,
 ) -> Result<Vec<u8>, String> {
-    checkpoint()?;
-    if files.len() > format.file_limit() {
-        return Err(LIMIT.into());
-    }
-    let mut budget = Budget::default();
-    let mut overhead = 22;
-    for (name, bytes) in files {
-        checkpoint()?;
-        budget.add_as(name, bytes.len(), format)?;
-        overhead += 30 + 46 + 2 * name.len();
-    }
-    let len = budget.finish_as(format)? + overhead;
+    let layout = StoreLayout::new(files, format, &mut checkpoint)?;
     let mut out = Vec::new();
-    out.try_reserve_exact(len).map_err(|_| MEMORY)?;
-    let mut central = Vec::new();
-    for (name, bytes) in files {
-        checkpoint()?;
-        let offset = out.len() as u32;
-        let size = (bytes.len() as u32).to_le_bytes();
-        let mut local = [0u8; 30];
-        local[..4].copy_from_slice(b"PK\x03\x04");
-        local[4] = 20;
-        local[12] = 33; // 1980-01-01
-        local[14..18].copy_from_slice(&crc32_checked(bytes, &mut checkpoint)?.to_le_bytes());
-        local[18..22].copy_from_slice(&size);
-        local[22..26].copy_from_slice(&size);
-        local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
-        out.extend_from_slice(&local);
-        out.extend_from_slice(name.as_bytes());
-        for chunk in bytes.chunks(64 * 1024) {
-            checkpoint()?;
-            out.extend_from_slice(chunk);
-        }
-        let mut h = [0u8; 46];
-        h[..4].copy_from_slice(b"PK\x01\x02");
-        h[4] = 20;
-        h[6..32].copy_from_slice(&local[4..30]);
-        h[42..].copy_from_slice(&offset.to_le_bytes());
-        central.extend_from_slice(&h);
-        central.extend_from_slice(name.as_bytes());
-    }
-    let offset = out.len() as u32;
-    for chunk in central.chunks(64 * 1024) {
-        checkpoint()?;
-        out.extend_from_slice(chunk);
-    }
-    out.extend_from_slice(b"PK\x05\x06\0\0\0\0");
-    for _ in 0..2 {
-        out.extend_from_slice(&(files.len() as u16).to_le_bytes());
-    }
-    out.extend_from_slice(&(central.len() as u32).to_le_bytes());
-    out.extend_from_slice(&offset.to_le_bytes());
-    out.extend_from_slice(&[0; 2]);
-    debug_assert_eq!(out.len(), len);
-    checkpoint()?;
+    out.try_reserve_exact(layout.len).map_err(|_| MEMORY)?;
+    layout.write_to(files, &mut out, &mut checkpoint)?;
+    debug_assert_eq!(out.len(), layout.len);
     Ok(out)
+}
+
+const WRITE: &str = "Не удалось записать архив библиотеки.";
+
+/// All offsets, sizes and CRCs are determined during the read-only review.
+/// The payload map is immutable for the lifetime of its prepared plan.
+struct StoreLayout {
+    len: usize,
+    headers: Vec<[u8; 30]>,
+    central: Vec<u8>,
+    end: [u8; 22],
+}
+
+impl StoreLayout {
+    fn new(
+        files: &BTreeMap<String, Vec<u8>>,
+        format: Format,
+        checkpoint: &mut impl FnMut() -> Result<(), &'static str>,
+    ) -> Result<Self, String> {
+        checkpoint()?;
+        if files.len() > format.file_limit() {
+            return Err(LIMIT.into());
+        }
+        let mut budget = Budget::default();
+        let mut overhead = 22;
+        for (name, bytes) in files {
+            checkpoint()?;
+            budget.add_as(name, bytes.len(), format)?;
+            overhead += 30 + 46 + 2 * name.len();
+        }
+        let len = budget.finish_as(format)? + overhead;
+        let mut headers = Vec::new();
+        headers.try_reserve_exact(files.len()).map_err(|_| MEMORY)?;
+        let mut central = Vec::new();
+        let mut offset = 0u32;
+        for (name, bytes) in files {
+            checkpoint()?;
+            let size = (bytes.len() as u32).to_le_bytes();
+            let mut local = [0u8; 30];
+            local[..4].copy_from_slice(b"PK\x03\x04");
+            local[4] = 20;
+            local[12] = 33;
+            local[14..18].copy_from_slice(&crc32_checked(bytes, checkpoint)?.to_le_bytes());
+            local[18..22].copy_from_slice(&size);
+            local[22..26].copy_from_slice(&size);
+            local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
+            let mut h = [0u8; 46];
+            h[..4].copy_from_slice(b"PK\x01\x02");
+            h[4] = 20;
+            h[6..32].copy_from_slice(&local[4..30]);
+            h[42..].copy_from_slice(&offset.to_le_bytes());
+            central.extend_from_slice(&h);
+            central.extend_from_slice(name.as_bytes());
+            offset += (30 + name.len() + bytes.len()) as u32;
+            headers.push(local);
+        }
+        let mut end = [0u8; 22];
+        end[..4].copy_from_slice(b"PK\x05\x06");
+        let count = (files.len() as u16).to_le_bytes();
+        end[8..10].copy_from_slice(&count);
+        end[10..12].copy_from_slice(&count);
+        end[12..16].copy_from_slice(&(central.len() as u32).to_le_bytes());
+        end[16..20].copy_from_slice(&offset.to_le_bytes());
+        debug_assert_eq!(offset as usize + central.len() + end.len(), len);
+        checkpoint()?;
+        Ok(Self {
+            len,
+            headers,
+            central,
+            end,
+        })
+    }
+
+    fn write_to(
+        &self,
+        files: &BTreeMap<String, Vec<u8>>,
+        mut out: impl Write,
+        checkpoint: &mut impl FnMut() -> Result<(), &'static str>,
+    ) -> Result<(), String> {
+        for ((name, bytes), local) in files.iter().zip(&self.headers) {
+            checkpoint()?;
+            out.write_all(local).map_err(|_| WRITE)?;
+            out.write_all(name.as_bytes()).map_err(|_| WRITE)?;
+            for chunk in bytes.chunks(64 * 1024) {
+                checkpoint()?;
+                out.write_all(chunk).map_err(|_| WRITE)?;
+            }
+        }
+        for chunk in self.central.chunks(64 * 1024) {
+            checkpoint()?;
+            out.write_all(chunk).map_err(|_| WRITE)?;
+        }
+        out.write_all(&self.end).map_err(|_| WRITE)?;
+        checkpoint()?;
+        Ok(())
+    }
+}
+
+/// Review owns the validated musical bytes, never a second archive-sized
+/// buffer. Confirmation streams the exact prepared STORE representation.
+pub(crate) struct PreparedStore {
+    files: BTreeMap<String, Vec<u8>>,
+    layout: StoreLayout,
+}
+
+impl PreparedStore {
+    pub(crate) fn new(
+        files: BTreeMap<String, Vec<u8>>,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        let layout = StoreLayout::new(&files, Format::Library, &mut || cancellation(stop))?;
+        Ok(Self { files, layout })
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.layout.len
+    }
+
+    pub(crate) fn write_to(&self, out: impl Write) -> Result<(), String> {
+        self.layout.write_to(&self.files, out, &mut || Ok(()))
+    }
+
+    pub(crate) fn into_bytes(self, stop: &AtomicBool) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
+        out.try_reserve_exact(self.len()).map_err(|_| MEMORY)?;
+        self.layout
+            .write_to(&self.files, &mut out, &mut || cancellation(stop))?;
+        Ok(out)
+    }
 }

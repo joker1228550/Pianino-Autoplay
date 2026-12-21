@@ -67,7 +67,7 @@ impl Plan {
         let s = self.summary;
         match self.work {
             Work::Export(data) => {
-                publish(&s.path, &data)?;
+                publish_with(&s.path, |file| data.write_to(file))?;
                 Ok(s)
             }
             Work::Import(plan) => plan.install(s, lib, &mut writer),

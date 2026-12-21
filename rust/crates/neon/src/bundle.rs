@@ -106,7 +106,7 @@ pub struct Plan {
     work: Work,
 }
 enum Work {
-    Export(Vec<u8>),
+    Export(zip::PreparedStore),
     Import(Box<Install>),
 }
 fn check(stop: &AtomicBool) -> Result<(), String> {
@@ -210,6 +210,13 @@ fn read_archive_from(
 }
 
 pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    create_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
+}
+
+fn create_with(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<(), String> {
     let mut opts = OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
@@ -224,20 +231,26 @@ pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
             IO
         }
     })?;
-    let result = f.write_all(bytes).and_then(|_| f.sync_all());
+    let result = write(&mut f).and_then(|()| f.sync_all().map_err(|_| IO.into()));
     drop(f);
     if result.is_err() {
         let _ = fs::remove_file(path);
-        return Err(IO.into());
     }
-    Ok(())
+    result
 }
 fn publish(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    publish_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
+}
+
+fn publish_with(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<(), String> {
     if !path.is_absolute() {
         return Err(IO.into());
     }
     let stage = path.with_file_name(format!("pn-{}.writing", token()));
-    create(&stage, bytes)?;
+    create_with(&stage, write)?;
     let result = fs::hard_link(&stage, path);
     let _ = fs::remove_file(stage);
     result.map_err(|err| {
@@ -496,7 +509,7 @@ pub fn export(
     let json = manifest::encode(&doc)?;
     let native = manifest::is_native(&doc);
     files.insert("library.json".into(), json);
-    let data = zip::write_cancellable(&files, stop)?;
+    let data = zip::PreparedStore::new(files, stop)?;
     check(stop)?;
     Ok(Plan {
         summary: Summary {
@@ -792,7 +805,9 @@ fn verify_imported(
     let Work::Export(bytes) = export(lib, None, target, stop)?.work else {
         return Err(BAD.into());
     };
-    if zip::read(&bytes)? != remapped {
+    // Keep the original independent wire-format readback for migration.
+    let bytes = bytes.into_bytes(stop)?;
+    if zip::read_cancellable(&bytes, stop)? != remapped {
         return Err("Повторный экспорт нативной библиотеки отличается от кандидата.".into());
     }
     Ok(())
