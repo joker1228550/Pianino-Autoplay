@@ -571,6 +571,7 @@ pub(crate) fn import_verified(
     let mut seen = HashSet::new();
     let mut vocals = Vec::new();
     let vocal_store = VocalStore::new(&lib.directory().join("P09"));
+    let known = lib.known_songs(doc.tracks.iter().filter(|t| t.vocal.is_some()).count());
     for (i, ((t, (file, data)), cover)) in doc.tracks.into_iter().zip(songs).zip(covers).enumerate()
     {
         check(stop)?;
@@ -607,8 +608,8 @@ pub(crate) fn import_verified(
         let vocal_status = if let Some(portable) = &t.vocal {
             summary.vocals += 1;
             if first {
-                let existing = lib
-                    .known_song_id(t.digest)
+                let existing = known
+                    .get(t.digest)
                     .map(|id| {
                         vocal_store.load(SongIdentity {
                             id,

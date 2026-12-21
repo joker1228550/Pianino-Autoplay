@@ -191,9 +191,9 @@ impl View {
         if self.marked.len() != 1 {
             return Err("Выберите одну композицию");
         }
-        lib.songs()
-            .iter()
-            .find(|s| self.marked.contains(&s.id))
+        self.marked
+            .first()
+            .and_then(|&id| lib.live_song(id))
             .ok_or("Выберите композицию")
     }
 }
