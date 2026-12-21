@@ -80,7 +80,7 @@ def readback(evidence):
         require(case["source_sha256"]==prior["source_sha256"]
                 and case["rate"]==prior["source_rate"]
                 and case["seconds"]==prior["source_frames"]/prior["source_rate"]
-                and recorded.truth_digest(case["truth"])==prior["truth_sha256"],
+                and recorded.truth_digest(case["truth"])==prior["annotation_truth_sha256"],
                 "Changed input or annotation identity")
         rows.append(inspect_case(evidence,name,prior,case))
     return dict(schema="pianino-scope-lossless-recorded-v1",results=rows,
@@ -134,7 +134,8 @@ if __name__=="__main__":
         measure(a.work,a.source_root,a.host,a.historical,a.evidence)
     else:
         report=readback(a.evidence)
-        require(report==scope.read_json(a.evidence/"result.json",32*1024*1024),
+        canonical=lambda value:json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)
+        require(canonical(report)==canonical(scope.read_json(a.evidence/"result.json",32*1024*1024)),
                 "Independent recomputation differs")
         print("SCOPE_ARCHIVE_READBACK",json.dumps(report),flush=True)
         if a.action=="quality":
