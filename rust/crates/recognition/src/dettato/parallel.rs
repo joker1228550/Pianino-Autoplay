@@ -17,11 +17,13 @@ const MIN_OPERATIONS: usize = 2_000_000;
 // counter updates. Both forced arms pay the same per-block receipt cost.
 fn study_mode() -> Option<bool> {
     static MODE: OnceLock<Option<bool>> = OnceLock::new();
-    *MODE.get_or_init(|| match std::env::var("PIANINO_DETTATO_CALLER_BLOCKS").as_deref() {
-        Ok("0") => Some(false),
-        Ok("1") => Some(true),
-        _ => None,
-    })
+    *MODE.get_or_init(
+        || match std::env::var("PIANINO_DETTATO_CALLER_BLOCKS").as_deref() {
+            Ok("0") => Some(false),
+            Ok("1") => Some(true),
+            _ => None,
+        },
+    )
 }
 
 static BLOCK_COUNTS: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
@@ -220,7 +222,6 @@ mod tests {
         assert_eq!(workers(20, 1), 1);
         assert!((1..=4).contains(&workers(20, usize::MAX)));
     }
-
 
     #[test]
     fn caller_block_partitioning_preserves_indices_and_reduces_thread_launches() {
