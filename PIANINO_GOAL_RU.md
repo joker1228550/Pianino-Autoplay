@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · portable ThinLTO CPU candidate · 21 декабря 2026
+
+[Блок](rust/progress/Studio-3187-20261221-PORTABLE-LTO.md): новый opt-in release-thin (ThinLTO / CGU1), generic ISA, unchanged arithmetic/overflow and ordinary profile. 8 pinned inference runs, exact historical MIDI/trace, actual CPU and wall/RSS, 3% gate both orders/sources. CI OPEN; no promotion. Exact fixture formatter applied separately.
+
 ## Рабочая точка · Windows test isolation / 30 real MusicNet PCM · 21 декабря 2026
 
 [Результаты](rust/progress/Studio-3187-20261221-TEST-DIRECTORY-COLLISION.md): QA integration [50828506184](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50828506184) Linux/formatter PASS, Windows FAIL ERROR_ALREADY_EXISTS в тестовой ExportDir до рендера. Exclusive allocation с atomic ticket и 16 same-tick regression; повтор OPEN. MusicNet [50829654678](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50829654678) freeze PASS: 10 реальных source groups, 30 PCM, 6214 annotated notes, 7 GM. Actual inference shards OPEN, development only. Full acceptance OPEN.

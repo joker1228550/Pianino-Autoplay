@@ -1,0 +1,118 @@
+name: Pianino Dettato portable ThinLTO CPU study
+on:
+  push:
+    branches: ['verification/portable-lto-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-portable-lto-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Run exact CPU and FIFO transport contracts
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_portable_lto test_dettato_lane_profile test_dettato_pairing_witness
+  measure:
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Pinned format and exact concurrent export isolation tests
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test -p pianino-recognition --frozen --test fifo_playback
+          cargo test -p pianino-recognition --release --frozen --test fifo_playback
+          cargo clippy -p pianino-recognition --all-targets --frozen -- -D warnings
+      - name: Build same generic CPU host under both profiles
+        working-directory: rust
+        env:
+          RUSTFLAGS: '-C target-cpu=generic'
+        run: |
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          cargo build --profile release-thin --frozen -p pianino-recognition --bin pianino-recognize
+          cargo test --profile release-thin --frozen -p pianino-recognition --lib
+          cargo test --profile release-thin --frozen -p pianino-recognition --test fifo_playback
+      - name: Bind fresh executable to exact source
+        run: |
+          mkdir -p "$RUNNER_TEMP/lane-profile-job"
+          python -B - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          host=pathlib.Path("rust/target/release/pianino-recognize")
+          revision=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert revision==os.environ["GITHUB_SHA"]
+          thin=pathlib.Path("rust/target/release-thin/pianino-recognize")
+          ident=lambda p:dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          r=dict(schema="pianino-portable-lto-hosts-v1",source_commit=revision,
+                 builds=dict(release=ident(host),thin=ident(thin)),
+                 profiles=dict(release=dict(lto="false",codegen_units=16),
+                               thin=dict(lto="thin",codegen_units=1)),
+                 overflow_checks=True,target_cpu="generic",
+                 compiler=subprocess.check_output(["rustc","-Vv"],text=True))
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"lane-profile-job"/"host.json").write_text(json.dumps(r)+"\n",encoding="utf-8")
+          PY
+      - name: Stage pinned smoke and sampled piano with eight original assets
+        run: python -B rust/baseline/tools/dettato_eval.py prepare --suite repair-parallel --work "$RUNNER_TEMP/lane-profile"
+      - name: Check both actual original model graphs separately
+        run: |
+          root="$RUNNER_TEMP/lane-profile"
+          python -B rust/baseline/tools/dettato_eval.py graph --work "$root" --host rust/target/release/pianino-recognize
+          mkdir "$RUNNER_TEMP/thin-graph"
+          ln -s "$root/models" "$RUNNER_TEMP/thin-graph/models"
+          mkdir "$RUNNER_TEMP/thin-graph/evidence"
+          python -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/thin-graph" --host rust/target/release-thin/pianino-recognize
+          cp "$RUNNER_TEMP/thin-graph/evidence/graph-verification.json" "$root/evidence/thin-graph-verification.json"
+      - name: Eight serial original-weight inference runs, reversed A/B order and actual process CPU
+        run: python -B rust/baseline/tools/dettato_portable_lto.py measure --work "$RUNNER_TEMP/lane-profile" --host "$PWD/rust/target/release/pianino-recognize" --thin-host "$PWD/rust/target/release-thin/pianino-recognize" --host-receipt "$RUNNER_TEMP/lane-profile-job/host.json"
+      - name: Retain raw logs and actual MIDI, even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-lto-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/lane-profile/evidence/
+  readback:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: portable-lto-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lane-profile-evidence
+      - name: Recompute actual MIDI hashes, exact trace and CPU verdict without inference
+        run: python -B rust/baseline/tools/dettato_portable_lto.py readback --evidence "$RUNNER_TEMP/lane-profile-evidence"

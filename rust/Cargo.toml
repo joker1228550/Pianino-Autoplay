@@ -5,3 +5,10 @@ resolver = "3"
 
 [profile.release]
 overflow-checks = true
+
+# Research profile only: same generic ISA, checked overflow and unwinding.
+# Production release settings remain unchanged until measured admission.
+[profile.release-thin]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
