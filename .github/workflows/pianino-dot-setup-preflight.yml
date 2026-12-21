@@ -29,6 +29,7 @@ jobs:
             rust
             Release3187Upgrade/Current
             Release3187Upgrade/Rust
+            Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180
       - name: Build ordinary standalone Setup test binary exactly as failing jobs
         run: |
           $ErrorActionPreference = 'Stop'
