@@ -22,7 +22,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
       - name: Validate Windows counter and exact CPU gate controls
         working-directory: rust/baseline/tools
         run: |

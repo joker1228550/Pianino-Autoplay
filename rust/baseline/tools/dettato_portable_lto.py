@@ -288,7 +288,7 @@ def readback(evidence):
     rows=[inspect(evidence,*arm) for arm in PLAN]
     clocks={r["cpu_clock"] for r in rows}
     require(len(clocks)==1,"Mixed process clocks")
-    require(host.get("platform")==("windows" if "windows-get-process-times-100ns" in clocks else "linux"),
+    require(host.get("platform","linux")==("windows" if "windows-get-process-times-100ns" in clocks else "linux"),
             "Executable/measurement platform mismatch")
     return dict(schema=SCHEMA,host=host,model_lock_sha256=ev.LOCK,planned_processes=8,retries=0,
                 arms=rows,**summarize(rows))

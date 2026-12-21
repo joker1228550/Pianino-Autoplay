@@ -1,7 +1,7 @@
 name: Pianino Dettato portable ThinLTO CPU study
 on:
   push:
-    branches: ['verification/portable-lto-*']
+    branches: ['verification/portable-lto-*', '!verification/portable-lto-windows-*']
   workflow_dispatch:
 permissions:
   contents: read
