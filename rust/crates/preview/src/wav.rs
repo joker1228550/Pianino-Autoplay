@@ -59,6 +59,15 @@ fn measure(mut preview: Preview<'_>, cancel: &AtomicBool, stereo: bool) -> Resul
     })
 }
 
+/// Explicit offline stereo headroom from the actual pre-quantization mix.
+/// Reuse the same measured 90% ceiling as matched audition, never boost.
+pub fn headroom_stereo(
+    preview: Preview<'_>,
+    cancel: &AtomicBool,
+) -> Result<f32, String> {
+    measure(preview, cancel, true).map(|level| level.ceiling as f32)
+}
+
 /// Return linear gains for fresh [classic, expressive] previews. Match
 /// ungated RMS over each complete render, tails included. Never boost either
 /// side. A genuinely silent side cannot be matched, so preserve the other.

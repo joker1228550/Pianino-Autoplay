@@ -1,0 +1,7 @@
+# Stock-bank clipping and explicit static archive headroom — 21 December 2026
+
+[Stock render 50800769195](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800769195) failed the zero-clipping gate on both OS. Every real archive/tone did render and passed sample-exact seek. Identical Linux and Windows counts: 2382 414 notes, 1,239,210 frames, 39 seek probes each, peak 17576, 0 clips; 2628 407 notes, 1,263,951 frames, 33 probes each, peak 32768, **658 Classic / 252 Expressive clipped stereo samples**. No shortened tails or held layers. Stock bank and archive hashes verified. This is a real clipping finding, not a route/interval loss; preserve the original failure.
+
+New explicit `--archive-audit-headroom` reuses the existing measured pre-quantization 90% ceiling and constant linear attenuation. Never boost, never mutate notes, timings, files, existing output policy or normal preview. No nonlinear limiter. It records unity and attenuated receipts separately and rechecks identical routes/length/seek boundaries/voice shortening; refuses remaining clipping. Quiet material keeps unity. Two extra native tests and a fresh cross-OS stock gate require the original clipping counts to remain exactly reproduced and then zero clipping under the explicit mode.
+
+Implementation on isolated verification branch from `ccc97009380206aec1081415f0c4135f72966358`. CI pending; no corrected real playback or production acceptance claimed. Physical audio, external routing, real instrument quality and final release remain OPEN.

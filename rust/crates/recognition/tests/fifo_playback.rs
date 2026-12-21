@@ -1,7 +1,11 @@
 //! Integration: use the real Dettato writer and the real local preview
 //! renderer, never a piano projection or a model-free replacement writer.
 use pianino_midi::{Song, parse};
-use pianino_preview::{Preview, Tone, archive::audit, bank::Bank};
+use pianino_preview::{
+    Preview, Tone,
+    archive::{audit, audit_headroom},
+    bank::Bank,
+};
 use pianino_recognition::{
     Note,
     writer::{InstrumentNote, dettato, dettato_lossless},
@@ -164,5 +168,43 @@ fn compatible_archive_keeps_ordinary_bytes_and_rendered_samples() {
     for tone in [Tone::Classic, Tone::Expressive] {
         assert_eq!(pcm(&old, &bank, tone), pcm(&new, &bank, tone));
         assert_eq!(audit(&old, &bank, tone), audit(&new, &bank, tone));
+    }
+}
+
+
+#[test]
+fn explicit_static_headroom_preserves_source_and_removes_real_pcm_clipping() {
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    let rows = vec![note(0, 60, 0, 5000, 80); 20];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    for tone in [Tone::Classic, Tone::Expressive] {
+        let raw = audit(&song, &bank, tone).unwrap();
+        assert!(raw.clipped_samples > 0);
+        let measured = audit_headroom(&song, &bank, tone, &stop).unwrap();
+        assert_eq!(measured.unity, raw);
+        assert!(measured.gain > 0.0 && measured.gain < 1.0);
+        assert_eq!(measured.attenuated.clipped_samples, 0);
+        assert!(measured.attenuated.peak <= 29_491);
+        assert_eq!(measured.attenuated.notes, raw.notes);
+        assert_eq!(measured.attenuated.frames, raw.frames);
+        assert_eq!(measured.attenuated.shortened_held_layers, 0);
+        assert_eq!(audit(&song, &bank, tone).unwrap(), raw);
+    }
+    assert_eq!(parse(&bytes).unwrap(), song);
+}
+
+#[test]
+fn explicit_headroom_leaves_quiet_archive_at_exact_unity() {
+    let stop = AtomicBool::new(false);
+    let bank = bank();
+    let rows = [note(0, 60, 0, 5000, 20)];
+    let bytes = dettato_lossless(&rows, 1., &stop).unwrap().transcription;
+    let song = parse(&bytes).unwrap();
+    for tone in [Tone::Classic, Tone::Expressive] {
+        let measured = audit_headroom(&song, &bank, tone, &stop).unwrap();
+        assert_eq!(measured.gain, 1.0);
+        assert_eq!(measured.unity, measured.attenuated);
     }
 }

@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · найденный клиппинг реального архива · 21 декабря 2026
+
+[Stock 50800769195](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50800769195) на обеих ОС: все четыре программных рендера и seek PASS, но 2628 — 658 Classic / 252 Expressive clipped samples; gate FAIL. [Отдельный блок headroom](rust/progress/Studio-3187-20261221-FIFO-STOCK-HEADROOM.md) использует существующий измеренный линейный потолок 90%, без изменения штатного режима. Исходный FAIL сохранён, CI нового режима OPEN.
+
 ## Рабочая точка · реальный FIFO и программное воспроизведение · 21 декабря 2026
 
 [Итог интеграции](rust/progress/Studio-3187-20261221-FIFO-INTEGRATION.md). Real proof [50797678048](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50797678048) SUCCESS measure/readback: MusicNet 2382 — 414 нот, 2628 — 407, все 821 исходных квантованных интервалов сохранены, ordinary MIDI совпал побайтно, 3→4 трека в каждом архиве. Preview [50799771290](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50799771290) SUCCESS Linux/Windows: 4 integration tests на профиль debug/release, 81 existing preview tests per OS, 3 ignored; formatter/Clippy PASS. Первоначальные checkout/rustfmt FAIL сохранены. Обе проверенные реализации объединены; отдельный прогон реальных архивов с проверенным штатным bank.bin и полная интеграционная матрица ещё OPEN. Обычный экспорт, production default, качество §13.4, физический звук и релиз не повышены. Ordinary UNCONFIGURED.

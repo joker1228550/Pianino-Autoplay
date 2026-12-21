@@ -2,7 +2,10 @@
 //! piano projection. No device, source rewrite, or automatic fallback.
 use crate::{MAX_VOICES, Preview, RATE, State, Tone, bank::Bank};
 use pianino_midi::{ControlMessage, Song};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::atomic::AtomicBool,
+};
 
 const PROBE_FRAMES: u64 = 257;
 
@@ -115,8 +118,18 @@ fn routes(song: &Song) -> Result<(usize, usize, usize), &'static str> {
 /// windows, then verify that seeking reproduces every captured sample.
 /// Shortened voices and clipping are reported, never silently normalized.
 pub fn audit(song: &Song, bank: &Bank, tone: Tone) -> Result<Audit, &'static str> {
+    audit_at_gain(song, bank, tone, 1.0)
+}
+
+fn audit_at_gain(
+    song: &Song,
+    bank: &Bank,
+    tone: Tone,
+    gain: f32,
+) -> Result<Audit, &'static str> {
     let (routes, ports, split_programs) = routes(song)?;
     let mut preview = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
+    preview.set_gain(gain);
     let frames = preview.status().duration;
     if frames == 0 || frames > u64::from(RATE) * 1801 {
         return Err("invalid archive audition duration");
@@ -194,5 +207,57 @@ pub fn audit(song: &Song, bank: &Bank, tone: Tone) -> Result<Audit, &'static str
         clipped_samples,
         shortened_tails,
         shortened_held_layers,
+    })
+}
+
+
+/// Explicit offline static headroom, not a limiter or a changed default.
+/// Preserve the unity receipt even if it clips; expose the exact gain.
+#[derive(Debug)]
+pub struct HeadroomAudit {
+    pub unity: Audit,
+    pub attenuated: Audit,
+    pub gain: f32,
+}
+
+impl HeadroomAudit {
+    pub fn json(&self) -> String {
+        format!(
+            r#"{{"schema":"pianino-archive-headroom-v1","gain":{},"unity":{},"attenuated":{},"physical_accepted":false}}"#,
+            self.gain,
+            self.unity.json(),
+            self.attenuated.json()
+        )
+    }
+}
+
+pub fn audit_headroom(
+    song: &Song,
+    bank: &Bank,
+    tone: Tone,
+    cancel: &AtomicBool,
+) -> Result<HeadroomAudit, String> {
+    let unity = audit(song, bank, tone)?;
+    let prepared = Preview::prepare_tone(song, bank, 100, None, None, tone)?;
+    let gain = crate::wav::headroom_stereo(prepared, cancel)?;
+    let attenuated = audit_at_gain(song, bank, tone, gain)?;
+    if attenuated.clipped_samples != 0
+        || attenuated.peak > 29_491
+        || attenuated.notes != unity.notes
+        || attenuated.routes != unity.routes
+        || attenuated.ports != unity.ports
+        || attenuated.split_programs != unity.split_programs
+        || attenuated.frames != unity.frames
+        || attenuated.probes != unity.probes
+        || attenuated.shortened_tails != unity.shortened_tails
+        || attenuated.shortened_held_layers != unity.shortened_held_layers
+        || gain == 1.0 && attenuated != unity
+    {
+        return Err("archive headroom changed the plan or exceeded its peak bound".into());
+    }
+    Ok(HeadroomAudit {
+        unity,
+        attenuated,
+        gain,
     })
 }
