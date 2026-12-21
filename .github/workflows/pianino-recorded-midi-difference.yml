@@ -1,0 +1,42 @@
+name: Pianino historical MIDI refusal independent artifact diagnosis
+on:
+  push:
+    branches: ['verification/recorded-midi-difference-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: recorded-lto-ubuntu-24.04
+          run-id: 50840571956
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: recorded-lto-windows-2022
+          run-id: 50845311309
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/windows
+      - name: Exact tick, multiplicity and original performance gate controls
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_recorded_midi_difference test_dettato_lto_recorded test_dettato_portable_lto_windows
+      - name: Independently classify actual first ordinary Windows output difference
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/dettato_recorded_midi_difference.py --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --report "$RUNNER_TEMP/recorded-midi-difference.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recorded-midi-difference
+          path: ${{ runner.temp }}/recorded-midi-difference.json
+          if-no-files-found: error
+          retention-days: 14
