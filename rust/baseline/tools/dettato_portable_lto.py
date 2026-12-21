@@ -163,11 +163,11 @@ def windows_graph(work,host,thin_host):
                 for k in a["checks"]),"Build graph receipts differ")
 
 
-def run_one(argv,evidence,name,optimized):
+def run_one(argv,evidence,name,optimized,timeout=300):
     env = scope.clean_environment(os.environ)
     env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_DENSE_KERNEL="wide",LC_ALL="C")
     if sys.platform=="win32":
-        windows_process(argv,evidence,name,env)
+        windows_process(argv,evidence,name,env,timeout=timeout)
         return
     start=time.monotonic()
     with (evidence/(name+".stdout.txt")).open("xb") as out, (evidence/(name+".stderr.txt")).open("xb") as err:
@@ -176,7 +176,7 @@ def run_one(argv,evidence,name,optimized):
                                stdout=out,stderr=err,env=env,start_new_session=True)
         timed_out=False
         try:
-            code=child.wait(timeout=300)
+            code=child.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out=True
             os.killpg(child.pid,signal.SIGKILL)
