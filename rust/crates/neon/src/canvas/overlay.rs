@@ -520,7 +520,11 @@ impl HudFace<'_> {
                 1,
             );
             let (hint, y) = if let Some((extra, amount)) = score_flash {
-                let dy = if motion { i32::from(255 - amount) / 86 } else { 0 };
+                let dy = if motion {
+                    i32::from(255 - amount) / 86
+                } else {
+                    0
+                };
                 (format!("+{extra}"), 32 - dy)
             } else {
                 ("СЧЁТ".to_owned(), 32)
