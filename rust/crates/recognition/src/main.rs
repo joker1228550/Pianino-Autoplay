@@ -17,6 +17,7 @@ use std::{
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-lossless MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-instrument-scope MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -100,6 +101,25 @@ fn dettato_task(
     dettato_task_inner(model, input, output, stop, false, AcousticMode::None, false)
 }
 
+fn dettato_lossless_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_mode(
+        model,
+        input,
+        output,
+        stop,
+        false,
+        AcousticMode::None,
+        false,
+        false,
+        true,
+    )
+}
+
 fn dettato_trace_task(
     model: &Path,
     input: &Path,
@@ -133,6 +153,7 @@ fn dettato_instrument_scope_task(
         AcousticMode::None,
         false,
         true,
+        false,
     )
 }
 
@@ -247,6 +268,7 @@ fn dettato_task_inner(
         acoustic,
         instrument_study,
         false,
+        false,
     )
 }
 
@@ -260,6 +282,7 @@ fn dettato_task_mode(
     acoustic: AcousticMode,
     instrument_study: bool,
     instrument_scope: bool,
+    lossless: bool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
@@ -270,6 +293,9 @@ fn dettato_task_mode(
             source.rate(),
             dettato::instrument_scope::incompatible_parameters(),
         )?;
+    }
+    if lossless && dettato::instrument_scope::incompatible_parameters() {
+        return Err("incompatible-probe".into());
     }
     if (trace || acoustic != AcousticMode::None) && source.frames() > 16 * source.rate() as usize {
         return Err("Диагностика Dettato принимает запись до 16 секунд".into());
@@ -468,7 +494,9 @@ fn dettato_task_mode(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if acoustic == AcousticMode::V1 {
+    let engine_name = if lossless {
+        "dettato-native-lossless"
+    } else if acoustic == AcousticMode::V1 {
         "dettato-native-acoustic"
     } else {
         "dettato-native"
@@ -525,7 +553,12 @@ fn dettato_task_mode(
             );
         }
     }
-    let Some(midi) = result.song.midi()? else {
+    let midi = if lossless {
+        result.song.midi_lossless(stop)?
+    } else {
+        result.song.midi()?
+    };
+    let Some(midi) = midi else {
         println!(r#"{{"status":"no_notes","engine":"{engine_name}","notes":0}}"#);
         return Ok(3);
     };
@@ -610,6 +643,8 @@ fn run() -> Result<u8, String> {
         task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
     } else if args[0] == "--dettato-native" {
         dettato_task
+    } else if args[0] == "--dettato-native-lossless" {
+        dettato_lossless_task
     } else if args[0] == "--dettato-native-trace" {
         dettato_trace_task
     } else if args[0] == "--dettato-native-instrument-study" {

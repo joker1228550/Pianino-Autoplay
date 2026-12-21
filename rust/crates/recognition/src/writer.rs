@@ -1,7 +1,7 @@
 //! SMF export of model output only. User-supplied MIDI remains an archive.
 //! Both formats use the source clock, not a beat grid or tempo estimate.
 use crate::Note;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::atomic::AtomicBool};
 
 pub const PPQ: u16 = 4800;
 pub const TICKS_PER_SECOND: u32 = 9600;
@@ -9,6 +9,8 @@ const TEMPO: &[u8] = b"\0\xff\x51\x03\x07\xa1\x20"; // 500,000 µs/quarter
 const MAX_SECONDS: f64 = 1800.0;
 const MAX_BASIC: usize = 100_000;
 const MAX_DETTATO: usize = 200_000;
+// Keep the existing nine-port envelope; reserve channel 9 for drums.
+const MAX_FIFO_ROUTES: usize = 135;
 const MELODIC: [u8; 15] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
 
 /// A resolved Dettato note. Program numbers are zero-based GM indices.
@@ -93,6 +95,25 @@ fn finish(out: &mut Vec<u8>, mut data: Vec<u8>, remaining: u32) {
     out.extend(data);
 }
 
+fn interval(n: Note, duration: Option<f64>) -> Result<(u32, u32), String> {
+    if !(0.0 <= n.start && n.start < n.end && n.end <= duration.unwrap_or(MAX_SECONDS))
+        || n.pitch > 127
+        || !(1..=127).contains(&n.velocity)
+    {
+        return Err("Некорректная нота распознавания".into());
+    }
+    let begin = ticks(n.start);
+    let mut end = ticks(n.end).max(begin + 1);
+    if let Some(duration) = duration {
+        // Dettato must fit inside the conductor's fixed end tick.
+        end = end.min(ticks(duration));
+        if end <= begin {
+            return Err("Нота не помещается до конца фрагмента".into());
+        }
+    }
+    Ok((begin, end))
+}
+
 // At a shared tick note-off sorts before note-on, then pitch, then velocity.
 // One channel per track lets the status byte implement that ordering directly.
 #[derive(Default)]
@@ -100,24 +121,14 @@ struct Events(Vec<(u32, [u8; 3])>);
 
 impl Events {
     fn push(&mut self, n: Note, duration: Option<f64>) -> Result<(), String> {
-        if !(0.0 <= n.start && n.start < n.end && n.end <= duration.unwrap_or(MAX_SECONDS))
-            || n.pitch > 127
-            || !(1..=127).contains(&n.velocity)
-        {
-            return Err("Некорректная нота распознавания".into());
-        }
-        let begin = ticks(n.start);
-        let mut end = ticks(n.end).max(begin + 1);
-        if let Some(duration) = duration {
-            // Dettato must fit inside the conductor's fixed end tick.
-            end = end.min(ticks(duration));
-            if end <= begin {
-                return Err("Нота не помещается до конца фрагмента".into());
-            }
-        }
-        self.0.push((begin, [0x90, n.pitch, n.velocity]));
-        self.0.push((end, [0x80, n.pitch, 0]));
+        let (begin, end) = interval(n, duration)?;
+        self.push_interval(n.pitch, begin, n.velocity, end);
         Ok(())
+    }
+
+    fn push_interval(&mut self, pitch: u8, begin: u32, velocity: u8, end: u32) {
+        self.0.push((begin, [0x90, pitch, velocity]));
+        self.0.push((end, [0x80, pitch, 0]));
     }
 
     fn append(mut self, out: &mut Vec<u8>, mut track: Vec<u8>, channel: u8, end: u32) {
@@ -152,10 +163,19 @@ pub fn basic(notes: &[Note], duration: f64) -> Result<Vec<u8>, String> {
 type Groups<'a> = BTreeMap<(bool, u8), (Option<&'a str>, Events)>;
 
 fn smf1(groups: Groups<'_>, end: u32) -> (Vec<u8>, Vec<u16>) {
+    smf1_routes(groups.into_iter(), end)
+}
+
+type Route<'a> = ((bool, u8), (Option<&'a str>, Events));
+
+fn smf1_routes<'a>(
+    groups: impl ExactSizeIterator<Item = Route<'a>>,
+    end: u32,
+) -> (Vec<u8>, Vec<u16>) {
     let mut out = header(1, 1 + groups.len() as u16);
     finish(&mut out, TEMPO.to_vec(), end);
     let mut masks = Vec::new();
-    for (index, ((drum, program), (label, events))) in groups.into_iter().enumerate() {
+    for (index, ((drum, program), (label, events))) in groups.enumerate() {
         let (port, channel) = if drum {
             (0, 9)
         } else {
@@ -239,4 +259,177 @@ pub fn dettato(notes: &[InstrumentNote<'_>], duration: f64) -> Result<Dettato, S
         melodic_notes,
         channel_masks,
     })
+}
+
+type TickRow = (u8, u32, u8, u32);
+type TickGroups<'a> = BTreeMap<(bool, u8), (Option<&'a str>, Vec<TickRow>)>;
+type IntervalIdentity = (bool, u8, u8, u32, u32, u8);
+
+/// Explicit experimental archive writer. Preserve quantized source note
+/// intervals even for descending release times on a shared pitched key.
+/// Multiple routes may use the same GM program. The ordinary one-track
+/// per-program writer and the separate (possibly merged) piano preview
+/// remain unchanged. Refuse ambiguous drums or excessive route counts.
+pub fn dettato_lossless(
+    notes: &[InstrumentNote<'_>],
+    duration: f64,
+    stop: &AtomicBool,
+) -> Result<Dettato, String> {
+    crate::check(stop)?;
+    let end = limit(duration, notes.len(), MAX_DETTATO)?;
+    let mut groups = TickGroups::new();
+    let mut melodic_notes = 0;
+    for n in notes {
+        crate::check(stop)?;
+        if n.program > 127 {
+            return Err("Некорректный номер инструмента GM".into());
+        }
+        let (begin, release) = interval(n.note, Some(duration))?;
+        let key = (n.drum, if n.drum { 0 } else { n.program });
+        let (_, rows) = groups.entry(key).or_insert_with(|| (n.name, Vec::new()));
+        rows.push((n.note.pitch, begin, n.note.velocity, release));
+        melodic_notes += usize::from(!n.drum);
+    }
+    let mut routes = Vec::new();
+    for ((drum, program), (label, mut rows)) in groups {
+        crate::check(stop)?;
+        // Match the writer's attack order: pitch, tick, velocity. Equal
+        // attacks with equal velocity are indistinguishable on the wire.
+        rows.sort_unstable();
+        let mut lanes = Vec::<Events>::new();
+        let mut ends = Vec::<u32>::new();
+        let mut current_pitch = None;
+        for (pitch, begin, velocity, release) in rows {
+            crate::check(stop)?;
+            if current_pitch != Some(pitch) {
+                current_pitch = Some(pitch);
+                ends.clear();
+            }
+            // Partition the ordered releases into nondecreasing sequences.
+            // Best-fit predecessor minimizes lanes; other pitches reuse
+            // those same lanes because their FIFO keys are independent.
+            let mut selected: Option<usize> = None;
+            for (index, &last) in ends.iter().enumerate() {
+                if last <= release && selected.is_none_or(|prior| last > ends[prior]) {
+                    selected = Some(index);
+                }
+            }
+            let lane = match selected {
+                Some(index) => {
+                    ends[index] = release;
+                    index
+                }
+                None => {
+                    let index = ends.len();
+                    ends.push(release);
+                    index
+                }
+            };
+            if lane == lanes.len() {
+                if drum && lane != 0 {
+                    return Err("Неоднозначные интервалы ударных требуют отдельной проверки".into());
+                }
+                if !drum && routes.len() + lanes.len() >= MAX_FIFO_ROUTES {
+                    return Err("Превышен лимит MIDI-маршрутов для сохранения интервалов".into());
+                }
+                lanes.push(Events::default());
+            }
+            lanes[lane].push_interval(pitch, begin, velocity, release);
+        }
+        routes.extend(
+            lanes
+                .into_iter()
+                .map(|events| ((drum, program), (label, events))),
+        );
+    }
+    crate::check(stop)?;
+    let (transcription, channel_masks) = smf1_routes(routes.into_iter(), end);
+    // Verify the actual serialization, not only the assignment invariant.
+    // This is an explicit archive route, not the fast ordinary writer.
+    verify_intervals(&transcription, notes, duration, stop)?;
+    let (studio, merged_unisons) = if channel_masks.len() > 1 {
+        let (bytes, merged) = projection(notes, duration)?;
+        (Some(bytes), merged)
+    } else {
+        (None, 0)
+    };
+    crate::check(stop)?;
+    Ok(Dettato {
+        transcription,
+        studio,
+        merged_unisons,
+        melodic_notes,
+        channel_masks,
+    })
+}
+
+fn verify_intervals(
+    bytes: &[u8],
+    notes: &[InstrumentNote<'_>],
+    duration: f64,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    crate::check(stop)?;
+    let song = pianino_midi::parse(bytes).map_err(|_| "Ошибка чтения результата MIDI")?;
+    if song.format != 1
+        || song.ppq != PPQ
+        || song.duration_ticks != u64::from(ticks(duration))
+        || song.notes.len() != notes.len()
+    {
+        return Err("Некорректная структура результата MIDI".into());
+    }
+    let mut programs = BTreeMap::new();
+    for c in song.controls() {
+        crate::check(stop)?;
+        if let pianino_midi::ControlMessage::Program(program) = c.message
+            && (c.tick != 0
+                || c.channel == 9
+                || programs.insert((c.port, c.channel), program).is_some())
+        {
+            return Err("Некорректный MIDI-маршрут".into());
+        }
+    }
+    let mut expected: Vec<IntervalIdentity> = Vec::with_capacity(notes.len());
+    let mut actual: Vec<IntervalIdentity> = Vec::with_capacity(notes.len());
+    for row in notes {
+        crate::check(stop)?;
+        let (begin, end) = interval(row.note, Some(duration))?;
+        expected.push((
+            row.drum,
+            if row.drum { 0 } else { row.program },
+            row.note.pitch,
+            begin,
+            end,
+            row.note.velocity,
+        ));
+    }
+    for row in &song.notes {
+        crate::check(stop)?;
+        let drum = row.channel == 9;
+        let program = if drum {
+            if row.port != 0 {
+                return Err("Некорректный порт ударных".into());
+            }
+            0
+        } else {
+            *programs
+                .get(&(row.port, row.channel))
+                .ok_or("Нет инструмента MIDI-маршрута")?
+        };
+        actual.push((
+            drum,
+            program,
+            row.pitch,
+            u32::try_from(row.start_tick).map_err(|_| "Некорректный тик MIDI")?,
+            u32::try_from(row.end_tick).map_err(|_| "Некорректный тик MIDI")?,
+            row.velocity,
+        ));
+    }
+    expected.sort_unstable();
+    actual.sort_unstable();
+    crate::check(stop)?;
+    if expected != actual {
+        return Err("Не удалось сохранить интервалы MIDI".into());
+    }
+    Ok(())
 }

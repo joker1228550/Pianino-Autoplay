@@ -179,3 +179,29 @@ fn explicit_acoustic_study_preserves_existing_destination_on_failure() {
     assert_eq!(fs::read(&output).unwrap(), b"original");
     assert_eq!(fs::read(&source).unwrap(), b"invalid");
 }
+
+#[test]
+fn explicit_interval_preserving_mode_refuses_overwrites_and_cancelled_input() {
+    let tmp = Tmp::new("dettato-lossless");
+    let output = tmp.0.join("new.mid");
+    let source = tmp.0.join("invalid.wav");
+    let flag = tmp.0.join("cancel");
+    fs::write(&source, b"invalid").unwrap();
+    let mut cmd = Command::new(HOST);
+    cmd.arg("--dettato-native-lossless")
+        .arg(&tmp.0)
+        .arg(&source)
+        .arg(&output)
+        .arg("--cancel-file")
+        .arg(&flag);
+    fs::write(&flag, []).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(130));
+    fs::remove_file(&flag).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert!(!output.exists());
+    assert!(!tmp.0.join("new.mid.partial").exists());
+    fs::write(&output, b"original").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&output).unwrap(), b"original");
+    assert_eq!(fs::read(&source).unwrap(), b"invalid");
+}

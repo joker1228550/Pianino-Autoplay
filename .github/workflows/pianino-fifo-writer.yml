@@ -1,0 +1,81 @@
+name: Pianino interval-preserving MIDI archive checks
+on:
+  push:
+    branches: ['verification/fifo-writer-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-fifo-writer-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+  PYTHONUTF8: '1'
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Pinned formatter and exact patch
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/fifo-rustfmt.patch"
+          echo 'PN_FIFO_RUSTFMT_BEGIN'
+          cat "$RUNNER_TEMP/fifo-rustfmt.patch"
+          echo 'PN_FIFO_RUSTFMT_END'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Retain formatter patch
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-format-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fifo-rustfmt.patch
+          retention-days: 7
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify native writer, canonical old MIDI and explicit CLI in both profiles
+        run: |
+          mkdir -p "$RUNNER_TEMP/fifo-proof"
+          set -o pipefail
+          cargo test -p pianino-recognition --frozen 2>&1 | tee "$RUNNER_TEMP/fifo-proof/debug.txt"
+          cargo test -p pianino-recognition --release --frozen 2>&1 | tee "$RUNNER_TEMP/fifo-proof/release.txt"
+          cargo clippy -p pianino-recognition --all-targets --frozen -- -D warnings
+          git rev-parse HEAD > "$RUNNER_TEMP/fifo-proof/commit.txt"
+      - name: Check offline diagnostic readers
+        run: |
+          python -B -m unittest discover -s baseline/tools -p test_dettato_pairing_witness.py -v
+          python -B -m unittest discover -s baseline/tools -p test_dettato_lane_profile.py -v
+      - name: Retain test and source evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fifo-proof-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fifo-proof/
+          retention-days: 7

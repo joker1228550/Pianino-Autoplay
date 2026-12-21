@@ -5,9 +5,9 @@
 use pianino_midi::{parse, project_file::sha256};
 use pianino_recognition::{
     Note,
-    writer::{InstrumentNote, basic, dettato},
+    writer::{InstrumentNote, basic, dettato, dettato_lossless},
 };
-use std::fmt::Write;
+use std::{collections::BTreeMap, fmt::Write, sync::atomic::AtomicBool};
 
 fn golden(bytes: &[u8], expected: &str) {
     let mut actual = String::new();
@@ -305,4 +305,192 @@ fn full_note_limits_at_thirty_minutes_match_reference_and_import() {
     let piano = out.studio_song().unwrap().unwrap();
     assert_eq!(piano.notes.len(), 200_000);
     assert_eq!(piano.duration_us, 1_800_000_000);
+}
+
+type WireNote = (bool, u8, u8, u64, u64, u8);
+
+fn wire_notes(bytes: &[u8]) -> Vec<WireNote> {
+    let song = parse(bytes).unwrap();
+    let programs: BTreeMap<_, _> = song
+        .controls()
+        .iter()
+        .filter_map(|c| match c.message {
+            pianino_midi::ControlMessage::Program(p) => Some(((c.port, c.channel), p)),
+            _ => None,
+        })
+        .collect();
+    let mut notes = song
+        .notes
+        .iter()
+        .map(|n| {
+            let drum = n.channel == 9;
+            (
+                drum,
+                if drum { 0 } else { programs[&(n.port, n.channel)] },
+                n.pitch,
+                n.start_tick,
+                n.end_tick,
+                n.velocity,
+            )
+        })
+        .collect::<Vec<_>>();
+    notes.sort_unstable();
+    notes
+}
+
+#[test]
+fn interval_preserving_writer_keeps_nested_notes_and_reuses_routes_across_pitches() {
+    let stop = AtomicBool::new(false);
+    let rows = [
+        instrument(68, note(0., 200., 60, 80)),
+        instrument(68, note(50., 100., 60, 90)),
+        instrument(68, note(0., 300., 72, 81)),
+        instrument(68, note(40., 70., 72, 91)),
+        instrument(68, note(300., 400., 60, 82)),
+        instrument(73, note(0., 150., 60, 83)),
+    ];
+    let expected = vec![
+        (false, 68, 60, 0, 200, 80),
+        (false, 68, 60, 50, 100, 90),
+        (false, 68, 60, 300, 400, 82),
+        (false, 68, 72, 0, 300, 81),
+        (false, 68, 72, 40, 70, 91),
+        (false, 73, 60, 0, 150, 83),
+    ];
+    let ordinary = dettato(&rows, 1.).unwrap();
+    assert_ne!(wire_notes(&ordinary.transcription), expected);
+    let new = dettato_lossless(&rows, 1., &stop).unwrap();
+    assert_eq!(wire_notes(&new.transcription), expected);
+    assert_eq!(parse(&new.transcription).unwrap().track_count, 4);
+    assert_eq!(new.channel_masks, [7]);
+    assert_eq!(new.melodic_notes, rows.len());
+    assert!(new.studio.is_none());
+    assert_eq!(dettato(&rows, 1.).unwrap().transcription, ordinary.transcription);
+}
+
+#[test]
+fn interval_preserving_writer_keeps_ordinary_bytes_for_fifo_compatible_notes() {
+    let stop = AtomicBool::new(false);
+    let mut rows = (0..128)
+        .map(|program| instrument(program, note(0., 200., 60, 80)))
+        .collect::<Vec<_>>();
+    // Identical attack/velocity is indistinguishable; different velocity
+    // orders by the byte sequence. Increasing release ticks are FIFO-safe.
+    rows.extend([
+        instrument(0, note(0., 100., 60, 80)),
+        instrument(0, note(20., 300., 60, 90)),
+        instrument(0, note(300., 300.1, 60, 100)),
+        InstrumentNote {
+            drum: true,
+            ..instrument(0, note(0., 40., 36, 80))
+        },
+        InstrumentNote {
+            drum: true,
+            ..instrument(0, note(20., 80., 36, 90))
+        },
+    ]);
+    let a = dettato(&rows, 1.).unwrap();
+    let b = dettato_lossless(&rows, 1., &stop).unwrap();
+    assert_eq!(a.transcription, b.transcription);
+    assert_eq!(a.studio, b.studio);
+    assert_eq!(a.channel_masks, b.channel_masks);
+    assert_eq!(a.merged_unisons, b.merged_unisons);
+    assert_eq!(a.melodic_notes, b.melodic_notes);
+}
+
+#[test]
+fn interval_preserving_writer_handles_equal_attack_different_velocity() {
+    let stop = AtomicBool::new(false);
+    let rows = [
+        instrument(0, note(0., 200., 60, 80)),
+        instrument(0, note(0., 100., 60, 90)),
+        instrument(0, note(0., 70., 60, 90)),
+        instrument(0, note(200., 220., 60, 80)),
+    ];
+    let result = dettato_lossless(&rows, 1., &stop).unwrap();
+    assert_eq!(parse(&result.transcription).unwrap().track_count, 3);
+    assert_eq!(
+        wire_notes(&result.transcription),
+        [
+            (false, 0, 60, 0, 70, 90),
+            (false, 0, 60, 0, 100, 90),
+            (false, 0, 60, 0, 200, 80),
+            (false, 0, 60, 200, 220, 80),
+        ]
+    );
+}
+
+#[test]
+fn interval_preserving_writer_refuses_ambiguous_drums_and_route_overflow() {
+    let stop = AtomicBool::new(false);
+    let drums = [
+        InstrumentNote {
+            drum: true,
+            ..instrument(0, note(0., 200., 36, 80))
+        },
+        InstrumentNote {
+            drum: true,
+            ..instrument(0, note(20., 100., 36, 90))
+        },
+    ];
+    assert!(dettato_lossless(&drums, 1., &stop).is_err());
+    let mut rows = (0..135)
+        .map(|i| instrument(0, note(f64::from(i), f64::from(500 - i), 60, 80)))
+        .collect::<Vec<_>>();
+    let out = dettato_lossless(&rows, 1., &stop).unwrap();
+    assert_eq!(parse(&out.transcription).unwrap().track_count, 136);
+    assert_eq!(out.channel_masks.len(), 9);
+    assert_eq!(wire_notes(&out.transcription).len(), 135);
+    rows.push(instrument(1, note(0., 1., 60, 80)));
+    assert!(dettato_lossless(&rows, 1., &stop).is_err());
+}
+
+#[test]
+fn interval_preserving_writer_matches_independent_minimum_lane_oracle() {
+    let stop = AtomicBool::new(false);
+    // Exhaustive four-valued release sequences of six increasing attacks.
+    // The minimum number of nondecreasing subsequences equals the length
+    // of a longest strictly decreasing release subsequence.
+    for encoded in 0usize..4096 {
+        let releases = (0..6)
+            .map(|i| 20 + ((encoded >> (2 * i)) & 3))
+            .collect::<Vec<_>>();
+        let mut longest = [1usize; 6];
+        for i in 0..6 {
+            for j in 0..i {
+                if releases[j] > releases[i] {
+                    longest[i] = longest[i].max(longest[j] + 1);
+                }
+            }
+        }
+        let minimum = *longest.iter().max().unwrap();
+        let rows = releases
+            .iter()
+            .enumerate()
+            .map(|(i, &end)| instrument(40, note(i as f64, end as f64, 60, 80)))
+            .collect::<Vec<_>>();
+        let result = dettato_lossless(&rows, 1., &stop).unwrap();
+        let actual = parse(&result.transcription).unwrap();
+        assert_eq!(usize::from(actual.track_count), minimum + 1);
+        assert_eq!(actual.notes.len(), rows.len());
+    }
+}
+
+#[test]
+fn interval_preserving_writer_validates_boundaries_and_cancellation() {
+    let stop = AtomicBool::new(false);
+    let empty = dettato_lossless(&[], 2., &stop).unwrap();
+    assert_eq!(empty.transcription, dettato(&[], 2.).unwrap().transcription);
+    for bad in [f64::NAN, f64::INFINITY, -1., 1800.01] {
+        assert!(dettato_lossless(&[], bad, &stop).is_err());
+    }
+    let row = instrument(0, note(9599.9, 9600., 60, 80));
+    assert!(dettato_lossless(&[row], 1., &stop).is_err());
+    let bad = instrument(128, note(0., 1., 60, 80));
+    assert!(dettato_lossless(&[bad], 1., &stop).is_err());
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    assert_eq!(
+        dettato_lossless(&[], 1., &stop).unwrap_err(),
+        pianino_recognition::CANCELLED
+    );
 }

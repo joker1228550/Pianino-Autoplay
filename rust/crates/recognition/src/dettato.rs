@@ -233,6 +233,25 @@ impl Stitched {
             .collect::<Vec<_>>();
         writer::dettato(&rows, self.duration).map(Some)
     }
+
+    /// Explicit source-interval-preserving archive; ordinary MIDI stays v1.
+    pub fn midi_lossless(&self, stop: &AtomicBool) -> Result<Option<writer::Dettato>, String> {
+        check(stop)?;
+        if self.notes.is_empty() {
+            return Ok(None);
+        }
+        let rows = self
+            .notes
+            .iter()
+            .map(|row| writer::InstrumentNote {
+                note: row.note,
+                program: row.program,
+                drum: row.drum,
+                name: row.name.as_deref(),
+            })
+            .collect::<Vec<_>>();
+        writer::dettato_lossless(&rows, self.duration, stop).map(Some)
+    }
 }
 
 fn tick(t: f64) -> f64 {
