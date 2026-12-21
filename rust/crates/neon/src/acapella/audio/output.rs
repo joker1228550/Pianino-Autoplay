@@ -379,6 +379,10 @@ impl<S: Sink> Sink for RoutedSink<S> {
         Ok(())
     }
 
+    fn needs_idle_reset_on_drop(&self) -> bool {
+        !self.vocal_reset || (self.monitor.is_some() && !self.monitor_reset)
+    }
+
     fn clock(&self) -> Result<Option<DeviceClock>, String> {
         primary_result(
             self.faults
@@ -854,9 +858,12 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
 
 impl<R: VocalRead, S: Sink> Drop for VocalOutput<R, S> {
     fn drop(&mut self) {
-        // Also retry a previously failed reset; the coordinator must keep
-        // its cleanup error visible if the device cannot acknowledge it.
-        let _ = self.stop();
+        // Publish cancellation before releasing the Engine. The Engine
+        // owns the one final reset attempt, including a quiet prepared
+        // route and an earlier unconfirmed reset. RoutedSink keeps the
+        // per-endpoint acknowledgements and fault log. Do not duplicate
+        // that attempt here if one endpoint refuses or unwinds again.
+        self.cancel.store(true, Ordering::Release);
     }
 }
 
@@ -1619,6 +1626,47 @@ mod tests {
             assert_eq!(monitor.0.borrow().resets, 2);
             assert_eq!(failing.0.borrow().queue, 0);
             assert!(!failing.0.borrow().running);
+        }
+    }
+
+    #[test]
+    fn drop_delegates_one_cleanup_to_engine_in_every_transport_state() {
+        for mode in ["prepared", "playing", "paused", "finished", "stopped"] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            if mode != "prepared" {
+                output.start().unwrap();
+            }
+            match mode {
+                "paused" => output.pause().unwrap(),
+                "stopped" => output.stop().unwrap(),
+                "finished" => {
+                    for _ in 0..100 {
+                        primary.drain();
+                        monitor.drain();
+                        if output.pump().unwrap() {
+                            break;
+                        }
+                    }
+                    assert_eq!(output.status().state, State::Finished);
+                }
+                _ => {}
+            }
+            let cancel = Arc::clone(&output.cancel);
+            assert_eq!(
+                primary.0.borrow().resets,
+                usize::from(matches!(mode, "finished" | "stopped"))
+            );
+            drop(output);
+            assert!(cancel.load(Ordering::Acquire));
+            for device in [&primary, &monitor] {
+                let device = device.0.borrow();
+                assert_eq!(device.resets, 1, "{mode}");
+                assert_eq!(device.starts, usize::from(mode != "prepared"));
+                assert_eq!(device.queue, 0);
+                assert!(!device.running);
+            }
         }
     }
 

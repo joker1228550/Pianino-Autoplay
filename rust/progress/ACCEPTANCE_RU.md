@@ -1,5 +1,10 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · единый владелец очистки аудиовыходов и пакетный WASAPI · 21 декабря 2026
+
+[Интеграция](Studio-3187-20261221-BOUNDED-CLEANUP-INTEGRATION.md): [50880074746](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50880074746) SUCCESS, обе ОС Debug/Release, 322 обычных успешных исполнения тестов, P09 26 на профиль, исправлен двойной Reset при Drop без изменения старого теста. A/B 5 ёмкостей × mono/stereo, 843633 кадров, PCM exact, −48.59…54.13% запросов padding на тестовом endpoint; hardware CPU не измерен. 2000 dense cycles, 0 stale/remaining queue. [50874728770](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874728770) предыдущая full CI SUCCESS; [50874728727](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874728727) native FAIL (WebView2 0x8164 timeout), новый Portable не создан. Отдельный startup probe не входит в этот runtime. Full acceptance OPEN.
+
+
 ## Рабочая точка · корректный Stop и повтор эталона · 21 декабря 2026
 
 [Интеграция](Studio-3187-20261221-DENSE-REFERENCE-INTEGRATION.md): [50873301383](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50873301383) обе ОС SUCCESS, 194 обычных успешных исполнения тестов плюс два явных dense measurement; 2000 циклов / 96 голосов / 44.1 kHz mono+stereo, 0 stale submissions / queued after. Max simulated cleanup Linux 1.740237 ms, Windows 1.3578 ms; не физическая задержка. [50871958214](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50871958214) 4/4 exact fresh 201 events, прежние 200 не воспроизведены, root cause OPEN. Новая защита от неподтверждённого Reset [50874418221](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50874418221) отдельно, в этот commit не входит. Full acceptance и публичная поставка не повышены.
