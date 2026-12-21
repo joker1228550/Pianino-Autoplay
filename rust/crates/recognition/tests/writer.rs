@@ -326,7 +326,11 @@ fn wire_notes(bytes: &[u8]) -> Vec<WireNote> {
             let drum = n.channel == 9;
             (
                 drum,
-                if drum { 0 } else { programs[&(n.port, n.channel)] },
+                if drum {
+                    0
+                } else {
+                    programs[&(n.port, n.channel)]
+                },
                 n.pitch,
                 n.start_tick,
                 n.end_tick,
@@ -365,7 +369,10 @@ fn interval_preserving_writer_keeps_nested_notes_and_reuses_routes_across_pitche
     assert_eq!(new.channel_masks, [7]);
     assert_eq!(new.melodic_notes, rows.len());
     assert!(new.studio.is_none());
-    assert_eq!(dettato(&rows, 1.).unwrap().transcription, ordinary.transcription);
+    assert_eq!(
+        dettato(&rows, 1.).unwrap().transcription,
+        ordinary.transcription
+    );
 }
 
 #[test]
