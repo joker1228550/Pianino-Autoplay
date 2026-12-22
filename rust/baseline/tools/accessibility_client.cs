@@ -150,6 +150,23 @@ public static class PianinoUiaClient
         return true;
     }
 
+    public static object WatchValues(bool includeNames)
+    {
+        if (watching || nativeSettings) throw new InvalidOperationException("Need one owned semantic root.");
+        lock (gate) { events.Clear(); overflow = false; }
+        propertyHandler = delegate(object sender, AutomationPropertyChangedEventArgs args)
+        {
+            Record("property", sender, args.EventId.Id, args.Property.Id);
+        };
+        watching = true;
+        AutomationProperty[] properties = includeNames
+            ? new[] { ValuePattern.ValueProperty, AutomationElement.NameProperty }
+            : new[] { ValuePattern.ValueProperty };
+        Automation.AddAutomationPropertyChangedEventHandler(root, TreeScope.Subtree,
+            propertyHandler, properties);
+        return true;
+    }
+
     public static void Unwatch()
     {
         if (!watching) return;

@@ -134,6 +134,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Provider retirement or stale authority test failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::subscriptions::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'UIA subscription balance or conservative fallback failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::request_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Asynchronous UIA admission rollback failed' }
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
@@ -165,6 +167,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Combined recognition queue publication failed' }
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
+      - name: Exercise two independent real UIA property subscribers and detach
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/uia_subscription_window.py "$bin/pianino-neon.exe" "$root/proof/uia-subscriptions" $env:GITHUB_SHA --bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Real UIA property advice proof failed' }
       - name: Exercise fifty real UIA close/reopen cycles
         if: always() && steps.bind.outcome == 'success'
         shell: pwsh
@@ -264,6 +275,10 @@ jobs:
             ${{ runner.temp }}/diag3187/proof/ordinary/**
             ${{ runner.temp }}/diag3187/proof/manual-feedback/**
             ${{ runner.temp }}/diag3187/proof/p09-native/**
+            ${{ runner.temp }}/diag3187/proof/uia-subscriptions/proof.json
+            ${{ runner.temp }}/diag3187/proof/uia-subscriptions/*/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/diag3187/proof/uia-subscriptions/*/accessibility-client-stderr.txt
+            ${{ runner.temp }}/diag3187/proof/uia-subscriptions/studio*.log
             ${{ runner.temp }}/diag3187/proof/attribution/**/route.json
             ${{ runner.temp }}/diag3187/proof/attribution/**/route-progress.jsonl
             ${{ runner.temp }}/diag3187/proof/attribution/**/accessibility-client-transcript.jsonl
@@ -282,7 +297,11 @@ jobs:
         with:
           name: pianino-diagnostic-cycles-${{ github.run_id }}-${{ github.run_attempt }}
           path: proof
+      - name: Independently verify two real UIA property subscription transcripts
+        if: always()
+        run: python -B rust/baseline/tools/uia_subscription_window.py proof/bin/pianino-neon.exe proof/uia-subscriptions "$GITHUB_SHA" --readback
       - name: Independently diagnose completed 50-cycle proof, including actual refusal
+        if: always()
         shell: bash
         run: |
           python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --diagnose

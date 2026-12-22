@@ -639,6 +639,7 @@ mod tests {
             hwnd: 0,
             thread: unsafe { ffi::GetCurrentThreadId() },
             state: Mutex::new(state),
+            property_interest: Mutex::new(subscriptions::Interest::default()),
             ci_callbacks: None,
             ci_lifetime: None,
         });

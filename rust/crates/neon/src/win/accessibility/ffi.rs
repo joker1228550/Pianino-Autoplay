@@ -35,6 +35,7 @@ pub const UNKNOWN: Guid = guid(0x00000000_0000_0000_c000_000000000046);
 pub const SIMPLE: Guid = guid(0xd6dd68d1_86fd_4332_8666_9abedea2d24c);
 pub const FRAGMENT: Guid = guid(0xf7063da8_8359_439c_9297_bbc5299a7d87);
 pub const ROOT: Guid = guid(0x620ce2a5_ab8f_40a9_86cb_de3c75599b58);
+pub const ADVISE: Guid = guid(0xa407b27b_0f6d_4427_9292_473c7bf93258);
 pub const INVOKE: Guid = guid(0x54fcb24b_e18e_47a2_b4d3_eccbe77599a2);
 pub const TOGGLE: Guid = guid(0x56d00bd0_c4f4_433c_a836_1a52a57e0892);
 pub const VALUE: Guid = guid(0xc7935180_6fb3_4201_b174_7df73adbf64a);
@@ -84,6 +85,12 @@ pub struct RootVtable {
     pub unknown: UnknownVtable,
     pub point: extern "system" fn(*mut Interface, f64, f64, *mut *mut Interface) -> Hr,
     pub focus: ObjectOut,
+}
+#[repr(C)]
+pub struct AdviseVtable {
+    pub unknown: UnknownVtable,
+    pub added: extern "system" fn(*mut Interface, i32, *mut c_void) -> Hr,
+    pub removed: extern "system" fn(*mut Interface, i32, *mut c_void) -> Hr,
 }
 #[repr(C)]
 pub struct InvokeVtable {
@@ -287,6 +294,11 @@ unsafe extern "system" {
     pub fn SafeArrayCreateVector(vt: u16, lower: i32, count: u32) -> *mut c_void;
     pub fn SafeArrayPutElement(array: *mut c_void, index: *const i32, value: *const c_void) -> Hr;
     pub fn SafeArrayDestroy(array: *mut c_void) -> Hr;
+    pub fn SafeArrayGetDim(array: *mut c_void) -> u32;
+    pub fn SafeArrayGetVartype(array: *mut c_void, vt: *mut u16) -> Hr;
+    pub fn SafeArrayGetLBound(array: *mut c_void, dimension: u32, lower: *mut i32) -> Hr;
+    pub fn SafeArrayGetUBound(array: *mut c_void, dimension: u32, upper: *mut i32) -> Hr;
+    pub fn SafeArrayGetElement(array: *mut c_void, index: *const i32, value: *mut c_void) -> Hr;
 }
 #[link(name = "ole32")]
 unsafe extern "system" {

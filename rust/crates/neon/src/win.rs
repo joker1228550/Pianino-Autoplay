@@ -1301,6 +1301,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
             984..=990 => return Some(accessibility::ci_lifetime_metric(wp)),
+            991..=996 => return Some(accessibility::ci_subscription_metric(wp, lp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)

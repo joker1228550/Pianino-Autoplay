@@ -5,6 +5,7 @@ mod actions;
 mod ffi;
 mod provider;
 mod scene;
+mod subscriptions;
 use super::*;
 use crate::accessibility::{
     CaptureKind, CapturePolicy, EventDelta, EventValue, PollStamp, Published, Ticket,
@@ -20,6 +21,7 @@ struct Bridge {
     hwnd: Handle,
     thread: u32,
     state: Mutex<Published>,
+    property_interest: Mutex<subscriptions::Interest>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
     ci_lifetime: Option<Lifetime>,
 }
@@ -77,6 +79,9 @@ impl CallbackTrace {
 impl Bridge {
     fn lock(&self) -> MutexGuard<'_, Published> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
+    }
+    fn property_interest(&self) -> MutexGuard<'_, subscriptions::Interest> {
+        self.property_interest.lock().unwrap_or_else(|p| p.into_inner())
     }
     fn record_callback(&self, ticket: &Ticket, operation: &actions::Operation) {
         let Some(trace) = &self.ci_callbacks else {
@@ -217,6 +222,18 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
     })
 }
 
+pub(super) fn ci_subscription_metric(key: usize, property: isize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(runtime) = owner.as_ref().filter(|r| r.bridge.ci_lifetime.is_some()) else {
+            return -1;
+        };
+        runtime.bridge.property_interest().metric(key, property)
+    })
+}
+
 pub(super) fn ci_callback_metric(key: usize) -> isize {
     RUNTIME.with(|slot| {
         let Ok(owner) = slot.try_borrow() else {
@@ -282,6 +299,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         hwnd,
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
+        property_interest: Mutex::new(subscriptions::Interest::default()),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
         ci_lifetime: frame.ci.then(Lifetime::default),
     });
@@ -786,6 +804,14 @@ pub fn flush() {
         return;
     }
     for event in events {
+        // Check the root's actual property subscribers before creating a
+        // provider or BSTR. Unknown histories retain the original behavior.
+        // No lock is held while entering UIAutomationCore.
+        if let Event::Property(_, property, ..) = &event
+            && !bridge.property_interest().admit(*property)
+        {
+            continue;
+        }
         let ticket = match &event {
             Event::Structure => bridge.lock().ticket("pianino.studio"),
             _ => event.ticket().cloned(),
@@ -819,7 +845,9 @@ pub fn flush() {
                 Event::Property(_, id, before, after) => {
                     if let Ok(mut a) = event_variant(before) {
                         if let Ok(mut b) = event_variant(after) {
-                            ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
+                            if ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b) >= 0 {
+                                bridge.property_interest().emitted();
+                            }
                             ffi::VariantClear(&mut b);
                         }
                         ffi::VariantClear(&mut a);

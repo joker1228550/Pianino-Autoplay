@@ -22,9 +22,10 @@ const ITEM_SLOT: usize = 8;
 const SCROLL_SLOT: usize = 9;
 const SCROLL_ITEM_SLOT: usize = 10;
 const TEXT_SLOT: usize = 11;
+const ADVISE_SLOT: usize = 12;
 
 pub struct Object {
-    interfaces: [Interface; 12],
+    interfaces: [Interface; 13],
     references: AtomicU32,
     disconnecting: AtomicBool,
     bridge: Arc<Bridge>,
@@ -83,7 +84,7 @@ fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     Ok((o, node))
 }
 pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut Object {
-    let tables: [*const c_void; 12] = [
+    let tables: [*const c_void; 13] = [
         (&SIMPLE_VT as *const SimpleVtable).cast(),
         (&FRAGMENT_VT as *const FragmentVtable).cast(),
         (&ROOT_VT as *const RootVtable).cast(),
@@ -96,10 +97,12 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&SCROLL_VT as *const ScrollVtable).cast(),
         (&SCROLL_ITEM_VT as *const ScrollItemVtable).cast(),
         (&text::TEXT_VT as *const TextVtable).cast(),
+        (&ADVISE_VT as *const AdviseVtable).cast(),
     ];
     let mut mask = 3;
     for (slot, present) in [
         (ROOT_SLOT, node.id == "pianino.studio"),
+        (ADVISE_SLOT, node.id == "pianino.studio"),
         (INVOKE_SLOT, node.invoke),
         (TOGGLE_SLOT, node.toggle.is_some()),
         (VALUE_SLOT, node.value.is_some()),
@@ -214,7 +217,9 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         } else if id == FRAGMENT {
             1
         } else if id == ROOT {
-            2
+            ROOT_SLOT
+        } else if id == ADVISE {
+            ADVISE_SLOT
         } else if id == INVOKE {
             3
         } else if id == TOGGLE {
@@ -247,6 +252,73 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         OK
     })
 }
+fn advised_properties(array: *mut c_void) -> subscriptions::Properties {
+    use subscriptions::Properties;
+
+    // Null/empty property lists are treated as broad interest; unknown
+    // shape or type never permits suppressing a real property event.
+    if array.is_null() {
+        return Properties::All;
+    }
+    let (mut vt, mut lower, mut upper) = (0u16, 0i32, 0i32);
+    // SAFETY: UIA owns the input SAFEARRAY for this callback. No ownership
+    // transfer, mutation or destruction; use only checked scalar APIs.
+    if unsafe {
+        SafeArrayGetDim(array) != 1
+            || SafeArrayGetVartype(array, &mut vt) < 0
+            || vt != 3
+            || SafeArrayGetLBound(array, 1, &mut lower) < 0
+            || SafeArrayGetUBound(array, 1, &mut upper) < 0
+    } {
+        return Properties::Uncertain;
+    }
+    let length = i64::from(upper) - i64::from(lower) + 1;
+    if length == 0 {
+        return Properties::All;
+    }
+    if !(1..=256).contains(&length) {
+        return Properties::Uncertain;
+    }
+    let mut ids = Vec::with_capacity(length as usize);
+    for index in lower..=upper {
+        let mut id = 0i32;
+        if unsafe { SafeArrayGetElement(array, &index, (&mut id as *mut i32).cast()) } < 0 {
+            return Properties::Uncertain;
+        }
+        ids.push(id);
+    }
+    Properties::Listed(ids)
+}
+
+fn advise(p: *mut Interface, event: i32, array: *mut c_void, added: bool) -> Hr {
+    protect(|| {
+        let object = match on_owner_thread(p) {
+            Ok(object) => object,
+            Err(error) => return error,
+        };
+        if object.ticket.id != "pianino.studio"
+            || object.bridge.lock().resolve(&object.ticket).is_none()
+        {
+            return UNAVAILABLE;
+        }
+        // AutomationPropertyChangedEventId. Global focus and all other
+        // events still use the original UiaClientsAreListening policy.
+        if event == 20004 {
+            let properties = advised_properties(array);
+            object.bridge.property_interest().apply(added, properties);
+        }
+        OK
+    })
+}
+
+extern "system" fn advise_added(p: *mut Interface, event: i32, array: *mut c_void) -> Hr {
+    advise(p, event, array, true)
+}
+
+extern "system" fn advise_removed(p: *mut Interface, event: i32, array: *mut c_void) -> Hr {
+    advise(p, event, array, false)
+}
+
 const fn unknown() -> UnknownVtable {
     UnknownVtable {
         query,
@@ -800,6 +872,11 @@ static ROOT_VT: RootVtable = RootVtable {
     point,
     focus: get_focus,
 };
+static ADVISE_VT: AdviseVtable = AdviseVtable {
+    unknown: unknown(),
+    added: advise_added,
+    removed: advise_removed,
+};
 static INVOKE_VT: InvokeVtable = InvokeVtable {
     unknown: unknown(),
     invoke,
@@ -883,6 +960,10 @@ mod tests {
             std::mem::size_of::<usize>() * 5
         );
         assert_eq!(
+            std::mem::size_of::<AdviseVtable>(),
+            std::mem::size_of::<usize>() * 5
+        );
+        assert_eq!(
             std::mem::size_of::<ScrollVtable>(),
             std::mem::size_of::<usize>() * 11
         );
@@ -919,6 +1000,7 @@ mod tests {
                 hwnd: 0,
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
+                property_interest: Mutex::new(subscriptions::Interest::default()),
                 ci_callbacks: None,
                 ci_lifetime: None,
             }),
@@ -1062,6 +1144,52 @@ mod tests {
         release_interface(pattern_pointer);
         release_owner(p);
     }
+    #[test]
+    fn advise_is_root_only_and_reads_owned_scalar_property_lists_without_mutation() {
+        let (bridge, ticket, node) = fixture();
+        let child = create(bridge.clone(), ticket, &node);
+        let mut out = null_mut();
+        assert_eq!(query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out), NO_INTERFACE);
+        assert!(out.is_null());
+        release_owner(child);
+        let (root_ticket, root_node) = {
+            let state = bridge.lock();
+            let ticket = state.ticket("pianino.studio").unwrap();
+            let node = state.resolve(&ticket).unwrap().clone();
+            (ticket, node)
+        };
+        let root = create(bridge.clone(), root_ticket, &root_node);
+        assert_eq!(query(interface(root, SIMPLE_SLOT), &ADVISE, &mut out), OK);
+        let advise_pointer = out.cast::<Interface>();
+        let array = unsafe { SafeArrayCreateVector(3, 7, 2) };
+        assert!(!array.is_null());
+        for (index, value) in [(7i32, 30005i32), (8, 30045)] {
+            assert_eq!(
+                unsafe { SafeArrayPutElement(array, &index, (&value as *const i32).cast()) },
+                OK
+            );
+        }
+        assert_eq!(advise_added(advise_pointer, 20004, array), OK);
+        assert_eq!(advise_added(advise_pointer, 20004, array), OK);
+        assert_eq!(bridge.property_interest().metric(994, 30045), 2);
+        assert_eq!(advise_removed(advise_pointer, 20004, array), OK);
+        assert!(bridge.property_interest().allows(30045));
+        assert!(!bridge.property_interest().allows(30010));
+        assert_eq!(advise_removed(advise_pointer, 20004, array), OK);
+        assert!(!bridge.property_interest().allows(30045));
+        let mut copied = 0i32;
+        assert_eq!(
+            unsafe { SafeArrayGetElement(array, &8, (&mut copied as *mut i32).cast()) },
+            OK
+        );
+        assert_eq!(copied, 30045);
+        assert_eq!(unsafe { SafeArrayDestroy(array) }, OK);
+        bridge.lock().close();
+        assert_eq!(advise_added(advise_pointer, 20004, null_mut()), UNAVAILABLE);
+        release_interface(advise_pointer);
+        release_owner(root);
+    }
+
     #[test]
     fn all_interfaces_share_one_com_identity_and_retained_object_fails_after_close() {
         let (bridge, ticket, node) = fixture();
