@@ -538,3 +538,157 @@ fn measured_ordered_row_traversal_10000() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+
+// A deliberately independent, allocation-heavy oracle for the exact old
+// display order, metadata filters, Unicode normalization and query rules.
+fn full_filter_oracle(lib: &Library, view: &View) -> Vec<usize> {
+    let songs = lib.songs();
+    let words = view.query.to_lowercase();
+    let terms: Vec<_> = words.split_whitespace().collect();
+    let mut rows = previous_rows(lib, view.set);
+    if view.alphabetical {
+        // Old alphabetical ordering is stable ID order for equal titles,
+        // irrespective of the manual order within this collection.
+        rows.sort_unstable();
+        rows.sort_by_cached_key(|&i| songs[i].title.to_lowercase());
+    }
+    rows.retain(|&i| {
+        let song = &songs[i];
+        let name = song.path.file_name().unwrap_or_default().to_string_lossy();
+        let mut text = format!("{} {name}", song.title);
+        for tag in lib.tags(song.id) {
+            text.push(' ');
+            text.push_str(tag);
+        }
+        (!view.favorites || song.favorite)
+            && (!view.unchecked || !lib.checked(song.id))
+            && terms.iter().all(|word| text.to_lowercase().contains(word))
+    });
+    rows
+}
+
+#[test]
+fn indexed_refinement_and_revision_match_full_search_after_all_mutations() {
+    let (dir, mut lib, mut view) = four("revision-filter");
+    let set = lib.create_set("Концерт", &[1, 2, 4]).unwrap();
+    lib.edit_tags(&[1, 2], "СЦЕНА, 🎹", crate::library::TagEdit::Add).unwrap();
+    let cases = [
+        ("", false, false, None, false),
+        ("м", false, false, None, false),
+        ("ма", false, false, None, false),
+        ("мар", false, false, None, false),
+        ("м", false, false, None, false),
+        ("MID сц", false, false, None, false),
+        ("сцена mid", false, false, None, false),
+        ("🎹 СЦЕНА", false, false, Some(set), true),
+        ("🎹", true, false, Some(set), true),
+        ("", false, true, Some(set), true),
+        ("", false, false, None, true),
+    ];
+    for phase in 0..7 {
+        match phase {
+            1 => lib.rename_group(&[2, 1], "Концерт").unwrap(),
+            2 => lib.favorite(&[1, 2], true).unwrap(),
+            3 => lib.verify(&[2], true).unwrap(),
+            4 => lib.exclude(set, &[2]).unwrap(),
+            5 => lib.remove(&[1]).unwrap(),
+            6 => {
+                lib.undo().unwrap();
+                lib.undo_exclude().unwrap();
+                lib = Library::open(dir.clone()).unwrap();
+            }
+            _ => {}
+        }
+        for (query, favorites, unchecked, scope, alphabetical) in cases {
+            view.query = query.into();
+            view.favorites = favorites;
+            view.unchecked = unchecked;
+            view.set = scope;
+            view.alphabetical = alphabetical;
+            let keep = view.selected(&lib);
+            view.filter(&lib, keep);
+            assert_eq!(view.rows, full_filter_oracle(&lib, &view));
+            let wanted = keep.filter(|id| view.visible_ids(&lib).contains(id))
+                .or_else(|| view.song(&lib, 0).map(|s| s.id));
+            assert_eq!(view.selected(&lib), wanted);
+            assert_eq!(view.ids(), wanted.into_iter().collect::<Vec<_>>());
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn same_revision_from_another_directory_cannot_reuse_indexed_rows() {
+    let (dir, lib, mut view) = four("stamp-a");
+    let other = dir.with_extension("other");
+    fs::create_dir(&other).unwrap();
+    let mut alternate = Library::open(other.clone()).unwrap();
+    alternate.add(vec![(other.join("Другая.mid"), [17; 32])]).unwrap();
+    view.query = "Другая".into();
+    view.filter(&alternate, None);
+    assert_eq!(view.visible_ids(&alternate), [1]);
+    view.filter(&lib, None);
+    assert!(view.rows.is_empty());
+    fs::remove_dir_all(other).unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "paired actual 10000-row search and refinement workload"]
+fn measured_indexed_search_10000() {
+    use std::{hint::black_box, time::Instant};
+    let dir = std::env::temp_dir().join(format!("pn-view-index-ab-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=10_000u64).map(|id| {
+        let mut digest = [0; 32];
+        digest[..8].copy_from_slice(&id.to_le_bytes());
+        (dir.join(format!("Композиция-{id:05}.mid")), digest)
+    }).collect()).unwrap();
+    let queries = ["", "Ком", "Композиция-0", "Композиция-00", "Композиция-001",
+        "Композиция-0012", "Композиция-001", "mid 001", "", "композиция-099",
+        "композиция-0999", "несуществующий", ""];
+    let mut control = View::default();
+    control.rebuild(&lib, None);
+    let expected: Vec<_> = queries.iter().map(|q| {
+        control.query = (*q).into();
+        full_filter_oracle(&lib, &control)
+    }).collect();
+    let normalized = control.search.normalized.clone();
+    let mut timings = [Vec::new(), Vec::new()];
+    for pair in 0..5 {
+        for arm in [pair % 2, 1 - pair % 2] {
+            let mut view = View::default();
+            view.rebuild(&lib, None);
+            let start = Instant::now();
+            for _ in 0..100 {
+                for (q, expected) in queries.iter().zip(&expected) {
+                    view.query = (*q).into();
+                    if arm == 0 {
+                        // Pre-existing normalized cache, but the original
+                        // filter traversed all rows for every query.
+                        let words = q.to_lowercase();
+                        let terms: Vec<_> = words.split_whitespace().collect();
+                        view.rows.clear();
+                        lib.for_each_ordered_row(None, |i| {
+                            if terms.iter().all(|word| normalized[i].contains(word)) {
+                                view.rows.push(i);
+                            }
+                        });
+                        view.select(&lib, 0, false, false);
+                    } else {
+                        view.filter(&lib, None);
+                    }
+                    assert_eq!(&view.rows, expected);
+                    black_box(&view.rows);
+                }
+            }
+            timings[arm].push(start.elapsed().as_secs_f64() * 1000.);
+        }
+    }
+    for arm in &mut timings { arm.sort_by(f64::total_cmp); }
+    println!("PN_LIBRARY_QUERY_AB songs=10000 queries=1300 pairs=5 old_ms={} new_ms={}",
+        timings[0][2], timings[1][2]);
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -57,6 +57,8 @@ jobs:
         run: |
           cargo test --release --frozen -p pianino-neon --bin pianino-neon accessibility::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_stable_scene_publication -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
   native:
     runs-on: windows-2022
     timeout-minutes: 40

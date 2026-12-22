@@ -2,7 +2,119 @@
 //! move applies only to the full library or the current named collection.
 //! Keep the current song attached to its ID while searching or sorting.
 use crate::library::{Id, Library, Song};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, path::PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Scope {
+    set: Option<Id>,
+    alphabetical: bool,
+}
+
+#[derive(Clone, Debug)]
+struct FilterKey {
+    scope: Scope,
+    favorites: bool,
+    unchecked: bool,
+    terms: Vec<String>,
+}
+
+impl FilterKey {
+    fn refines(&self, previous: &Self) -> bool {
+        self.scope == previous.scope
+            && (!previous.favorites || self.favorites)
+            && (!previous.unchecked || self.unchecked)
+            // For exact substring AND semantics, every old term must
+            // occur inside some new term. Unicode lowercasing happens
+            // before splitting. No assumed byte-prefix or fuzzy match.
+            && previous
+                .terms
+                .iter()
+                .all(|old| self.terms.iter().any(|new| new.contains(old)))
+    }
+}
+
+#[derive(Default)]
+struct SearchIndex {
+    stamp: Option<(PathBuf, Option<[u8; 32]>)>,
+    normalized: Vec<String>,
+    alphabetical: Vec<usize>,
+    flags: Vec<(bool, bool)>,
+    scope: Option<Scope>,
+    ordered: Vec<usize>,
+    previous: Option<FilterKey>,
+}
+
+impl SearchIndex {
+    fn refresh(&mut self, lib: &Library) {
+        let (path, revision) = lib.view_stamp();
+        if self.stamp.as_ref().is_some_and(|(old, hash)| {
+            old.as_path() == path && *hash == revision
+        }) {
+            return;
+        }
+        let songs = lib.songs();
+        self.normalized = songs
+            .iter()
+            .map(|s| {
+                let name = s.path.file_name().unwrap_or_default().to_string_lossy();
+                let mut words = format!("{} {name}", s.title);
+                for tag in lib.tags(s.id) {
+                    words.push(' ');
+                    words.push_str(tag);
+                }
+                words.to_lowercase()
+            })
+            .collect();
+        self.alphabetical = (0..songs.len()).collect();
+        self.alphabetical
+            .sort_by_cached_key(|&i| songs[i].title.to_lowercase());
+        self.flags = songs
+            .iter()
+            .map(|s| (s.favorite, lib.checked(s.id)))
+            .collect();
+        self.stamp = Some((path.to_owned(), revision));
+        self.scope = None;
+        self.ordered.clear();
+        self.previous = None;
+    }
+
+    fn order(&mut self, lib: &Library, scope: &Scope) {
+        if self.scope.as_ref() == Some(scope) {
+            return;
+        }
+        self.ordered.clear();
+        if scope.alphabetical {
+            let members = scope
+                .set
+                .and_then(|id| lib.sets().iter().find(|s| s.id == id));
+            self.ordered.extend(self.alphabetical.iter().copied().filter(|&i| {
+                members.is_none_or(|set| set.members.contains(&lib.songs()[i].id))
+            }));
+        } else {
+            lib.for_each_ordered_row(scope.set, |i| self.ordered.push(i));
+        }
+        self.scope = Some(scope.clone());
+        self.previous = None;
+    }
+
+    fn filter(&mut self, lib: &Library, key: FilterKey, rows: &mut Vec<usize>) {
+        self.refresh(lib);
+        self.order(lib, &key.scope);
+        let matches = |&i: &usize| {
+            let (favorite, checked) = self.flags[i];
+            (!key.favorites || favorite)
+                && (!key.unchecked || !checked)
+                && key.terms.iter().all(|word| self.normalized[i].contains(word))
+        };
+        if self.previous.as_ref().is_some_and(|old| key.refines(old)) {
+            rows.retain(matches);
+        } else {
+            rows.clear();
+            rows.extend(self.ordered.iter().copied().filter(matches));
+        }
+        self.previous = Some(key);
+    }
+}
 
 #[derive(Default)]
 pub struct View {
@@ -18,8 +130,7 @@ pub struct View {
     /// navigation change therefore resumes the existing page-follow behavior.
     viewport: Option<(usize, usize)>,
     anchor: usize,
-    normalized: Vec<String>,
-    order: Vec<usize>,
+    search: SearchIndex,
 }
 impl View {
     pub fn first_row(&self, visible: usize) -> usize {
@@ -45,57 +156,26 @@ impl View {
         Some(self.song(lib, self.current)?.id)
     }
     pub fn rebuild(&mut self, lib: &Library, keep: Option<Id>) {
-        let songs = lib.songs();
-        self.normalized = songs
-            .iter()
-            .map(|s| {
-                let name = s.path.file_name().unwrap_or_default().to_string_lossy();
-                let mut words = format!("{} {name}", s.title);
-                for tag in lib.tags(s.id) {
-                    words.push(' ');
-                    words.push_str(tag);
-                }
-                words.to_lowercase()
-            })
-            .collect();
-        self.order = (0..songs.len()).collect();
-        self.order
-            .sort_by_cached_key(|&i| songs[i].title.to_lowercase());
-        self.filter(lib, keep)
+        // A failed writer or unchanged snapshot need not lowercase and sort
+        // the whole library again. Successful edits automatically invalidate
+        // the index, including metadata, removal, undo and manual order.
+        self.filter(lib, keep);
     }
     pub fn filter(&mut self, lib: &Library, keep: Option<Id>) {
-        let words = self.query.to_lowercase();
-        let terms: Vec<_> = words.split_whitespace().collect();
-        let songs = lib.songs();
-        let members = self
-            .set
-            .and_then(|id| lib.sets().iter().find(|s| s.id == id));
-        if members.is_none() {
+        if self.set.is_some_and(|id| !lib.sets().iter().any(|s| s.id == id)) {
             self.set = None;
         }
-        let matches = |&i: &usize| {
-            (!self.favorites || songs[i].favorite)
-                && (!self.unchecked || !lib.checked(songs[i].id))
-                && terms.iter().all(|word| self.normalized[i].contains(word))
+        let key = FilterKey {
+            scope: Scope {
+                set: self.set,
+                alphabetical: self.alphabetical,
+            },
+            favorites: self.favorites,
+            unchecked: self.unchecked,
+            terms: self.query.to_lowercase().split_whitespace().map(str::to_owned).collect(),
         };
-        self.rows.clear();
-        if self.alphabetical {
-            self.rows.extend(
-                self.order
-                    .iter()
-                    .copied()
-                    .filter(|&i| members.is_none_or(|set| set.members.contains(&songs[i].id)))
-                    .filter(matches),
-            );
-        } else {
-            // Walk live row indices directly. No intermediate ID vector
-            // or second lookup for manually moved rows.
-            lib.for_each_ordered_row(self.set, |i| {
-                if matches(&i) {
-                    self.rows.push(i);
-                }
-            });
-        }
+        self.search.filter(lib, key, &mut self.rows);
+        let songs = lib.songs();
         let pos = keep
             .and_then(|id| self.rows.iter().position(|&i| songs[i].id == id))
             .unwrap_or(0);

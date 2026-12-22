@@ -887,6 +887,14 @@ impl Library {
         &self.index.songs
     }
 
+    /// Identity of this immutable in-memory library snapshot. The path
+    /// matters for portable relative members. A failed or no-op commit does
+    /// not advance the identity; a successful publication replaces it.
+    #[allow(dead_code)]
+    pub(crate) fn view_stamp(&self) -> (&Path, Option<Digest>) {
+        (&self.path, self.revision)
+    }
+
     /// The identity reused by plan_merge, including a removed entry that can
     /// be restored. Per-song local preferences outlive removal from the list.
     pub fn known_song_id(&self, digest: [u8; 32]) -> Option<Id> {
