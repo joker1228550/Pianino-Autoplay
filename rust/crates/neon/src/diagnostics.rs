@@ -396,8 +396,11 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
     if segments.len() == 1 {
         return decode(segments[0]);
     }
-    if segments.is_empty() || segments.len() > MAX_SEGMENTS
-        || segments.iter().any(|segment| segment.len() > MAX_RAW_BYTES as usize)
+    if segments.is_empty()
+        || segments.len() > MAX_SEGMENTS
+        || segments
+            .iter()
+            .any(|segment| segment.len() > MAX_RAW_BYTES as usize)
     {
         return Err(BAD);
     }
@@ -409,7 +412,8 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
     let mut chain = identity;
     let mut sequence = 0u64;
     let mut raw = Vec::new();
-    raw.try_reserve(segments.iter().map(|s| s.len()).sum()).map_err(|_| BAD)?;
+    raw.try_reserve(segments.iter().map(|s| s.len()).sum())
+        .map_err(|_| BAD)?;
     raw.extend(header);
     let mut partial_header = false;
     let size = V2_PAYLOAD + HASH;
@@ -451,9 +455,16 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
         // Preserve the validated prefix, but never present a torn
         // continuation as a completed journal.
         result.incomplete = true;
-        result.text = result.text.replace("partial-tail=false", "partial-tail=true");
+        result.text = result
+            .text
+            .replace("partial-tail=false", "partial-tail=true");
     }
-    writeln!(result.text, "segments={};continuation-partial={partial_header}", segments.len()).unwrap();
+    writeln!(
+        result.text,
+        "segments={};continuation-partial={partial_header}",
+        segments.len()
+    )
+    .unwrap();
     Ok(result)
 }
 
@@ -814,7 +825,9 @@ mod writer {
         if segment == 0 || segment >= MAX_SEGMENTS {
             return Err(io::Error::other("Diagnostic segment limit"));
         }
-        let stem = first.file_stem().and_then(|s| s.to_str())
+        let stem = first
+            .file_stem()
+            .and_then(|s| s.to_str())
             .ok_or_else(|| io::Error::other("Diagnostic identity"))?;
         Ok(first.with_file_name(format!("{stem}-s{segment:02x}.pndiag")))
     }
@@ -824,7 +837,13 @@ mod writer {
         receiver: mpsc::Receiver<Entry>,
         progress: &Progress,
     ) -> io::Result<()> {
-        run_with_limits(directory, receiver, progress, MAX_RAW_BYTES, MAX_COMMENT_BYTES)
+        run_with_limits(
+            directory,
+            receiver,
+            progress,
+            MAX_RAW_BYTES,
+            MAX_COMMENT_BYTES,
+        )
     }
 
     fn run_with_limits(
@@ -850,16 +869,23 @@ mod writer {
         let mut comment_bytes = 0u64;
         let record_size = (V2_PAYLOAD + HASH) as u64;
         for entry in receiver {
-            let next = sequence.checked_add(1).ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;
-            let line = entry.comment.as_ref().map(|comment| format!(
-                "event={next};routes={};result={}\n{}\n\n",
-                entry.routes.label(), entry.finding.label(), comment
-            ));
+            let next = sequence
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;
+            let line = entry.comment.as_ref().map(|comment| {
+                format!(
+                    "event={next};routes={};result={}\n{}\n\n",
+                    entry.routes.label(),
+                    entry.finding.label(),
+                    comment
+                )
+            });
             let line_bytes = line.as_ref().map_or(0, |line| line.len() as u64);
             if line_bytes > comment_limit {
                 return Err(io::Error::other("Diagnostic comment size limit"));
             }
-            if segment_bytes + record_size > raw_limit || comment_bytes + line_bytes > comment_limit {
+            if segment_bytes + record_size > raw_limit || comment_bytes + line_bytes > comment_limit
+            {
                 if sequence == 0 || segment + 1 >= MAX_SEGMENTS {
                     return Err(io::Error::other("Diagnostic journal segment limit"));
                 }
@@ -919,10 +945,16 @@ mod writer {
     }
 
     #[cfg(test)]
-    pub(super) fn rotation_fixture(directory: PathBuf, entries: Vec<Entry>, raw_limit: u64, comment_limit: u64) -> io::Result<u64> {
+    pub(super) fn rotation_fixture(
+        directory: PathBuf,
+        entries: Vec<Entry>,
+        raw_limit: u64,
+        comment_limit: u64,
+    ) -> io::Result<u64> {
         let (send, receive) = mpsc::channel();
         for entry in entries {
-            send.send(entry).map_err(|_| io::Error::other("fixture channel"))?;
+            send.send(entry)
+                .map_err(|_| io::Error::other("fixture channel"))?;
         }
         drop(send);
         let progress = Progress::default();
@@ -1212,16 +1244,35 @@ pub(crate) use writer::{Logger, Status};
 pub(crate) fn rotation_test_artifact(directory: std::path::PathBuf) -> std::io::Result<u64> {
     let selected = Routes::parse("T18").unwrap();
     let make = |kind, elapsed_ms, routes, finding, comment: Option<&str>| Entry {
-        event: Event { kind, time_ms: 100, state: Snapshot::default(), lost: 0 },
-        elapsed_ms, routes, finding, comment: comment.map(str::to_owned),
+        event: Event {
+            kind,
+            time_ms: 100,
+            state: Snapshot::default(),
+            lost: 0,
+        },
+        elapsed_ms,
+        routes,
+        finding,
+        comment: comment.map(str::to_owned),
     };
-    writer::rotation_fixture(directory, vec![
-        make(Kind::Started, 0, Routes::default(), Finding::None, None),
-        make(Kind::ManualStart, 10, selected, Finding::None, None),
-        make(Kind::ManualMarker, 20, selected, Finding::Failure, Some("PRIVATE-ROTATION-COMMENT")),
-        make(Kind::ManualStop, 30, selected, Finding::None, None),
-        make(Kind::Closed, 40, Routes::default(), Finding::None, None),
-    ], 330, 512)
+    writer::rotation_fixture(
+        directory,
+        vec![
+            make(Kind::Started, 0, Routes::default(), Finding::None, None),
+            make(Kind::ManualStart, 10, selected, Finding::None, None),
+            make(
+                Kind::ManualMarker,
+                20,
+                selected,
+                Finding::Failure,
+                Some("PRIVATE-ROTATION-COMMENT"),
+            ),
+            make(Kind::ManualStop, 30, selected, Finding::None, None),
+            make(Kind::Closed, 40, Routes::default(), Finding::None, None),
+        ],
+        330,
+        512,
+    )
 }
 
 #[cfg(test)]
@@ -1235,49 +1286,103 @@ mod tests {
     #[test]
     fn actual_rotation_preserves_sequence_route_findings_and_private_comments() {
         static NEXT_ROTATION: AtomicUsize = AtomicUsize::new(0);
-        let base = std::env::temp_dir().join(format!("pn-diag-rotation-{}-{}", std::process::id(), NEXT_ROTATION.fetch_add(1, Ordering::Relaxed)));
+        let base = std::env::temp_dir().join(format!(
+            "pn-diag-rotation-{}-{}",
+            std::process::id(),
+            NEXT_ROTATION.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir(&base).unwrap();
         let routes = Routes::parse("T18,T43.05").unwrap();
         let make = |kind, elapsed_ms, routes, finding, comment: Option<&str>| Entry {
-            event: Event { kind, time_ms: 100, state: Snapshot::default(), lost: 0 },
+            event: Event {
+                kind,
+                time_ms: 100,
+                state: Snapshot::default(),
+                lost: 0,
+            },
             elapsed_ms,
             routes,
             finding,
             comment: comment.map(str::to_owned),
         };
-        for (index, (raw_limit, comment_limit)) in [(330, 512), (4096, 110)].into_iter().enumerate() {
+        for (index, (raw_limit, comment_limit)) in [(330, 512), (4096, 110)].into_iter().enumerate()
+        {
             let directory = base.join(index.to_string());
             let events = vec![
                 make(Kind::Started, 0, Routes::default(), Finding::None, None),
                 make(Kind::ManualStart, 10, routes, Finding::None, None),
-                make(Kind::ManualMarker, 20, routes, Finding::Failure, Some("PRIVATE-FIXTURE-AAAAAAAAAAAAAAA")),
-                make(Kind::ManualMarker, 30, routes, Finding::Passed, Some("PRIVATE-FIXTURE-BBBBBBBBBBBBBBB")),
+                make(
+                    Kind::ManualMarker,
+                    20,
+                    routes,
+                    Finding::Failure,
+                    Some("PRIVATE-FIXTURE-AAAAAAAAAAAAAAA"),
+                ),
+                make(
+                    Kind::ManualMarker,
+                    30,
+                    routes,
+                    Finding::Passed,
+                    Some("PRIVATE-FIXTURE-BBBBBBBBBBBBBBB"),
+                ),
                 make(Kind::ManualStop, 40, routes, Finding::None, None),
                 make(Kind::Closed, 50, Routes::default(), Finding::None, None),
             ];
-            let written = writer::rotation_fixture(directory.clone(), events, raw_limit, comment_limit).unwrap();
-            let mut files = fs::read_dir(&directory).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|ext| ext == "pndiag")).collect::<Vec<_>>();
+            let written =
+                writer::rotation_fixture(directory.clone(), events, raw_limit, comment_limit)
+                    .unwrap();
+            let mut files = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .filter(|path| path.extension().is_some_and(|ext| ext == "pndiag"))
+                .collect::<Vec<_>>();
             files.sort_by_key(|path| {
                 let name = path.file_stem().unwrap().to_str().unwrap();
-                name.rsplit_once("-s").map_or(0, |(_, s)| usize::from_str_radix(s, 16).unwrap())
+                name.rsplit_once("-s")
+                    .map_or(0, |(_, s)| usize::from_str_radix(s, 16).unwrap())
             });
             assert!(files.len() > 1);
-            let data = files.iter().map(|path| fs::read(path).unwrap()).collect::<Vec<_>>();
-            assert_eq!(written, data.iter().map(|bytes| bytes.len() as u64).sum::<u64>());
+            let data = files
+                .iter()
+                .map(|path| fs::read(path).unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                written,
+                data.iter().map(|bytes| bytes.len() as u64).sum::<u64>()
+            );
             assert!(data.iter().all(|bytes| bytes.len() as u64 <= raw_limit));
             let refs = data.iter().map(Vec::as_slice).collect::<Vec<_>>();
             let result = decode_segments(&refs).unwrap();
             assert_eq!(result.records, 6);
             assert!(!result.incomplete);
-            assert!(result.text.contains("manual.route=T18;reported-failure=1;reported-pass=1"));
+            assert!(
+                result
+                    .text
+                    .contains("manual.route=T18;reported-failure=1;reported-pass=1")
+            );
             assert!(!result.text.contains("PRIVATE-FIXTURE"));
-            let private = fs::read_dir(&directory).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.file_name().unwrap().to_str().unwrap().ends_with(".pncomment.txt")).map(|path| {
-                let raw = fs::read_to_string(path).unwrap();
-                assert!(raw.len() as u64 <= comment_limit);
-                raw
-            }).collect::<Vec<_>>().join("");
+            let private = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .filter(|path| {
+                    path.file_name()
+                        .unwrap()
+                        .to_str()
+                        .unwrap()
+                        .ends_with(".pncomment.txt")
+                })
+                .map(|path| {
+                    let raw = fs::read_to_string(path).unwrap();
+                    assert!(raw.len() as u64 <= comment_limit);
+                    raw
+                })
+                .collect::<Vec<_>>()
+                .join("");
             assert!(private.contains("event=3;") && private.contains("event=4;"));
-            assert!(private.contains("PRIVATE-FIXTURE-AAAA") && private.contains("PRIVATE-FIXTURE-BBBB"));
+            assert!(
+                private.contains("PRIVATE-FIXTURE-AAAA")
+                    && private.contains("PRIVATE-FIXTURE-BBBB")
+            );
             // Missing/reordered continuation or modified complete record refuses the chain.
             let mut swapped = refs.clone();
             swapped.swap(0, 1);

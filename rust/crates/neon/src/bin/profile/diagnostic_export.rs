@@ -68,14 +68,23 @@ fn queue(profile: &Path) -> String {
 fn journal_part(name: &str) -> Option<(String, usize)> {
     let value = name.strip_prefix("session-")?.strip_suffix(".pndiag")?;
     let parts: Vec<_> = value.split('-').collect();
-    if !matches!(parts.len(), 3 | 4) || !parts.iter().take(3).zip([32, 8, 2]).all(|(part, len)| {
-        part.len() == len && part.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    }) {
+    if !matches!(parts.len(), 3 | 4)
+        || !parts.iter().take(3).zip([32, 8, 2]).all(|(part, len)| {
+            part.len() == len
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
+    {
         return None;
     }
     let segment = if parts.len() == 4 {
         let suffix = parts[3].strip_prefix('s')?;
-        if suffix.len() != 2 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        if suffix.len() != 2
+            || !suffix
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
             return None;
         }
         let index = usize::from(u8::from_str_radix(suffix, 16).ok()?);
@@ -114,7 +123,10 @@ fn runtime(profile: &Path) -> Result<String> {
         let entry = entry.map_err(|_| BAD)?;
         let name = entry.file_name();
         if let Some((identity, part)) = name.to_str().and_then(journal_part) {
-            names.entry(identity).or_default().push((part, entry.path()));
+            names
+                .entry(identity)
+                .or_default()
+                .push((part, entry.path()));
         } else {
             skipped += 1;
         }
@@ -127,13 +139,25 @@ fn runtime(profile: &Path) -> Result<String> {
     let mut records = 0usize;
     for (_, mut parts) in names {
         parts.sort_unstable_by_key(|(part, _)| *part);
-        if parts.len() > diagnostics::MAX_SEGMENTS || parts.iter().enumerate().any(|(index, (part, _))| index != *part) {
+        if parts.len() > diagnostics::MAX_SEGMENTS
+            || parts
+                .iter()
+                .enumerate()
+                .any(|(index, (part, _))| index != *part)
+        {
             unavailable += 1;
             continue;
         }
         guard.check()?;
-        let limit = if parts.len() == 1 { diagnostics::MAX_EXPORT as u64 } else { diagnostics::MAX_RAW_BYTES };
-        let files = parts.iter().map(|(_, path)| read(path, limit)).collect::<Result<Vec<_>>>();
+        let limit = if parts.len() == 1 {
+            diagnostics::MAX_EXPORT as u64
+        } else {
+            diagnostics::MAX_RAW_BYTES
+        };
+        let files = parts
+            .iter()
+            .map(|(_, path)| read(path, limit))
+            .collect::<Result<Vec<_>>>();
         let Ok(files) = files else {
             unavailable += 1;
             continue;
@@ -143,7 +167,10 @@ fn runtime(profile: &Path) -> Result<String> {
         let digest = if files.len() == 1 {
             sha256(&files[0])
         } else {
-            let hashes = files.iter().flat_map(|bytes| sha256(bytes)).collect::<Vec<_>>();
+            let hashes = files
+                .iter()
+                .flat_map(|bytes| sha256(bytes))
+                .collect::<Vec<_>>();
             sha256(&hashes)
         };
         if !seen.insert(digest) {
@@ -738,9 +765,16 @@ mod tests {
         assert!(text.contains("segments=3"));
         assert!(text.contains("reported-failure=1"));
         assert!(!text.contains("PRIVATE-ROTATION-COMMENT"));
-        let middle = fs::read_dir(&directory).unwrap()
+        let middle = fs::read_dir(&directory)
+            .unwrap()
             .map(|entry| entry.unwrap().path())
-            .find(|path| path.file_name().unwrap().to_str().unwrap().ends_with("-s01.pndiag"))
+            .find(|path| {
+                path.file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .ends_with("-s01.pndiag")
+            })
             .unwrap();
         fs::remove_file(middle).unwrap();
         let broken = runtime(&fixture.0).unwrap();
