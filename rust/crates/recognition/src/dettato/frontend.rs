@@ -4,7 +4,7 @@
 //! Batch-one, sparse triangular filters, reusable FFT plans and scratch,
 //! explicit channel/time/bin layout and cancellable bounded computation.
 use super::{
-    INVALID, check,
+    INVALID, check, parallel,
     spectral::{Fft, validate_pcm, validate_pcm_limit},
     transcriber::RATE,
 };
@@ -196,6 +196,32 @@ impl Spectrum {
         }
         check(cancel)
     }
+
+    /// Each output row keeps the original absolute centre, FFT operation
+    /// order and filter sum. Scratch is private to a bounded worker.
+    fn fill_rows(
+        &self,
+        pcm: &[f32],
+        output: &mut [f32],
+        cancel: &AtomicBool,
+        workers: usize,
+        transform: impl Fn(f32) -> f32 + Sync,
+    ) -> Result<(), String> {
+        let width = self.bands.filters.len();
+        parallel::blocks(output, width, workers, |first, rows| {
+            let mut work = self.fft.scratch();
+            let mut power = vec![0.; self.fft.bins()];
+            for (i, row) in rows.chunks_exact_mut(width).enumerate() {
+                self.fft
+                    .centered_power(pcm, (first + i) * HOP, &mut work, &mut power, cancel)?;
+                self.bands.apply(&power, row)?;
+                for value in row {
+                    *value = transform(*value);
+                }
+            }
+            check(cancel)
+        })
+    }
 }
 
 /// Output [channel, frame, bin], with no padded final frame. Extended
@@ -225,15 +251,35 @@ impl Features {
         self.into_grouper_with::<NativeMath>(cancel)
     }
 
-    fn into_grouper_with<M: FrontendMath>(mut self, cancel: &AtomicBool) -> Result<Self, String> {
+    fn into_grouper_with<M: FrontendMath>(self, cancel: &AtomicBool) -> Result<Self, String> {
+        let workers = parallel::spectral_workers(
+            "pcen",
+            self.channels,
+            self.log_power.len().saturating_mul(20),
+        );
+        self.into_grouper_workers::<M>(cancel, workers)
+    }
+
+    fn into_grouper_workers<M: FrontendMath>(
+        mut self,
+        cancel: &AtomicBool,
+        workers: usize,
+    ) -> Result<Self, String> {
         check(cancel)?;
         if self.log_power.len() != self.channels * self.frames * BINS || self.frames == 0 {
             return Err(INVALID.into());
         }
-        for channel in self.log_power.chunks_exact_mut(self.frames * BINS) {
-            pcen_with::<M>(channel, self.frames, cancel)?;
-            standardise(channel, cancel)?;
-        }
+        let frames = self.frames;
+        // A complete channel is indivisible: the causal PCEN history and
+        // both standardisation reductions retain their serial order.
+        parallel::blocks(&mut self.log_power, frames * BINS, workers, |_, rows| {
+            for channel in rows.chunks_exact_mut(frames * BINS) {
+                pcen_with::<M>(channel, frames, cancel)?;
+                standardise(channel, cancel)?;
+            }
+            Ok(())
+        })?;
+        check(cancel)?;
         Ok(self)
     }
 }
@@ -336,6 +382,74 @@ impl Plan {
     }
 
     fn compute_validated_with<M: FrontendMath>(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+    ) -> Result<Features, String> {
+        let frames = pcm.len() / HOP;
+        let workers = parallel::spectral_workers(
+            "hcqt",
+            frames,
+            frames.saturating_mul(self.extended_bins).saturating_mul(64),
+        );
+        if workers == 1 {
+            self.compute_serial_with::<M>(pcm, cancel)
+        } else {
+            self.compute_parallel_with::<M>(pcm, cancel, workers)
+        }
+    }
+
+    fn compute_parallel_with<M: FrontendMath>(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+        workers: usize,
+    ) -> Result<Features, String> {
+        check(cancel)?;
+        let frames = pcm.len() / HOP;
+        let channels = self.shifts.len() + self.short.len();
+        let mut result = Features {
+            channels,
+            frames,
+            extended_bins: self.extended_bins,
+            lo: self.lo,
+            log_power: vec![0.; channels * frames * BINS],
+            extended_power: vec![0.; frames * self.extended_bins],
+        };
+        // Write directly into the already allocated final feature maps.
+        self.long
+            .fill_rows(pcm, &mut result.extended_power, cancel, workers, |v| v)?;
+        let width = frames * BINS;
+        let (harmonic, short_maps) = result.log_power.split_at_mut(self.shifts.len() * width);
+        let extended = &result.extended_power;
+        parallel::blocks(harmonic, width, workers, |first, rows| {
+            for (c, channel) in rows.chunks_exact_mut(width).enumerate() {
+                let offset = self.shifts[first + c];
+                for (row, bands) in channel
+                    .chunks_exact_mut(BINS)
+                    .zip(extended.chunks_exact(self.extended_bins))
+                {
+                    check(cancel)?;
+                    for (dst, &v) in row.iter_mut().zip(&bands[offset..offset + BINS]) {
+                        *dst = M::ln(v + EPS);
+                    }
+                }
+            }
+            Ok(())
+        })?;
+        for (short, channel) in self.short.iter().zip(short_maps.chunks_exact_mut(width)) {
+            short.fill_rows(pcm, channel, cancel, workers, |v| M::ln(v + EPS))?;
+        }
+        if !result.log_power.iter().all(|x| x.is_finite()) {
+            return Err(INVALID.into());
+        }
+        check(cancel)?;
+        Ok(result)
+    }
+
+    // Preserve the original streaming reference for small recordings,
+    // single-worker jobs and explicit numerical A/B checks.
+    fn compute_serial_with<M: FrontendMath>(
         &self,
         pcm: &[f32],
         cancel: &AtomicBool,
