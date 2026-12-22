@@ -8,6 +8,52 @@ pub const SOURCE_LIMIT: usize = 512 * 1024 * 1024;
 const SOURCE_SECONDS: u64 = 10_800;
 const ANALYSIS_SECONDS: u64 = 1800;
 
+/// Native clock of a completely validated source, before range preparation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceGeometry {
+    pub rate: u32,
+    pub channels: u16,
+    pub frames: u64,
+}
+
+impl SourceGeometry {
+    pub fn new(rate: u32, channels: u16, frames: u64) -> Result<Self, &'static str> {
+        if !(8000..=192000).contains(&rate)
+            || !(1..=2).contains(&channels)
+            || frames == 0
+            || frames > SOURCE_SECONDS * u64::from(rate)
+        {
+            return Err(BAD);
+        }
+        Ok(Self {
+            rate,
+            channels,
+            frames,
+        })
+    }
+
+    pub fn selection(self, request: Option<Selection>) -> Result<Range<u64>, &'static str> {
+        request
+            .unwrap_or(Selection {
+                start_us: 0,
+                end_us: None,
+            })
+            .frames(self.rate, self.frames)
+    }
+
+    /// Display only; selection uses the exact integer source-frame clock.
+    pub fn duration_label(self) -> String {
+        let milliseconds = self.frames * 1000 / u64::from(self.rate);
+        format!(
+            "{}:{:02}:{:02}.{:03}",
+            milliseconds / 3_600_000,
+            milliseconds / 60_000 % 60,
+            milliseconds / 1000 % 60,
+            milliseconds % 1000
+        )
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Selection {
     pub start_us: u64,

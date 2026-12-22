@@ -2,7 +2,11 @@
 //! playlists, remote data references, encrypted or ambiguous tracks to the
 //! operating-system media source. This is deliberately not a general MP4
 //! parser or a decoder. Media Foundation still validates actual AAC and PCM.
-use std::ops::Range;
+use std::{
+    io::{Read, Seek, SeekFrom},
+    ops::Range,
+    sync::atomic::AtomicBool,
+};
 
 const BAD: &str =
     "Нужен самостоятельный M4A/MP4: одна AAC-дорожка, без внешних ссылок, шифрования и фрагментов.";
@@ -342,7 +346,11 @@ pub(super) fn verify(bytes: &[u8], allow_video: bool) -> Result<()> {
     if media.is_empty() || media.len() > 16 {
         return Err(BAD.into());
     }
-    let moov = children(one(&top, b"moov")?)?;
+    verify_tracks(one(&top, b"moov")?, &media, allow_video)
+}
+
+fn verify_tracks(item: Item<'_>, media: &[Range<usize>], allow_video: bool) -> Result<()> {
+    let moov = children(item)?;
     if moov
         .iter()
         .any(|item| !matches!(&item.kind, b"mvhd" | b"trak" | b"udta" | b"meta" | b"free"))
@@ -352,7 +360,7 @@ pub(super) fn verify(bytes: &[u8], allow_video: bool) -> Result<()> {
     let mut audio = 0;
     let mut video = 0;
     for item in moov.iter().filter(|item| &item.kind == b"trak") {
-        if track(*item, &media)? {
+        if track(*item, media)? {
             audio += 1;
         } else {
             video += 1;
@@ -365,6 +373,103 @@ pub(super) fn verify(bytes: &[u8], allow_video: bool) -> Result<()> {
         return Err(BAD.into());
     }
     Ok(())
+}
+
+/// Same track/sample-table verifier as the slice route, but skip all mdat
+/// and free/skip payloads by absolute file offset. The retained metadata is
+/// bounded separately. The independent file digest still covers every byte.
+pub(super) fn verify_reader(
+    file: &mut (impl Read + Seek),
+    size: u64,
+    allow_video: bool,
+    stop: &AtomicBool,
+) -> Result<()> {
+    const METADATA_LIMIT: usize = 64 * 1024 * 1024;
+    let size = usize::try_from(size).map_err(|_| BAD)?;
+    if size > super::SOURCE_LIMIT {
+        return Err(BAD.into());
+    }
+    let mut at = 0usize;
+    let mut count = 0usize;
+    let mut ftyp = false;
+    let mut moov = None;
+    let mut media = Vec::new();
+    while at < size {
+        super::check(stop)?;
+        count += 1;
+        if count > MAX_BOXES || size - at < 8 {
+            return Err(BAD.into());
+        }
+        let mut raw = [0u8; 16];
+        file.seek(SeekFrom::Start(at as u64)).map_err(|_| BAD)?;
+        file.read_exact(&mut raw[..8]).map_err(|_| BAD)?;
+        let kind: [u8; 4] = raw[4..8].try_into().unwrap();
+        let (length, header) = match word(&raw, 0)? {
+            0 => return Err(BAD.into()),
+            1 => {
+                if size - at < 16 {
+                    return Err(BAD.into());
+                }
+                file.read_exact(&mut raw[8..]).map_err(|_| BAD)?;
+                (usize::try_from(long(&raw, 8)?).map_err(|_| BAD)?, 16)
+            }
+            n => (n as usize, 8),
+        };
+        let end = at.checked_add(length).ok_or(BAD)?;
+        if length < header || end > size || (count == 1 && kind != *b"ftyp") {
+            return Err(BAD.into());
+        }
+        let start = at + header;
+        match &kind {
+            b"ftyp"
+                if !ftyp
+                    && (8..=256).contains(&(end - start))
+                    && (end - start).is_multiple_of(4) =>
+            {
+                ftyp = true;
+            }
+            b"moov" if moov.is_none() => {
+                let len = end - start;
+                if len == 0 || len > METADATA_LIMIT {
+                    return Err("Таблицы контейнера MP4 превышают допустимый объём 64 МиБ.".into());
+                }
+                let mut bytes = Vec::new();
+                bytes.try_reserve_exact(len).map_err(|_| BAD)?;
+                bytes.resize(len, 0);
+                for block in bytes.chunks_mut(64 * 1024) {
+                    super::check(stop)?;
+                    file.read_exact(block).map_err(|_| BAD)?;
+                }
+                moov = Some((bytes, start));
+            }
+            b"mdat" => {
+                if start < end {
+                    if media.len() >= 16 {
+                        return Err(BAD.into());
+                    }
+                    media.push(start..end);
+                }
+            }
+            b"free" | b"skip" | b"wide" => {}
+            _ => return Err(BAD.into()),
+        }
+        at = end;
+    }
+    if !ftyp || media.is_empty() {
+        return Err(BAD.into());
+    }
+    let (bytes, start) = moov.ok_or(BAD)?;
+    super::check(stop)?;
+    verify_tracks(
+        Item {
+            kind: *b"moov",
+            data: &bytes,
+            start,
+        },
+        &media,
+        allow_video,
+    )?;
+    super::check(stop)
 }
 
 #[cfg(test)]
@@ -422,6 +527,58 @@ mod tests {
         let minf = join(b"minf", &[join(b"dinf", &[reference]), stbl]);
         let mdia = join(b"mdia", &[atom(b"hdlr", b"\0\0\0\0\0\0\0\0soun"), minf]);
         [ftyp, mdat, join(b"moov", &[join(b"trak", &[mdia])])].concat()
+    }
+
+    #[test]
+    fn seekable_parser_matches_slice_and_reads_no_media_payload() {
+        use std::io::Cursor;
+        struct Counted {
+            file: Cursor<Vec<u8>>,
+            count: usize,
+        }
+        impl Read for Counted {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                let n = self.file.read(out)?;
+                self.count += n;
+                Ok(n)
+            }
+        }
+        impl Seek for Counted {
+            fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+                self.file.seek(pos)
+            }
+        }
+        let stop = AtomicBool::new(false);
+        for (source, video) in [
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a").as_slice(),
+                false,
+            ),
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4").as_slice(),
+                true,
+            ),
+        ] {
+            let mut bytes = source.to_vec();
+            // A legal trailing metadata box must not cause a full-file read.
+            bytes.extend(atom(b"free", &vec![0u8; 1024 * 1024]));
+            let size = bytes.len() as u64;
+            let mut file = Counted {
+                file: Cursor::new(bytes.clone()),
+                count: 0,
+            };
+            assert!(verify(&bytes, video).is_ok());
+            verify_reader(&mut file, size, video, &stop).unwrap();
+            assert!(file.count < 16384);
+            for (old, new) in [(b"url ", b"urn "), (b"mp4a", b"enca"), (b"mdat", b"moof")] {
+                let mut bad = bytes.clone();
+                let at = bad.windows(4).position(|v| v == old).unwrap();
+                bad[at..at + 4].copy_from_slice(new);
+                assert!(verify(&bad, video).is_err());
+                assert!(verify_reader(&mut Cursor::new(bad), size, video, &stop).is_err());
+            }
+            assert!(verify_reader(&mut Cursor::new(bytes), size - 1, video, &stop).is_err());
+        }
     }
 
     #[test]

@@ -448,7 +448,10 @@ pub enum TransferProgress {
 
 impl TransferProgress {
     pub fn observe(&mut self, line: &str) {
-        self.observe_bounded(line, 64 * 1024 * 1024);
+        self.observe_bounded(
+            line,
+            pianino_neon::recognition_selection::SOURCE_LIMIT as u64,
+        );
     }
 
     pub fn observe_bounded(&mut self, line: &str, limit: u64) {
@@ -556,14 +559,27 @@ mod transfer_progress_tests {
     }
 
     #[test]
-    fn model_transfer_bound_does_not_raise_audio_download_limit() {
+    fn model_and_audio_transfer_limits_are_independent() {
         let mut audio = P::default();
         let mut models = P::default();
         let limit = pianino_neon::model_package::ARCHIVE_LIMIT;
-        let start = format!("link-progress=receive;bytes=0;total={limit}");
+        let audio_limit = pianino_neon::recognition_selection::SOURCE_LIMIT as u64;
+        let start = format!("link-progress=receive;bytes=0;total={audio_limit}");
         audio.observe(&start);
-        assert_eq!(audio, P::Invalid);
+        assert_eq!(
+            audio,
+            P::Receiving {
+                bytes: 0,
+                total: Some(audio_limit)
+            }
+        );
         models.observe_bounded(&start, limit);
+        assert_eq!(models, P::Invalid);
+        let mut models = P::default();
+        models.observe_bounded(
+            &format!("link-progress=receive;bytes=0;total={limit}"),
+            limit,
+        );
         models.observe_bounded(
             &format!("link-progress=receive;bytes={limit};total={limit}"),
             limit,
@@ -577,7 +593,7 @@ mod transfer_progress_tests {
     fn progress_rejects_invented_counts_regressions_and_phase_skips() {
         for bad in [
             "link-progress=receive;bytes=9;total=1000",
-            "link-progress=receive;bytes=0;total=67108865",
+            "link-progress=receive;bytes=0;total=536870913",
             "link-progress=publish;bytes=1000",
             "link-progress=receive;bytes=00;total=unknown",
         ] {
@@ -620,7 +636,7 @@ impl DownloadedSource {
             || !matches!(extension, "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4")
             || format.strip_prefix("format=") != Some(extension)
             || count == 0
-            || count > 64 * 1024 * 1024
+            || count > pianino_neon::recognition_selection::SOURCE_LIMIT as u64
             || count.to_string() != size
             || !hex(value, 64)
             || *readback != "readback=verified"
@@ -633,6 +649,43 @@ impl DownloadedSource {
             bytes: count,
             digest: value.into(),
         })
+    }
+
+    pub fn parse_with_info(
+        text: &str,
+        extension: &str,
+    ) -> Result<(Self, pianino_neon::recognition_selection::SourceGeometry), &'static str> {
+        use pianino_neon::recognition_selection::SourceGeometry;
+        let (old, info) = text
+            .split_once("PIANINO-DOWNLOADED-SOURCE-INFO-1\n")
+            .ok_or(BAD)?;
+        let downloaded = Self::parse(old, extension)?;
+        let mut lines = info.lines();
+        let mut read = |key: &str| lines.next().and_then(|l| l.strip_prefix(key)).ok_or(BAD);
+        let decimal = |s: &str| -> Result<u64, &'static str> {
+            let n: u64 = s.parse().map_err(|_| BAD)?;
+            if n.to_string() != s {
+                return Err(BAD);
+            }
+            Ok(n)
+        };
+        if decimal(read("source.bytes=")?)? != downloaded.bytes
+            || read("source.sha256=")? != downloaded.digest
+        {
+            return Err(BAD);
+        }
+        let rate = u32::try_from(decimal(read("source.rate=")?)?).map_err(|_| BAD)?;
+        let channels = u16::try_from(decimal(read("source.channels=")?)?).map_err(|_| BAD)?;
+        let frames = decimal(read("source.frames=")?)?;
+        let geometry = SourceGeometry::new(rate, channels, frames).map_err(|_| BAD)?;
+        if read("activation=")? != "none"
+            || lines.next().is_some()
+            || !info.ends_with('\n')
+            || info.contains('\r')
+        {
+            return Err(BAD);
+        }
+        Ok((downloaded, geometry))
     }
 
     pub fn matches_plan(&self, text: &str) -> bool {
@@ -672,7 +725,7 @@ mod link_receipt_tests {
         }
         for bad in [
             text.replace("1024", "01024"),
-            text.replace("1024", "67108865"),
+            text.replace("1024", "536870913"),
             text.replace("activation=none", "activation=run"),
             text.replace("readback=verified", "readback=unknown"),
             format!("{text}extra=field\n"),
@@ -680,6 +733,46 @@ mod link_receipt_tests {
             assert!(DownloadedSource::parse(&bad, "ogg").is_err());
         }
         assert!(DownloadedSource::parse(&text, "mp3").is_err());
+        assert!(DownloadedSource::parse(&text.replace("1024", "536870912"), "ogg").is_ok());
+    }
+
+    #[test]
+    fn downloaded_geometry_is_bound_to_original_hash_and_exact_source_clock() {
+        use pianino_neon::recognition_selection::Selection;
+        let digest = "1".repeat(64);
+        let prefix = format!(
+            "status=downloaded\nformat=wav\nbytes=75497516\nsha256={digest}\nreadback=verified\nactivation=none\n"
+        );
+        let text = format!(
+            "{prefix}PIANINO-DOWNLOADED-SOURCE-INFO-1\nsource.bytes=75497516\nsource.sha256={digest}\nsource.rate=8000\nsource.channels=1\nsource.frames=37748736\nactivation=none\n"
+        );
+        let (_, geometry) = DownloadedSource::parse_with_info(&text, "wav").unwrap();
+        assert_eq!(geometry.duration_label(), "1:18:38.592");
+        assert!(geometry.selection(None).is_err());
+        assert_eq!(
+            geometry
+                .selection(Some(Selection {
+                    start_us: 3600_000_001,
+                    end_us: Some(3601_000_001)
+                }))
+                .unwrap(),
+            28800001..28808001
+        );
+        for bad in [
+            text.replace("source.bytes=75497516", "source.bytes=75497517"),
+            text.replace(
+                &format!("source.sha256={digest}"),
+                &format!("source.sha256={}", "2".repeat(64)),
+            ),
+            text.replace("source.rate=8000", "source.rate=7999"),
+            text.replace("source.channels=1", "source.channels=3"),
+            text.replace("source.frames=37748736", "source.frames=86400001"),
+            text.replace("source.frames=37748736", "source.frames=037748736"),
+            format!("{text}activation=none\n"),
+        ] {
+            assert!(DownloadedSource::parse_with_info(&bad, "wav").is_err());
+        }
+        assert!(DownloadedSource::parse_with_info(&prefix, "wav").is_err());
     }
 }
 

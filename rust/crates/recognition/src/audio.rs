@@ -271,6 +271,7 @@ fn directory_bounded(
 /// still pass the ordinary 30-minute decoder. This does not decode PCM.
 pub struct SelectionLayout {
     pub rate: u32,
+    pub channels: u16,
     pub frames: u64,
     pub frame_bytes: usize,
     pub format: Range<usize>,
@@ -287,10 +288,52 @@ pub fn selection_layout(bytes: &[u8], cancel: &AtomicBool) -> Result<SelectionLa
     )?;
     Ok(SelectionLayout {
         rate: directory.format.rate as u32,
+        channels: directory.format.channels as u16,
         frames: directory.frames as u64,
         frame_bytes: directory.format.stride(),
         format: directory.format_bytes,
         data: directory.data_bytes,
+    })
+}
+
+/// Validate the complete original-rate PCM source without retaining its
+/// encoded image, allocating decoded PCM, folding stereo or resampling.
+/// Structural admission covers chunks after data and a three-hour source;
+/// the selected analysis range retains its separate 30-minute limit.
+/// The caller must supply a stable file and independently verify its hash.
+pub fn validate_native_source(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<SelectionLayout, String> {
+    check(stop)?;
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    let d = directory_bounded(input, size, true, 10_800, stop)?;
+    // Every PCM16 bit pattern is finite. Float32 needs all channels checked,
+    // including unselected audio and the last frame, not just the mono fold.
+    if d.format.sample_bytes == 4 {
+        let mut scratch = [0u8; 64 * 1024];
+        let mut left = d.data_bytes.len();
+        while left != 0 {
+            check(stop)?;
+            let count = left.min(scratch.len());
+            input.read_exact(&mut scratch[..count]).map_err(|_| READ)?;
+            for word in scratch[..count].chunks_exact(4) {
+                if !f32::from_le_bytes(word.try_into().unwrap()).is_finite() {
+                    return Err(SAMPLE.into());
+                }
+            }
+            left -= count;
+        }
+    }
+    check(stop)?;
+    Ok(SelectionLayout {
+        rate: d.format.rate as u32,
+        channels: d.format.channels as u16,
+        frames: d.frames as u64,
+        frame_bytes: d.format.stride(),
+        format: d.format_bytes,
+        data: d.data_bytes,
     })
 }
 
@@ -985,6 +1028,58 @@ mod tests {
             ]);
             assert_eq!(decode(&bytes).unwrap_err(), SAMPLE);
         }
+    }
+
+    #[test]
+    fn native_source_admission_covers_long_original_and_every_float_channel() {
+        let stop = AtomicBool::new(false);
+        let mut samples = vec![0u8; 65536 + 16];
+        samples[4..8].copy_from_slice(&f32::MAX.to_le_bytes());
+        let bytes = riff(&[chunk(b"fmt ", &fmt(3, 2, 48000)), chunk(b"data", &samples)]);
+        let expected = selection_layout(&bytes, &stop).unwrap();
+        let mut input = std::io::Cursor::new(&bytes);
+        let actual = validate_native_source(&mut input, bytes.len() as u64, &stop).unwrap();
+        assert_eq!(
+            (actual.rate, actual.frames, actual.frame_bytes, actual.data),
+            (
+                expected.rate,
+                expected.frames,
+                expected.frame_bytes,
+                expected.data
+            )
+        );
+        let last = samples.len() - 4;
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            samples[last..].copy_from_slice(&bad.to_le_bytes());
+            let bytes = riff(&[chunk(b"fmt ", &fmt(3, 2, 48000)), chunk(b"data", &samples)]);
+            assert!(
+                validate_native_source(
+                    &mut std::io::Cursor::new(&bytes),
+                    bytes.len() as u64,
+                    &stop
+                )
+                .is_err()
+            );
+        }
+        let bytes = riff(&[chunk(b"fmt ", &fmt(1, 1, 8000)), chunk(b"data", &[0, 0])]);
+        assert!(
+            validate_native_source(
+                &mut std::io::Cursor::new(&bytes),
+                bytes.len() as u64 - 1,
+                &stop
+            )
+            .is_err()
+        );
+        assert_eq!(
+            validate_native_source(
+                &mut std::io::Cursor::new(&bytes),
+                bytes.len() as u64,
+                &AtomicBool::new(true)
+            )
+            .err()
+            .unwrap(),
+            CANCELLED
+        );
     }
 
     #[test]

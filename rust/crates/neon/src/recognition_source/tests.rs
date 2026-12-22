@@ -205,3 +205,61 @@ fn actual_windows_mp3_flac_keep_native_descriptor_and_selected_float_pcm() {
         }
     }
 }
+
+#[test]
+fn verify_encoded_stream_matches_prepared_geometry_and_hash_without_selected_pcm() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let cases: &[(&str, &[u8])] = &[
+        ("mono.ogg", MONO),
+        ("stereo.ogg", STEREO),
+        #[cfg(windows)]
+        (
+            "native.mp3",
+            include_bytes!("../../../../fixtures/p09/synthetic.mp3"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.flac",
+            include_bytes!("../../../../fixtures/p09/synthetic.flac"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.m4a",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.mp4",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4"),
+        ),
+    ];
+    for &(name, raw) in cases {
+        let path = folder.file(name, raw);
+        let saved = prepare(&path, whole(), &stop).unwrap();
+        let info = verify_encoded_source(&path, &stop).unwrap();
+        assert_eq!(
+            (
+                info.codec,
+                info.rate,
+                info.channels,
+                info.frames,
+                info.bytes,
+                info.digest
+            ),
+            (
+                saved.codec,
+                saved.span.rate,
+                saved.channels,
+                saved.span.source_frames,
+                raw.len() as u64,
+                pianino_midi::project_file::sha256(raw)
+            )
+        );
+        assert_eq!(fs::read(&path).unwrap(), raw);
+        assert!(verify_encoded_source(&path, &AtomicBool::new(true)).is_err());
+    }
+    let mut broken = MONO.to_vec();
+    broken.pop();
+    assert!(verify_encoded_source(&folder.file("truncated.ogg", &broken), &stop).is_err());
+}

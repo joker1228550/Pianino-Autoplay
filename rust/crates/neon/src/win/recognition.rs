@@ -976,12 +976,12 @@ impl Panel {
             return Err("Сохраните исходник вне служебной папки очереди.".into());
         }
         let a = vec![
-            "--recognition-link-download-stdin".into(),
+            "--recognition-link-download-stdin-info".into(),
             root.as_os_str().to_owned(),
             target.as_os_str().to_owned(),
         ];
         let (work, cancel, progress) =
-            command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(240))?;
+            command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(960))?;
         self.pending = Some(Pending {
             task: Task::Download {
                 url,
@@ -1497,7 +1497,8 @@ impl Panel {
                 ) => {
                     self.proposal = None;
                     let result = (|| {
-                        let downloaded = protocol::DownloadedSource::parse(&text, extension)?;
+                        let (downloaded, geometry) =
+                            protocol::DownloadedSource::parse_with_info(&text, extension)?;
                         if self.root.as_ref() != Some(&root)
                             || path(hwnd, ROOT).ok().as_ref() != Some(&root)
                             || field_text(hwnd, WAV)?.to_str() != Some(url.as_str())
@@ -1511,6 +1512,15 @@ impl Panel {
                         put(hwnd, WAV, target.to_str().ok_or("Путь не подтверждён.")?);
                         if cancel_requested {
                             notice(hwnd, "Исходник успел сохраниться. Проверка не запущена.");
+                        } else if geometry.selection(selection).is_err() {
+                            notice(
+                                hwnd,
+                                &format!(
+                                    "Исходник сохранён · длительность {} · {} Гц. Выберите непустой участок до 30 минут и нажмите «Проверить».",
+                                    geometry.duration_label(),
+                                    geometry.rate
+                                ),
+                            );
                         } else {
                             self.begin_plan(hwnd, target, selection, Some(downloaded))?;
                         }
@@ -1528,7 +1538,21 @@ impl Panel {
                     self.proposal = None;
                     notice(hwnd, &error);
                 }
-                (Task::Plan(path, selection, options, downloaded), Ok(text)) => {
+                (Task::Plan(source_path, selection, options, downloaded), Ok(text)) => {
+                    if cancel_requested
+                        || self.root.as_ref() != path(hwnd, ROOT).ok().as_ref()
+                        || path(hwnd, WAV).ok().as_ref() != Some(&source_path)
+                        || selected_range(hwnd).ok() != Some(selection)
+                        || self.options != options
+                    {
+                        self.proposal = None;
+                        notice(
+                            hwnd,
+                            "Проверка отменена или выбор изменился. Повторите проверку явно.",
+                        );
+                        self.update(hwnd);
+                        return;
+                    }
                     let result = self.engine.and_then(|engine| {
                         protocol::inspected_plan(
                             &text,
@@ -1559,7 +1583,7 @@ impl Panel {
                             };
                             notice(hwnd, &format!("{label} · SHA-256: {hash}"));
                             self.proposal = Some(Proposal {
-                                path,
+                                path: source_path,
                                 hash,
                                 selection,
                                 options,

@@ -22,14 +22,19 @@ use super::{destination::Directory, hex, probe, publication};
 use crate::{State, checked_path, state, verify};
 use address::Address;
 use link_input::{BAD, Format, Link, VIDEO, parse};
-use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
-use pianino_neon::{recognition_selection::Selection, recognition_source};
+#[cfg(test)]
+use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256_reader};
+use pianino_neon::{
+    recognition_selection::{SOURCE_LIMIT, SourceGeometry},
+    recognition_source,
+};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 use std::{
     ffi::OsString,
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -37,47 +42,57 @@ use std::{
     },
 };
 
-const LIMIT: usize = 64 * 1024 * 1024;
+const LIMIT: usize = SOURCE_LIMIT;
 const CANCEL: &str = "Получение исходника отменено до публикации.";
 const OUTPUT: &str = "Выберите новый локальный файл с расширением исходной записи.";
 const INCOMPLETE: &str = "Не удалось подтвердить полную запись исходника.";
 type Result<T> = std::result::Result<T, String>;
 
 impl Format {
-    fn validate(self, path: &Path, receipt: &Receipt, stop: &AtomicBool) -> Result<()> {
+    fn validate(
+        self,
+        path: &Path,
+        bytes: usize,
+        digest: [u8; 32],
+        stop: &AtomicBool,
+    ) -> Result<SourceGeometry> {
         cancelled(stop)?;
-        match self {
+        let geometry = match self {
             Self::Wav => {
-                let bytes = verify::read_stable_limited(
+                let (layout, observed) = verify::with_stable_file(
                     &probe(path.to_owned(), "recognition-link-source"),
-                    receipt.bytes as u64,
+                    bytes as u64,
+                    |file, size| {
+                        if size != bytes as u64 {
+                            return Err(INCOMPLETE);
+                        }
+                        let mut input = file;
+                        let layout = pianino_recognition::audio::validate_native_source(
+                            &mut input, size, stop,
+                        )
+                        .map_err(|_| "WAV не прошёл полную проверку структуры или отсчётов.")?;
+                        input.seek(SeekFrom::Start(0)).map_err(|_| INCOMPLETE)?;
+                        Ok((layout, sha256_reader(input, stop).map_err(|_| INCOMPLETE)?))
+                    },
                 )?;
-                if bytes.len() != receipt.bytes || sha256(&bytes) != receipt.digest {
+                if observed != digest {
                     return Err(INCOMPLETE.into());
                 }
-                let mut source = pianino_recognition::audio::SourceBytes::open(&bytes, stop)?;
-                source.validate(stop)?;
+                SourceGeometry::new(layout.rate, layout.channels, layout.frames)?
             }
             Self::Compressed(codec) => {
-                // Scan the complete native stream but retain only the first
-                // frame of decoded PCM. No whole-song conversion or inference.
-                let prepared = recognition_source::prepare(
-                    path,
-                    Selection {
-                        start_us: 0,
-                        end_us: Some(1),
-                    },
-                    stop,
-                )?;
-                if prepared.original.len() != receipt.bytes
-                    || sha256(&prepared.original) != receipt.digest
-                    || prepared.codec != codec
+                let verified = recognition_source::verify_encoded_source(path, stop)?;
+                if verified.bytes != bytes as u64
+                    || verified.digest != digest
+                    || verified.codec != codec
                 {
                     return Err(INCOMPLETE.into());
                 }
+                SourceGeometry::new(verified.rate, verified.channels, verified.frames)?
             }
-        }
-        cancelled(stop)
+        };
+        cancelled(stop)?;
+        Ok(geometry)
     }
 }
 
@@ -107,7 +122,7 @@ fn fetch(
     {
         checked_transport::get_into(
             address,
-            Instant::now() + Duration::from_secs(120),
+            Instant::now() + Duration::from_secs(600),
             stop,
             "audio/wav, audio/mpeg, audio/flac, audio/ogg, audio/mp4, video/mp4, application/ogg, application/octet-stream",
             LIMIT,
@@ -125,7 +140,7 @@ fn fetch(
 fn check_body(status: u16, bytes: usize) -> Result<()> {
     match status {
         200 if bytes != 0 && bytes <= LIMIT => Ok(()),
-        200 => Err("Пустой исходник или размер больше 64 МиБ.".into()),
+        200 => Err("Пустой исходник или размер больше 512 МиБ.".into()),
         301 | 302 | 303 | 307 | 308 => {
             Err("Перенаправление запрещено. Укажите прямой адрес аудиофайла.".into())
         }
@@ -209,6 +224,7 @@ struct Receipt {
     format: Format,
     bytes: usize,
     digest: [u8; 32],
+    geometry: SourceGeometry,
 }
 
 /// Enforce the bound and cancellation even if the network adapter is
@@ -301,20 +317,16 @@ fn download_stream(
         report(&receive_label(count, known));
     }
     output.file.sync_all().map_err(|_| INCOMPLETE)?;
-    let receipt = Receipt {
-        format,
-        bytes: count,
-        digest: output.hash.finish(),
-    };
+    let digest = output.hash.finish();
     drop(output.file);
     directory.check()?;
     stage.check()?;
     destination(&target, format)?;
     cancelled(stop)?;
     report(&format!("link-progress=validate;bytes={count}"));
-    let validated = format.validate(&stage.file, &receipt, stop);
+    let validated = format.validate(&stage.file, count, digest, stop);
     cancelled(stop)?;
-    validated?;
+    let geometry = validated?;
     // Independent, stable-descriptor, bounded-memory readback of the full
     // staged file. It must match the hash of the received network stream.
     let observed = verify::with_stable_file(
@@ -328,7 +340,7 @@ fn download_stream(
         },
     );
     cancelled(stop)?;
-    if observed? != receipt.digest {
+    if observed? != digest {
         return Err(INCOMPLETE.into());
     }
     directory.check()?;
@@ -340,7 +352,12 @@ fn download_stream(
     publication::move_new(&stage.file, &target)?;
     publication::sync_dir(parent)?;
     directory.check()?;
-    Ok(receipt)
+    Ok(Receipt {
+        format,
+        bytes: count,
+        digest,
+        geometry,
+    })
 }
 
 #[cfg(test)]
@@ -451,7 +468,7 @@ fn outside_queue(root: &Path, target: &Path) -> Result<()> {
     Ok(())
 }
 
-fn run_private(args: &[OsString]) -> Result<()> {
+fn run_private(args: &[OsString], info: bool) -> Result<()> {
     if args.len() != 3 {
         return Err("Неверное число аргументов получения аудио.".into());
     }
@@ -470,13 +487,28 @@ fn run_private(args: &[OsString]) -> Result<()> {
     let receipt = download_stream(&raw, target, &stop, fetch, emit_progress)?;
     guard.check()?;
     print_receipt(&receipt);
+    if info {
+        print!("{}", source_info(&receipt));
+    }
     Ok(())
+}
+
+fn source_info(receipt: &Receipt) -> String {
+    format!(
+        "PIANINO-DOWNLOADED-SOURCE-INFO-1\nsource.bytes={}\nsource.sha256={}\nsource.rate={}\nsource.channels={}\nsource.frames={}\nactivation=none\n",
+        receipt.bytes,
+        hex(&receipt.digest),
+        receipt.geometry.rate,
+        receipt.geometry.channels,
+        receipt.geometry.frames
+    )
 }
 
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     match args.first()?.to_str()? {
         "--recognition-link-inspect" => Some(run(args, true, false)),
-        "--recognition-link-download-stdin" => Some(run_private(args)),
+        "--recognition-link-download-stdin" => Some(run_private(args, false)),
+        "--recognition-link-download-stdin-info" => Some(run_private(args, true)),
         "--recognition-link-download" => Some(run(args, false, false)),
         "--recognition-link-download-cancellable" => Some(run(args, false, true)),
         "--models-channel-check" => Some(model_channel::run_check(args)),

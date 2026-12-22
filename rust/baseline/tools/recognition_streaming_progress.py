@@ -55,7 +55,7 @@ def main(exe, proof, pin):
     packet = b"S" + struct.pack("<H", len(url)) + url.encode("ascii")
     target = proof / fixture.name
     with subprocess.Popen(
-        [str(exe), "--recognition-link-download-stdin", str(queue), str(target)],
+        [str(exe), "--recognition-link-download-stdin-info", str(queue), str(target)],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     ) as p:
         try:
@@ -68,14 +68,22 @@ def main(exe, proof, pin):
             if p.poll() is None:
                 p.kill()
                 p.wait(timeout=10)
-    receipt(out.decode("ascii"), raw, "mp4")
+    old, info = out.decode("ascii").split("PIANINO-DOWNLOADED-SOURCE-INFO-1\n", 1)
+    receipt(old, raw, "mp4")
+    fields = dict(line.split("=", 1) for line in info.splitlines())
+    require(fields == {"source.bytes": str(len(raw)),
+                       "source.sha256": hashlib.sha256(raw).hexdigest(),
+                       "source.rate": "44100", "source.channels": "1",
+                       "source.frames": "10240", "activation": "none"},
+            "Native source geometry receipt differs")
     trace = events(err, len(raw))
     require(target.read_bytes() == raw, "Original bytes differ")
     require(not list((queue / "jobs").iterdir()), "Transfer launched queue")
     require(url.encode() not in out + err, "URL leaked in progress")
     result = dict(schema="pianino.streaming-progress.native.v1",
                   bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), events=trace,
-                  distinct_phases=True, original_exact=True, automatic_activation=False)
+                  distinct_phases=True, original_exact=True, source_geometry=fields,
+                  automatic_activation=False)
     (proof / "check.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result))
 
