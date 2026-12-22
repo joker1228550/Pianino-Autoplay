@@ -131,7 +131,16 @@ pub struct Prepared {
     pub span: Span,
 }
 
-pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static str> {
+/// Compute the exact old canonical WAV envelope and borrow the original
+/// selected bytes. The header is at most 68 bytes; no PCM copy is needed
+/// when revalidating an already stored selection.
+struct View<'a> {
+    header: Vec<u8>,
+    pcm: &'a [u8],
+    span: Span,
+}
+
+fn view(source: &[u8], selection: Selection) -> Result<View<'_>, &'static str> {
     let stop = std::sync::atomic::AtomicBool::new(false);
     let layout = pianino_recognition::audio::selection_layout(source, &stop).map_err(|_| BAD)?;
     let format = &source[layout.format];
@@ -150,22 +159,17 @@ pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static
     if size > SOURCE_LIMIT {
         return Err(BAD);
     }
-    let mut bytes = Vec::with_capacity(size);
-    bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&((size - 8) as u32).to_le_bytes());
-    bytes.extend_from_slice(b"WAVEfmt ");
-    bytes.extend_from_slice(&(format.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(format);
-    bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(pcm);
-    // The established native decoder owns the supported format/subtype
-    // contract and finite PCM validation. This module only chooses frames.
-    let mut checked =
-        pianino_recognition::audio::SourceBytes::open(&bytes, &stop).map_err(|_| BAD)?;
-    checked.validate(&stop).map_err(|_| BAD)?;
-    Ok(Prepared {
-        bytes,
+    let mut header = Vec::with_capacity(28 + format.len());
+    header.extend_from_slice(b"RIFF");
+    header.extend_from_slice(&((size - 8) as u32).to_le_bytes());
+    header.extend_from_slice(b"WAVEfmt ");
+    header.extend_from_slice(&(format.len() as u32).to_le_bytes());
+    header.extend_from_slice(format);
+    header.extend_from_slice(b"data");
+    header.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+    Ok(View {
+        header,
+        pcm,
         span: Span {
             rate,
             source_frames,
@@ -173,6 +177,47 @@ pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static
             end: chosen.end,
         },
     })
+}
+
+fn validate(bytes: &[u8]) -> Result<(), &'static str> {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let mut checked =
+        pianino_recognition::audio::SourceBytes::open(bytes, &stop).map_err(|_| BAD)?;
+    checked.validate(&stop).map_err(|_| BAD)
+}
+
+pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static str> {
+    let view = view(source, selection)?;
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(view.header.len() + view.pcm.len())
+        .map_err(|_| "Недостаточно памяти для выбранного участка.")?;
+    bytes.extend_from_slice(&view.header);
+    bytes.extend_from_slice(view.pcm);
+    validate(&bytes)?;
+    Ok(Prepared {
+        bytes,
+        span: view.span,
+    })
+}
+
+/// Re-derive and compare the exact saved header and PCM directly. Neither
+/// the original nor the stored selection is modified. Metadata/padding
+/// rules and finite-sample validation are identical to prepare().
+pub fn verify_prepared(
+    source: &[u8],
+    selection: Selection,
+    prepared: &[u8],
+) -> Result<Span, &'static str> {
+    let view = view(source, selection)?;
+    if prepared.len() != view.header.len() + view.pcm.len()
+        || !prepared.starts_with(&view.header)
+        || prepared[view.header.len()..] != *view.pcm
+    {
+        return Err(BAD);
+    }
+    validate(prepared)?;
+    Ok(view.span)
 }
 
 #[cfg(test)]
@@ -339,6 +384,46 @@ mod tests {
         for changed in invalid {
             assert!(pianino_recognition::audio::SourceBytes::open(&changed, &stop).is_err());
             assert!(prepare(&changed, selection).is_err());
+        }
+    }
+
+    #[test]
+    fn borrowed_revalidation_matches_canonical_preparation_and_rejects_every_mutated_region() {
+        let source = wav(
+            48000,
+            &(0..48000).map(|i| (i % 751) as i16).collect::<Vec<_>>(),
+        );
+        for request in [
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+            Selection {
+                start_us: 10001,
+                end_us: Some(800001),
+            },
+        ] {
+            let selected = prepare(&source, request).unwrap();
+            assert_eq!(
+                verify_prepared(&source, request, &selected.bytes).unwrap(),
+                selected.span
+            );
+            for i in [0, 4, 20, 24, 40, 44, selected.bytes.len() - 1] {
+                let mut changed = selected.bytes.clone();
+                changed[i] ^= 1;
+                assert!(verify_prepared(&source, request, &changed).is_err());
+            }
+            let mut changed = selected.bytes.clone();
+            changed.push(0);
+            assert!(verify_prepared(&source, request, &changed).is_err());
+            assert!(
+                verify_prepared(
+                    &source,
+                    request,
+                    &selected.bytes[..selected.bytes.len() - 1]
+                )
+                .is_err()
+            );
         }
     }
 
