@@ -304,11 +304,17 @@ impl Builder<'_> {
         if let Some(kind) = p.edit_kind() {
             use quick::{EditAction as E, EditKind as K};
             let revision = p.edit_revision();
-            let mut parent = Node::new("studio.compact", "Редактор композиции", Role::Pane,
-                self.layout.accessible_compact_panel());
+            let mut parent = Node::new(
+                "studio.compact",
+                "Редактор композиции",
+                Role::Pane,
+                self.layout.accessible_compact_panel(),
+            );
             parent.help = if p.message.is_empty() {
                 format!("Найдено: {}", p.len())
-            } else { p.message.clone() };
+            } else {
+                p.message.clone()
+            };
             self.add(parent, None);
             for (action, bounds) in self.layout.accessible_compact_editor() {
                 let (id, label) = match action {
@@ -319,7 +325,12 @@ impl Builder<'_> {
                     E::Cancel => ("cancel", "Отменить редактирование"),
                 };
                 let mut n = if action == E::Value {
-                    let mut n = Node::new(format!("studio.compact.editor.{id}"), label, Role::Edit, bounds);
+                    let mut n = Node::new(
+                        format!("studio.compact.editor.{id}"),
+                        label,
+                        Role::Edit,
+                        bounds,
+                    );
                     n.value = Some(p.edit_value().unwrap_or("").into());
                     n.focusable = true;
                     n
@@ -330,7 +341,14 @@ impl Builder<'_> {
                 n.identity = format!("{kind:?}:{revision}");
                 n.enabled = p.can_open();
                 n.focused = self.app.focus == Some(quick::FOCUS) && p.edit_focus == action;
-                self.add(n, Some(Command::CompactEdit { kind, revision, action }));
+                self.add(
+                    n,
+                    Some(Command::CompactEdit {
+                        kind,
+                        revision,
+                        action,
+                    }),
+                );
             }
             return;
         }
@@ -361,8 +379,15 @@ impl Builder<'_> {
                 C::Dismiss => "dismiss",
                 _ => continue,
             };
-            let mut n = Node::button(format!("studio.compact.{id}"),
-                if cmd == C::Dismiss { "Закрыть меню" } else { p.label(cmd) }, bounds);
+            let mut n = Node::button(
+                format!("studio.compact.{id}"),
+                if cmd == C::Dismiss {
+                    "Закрыть меню"
+                } else {
+                    p.label(cmd)
+                },
+                bounds,
+            );
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
             if matches!(
@@ -1207,7 +1232,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     );
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
-            identity.push_str(&format!(":compact-edit:{kind:?}:{}", app.quick_music.edit_revision()));
+            identity.push_str(&format!(
+                ":compact-edit:{kind:?}:{}",
+                app.quick_music.edit_revision()
+            ));
         } else if app.quick_music.more {
             identity.push_str(":compact-menu");
         }

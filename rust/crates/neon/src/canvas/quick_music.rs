@@ -49,7 +49,10 @@ impl Quick {
         [
             (EditAction::Value, Rect::new(x + 9, y + 31, width - 18, 25)),
             (EditAction::Accept, Rect::new(x + 9, y + 63, half, 26)),
-            (EditAction::Cancel, Rect::new(x + 15 + half, y + 63, width - 24 - half, 26)),
+            (
+                EditAction::Cancel,
+                Rect::new(x + 15 + half, y + 63, width - 24 - half, 26),
+            ),
         ]
     }
     fn dismiss(&self) -> Rect {
@@ -107,21 +110,29 @@ impl Layout {
             .collect();
         if app.quick_music.more {
             let r = q.dismiss();
-            controls.push((Command::Dismiss, self.accessible_rect(r.x, r.y, r.width, r.height)));
+            controls.push((
+                Command::Dismiss,
+                self.accessible_rect(r.x, r.y, r.width, r.height),
+            ));
         }
         controls
     }
 
-    pub(crate) fn accessible_compact_editor(&self) -> [(EditAction, crate::accessibility::Bounds); 3] {
-        Quick::new(self).editor().map(|(action, r)| {
-            (action, self.accessible_rect(r.x, r.y, r.width, r.height))
-        })
+    pub(crate) fn accessible_compact_editor(
+        &self,
+    ) -> [(EditAction, crate::accessibility::Bounds); 3] {
+        Quick::new(self)
+            .editor()
+            .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
     }
 
     pub(crate) fn compact_edit_hit(&self, x: i32, y: i32) -> Option<EditAction> {
         let (x, y) = self.logical_point(x, y);
-        Quick::new(self).editor().into_iter()
-            .find(|(_, rect)| rect.contains(x, y)).map(|(action, _)| action)
+        Quick::new(self)
+            .editor()
+            .into_iter()
+            .find(|(_, rect)| rect.contains(x, y))
+            .map(|(action, _)| action)
     }
 
     pub(crate) fn accessible_compact_row(
@@ -204,7 +215,11 @@ impl Canvas<'_> {
         } else {
             self.label(
                 (x + width - 56, y + 16, 46),
-                &p.len().to_string(), 12, 600, MUTED, 2,
+                &p.len().to_string(),
+                12,
+                600,
+                MUTED,
+                2,
             );
         }
         if let Some(kind) = p.edit_kind() {
@@ -212,8 +227,13 @@ impl Canvas<'_> {
             for (action, r) in l.editor() {
                 let selected = p.edit_focus == action;
                 self.round_as(
-                    if action == EditAction::Value { Role::Background } else { Role::Button },
-                    (r.x, r.y, r.width, r.height), 5,
+                    if action == EditAction::Value {
+                        Role::Background
+                    } else {
+                        Role::Button
+                    },
+                    (r.x, r.y, r.width, r.height),
+                    5,
                     if selected { 0x31445e } else { 0x222942 },
                 );
                 let label = match action {
@@ -223,11 +243,19 @@ impl Canvas<'_> {
                     EditAction::Accept => "Сохранить",
                     EditAction::Cancel => "Отмена",
                 };
-                self.label((r.x + 6, r.center_y(), r.width - 12), label,
-                    12, 600, WHITE, if action == EditAction::Value { 0 } else { 1 });
+                self.label(
+                    (r.x + 6, r.center_y(), r.width - 12),
+                    label,
+                    12,
+                    600,
+                    WHITE,
+                    if action == EditAction::Value { 0 } else { 1 },
+                );
                 if selected && app.focus == Some(quick::FOCUS) {
                     let outline = self.rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
-                    unsafe { DrawFocusRect(self.dc, &outline); }
+                    unsafe {
+                        DrawFocusRect(self.dc, &outline);
+                    }
                 }
             }
             let detail = if !p.message.is_empty() {
@@ -237,8 +265,14 @@ impl Canvas<'_> {
             } else {
                 "Имя файла не меняется".into()
             };
-            self.label((x + 9, y + 101, width - 18), &detail, 11, 600,
-                if p.error { 0xffa6ac } else { MUTED }, 0);
+            self.label(
+                (x + 9, y + 101, width - 18),
+                &detail,
+                11,
+                600,
+                if p.error { 0xffa6ac } else { MUTED },
+                0,
+            );
             return;
         }
         let open_label = if p.needs_update() {
@@ -401,7 +435,7 @@ impl Canvas<'_> {
                 );
             }
         }
-     }
+    }
 }
 
 #[cfg(test)]

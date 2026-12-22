@@ -696,7 +696,12 @@ mod tests {
         assert!(r.accepts(55.));
         assert!(r.contains(2.5));
         assert!(!r.accepts(2.5));
-        let time = Range { value: 1.25, min: 0., max: 12.3125, step: 5. };
+        let time = Range {
+            value: 1.25,
+            min: 0.,
+            max: 12.3125,
+            step: 5.,
+        };
         assert!(time.contains(1.25) && time.contains(time.max));
         assert!(!time.contains(time.max + 0.00001));
         assert!(!time.contains(f64::NAN));

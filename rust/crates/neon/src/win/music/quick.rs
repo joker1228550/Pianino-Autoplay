@@ -58,15 +58,19 @@ impl EditAction {
 fn filtered_ids(index: &[(Id, String)], query: &str) -> Vec<Id> {
     let lower = query.to_lowercase();
     let tokens: Vec<_> = lower.split_whitespace().collect();
-    index.iter().filter(|(_, title)| tokens.iter().all(|token| title.contains(token)))
-        .map(|(id, _)| *id).collect()
+    index
+        .iter()
+        .filter(|(_, title)| tokens.iter().all(|token| title.contains(token)))
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 fn valid_edit(kind: EditKind, text: &str) -> bool {
-    !text.chars().any(char::is_control) && match kind {
-        EditKind::Search => text.chars().count() <= 96,
-        EditKind::Rename => text.len() <= 1024,
-    }
+    !text.chars().any(char::is_control)
+        && match kind {
+            EditKind::Search => text.chars().count() <= 96,
+            EditKind::Rename => text.len() <= 1024,
+        }
 }
 
 type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
@@ -165,9 +169,15 @@ impl State {
     }
     fn rebuild(&mut self) {
         self.titles = self.library.as_ref().map_or_else(Vec::new, |library| {
-            library.ordered_ids(None).into_iter().filter_map(|id| {
-                library.live_song(id).map(|song| (id, song.title.to_lowercase()))
-            }).collect()
+            library
+                .ordered_ids(None)
+                .into_iter()
+                .filter_map(|id| {
+                    library
+                        .live_song(id)
+                        .map(|song| (id, song.title.to_lowercase()))
+                })
+                .collect()
         });
         self.filter_rows();
     }
@@ -175,9 +185,11 @@ impl State {
     fn filter_rows(&mut self) {
         self.rows = filtered_ids(&self.titles, &self.query);
         self.positions.clear();
-        self.positions.extend(self.rows.iter().enumerate().map(|(i, &id)| (id, i)));
+        self.positions
+            .extend(self.rows.iter().enumerate().map(|(i, &id)| (id, i)));
         let previous = self.selected;
-        self.selected = previous.filter(|id| self.positions.contains_key(id))
+        self.selected = previous
+            .filter(|id| self.positions.contains_key(id))
             .or(self.rows.first().copied());
         if previous != self.selected {
             self.changed = None;
@@ -350,10 +362,7 @@ impl State {
         }
     }
     fn move_row(&mut self, delta: isize, page: usize) {
-        let at = self
-            .selected
-            .and_then(|id| self.row_index(id))
-            .unwrap_or(0);
+        let at = self.selected.and_then(|id| self.row_index(id)).unwrap_or(0);
         let index = at
             .saturating_add_signed(delta)
             .min(self.rows.len().saturating_sub(1));
@@ -669,7 +678,10 @@ fn complete_edit(hwnd: Handle, app: &mut App) -> Result<(), String> {
             if !valid_edit(EditKind::Rename, &text) || text.is_empty() {
                 return Err("Введите название композиции.".into());
             }
-            if p.selected != Some(id) || p.selected_song().is_none_or(|s| s.digest != digest || s.title != original) {
+            if p.selected != Some(id)
+                || p.selected_song()
+                    .is_none_or(|s| s.digest != digest || s.title != original)
+            {
                 return Err("Композиция изменилась. Отмените и откройте редактор снова.".into());
             }
             if text != original {
@@ -679,11 +691,14 @@ fn complete_edit(hwnd: Handle, app: &mut App) -> Result<(), String> {
                     caption(hwnd, app);
                 }
             } else {
-                p.library().ok_or("Библиотека недоступна")?.verify_current()?;
+                p.library()
+                    .ok_or("Библиотека недоступна")?
+                    .verify_current()?;
             }
             app.quick_music.finish_editor();
             app.quick_music.rebuild();
-            app.quick_music.notice("Название сохранено; файл не переименован", false);
+            app.quick_music
+                .notice("Название сохранено; файл не переименован", false);
         }
     }
     Ok(())
@@ -709,12 +724,19 @@ fn run_edit(hwnd: Handle, app: &mut App, action: EditAction) -> Result<(), Strin
 }
 
 fn current_editor(app: &App, kind: EditKind, revision: u64) -> bool {
-    visible(app) && !app.loading.active() && app.quick_music.can_open()
+    visible(app)
+        && !app.loading.active()
+        && app.quick_music.can_open()
         && app.quick_music.edit_kind() == Some(kind)
         && app.quick_music.edit_revision() == revision
 }
 
-pub(in crate::win) fn accessibility_edit_focus(app: &mut App, kind: EditKind, revision: u64, action: EditAction) -> bool {
+pub(in crate::win) fn accessibility_edit_focus(
+    app: &mut App,
+    kind: EditKind,
+    revision: u64,
+    action: EditAction,
+) -> bool {
     if !current_editor(app, kind, revision) {
         return false;
     }
@@ -723,11 +745,22 @@ pub(in crate::win) fn accessibility_edit_focus(app: &mut App, kind: EditKind, re
     true
 }
 
-pub(in crate::win) fn accessibility_edit_value(app: &mut App, kind: EditKind, revision: u64, value: &str) -> bool {
+pub(in crate::win) fn accessibility_edit_value(
+    app: &mut App,
+    kind: EditKind,
+    revision: u64,
+    value: &str,
+) -> bool {
     current_editor(app, kind, revision) && app.quick_music.set_edit_value(kind, value)
 }
 
-pub(in crate::win) fn accessibility_edit_action(hwnd: Handle, app: &mut App, kind: EditKind, revision: u64, action: EditAction) -> Result<(), String> {
+pub(in crate::win) fn accessibility_edit_action(
+    hwnd: Handle,
+    app: &mut App,
+    kind: EditKind,
+    revision: u64,
+    action: EditAction,
+) -> Result<(), String> {
     if !current_editor(app, kind, revision) {
         return Err("Редактор уже закрыт".into());
     }
@@ -768,7 +801,11 @@ pub(in crate::win) fn route(
             }
             0x100 if matches!(wp, 13 | 32) && (wp == 13 || p.edit_focus != EditAction::Value) => {
                 if lp & (1 << 30) == 0 {
-                    let action = if p.edit_focus == EditAction::Value { EditAction::Accept } else { p.edit_focus };
+                    let action = if p.edit_focus == EditAction::Value {
+                        EditAction::Accept
+                    } else {
+                        p.edit_focus
+                    };
                     let _ = run_edit(hwnd, app, action);
                 }
             }
@@ -1001,14 +1038,31 @@ mod tests {
 
     #[test]
     fn cached_title_filter_preserves_order_and_unicode_at_library_limit() {
-        let index: Vec<_> = (1..=10_000).map(|id| {
-            (id, format!("Песня {id:05} {}", if id % 10 == 0 { "🎹 Альфа" } else { "Бета" }).to_lowercase())
-        }).collect();
+        let index: Vec<_> = (1..=10_000)
+            .map(|id| {
+                (
+                    id,
+                    format!(
+                        "Песня {id:05} {}",
+                        if id % 10 == 0 {
+                            "🎹 Альфа"
+                        } else {
+                            "Бета"
+                        }
+                    )
+                    .to_lowercase(),
+                )
+            })
+            .collect();
         assert_eq!(filtered_ids(&index, "").len(), 10_000);
         assert_eq!(filtered_ids(&index, "АЛЬФА 🎹").len(), 1_000);
         assert_eq!(filtered_ids(&index, "песня 00010"), vec![10]);
         assert!(filtered_ids(&index, "нет такой").is_empty());
-        assert!(filtered_ids(&index, "🎹").windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(
+            filtered_ids(&index, "🎹")
+                .windows(2)
+                .all(|pair| pair[0] < pair[1])
+        );
         assert!(valid_edit(EditKind::Rename, &"🎹".repeat(256)));
         assert!(!valid_edit(EditKind::Rename, &"🎹".repeat(257)));
         assert!(!valid_edit(EditKind::Search, &"a".repeat(97)));

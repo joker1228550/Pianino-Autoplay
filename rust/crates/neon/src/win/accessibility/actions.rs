@@ -139,9 +139,15 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
         Operation::Toggle if node.toggle.is_none() => ffi::NOT_SUPPORTED,
         Operation::Focus if !node.focusable || node.offscreen => ffi::NOT_SUPPORTED,
         Operation::Value(_) if node.value.is_none() || node.read_only => ffi::INVALID_OPERATION,
-        Operation::Range(value) if !node.range.is_some_and(|r| {
-            if node.range_continuous { r.contains(*value) } else { r.accepts(*value) }
-        }) => {
+        Operation::Range(value)
+            if !node.range.is_some_and(|r| {
+                if node.range_continuous {
+                    r.contains(*value)
+                } else {
+                    r.accepts(*value)
+                }
+            }) =>
+        {
             ffi::INVALID_ARGUMENT
         }
         Operation::Select(_) if node.selected.is_none() => ffi::NOT_SUPPORTED,
@@ -403,13 +409,29 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::INVALID_OPERATION;
             }
         }
-        (Command::CompactEdit { kind, revision, action: music::quick::EditAction::Value }, Operation::Value(value)) => {
+        (
+            Command::CompactEdit {
+                kind,
+                revision,
+                action: music::quick::EditAction::Value,
+            },
+            Operation::Value(value),
+        ) => {
             if !music::quick::accessibility_edit_value(app, *kind, *revision, value) {
                 return ffi::INVALID_ARGUMENT;
             }
         }
-        (Command::CompactEdit { kind, revision, action }, Operation::Invoke) => {
-            if music::quick::accessibility_edit_action(hwnd, app, *kind, *revision, *action).is_err() {
+        (
+            Command::CompactEdit {
+                kind,
+                revision,
+                action,
+            },
+            Operation::Invoke,
+        ) => {
+            if music::quick::accessibility_edit_action(hwnd, app, *kind, *revision, *action)
+                .is_err()
+            {
                 return ffi::INVALID_OPERATION;
             }
         }
@@ -754,7 +776,11 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
             p.focus = *key;
         }
-        Command::CompactEdit { kind, revision, action } => {
+        Command::CompactEdit {
+            kind,
+            revision,
+            action,
+        } => {
             if !music::quick::accessibility_edit_focus(app, *kind, *revision, *action) {
                 return ffi::UNAVAILABLE;
             }
