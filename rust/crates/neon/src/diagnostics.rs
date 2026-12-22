@@ -651,7 +651,7 @@ mod writer {
                 use std::os::unix::fs::OpenOptionsExt;
                 opts.mode(0o600);
             }
-            match opts.open(path) {
+            match opts.open(&path) {
                 Ok(file) => return Ok((guard, file, path)),
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(e),
