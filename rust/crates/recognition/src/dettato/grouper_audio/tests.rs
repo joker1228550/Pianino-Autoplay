@@ -255,7 +255,7 @@ fn endpoint_profiles_preserve_every_bit_and_validate_empty_or_unused_lanes() {
         }
         // A finite source value may still overflow the F32 square.
         log[3] = f32::MAX;
-        let bad = Spectra { log: &log, ..f };
+        let bad = Spectra { frames, channels, bins: 1, lo: 0, power: &power, log: &log };
         assert!(ProfileCache::legacy(&bad, &[], true, &stop).is_err());
         assert!(ProfileCache::endpoint(&bad, &[], 4, &stop).is_err());
     }

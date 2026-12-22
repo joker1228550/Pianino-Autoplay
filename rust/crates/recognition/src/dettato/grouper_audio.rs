@@ -239,8 +239,8 @@ fn endpoint_channel(
             let base = 2 * loc.lane;
             let now = [moments[base], moments[base + 1]];
             if event.release {
-                for k in 0..2 {
-                    let (mu, sd) = pair_moments(starts[event.note][k], now[k], loc);
+                for (k, &end) in now.iter().enumerate() {
+                    let (mu, sd) = pair_moments(starts[event.note][k], end, loc);
                     result[event.note][2 * k] = mu;
                     result[event.note][2 * k + 1] = sd;
                 }
@@ -356,8 +356,8 @@ impl ProfileCache {
                 let count = rows.len() / f.channels;
                 for c in 0..f.channels {
                     let values = rows[c * count + id];
-                    for k in 0..4 {
-                        out[k * f.channels + c] = values[k];
+                    for (k, &value) in values.iter().enumerate() {
+                        out[k * f.channels + c] = value;
                     }
                 }
             }
@@ -451,7 +451,9 @@ fn raw_mode(
         }
     }
     let workers = parallel::postprocess_workers("occupancy-prefix", f.bins, occ.len());
-    occupancy_prefix(&mut occ, stride, workers, stop)?;
+    super::network::timed("grouper_occupancy_prefix", || {
+        occupancy_prefix(&mut occ, stride, workers, stop)
+    })?;
     // Streamed cache stores one prefix and row-aligned note features.
     // Callback ordering, harmonic demixing and error checks are unchanged.
     let profiles = super::network::timed("grouper_profile_cache", || {

@@ -245,7 +245,9 @@ fn beats(notes: &[Local], workers: usize, stop: &AtomicBool) -> Result<[Beat; 2]
 pub(super) fn continuous(notes: &[Local], stop: &AtomicBool) -> Result<Vec<[f32; CONT]>, String> {
     let beat_workers = parallel::postprocess_workers("repair-beats", 72, notes.len().saturating_mul(72));
     let row_workers = parallel::postprocess_workers("repair-rows", notes.len(), notes.len().saturating_mul(CONT));
-    continuous_mode(notes, beat_workers, row_workers, stop)
+    super::network::timed("repair_continuous_features", || {
+        continuous_mode(notes, beat_workers, row_workers, stop)
+    })
 }
 
 fn continuous_mode(
