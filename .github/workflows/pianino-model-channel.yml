@@ -1,0 +1,114 @@
+name: Pianino signed independent model channel
+on:
+  push:
+    branches: ['verification/signed-model-channel-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-model-channel-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Canonical signed offers, network bounds, audio and model progress
+        run: |
+          cargo test --frozen -p pianino-neon --lib model_package::
+          cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::transfer_progress_tests
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+  signed-live:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore exact Apache model and piano bank
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'channel3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned source unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano bank unavailable' }
+          python -B rust/baseline/tools/model_channel_window.py fixture "$root/CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx" "$root/signed.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact test archive unavailable' }
+      - name: Compile ordinary binary then isolated fixture-trusted binaries
+        working-directory: rust
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'channel3187'
+          Remove-Item Env:PN_MODEL_ANCHOR,Env:PN_MODEL_CHANNEL -ErrorAction SilentlyContinue
+          cargo build --frozen --release -p pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary worker failed' }
+          Copy-Item target/release/pianino-profile.exe "$root/ordinary.exe"
+          $env:PN_MODEL_ANCHOR = (Get-FileHash -Algorithm SHA256 crates/neon/src/model_package/fixtures/publisher.rsa).Hash.ToLowerInvariant()
+          $env:PN_MODEL_CHANNEL = 'https://raw.githubusercontent.com/joker1228550/Pianino-Autoplay/c387420908b57544daced7685315c1880fc848b3/test-model-channel'
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile real_signed_fixture_channel_stream_authentication_and_cancellation -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Actual signed archive staging failed' }
+          cargo build --frozen --release -p pianino-neon --bin pianino-profile --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture channel build failed' }
+          Remove-Item Env:PN_MODEL_ANCHOR,Env:PN_MODEL_CHANNEL -ErrorAction SilentlyContinue
+        env:
+          PIANINO_TEST_MODEL_CHANNEL_ZIP: ${{ runner.temp }}/channel3187/signed.zip
+      - name: Actual HTTPS signed metadata and native controls
+        working-directory: rust
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'channel3187'
+          $bin = (Resolve-Path 'target/release').Path
+          python -B baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned UI loader unavailable' }
+          python -B baseline/tools/model_channel_window.py proof "$bin/pianino-profile.exe" "$root/ordinary.exe" "$bin/pianino-neon.exe" "$root/piano.bin" "$root/signed.zip" "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Signed HTTPS and native model manager proof failed' }
+      - name: Retain metadata and native frame only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-signed-model-channel-proof
+          path: |
+            ${{ runner.temp }}/channel3187/proof/check.json
+            ${{ runner.temp }}/channel3187/proof/channel.png
+          retention-days: 7
