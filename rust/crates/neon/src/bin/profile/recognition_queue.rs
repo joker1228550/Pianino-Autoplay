@@ -586,6 +586,87 @@ impl Job {
         Ok(bytes)
     }
 
+    /// When the caller does not need to run a model, verify the retained
+    /// input and original with bounded buffers rather than owning PCM.
+    /// Encoded-source jobs retain the exact previous decoder-independent
+    /// verification path, including their selected WAV geometry.
+    fn verify_input(&self) -> Result<()> {
+        if self
+            .spec
+            .source
+            .as_ref()
+            .is_some_and(|s| s.compressed.is_some())
+        {
+            return self.input().map(|_| ());
+        }
+        self.check()?;
+        let stop = AtomicBool::new(false);
+        verify::with_stable_file(
+            &probe(self.path.join("input.wav"), "recognition-queue"),
+            MAX_WAV,
+            |mut input, size| {
+                if size != self.spec.bytes {
+                    return Err("Сохранённый WAV изменён; анализ не запущен.");
+                }
+                if let Some(source) = &self.spec.source {
+                    verify::with_stable_file(
+                        &probe(self.path.join("source.wav"), "recognition-queue-original"),
+                        MAX_WAV,
+                        |mut original, original_size| {
+                            if original_size != source.bytes {
+                                return Err(BAD);
+                            }
+                            {
+                                let mut selected = selection::SelectedReader::new(
+                                    &mut original,
+                                    original_size,
+                                    source.request,
+                                )?;
+                                if selected.span() != source.span || selected.byte_len() != size {
+                                    return Err(BAD);
+                                }
+                                audio::validate_selected_wav_reader(&mut selected, size, &stop)
+                                    .map_err(|_| BAD)?;
+                                selected.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                                let mut hash = Sha256::new();
+                                let mut left = size;
+                                let mut a = [0u8; 65536];
+                                let mut b = [0u8; 65536];
+                                while left != 0 {
+                                    let n = left.min(a.len() as u64) as usize;
+                                    input.read_exact(&mut a[..n]).map_err(|_| BAD)?;
+                                    selected.read_exact(&mut b[..n]).map_err(|_| BAD)?;
+                                    if a[..n] != b[..n] {
+                                        return Err(BAD);
+                                    }
+                                    hash.update(&a[..n]).map_err(|_| BAD)?;
+                                    left -= n as u64;
+                                }
+                                if input.read(&mut a[..1]).map_err(|_| BAD)? != 0
+                                    || selected.read(&mut b[..1]).map_err(|_| BAD)? != 0
+                                    || hash.finish() != self.spec.input
+                                {
+                                    return Err("Сохранённый WAV изменён; анализ не запущен.");
+                                }
+                            }
+                            original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                            if sha256_reader(original, &stop).map_err(|_| BAD)? != source.hash {
+                                return Err(
+                                    "Сохранённый исходник фрагмента изменён; анализ не запущен.",
+                                );
+                            }
+                            Ok(())
+                        },
+                    )?;
+                } else if sha256_reader(input, &stop).map_err(|_| BAD)? != self.spec.input {
+                    return Err("Сохранённый WAV изменён; анализ не запущен.");
+                }
+                Ok(())
+            },
+        )?;
+        Ok(())
+    }
+
     fn generations(&self) -> Result<u32> {
         self.check()?;
         let mut found = Vec::new();
@@ -660,6 +741,21 @@ fn marker(job: Digest, n: u32, phase: &str) -> Vec<u8> {
     .into_bytes()
 }
 
+fn inspect_whole(engine: EngineKind, wav: &Path) -> Result<(u64, Digest, usize)> {
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue"),
+        MAX_WAV,
+        |mut input, size| {
+            Ok((|| -> Result<_> {
+                let samples = engine.validate_reader(&mut input, size)?;
+                input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = sha256_reader(input, &AtomicBool::new(false)).map_err(|_| BAD)?;
+                Ok((size, hash, samples))
+            })())
+        },
+    )?
+}
+
 fn plan(root: &Path, wav: &Path) -> Result<()> {
     if Codec::from_path(wav).is_some() {
         return plan_range(
@@ -673,19 +769,7 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
     }
     let queue = Queue::open(root)?;
     outside_file(root, wav)?;
-    let inspected = verify::with_stable_file(
-        &probe(wav.to_owned(), "recognition-queue"),
-        MAX_WAV,
-        |mut input, size| {
-            Ok((|| -> Result<_> {
-                let samples = queue.engine.validate_reader(&mut input, size)?;
-                input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                let hash = sha256_reader(input, &AtomicBool::new(false)).map_err(|_| BAD)?;
-                Ok((size, hash, samples))
-            })())
-        },
-    )??;
-    let (size, hash, samples) = inspected;
+    let (size, hash, samples) = inspect_whole(queue.engine, wav)?;
     queue.check()?;
     println!(
         "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine={}\nwrites=none",
@@ -714,13 +798,10 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
     outside_file(root, wav)?;
-    let bytes = read(wav, MAX_WAV)?;
-    let hash = sha256(&bytes);
+    let (size, hash, _) = inspect_whole(queue.engine, wav)?;
     if revision_check::hash(expected)? != hash {
         return Err("WAV изменился; повторите просмотр.".into());
     }
-    // Validate the exact in-memory source through the real WAV decoder.
-    queue.engine.validate(&bytes)?;
     let ids = queue.ids()?;
     if ids.len() >= MAX_JOBS || ids.iter().any(|name| name == id) {
         return Err("Идентификатор занят или очередь заполнена.".into());
@@ -736,13 +817,15 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     }
     let spec = Spec {
         id: id.to_owned(),
-        bytes: bytes.len() as u64,
+        bytes: size,
         input: hash,
         engine: queue.engine,
         source: None,
         options: None,
     };
-    publish_source(&queue, id, spec, bytes, None)
+    publish_source_with(&queue, id, spec, None, |stage, spec| {
+        copy_confirmed_file(wav, &stage.join("input.wav"), spec.bytes, spec.input)
+    })
 }
 
 struct RangePlan {
@@ -1076,8 +1159,14 @@ fn add_options(
     id_ok(id)?;
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
-    let plan = range_plan_options(&queue, wav, request, options)?;
-    if revision_check::hash(expected)? != plan.digest {
+    let (spec, digest, prepared) = if Codec::from_path(wav).is_some() {
+        let plan = range_plan_options(&queue, wav, request, options)?;
+        (plan.spec, plan.digest, Some(plan.prepared.bytes))
+    } else {
+        let (_, digest, preview) = read_only_range_plan(&queue, wav, request, options, false)?;
+        (range_spec(&queue, request, options, &preview), digest, None)
+    };
+    if revision_check::hash(expected)? != digest {
         return Err("Исходник или фрагмент изменился; повторите предварительную проверку.".into());
     }
     let ids = queue.ids()?;
@@ -1088,25 +1177,38 @@ fn add_options(
         let path = queue.path.join("jobs").join(&old);
         if state(&path.join("job.manifest")) != State::Missing {
             let saved = queue.job(&old)?.spec;
-            if saved.input == plan.spec.input && saved.options == plan.spec.options {
+            if saved.input == spec.input && saved.options == spec.options {
                 return Err(
                     "Точный WAV уже представлен в очереди; используйте повтор задачи.".into(),
                 );
             }
         }
     }
-    publish_source(&queue, id, plan.spec, plan.prepared.bytes, Some(wav))
+    if let Some(bytes) = prepared {
+        publish_source(&queue, id, spec, bytes, Some(wav))
+    } else {
+        publish_source_with(&queue, id, spec, Some(wav), write_selected_source)
+    }
 }
 
 /// Copy the approved original into the private stage with a fresh stable
 /// descriptor. The hash of bytes actually written must still equal the
 /// plan; replacement between planning and publication cannot create a job.
 fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> Result<()> {
+    copy_confirmed_file(from, to, expected.bytes, expected.hash)
+}
+
+fn copy_confirmed_file(
+    from: &Path,
+    to: &Path,
+    expected_bytes: u64,
+    expected_hash: Digest,
+) -> Result<()> {
     verify::with_stable_file(
         &probe(from.to_owned(), "recognition-queue-original"),
         MAX_WAV,
         |mut input, size| {
-            if size != expected.bytes {
+            if size != expected_bytes {
                 return Err(BAD);
             }
             let mut options = fs::OpenOptions::new();
@@ -1128,7 +1230,7 @@ fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> R
                 remaining -= n as u64;
             }
             if input.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
-                || hash.finish() != expected.hash
+                || hash.finish() != expected_hash
             {
                 return Err("Исходник изменился после проверки; задача не опубликована.");
             }
@@ -1139,14 +1241,72 @@ fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> R
     Ok(())
 }
 
-/// Build outside the live jobs inventory. Forced cancellation has exactly two
-/// outcomes: an unpublished diagnostic stage, or one fully verified queued job.
+/// Produce the canonical selected file only from the copied, approved
+/// source. The exact digest and span must still match the preflight.
+fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
+    let expected = spec
+        .source
+        .as_ref()
+        .filter(|s| s.compressed.is_none())
+        .ok_or(BAD)?;
+    verify::with_stable_file(
+        &probe(stage.join("source.wav"), "recognition-queue-original"),
+        MAX_WAV,
+        |mut file, size| {
+            if size != expected.bytes {
+                return Err(BAD);
+            }
+            let mut selected = selection::SelectedReader::new(&mut file, size, expected.request)?;
+            if selected.byte_len() != spec.bytes || selected.span() != expected.span {
+                return Err(BAD);
+            }
+            // The same exclusive, synced, failure-cleaned file writer used
+            // for other bundles. Neither an incomplete stage nor a changed
+            // source can enter the published jobs inventory.
+            Ok(bundle::create_with(&stage.join("input.wav"), |out| {
+                let mut hash = Sha256::new();
+                let mut remaining = spec.bytes;
+                let mut scratch = [0u8; 65536];
+                while remaining != 0 {
+                    let count = remaining.min(scratch.len() as u64) as usize;
+                    selected
+                        .read_exact(&mut scratch[..count])
+                        .map_err(|_| BAD)?;
+                    out.write_all(&scratch[..count]).map_err(|_| BAD)?;
+                    hash.update(&scratch[..count]).map_err(|_| BAD)?;
+                    remaining -= count as u64;
+                }
+                if selected.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                    || hash.finish() != spec.input
+                {
+                    return Err("Фрагмент изменился после подтверждения.".into());
+                }
+                Ok(())
+            }))
+        },
+    )?
+}
+
 fn publish_source(
     queue: &Queue,
     id: &str,
-    mut spec: Spec,
+    spec: Spec,
     input: Vec<u8>,
     original: Option<&Path>,
+) -> Result<()> {
+    publish_source_with(queue, id, spec, original, move |stage, _| {
+        bundle::create(&stage.join("input.wav"), &input)
+    })
+}
+
+/// Build outside the live jobs inventory. Forced cancellation has exactly two
+/// outcomes: an unpublished diagnostic stage, or one fully verified queued job.
+fn publish_source_with(
+    queue: &Queue,
+    id: &str,
+    mut spec: Spec,
+    original: Option<&Path>,
+    write_input: impl FnOnce(&Path, &Spec) -> Result<()>,
 ) -> Result<()> {
     if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
@@ -1178,13 +1338,12 @@ fn publish_source(
                 .map_or("source.wav", |format| format.codec.filename());
             copy_confirmed_source(original, &stage.join(name), source)?;
         }
-        bundle::create(&stage.join("input.wav"), &input)?;
-        drop(input);
+        write_input(&stage, &spec)?;
         spec.id = id.to_owned();
         queue.check()?;
         publication::ready(&guard, &stage, "job.manifest", &spec.encode())?;
         let job = Job::load(&stage, id)?;
-        job.input()?;
+        job.verify_input()?;
         job.new_attempt(1)?;
         if job.current(1)?.status()? != Phase::Queued {
             return Err(BAD.into());
@@ -1196,7 +1355,7 @@ fn publish_source(
     publication::move_new(&stage, &queue.path.join("jobs").join(id))?;
     publication::sync_dir(&queue.path.join("jobs"))?;
     publication::boundary("job.manifest", "audio-job-published")?;
-    queue.job(id)?.input()?;
+    queue.job(id)?.verify_input()?;
     println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
     Ok(())
 }
@@ -1721,7 +1880,7 @@ fn run_context(
     // Keep the queue lease but let a cancellation writer acquire the
     // transition lease while we revalidate up to 512 MiB of audio.
     drop(input);
-    job.input()?;
+    job.verify_input()?;
     // All cancellation requests are ordered against this final commit.
     let _transition = attempt.lock_for_commit()?;
     let phase = attempt.status()?;
@@ -1896,7 +2055,7 @@ fn retry(root: &Path, id: &str, n: u32) -> Result<()> {
             return Err("Сначала завершите или явно восстановите текущую попытку.".into());
         }
     }
-    job.input()?;
+    job.verify_input()?;
     job.new_attempt(n + 1)?;
     println!(
         "job={id}\nattempt={}\nstatus=queued\nactivation=none",
@@ -1912,7 +2071,7 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
     let _transition = attempt.lock()?;
     let outcome = attempt.ready()?;
     let files = ResultFiles::read(&outcome, &attempt.path)?;
-    job.input()?;
+    job.verify_input()?;
     let mut text = format!(
         "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\n",
         outcome.notes,

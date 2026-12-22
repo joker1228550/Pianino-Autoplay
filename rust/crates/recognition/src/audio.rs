@@ -553,13 +553,9 @@ pub fn validate_compatible_wav_reader(
     input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
     let directory = directory_bounded(input, size, true, SECONDS, stop)?;
     let peak = reader_peak(input, &directory, stop)?;
-    if let Some(count) = compatible_frame_bound(
-        directory.format.rate as u32,
-        directory.frames,
-        peak,
-        stop,
-    )? {
-
+    if let Some(count) =
+        compatible_frame_bound(directory.format.rate as u32, directory.frames, peak, stop)?
+    {
         return Ok(count);
     }
     input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;

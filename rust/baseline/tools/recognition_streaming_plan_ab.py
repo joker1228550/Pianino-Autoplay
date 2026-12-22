@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Measure read-only plan/inspection on actual child processes and fixed PCM.
-No inference, source rewrite, queue publication or simulated memory counters.
+No inference, source rewrite or simulated memory counters. Publication is
+tested separately in fresh fixture directories, never a user queue.
 """
 import argparse
 import hashlib
@@ -123,9 +124,47 @@ def main():
                               exact_receipt=True, baseline=before, candidate=after,
                               ratios={k:after[k]/before[k] if before[k] else None for k in before}))
         require(digest(source) == source_hash, "Source changed")
+    # Publication uses fresh directories and the exact parent plan digest.
+    # Compare all files, not just the displayed success receipt. The largest
+    # source is still fixed; no user data or actual inference enters the test.
+    publication = []
+    for rate, seconds in ((44100, 300), (96000, 600)):
+        source = a.work / f"native-{rate}.wav"
+        source_hash = digest(source)
+        for mode in ("whole", "range"):
+            samples = []
+            stores = []
+            receipts = []
+            for arm in (0, 1):
+                target = a.work / f"publish-{rate}-{mode}-{arm}"
+                run(hosts[arm], ["--recognition-init", target])
+                if mode == "whole":
+                    raw, _ = run(hosts[arm], ["--recognition-plan", target, source])
+                    approval = next(x.split(b"=", 1)[1].decode() for x in raw.splitlines()
+                                    if x.startswith(b"input.sha256="))
+                    args = ["--recognition-add", target, "1"*32, source, approval]
+                else:
+                    start, end = "1000001", str((seconds-1)*1000000+1)
+                    raw, _ = run(hosts[arm], ["--recognition-range-plan", target, source, start, end])
+                    approval = next(x.split(b"=", 1)[1].decode() for x in raw.splitlines()
+                                    if x.startswith(b"plan.sha256="))
+                    args = ["--recognition-range-add", target, "1"*32, source, approval, start, end]
+                receipt, counters = run(hosts[arm], args)
+                samples.append(counters)
+                receipts.append(receipt)
+                stores.append(inventory(target))
+            require(receipts[0] == receipts[1] and stores[0] == stores[1],
+                    "Published queue or receipt changed")
+            require(digest(source) == source_hash, "Publication changed the source")
+            publication.append(dict(rate=rate, seconds=seconds, mode=mode,
+                exact_published_files=True, files=len(stores[0]), baseline=samples[0],
+                candidate=samples[1], source_sha256=source_hash,
+                ratios={k:samples[1][k]/samples[0][k] if samples[0][k] else None
+                        for k in samples[0]}))
     report = dict(schema="pianino.recognition-streaming-plan-ab.v1",
                   baseline_sha256=digest(hosts[0]), candidate_sha256=digest(hosts[1]),
-                  cases=cases, measured_processes=36, inference_runs=0,
+                  cases=cases, publication=publication, measured_plan_processes=36,
+                  measured_add_processes=8, inference_runs=0,
                   source_unchanged=True, queue_unchanged=True, release_accepted=False)
     (a.work/"check.json").write_text(json.dumps(report,indent=2)+"\n", encoding="utf-8")
     print(json.dumps(report), flush=True)
