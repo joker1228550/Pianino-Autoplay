@@ -415,8 +415,8 @@ fn large_original_stream_and_long_source_are_not_a_full_analysis_request() {
         result
             .geometry
             .selection(Some(pianino_neon::recognition_selection::Selection {
-                start_us: 3600_000_000,
-                end_us: Some(3601_000_000)
+                start_us: 3_600_000_000,
+                end_us: Some(3_601_000_000)
             }))
             .is_ok()
     );
