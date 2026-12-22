@@ -116,6 +116,7 @@ struct Panel {
     pending: Option<Pending>,
     closing: bool,
     history: ModelHistory,
+    saved: ModelHistory,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -204,8 +205,13 @@ impl Panel {
                 },
             )
         };
-        put(self.hwnd, ACTIVE, &label("Выбрана", self.history.active()));
-        put(self.hwnd, PREVIOUS, &label("Предыдущая", self.history.previous()));
+        let (prefix, history) = if self.history.active().is_some() {
+            ("Выбрана", &self.history)
+        } else {
+            ("Сохранена (проверить)", &self.saved)
+        };
+        put(self.hwnd, ACTIVE, &label(prefix, history.active()));
+        put(self.hwnd, PREVIOUS, &label("Предыдущая", history.previous()));
     }
 
     fn begin(&mut self, action: Action) -> Result<(), String> {
@@ -425,6 +431,7 @@ impl Panel {
                     let rollback = task.action == Action::Rollback;
                     let choice = ModelChoice::new(task.root.clone(), receipt.clone())?;
                     self.history = recognition::use_managed_model(self.owner, choice, rollback)?;
+                    self.saved = self.history.clone();
                     put(self.hwnd, CURRENT, &task.root.to_string_lossy());
                     self.checked = Some(Observed {
                         root: task.root,
@@ -724,7 +731,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(owner: Handle, history: ModelHistory) -> Result<(), String> {
+pub(super) fn open(owner: Handle, history: ModelHistory, saved: ModelHistory, warning: Option<String>) -> Result<(), String> {
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             SetForegroundWindow(hwnd);
@@ -787,6 +794,7 @@ pub(super) fn open(owner: Handle, history: ModelHistory) -> Result<(), String> {
             pending: None,
             closing: false,
             history,
+            saved,
         }))
     });
     for c in controls() {
@@ -823,7 +831,9 @@ pub(super) fn open(owner: Handle, history: ModelHistory) -> Result<(), String> {
     put(
         hwnd,
         STATUS,
-        if option_env!("PN_MODEL_ANCHOR").is_none() {
+        if let Some(error) = warning.as_deref() {
+            error
+        } else if option_env!("PN_MODEL_ANCHOR").is_none() {
             NO_PUBLISHER
         } else {
             "Выберите подписанный пакет или ранее установленную модель. Сеть для проверки и установки локального пакета не требуется."
@@ -832,7 +842,7 @@ pub(super) fn open(owner: Handle, history: ModelHistory) -> Result<(), String> {
     let selected = PANEL.with(|s| {
         let slot = s.borrow();
         let panel = slot.as_ref().unwrap();
-        panel.history.active().map(|active| active.root().to_owned())
+        panel.history.active().or_else(|| panel.saved.active()).map(|active| active.root().to_owned())
     });
     if let Some(active) = selected {
         put(hwnd, CURRENT, &active.to_string_lossy());

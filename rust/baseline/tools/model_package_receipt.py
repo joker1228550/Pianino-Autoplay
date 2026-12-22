@@ -71,6 +71,11 @@ TEST_RUNS = {
         "new_generation_is_complete_verified_and_original_remains_byte_exact",
         "stale_sources_extra_files_wrong_journal_and_nested_targets_are_refused",
     )], []),
+    "selection-store": (["model_selection_store::tests::" + name for name in (
+        "independent_engine_histories_survive_restart_and_explicit_rollback",
+        "stale_writer_and_invalid_rollback_do_not_overwrite_verified_choice",
+        "corrupt_unknown_truncated_and_busy_files_are_preserved",
+    )], []),
     "zip": (["model_zip::tests::" + name for name in (
         "model_zip_store_deflate_and_envelope_share_strict_transport",
         "model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode",
@@ -104,6 +109,9 @@ def sources():
         "rust/crates/neon/src/model_package/manifest.rs",
         "rust/crates/neon/src/model_package/receipt.rs",
         "rust/crates/neon/src/model_package/selection.rs",
+        "rust/crates/neon/src/model_selection_store.rs",
+        "rust/crates/neon/src/desktop_settings/disk.rs",
+        "rust/crates/neon/src/main.rs",
         "rust/crates/neon/src/model_package/archive.rs",
         "rust/crates/neon/src/bundle/zip.rs",
         "rust/crates/neon/src/bundle/zip/tests.rs",

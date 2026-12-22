@@ -57,6 +57,8 @@ mod desk;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod desktop_settings;
 #[cfg(any(windows, test))]
+mod model_selection_store;
+#[cfg(any(windows, test))]
 #[allow(dead_code)]
 mod diagnostics;
 #[cfg(any(windows, test))]
