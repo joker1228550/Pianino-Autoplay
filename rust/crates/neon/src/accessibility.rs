@@ -967,7 +967,9 @@ mod tests {
         let delta = EventDelta::between(&before, &after);
         assert_eq!(
             delta.properties.into_iter().flatten().collect::<Vec<_>>(),
-            [30005, 30010, 30008, 30022, 30086, 30079, 30061, 30055, 30056]
+            [
+                30005, 30010, 30008, 30022, 30086, 30079, 30061, 30055, 30056
+            ]
         );
         assert_eq!(delta.selection, Some(true));
         assert!(!delta.empty());

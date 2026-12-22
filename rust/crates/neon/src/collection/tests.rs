@@ -731,7 +731,6 @@ fn measured_indexed_search_10000() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-
 #[test]
 fn compact_title_index_refines_broadens_and_rebinds_exact_order() {
     let titles = vec![
