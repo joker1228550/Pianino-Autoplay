@@ -12,3 +12,7 @@ Product changes:
 - Consolidate P09 transport, Majestic timing, native layout, selected-song/seek, actual picker and profile verification into same Linux/Windows T34 candidate workflow; no separate rebuild per feature. Existing 50/1000 and normal diagnostic checks remain mandatory. Physical T43, full T24, T18 quality and release OPEN. No changes to stable/main or publisher channels.
 
 CI for new commit pending. No intermediate EXE sent.
+
+## Dettato readback on current development base
+
+Exact f635375d [51130895804](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51130895804) all 6 workspace jobs SUCCESS; [51130895739](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51130895739) all 4 historical audit jobs SUCCESS, actual original model inference on both OS and old 2628 control regenerated. 2416: 284 notes, candidate exact cross-OS and strict nonregression; 2382: 414 notes on both OS, native historical baseline reproduced, candidate historical cross-OS and quality strict gates FAIL. The prior Windows 2628 offset refusal remains binding. Source provenance exactly verified. No T18 acceptance or new default. Formatter on 26c8d397 [51140047002](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51140047002) emitted only three line-wrap hunks, applied exact changes; native gate must run on resulting SHA.

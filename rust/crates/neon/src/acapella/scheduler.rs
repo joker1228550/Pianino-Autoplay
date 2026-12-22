@@ -113,9 +113,7 @@ impl KeyPlan {
         let mut held_mask = 0u64;
         let mut last_us = 0;
         for edge in deadlines {
-            if edge.at_us < last_us
-                || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53)
-            {
+            if edge.at_us < last_us || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53) {
                 return Err(INVALID);
             }
             let bit = 1u64 << edge.code;
@@ -302,11 +300,7 @@ impl Driver {
     /// notes crossing the target are restored only after explicit resume,
     /// through the same physical timing and deadline checks as other edges.
     pub fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
-        if self.failed
-            || !self.paused
-            || self.held != 0
-            || frame > self.duration()
-        {
+        if self.failed || !self.paused || self.held != 0 || frame > self.duration() {
             return Err("Перемотка MIDI требует подтверждённой паузы.");
         }
         let next = self
@@ -593,14 +587,9 @@ mod tests {
                 deadline(2, 30, false),
                 deadline(3, SHIFT, false),
             ],
-            vec![
-                deadline(10, 30, true),
-                deadline(9, 30, false),
-            ],
+            vec![deadline(10, 30, true), deadline(9, 30, false)],
         ] {
-            assert!(
-                KeyPlan::from_deadlines(&edges, 4410, timing(), 4410, 0, 0).is_err()
-            );
+            assert!(KeyPlan::from_deadlines(&edges, 4410, timing(), 4410, 0, 0).is_err());
         }
     }
 
