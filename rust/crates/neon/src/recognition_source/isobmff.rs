@@ -717,11 +717,12 @@ mod tests {
                 assert!(verify_reader(&mut reader, length as u64, video, &stop).is_err());
             }
             let mut reader = measured(&raw, &stop);
-            assert!(verify_reader_with_limit(&mut reader, raw.len() as u64, video, &stop, 1).is_err());
+            assert!(
+                verify_reader_with_limit(&mut reader, raw.len() as u64, video, &stop, 1).is_err()
+            );
             stop.store(true, std::sync::atomic::Ordering::Release);
             assert!(verify_reader(&mut reader, raw.len() as u64, video, &stop).is_err());
             stop.store(false, std::sync::atomic::Ordering::Release);
         }
     }
-
 }

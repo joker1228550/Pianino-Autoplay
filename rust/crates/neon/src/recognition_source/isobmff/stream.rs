@@ -47,7 +47,12 @@ impl<R: Read + Seek> Input<'_, R> {
         if at.checked_add(out.len()).is_none_or(|end| end > self.size) {
             return Err(BAD.into());
         }
-        if self.file.seek(SeekFrom::Start(at as u64)).map_err(|_| BAD)? != at as u64 {
+        if self
+            .file
+            .seek(SeekFrom::Start(at as u64))
+            .map_err(|_| BAD)?
+            != at as u64
+        {
             return Err(BAD.into());
         }
         self.file.read_exact(out).map_err(|_| BAD)?;
@@ -208,11 +213,7 @@ impl Rows {
         })
     }
 
-    fn table(
-        input: &mut Input<'_, impl Read + Seek>,
-        atom: Atom,
-        stride: usize,
-    ) -> Result<Self> {
+    fn table(input: &mut Input<'_, impl Read + Seek>, atom: Atom, stride: usize) -> Result<Self> {
         let head = input.prefix::<8>(atom)?;
         if head[..4] != [0; 4] {
             return Err(BAD.into());
@@ -234,10 +235,7 @@ impl Rows {
             self.page_first = self.next;
             self.page_count = (self.count - self.next).min(self.page.len() / self.stride);
             let bytes = self.page_count * self.stride;
-            let at = self
-                .start
-                .checked_add(self.next * self.stride)
-                .ok_or(BAD)?;
+            let at = self.start.checked_add(self.next * self.stride).ok_or(BAD)?;
             input.read(at, &mut self.page[..bytes])?;
         }
         let at = (self.next - self.page_first) * self.stride;
@@ -384,7 +382,10 @@ fn track(
     let minf = input.children(one(&mdia, b"minf")?)?;
     let dinf = input.children(one(&minf, b"dinf")?)?;
     let reference = input.counted(one(&dinf, b"dref")?)?;
-    if reference.kind != *b"url " || reference.len() != 4 || input.prefix::<4>(reference)? != [0, 0, 0, 1] {
+    if reference.kind != *b"url "
+        || reference.len() != 4
+        || input.prefix::<4>(reference)? != [0, 0, 0, 1]
+    {
         return Err(BAD.into());
     }
     let stbl = input.children(one(&minf, b"stbl")?)?;
@@ -420,8 +421,7 @@ pub(super) fn verify(
 ) -> Result<()> {
     super::super::check(stop)?;
     let length = usize::try_from(size).map_err(|_| BAD)?;
-    if length > super::super::SOURCE_LIMIT
-        || file.seek(SeekFrom::End(0)).map_err(|_| BAD)? != size
+    if length > super::super::SOURCE_LIMIT || file.seek(SeekFrom::End(0)).map_err(|_| BAD)? != size
     {
         return Err(BAD.into());
     }
