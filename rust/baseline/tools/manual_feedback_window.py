@@ -68,7 +68,7 @@ class Proof(Desktop):
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
         self.capture("compact-library")
         self.click(w - 55, top + 42)
-        self.click(left + 50, top + 49)
+        self.click(left + 50, top + 32)
         self.ui.message(self.hwnd, 0x102, ord("B"), 1)
         self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == 2,
                   "compact music search filters matching titles")
@@ -77,6 +77,22 @@ class Proof(Desktop):
         self.wait(lambda: self.metric(791) == 2, "Escape restores unfiltered compact list")
         require(self.metric(286) == other, "search switched the playing document")
         require((work / "Music/music.pnlib").is_file(), "compact list removed the library")
+        self.click(x, y)
+        self.key(0x23)
+        require(self.metric(792) == other, "End did not select the last song")
+        self.key(0x24)
+        require(self.metric(792) == expected, "Home did not select the first song")
+        self.key(0x5d)
+        self.key(0x28)
+        self.key(13)
+        self.key(27)
+        require(self.metric(792) == expected and self.metric(286) == other,
+                "keyboard menu rename/cancel unexpectedly switched the song")
+        self.click(w - 55, top + 42)
+        self.click(w // 2, h - 117)
+        require(self.metric(286) == other and self.metric(0) == 0,
+                "dismissal leaked a click to the transport")
+        self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
 
     def double_click(self, x, y):
         self.click(x, y)
@@ -90,12 +106,18 @@ class Proof(Desktop):
         self.ui.message(self.hwnd, 0x202, 0, x2 | (y << 16))
 
     def confirm_acapella(self):
-        self.key(0x78)
-        self.expect_performance(100, 1, "open game preparation")
-        self.expect_performance(101, 1, "game preparation ready")
+        # Direct path from compact menu to an asynchronously reviewed party.
+        # The older F9 preparation route is still covered by the M0 suite.
         self.resize(880, 520)
-        self.click(370, 32)
-        self.expect_performance(129, 0, "open acapella settings")
+        w, h = self.size
+        top = 199 if h < 680 else 220
+        step = max(15, min(20, (h - 164 - top - 42) // 6))
+        self.click(w - 55, top + 42)
+        self.click(w - 140, top + 24 + 5 * step + step // 2)
+        self.expect_performance(100, 1, "open direct game preparation")
+        self.expect_performance(101, 1, "game preparation ready")
+        self.expect_performance(129, 0, "open acapella settings from compact menu")
+        self.expect_performance(141, 0, "direct navigation did not arm input")
         self.click(100, 149)
         self.expect_performance(130, 1, "attach synthetic MP3 via visible button")
         self.expect_performance(140, 0, "synthetic MP3 scan complete")
@@ -120,6 +142,31 @@ class Proof(Desktop):
         self.expect_performance(141, 0, "no input worker started by opening the page")
         self.capture("acapella-window")
         self.evidence["observations"].append(dict(step="mp3 start voice and target", voice=voice, start=start))
+        # Real cross-process Windows UI Automation, not internal metrics alone.
+        from accessibility_window import Client
+        self.evidence["commands"] = []
+        client = Client(self.output, self.evidence, startup_timeout=30)
+        try:
+            client.call("bind P09", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            target = client.call("window selector", "node", id="p09.target")["result"]
+            require(target["enabled"] and target["control_type"] == 50000, "game window selector inaccessible")
+            arm = client.call("readiness", "node", id="p09.arm")["result"]
+            require("окно" in arm["help"].lower(), "missing readiness reason for unset target")
+            client.call("retain target", "keep", id="p09.target", key="old-target")
+            client.call("return settings", "invoke", id="p09.back")
+            self.expect_performance(129, 0, "UIA returns to P09 settings")
+            for ident in ("attach", "voice", "start-key", "mode", "vocal", "save-profile"):
+                node = client.call("settings " + ident, "node", id="p09." + ident)["result"]
+                require(node["control_type"] == 50000, "missing P09 action " + ident)
+            stale = client.call("old page cannot invoke", "retained-invoke", allow_error=True, key="old-target")
+            require(stale["ok"] is False, "stale P09 page retained an action")
+            client.call("UIA choose target page", "invoke", id="p09.target")
+            self.expect_performance(129, 2, "UIA navigates to game-window selection")
+            self.expect_performance(141, 0, "UIA navigation did not arm input")
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
 
     def assert_position(self, label, frame, phase, tolerance=1500):
         self.wait(lambda: self.metric(979) == phase and
@@ -149,6 +196,12 @@ class Proof(Desktop):
         self.assert_position("keyboard seek", duration // 2 + 5 * 44100, 0)
         self.key(0x25)
         self.assert_position("keyboard seek back", duration // 2, 0)
+        self.key(0x24)
+        self.assert_position("Home seek", 0, 0)
+        self.key(0x23)
+        self.assert_position("End seek", duration - 1, 0)
+        self.click(w // 2, h - 117)
+        self.assert_position("restore middle seek", duration // 2, 0)
         self.capture("ready-seek")
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2 and self.metric(0) > duration // 2 + 3000,
