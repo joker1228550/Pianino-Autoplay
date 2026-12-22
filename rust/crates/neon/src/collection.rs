@@ -47,9 +47,11 @@ struct SearchIndex {
 impl SearchIndex {
     fn refresh(&mut self, lib: &Library) {
         let (path, revision) = lib.view_stamp();
-        if self.stamp.as_ref().is_some_and(|(old, hash)| {
-            old.as_path() == path && *hash == revision
-        }) {
+        if self
+            .stamp
+            .as_ref()
+            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision)
+        {
             return;
         }
         let songs = lib.songs();
@@ -87,9 +89,11 @@ impl SearchIndex {
             let members = scope
                 .set
                 .and_then(|id| lib.sets().iter().find(|s| s.id == id));
-            self.ordered.extend(self.alphabetical.iter().copied().filter(|&i| {
-                members.is_none_or(|set| set.members.contains(&lib.songs()[i].id))
-            }));
+            self.ordered.extend(
+                self.alphabetical.iter().copied().filter(|&i| {
+                    members.is_none_or(|set| set.members.contains(&lib.songs()[i].id))
+                }),
+            );
         } else {
             lib.for_each_ordered_row(scope.set, |i| self.ordered.push(i));
         }
@@ -104,7 +108,10 @@ impl SearchIndex {
             let (favorite, checked) = self.flags[i];
             (!key.favorites || favorite)
                 && (!key.unchecked || !checked)
-                && key.terms.iter().all(|word| self.normalized[i].contains(word))
+                && key
+                    .terms
+                    .iter()
+                    .all(|word| self.normalized[i].contains(word))
         };
         if self.previous.as_ref().is_some_and(|old| key.refines(old)) {
             rows.retain(matches);
@@ -162,7 +169,10 @@ impl View {
         self.filter(lib, keep);
     }
     pub fn filter(&mut self, lib: &Library, keep: Option<Id>) {
-        if self.set.is_some_and(|id| !lib.sets().iter().any(|s| s.id == id)) {
+        if self
+            .set
+            .is_some_and(|id| !lib.sets().iter().any(|s| s.id == id))
+        {
             self.set = None;
         }
         let key = FilterKey {
