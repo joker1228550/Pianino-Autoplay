@@ -142,6 +142,7 @@ struct Proposal {
     hash: String,
     selection: Option<Selection>,
     options: Options,
+    assessment: pianino_recognition::audio::AudioAssessment,
 }
 
 struct Worker {
@@ -764,6 +765,37 @@ impl Panel {
                 listening.job.attempt.unwrap_or(0)
             ));
         }
+        if usable
+            && stopped
+            && let Some(p) = self.proposal.as_ref().filter(|p| {
+                path(hwnd, WAV).ok().as_ref() == Some(&p.path)
+                    && selected_range(hwnd).ok() == Some(p.selection)
+                    && p.options == self.options
+            })
+        {
+            let a = &p.assessment;
+            detail = if a.signal == 0 {
+                "В выбранном фрагменте нет сигнала (точный ноль).".into()
+            } else if a.mono == 0 {
+                "Сведение каналов в моно полностью гасит сигнал.".into()
+            } else if self.engine == Some(Engine::BasicPitch) && !matches!(a.rate, 22_050 | 44_100)
+            {
+                format!(
+                    "Basic Pitch · {} Гц → 22 050 Гц · тип записи не определён",
+                    a.rate
+                )
+            } else {
+                format!(
+                    "{} · {} Гц · тип записи не определён",
+                    if self.engine == Some(Engine::BasicPitch) {
+                        "Basic Pitch"
+                    } else {
+                        "Dettato"
+                    },
+                    a.rate
+                )
+            };
+        }
         put(hwnd, DETAIL, &detail);
         let same_attempt =
             |job: &Job| row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt);
@@ -806,7 +838,7 @@ impl Panel {
         selection: Option<Selection>,
         downloaded: Option<protocol::DownloadedSource>,
     ) -> Result<()> {
-        let mut a = args("--recognition-options-plan", self.root()?);
+        let mut a = args("--recognition-options-plan-inspect", self.root()?);
         a.push(wav.as_os_str().to_owned());
         a.extend(
             selection
@@ -1363,17 +1395,8 @@ impl Panel {
                     notice(hwnd, &error);
                 }
                 (Task::Plan(path, selection, options, downloaded), Ok(text)) => {
-                    if downloaded
-                        .as_ref()
-                        .is_some_and(|source| !source.matches_plan(&text))
-                    {
-                        self.proposal = None;
-                        notice(hwnd, "Полученный файл изменился. Повторите проверку явно.");
-                        self.update(hwnd);
-                        return;
-                    }
-                    match self.engine.and_then(|engine| {
-                        protocol::input_plan_options(
+                    let result = self.engine.and_then(|engine| {
+                        protocol::inspected_plan(
                             &text,
                             engine,
                             selection.unwrap_or(Selection {
@@ -1383,8 +1406,18 @@ impl Panel {
                             options,
                         )
                         .ok()
-                    }) {
-                        Some(hash) => {
+                    });
+                    match result {
+                        Some((plan, hash, assessment)) => {
+                            if downloaded
+                                .as_ref()
+                                .is_some_and(|source| !source.matches_plan(plan))
+                            {
+                                self.proposal = None;
+                                notice(hwnd, "Полученный файл изменился. Повторите проверку явно.");
+                                self.update(hwnd);
+                                return;
+                            }
                             let label = if selection.is_some() {
                                 "Фрагмент записи проверен"
                             } else {
@@ -1396,9 +1429,10 @@ impl Panel {
                                 hash,
                                 selection,
                                 options,
+                                assessment,
                             });
                         }
-                        _ => notice(hwnd, "План записи не подтверждён."),
+                        None => notice(hwnd, "План записи или анализ входа не подтверждён."),
                     }
                 }
                 (Task::Verify(job), Ok(text)) => match self

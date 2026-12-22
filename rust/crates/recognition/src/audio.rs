@@ -434,6 +434,75 @@ pub fn read_wav(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>, String> {
     Ok(result)
 }
 
+/// Expanded source-rate adapter for Basic Pitch. Existing 22.05/44.1 kHz
+/// inputs use the original decoder, bit for bit. Previously unsupported
+/// rates use the same bounded rational-clock sinc kernel as native playback.
+/// This is a new source compatibility route, not a new model or an
+/// assertion of legacy byte parity for previously unsupported rates.
+fn compatible_decode(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<Vec<f32>, String> {
+    let directory = directory_bounded(input, size, true, SECONDS, stop)?;
+    let format = directory.format;
+    let frames = directory.frames;
+    if matches!(format.rate, 22_050 | 44_100) {
+        return decimate(input, format, frames, stop);
+    }
+
+    use crate::dettato::resample::RangeRate;
+    let rate = RangeRate::new(format.rate as u32, SAMPLE_RATE as u32, frames, stop)?;
+    let count = rate.frames();
+    if count > SAMPLE_RATE * SECONDS {
+        return Err(LENGTH.into());
+    }
+    let mut output = Vec::new();
+    output
+        .try_reserve_exact(count)
+        .map_err(|_| "Недостаточно памяти для WAV")?;
+    output.resize(count, 0.);
+    let start = directory.data_bytes.start as u64;
+    for (i, block) in output.chunks_mut(RangeRate::BLOCK).enumerate() {
+        check(stop)?;
+        let first = i * RangeRate::BLOCK;
+        let window = rate.source_window(first, block.len())?;
+        let samples = source_range(input, format, frames, start, window, stop)?;
+        rate.render(first, &samples, block, stop)?;
+    }
+    check(stop)?;
+    Ok(output)
+}
+
+pub fn read_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+    compatible_decode(&mut std::io::Cursor::new(bytes), bytes.len() as u64, stop)
+}
+
+pub fn read_compatible_wav(path: &Path, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+    check(stop)?;
+    let mut input = File::open(path).map_err(|_| READ)?;
+    let before = input.metadata().map_err(|_| READ)?;
+    if !before.is_file() {
+        return Err("Выберите обычный файл WAV".into());
+    }
+    let result = compatible_decode(&mut input, before.len(), stop)?;
+    let after = input.metadata().map_err(|_| READ)?;
+    if before.len() != after.len()
+        || before.modified().map_err(|_| READ)? != after.modified().map_err(|_| READ)?
+    {
+        return Err("WAV изменился во время чтения".into());
+    }
+    Ok(result)
+}
+
+#[path = "audio/assessment.rs"]
+mod assessment;
+pub use assessment::{ActivityWindow, AudioAssessment, assess};
+
+#[cfg(test)]
+#[path = "audio/compatibility_tests.rs"]
+mod compatibility_tests;
+
 /** Original-rate, seekable WAV reader for the segmented Dettato path.
  * The Basic Pitch decoder and its exact legacy resampler are unchanged.
  * File length and modification time are checked across reads; this is

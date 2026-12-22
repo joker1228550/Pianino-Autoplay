@@ -72,7 +72,7 @@ fn publish(path: &Path, bytes: &[u8], stop: &AtomicBool) -> Result<(), String> {
 fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
     cancelled(stop)?;
     let model = Model::open(model)?;
-    let pcm = audio::read_wav(input, stop)?;
+    let pcm = audio::read_compatible_wav(input, stop)?;
     let notes = model.recognize(&pcm, stop, |i, n| {
         eprintln!(r#"{{"stage":"inference","done":{i},"total":{n}}}"#)
     })?;

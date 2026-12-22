@@ -513,6 +513,42 @@ mod link_receipt_tests {
     }
 }
 
+/// The new probe is separate from the canonical JOB-4 approval. Recompute
+/// the old plan digest first and bind geometry and exact input identity.
+pub fn inspected_plan(
+    text: &str,
+    engine: Engine,
+    selection: pianino_neon::recognition_selection::Selection,
+    options: Options,
+) -> Result<(&str, String, pianino_recognition::audio::AudioAssessment), &'static str> {
+    let (plan, probe) = text.split_once("PIANINO-SOURCE-PROBE-1\n").ok_or(BAD)?;
+    let digest = input_plan_options(plan, engine, selection, options)?;
+    let expected_input = hash(plan, "input.sha256")?;
+    let prefix = format!("plan.sha256={digest}\ninput.sha256={expected_input}\n");
+    let probe = pianino_recognition::audio::AudioAssessment::decode(
+        probe.strip_prefix(&prefix).ok_or(BAD)?,
+    )
+    .map_err(|_| BAD)?;
+    let number = |key: &str| -> Result<u64, &'static str> {
+        let prefix = format!("{key}=");
+        plan.lines()
+            .find_map(|line| line.strip_prefix(&prefix))
+            .ok_or(BAD)?
+            .parse()
+            .map_err(|_| BAD)
+    };
+    let first = number("selection.first-frame")?;
+    let end = number("selection.end-frame")?;
+    if u64::from(probe.rate) != number("source.rate")?
+        || end.checked_sub(first) != Some(probe.frames)
+        || plan.contains("selection=decoded-frames\n")
+            && u64::from(probe.channels) != number("source.channels")?
+    {
+        return Err(BAD);
+    }
+    Ok((plan, digest, probe))
+}
+
 #[cfg(test)]
 pub fn input_plan(
     text: &str,
@@ -1205,6 +1241,48 @@ mod tests {
                 input_plan_options(&seal(&changed), Engine::Dettato, request, options).is_err()
             );
         }
+    }
+
+    #[test]
+    fn inspected_plan_refuses_mismatched_audio_geometry_and_fabricated_classification() {
+        use pianino_neon::recognition_selection::Selection;
+        let request = Selection {
+            start_us: 0,
+            end_us: None,
+        };
+        let options = Options::default();
+        let input = "a".repeat(64);
+        let body = format!(
+            "PIANINO-RECOGNITION-ADD-PLAN-4\ninput.bytes=9644\ninput.sha256={input}\nsamples=4800\nengine=dettato-native\noptions={}\nselection=wav-frames\nsource.bytes=9644\nsource.sha256={input}\nsource.rate=48000\nsource.frames=4800\nselection.start-us=0\nselection.end-us=end\nselection.first-frame=0\nselection.end-frame=4800\nwrites=none\n",
+            options.encode()
+        );
+        let digest: String = pianino_midi::project_file::sha256(body.as_bytes())
+            .iter()
+            .map(|v| format!("{v:02x}"))
+            .collect();
+        let plan = format!("{body}plan.sha256={digest}\n");
+        let probe = format!(
+            "PIANINO-SOURCE-PROBE-1\nplan.sha256={digest}\ninput.sha256={input}\nrate=48000\nchannels=1\nframes=4800\nsignal.frames=100\nmono.frames=100\nwindows=1\nwindow=0,4800,100,100\nclassification=not-run\nactivation=none\n"
+        );
+        let text = format!("{plan}{probe}");
+        let (original, approved, assessment) =
+            inspected_plan(&text, Engine::Dettato, request, options).unwrap();
+        assert_eq!(original, plan);
+        assert_eq!(approved, digest);
+        assert_eq!(assessment.signal, 100);
+        for bad in [
+            probe.replace("rate=48000", "rate=96000"),
+            probe.replace("classification=not-run", "classification=piano"),
+            probe.replace("window=0,4800,100,100", "window=0,4800,101,100"),
+            probe.replace(&digest, &"b".repeat(64)),
+            probe.replace(&input, &"c".repeat(64)),
+            probe.clone() + "extra=1\n",
+        ] {
+            assert!(
+                inspected_plan(&format!("{plan}{bad}"), Engine::Dettato, request, options).is_err()
+            );
+        }
+        assert!(inspected_plan(&plan, Engine::Dettato, request, options).is_err());
     }
 
     #[test]
