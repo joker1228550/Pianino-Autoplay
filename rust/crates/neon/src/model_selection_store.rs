@@ -38,7 +38,12 @@ fn encode_choice(choice: &ModelChoice) -> Result<Vec<u8>, &'static str> {
     }
     let receipt = format!(
         "status=model-installed-verified\nengine={}\nsequence={}\nmanifest={}\nfiles={}\nbytes={}\nmodel.path={}\nactivation=none\n",
-        r.engine.name(), r.sequence, r.manifest, r.files, r.bytes, r.path
+        r.engine.name(),
+        r.sequence,
+        r.manifest,
+        r.files,
+        r.bytes,
+        r.path
     );
     if Receipt::parse(&receipt)? != *r {
         return Err(BAD);
@@ -63,7 +68,9 @@ fn decode_choice(raw: &[u8], engine: Engine) -> Result<ModelChoice, &'static str
 impl Catalog {
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
         if self.revision == 0
-            || self.last.is_none_or(|e| self.histories[index(e)].active().is_none())
+            || self
+                .last
+                .is_none_or(|e| self.histories[index(e)].active().is_none())
         {
             return Err(BAD);
         }
@@ -73,7 +80,9 @@ impl Catalog {
         for (engine, history) in ENGINES.into_iter().zip(&self.histories) {
             if history.previous().is_some()
                 && history.active().is_none_or(|active| {
-                    history.previous().is_some_and(|prev| prev.root() == active.root())
+                    history
+                        .previous()
+                        .is_some_and(|prev| prev.root() == active.root())
                 })
             {
                 return Err(BAD);
@@ -116,7 +125,8 @@ impl Catalog {
         let mut histories = [ModelHistory::default(), ModelHistory::default()];
         for engine in ENGINES {
             let mut read = || -> Result<Option<ModelChoice>, &'static str> {
-                let size = u32::from_le_bytes(take(&mut rest, 4)?.try_into().map_err(|_| BAD)?) as usize;
+                let size =
+                    u32::from_le_bytes(take(&mut rest, 4)?.try_into().map_err(|_| BAD)?) as usize;
                 let value = take(&mut rest, size)?;
                 if value.is_empty() {
                     Ok(None)
@@ -131,14 +141,19 @@ impl Catalog {
                 (Some(active), None) => ModelHistory::default().choose(None, active, false)?,
                 (Some(active), Some(previous)) if active.root() != previous.root() => {
                     let path = PathBuf::from(&previous.receipt().path);
-                    ModelHistory::default().choose(None, previous, false)?
+                    ModelHistory::default()
+                        .choose(None, previous, false)?
                         .choose(Some(&path), active, false)?
                 }
                 _ => return Err(BAD),
             };
             histories[index(engine)] = history;
         }
-        let result = Self { revision, last, histories };
+        let result = Self {
+            revision,
+            last,
+            histories,
+        };
         if !rest.is_empty() || result.encode()? != raw {
             return Err(BAD);
         }
@@ -186,8 +201,16 @@ impl Store {
 
     pub fn load(&self) -> Result<Snapshot, &'static str> {
         let raw = disk::read(&self.path, LIMIT, ERRORS)?;
-        let catalog = raw.as_deref().map(Catalog::decode).transpose()?.unwrap_or_default();
-        Ok(Snapshot { path: self.path.clone(), raw, catalog })
+        let catalog = raw
+            .as_deref()
+            .map(Catalog::decode)
+            .transpose()?
+            .unwrap_or_default();
+        Ok(Snapshot {
+            path: self.path.clone(),
+            raw,
+            catalog,
+        })
     }
 
     /// Compare complete previously read bytes under the exclusive writer.
@@ -202,16 +225,23 @@ impl Store {
             return Err(CHANGED);
         }
         disk::publish(
-            &self.path, LIMIT, ERRORS,
+            &self.path,
+            LIMIT,
+            ERRORS,
             |before| {
                 if before != expected.raw.as_deref() {
                     return Err(CHANGED);
                 }
                 let catalog = expected.catalog.choose(choice, rollback)?;
                 let raw = catalog.encode()?;
-                Ok((raw.clone(), Snapshot {
-                    path: self.path.clone(), raw: Some(raw), catalog,
-                }))
+                Ok((
+                    raw.clone(),
+                    Snapshot {
+                        path: self.path.clone(),
+                        raw: Some(raw),
+                        catalog,
+                    },
+                ))
             },
             || Ok(()),
         )
@@ -229,7 +259,9 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let path = std::env::temp_dir().join(format!(
-                "pn-model-choice-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                "pn-model-choice-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&path).unwrap();
             Self(path)
@@ -242,9 +274,18 @@ mod tests {
     }
     fn choice(root: &Path, name: &str, engine: Engine, sequence: u64) -> ModelChoice {
         let root = root.join(name);
-        let (files, bytes) = if engine == Engine::BasicPitch { (3, 244048) } else { (11, 112800000) };
+        let (files, bytes) = if engine == Engine::BasicPitch {
+            (3, 244048)
+        } else {
+            (11, 112800000)
+        };
         let receipt = Receipt {
-            installed: true, engine, sequence, manifest: "1".repeat(64), files, bytes,
+            installed: true,
+            engine,
+            sequence,
+            manifest: "1".repeat(64),
+            files,
+            bytes,
             path: root.join(engine.model_path()).to_str().unwrap().into(),
             archive_sha256: None,
         };
@@ -303,9 +344,15 @@ mod tests {
         let a = choice(&t.0, "first", Engine::BasicPitch, 1);
         let s = store.choose(&initial, a.clone(), false).unwrap();
         let valid = fs::read(&path).unwrap();
-        for mut raw in [valid[..valid.len()-1].to_vec(), b"wrong-version".to_vec(), {
-            let mut b = valid.clone(); b.push(0); b
-        }] {
+        for mut raw in [
+            valid[..valid.len() - 1].to_vec(),
+            b"wrong-version".to_vec(),
+            {
+                let mut b = valid.clone();
+                b.push(0);
+                b
+            },
+        ] {
             fs::write(&path, &raw).unwrap();
             assert!(store.load().is_err());
             assert!(store.choose(&s, a.clone(), false).is_err());

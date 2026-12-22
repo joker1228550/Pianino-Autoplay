@@ -199,9 +199,20 @@ impl Panel {
                 || format!("{prefix}: —"),
                 |c| {
                     let r = c.receipt();
-                    let name: String = c.root().file_name()
-                        .and_then(|s| s.to_str()).unwrap_or("…").chars().take(24).collect();
-                    format!("{prefix}: {} · версия {} · {} · {name}", r.engine.name(), r.sequence, &r.manifest[..12])
+                    let name: String = c
+                        .root()
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("…")
+                        .chars()
+                        .take(24)
+                        .collect();
+                    format!(
+                        "{prefix}: {} · версия {} · {} · {name}",
+                        r.engine.name(),
+                        r.sequence,
+                        &r.manifest[..12]
+                    )
                 },
             )
         };
@@ -211,7 +222,11 @@ impl Panel {
             ("Сохранена (проверить)", &self.saved)
         };
         put(self.hwnd, ACTIVE, &label(prefix, history.active()));
-        put(self.hwnd, PREVIOUS, &label("Предыдущая", history.previous()));
+        put(
+            self.hwnd,
+            PREVIOUS,
+            &label("Предыдущая", history.previous()),
+        );
     }
 
     fn begin(&mut self, action: Action) -> Result<(), String> {
@@ -246,7 +261,9 @@ impl Panel {
             Action::Check | Action::Use | Action::Rollback => {
                 root = match action {
                     Action::Use => {
-                        let selected = self.checked.as_ref()
+                        let selected = self
+                            .checked
+                            .as_ref()
                             .ok_or("Сначала проверьте установленную модель.")?;
                         if path(self.hwnd, CURRENT)? != selected.root {
                             return Err("Выбран другой путь модели. Проверьте его заново.".into());
@@ -255,7 +272,9 @@ impl Panel {
                         selected.root.clone()
                     }
                     Action::Rollback => {
-                        let previous = self.history.previous()
+                        let previous = self
+                            .history
+                            .previous()
                             .ok_or("Предыдущая проверенная модель недоступна.")?;
                         expected = Some(previous.receipt().clone());
                         previous.root().to_owned()
@@ -731,7 +750,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(owner: Handle, history: ModelHistory, saved: ModelHistory, warning: Option<String>) -> Result<(), String> {
+pub(super) fn open(
+    owner: Handle,
+    history: ModelHistory,
+    saved: ModelHistory,
+    warning: Option<String>,
+) -> Result<(), String> {
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             SetForegroundWindow(hwnd);
@@ -842,7 +866,11 @@ pub(super) fn open(owner: Handle, history: ModelHistory, saved: ModelHistory, wa
     let selected = PANEL.with(|s| {
         let slot = s.borrow();
         let panel = slot.as_ref().unwrap();
-        panel.history.active().or_else(|| panel.saved.active()).map(|active| active.root().to_owned())
+        panel
+            .history
+            .active()
+            .or_else(|| panel.saved.active())
+            .map(|active| active.root().to_owned())
     });
     if let Some(active) = selected {
         put(hwnd, CURRENT, &active.to_string_lossy());

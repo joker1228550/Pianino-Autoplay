@@ -48,7 +48,11 @@ pub struct ModelHistory {
 impl ModelHistory {
     /// History belongs to the actual visible choice, not just an old receipt.
     pub fn for_path(&self, current: Option<&Path>) -> Self {
-        if self.active.as_ref().is_some_and(|a| a.matches_path(current)) {
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|a| a.matches_path(current))
+        {
             self.clone()
         } else {
             Self::default()
@@ -133,7 +137,9 @@ mod tests {
     fn exact_generation_switch_rollback_and_repeat_are_explicit() {
         let a = choice("first", Engine::BasicPitch, 1);
         let b = choice("second", Engine::BasicPitch, 2);
-        let state = ModelHistory::default().choose(None, a.clone(), false).unwrap();
+        let state = ModelHistory::default()
+            .choose(None, a.clone(), false)
+            .unwrap();
         assert!(state.previous().is_none());
         let ap = Path::new(&a.receipt.path);
         let bp = Path::new(&b.receipt.path);
@@ -163,8 +169,18 @@ mod tests {
         changed.receipt.manifest = "b".repeat(64);
         assert!(history.choose(Some(bp), changed, true).is_err());
         assert!(history.choose(None, a.clone(), true).is_err());
-        assert!(history.choose(Some(bp), choice("b", Engine::BasicPitch, 3), false).is_err());
-        assert!(history.choose(Some(bp), d, false).unwrap().previous().is_none());
+        assert!(
+            history
+                .choose(Some(bp), choice("b", Engine::BasicPitch, 3), false)
+                .is_err()
+        );
+        assert!(
+            history
+                .choose(Some(bp), d, false)
+                .unwrap()
+                .previous()
+                .is_none()
+        );
         assert!(history.for_path(None).active().is_none());
         assert_eq!(history.previous(), Some(&a));
     }

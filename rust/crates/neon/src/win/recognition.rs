@@ -247,13 +247,20 @@ pub(super) fn use_managed_model(
             return Err("Сначала завершите фоновую команду.".into());
         }
         let receipt = choice.receipt();
-        if p.engine.is_some_and(|selected| selected.name() != receipt.engine.name()) {
+        if p.engine
+            .is_some_and(|selected| selected.name() != receipt.engine.name())
+        {
             return Err("Модель не соответствует движку подключённой очереди.".into());
         }
         let current = path(p.hwnd, MODEL).ok();
-        let session = p.model_history.choose(current.as_deref(), choice.clone(), rollback)?;
+        let session = p
+            .model_history
+            .choose(current.as_deref(), choice.clone(), rollback)?;
         let next = if let Some(store) = &p.model_store {
-            let expected = p.model_snapshot.as_ref().ok_or("Повторно откройте менеджер моделей; сохранённый выбор не подтверждён.")?;
+            let expected = p
+                .model_snapshot
+                .as_ref()
+                .ok_or("Повторно откройте менеджер моделей; сохранённый выбор не подтверждён.")?;
             let engine = choice.receipt().engine;
             let snapshot = store.choose(expected, choice, rollback)?;
             let next = snapshot.history(engine).clone();
@@ -1057,8 +1064,12 @@ impl Panel {
                 match store.load() {
                     Ok(snapshot) => {
                         let engine = match self.engine {
-                            Some(Engine::BasicPitch) => Some(pianino_neon::model_package::Engine::BasicPitch),
-                            Some(Engine::Dettato) => Some(pianino_neon::model_package::Engine::Dettato),
+                            Some(Engine::BasicPitch) => {
+                                Some(pianino_neon::model_package::Engine::BasicPitch)
+                            }
+                            Some(Engine::Dettato) => {
+                                Some(pianino_neon::model_package::Engine::Dettato)
+                            }
                             None => snapshot.last(),
                         };
                         if let Some(engine) = engine {
@@ -2224,7 +2235,8 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
     let exe = companion()?;
     let store_path = if ci {
         std::env::var_os("PIANINO_MODEL_SELECTION_PROFILE")
-            .map(PathBuf::from).filter(|path| path.is_absolute())
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
     } else {
         sc::location().map(|path| path.with_file_name("recognition-models.v1"))
     };
