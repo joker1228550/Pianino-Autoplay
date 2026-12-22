@@ -26,7 +26,6 @@ jobs:
       CARGO_INCREMENTAL: '0'
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -35,6 +34,8 @@ jobs:
             rust
             Release3187Upgrade/Current
       - name: Verify full maximum-volume typed journal ZIP and legacy controls
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
         working-directory: rust
         run: cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostic -- --test-threads=1
       - name: Independently decode every compact record from the actual synthetic export
