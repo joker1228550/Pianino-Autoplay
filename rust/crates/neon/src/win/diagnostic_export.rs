@@ -2,7 +2,7 @@
 //! The companion owns all filesystem access; UI output is a typed receipt.
 use super::playback_settings::theme;
 use super::*;
-use crate::diagnostics::{Finding, Routes, private_comment};
+use crate::diagnostics::{Finding, Routes, Status, private_comment};
 use pianino_neon::diagnostic_report::{self as report, Plan, Review, Selection};
 use std::{
     cell::Cell,
@@ -132,6 +132,17 @@ struct Panel {
     closing: bool,
     stage: isize,
     manual_status: String,
+    // A poll observes only durable journal state. Repeated identical
+    // ticks must not allocate labels or walk the entire native control set.
+    last_manual: Option<Option<Status>>,
+}
+
+fn journal_controls(status: Option<Status>) -> (bool, bool, bool) {
+    (
+        status.is_some_and(|s| s.ready && !s.failed),
+        status.is_some_and(|s| s.active),
+        status.is_some_and(|s| s.pending),
+    )
 }
 
 impl Drop for Panel {
@@ -219,20 +230,23 @@ impl Panel {
     }
 
     fn update(&self) {
+        self.update_with(super::manual_diagnostics_status());
+    }
+
+    fn update_with(&self, journal: Option<Status>) {
         let idle = self.pending.is_none() && !self.closing;
-        let journal = super::manual_diagnostics_status();
-        let ready = journal.is_some_and(|s| s.ready && !s.failed);
-        let active = journal.is_some_and(|s| s.active);
-        let waiting = journal.is_some_and(|s| s.pending);
+        let (ready, active, waiting) = journal_controls(journal);
+        let recognition = idle && checked(self.hwnd, RECOGNITION_ON);
+        let attempt = idle && checked(self.hwnd, ATTEMPT_ON);
         for (id, enabled) in [
             (PROFILE, idle),
             (PICK_PROFILE, idle),
             (RECOGNITION_ON, idle),
-            (RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
-            (PICK_RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
+            (RECOGNITION, recognition),
+            (PICK_RECOGNITION, recognition),
             (ATTEMPT_ON, idle),
-            (ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
-            (PICK_ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
+            (ATTEMPT, attempt),
+            (PICK_ATTEMPT, attempt),
             (OUTPUT, idle),
             (PICK_OUTPUT, idle),
             (PREVIEW, idle),
@@ -339,6 +353,10 @@ impl Panel {
 
     fn refresh_manual_status(&mut self) {
         let status = super::manual_diagnostics_status();
+        let previous = self.last_manual.replace(status);
+        if previous == Some(status) {
+            return;
+        }
         let label = status.map_or_else(|| "Журнал недоступен".into(), |status| status.label());
         if label != self.manual_status {
             put(self.hwnd, MANUAL_STATUS, &label);
@@ -350,7 +368,12 @@ impl Panel {
                 put(self.hwnd, ROUTES, &expected);
             }
         }
-        self.update();
+        // Elapsed seconds, bytes and resource warnings can change the
+        // label without changing any available action. Explicit commands
+        // and worker completion still call update() independently.
+        if previous.is_none_or(|old| journal_controls(old) != journal_controls(status)) {
+            self.update_with(status);
+        }
     }
 
     fn poll(&mut self) -> bool {
@@ -995,6 +1018,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             closing: false,
             stage: 0,
             manual_status: String::new(),
+            last_manual: None,
         }))
     });
     for control in controls() {
@@ -1113,6 +1137,33 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn periodic_journal_refresh_distinguishes_labels_from_action_availability() {
+        let mut status = Status {
+            ready: true,
+            failed: false,
+            resource_failed: false,
+            active: false,
+            routes: Routes::default(),
+            pending: false,
+            seconds: 0,
+            bytes: 73,
+        };
+        let before = journal_controls(Some(status));
+        status.seconds = 1;
+        status.bytes += 96;
+        status.resource_failed = true;
+        assert_eq!(journal_controls(Some(status)), before);
+        status.pending = true;
+        assert_ne!(journal_controls(Some(status)), before);
+        status.pending = false;
+        status.active = true;
+        assert_eq!(journal_controls(Some(status)), (true, true, false));
+        status.failed = true;
+        assert_eq!(journal_controls(Some(status)), (false, true, false));
+        assert_eq!(journal_controls(None), (false, false, false));
+    }
+
     #[test]
     fn diagnostic_close_guard_refuses_owner_until_modal_teardown_finishes() {
         assert!(close_guard());

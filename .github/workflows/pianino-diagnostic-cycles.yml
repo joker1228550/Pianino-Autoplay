@@ -13,10 +13,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pianino-diagnostic-cycles-${{ github.ref }}
-  cancel-in-progress: false
-
+# Cheap exact-source gates are not blocked by a previous 1000-cycle job.
+# The expensive owned Windows session itself remains serialized per branch.
 jobs:
   format:
     runs-on: ubuntu-24.04
@@ -37,11 +35,7 @@ jobs:
           echo PN_RUSTFMT_PATCH_END
           git -C .. diff --exit-code --stat -- '*.rs'
   semantic-core:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2022]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GIT_CONFIG_COUNT: '1'
@@ -60,6 +54,10 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
   native:
+    needs: [format, semantic-core]
+    concurrency:
+      group: pianino-diagnostic-cycles-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: windows-2022
     timeout-minutes: 40
     env:
@@ -107,6 +105,14 @@ jobs:
         working-directory: rust
         shell: pwsh
         run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Semantic identity test failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_stable_scene_publication -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Semantic publication comparison failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon collection::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Library query or selection regression' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Library search comparison failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1

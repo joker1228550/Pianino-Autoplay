@@ -619,15 +619,23 @@ fn indexed_refinement_and_revision_match_full_search_after_all_mutations() {
 }
 
 #[test]
-fn same_revision_from_another_directory_cannot_reuse_indexed_rows() {
+fn different_directory_and_revision_cannot_reuse_indexed_rows() {
     let (dir, lib, mut view) = four("stamp-a");
     let other = dir.with_extension("other");
     fs::create_dir(&other).unwrap();
+    // First bind the exact same index bytes in another directory; a
+    // portable relative path can resolve under a different root.
+    fs::copy(dir.join("music.pnlib"), other.join("music.pnlib")).unwrap();
     let mut alternate = Library::open(other.clone()).unwrap();
+    assert_eq!(lib.view_stamp().1, alternate.view_stamp().1);
+    view.filter(&alternate, None);
+    assert_eq!(view.search.stamp.as_ref().unwrap().0.as_path(), alternate.view_stamp().0);
+    let ids: Vec<_> = alternate.songs().iter().map(|s| s.id).collect();
+    alternate.remove(&ids).unwrap();
     alternate.add(vec![(other.join("Другая.mid"), [17; 32])]).unwrap();
     view.query = "Другая".into();
     view.filter(&alternate, None);
-    assert_eq!(view.visible_ids(&alternate), [1]);
+    assert_eq!(view.visible_ids(&alternate), [alternate.songs()[0].id]);
     view.filter(&lib, None);
     assert!(view.rows.is_empty());
     fs::remove_dir_all(other).unwrap();

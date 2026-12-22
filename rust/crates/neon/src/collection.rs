@@ -172,7 +172,12 @@ impl View {
             },
             favorites: self.favorites,
             unchecked: self.unchecked,
-            terms: self.query.to_lowercase().split_whitespace().map(str::to_owned).collect(),
+            terms: self
+                .query
+                .to_lowercase()
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect(),
         };
         self.search.filter(lib, key, &mut self.rows);
         let songs = lib.songs();

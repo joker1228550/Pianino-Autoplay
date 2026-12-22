@@ -792,3 +792,13 @@ pub fn shutdown() {
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
 }
+
+pub fn finish_shutdown() {
+    // All custom providers have already been revoked and all native
+    // dialogs destroyed. Microsoft recommends releasing process UIA
+    // resources at shutdown, never while the active UI is still serving.
+    // The owning STA and COM apartment remain alive here.
+    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } == 0 {
+        let _ = unsafe { ffi::UiaDisconnectAllProviders() };
+    }
+}

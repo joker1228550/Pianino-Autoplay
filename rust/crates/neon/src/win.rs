@@ -2181,6 +2181,7 @@ pub fn launch() -> Result<(), String> {
             model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
+            accessibility::finish_shutdown();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 data::drain_on_shutdown(&mut app);
