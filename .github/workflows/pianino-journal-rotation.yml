@@ -1,0 +1,44 @@
+name: Pianino native journal rotation
+on:
+  push:
+    branches: ['qa/journal-rotation-*']
+permissions:
+  contents: read
+concurrency:
+  group: pianino-journal-rotation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify actual persisted rotation, recovery, typed export, privacy
+        working-directory: rust
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostic -- --test-threads=1
+      - name: Verify native Studio diagnostic ownership on Windows
+        if: matrix.os == 'windows-2022'
+        working-directory: rust
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-neon diagnostics::tests -- --test-threads=1
+      - name: Check exact Rust formatting
+        if: matrix.os == 'ubuntu-24.04'
+        working-directory: rust
+        run: cargo fmt --all -- --check
