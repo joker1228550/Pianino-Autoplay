@@ -12,6 +12,8 @@ mod checked_transport;
 mod http;
 #[path = "../../network/recognition_link_input.rs"]
 mod link_input;
+#[path = "recognition_link/model_channel.rs"]
+mod model_channel;
 #[cfg(windows)]
 #[path = "../../network/tls.rs"]
 mod tls;
@@ -162,7 +164,7 @@ struct Stage {
 }
 
 impl Stage {
-    fn new(parent: &Path, format: Format) -> Result<Self> {
+    fn new(parent: &Path, filename: &str) -> Result<Self> {
         for _ in 0..16 {
             let path = parent.join(format!(
                 ".pianino-link-{}-{}",
@@ -172,7 +174,7 @@ impl Stage {
             match fs::create_dir(&path) {
                 Ok(()) => {
                     let directory = Directory::acquire(&path)?;
-                    let file = path.join(format!("source.{}", format.extension()));
+                    let file = path.join(filename);
                     return Ok(Self {
                         path,
                         file,
@@ -215,12 +217,13 @@ struct StagedWriter<'a> {
     file: File,
     hash: Sha256,
     bytes: usize,
+    limit: usize,
     stop: &'a AtomicBool,
 }
 
 impl Write for StagedWriter<'_> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        if self.stop.load(Ordering::Acquire) || bytes.len() > LIMIT - self.bytes {
+        if self.stop.load(Ordering::Acquire) || bytes.len() > self.limit - self.bytes {
             return Err(std::io::ErrorKind::InvalidData.into());
         }
         self.file.write_all(bytes)?;
@@ -253,7 +256,7 @@ fn download_stream(
     let target = destination(target, format)?;
     let parent = target.parent().ok_or(OUTPUT)?;
     let directory = Directory::acquire(parent)?;
-    let stage = Stage::new(parent, format)?;
+    let stage = Stage::new(parent, &format!("source.{}", format.extension()))?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -265,6 +268,7 @@ fn download_stream(
         file: options.open(&stage.file).map_err(|_| INCOMPLETE)?,
         hash: Sha256::new(),
         bytes: 0,
+        limit: LIMIT,
         stop,
     };
     let mut last = None;
@@ -475,6 +479,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-link-download-stdin" => Some(run_private(args)),
         "--recognition-link-download" => Some(run(args, false, false)),
         "--recognition-link-download-cancellable" => Some(run(args, false, true)),
+        "--models-channel-check" => Some(model_channel::run_check(args)),
+        "--models-channel-download-stdin" => Some(model_channel::run_download(args)),
         _ => None,
     }
 }
