@@ -134,6 +134,12 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
     }
     Box::into_raw(value)
 }
+pub(super) fn is_live(ptr: *mut Object, state: &Published) -> bool {
+    // SAFETY: only the registry's retained Object references are passed.
+    // Its caller holds the state guard and has not released any object.
+    unsafe { ptr.as_ref() }.is_some_and(|object| state.resolve(&object.ticket).is_some())
+}
+
 pub(super) fn interface(ptr: *mut Object, slot: usize) -> *mut Interface {
     // SAFETY: the registry holds one owning COM reference until retirement.
     unsafe { std::ptr::addr_of_mut!((*ptr).interfaces[slot]) }
