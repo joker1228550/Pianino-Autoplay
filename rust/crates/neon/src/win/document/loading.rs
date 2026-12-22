@@ -56,7 +56,11 @@ impl Guard {
 enum Destination {
     Document,
     Recovery { bytes: Arc<[u8]> },
-    Library(Song, Option<[u8; 32]>),
+    Library {
+        song: Song,
+        accepted: Option<[u8; 32]>,
+        performance: bool,
+    },
     Startup,
     Catalog { directory: PathBuf, song: Song },
     Session { directory: PathBuf, choice: Choice },
@@ -65,7 +69,7 @@ impl Destination {
     fn kind(&self) -> usize {
         match self {
             Self::Document => 1,
-            Self::Library(..) => 2,
+            Self::Library { .. } => 2,
             Self::Startup => 3,
             Self::Catalog { .. } => 4,
             Self::Session { .. } => 5,
@@ -204,6 +208,7 @@ pub(in crate::win) fn library(
     app: &mut App,
     song: Song,
     accepted: Option<[u8; 32]>,
+    performance: bool,
 ) -> Result<(), String> {
     start(
         hwnd,
@@ -212,7 +217,11 @@ pub(in crate::win) fn library(
             path: song.path.clone(),
             library: true,
         },
-        Destination::Library(song, accepted),
+        Destination::Library {
+            song,
+            accepted,
+            performance,
+        },
         None,
     )
 }
@@ -264,7 +273,7 @@ fn start(
     ready_to_change(app)?;
     let before = Guard::capture(app);
     let confirmed = match &destination {
-        Destination::Library(song, accepted) => Some((song.digest, *accepted)),
+        Destination::Library { song, accepted, .. } => Some((song.digest, *accepted)),
         _ => None,
     };
     let bank = Arc::clone(&app.bank);
@@ -410,9 +419,19 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
             install(hwnd, app, snapshot.path, *book, take);
             Ok(())
         }
-        Destination::Library(song, accepted) => {
-            music::finish_loaded(hwnd, app, song, snapshot.loaded, prepared, accepted)
-        }
+        Destination::Library {
+            song,
+            accepted,
+            performance,
+        } => music::finish_loaded(
+            hwnd,
+            app,
+            song,
+            snapshot.loaded,
+            prepared,
+            accepted,
+            performance,
+        ),
         Destination::Document | Destination::Startup => {
             let is_startup = matches!(pending.destination, Destination::Startup);
             let take = match (&snapshot.loaded.input, prepared) {

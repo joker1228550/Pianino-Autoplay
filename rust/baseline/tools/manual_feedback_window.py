@@ -44,6 +44,11 @@ class Proof(Desktop):
     def expect_performance(self, key, value, label):
         self.wait(lambda: self.performance_metric(key) == value, label)
 
+    def release_fixture_load(self, ident):
+        if ident == 1:
+            self.wait(lambda: self.metric(691, 1) == 1, "owned song A decode barrier")
+            self.metric(690, 1)
+
     def confirm_compact_library(self, work):
         w, h = self.size
         left = w - 32 - (210 if w < 1050 else 242)
@@ -59,10 +64,12 @@ class Proof(Desktop):
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2, "original MIDI playing before switch")
         self.double_click(x, y)
+        self.release_fixture_load(expected)
         self.wait(lambda: self.metric(286) == expected and not self.metric(690),
                   "double click stops and switches the current composition")
         require(self.metric(979) == 0, "switch implicitly started the selected MIDI")
         self.double_click(x, y + 26)
+        self.release_fixture_load(other)
         self.wait(lambda: self.metric(286) == other and not self.metric(690),
                   "double click opens a different fixture song")
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
@@ -112,10 +119,37 @@ class Proof(Desktop):
         w, h = self.size
         top = 199 if h < 680 else 220
         step = max(15, min(20, (h - 164 - top - 42) // 6))
-        chosen = self.metric(792)
-        require(chosen != self.metric(286), "test requires a selected song different from current")
-        self.click(w - 55, top + 42)
-        self.click(w - 140, top + 24 + 5 * step + step // 2)
+        chosen, current = self.metric(792), self.metric(286)
+        require((chosen, current) == (1, 2), "fixture must select song A while B is open")
+        def direct():
+            self.click(w - 55, top + 42)
+            self.click(w - 140, top + 24 + 5 * step + step // 2)
+        x = w - 32 - 210 + 36
+        y = top + 72
+        before = self.metric(693)
+        direct()
+        self.wait(lambda: self.metric(691, 1) == 1, "direct P09 held after actual decode")
+        self.key(27)
+        self.wait(lambda: self.metric(693) == before + 1 and not self.metric(690)
+                  and not self.metric(691), "cancelled direct P09 drains owned load")
+        require(self.metric(286) == current and self.performance_metric(100) == 0,
+                "cancelled direct navigation published a document or opened game preparation")
+        # Ordinary retry of THE SAME song must not inherit the cancelled
+        # one-shot intent. Then reselect B and explicitly request A again.
+        self.double_click(x, y)
+        self.release_fixture_load(chosen)
+        self.wait(lambda: self.metric(286) == chosen and not self.metric(690),
+                  "ordinary retry opens exactly cancelled song")
+        require(self.performance_metric(100) == 0,
+                "ordinary same-song retry replayed cancelled game navigation")
+        self.double_click(x, y + 26)
+        self.wait(lambda: self.metric(286) == current and not self.metric(690),
+                  "return to B before explicit direct request")
+        self.click(x, y)
+        require(self.metric(792) == chosen, "reselect exact song A")
+        self.evidence["observations"].append(dict(step="cancel direct P09 and ordinary same-song retry", kept=current, retried=chosen))
+        direct()
+        self.release_fixture_load(chosen)
         self.wait(lambda: self.metric(286) == chosen, "direct P09 opens exactly the selected song")
         self.expect_performance(100, 1, "open direct game preparation")
         self.expect_performance(101, 1, "game preparation ready")
@@ -192,6 +226,7 @@ class Proof(Desktop):
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.extra_environment = {
             "PIANINO_P09_VOCAL": str(Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"),
+            "PIANINO_PAUSE_LOCAL_LOAD": Path(next(name for name in library_files() if name.endswith(".mid"))).name,
         }
         self.launch(work, profile)
         self.ui.foreground(self.hwnd)

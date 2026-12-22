@@ -43,7 +43,7 @@ jobs:
         working-directory: rust
         shell: pwsh
         run: |
-          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::game::acapella::tests -- --test-threads=1
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native P09 ownership guard regression' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon canvas::game::acapella::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native P09 geometry regression' }

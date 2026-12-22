@@ -297,7 +297,10 @@ fn open_selected(hwnd: Handle, app: &mut App, id: Id) -> Result<(), String> {
         .changed
         .filter(|(row, _)| *row == id)
         .map(|(_, digest)| digest);
-    document::open_library(hwnd, app, song, accepted)
+    // Move the navigation request into the exact asynchronous load. A
+    // loading notice, cancellation or later same-song retry cannot replay it.
+    let performance = app.quick_music.performance_after_load.take() == Some(id);
+    document::open_library(hwnd, app, song, accepted, performance)
 }
 
 fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
@@ -369,8 +372,8 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         {
             return game::open_direct(hwnd, app).map_err(str::to_owned);
         }
-        // Only the successful publication of this selected song may
-        // consume the one-shot navigation intent. Never arm input here.
+        // Hold this intent until the selected load is actually submitted.
+        // Its Pending destination owns publication; never arm input here.
         app.quick_music.performance_after_load = Some(id);
         if let Err(error) = open(hwnd, app) {
             app.quick_music.performance_after_load = None;

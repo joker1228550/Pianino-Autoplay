@@ -651,11 +651,12 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
         Some(Confirm::Changed(id, digest)) if id == s.id => Some(digest),
         _ => None,
     };
-    document::open_library(hwnd, app, s, accepted)
+    document::open_library(hwnd, app, s, accepted, false)
 }
 
 pub(super) fn load_notice(app: &mut App, text: impl Into<String>, error: bool) {
-    // Failed or cancelled loads cannot navigate a later document to P09.
+    // Only the pre-load intent may be held here. The actual one-shot
+    // navigation is owned by Pending::destination and dropped on cancel.
     app.quick_music.performance_after_load = None;
     if let Some(p) = &mut app.music {
         p.notice(text, error);
@@ -671,6 +672,7 @@ pub(super) fn finish_loaded(
     loaded: crate::notes::loading::Loaded,
     prepared: Option<source::PreparedDocument>,
     accepted: Option<[u8; 32]>,
+    performance: bool,
 ) -> Result<(), String> {
     let lib = if let Some(p) = &app.music {
         &p.lib
@@ -724,8 +726,7 @@ pub(super) fn finish_loaded(
         close(hwnd, app);
     } else {
         app.quick_music.opened(s.id);
-        let performance = app.quick_music.performance_after_load.take();
-        if performance == Some(s.id) {
+        if performance {
             if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
                 app.quick_music
                     .notice("Партия не готова к игровому исполнению.", true);
