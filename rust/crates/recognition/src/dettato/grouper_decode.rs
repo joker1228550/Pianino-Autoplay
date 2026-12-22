@@ -313,7 +313,10 @@ impl Centres {
             if normalize_prob {
                 unit(&mut pv);
             }
-            for (a, &b) in self.emb[label * e..(label + 1) * e].iter_mut().zip(ev.iter()) {
+            for (a, &b) in self.emb[label * e..(label + 1) * e]
+                .iter_mut()
+                .zip(ev.iter())
+            {
                 *a += b;
             }
             for (a, b) in self.prob[label * COUNT..(label + 1) * COUNT]

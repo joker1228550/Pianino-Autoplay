@@ -9,7 +9,25 @@ concurrency:
   group: pianino-grouping-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Reject invalid formatting before expensive cross-OS builds
+        working-directory: rust
+        run: cargo fmt --all --check
   core:
+    needs: format
     strategy:
       fail-fast: false
       matrix:
@@ -49,9 +67,6 @@ jobs:
           cargo test --release --frozen -p pianino-recognition --lib measured_exact_refinement -- --ignored --nocapture
       - name: Strict lint
         run: cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
-      - name: Exact format
-        if: always() && runner.os == 'Linux'
-        run: cargo fmt --all --check
   original-model:
     needs: core
     strategy:
