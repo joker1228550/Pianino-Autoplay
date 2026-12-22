@@ -97,7 +97,7 @@ pub(super) fn pick_skill(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
 }
 
 pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
-    if ci {
+    if ci && std::env::var_os("PIANINO_P09_NATIVE").is_none() {
         return Ok(std::env::var_os("PIANINO_P09_VOCAL").map(PathBuf::from));
     }
     pick(hwnd, Dialog::Vocal)
