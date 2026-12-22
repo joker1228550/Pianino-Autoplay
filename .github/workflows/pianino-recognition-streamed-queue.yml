@@ -1,0 +1,161 @@
+name: Pianino exact streamed queue and large-source A/B
+
+on:
+  push:
+    branches: ['verification/recognition-streamed-queue-20261222']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-streamed-queue-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact finite PCM, old and new rates, retained selections and queue
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib audio::
+          cargo test --release --frozen -p pianino-neon --lib recognition_selection
+          cargo test --release --frozen -p pianino-neon --lib recognition_source
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+
+  process-ab:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '94556ba20d53ea451e75d02db8dc67c79c69392b'
+          path: baseline-source
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build immutable baseline and candidate
+        shell: bash
+        run: |
+          test "$(git -C baseline-source rev-parse HEAD)" = 94556ba20d53ea451e75d02db8dc67c79c69392b
+          (cd baseline-source/rust && rustc --version && cargo build --release --frozen -p pianino-neon --bin pianino-profile)
+          (cd rust && rustc --version && cargo build --release --frozen -p pianino-neon --bin pianino-profile)
+      - name: Measure independent worker processes and compare every published byte
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/recognition_streamed_queue.py "baseline-source/rust/target/release/pianino-profile$suffix" "rust/target/release/pianino-profile$suffix" "$RUNNER_TEMP/input-efficiency"
+      - name: Retain A/B report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-streamed-queue-${{ matrix.os }}
+          path: ${{ runner.temp }}/input-efficiency/check.json
+          retention-days: 7
+
+  original-model:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore exact 3.18.7 source model and piano bank
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'source-rate3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned source unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+      - name: Build real recognition host, native worker, UI and renderer
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo build --release --frozen -p pianino-recognition -p pianino-neon -p pianino-preview --bins
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Actual original model and independent exact queue readback
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'source-rate3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          & "$bin/pianino-probe.exe" "$root/piano.bin" 'rust/fixtures/p06-dusk.mid' "$root/dusk.wav"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano render failed' }
+          python -B rust/baseline/tools/recognition_source_compatibility.py "$bin/pianino-profile.exe" "$bin/pianino-recognize.exe" "$bin/pianino-neon.exe" "$root/CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx" "$root/dusk.wav" 'rust/fixtures/p06-transcribed.mid' "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual model source rate acceptance failed' }
+          python -B -c "import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')); assert d['legacy_exact'] and d['inference_runs']==5; assert [x['result_sha256'] for x in d['cases']]==['632a6cf878356d150f4162407de76473b642b1d019fdc264799b34036a9b5c8d','87328b426fd81720f12f928973305c5913dc3a379267e6dfb99f2e6fd4479a66']; print('EXACT_PREVIOUS_MODEL_RESULTS 3/3')" "$root/proof/check.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Previously verified original-model MIDI differs' }
+      - name: Retain actual result receipts and native frame
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-source-rate-proof
+          path: |
+            ${{ runner.temp }}/source-rate3187/proof/check.json
+            ${{ runner.temp }}/source-rate3187/proof/source-preflight.png
+            ${{ runner.temp }}/source-rate3187/proof/*.mid
+          retention-days: 7

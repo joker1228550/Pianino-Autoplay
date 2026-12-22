@@ -384,7 +384,18 @@ pub(super) fn verify_reader(
     allow_video: bool,
     stop: &AtomicBool,
 ) -> Result<()> {
-    const METADATA_LIMIT: usize = 64 * 1024 * 1024;
+    verify_reader_with_limit(file, size, allow_video, stop, 64 * 1024 * 1024)
+}
+
+/// Local queues may already contain valid large moov tables. Keep their
+/// historical source bound; the network-only route uses a smaller limit.
+pub(super) fn verify_reader_with_limit(
+    file: &mut (impl Read + Seek),
+    size: u64,
+    allow_video: bool,
+    stop: &AtomicBool,
+    metadata_limit: usize,
+) -> Result<()> {
     let size = usize::try_from(size).map_err(|_| BAD)?;
     if size > super::SOURCE_LIMIT {
         return Err(BAD.into());
@@ -430,8 +441,8 @@ pub(super) fn verify_reader(
             }
             b"moov" if moov.is_none() => {
                 let len = end - start;
-                if len == 0 || len > METADATA_LIMIT {
-                    return Err("Таблицы контейнера MP4 превышают допустимый объём 64 МиБ.".into());
+                if len == 0 || len > metadata_limit {
+                    return Err("Таблицы контейнера MP4 превышают допустимый объём.".into());
                 }
                 let mut bytes = Vec::new();
                 bytes.try_reserve_exact(len).map_err(|_| BAD)?;

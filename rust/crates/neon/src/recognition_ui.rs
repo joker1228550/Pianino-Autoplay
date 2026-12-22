@@ -752,8 +752,8 @@ mod link_receipt_tests {
         assert_eq!(
             geometry
                 .selection(Some(Selection {
-                    start_us: 3600_000_001,
-                    end_us: Some(3601_000_001)
+                    start_us: 3_600_000_001,
+                    end_us: Some(3_601_000_001)
                 }))
                 .unwrap(),
             28800001..28808001

@@ -7,7 +7,7 @@ use super::{
     revision_check, switch_lab,
 };
 use crate::{State, bundle, checked_path, state, verify};
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::options::{BasicPitch, Options};
@@ -15,6 +15,7 @@ use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
 use std::{
     ffi::OsString,
     fs,
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -538,18 +539,40 @@ impl Job {
             let name = source
                 .compressed
                 .map_or("source.wav", |format| format.codec.filename());
-            let original = read(&self.path.join(name), MAX_WAV)?;
-            if original.len() as u64 != source.bytes || sha256(&original) != source.hash {
-                return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.".into());
-            }
+            let stop = AtomicBool::new(false);
+            verify::with_stable_file(
+                &probe(self.path.join(name), "recognition-queue-original"),
+                MAX_WAV,
+                |file, size| {
+                    if size != source.bytes {
+                        return Err(BAD);
+                    }
+                    let mut original = file;
+                    if let Some(format) = source.compressed {
+                        // No decoder is reopened: a codec update cannot
+                        // change a committed job's selected PCM.
+                        format
+                            .codec
+                            .verify_reader(&mut original, size, &stop)
+                            .map_err(|_| BAD)?;
+                    } else if selection::verify_prepared_reader(
+                        &mut original,
+                        size,
+                        source.request,
+                        &bytes,
+                    )? != source.span
+                    {
+                        return Err(BAD);
+                    }
+                    original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    if sha256_reader(original, &stop).map_err(|_| BAD)? != source.hash {
+                        return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.");
+                    }
+                    Ok(())
+                },
+            )?;
             if let Some(format) = source.compressed {
-                // A committed compressed job never asks the operating system to
-                // decode again: native codec updates cannot change a saved job.
-                format.codec.verify_header(&original)?;
                 compressed::validate_prepared(&bytes, format.channels, source.span)?;
-            } else if selection::verify_prepared(&original, source.request, &bytes)? != source.span
-            {
-                return Err(BAD.into());
             }
         }
         Ok(bytes)
@@ -704,7 +727,6 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
 }
 
 struct RangePlan {
-    source: Vec<u8>,
     prepared: selection::Prepared,
     spec: Spec,
     receipt: String,
@@ -715,11 +737,20 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
     range_plan_options(queue, wav, request, None)
 }
 
+struct SourceIdentity {
+    bytes: u64,
+    hash: Digest,
+}
+
 fn prepare_source(
     wav: &Path,
     request: Selection,
     allow_compressed: bool,
-) -> Result<(Vec<u8>, selection::Prepared, Option<CompressedFormat>)> {
+) -> Result<(
+    SourceIdentity,
+    selection::Prepared,
+    Option<CompressedFormat>,
+)> {
     if wav
         .extension()
         .and_then(|s| s.to_str())
@@ -732,13 +763,16 @@ fn prepare_source(
         if !allow_compressed {
             return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
         }
-        let result = compressed::prepare(wav, request, &AtomicBool::new(false))?;
+        let result = compressed::prepare_verified(wav, request, &AtomicBool::new(false))?;
         let format = CompressedFormat {
             codec: result.codec,
             channels: result.channels,
         };
         (
-            result.original,
+            SourceIdentity {
+                bytes: result.original_bytes,
+                hash: result.original_digest,
+            },
             selection::Prepared {
                 bytes: result.bytes,
                 span: result.span,
@@ -746,8 +780,17 @@ fn prepare_source(
             Some(format),
         )
     } else {
-        let source = read(wav, MAX_WAV)?;
-        let prepared = selection::prepare(&source, request)?;
+        let (source, prepared) = verify::with_stable_file(
+            &probe(wav.to_owned(), "recognition-queue-original"),
+            MAX_WAV,
+            |file, size| {
+                let mut file = file;
+                let prepared = selection::prepare_reader(&mut file, size, request)?;
+                file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = sha256_reader(file, &AtomicBool::new(false)).map_err(|_| BAD)?;
+                Ok((SourceIdentity { bytes: size, hash }, prepared))
+            },
+        )?;
         (source, prepared, None)
     })
 }
@@ -758,7 +801,7 @@ fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
     let span = prepared.span;
     println!(
         "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none",
-        hex(&sha256(&source)),
+        hex(&source.hash),
         hex(&sha256(&prepared.bytes)),
         span.source_frames,
         span.first,
@@ -791,8 +834,8 @@ fn range_plan_options(
         input: sha256(&prepared.bytes),
         engine: queue.engine,
         source: Some(SelectedSource {
-            bytes: source.len() as u64,
-            hash: sha256(&source),
+            bytes: source.bytes,
+            hash: source.hash,
             request,
             span: prepared.span,
             compressed,
@@ -819,7 +862,6 @@ fn range_plan_options(
     let digest = sha256(receipt.as_bytes());
     queue.check()?;
     Ok(RangePlan {
-        source,
         prepared,
         spec,
         receipt,
@@ -894,13 +936,48 @@ fn add_options(
             }
         }
     }
-    publish_source(
-        &queue,
-        id,
-        plan.spec,
-        plan.prepared.bytes,
-        Some(plan.source),
-    )
+    publish_source(&queue, id, plan.spec, plan.prepared.bytes, Some(wav))
+}
+
+/// Copy the approved original into the private stage with a fresh stable
+/// descriptor. The hash of bytes actually written must still equal the
+/// plan; replacement between planning and publication cannot create a job.
+fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> Result<()> {
+    verify::with_stable_file(
+        &probe(from.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
+        |mut input, size| {
+            if size != expected.bytes {
+                return Err(BAD);
+            }
+            let mut options = fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            let mut output = options.open(to).map_err(|_| BAD)?;
+            let mut hash = Sha256::new();
+            let mut remaining = size;
+            let mut scratch = [0u8; 65536];
+            while remaining != 0 {
+                let n = remaining.min(scratch.len() as u64) as usize;
+                input.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                output.write_all(&scratch[..n]).map_err(|_| BAD)?;
+                hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                remaining -= n as u64;
+            }
+            if input.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                || hash.finish() != expected.hash
+            {
+                return Err("Исходник изменился после проверки; задача не опубликована.");
+            }
+            output.sync_all().map_err(|_| BAD)?;
+            Ok(())
+        },
+    )?;
+    Ok(())
 }
 
 /// Build outside the live jobs inventory. Forced cancellation has exactly two
@@ -910,7 +987,7 @@ fn publish_source(
     id: &str,
     mut spec: Spec,
     input: Vec<u8>,
-    original: Option<Vec<u8>>,
+    original: Option<&Path>,
 ) -> Result<()> {
     if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
@@ -936,15 +1013,11 @@ fn publish_source(
         let guard = Directory::acquire(&stage)?;
         fs::create_dir(stage.join("attempts")).map_err(|_| BAD)?;
         if let Some(original) = original {
-            let name = spec
-                .source
-                .as_ref()
-                .and_then(|source| source.compressed)
+            let source = spec.source.as_ref().ok_or(BAD)?;
+            let name = source
+                .compressed
                 .map_or("source.wav", |format| format.codec.filename());
-            bundle::create(&stage.join(name), &original)?;
-            // The next verification reads the persisted source, not the
-            // caller's buffer. Retire its allocation before that readback.
-            drop(original);
+            copy_confirmed_source(original, &stage.join(name), source)?;
         }
         bundle::create(&stage.join("input.wav"), &input)?;
         drop(input);
