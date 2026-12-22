@@ -2,6 +2,7 @@
 //! The companion owns all filesystem access; UI output is a typed receipt.
 use super::playback_settings::theme;
 use super::*;
+use crate::diagnostics::{Finding, Routes, Status, private_comment};
 use pianino_neon::diagnostic_report::{self as report, Plan, Review, Selection};
 use std::{
     cell::Cell,
@@ -29,14 +30,34 @@ const STATUS: usize = 116;
 const MARK: usize = 117;
 const MANUAL_START: usize = 118;
 const MANUAL_STOP: usize = 119;
+const ROUTES: usize = 120;
+const COMMENT: usize = 121;
+const PASS: usize = 122;
+const BLOCKED: usize = 123;
+const UNVERIFIED: usize = 124;
+const MANUAL_STATUS: usize = 203;
+const ROUTE_LABEL: usize = 204;
+const COMMENT_LABEL: usize = 205;
 const CI_METRIC: u32 = 0x8185;
+// Deferred close runs only after the originating Win32 control callback
+// has unwound. A serial prevents a stale message targeting a reused HWND.
+const DESTROY_LATER: u32 = 0x80f2;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const WIDTH: i32 = 760;
 const HEIGHT: i32 = 560;
 const PALETTE: theme::Style = theme::Style {
     primary: &[PREVIEW, EXPORT],
-    text: &[201, 202, RECOGNITION_ON, ATTEMPT_ON, CONTENTS],
+    text: &[
+        201,
+        202,
+        MANUAL_STATUS,
+        ROUTE_LABEL,
+        COMMENT_LABEL,
+        RECOGNITION_ON,
+        ATTEMPT_ON,
+        CONTENTS,
+    ],
     status: STATUS,
     source: STATUS,
 };
@@ -51,6 +72,7 @@ unsafe extern "system" {
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn DestroyWindow(hwnd: Handle) -> i32;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn SetForegroundWindow(hwnd: Handle) -> i32;
     fn SetFocus(hwnd: Handle) -> Handle;
     fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
@@ -100,6 +122,8 @@ struct Pending {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
+    destroy_queued: bool,
     font: Handle,
     exe: PathBuf,
     ci: bool,
@@ -107,6 +131,18 @@ struct Panel {
     pending: Option<Pending>,
     closing: bool,
     stage: isize,
+    manual_status: String,
+    // A poll observes only durable journal state. Repeated identical
+    // ticks must not allocate labels or walk the entire native control set.
+    last_manual: Option<Option<Status>>,
+}
+
+fn journal_controls(status: Option<Status>) -> (bool, bool, bool) {
+    (
+        status.is_some_and(|s| s.ready && !s.failed),
+        status.is_some_and(|s| s.active),
+        status.is_some_and(|s| s.pending),
+    )
 }
 
 impl Drop for Panel {
@@ -128,6 +164,11 @@ impl Drop for Panel {
 thread_local! {
     static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
     static REGISTERED:Cell<bool>=const{Cell::new(false)};
+    static NEXT_SERIAL:Cell<usize>=const{Cell::new(0)};
+    // Keep the owner protected through both EnableWindow and focus
+    // restoration, which can synchronously dispatch messages.
+    static MODAL_OWNER:Cell<Handle>=const{Cell::new(0)};
+    static DRAINING:Cell<bool>=const{Cell::new(false)};
 }
 
 fn child(hwnd: Handle, id: usize) -> Handle {
@@ -140,6 +181,18 @@ fn put(hwnd: Handle, id: usize, text: &str) {
 }
 fn checked(hwnd: Handle, id: usize) -> bool {
     unsafe { SendMessageW(child(hwnd, id), 0xf0, 0, 0) == 1 }
+}
+fn edit_text(hwnd: Handle, id: usize, limit: i32) -> Result<String, String> {
+    let window = child(hwnd, id);
+    let n = unsafe { GetWindowTextLengthW(window) };
+    if !(0..=limit).contains(&n) {
+        return Err("Слишком длинный текст.".into());
+    }
+    let mut text = vec![0u16; n as usize + 1];
+    if unsafe { GetWindowTextW(window, text.as_mut_ptr(), n + 1) } != n {
+        return Err("Текст изменился во время чтения.".into());
+    }
+    String::from_utf16(&text[..n as usize]).map_err(|_| "Некорректный текст.".into())
 }
 fn path(hwnd: Handle, id: usize) -> Result<PathBuf, String> {
     let window = child(hwnd, id);
@@ -177,27 +230,43 @@ impl Panel {
     }
 
     fn update(&self) {
+        self.update_with(super::manual_diagnostics_status());
+    }
+
+    fn update_with(&self, journal: Option<Status>) {
         let idle = self.pending.is_none() && !self.closing;
+        let (ready, active, waiting) = journal_controls(journal);
+        let recognition = idle && checked(self.hwnd, RECOGNITION_ON);
+        let attempt = idle && checked(self.hwnd, ATTEMPT_ON);
         for (id, enabled) in [
             (PROFILE, idle),
             (PICK_PROFILE, idle),
             (RECOGNITION_ON, idle),
-            (RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
-            (PICK_RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
+            (RECOGNITION, recognition),
+            (PICK_RECOGNITION, recognition),
             (ATTEMPT_ON, idle),
-            (ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
-            (PICK_ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
+            (ATTEMPT, attempt),
+            (PICK_ATTEMPT, attempt),
             (OUTPUT, idle),
             (PICK_OUTPUT, idle),
             (PREVIEW, idle),
-            (MARK, idle),
-            (MANUAL_START, idle),
-            (MANUAL_STOP, idle),
+            (ROUTES, idle && !active),
+            (COMMENT, idle && ready && active),
+            (MARK, idle && ready),
+            (PASS, idle && ready && active),
+            (BLOCKED, idle && ready && active),
+            (UNVERIFIED, idle && ready && active),
+            (MANUAL_START, idle && ready && !active && !waiting),
+            (MANUAL_STOP, idle && ready && active),
             (EXPORT, idle && self.review.available()),
             (CANCEL, self.pending.is_some() && !self.closing),
+            (CLOSE, !self.destroy_queued),
         ] {
+            let window = child(self.hwnd, id);
             unsafe {
-                EnableWindow(child(self.hwnd, id), i32::from(enabled));
+                if (IsWindowEnabled(window) != 0) != enabled {
+                    EnableWindow(window, i32::from(enabled));
+                }
             }
         }
     }
@@ -282,7 +351,36 @@ impl Panel {
         self.update();
     }
 
+    fn refresh_manual_status(&mut self) {
+        let status = super::manual_diagnostics_status();
+        let previous = self.last_manual.replace(status);
+        if previous == Some(status) {
+            return;
+        }
+        let label = status.map_or_else(|| "Журнал недоступен".into(), |status| status.label());
+        if label != self.manual_status {
+            put(self.hwnd, MANUAL_STATUS, &label);
+            self.manual_status = label;
+        }
+        if let Some(status) = status.filter(|s| s.active) {
+            let expected = status.routes.label();
+            if edit_text(self.hwnd, ROUTES, 256).as_deref() != Ok(expected.as_str()) {
+                put(self.hwnd, ROUTES, &expected);
+            }
+        }
+        // Elapsed seconds, bytes and resource warnings can change the
+        // label without changing any available action. Explicit commands
+        // and worker completion still call update() independently.
+        if previous.is_none_or(|old| journal_controls(old) != journal_controls(status)) {
+            self.update_with(status);
+        }
+    }
+
     fn poll(&mut self) -> bool {
+        self.refresh_manual_status();
+        if self.pending.is_none() {
+            return self.closing && !self.destroy_queued;
+        }
         if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             return false;
         }
@@ -361,12 +459,16 @@ impl Panel {
             return false;
         }
         if id == CLOSE {
+            self.closing = true;
             if self.pending.is_some() {
-                self.closing = true;
                 self.cancel();
                 return false;
             }
-            return true;
+            self.update();
+            return !self.destroy_queued;
+        }
+        if self.closing {
+            return false;
         }
         if id == CANCEL {
             self.cancel();
@@ -407,7 +509,22 @@ impl Panel {
             }
             MANUAL_START | MANUAL_STOP => {
                 let start = id == MANUAL_START;
-                if super::manual_diagnostics_boundary(self.owner, start) {
+                let routes = if start {
+                    edit_text(self.hwnd, ROUTES, 256)
+                        .and_then(|text| Routes::parse(&text).map_err(str::to_owned))
+                } else {
+                    Ok(Routes::default())
+                };
+                let routes = match routes {
+                    Ok(routes) => routes,
+                    Err(error) => {
+                        self.stage = 6;
+                        put(self.hwnd, STATUS, &error);
+                        self.update();
+                        return false;
+                    }
+                };
+                if super::manual_diagnostics_boundary(self.owner, start, routes) {
                     self.invalidate();
                     put(
                         self.hwnd,
@@ -426,20 +543,37 @@ impl Panel {
                     )
                 }
             }
-            MARK => {
-                if super::mark_diagnostics(self.owner) {
-                    self.invalidate();
-                    put(
-                        self.hwnd,
-                        STATUS,
-                        "Отметка сбоя поставлена в очередь записи. Проверьте её в новом отчёте.",
-                    );
-                    Ok(())
+            MARK | PASS | BLOCKED | UNVERIFIED => {
+                let finding = match id {
+                    PASS => Finding::Passed,
+                    BLOCKED => Finding::Blocked,
+                    UNVERIFIED => Finding::Unverified,
+                    _ => Finding::Failure,
+                };
+                let comment = if super::manual_diagnostics_status().is_some_and(|s| s.active) {
+                    edit_text(self.hwnd, COMMENT, 512)
+                        .and_then(|text| private_comment(&text).map_err(str::to_owned))
                 } else {
-                    Err(
+                    Ok(None)
+                };
+                match comment {
+                    Err(error) => Err(error),
+                    Ok(comment)
+                        if super::mark_diagnostics(self.owner, finding, comment.clone()) =>
+                    {
+                        put(self.hwnd, COMMENT, "");
+                        self.invalidate();
+                        put(
+                            self.hwnd,
+                            STATUS,
+                            "Результат пользователя поставлен в очередь. Комментарий остаётся локально, в ZIP попадает только тип отметки.",
+                        );
+                        Ok(())
+                    }
+                    Ok(_) => Err(
                         "Не удалось поставить отметку: журнал недоступен или очередь занята."
                             .into(),
-                    )
+                    ),
                 }
             }
             PREVIEW => self.begin(Action::Preview),
@@ -462,7 +596,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 21] {
+fn controls() -> [Control; 29] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -495,51 +629,85 @@ fn controls() -> [Control; 21] {
         label(
             201,
             "Профиль: версия, очередь, технические журналы, акапелла и объём данных",
-            12,
+            8,
         ),
-        edit(PROFILE, 36),
-        button(PICK_PROFILE, "Выбрать…", 636, 34, 106, 30),
+        edit(PROFILE, 30),
+        button(PICK_PROFILE, "Выбрать…", 636, 28, 106, 30),
         check(
             RECOGNITION_ON,
             "Добавить очередь распознавания — выбрать её корневую папку",
-            72,
+            61,
         ),
-        edit(RECOGNITION, 102),
-        button(PICK_RECOGNITION, "Выбрать…", 636, 100, 106, 30),
+        edit(RECOGNITION, 89),
+        button(PICK_RECOGNITION, "Выбрать…", 636, 87, 106, 30),
         check(
             ATTEMPT_ON,
             "Добавить состояние выбранной попытки переноса",
-            136,
+            120,
         ),
-        edit(ATTEMPT, 166),
-        button(PICK_ATTEMPT, "Выбрать…", 636, 164, 106, 30),
-        label(
-            202,
-            "Новая папка для отчёта: выберите родительскую папку или введите полный путь",
-            202,
-        ),
-        edit(OUTPUT, 226),
-        button(PICK_OUTPUT, "Выбрать…", 636, 224, 106, 30),
-        button(PREVIEW, "Просмотреть состав", 18, 266, 166, 32),
-        button(EXPORT, "Сохранить отчёт", 194, 266, 144, 32),
-        button(MARK, "Отметить сбой", 348, 266, 148, 32),
-        button(CANCEL, "Отмена", 506, 266, 113, 32),
-        button(CLOSE, "Закрыть", 629, 266, 113, 32),
-        button(MANUAL_START, "Начать ручную проверку", 18, 308, 235, 32),
-        button(MANUAL_STOP, "Закончить проверку", 265, 308, 235, 32),
+        edit(ATTEMPT, 148),
+        button(PICK_ATTEMPT, "Выбрать…", 636, 146, 106, 30),
+        label(202, "Новая папка для локального отчёта", 178),
+        edit(OUTPUT, 200),
+        button(PICK_OUTPUT, "Выбрать…", 636, 198, 106, 30),
+        button(PREVIEW, "Просмотреть состав", 18, 232, 166, 30),
+        button(EXPORT, "Сохранить отчёт", 194, 232, 164, 30),
+        button(CANCEL, "Отмена", 506, 232, 113, 30),
+        button(CLOSE, "Закрыть", 629, 232, 113, 30),
+        Control {
+            id: ROUTE_LABEL,
+            class: "STATIC",
+            text: "Маршруты ТЗ (T18, T43.05)",
+            style: 0,
+            rect: [18, 274, 246, 20],
+        },
+        Control {
+            id: ROUTES,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
+            rect: [274, 269, 468, 26],
+        },
+        Control {
+            id: COMMENT_LABEL,
+            class: "STATIC",
+            text: "Комментарий · только локально",
+            style: 0,
+            rect: [18, 304, 246, 20],
+        },
+        Control {
+            id: COMMENT,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
+            rect: [274, 299, 468, 26],
+        },
+        button(MANUAL_START, "Начать проверку", 18, 331, 177, 30),
+        button(MANUAL_STOP, "Закончить проверку", 205, 331, 195, 30),
+        Control {
+            id: MANUAL_STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
+            rect: [410, 329, 332, 36],
+        },
+        button(MARK, "Здесь сбой", 18, 369, 171, 29),
+        button(PASS, "Успешно", 199, 369, 171, 29),
+        button(BLOCKED, "Блокер", 380, 369, 171, 29),
+        button(UNVERIFIED, "Не проверено", 561, 369, 181, 29),
         Control {
             id: CONTENTS,
             class: "EDIT",
             text: "",
             style: 0x00a10844,
-            rect: [18, 351, 724, 125],
+            rect: [18, 405, 724, 99],
         },
         Control {
             id: STATUS,
             class: "STATIC",
             text: "",
             style: 0,
-            rect: [18, 490, 724, 54],
+            rect: [18, 511, 724, 44],
         },
     ]
 }
@@ -606,6 +774,75 @@ fn layout(hwnd: Handle) {
     }
 }
 
+fn queue_destroy(hwnd: Handle) {
+    PANEL.with(|slot| {
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return;
+        };
+        let Some(p) = slot
+            .as_mut()
+            .filter(|p| p.hwnd == hwnd && p.closing && p.pending.is_none() && !p.destroy_queued)
+        else {
+            return;
+        };
+        // PostMessage is asynchronous. No destruction, focus changes or
+        // nested owner close occurs while a native BUTTON is dispatching.
+        p.destroy_queued = unsafe { PostMessageW(hwnd, DESTROY_LATER, p.serial, 0) } != 0;
+        if !p.destroy_queued {
+            put(hwnd, STATUS, "Не удалось закрыть окно. Повторите закрытие.");
+        }
+        p.update();
+    });
+}
+
+fn matches_close(p: &Panel, hwnd: Handle, serial: usize) -> bool {
+    p.hwnd == hwnd && p.serial == serial && p.closing && p.destroy_queued && p.pending.is_none()
+}
+
+fn destroy_queued(hwnd: Handle, serial: usize) {
+    let owner = PANEL.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        slot.as_ref()
+            .filter(|p| matches_close(p, hwnd, serial))
+            .map(|p| p.owner)
+    });
+    let Some(owner) = owner else {
+        return;
+    };
+    if MODAL_OWNER.get() != owner || DRAINING.replace(true) {
+        return;
+    }
+    // Re-enable the exact owner BEFORE destroying the modal, so default
+    // Win32 activation cannot select another top-level window. The owner
+    // remains logically guarded during these reentrant messages.
+    unsafe {
+        if IsWindow(owner) != 0 {
+            EnableWindow(owner, 1);
+        }
+        if DestroyWindow(hwnd) != 0 {
+            if IsWindow(owner) != 0 {
+                SetForegroundWindow(owner);
+                SetFocus(owner);
+            }
+            MODAL_OWNER.set(0);
+        } else {
+            if IsWindow(owner) != 0 {
+                EnableWindow(owner, 0);
+            }
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(p) = slot.as_mut().filter(|p| matches_close(p, hwnd, serial))
+                {
+                    p.destroy_queued = false;
+                    put(hwnd, STATUS, "Не удалось закрыть окно. Повторите закрытие.");
+                    p.update();
+                }
+            });
+        }
+    }
+    DRAINING.set(false);
+}
+
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     if let Some(value) = theme::message(hwnd, msg, wp, lp, PALETTE) {
         return value;
@@ -615,22 +852,35 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             s.try_borrow()
                 .ok()
                 .and_then(|s| {
-                    s.as_ref().filter(|p| p.ci).map(|p| match wp {
-                        1 => p.stage,
-                        2 => isize::from(p.pending.is_some()),
-                        3 => isize::from(p.review.available()),
-                        4 => isize::from(p.closing),
-                        _ => -1,
-                    })
+                    s.as_ref()
+                        .filter(|p| p.ci && p.hwnd == hwnd)
+                        .map(|p| match wp {
+                            1 => p.stage,
+                            2 => isize::from(p.pending.is_some()),
+                            3 => isize::from(p.review.available()),
+                            4 => isize::from(p.closing),
+                            _ => -1,
+                        })
                 })
                 .unwrap_or(-1)
         }),
+        DESTROY_LATER => {
+            if lp == 0 {
+                destroy_queued(hwnd, wp);
+            }
+            0
+        }
         0x111 | 0x113 | 0x10 => {
+            if msg == 0x111 && (lp == 0 || child(hwnd, wp & 0xffff) != lp as Handle)
+                || msg == 0x113 && wp != 1
+            {
+                return 0;
+            }
             let close = PANEL.with(|s| {
                 let Ok(mut s) = s.try_borrow_mut() else {
                     return false;
                 };
-                let Some(p) = s.as_mut() else {
+                let Some(p) = s.as_mut().filter(|p| p.hwnd == hwnd) else {
                     return false;
                 };
                 if msg == 0x113 {
@@ -643,27 +893,43 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 }
             });
             if close {
-                unsafe {
-                    DestroyWindow(hwnd);
-                }
+                queue_destroy(hwnd);
             }
             0
+        }
+        2 => {
+            // Release only the event map of this destroyed native dialog.
+            // The system owns its standard child providers.
+            accessibility::release_window_map(hwnd);
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x82 => {
             unsafe {
                 KillTimer(hwnd, 1);
             }
-            let panel = PANEL.with(|s| s.borrow_mut().take());
+            let panel = PANEL.with(|slot| {
+                let mut slot = slot.try_borrow_mut().ok()?;
+                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
+                    slot.take()
+                } else {
+                    None
+                }
+            });
             let owner = panel.as_ref().map(|p| p.owner);
             drop(panel);
-            if let Some(owner) = owner {
+            // Normal teardown has already enabled its owner, and restores
+            // focus only after DestroyWindow returns. Forced destruction
+            // must release our modal lock but never activate a dying owner.
+            if let Some(owner) = owner
+                && !DRAINING.get()
+                && MODAL_OWNER.get() == owner
+            {
                 unsafe {
                     if IsWindow(owner) != 0 {
                         EnableWindow(owner, 1);
-                        SetForegroundWindow(owner);
-                        SetFocus(owner);
                     }
                 }
+                MODAL_OWNER.set(0);
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -676,6 +942,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
+    if DRAINING.get() {
+        return Err("Дождитесь закрытия диагностики.".into());
+    }
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             SetForegroundWindow(hwnd);
@@ -685,6 +954,14 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно настроек.".into());
     }
+    let serial = NEXT_SERIAL.with(|next| {
+        let value = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан идентификатор окна.")?;
+        next.set(value);
+        Ok::<_, &str>(value)
+    })?;
     let exe = recognition::companion()?;
     let name = wide("Pianino.Neon.Diagnostics");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -731,6 +1008,8 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         s.replace(Some(Panel {
             hwnd,
             owner,
+            serial,
+            destroy_queued: false,
             font: 0,
             exe,
             ci,
@@ -738,6 +1017,8 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             pending: None,
             closing: false,
             stage: 0,
+            manual_status: String::new(),
+            last_manual: None,
         }))
     });
     for control in controls() {
@@ -768,7 +1049,12 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
                 SendMessageW(
                     child(hwnd, control.id),
                     0xc5,
-                    if control.id == CONTENTS { 8192 } else { 32768 },
+                    match control.id {
+                        CONTENTS => 8192,
+                        ROUTES => 256,
+                        COMMENT => 512,
+                        _ => 32768,
+                    },
                     0,
                 );
             }
@@ -789,34 +1075,39 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         STATUS,
         "Очередь распознавания и попытка переноса не выбираются автоматически.",
     );
-    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    PANEL.with(|s| {
+        let mut slot = s.borrow_mut();
+        let panel = slot.as_mut().unwrap();
+        panel.update();
+        panel.refresh_manual_status();
+    });
     unsafe {
+        if SetTimer(hwnd, 1, 80, 0) == 0 {
+            DestroyWindow(hwnd);
+            return Err("Не удалось запустить таймер диагностики.".into());
+        }
+        MODAL_OWNER.set(owner);
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
         SetFocus(child(hwnd, PROFILE));
-        SetTimer(hwnd, 1, 80, 0);
     }
     Ok(())
 }
 
 pub(super) fn busy() -> bool {
-    PANEL.with(|s| s.borrow().as_ref().is_some_and(|p| p.pending.is_some()))
+    PANEL.with(|s| {
+        s.try_borrow()
+            .map_or(true, |s| s.as_ref().is_some_and(|p| p.pending.is_some()))
+    })
 }
 pub(super) fn close_guard() -> bool {
-    PANEL.with(|s| {
-        let mut s = s.borrow_mut();
-        let Some(p) = s.as_mut() else {
-            return true;
-        };
-        if p.pending.is_none() {
-            true
-        } else {
-            p.closing = true;
-            p.cancel();
-            false
-        }
-    })
+    // The disabled owner cannot be an independent exit command. Finish
+    // or explicitly cancel/close the diagnostic dialog first. In
+    // particular, a late or reentrant WM_CLOSE must not close Studio.
+    MODAL_OWNER.get() == 0
+        && !DRAINING.get()
+        && PANEL.with(|s| s.try_borrow().is_ok_and(|s| s.is_none()))
 }
 pub(super) fn close_all() {
     // Called after the main pump unwinds. Drop owns the final cancel+join,
@@ -846,6 +1137,49 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn periodic_journal_refresh_distinguishes_labels_from_action_availability() {
+        let mut status = Status {
+            ready: true,
+            failed: false,
+            resource_failed: false,
+            active: false,
+            routes: Routes::default(),
+            pending: false,
+            seconds: 0,
+            bytes: 73,
+        };
+        let before = journal_controls(Some(status));
+        status.seconds = 1;
+        status.bytes += 96;
+        status.resource_failed = true;
+        assert_eq!(journal_controls(Some(status)), before);
+        status.pending = true;
+        assert_ne!(journal_controls(Some(status)), before);
+        status.pending = false;
+        status.active = true;
+        assert_eq!(journal_controls(Some(status)), (true, true, false));
+        status.failed = true;
+        assert_eq!(journal_controls(Some(status)), (false, true, false));
+        assert_eq!(journal_controls(None), (false, false, false));
+    }
+
+    #[test]
+    fn diagnostic_close_guard_refuses_owner_until_modal_teardown_finishes() {
+        assert!(close_guard());
+        MODAL_OWNER.set(42);
+        assert!(!close_guard());
+        DRAINING.set(true);
+        MODAL_OWNER.set(0);
+        assert!(!close_guard());
+        DRAINING.set(false);
+        assert!(close_guard());
+        PANEL.with(|slot| {
+            let _borrow = slot.borrow_mut();
+            assert!(!close_guard());
+        });
+    }
+
     #[test]
     fn diagnostics_native_controls_fit_without_overlap() {
         let controls = controls();

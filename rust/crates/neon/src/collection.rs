@@ -2,7 +2,193 @@
 //! move applies only to the full library or the current named collection.
 //! Keep the current song attached to its ID while searching or sorting.
 use crate::library::{Id, Library, Song};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, path::PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Scope {
+    set: Option<Id>,
+    alphabetical: bool,
+}
+
+/// Exact case-insensitive AND substring matching for both library views.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SearchTerms(Vec<String>);
+
+impl SearchTerms {
+    fn new(query: &str) -> Self {
+        let mut terms: Vec<_> = query
+            .to_lowercase()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        terms.sort_unstable();
+        terms.dedup();
+        Self(terms)
+    }
+
+    fn matches(&self, normalized: &str) -> bool {
+        self.0.iter().all(|term| normalized.contains(term))
+    }
+
+    fn refines(&self, previous: &Self) -> bool {
+        // Every old substring must be implied by at least one new one.
+        // Backspacing or changing a term may broaden the search instead.
+        previous
+            .0
+            .iter()
+            .all(|old| self.0.iter().any(|new| new.contains(old)))
+    }
+}
+
+/// The compact studio has title-only search and its own manual order.
+/// Keep those semantics, but reuse the exact term/refinement policy of
+/// the full collection. The internal indices never escape the owner.
+#[cfg(any(windows, test))]
+#[derive(Default)]
+pub(crate) struct CompactTitleIndex {
+    titles: Vec<(Id, String)>,
+    matched: Vec<usize>,
+    previous: Option<SearchTerms>,
+}
+
+#[cfg(any(windows, test))]
+impl CompactTitleIndex {
+    pub(crate) fn reset(&mut self, titles: Vec<(Id, String)>) {
+        self.titles = titles;
+        self.matched.clear();
+        self.previous = None;
+    }
+
+    /// Return false for an equivalent query on the same library revision.
+    /// The caller can then retain both its row vector and reverse row map.
+    pub(crate) fn filter(&mut self, query: &str, rows: &mut Vec<Id>) -> bool {
+        let terms = SearchTerms::new(query);
+        if self.previous.as_ref() == Some(&terms) {
+            return false;
+        }
+        let titles = &self.titles;
+        if self.previous.as_ref().is_some_and(|old| terms.refines(old)) {
+            self.matched.retain(|&i| terms.matches(&titles[i].1));
+        } else {
+            self.matched.clear();
+            self.matched.extend(
+                titles
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (_, title))| terms.matches(title))
+                    .map(|(i, _)| i),
+            );
+        }
+        rows.clear();
+        rows.extend(self.matched.iter().map(|&i| titles[i].0));
+        self.previous = Some(terms);
+        true
+    }
+}
+
+#[derive(Clone, Debug)]
+struct FilterKey {
+    scope: Scope,
+    favorites: bool,
+    unchecked: bool,
+    terms: SearchTerms,
+}
+
+impl FilterKey {
+    fn refines(&self, previous: &Self) -> bool {
+        self.scope == previous.scope
+            && (!previous.favorites || self.favorites)
+            && (!previous.unchecked || self.unchecked)
+            && self.terms.refines(&previous.terms)
+    }
+}
+
+#[derive(Default)]
+struct SearchIndex {
+    stamp: Option<(PathBuf, Option<[u8; 32]>)>,
+    normalized: Vec<String>,
+    alphabetical: Vec<usize>,
+    flags: Vec<(bool, bool)>,
+    scope: Option<Scope>,
+    ordered: Vec<usize>,
+    previous: Option<FilterKey>,
+}
+
+impl SearchIndex {
+    fn refresh(&mut self, lib: &Library) {
+        let (path, revision) = lib.view_stamp();
+        if self
+            .stamp
+            .as_ref()
+            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision)
+        {
+            return;
+        }
+        let songs = lib.songs();
+        self.normalized = songs
+            .iter()
+            .map(|s| {
+                let name = s.path.file_name().unwrap_or_default().to_string_lossy();
+                let mut words = format!("{} {name}", s.title);
+                for tag in lib.tags(s.id) {
+                    words.push(' ');
+                    words.push_str(tag);
+                }
+                words.to_lowercase()
+            })
+            .collect();
+        self.alphabetical = (0..songs.len()).collect();
+        self.alphabetical
+            .sort_by_cached_key(|&i| songs[i].title.to_lowercase());
+        self.flags = songs
+            .iter()
+            .map(|s| (s.favorite, lib.checked(s.id)))
+            .collect();
+        self.stamp = Some((path.to_owned(), revision));
+        self.scope = None;
+        self.ordered.clear();
+        self.previous = None;
+    }
+
+    fn order(&mut self, lib: &Library, scope: &Scope) {
+        if self.scope.as_ref() == Some(scope) {
+            return;
+        }
+        self.ordered.clear();
+        if scope.alphabetical {
+            let members = scope
+                .set
+                .and_then(|id| lib.sets().iter().find(|s| s.id == id));
+            self.ordered.extend(
+                self.alphabetical.iter().copied().filter(|&i| {
+                    members.is_none_or(|set| set.members.contains(&lib.songs()[i].id))
+                }),
+            );
+        } else {
+            lib.for_each_ordered_row(scope.set, |i| self.ordered.push(i));
+        }
+        self.scope = Some(scope.clone());
+        self.previous = None;
+    }
+
+    fn filter(&mut self, lib: &Library, key: FilterKey, rows: &mut Vec<usize>) {
+        self.refresh(lib);
+        self.order(lib, &key.scope);
+        let matches = |&i: &usize| {
+            let (favorite, checked) = self.flags[i];
+            (!key.favorites || favorite)
+                && (!key.unchecked || !checked)
+                && key.terms.matches(&self.normalized[i])
+        };
+        if self.previous.as_ref().is_some_and(|old| key.refines(old)) {
+            rows.retain(matches);
+        } else {
+            rows.clear();
+            rows.extend(self.ordered.iter().copied().filter(matches));
+        }
+        self.previous = Some(key);
+    }
+}
 
 #[derive(Default)]
 pub struct View {
@@ -18,8 +204,7 @@ pub struct View {
     /// navigation change therefore resumes the existing page-follow behavior.
     viewport: Option<(usize, usize)>,
     anchor: usize,
-    normalized: Vec<String>,
-    order: Vec<usize>,
+    search: SearchIndex,
 }
 impl View {
     pub fn first_row(&self, visible: usize) -> usize {
@@ -45,57 +230,29 @@ impl View {
         Some(self.song(lib, self.current)?.id)
     }
     pub fn rebuild(&mut self, lib: &Library, keep: Option<Id>) {
-        let songs = lib.songs();
-        self.normalized = songs
-            .iter()
-            .map(|s| {
-                let name = s.path.file_name().unwrap_or_default().to_string_lossy();
-                let mut words = format!("{} {name}", s.title);
-                for tag in lib.tags(s.id) {
-                    words.push(' ');
-                    words.push_str(tag);
-                }
-                words.to_lowercase()
-            })
-            .collect();
-        self.order = (0..songs.len()).collect();
-        self.order
-            .sort_by_cached_key(|&i| songs[i].title.to_lowercase());
-        self.filter(lib, keep)
+        // A failed writer or unchanged snapshot need not lowercase and sort
+        // the whole library again. Successful edits automatically invalidate
+        // the index, including metadata, removal, undo and manual order.
+        self.filter(lib, keep);
     }
     pub fn filter(&mut self, lib: &Library, keep: Option<Id>) {
-        let words = self.query.to_lowercase();
-        let terms: Vec<_> = words.split_whitespace().collect();
-        let songs = lib.songs();
-        let members = self
+        if self
             .set
-            .and_then(|id| lib.sets().iter().find(|s| s.id == id));
-        if members.is_none() {
+            .is_some_and(|id| !lib.sets().iter().any(|s| s.id == id))
+        {
             self.set = None;
         }
-        let matches = |&i: &usize| {
-            (!self.favorites || songs[i].favorite)
-                && (!self.unchecked || !lib.checked(songs[i].id))
-                && terms.iter().all(|word| self.normalized[i].contains(word))
+        let key = FilterKey {
+            scope: Scope {
+                set: self.set,
+                alphabetical: self.alphabetical,
+            },
+            favorites: self.favorites,
+            unchecked: self.unchecked,
+            terms: SearchTerms::new(&self.query),
         };
-        self.rows.clear();
-        if self.alphabetical {
-            self.rows.extend(
-                self.order
-                    .iter()
-                    .copied()
-                    .filter(|&i| members.is_none_or(|set| set.members.contains(&songs[i].id)))
-                    .filter(matches),
-            );
-        } else {
-            // Walk live row indices directly. No intermediate ID vector
-            // or second lookup for manually moved rows.
-            lib.for_each_ordered_row(self.set, |i| {
-                if matches(&i) {
-                    self.rows.push(i);
-                }
-            });
-        }
+        self.search.filter(lib, key, &mut self.rows);
+        let songs = lib.songs();
         let pos = keep
             .and_then(|id| self.rows.iter().position(|&i| songs[i].id == id))
             .unwrap_or(0);

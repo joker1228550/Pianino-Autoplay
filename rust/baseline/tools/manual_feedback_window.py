@@ -44,6 +44,11 @@ class Proof(Desktop):
     def expect_performance(self, key, value, label):
         self.wait(lambda: self.performance_metric(key) == value, label)
 
+    def release_fixture_load(self, ident):
+        if ident == 1:
+            self.wait(lambda: self.metric(691, 1) == 1, "owned song A decode barrier")
+            self.metric(690, 1)
+
     def confirm_compact_library(self, work):
         w, h = self.size
         left = w - 32 - (210 if w < 1050 else 242)
@@ -59,16 +64,18 @@ class Proof(Desktop):
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2, "original MIDI playing before switch")
         self.double_click(x, y)
+        self.release_fixture_load(expected)
         self.wait(lambda: self.metric(286) == expected and not self.metric(690),
                   "double click stops and switches the current composition")
         require(self.metric(979) == 0, "switch implicitly started the selected MIDI")
         self.double_click(x, y + 26)
+        self.release_fixture_load(other)
         self.wait(lambda: self.metric(286) == other and not self.metric(690),
                   "double click opens a different fixture song")
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
         self.capture("compact-library")
         self.click(w - 55, top + 42)
-        self.click(left + 50, top + 49)
+        self.click(left + 50, top + 32)
         self.ui.message(self.hwnd, 0x102, ord("B"), 1)
         self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == 2,
                   "compact music search filters matching titles")
@@ -77,6 +84,118 @@ class Proof(Desktop):
         self.wait(lambda: self.metric(791) == 2, "Escape restores unfiltered compact list")
         require(self.metric(286) == other, "search switched the playing document")
         require((work / "Music/music.pnlib").is_file(), "compact list removed the library")
+        self.click(x, y)
+        self.key(0x23)
+        require(self.metric(792) == other, "End did not select the last song")
+        self.key(0x24)
+        require(self.metric(792) == expected, "Home did not select the first song")
+        self.key(0x5d)
+        self.key(0x28)
+        self.key(13)
+        self.key(27)
+        require(self.metric(792) == expected and self.metric(286) == other,
+                "keyboard menu rename/cancel unexpectedly switched the song")
+        self.click(w - 55, top + 42)
+        self.click(w // 2, h - 117)
+        require(self.metric(286) == other and self.metric(0) == 0,
+                "dismissal leaked a click to the transport")
+        self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
+        self.confirm_compact_uia(work, expected, other)
+
+    def confirm_compact_uia(self, work, expected, other):
+        from accessibility_window import Client
+        folder = self.output / "compact-uia"
+        folder.mkdir()
+        evidence = {"schema": "pianino.compact-uia.owner-barriers.v1", "commands": [],
+                    "barriers": [], "pid": self.process.pid, "hwnd": int(self.hwnd),
+                    "selected_song": expected, "loaded_song": other}
+        self.evidence["compact_uia"] = evidence
+        client = Client(folder, evidence, startup_timeout=30)
+
+        def state():
+            return (self.metric(795), self.metric(796), self.metric(797),
+                    self.metric(792), self.metric(286))
+
+        def invoke_transition(label, ident, editor, menu, changes_epoch=False, selected=None):
+            # InvokePattern acknowledges queue admission, not a completed
+            # navigation. Wait on the real owner, then resolve the new UIA
+            # element exactly once. No action is repeated, no sleeps or
+            # broad exception retry, no stale provider is substituted.
+            before = state()
+            client.call(label, "invoke", id=ident)
+            def ready():
+                now = state()
+                return (now[0] == editor and now[2] == menu
+                        and now[1] == before[1] + int(changes_epoch)
+                        and (selected is None or now[3] == selected)
+                        and now[4] == other)
+            self.wait(ready, "UIA completed " + label)
+            after = state()
+            require(ready() and state() == after, "compact owner changed after barrier")
+            evidence["barriers"].append(dict(label=label, command=len(evidence["commands"]),
+                                            before=list(before), after=list(after)))
+            return after
+
+        try:
+            client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            before = (work / "Music/music.pnlib").read_bytes()
+            current = client.call("first title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            evidence["original_title"] = current
+            evidence["library_before_sha256"] = sha256(before).hexdigest()
+            client.call("retain transport", "keep", id="studio.play", key="old-play")
+            client.call("precise seek", "range", id="studio.seek", number=0.125)
+            self.assert_position("UIA fractional seek", 5513, 0, tolerance=2)
+            endpoint = client.call("seek range", "node", id="studio.seek")["result"]["range"][2]
+            client.call("seek exact end", "range", id="studio.seek", number=endpoint)
+            self.assert_position("UIA exact end", self.metric(316) - 1, 0, tolerance=2)
+            client.call("seek start", "range", id="studio.seek", number=0)
+            self.assert_position("UIA zero", 0, 0)
+            invoke_transition("menu", "studio.compact.more", 0, 1, selected=expected)
+            refused = client.call("hidden transport", "retained-invoke", key="old-play", allow_error=True)
+            require(refused["ok"] is False, "modal retained a hidden transport action")
+            invoke_transition("search", "studio.compact.search", 1, 0, True, expected)
+            client.call("retain search", "keep", id="studio.compact.editor.value", key="old-search")
+            invalid = client.call("bad search", "set-value", id="studio.compact.editor.value", text="x" * 97, allow_error=True)
+            require(invalid["ok"] is False, "oversized compact search accepted")
+            client.call("search B", "set-value", id="studio.compact.editor.value", text="B")
+            self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == other, "UIA live filter")
+            invoke_transition("apply", "studio.compact.editor.accept", 0, 0, True, other)
+            self.key(27)
+            self.wait(lambda: self.metric(791) == 2 and self.metric(795) == 0,
+                      "UIA search cleared by Escape")
+            client.call("choose A", "select", id=f"studio.compact.song.{expected}")
+            self.wait(lambda: self.metric(792) == expected, "UIA selection A committed")
+            invoke_transition("menu for rename", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("rename", "studio.compact.rename", 2, 0, True, expected)
+            stale = client.call("retired search", "retained", key="old-search", allow_error=True)
+            require(stale["ok"] is False, "retired search survived rename")
+            client.call("new text", "set-value", id="studio.compact.editor.value", text="Временное имя 🎹")
+            invoke_transition("cancel rename", "studio.compact.editor.cancel", 0, 0, True, expected)
+            cancelled = (work / "Music/music.pnlib").read_bytes()
+            require(cancelled == before, "cancelled rename changed library")
+            evidence["library_after_cancel_sha256"] = sha256(cancelled).hexdigest()
+            invoke_transition("rename menu again", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("rename again", "studio.compact.rename", 2, 0, True, expected)
+            client.call("Unicode title", "set-value", id="studio.compact.editor.value", text="Проверка A 🎹")
+            invoke_transition("save", "studio.compact.editor.accept", 0, 0, True, expected)
+            name = client.call("saved title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            require(name == "Проверка A 🎹", "UIA rename did not persist the complete title")
+            evidence["saved_title"] = name
+            invoke_transition("restore menu", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("restore original name", "studio.compact.rename", 2, 0, True, expected)
+            client.call("original text", "set-value", id="studio.compact.editor.value", text=current)
+            invoke_transition("restore", "studio.compact.editor.accept", 0, 0, True, expected)
+            restored = client.call("restored title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            require(restored == current, "original title not restored")
+            evidence["restored_title"] = restored
+            require(self.metric(286) == other and self.metric(792) == expected and self.metric(0) == 0,
+                    "text editing changed playback or selected identity")
+            evidence["final_state"] = list(state())
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
+        self.evidence["observations"].append(dict(step="compact real UIA text, precise seek and modal isolation"))
 
     def double_click(self, x, y):
         self.click(x, y)
@@ -90,12 +209,48 @@ class Proof(Desktop):
         self.ui.message(self.hwnd, 0x202, 0, x2 | (y << 16))
 
     def confirm_acapella(self):
-        self.key(0x78)
-        self.expect_performance(100, 1, "open game preparation")
-        self.expect_performance(101, 1, "game preparation ready")
+        # Direct path from compact menu to an asynchronously reviewed party.
+        # The older F9 preparation route is still covered by the M0 suite.
         self.resize(880, 520)
-        self.click(370, 32)
-        self.expect_performance(129, 0, "open acapella settings")
+        w, h = self.size
+        top = 199 if h < 680 else 220
+        step = max(15, min(20, (h - 164 - top - 42) // 6))
+        chosen, current = self.metric(792), self.metric(286)
+        require((chosen, current) == (1, 2), "fixture must select song A while B is open")
+        def direct():
+            self.click(w - 55, top + 42)
+            self.click(w - 140, top + 24 + 5 * step + step // 2)
+        x = w - 32 - 210 + 36
+        y = top + 72
+        before = self.metric(693)
+        direct()
+        self.wait(lambda: self.metric(691, 1) == 1, "direct P09 held after actual decode")
+        self.key(27)
+        self.wait(lambda: self.metric(693) == before + 1 and not self.metric(690)
+                  and not self.metric(691), "cancelled direct P09 drains owned load")
+        require(self.metric(286) == current and self.performance_metric(100) == 0,
+                "cancelled direct navigation published a document or opened game preparation")
+        # Ordinary retry of THE SAME song must not inherit the cancelled
+        # one-shot intent. Then reselect B and explicitly request A again.
+        self.double_click(x, y)
+        self.release_fixture_load(chosen)
+        self.wait(lambda: self.metric(286) == chosen and not self.metric(690),
+                  "ordinary retry opens exactly cancelled song")
+        require(self.performance_metric(100) == 0,
+                "ordinary same-song retry replayed cancelled game navigation")
+        self.double_click(x, y + 26)
+        self.wait(lambda: self.metric(286) == current and not self.metric(690),
+                  "return to B before explicit direct request")
+        self.click(x, y)
+        require(self.metric(792) == chosen, "reselect exact song A")
+        self.evidence["observations"].append(dict(step="cancel direct P09 and ordinary same-song retry", kept=current, retried=chosen))
+        direct()
+        self.release_fixture_load(chosen)
+        self.wait(lambda: self.metric(286) == chosen, "direct P09 opens exactly the selected song")
+        self.expect_performance(100, 1, "open direct game preparation")
+        self.expect_performance(101, 1, "game preparation ready")
+        self.expect_performance(129, 0, "open acapella settings from compact menu")
+        self.expect_performance(141, 0, "direct navigation did not arm input")
         self.click(100, 149)
         self.expect_performance(130, 1, "attach synthetic MP3 via visible button")
         self.expect_performance(140, 0, "synthetic MP3 scan complete")
@@ -120,6 +275,37 @@ class Proof(Desktop):
         self.expect_performance(141, 0, "no input worker started by opening the page")
         self.capture("acapella-window")
         self.evidence["observations"].append(dict(step="mp3 start voice and target", voice=voice, start=start))
+        # Real cross-process Windows UI Automation, not internal metrics alone.
+        from accessibility_window import Client
+        self.evidence["commands"] = []
+        client = Client(self.output, self.evidence, startup_timeout=30)
+        try:
+            client.call("bind P09", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            target = client.call("window selector", "node", id="p09.target")["result"]
+            require(target["enabled"] and target["control_type"] == 50000, "game window selector inaccessible")
+            arm = client.call("readiness", "node", id="p09.arm")["result"]
+            require("окно" in arm["help"].lower(), "missing readiness reason for unset target")
+            notes = client.call("MIDI-only arm", "node", id="p09.arm-midi")["result"]
+            require(notes["control_type"] == 50000 and notes["enabled"], "MIDI-only button inaccessible")
+            require("окно" in notes["help"].lower(), "MIDI-only readiness hides missing target")
+            client.call("CI MIDI arm blocked", "invoke", id="p09.arm-midi", allow_error=True)
+            self.expect_performance(141, 0, "MIDI-only arm cannot activate input in CI")
+            self.expect_performance(153, 0, "MIDI-only arm cannot select an unapproved target")
+            client.call("retain target", "keep", id="p09.target", key="old-target")
+            client.call("return settings", "invoke", id="p09.back")
+            self.expect_performance(129, 0, "UIA returns to P09 settings")
+            for ident in ("attach", "voice", "start-key", "mode", "vocal", "save-profile"):
+                node = client.call("settings " + ident, "node", id="p09." + ident)["result"]
+                require(node["control_type"] == 50000, "missing P09 action " + ident)
+            stale = client.call("old page cannot invoke", "retained-invoke", allow_error=True, key="old-target")
+            require(stale["ok"] is False, "stale P09 page retained an action")
+            client.call("UIA choose target page", "invoke", id="p09.target")
+            self.expect_performance(129, 2, "UIA navigates to game-window selection")
+            self.expect_performance(141, 0, "UIA navigation did not arm input")
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
 
     def assert_position(self, label, frame, phase, tolerance=1500):
         self.wait(lambda: self.metric(979) == phase and
@@ -136,6 +322,7 @@ class Proof(Desktop):
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.extra_environment = {
             "PIANINO_P09_VOCAL": str(Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"),
+            "PIANINO_PAUSE_LOCAL_LOAD": Path(next(name for name in library_files() if name.endswith(".mid"))).name,
         }
         self.launch(work, profile)
         self.ui.foreground(self.hwnd)
@@ -149,6 +336,12 @@ class Proof(Desktop):
         self.assert_position("keyboard seek", duration // 2 + 5 * 44100, 0)
         self.key(0x25)
         self.assert_position("keyboard seek back", duration // 2, 0)
+        self.key(0x24)
+        self.assert_position("Home seek", 0, 0)
+        self.key(0x23)
+        self.assert_position("End seek", duration - 1, 0)
+        self.click(w // 2, h - 117)
+        self.assert_position("restore middle seek", duration // 2, 0)
         self.capture("ready-seek")
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2 and self.metric(0) > duration // 2 + 3000,

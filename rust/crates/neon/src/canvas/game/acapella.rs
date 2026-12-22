@@ -237,12 +237,13 @@ impl Layout {
         ]
     }
 
-    fn live_buttons(&self) -> [Button; 5] {
+    fn live_buttons(&self) -> [Button; 6] {
         [
             Button(p09::TARGET, 48, 144, self.w - 96, 40),
             Button(p09::BACK, 34, self.h - 54, 130, 36),
             Button(p09::EXPORT_REPORT, 176, self.h - 54, 146, 36),
-            Button(p09::ARM, self.w - 424, self.h - 54, 232, 36),
+            Button(p09::ARM, self.w - 490, self.h - 54, 154, 36),
+            Button(p09::ARM_MIDI, self.w - 326, self.h - 54, 136, 36),
             Button(p09::LIVE_STOP, self.w - 180, self.h - 54, 146, 36),
         ]
     }
@@ -267,6 +268,22 @@ impl Layout {
             Button(p09::SAVE_PROFILE, w - 212, h - 54, 178, 36),
             Button(p09::BACK, 34, h - 54, 130, 36),
         ]
+    }
+
+    pub(crate) fn accessible_p09_buttons(
+        &self,
+        page: p09::Page,
+    ) -> Vec<(usize, crate::accessibility::Bounds)> {
+        let buttons = match page {
+            p09::Page::Settings => self.acapella_buttons().to_vec(),
+            p09::Page::Calibration => self.calibration_buttons().to_vec(),
+            p09::Page::Tracks => self.p09_track_buttons().to_vec(),
+            p09::Page::Live => self.live_buttons().to_vec(),
+        };
+        buttons
+            .into_iter()
+            .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+            .collect()
     }
 
     pub(super) fn acapella_hit(&self, page: p09::Page, x: i32, y: i32) -> Option<usize> {
@@ -669,18 +686,15 @@ impl Canvas<'_> {
         use pianino_neon::acapella::{launch::Stage, live::Phase};
         use pianino_output::State;
         let w = self.layout.w;
+        if p.midi_status.is_some() {
+            return self.acapella_midi(p);
+        }
         let s = p.live_status.as_ref();
-        self.p09_label(Slot::Title, "Акапелла · Выступление", 700, WHITE, 0);
+        self.p09_label(Slot::Title, "Игра · Выступление", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
         self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
-        self.p09_label(
-            Slot::TargetHint,
-            "Клик по окну меняет выбор. Затем «Подготовить» → «Старт» в игре.",
-            600,
-            MUTED,
-            0,
-        );
+        self.p09_label(Slot::TargetHint, p.readiness_hint(), 600, MUTED, 0);
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -919,6 +933,110 @@ impl Canvas<'_> {
             if p.error { PINK } else { WHITE },
             0,
         );
+        self.live_actions(p);
+    }
+
+    fn acapella_midi(&mut self, p: &p09::Panel) {
+        use pianino_neon::acapella::midi_only_live::Phase;
+        let w = self.layout.w;
+        let s = p.midi_status.as_ref().expect("MIDI snapshot");
+        self.p09_label(Slot::Title, "Игра · Только MIDI", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
+        self.round(34, 104, w - 68, 98, 12, 0x171932);
+        self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
+        self.p09_label(Slot::TargetHint, p.midi_readiness_hint(), 600, MUTED, 0);
+        self.round(34, 214, w - 68, 138, 12, 0x171932);
+        let phase = match s.phase {
+            Phase::Preparing => "Подготовка нот",
+            Phase::AwaitingStart => "Ожидание старта",
+            Phase::Playing => "MIDI играет",
+            Phase::Paused => "Пауза",
+            Phase::Seeking => "Перемотка",
+            Phase::Cleaning => "Освобождение клавиш",
+            Phase::Closed if s.completed => "Завершено",
+            Phase::Closed if s.error.is_some() => "Ошибка",
+            Phase::Closed => "Остановлено",
+        };
+        self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
+        if let Some(stats) = s.timing {
+            let lag = stats.max_due_lag_frames as f64 * 1000.0 / f64::from(RATE);
+            self.p09_label(
+                Slot::Stats,
+                &format!(
+                    "События {}/{} · Δ max {:.1} мс",
+                    stats.processed, stats.total, lag
+                ),
+                600,
+                if stats.deadline_failed { PINK } else { MUTED },
+                2,
+            );
+        }
+        for (i, (label, value)) in [
+            ("MIC", "Не используется"),
+            ("MIDI", phase),
+            ("VOCAL", "Без MP3"),
+            ("AUDIO", "Не открыт"),
+            (
+                "INPUT",
+                if s.cleanup_confirmed {
+                    "Очищен"
+                } else {
+                    "Проверка"
+                },
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
+            self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
+        }
+        let Region(px, py, pw, ph) = self.layout.p09_progress();
+        self.round(px, py, pw, ph, 3, 0x343855);
+        if s.duration > 0 {
+            let filled =
+                (u128::from(s.frame.min(s.duration)) * pw as u128 / u128::from(s.duration)) as i32;
+            if filled > 0 {
+                self.round(px, py, filled, ph, 3, CYAN);
+            }
+        }
+        self.p09_label(
+            Slot::Time,
+            &format!(
+                "{} / {}",
+                crate::desk::time(s.frame),
+                crate::desk::time(s.duration)
+            ),
+            600,
+            WHITE,
+            0,
+        );
+        self.p09_label(Slot::Chord, "Сольное автоматическое MIDI", 600, MUTED, 2);
+        let hints = format!(
+            "Клавиши в игре: старт {} · пауза {} · стоп {}",
+            command_label(p.profile.commands.start),
+            command_label(p.profile.commands.pause),
+            command_label(p.profile.commands.stop)
+        );
+        self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
+        self.p09_label(
+            Slot::LiveHint,
+            "Ручная посадка. Панель в игре: Старт, пауза, ±5 с, Стоп. Без микрофона.",
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
+        self.live_actions(p);
+    }
+
+    fn live_actions(&mut self, p: &p09::Panel) {
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
                 p09::TARGET => p.target_label(),
@@ -935,20 +1053,26 @@ impl Canvas<'_> {
                 } else if p.recovery_state
                     == pianino_neon::acapella::recovery::RecoveryState::Interrupted
                 {
-                    "Проверить восстановление"
+                    "Восстановление"
                 } else if p.recovery_state
                     == pianino_neon::acapella::recovery::RecoveryState::Unavailable
                 {
-                    "Проверить доступность"
+                    "Проверить доступ"
                 } else {
-                    "Подготовить"
+                    "С вокалом"
                 }
                 .into(),
+                p09::ARM_MIDI => "Только MIDI".into(),
                 p09::LIVE_STOP => "Стоп".into(),
                 p09::EXPORT_REPORT => "Отчёт".into(),
                 _ => String::new(),
             };
-            self.p09_button(p, Button(key, x, y, bw, bh), &label, key == p09::ARM);
+            self.p09_button(
+                p,
+                Button(key, x, y, bw, bh),
+                &label,
+                matches!(key, p09::ARM | p09::ARM_MIDI),
+            );
         }
     }
 }

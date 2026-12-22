@@ -32,8 +32,9 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect_samples(samples,pid,seconds):
-    require(seconds in (SECONDS,HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS) and isinstance(samples,list)
+def inspect_samples(samples,pid,seconds,*,development_smoke=False):
+    require((seconds in (SECONDS,HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS)
+             or development_smoke is True and seconds == 60) and isinstance(samples,list)
             and seconds//5-2<=len(samples)<=6000, "Mixed cycle workload incomplete")
     fields=set(COUNTERS)|{"cpu_100ns","cycle","elapsed_ms","action_ms","run_id","stopped","hud_cancelled","pid"}
     for index,row in enumerate(samples,1):
@@ -98,8 +99,17 @@ def binding(hour, eight_hours, source_commit, portable_sha256, github_long=False
 
 
 def verify(archive,evidence,*,hour=False,eight_hours=False,github_long=False,
-           source_commit=None,portable_sha256=None):
-    source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256,github_long)
+           source_commit=None,portable_sha256=None,candidate_seconds=None):
+    if candidate_seconds is None:
+        source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256,github_long)
+    else:
+        require(not (hour or eight_hours or github_long)
+                and type(candidate_seconds) is int and candidate_seconds in (600,21000)
+                and isinstance(source_commit,str) and re.fullmatch("[0-9a-f]{40}",source_commit)
+                and isinstance(portable_sha256,str) and re.fullmatch("[0-9a-f]{64}",portable_sha256),
+                "Exact candidate preflight or hosted-long binding required")
+        source,sha,seconds=source_commit,portable_sha256,candidate_seconds
+        github_long=seconds==GITHUB_LONG_SECONDS
     portable=portable_input(archive,source)
     require(portable.sha256==sha,"Wrong verified Portable")
     raw=read_file(evidence/"result.json",8*1024*1024)

@@ -146,13 +146,18 @@ pub(super) fn run_stdio() -> i32 {
         Ok(target) => target,
         Err(_) => return 2,
     };
-    let mut owner = match Accepted::new(
-        Writer(target),
-        hello.session,
-        PhysicalKey(hello.voice),
-        PhysicalKey(hello.interaction),
-        hello.music,
-    ) {
+    let owner = if hello.voice == 0 && hello.interaction == 0 {
+        Accepted::new_music_only(Writer(target), hello.session, hello.music)
+    } else {
+        Accepted::new(
+            Writer(target),
+            hello.session,
+            PhysicalKey(hello.voice),
+            PhysicalKey(hello.interaction),
+            hello.music,
+        )
+    };
+    let mut owner = match owner {
         Some(owner) => owner,
         None => return 2,
     };

@@ -646,7 +646,11 @@ fn observe_diagnostics(hwnd: Handle, app: &mut App) {
     }
 }
 
-fn mark_diagnostics(hwnd: Handle) -> bool {
+fn mark_diagnostics(
+    hwnd: Handle,
+    finding: crate::diagnostics::Finding,
+    comment: Option<String>,
+) -> bool {
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
@@ -657,11 +661,15 @@ fn mark_diagnostics(hwnd: Handle) -> bool {
         let snapshot = diagnostic_snapshot(hwnd, app);
         app.diagnostic
             .as_mut()
-            .is_some_and(|logger| logger.mark(snapshot))
+            .is_some_and(|logger| logger.mark(snapshot, finding, comment))
     })
 }
 
-fn manual_diagnostics_boundary(hwnd: Handle, start: bool) -> bool {
+fn manual_diagnostics_boundary(
+    hwnd: Handle,
+    start: bool,
+    routes: crate::diagnostics::Routes,
+) -> bool {
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
@@ -672,7 +680,14 @@ fn manual_diagnostics_boundary(hwnd: Handle, start: bool) -> bool {
         let snapshot = diagnostic_snapshot(hwnd, app);
         app.diagnostic
             .as_mut()
-            .is_some_and(|logger| logger.manual_boundary(start, snapshot))
+            .is_some_and(|logger| logger.manual_boundary(start, snapshot, routes))
+    })
+}
+
+fn manual_diagnostics_status() -> Option<crate::diagnostics::Status> {
+    APP.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        Some(slot.as_ref()?.diagnostic.as_ref()?.status())
     })
 }
 
@@ -1234,10 +1249,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(result);
     }
     if msg == 0x10
-        && (!data::close_guard(hwnd, app)
+        && (!diagnostic_export::close_guard()
+            || !data::close_guard(hwnd, app)
             || !recognition::close_guard(hwnd)
             || !model_manager::close_guard()
-            || !diagnostic_export::close_guard()
             || !help::close_guard(hwnd)
             || !audio_diagnostics::close_guard(hwnd)
             || !browser_window::close_guard(hwnd))
@@ -1285,6 +1300,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
+            984..=990 => return Some(accessibility::ci_lifetime_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)
@@ -1323,7 +1339,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         music::quick::tick(hwnd, app);
         return Some(0);
     }
-    if msg == 0x8152 && app.ci && (790..=794).contains(&wp) {
+    if msg == 0x8152 && app.ci && (790..=797).contains(&wp) {
         return Some(music::quick::metric(app, wp, lp));
     }
     if msg == 0x113 && wp == playlist::TIMER {
@@ -2049,7 +2065,6 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     let mut deferred = None;
     let mut catalog_link = None;
     let mut accessible_frame = None;
-    let requested_close = msg == 0x10 && update_owner::closing();
     let mut close_routed = false;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
@@ -2091,9 +2106,10 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     });
     if msg == 0x10 {
         update_owner::close_result(hwnd, close_routed && reply.is_none());
-        if requested_close && !close_routed {
-            // A reentrant callback could not run the actual close guards.
-            // It must not fall through to DefWindowProc and approve closing.
+        if !close_routed {
+            // Ordinary and updater-requested closes must both pass all
+            // close guards. A reentrant callback that cannot borrow App
+            // cannot silently destroy the live main window.
             return 0;
         }
     }
@@ -2165,6 +2181,7 @@ pub fn launch() -> Result<(), String> {
             model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
+            accessibility::finish_shutdown();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 data::drain_on_shutdown(&mut app);

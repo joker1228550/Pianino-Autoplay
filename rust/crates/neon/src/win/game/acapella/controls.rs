@@ -18,6 +18,7 @@ use pianino_neon::acapella::{
     },
     launch::Stage,
     live::{Phase, Snapshot, UiHandle},
+    midi_only_live as notes,
     profile::Mode,
 };
 use pianino_neon::keys::Mapping;
@@ -84,12 +85,54 @@ impl Press {
     }
 }
 
+enum TransportUi {
+    Vocal(UiHandle),
+    Midi(notes::UiHandle),
+}
+
+impl TransportUi {
+    fn state(&self) -> CommandState {
+        match self {
+            Self::Vocal(h) => h.state(),
+            Self::Midi(h) => h.state(),
+        }
+    }
+
+    fn request(&self, ticket: CommandTicket, command: UiCommand) -> Result<(), &'static str> {
+        match self {
+            Self::Vocal(h) => h.request(ticket, command),
+            Self::Midi(h) => h.request(ticket, command),
+        }
+    }
+
+    fn stopping(&self) -> bool {
+        match self {
+            Self::Vocal(h) => h.stopping(),
+            Self::Midi(h) => h.stopping(),
+        }
+    }
+
+    fn stop(&self) {
+        match self {
+            Self::Vocal(h) => h.stop(),
+            Self::Midi(h) => h.stop(),
+        }
+    }
+
+    fn fail(&self, reason: &'static str) {
+        match self {
+            Self::Vocal(h) => h.fail(reason),
+            Self::Midi(h) => h.fail(reason),
+        }
+    }
+}
+
 struct State {
     cookie: isize,
     target: WindowInput,
     mapping: Mapping,
     mode: Mode,
-    handle: Option<UiHandle>,
+    handle: Option<TransportUi>,
     controls: Option<CommandState>,
     geometry: Option<Geometry>,
     chord: Option<ChordHint>,
@@ -431,7 +474,11 @@ impl Strip {
     }
 
     pub(super) fn attach(&mut self, handle: UiHandle) {
-        self.state.borrow_mut().handle = Some(handle);
+        self.state.borrow_mut().handle = Some(TransportUi::Vocal(handle));
+    }
+
+    pub(super) fn attach_midi(&mut self, handle: notes::UiHandle) {
+        self.state.borrow_mut().handle = Some(TransportUi::Midi(handle));
     }
 
     pub(super) fn sync(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
@@ -441,8 +488,8 @@ impl Strip {
         }
         let (controls, stopping, chord) = {
             let state = self.state.borrow();
-            let controls = state.handle.as_ref().map(UiHandle::state);
-            let stopping = state.handle.as_ref().is_some_and(UiHandle::stopping);
+            let controls = state.handle.as_ref().map(TransportUi::state);
+            let stopping = state.handle.as_ref().is_some_and(TransportUi::stopping);
             let phase = match (snapshot.phase, snapshot.seeking, controls.map(|c| c.phase)) {
                 (_, true, _) | (_, _, Some(ControlPhase::Seeking)) => ControlPhase::Seeking,
                 (Phase::Running(stage), _, _) => ControlPhase::from_stage(stage),
@@ -463,9 +510,72 @@ impl Strip {
             };
             (controls, stopping, chord)
         };
+        let status = if stopping {
+            "Pianino · освобождаем клавиши и звук"
+        } else if controls.is_some_and(|c| c.phase == ControlPhase::Seeking) {
+            "Pianino · перемотка на паузе"
+        } else {
+            match snapshot.phase {
+                Phase::AwaitingStart => "Pianino · готово к выступлению",
+                Phase::Running(Stage::ManualReady) => "Сядьте за пианино, затем подтвердите",
+                Phase::Running(Stage::Playing) => "Pianino · выступление",
+                Phase::Running(Stage::Paused) => "Pianino · пауза, голос удерживается",
+                Phase::Running(_) => "Pianino · голос и подготовка посадки",
+                _ => "Pianino · подготовка",
+            }
+        };
+        self.sync_surface(
+            snapshot.phase == Phase::Closed,
+            controls,
+            stopping,
+            chord,
+            status,
+        )
+    }
+
+    pub(super) fn sync_midi(&mut self, snapshot: &notes::Snapshot) -> Result<(), &'static str> {
+        let (controls, stopping) = {
+            let state = self.state.borrow();
+            (
+                state.handle.as_ref().map(TransportUi::state),
+                state.handle.as_ref().is_some_and(TransportUi::stopping),
+            )
+        };
+        let status = if stopping {
+            "MIDI · освобождаем клавиши"
+        } else {
+            match snapshot.phase {
+                notes::Phase::AwaitingStart => "MIDI · сядьте за пианино и нажмите Старт",
+                notes::Phase::Playing => "MIDI · без микрофона",
+                notes::Phase::Paused => "MIDI · пауза и перемотка",
+                notes::Phase::Seeking => "MIDI · перемотка",
+                _ => "MIDI · подготовка",
+            }
+        };
+        self.sync_surface(
+            snapshot.phase == notes::Phase::Closed,
+            controls,
+            stopping,
+            None,
+            status,
+        )
+    }
+
+    fn sync_surface(
+        &mut self,
+        closed: bool,
+        controls: Option<CommandState>,
+        stopping: bool,
+        chord: Option<ChordHint>,
+        status: &'static str,
+    ) -> Result<(), &'static str> {
+        let hwnd = self.popup.hwnd;
+        if state(hwnd).is_none() {
+            return Err("Панель управления недоступна.");
+        }
         let placement = {
             let state = self.state.borrow();
-            if snapshot.phase == Phase::Closed || !state.target.target_current() {
+            if closed || !state.target.target_current() {
                 None
             } else {
                 let [x, y, w, h] = layer::viewport(state.target.window_id() as Handle)
@@ -502,20 +612,6 @@ impl Strip {
         };
         let changed = {
             let mut state = self.state.borrow_mut();
-            let status = if stopping {
-                "Pianino · освобождаем клавиши и звук"
-            } else if controls.is_some_and(|c| c.phase == ControlPhase::Seeking) {
-                "Pianino · перемотка на паузе"
-            } else {
-                match snapshot.phase {
-                    Phase::AwaitingStart => "Pianino · готово к выступлению",
-                    Phase::Running(Stage::ManualReady) => "Сядьте за пианино, затем подтвердите",
-                    Phase::Running(Stage::Playing) => "Pianino · выступление",
-                    Phase::Running(Stage::Paused) => "Pianino · пауза, голос удерживается",
-                    Phase::Running(_) => "Pianino · голос и подготовка посадки",
-                    _ => "Pianino · подготовка",
-                }
-            };
             let changed = state.controls != controls
                 || state.geometry != Some(geometry)
                 || state.chord != chord
