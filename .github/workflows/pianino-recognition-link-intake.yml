@@ -1,0 +1,98 @@
+name: Pianino direct audio link intake
+
+on:
+  push:
+    branches:
+      - 'verification/recognition-link-intake-20261222'
+      - 'implementation/neon-studio-20261207'
+    paths:
+      - 'rust/crates/output/src/wasapi/media/**'
+      - 'rust/crates/neon/src/network/**'
+      - 'rust/crates/neon/src/network.rs'
+      - 'rust/crates/neon/src/bin/profile/recognition_link*'
+      - 'rust/crates/neon/src/bin/profile/recognition_link/**'
+      - 'rust/crates/neon/src/bin/profile/plan.rs'
+      - 'rust/crates/neon/src/win/recognition*'
+      - 'rust/crates/neon/src/win/recognition/**'
+      - 'rust/crates/neon/src/win/document.rs'
+      - 'rust/crates/neon/src/win/data/process.rs'
+      - 'rust/crates/neon/src/recognition_ui.rs'
+      - 'rust/baseline/tools/recognition_link_live.py'
+      - '.github/workflows/pianino-recognition-link-intake.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Native companion intake and existing HTTP policies
+        run: |
+          cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo test --frozen -p pianino-neon --bin pianino-neon network::
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::link_receipt_tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::command::tests
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon -- -D warnings
+      - name: Check formatting
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+
+  live-windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build actual native executable and adjacent worker
+        run: |
+          cargo build --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Direct public HTTPS and owned Win32 window
+        run: |
+          python -B baseline/tools/recognition_link_live.py target/debug/pianino-profile.exe target/debug/pianino-neon.exe "$env:RUNNER_TEMP/link-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Direct source and queue proof failed' }
+      - name: Retain exact evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-link-proof
+          path: ${{ runner.temp }}/link-proof
+          retention-days: 7

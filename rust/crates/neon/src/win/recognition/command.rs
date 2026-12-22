@@ -22,6 +22,36 @@ const TIMEOUT: &str = "Операция превысила допустимое 
 const BAD: &str = "Локальный модуль не подтвердил результат подготовки.";
 const WAV_UNCONFIRMED: &str = "Остановка WAV не подтверждена. Проверьте итоговый и временный файлы; автоматически ничего не удалено.";
 const WAV_GRACE: Duration = Duration::from_secs(30);
+const LINK_CANCELLED: &str = "Получение исходника отменено до публикации.";
+const LINK_UNCONFIRMED: &str = "Остановка загрузки не подтверждена. Проверьте выбранный файл; автоматически ничего не удалено.";
+
+#[derive(Clone, Copy)]
+enum Mode<'a> {
+    Hard,
+    Wav,
+    Link(&'a [u8]),
+}
+
+impl Mode<'_> {
+    fn cooperative(self) -> bool {
+        !matches!(self, Self::Hard)
+    }
+
+    fn cancelled(self) -> &'static str {
+        match self {
+            Self::Hard => CANCELLED,
+            Self::Wav => pianino_preview::wav::CANCELLED,
+            Self::Link(_) => LINK_CANCELLED,
+        }
+    }
+
+    fn unconfirmed(self) -> &'static str {
+        match self {
+            Self::Link(_) => LINK_UNCONFIRMED,
+            _ => WAV_UNCONFIRMED,
+        }
+    }
+}
 
 pub(in crate::win) struct Cancel(Arc<AtomicBool>);
 
@@ -63,8 +93,43 @@ pub(in crate::win) fn spawn_cooperative(
     let stop = Arc::clone(&cancel.0);
     let work = thread::Builder::new()
         .name("recognition-wav-export".into())
-        .spawn(move || run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, true))
+        .spawn(move || {
+            run_mode(
+                &exe,
+                &args,
+                &stop,
+                budget,
+                OUTPUT_LIMIT,
+                ERROR_LIMIT,
+                Mode::Wav,
+            )
+        })
         .map_err(|_| "Не удалось создать фоновый экспорт WAV.")?;
+    Ok((work, cancel))
+}
+
+pub(super) fn spawn_link(
+    exe: PathBuf,
+    args: Vec<OsString>,
+    packet: Vec<u8>,
+    budget: Duration,
+) -> Result<(Work, Cancel)> {
+    let cancel = Cancel(Arc::new(AtomicBool::new(false)));
+    let stop = Arc::clone(&cancel.0);
+    let work = thread::Builder::new()
+        .name("recognition-link-download".into())
+        .spawn(move || {
+            run_mode(
+                &exe,
+                &args,
+                &stop,
+                budget,
+                OUTPUT_LIMIT,
+                ERROR_LIMIT,
+                Mode::Link(&packet),
+            )
+        })
+        .map_err(|_| "Не удалось создать задачу получения аудио.")?;
     Ok((work, cancel))
 }
 
@@ -99,7 +164,15 @@ pub(in crate::win) fn run(
     output_limit: usize,
     error_limit: usize,
 ) -> Result<String> {
-    run_mode(exe, args, stop, budget, output_limit, error_limit, false)
+    run_mode(
+        exe,
+        args,
+        stop,
+        budget,
+        output_limit,
+        error_limit,
+        Mode::Hard,
+    )
 }
 
 fn run_mode(
@@ -109,15 +182,11 @@ fn run_mode(
     budget: Duration,
     output_limit: usize,
     error_limit: usize,
-    cooperative: bool,
+    mode: Mode<'_>,
 ) -> Result<String> {
+    let cooperative = mode.cooperative();
     if stop.load(Ordering::Acquire) {
-        return Err(if cooperative {
-            pianino_preview::wav::CANCELLED
-        } else {
-            CANCELLED
-        }
-        .into());
+        return Err(mode.cancelled().into());
     }
     let mut child = if cooperative {
         Process::spawn_cancellable(exe, args)
@@ -155,7 +224,13 @@ fn run_mode(
     let start = Instant::now();
     let mut refusal = None;
     let mut cancellation_sent = None;
-    if cooperative && (stop.load(Ordering::Acquire) || child.authorize_cancellable().is_err()) {
+    if cooperative
+        && (stop.load(Ordering::Acquire)
+            || match mode {
+                Mode::Link(packet) => child.authorize_cancellable_packet(packet).is_err(),
+                _ => child.authorize_cancellable().is_err(),
+            })
+    {
         child.request_cooperative_cancel();
         cancellation_sent = Some(Instant::now());
     }
@@ -170,9 +245,9 @@ fn run_mode(
                 cancellation_sent = Some(Instant::now());
             }
             if cancellation_sent.is_some_and(|sent| sent.elapsed() >= WAV_GRACE) {
-                refusal = Some(WAV_UNCONFIRMED);
+                refusal = Some(mode.unconfirmed());
                 if child.kill().is_err() {
-                    break Err(WAV_UNCONFIRMED);
+                    break Err(mode.unconfirmed());
                 }
             }
         } else if refusal.is_none() {
@@ -220,9 +295,9 @@ fn run_mode(
     if !status.success() {
         if cooperative
             && String::from_utf8_lossy(&stderr).trim()
-                == format!("Стенд переключения: {}", pianino_preview::wav::CANCELLED)
+                == format!("Стенд переключения: {}", mode.cancelled())
         {
-            return Err(pianino_preview::wav::CANCELLED.into());
+            return Err(mode.cancelled().into());
         }
         let reason: String = String::from_utf8_lossy(&stderr)
             .trim()

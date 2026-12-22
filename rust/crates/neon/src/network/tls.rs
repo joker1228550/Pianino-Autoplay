@@ -1,5 +1,6 @@
 //! Schannel on the exact socket already connected by the address policy.
 //! The worker owns the whole connection. No callbacks nor shared TLS handles.
+#[path = "tls/sspi.rs"]
 mod sspi;
 use sspi::{Record, Session};
 use std::{

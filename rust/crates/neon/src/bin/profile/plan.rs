@@ -41,6 +41,8 @@ mod publication;
 #[cfg(test)]
 #[path = "publication_tests.rs"]
 mod publication_tests;
+#[path = "recognition_link.rs"]
+mod recognition_link;
 #[path = "recognition_queue.rs"]
 mod recognition_queue;
 #[path = "recognition_status.rs"]
@@ -661,6 +663,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     }
     if args.first()?.to_str()? == "--import-stock" {
         return Some(stock::import(&args[1..]).map_err(String::from));
+    }
+    if let Some(result) = recognition_link::command(args) {
+        return Some(result);
     }
     if let Some(result) = recognition_queue::command(args) {
         return Some(result);
