@@ -128,12 +128,25 @@ impl Codec {
     }
 }
 
+#[cfg(unix)]
+fn file_identity(metadata: &fs::Metadata) -> (u64, u64, i64, i64) {
+    use std::os::unix::fs::MetadataExt;
+    (
+        metadata.dev(),
+        metadata.ino(),
+        metadata.ctime(),
+        metadata.ctime_nsec(),
+    )
+}
+
 struct Lease {
     file: File,
     path: PathBuf,
     canonical: PathBuf,
     bytes: u64,
     modified: std::time::SystemTime,
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
 }
 
 impl Lease {
@@ -163,13 +176,20 @@ impl Lease {
         let file = options
             .open(path)
             .map_err(|_| "Исходник недоступен или открыт для изменения.")?;
-        let metadata = file.metadata().map_err(|_| BAD)?;
+        let opened = file.metadata().map_err(|_| BAD)?;
+        #[cfg(unix)]
+        if file_identity(&metadata) != file_identity(&opened) {
+            return Err(CHANGED.into());
+        }
+        let metadata = opened;
         let result = Self {
             file,
             path: path.to_path_buf(),
             canonical: fs::canonicalize(path).map_err(|_| BAD)?,
             bytes: metadata.len(),
             modified: metadata.modified().map_err(|_| BAD)?,
+            #[cfg(unix)]
+            identity: file_identity(&metadata),
         };
         result.check(stop)?;
         Ok(result)
@@ -181,13 +201,21 @@ impl Lease {
         }
         for m in [
             self.file.metadata().map_err(|_| CHANGED)?,
-            fs::metadata(&self.path).map_err(|_| CHANGED)?,
+            fs::symlink_metadata(&self.path).map_err(|_| CHANGED)?,
         ] {
             if !m.is_file()
                 || m.len() != self.bytes
                 || m.len() > SOURCE_LIMIT as u64
                 || m.modified().map_err(|_| CHANGED)? != self.modified
             {
+                return Err(CHANGED.into());
+            }
+            #[cfg(unix)]
+            if file_identity(&m) != self.identity {
+                return Err(CHANGED.into());
+            }
+            #[cfg(windows)]
+            if std::os::windows::fs::MetadataExt::file_attributes(&m) & 0x400 != 0 {
                 return Err(CHANGED.into());
             }
         }
@@ -225,14 +253,18 @@ enum Decoder {
 }
 
 impl Decoder {
-    fn open(path: &Path, codec: Codec, stop: &AtomicBool) -> Result<Self, String> {
+    fn open(lease: &Lease, codec: Codec, stop: &AtomicBool) -> Result<Self, String> {
         match codec {
             Codec::Vorbis => Ok(Self::Vorbis(Box::new(
-                crate::acapella::audio::ogg::NativeReader::open(path, stop)?,
+                crate::acapella::audio::ogg::NativeReader::open_file(
+                    lease.file.try_clone().map_err(|_| BAD)?,
+                    stop,
+                )?,
             ))),
             #[cfg(windows)]
             Codec::Mp3 | Codec::Flac | Codec::M4aAac | Codec::Mp4Aac => {
-                let reader = pianino_output::wasapi::media::native::NativeReader::open(path, stop)?;
+                let reader =
+                    pianino_output::wasapi::media::native::NativeReader::open(&lease.path, stop)?;
                 let expected = match codec {
                     Codec::M4aAac | Codec::Mp4Aac => "aac",
                     _ => codec.name(),
@@ -302,7 +334,7 @@ pub fn verify_encoded_source(path: &Path, stop: &AtomicBool) -> Result<VerifiedS
     let digest =
         pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| BAD)?;
     lease.check(stop)?;
-    let mut decoder = Decoder::open(path, codec, stop)?;
+    let mut decoder = Decoder::open(&lease, codec, stop)?;
     let rate = decoder.rate();
     let channels = decoder.channels();
     if !(8000..=192000).contains(&rate) || !(1..=2).contains(&channels) {
@@ -564,7 +596,7 @@ fn decode_selection_into<W: Read + Write + Seek>(
     sink: W,
     stop: &AtomicBool,
 ) -> Result<(W, Span, u16), String> {
-    let mut decoder = Decoder::open(&lease.path, codec, stop)?;
+    let mut decoder = Decoder::open(lease, codec, stop)?;
     let channels = decoder.channels();
     let mut out = Collect::new_into(decoder.rate(), channels, selection, sink)?;
     let mut block = [0.; BLOCK * 2];
