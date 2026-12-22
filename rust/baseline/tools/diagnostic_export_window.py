@@ -146,8 +146,14 @@ class Proof:
 
     def owned(self):
         self.bounded()
-        require(self.host and self.host.process.poll() is None and self.ui.process_id(self.handle) == self.host.process.pid
-                and self.ui.is_window(self.host.main), "diagnostics original Studio process lost")
+        require(self.host is not None, "diagnostics original Studio absent")
+        state = dict(pid=self.host.process.pid, exit_code=self.host.process.poll(),
+                     retained_pid=int(self.ui.process_id(self.handle) or 0),
+                     owner_hwnd=int(self.host.main),
+                     owner_exists=bool(self.ui.is_window(self.host.main)))
+        if state["exit_code"] is not None or state["retained_pid"] != state["pid"] or not state["owner_exists"]:
+            self.evidence["owner_failure"] = state
+            raise ValueError("diagnostics original Studio process lost: " + json.dumps(state, sort_keys=True))
 
     def wait(self, test, label, seconds=15):
         end = time.monotonic() + seconds
@@ -284,7 +290,12 @@ class Proof:
         finally:
             marker.write_bytes(before)
         panel = self.panel.hwnd
+        self.evidence["before_close"] = dict(pid=self.host.process.pid, owner=int(self.host.main),
+            panel=int(panel), owner_enabled=bool(self.ui.enabled(self.host.main)),
+            owner_exists=bool(self.ui.is_window(self.host.main)), panel_exists=bool(self.ui.is_window(panel)))
         self.action("close", 114)
+        self.evidence["after_invoke_close"] = dict(exit_code=self.host.process.poll(),
+            owner_exists=bool(self.ui.is_window(self.host.main)), panel_exists=bool(self.ui.is_window(panel)))
         self.wait(lambda: not self.ui.is_window(panel), "clean native diagnostics close")
         self.evidence["owner_reenabled"] = bool(self.ui.enabled(self.host.main))
         self.client.finish(); self.client = None
@@ -328,7 +339,9 @@ class Proof:
             raise
         finally:
             if self.client: self.client.cleanup()
-            if self.host: self.host.abort()
+            if self.host:
+                self.evidence["studio_exit_before_cleanup"] = self.host.process.poll()
+                self.host.abort()
             if self.handle: self.ui.close_handle(self.handle)
             (self.output / "check.json").write_text(json.dumps(self.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return result
