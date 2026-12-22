@@ -12,3 +12,5 @@ All development-only blobs (13) are copied verbatim, no overlapping source chang
 - PR #24 grouping remains explicit separate candidate: no consistent whole-inference acceleration. PR #26 actual verified file reader remains separate: initial FnMut compile issue corrected and new exact tests in progress.
 
 Both parents' code is retained. The new combined candidate requires its own real Windows/Linux and resource tests. T18 strict musical quality, T24/T34 resource gates, P09 hardware, §19 acceptance and final release remain OPEN.
+
+Combined T34 workflow now also runs both OS's exact decoder, range, compressed source and durable queue tests against the same merged binary/source. Existing 50/1000, P09, manual feedback, independent readback and six attribution sessions remain mandatory. Mandatory format runs first, no repeated builds on a format-only failure. Integration still draft; prior resource refusals are not converted to passes.

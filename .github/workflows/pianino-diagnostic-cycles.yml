@@ -35,6 +35,7 @@ jobs:
           echo PN_RUSTFMT_PATCH_END
           git -C .. diff --exit-code --stat -- '*.rs'
   semantic-core:
+    needs: format
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -57,6 +58,10 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-recognition --lib audio::
+          cargo test --release --frozen -p pianino-neon --lib recognition_selection
+          cargo test --release --frozen -p pianino-neon --lib recognition_source
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue -- --test-threads=1
           python -B -m unittest discover -s baseline/tools -p 'test_diagnostic_cycle_receipt.py' -v
           python -B -m unittest discover -s baseline/tools -p 'test_diagnostic_route_attribution.py' -v
   native:
@@ -139,6 +144,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'P09 geometry failed' }
           cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::quick_music::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Compact library geometry failed' }
+          cargo test --release --frozen -p pianino-recognition --lib audio::
+          if ($LASTEXITCODE -ne 0) { throw 'Combined recognition decoder failed' }
+          cargo test --release --frozen -p pianino-neon --lib recognition_selection
+          if ($LASTEXITCODE -ne 0) { throw 'Combined source range failed' }
+          cargo test --release --frozen -p pianino-neon --lib recognition_source
+          if ($LASTEXITCODE -ne 0) { throw 'Combined compressed source failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Combined recognition queue publication failed' }
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
       - name: Exercise fifty real UIA close/reopen cycles
