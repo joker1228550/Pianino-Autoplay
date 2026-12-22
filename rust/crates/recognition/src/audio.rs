@@ -527,6 +527,17 @@ pub fn read_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<Vec<
     compatible_decode(&mut std::io::Cursor::new(bytes), bytes.len() as u64, stop)
 }
 
+/// The same decoder and sample clock for a caller-owned, verified WAV image.
+/// The caller must ensure that successive reads belong to that image.
+pub fn read_compatible_wav_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<Vec<f32>, String> {
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    compatible_decode(input, size, stop)
+}
+
 /// Read-only queue admission: prove the same finite output and frame count
 /// without retaining the model-rate PCM or evaluating each filter tap when
 /// the source amplitude is safely bounded. Actual inference still uses
@@ -778,20 +789,23 @@ impl SourceWav {
     }
 }
 
-/// Native-rate ranges from an immutable, already verified queue image.
-/// No resampling and no second full-file PCM allocation.
-pub struct SourceBytes<'a> {
-    input: std::io::Cursor<&'a [u8]>,
+/// Native-rate ranges from a caller-owned, already verified queue image.
+/// No resampling or complete decoded recording allocation.
+pub struct SourceReader<R> {
+    input: R,
     format: Format,
     frames: usize,
     start: u64,
 }
 
-impl<'a> SourceBytes<'a> {
-    pub fn open(bytes: &'a [u8], stop: &AtomicBool) -> Result<Self, String> {
-        let mut input = std::io::Cursor::new(bytes);
-        let (format, frames) = directory_kind(&mut input, bytes.len() as u64, true, stop)?;
-        let start = input.position();
+/// Preserve the existing in-memory API and exact byte validation.
+pub type SourceBytes<'a> = SourceReader<std::io::Cursor<&'a [u8]>>;
+
+impl<R: Read + Seek> SourceReader<R> {
+    pub fn open_reader(mut input: R, size: u64, stop: &AtomicBool) -> Result<Self, String> {
+        input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+        let (format, frames) = directory_kind(&mut input, size, true, stop)?;
+        let start = input.stream_position().map_err(|_| READ)?;
         Ok(Self {
             input,
             format,
@@ -821,6 +835,12 @@ impl<'a> SourceBytes<'a> {
             range,
             stop,
         )
+    }
+}
+
+impl<'a> SourceReader<std::io::Cursor<&'a [u8]>> {
+    pub fn open(bytes: &'a [u8], stop: &AtomicBool) -> Result<Self, String> {
+        Self::open_reader(std::io::Cursor::new(bytes), bytes.len() as u64, stop)
     }
 
     /// A PCM16 bit pattern is always finite. Float32 must be inspected

@@ -342,7 +342,10 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
         result = marker;
     }
     if result.is_ok()
-        && let Some(reason) = *control.failure.lock().unwrap_or_else(|err| err.into_inner())
+        && let Some(reason) = *control
+            .failure
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
     {
         result = Err(reason.into());
     }
@@ -489,4 +492,84 @@ fn run(
     snapshot.frame = transport.frame();
     snapshot.timing = Some(transport.stats());
     playback.and(cleanup)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume() {
+        let control = Arc::new(Control {
+            cancelled: AtomicBool::new(false),
+            commands: CommandGate::new().unwrap(),
+            failure: Mutex::new(None),
+            cancel: Mutex::new(None),
+            snapshot: Mutex::new(Snapshot::default()),
+        });
+        let handle = UiHandle {
+            control: Arc::clone(&control),
+            worker: thread::current(),
+        };
+        let mut snapshot = Snapshot {
+            phase: Phase::AwaitingStart,
+            ..Snapshot::default()
+        };
+        control.publish(&snapshot);
+        let start = handle.state();
+        assert!(
+            handle
+                .request(start.ticket, UiCommand::ConfirmReady)
+                .is_err()
+        );
+        handle.request(start.ticket, UiCommand::Start).unwrap();
+        assert_eq!(
+            control.commands.take(ControlPhase::AwaitingStart),
+            Some(UiCommand::Start)
+        );
+        assert_eq!(control.commands.take(ControlPhase::AwaitingStart), None);
+        snapshot.phase = Phase::Playing;
+        control.publish(&snapshot);
+        assert!(handle.request(start.ticket, UiCommand::Start).is_err());
+        assert!(
+            handle
+                .request(handle.state().ticket, UiCommand::SeekForward)
+                .is_err()
+        );
+        snapshot.phase = Phase::Paused;
+        control.publish(&snapshot);
+        let paused = handle.state();
+        handle
+            .request(paused.ticket, UiCommand::SeekBackward)
+            .unwrap();
+        assert_eq!(
+            control.commands.take(ControlPhase::Paused),
+            Some(UiCommand::SeekBackward)
+        );
+        snapshot.phase = Phase::Seeking;
+        control.publish(&snapshot);
+        assert!(
+            handle
+                .request(handle.state().ticket, UiCommand::Resume)
+                .is_err()
+        );
+        snapshot.phase = Phase::Paused;
+        control.publish(&snapshot);
+        assert!(handle.request(paused.ticket, UiCommand::Resume).is_err());
+        handle
+            .request(handle.state().ticket, UiCommand::Resume)
+            .unwrap();
+        handle.fail("Проверка отказа панели.");
+        assert!(handle.stopping());
+        assert_eq!(control.commands.take(ControlPhase::Paused), None);
+        assert!(
+            handle
+                .request(handle.state().ticket, UiCommand::Resume)
+                .is_err()
+        );
+        assert_eq!(
+            *control.failure.lock().unwrap(),
+            Some("Проверка отказа панели.")
+        );
+    }
 }

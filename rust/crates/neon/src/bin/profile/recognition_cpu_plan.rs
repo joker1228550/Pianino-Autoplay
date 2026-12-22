@@ -167,9 +167,9 @@ fn make_plan(
     if current.status()? != Phase::Queued {
         return Err(STALE.into());
     }
-    let bytes = job.input()?;
+    let input = job.verified_input()?;
     let stop = AtomicBool::new(false);
-    let mut source = audio::SourceBytes::open(&bytes, &stop)?;
+    let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, &stop)?;
     let (required, restored) = match mode {
         Mode::Fresh => (None, 0),
         Mode::Checkpoint => {

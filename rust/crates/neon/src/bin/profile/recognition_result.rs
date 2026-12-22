@@ -170,7 +170,7 @@ pub(super) fn render_wav(
         request.expected,
         Some(request.outcome),
     )?;
-    job.input()?;
+    job.verify_input()?;
     let files = ResultFiles::read(&result, &attempt.path)?;
     let song = pianino_midi::parse(&files.transcription).map_err(|_| BAD)?;
     if song.notes.len() as u64 != result.notes {
@@ -280,7 +280,7 @@ fn publish(
     output: &Path,
     reuse: bool,
 ) -> Result<Vec<u8>> {
-    job.input()?;
+    job.verify_input()?;
     let files = ResultFiles::read(result, &attempt.path)?;
     let receipt = result.encode(job.hash, n);
     if reuse && state(output) != State::Missing {
@@ -291,7 +291,7 @@ fn publish(
             return Err(BAD.into());
         }
         queue.check()?;
-        job.input()?;
+        job.verify_input()?;
         if attempt.ready()? != *result {
             return Err(BAD.into());
         }
@@ -309,7 +309,7 @@ fn publish(
         return Err(BAD.into());
     }
     queue.check()?;
-    job.input()?;
+    job.verify_input()?;
     if attempt.ready()? != *result {
         return Err(BAD.into());
     }
@@ -340,7 +340,7 @@ pub(super) fn stage(
     // working copy. Export remains independently available for the full MIDI.
     source_files.selected()?;
     drop(source_files);
-    job.input()?;
+    job.verify_input()?;
     let parent = root.join(STUDIO);
     if state(&parent) == State::Missing {
         fs::create_dir(&parent).map_err(|_| BAD)?;

@@ -2,21 +2,25 @@
 //! It removes only unsupported new attacks. Held notes, releases, velocity,
 //! instrumentation, source duration and the model/stitching output are intact.
 //! Reads bounded ranges; it never allocates another complete recording.
-use crate::{audio::SourceBytes, check, dettato::resample::RangeRate};
-use std::{ops::Range, sync::atomic::AtomicBool};
+use crate::{audio::SourceReader, check, dettato::resample::RangeRate};
+use std::{
+    io::{Read, Seek},
+    ops::Range,
+    sync::atomic::AtomicBool,
+};
 
 const RATE: usize = 44_100;
 const STRIDE: usize = 3528;
 const BAD: &str = "Некорректный источник проверки тихой концовки.";
 
-struct Source<'a, 'b> {
-    wav: &'a mut SourceBytes<'b>,
+struct Source<'a, R> {
+    wav: &'a mut SourceReader<R>,
     converter: Option<RangeRate>,
     samples: usize,
 }
 
-impl<'a, 'b> Source<'a, 'b> {
-    fn new(wav: &'a mut SourceBytes<'b>, stop: &AtomicBool) -> Result<Self, String> {
+impl<'a, R: Read + Seek> Source<'a, R> {
+    fn new(wav: &'a mut SourceReader<R>, stop: &AtomicBool) -> Result<Self, String> {
         let converter = if wav.rate() == RATE as u32 {
             None
         } else {
@@ -69,7 +73,7 @@ impl<'a, 'b> Source<'a, 'b> {
 /// must be the already stitched absolute times within the chosen fragment.
 pub fn keep(
     onsets: impl ExactSizeIterator<Item = f64>,
-    wav: &mut SourceBytes<'_>,
+    wav: &mut SourceReader<impl Read + Seek>,
     stop: &AtomicBool,
     enabled: bool,
 ) -> Result<Vec<bool>, String> {

@@ -135,6 +135,9 @@ jobs:
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::request_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Asynchronous UIA admission rollback failed' }
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Combined audio and MIDI ownership core failed' }
+          cargo test --release --frozen -p pianino-neon --lib midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI-only popup owner test failed' }
           if ($LASTEXITCODE -ne 0) { throw 'MIDI/vocal transport ownership or sparse seek failed' }
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed MIDI timing failed' }
