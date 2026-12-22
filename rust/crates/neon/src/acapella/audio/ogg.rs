@@ -102,11 +102,15 @@ struct Packets {
 
 impl Packets {
     fn open(path: &Path) -> Result<Self, String> {
-        let file = File::open(path).map_err(|_| BAD)?;
+        Self::from_file(File::open(path).map_err(|_| BAD)?)
+    }
+
+    fn from_file(mut file: File) -> Result<Self, String> {
         let info = file.metadata().map_err(|_| BAD)?;
         if !info.is_file() || info.len() == 0 || info.len() > MAX_FILE {
             return Err("Недопустимый размер файла OGG.".into());
         }
+        file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
         Ok(Self {
             input: BufReader::new(file),
             page: Box::new([0; MAX_PAGE]),
@@ -350,10 +354,20 @@ fn inspect_tail(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     }
     let header = ident(&bytes)?;
     let serial = packets.serial.ok_or(BAD)?;
-    // Drop the buffered reader; seeking the underlying file is safe
-    // because no buffered sequential state is used again.
-    let mut file = packets.input.into_inner();
-    let len = file.metadata().map_err(|_| BAD)?.len();
+    footer_info(&mut packets.input, &header, serial, stop)
+}
+
+// The packet assembler owns its current page and lacing state. Restore the
+// logical buffered-file position after the bounded footer read, so the same
+// assembler can continue directly into the remaining headers and PCM.
+fn footer_info(
+    file: &mut BufReader<File>,
+    header: &IdentHeader,
+    serial: u32,
+    stop: &AtomicBool,
+) -> Result<Info, String> {
+    let position = file.stream_position().map_err(|_| BAD)?;
+    let len = file.get_ref().metadata().map_err(|_| BAD)?.len();
     let count = len.min(MAX_PAGE_BYTES as u64) as usize;
     if count < 28 {
         return Err(BAD.into());
@@ -361,6 +375,7 @@ fn inspect_tail(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     file.seek(SeekFrom::End(-(count as i64))).map_err(|_| BAD)?;
     let mut tail = vec![0; count];
     file.read_exact(&mut tail).map_err(|_| BAD)?;
+    file.seek(SeekFrom::Start(position)).map_err(|_| BAD)?;
     let mut candidates = 0;
     for at in (0..=count - 28).rev() {
         if at % 1024 == 0 {
@@ -436,48 +451,58 @@ impl CodecPlan {
         guarded(|| {
             let mut packets = Packets::open(path)?;
             let mut bytes = Vec::new();
-            let mut hashes = [[0; 32]; 3];
             let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
             let header = ident(&bytes)?;
-            if first.end
-                || first.granule.is_some_and(|gp| gp != 0)
-                || header.audio_sample_rate != info.rate
-                || header.audio_channels != info.channels
-            {
+            if first.end || first.granule.is_some_and(|gp| gp != 0) {
                 return Err(BAD.into());
             }
-            hashes[0] = sha256(&bytes);
-            let comment_meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
-            if comment_meta.end || comment_meta.granule.is_some_and(|gp| gp != 0) {
-                return Err(BAD.into());
-            }
-            comment(&bytes)?;
-            hashes[1] = sha256(&bytes);
-            let setup_meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
-            if setup_meta.end || setup_meta.granule.is_some_and(|gp| gp != 0) {
-                return Err(BAD.into());
-            }
-            let setup = read_header_setup(
-                &bytes,
-                header.audio_channels,
-                (header.blocksize_0, header.blocksize_1),
-            )
-            .map_err(|_| BAD)?;
-            hashes[2] = sha256(&bytes);
-            let rate = if !resample || info.rate == RATE {
-                None
-            } else {
-                Some(Rc::new(RangeRate::new(info.rate, RATE, info.frames, stop)?))
-            };
-            check(stop)?;
-            Ok(Rc::new(Self {
-                info,
-                header,
-                setup,
-                hashes,
-                rate,
-            }))
+            Self::from_ident(&mut packets, &mut bytes, header, info, resample, stop)
         })
+    }
+
+    fn from_ident(
+        packets: &mut Packets,
+        bytes: &mut Vec<u8>,
+        header: IdentHeader,
+        info: Info,
+        resample: bool,
+        stop: &AtomicBool,
+    ) -> Result<Rc<Self>, String> {
+        if header.audio_sample_rate != info.rate || header.audio_channels != info.channels {
+            return Err(BAD.into());
+        }
+        let mut hashes = [[0; 32]; 3];
+        hashes[0] = sha256(bytes);
+        let comment_meta = packets.packet(bytes, stop)?.ok_or(BAD)?;
+        if comment_meta.end || comment_meta.granule.is_some_and(|gp| gp != 0) {
+            return Err(BAD.into());
+        }
+        comment(bytes)?;
+        hashes[1] = sha256(bytes);
+        let setup_meta = packets.packet(bytes, stop)?.ok_or(BAD)?;
+        if setup_meta.end || setup_meta.granule.is_some_and(|gp| gp != 0) {
+            return Err(BAD.into());
+        }
+        let setup = read_header_setup(
+            bytes,
+            header.audio_channels,
+            (header.blocksize_0, header.blocksize_1),
+        )
+        .map_err(|_| BAD)?;
+        hashes[2] = sha256(bytes);
+        let rate = if !resample || info.rate == RATE {
+            None
+        } else {
+            Some(Rc::new(RangeRate::new(info.rate, RATE, info.frames, stop)?))
+        };
+        check(stop)?;
+        Ok(Rc::new(Self {
+            info,
+            header,
+            setup,
+            hashes,
+            rate,
+        }))
     }
 }
 
@@ -515,7 +540,21 @@ impl Native {
             }
         }
         check(stop)?;
-        Ok(Self {
+        Ok(Self::from_validated_packets(
+            packets,
+            plan,
+            bytes,
+            output_channels,
+        ))
+    }
+
+    fn from_validated_packets(
+        packets: Packets,
+        plan: Rc<CodecPlan>,
+        bytes: Vec<u8>,
+        output_channels: usize,
+    ) -> Self {
+        Self {
             packets,
             info: plan.info,
             plan,
@@ -527,7 +566,7 @@ impl Native {
             delivered: 0,
             output_channels,
             eos: false,
-        })
+        }
     }
 
     fn refill(&mut self, stop: &AtomicBool) -> Result<bool, String> {
@@ -650,12 +689,46 @@ pub(crate) struct NativeReader {
 }
 
 impl NativeReader {
+    #[cfg(test)]
     pub(crate) fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        Self::open_file(File::open(path).map_err(|_| BAD)?, stop)
+    }
+
+    // Retain the old independent three-pass route as the exact PCM oracle.
+    #[cfg(test)]
+    pub(crate) fn open_reference(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
         guarded(|| {
             let info = inspect_tail(path, stop)?;
             let plan = CodecPlan::new_kind(path, info, false, stop)?;
             Ok(Self {
                 native: Native::open_channels(path, plan, usize::from(info.channels), stop)?,
+                failed: false,
+            })
+        })
+    }
+
+    /// One already admitted descriptor, one setup parse, and one continuous
+    /// packet assembler. No path reopening between digest, headers and PCM.
+    pub(crate) fn open_file(file: File, stop: &AtomicBool) -> Result<Self, String> {
+        guarded(|| {
+            check(stop)?;
+            let mut packets = Packets::from_file(file)?;
+            let mut bytes = Vec::new();
+            let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+            if first.end || first.granule.is_some_and(|gp| gp != 0) {
+                return Err(BAD.into());
+            }
+            let header = ident(&bytes)?;
+            let serial = packets.serial.ok_or(BAD)?;
+            let info = footer_info(&mut packets.input, &header, serial, stop)?;
+            let plan = CodecPlan::from_ident(&mut packets, &mut bytes, header, info, false, stop)?;
+            Ok(Self {
+                native: Native::from_validated_packets(
+                    packets,
+                    plan,
+                    bytes,
+                    usize::from(info.channels),
+                ),
                 failed: false,
             })
         })

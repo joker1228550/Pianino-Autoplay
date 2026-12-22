@@ -230,9 +230,7 @@ impl State {
 
 fn stop_is_current(now: u32, message: u32, attached: u32) -> bool {
     let after_attach = message.wrapping_sub(attached);
-    after_attach != 0
-        && after_attach < (1u32 << 31)
-        && now.wrapping_sub(message) < (1u32 << 31)
+    after_attach != 0 && after_attach < (1u32 << 31) && now.wrapping_sub(message) < (1u32 << 31)
 }
 
 fn message_is_fresh(now: u32, message: u32, rendered: u32) -> bool {

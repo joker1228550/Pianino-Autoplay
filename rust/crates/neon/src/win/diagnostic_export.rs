@@ -176,7 +176,11 @@ struct LayoutGuard;
 
 impl LayoutGuard {
     fn enter() -> Option<Self> {
-        (!LAYOUT_ACTIVE.replace(true)).then(|| Self)
+        if LAYOUT_ACTIVE.replace(true) {
+            None
+        } else {
+            Some(Self)
+        }
     }
 }
 

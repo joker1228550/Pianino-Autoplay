@@ -3,7 +3,7 @@
 //! never silently replaced by a default or by a musical key.
 use crate::{
     acapella::{input::InputBackend, live_input::Command, voice_key::PhysicalKey},
-    shortcut_bindings::{self, CTRL},
+    shortcut_key::{self, CTRL},
 };
 use pianino_assist::majestic::Layout;
 
@@ -73,7 +73,10 @@ impl MidiCommands {
     }
 
     pub fn active(self) -> impl Iterator<Item = PhysicalKey> {
-        self.bindings.into_iter().flatten().map(|binding| binding.key)
+        self.bindings
+            .into_iter()
+            .flatten()
+            .map(|binding| binding.key)
     }
 
     pub fn label(&self, index: usize) -> String {
@@ -81,11 +84,11 @@ impl MidiCommands {
             return "мышью".into();
         };
         if self.bindings[index].is_some() {
-            shortcut_bindings::name(raw)
+            shortcut_key::name(raw)
         } else if raw == 0 {
             "мышью".into()
         } else {
-            format!("мышью ({})", shortcut_bindings::name(raw))
+            format!("мышью ({})", shortcut_key::name(raw))
         }
     }
 
@@ -111,10 +114,7 @@ pub struct MidiControls {
 }
 
 impl MidiControls {
-    fn read(
-        target: &impl InputBackend,
-        key: PhysicalKey,
-    ) -> Result<Option<bool>, String> {
+    fn read(target: &impl InputBackend, key: PhysicalKey) -> Result<Option<bool>, String> {
         if !target.target_current() {
             return Ok(None);
         }
@@ -176,9 +176,10 @@ impl MidiControls {
         // Ctrl while a base key is held never produces another command.
         // Shift is intentionally not sampled: the musical driver owns it.
         let mut modifiers = [false; 6];
-        for (slot, code) in modifiers.iter_mut().zip([
-            0x1d, 0xe01d, 0x38, 0xe038, 0xe05b, 0xe05c,
-        ]) {
+        for (slot, code) in modifiers
+            .iter_mut()
+            .zip([0x1d, 0xe01d, 0x38, 0xe038, 0xe05b, 0xe05c])
+        {
             let Some(down) = Self::read(target, PhysicalKey(code))? else {
                 return Ok(None);
             };
@@ -328,7 +329,10 @@ mod tests {
         target.down(&[0x1d]);
         assert_eq!(controls.sample(&target, commands).unwrap(), None);
         target.down(&[0x3c, 0x1d]);
-        assert_eq!(controls.sample(&target, commands).unwrap(), Some(Command::Pause));
+        assert_eq!(
+            controls.sample(&target, commands).unwrap(),
+            Some(Command::Pause)
+        );
         target.down(&[]);
         controls.sample(&target, commands).unwrap();
         for modifier in [0x38, 0xe038, 0xe05b, 0xe05c] {
@@ -338,7 +342,10 @@ mod tests {
             controls.sample(&target, commands).unwrap();
         }
         target.down(&[0x3c, 0x3e]);
-        assert_eq!(controls.sample(&target, commands).unwrap(), Some(Command::Stop));
+        assert_eq!(
+            controls.sample(&target, commands).unwrap(),
+            Some(Command::Stop)
+        );
     }
 
     #[test]
@@ -357,7 +364,10 @@ mod tests {
             target.down(&[]);
             controls.sample(&target, commands).unwrap();
             target.down(&[0x3c]);
-            assert_eq!(controls.sample(&target, commands).unwrap(), Some(Command::Start));
+            assert_eq!(
+                controls.sample(&target, commands).unwrap(),
+                Some(Command::Start)
+            );
         }
     }
 }

@@ -10,3 +10,7 @@
 
 ## Приёмка
 Новые unit/Windows tests: все восемь вариантов снятых назначений, отсутствие скрытых F-клавиш, конфликт нот, Ctrl edges, focus loss на чтении клавиши/модификатора, Alt/Win, stale Stop и wrap, вложенный layout/unwind. Не отправляют реальный ввод. Существующий T34 repeated-close workflow и T24 smoke остаются строгими. До exact CI и отдельной физической приёмки не закрывать T34/T43; не выдавать EXE и не публиковать релиз. Нативная совместимость всех F13–F24, физические модификаторы и реальные игры не проверены этим commit.
+
+## Интеграция проверенного независимого распознавания
+
+PR #28 exact `3905f634d489b91762c5aac8356b9e79e0f5a049`, [51176141109](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51176141109): format + Windows + Linux SUCCESS. Development fast-forward без force. Пересечения с исходными 116 файлами PR #23 отсутствуют; все пять точных blobs перенесены вместе с ancestry. Применены фактические hunks formatter 158066522949; также выделен общий неизменённый CTRL/name wire helper из binary в library и подключены отдельные тесты shortcuts/popup. Новый объединённый кандидат требует собственного CI. Старые resource failures не закрыты.

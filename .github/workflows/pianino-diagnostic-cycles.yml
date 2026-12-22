@@ -57,6 +57,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon shortcut_bindings::
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
           cargo test --release --frozen -p pianino-recognition --lib audio::
           cargo test --release --frozen -p pianino-neon --lib recognition_selection
@@ -143,6 +144,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed MIDI timing failed' }
           cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'P09 native control guards failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella::controls::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native popup ownership and Stop regression failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon shortcut_bindings::
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary shortcut wire and label regression failed' }
           cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::game::acapella::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'P09 geometry failed' }
           cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::quick_music::tests -- --test-threads=1

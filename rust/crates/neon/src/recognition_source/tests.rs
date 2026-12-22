@@ -394,3 +394,84 @@ fn long_collector_uses_real_spool_and_exact_canonical_header_without_whole_pcm()
     result.read_exact(&mut last).unwrap();
     assert_eq!(last, (-0.125f32).to_le_bytes());
 }
+
+#[test]
+fn native_vorbis_single_descriptor_matches_the_three_pass_pcm_oracle() {
+    use crate::acapella::audio::ogg::NativeReader;
+
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    for (name, raw) in [("mono.ogg", MONO), ("stereo.ogg", STEREO)] {
+        let path = folder.file(name, raw);
+        for frames in [1, 137, BLOCK] {
+            let mut before = NativeReader::open_reference(&path, &stop).unwrap();
+            let mut after = NativeReader::open_file(File::open(&path).unwrap(), &stop).unwrap();
+            assert_eq!(before.rate(), after.rate());
+            assert_eq!(before.channels(), after.channels());
+            let samples = frames * usize::from(after.channels());
+            let mut left = vec![0.; samples];
+            let mut right = vec![0.; samples];
+            let mut count = 0;
+            loop {
+                let a = before.read_frames(&mut left, &stop).unwrap();
+                let b = after.read_frames(&mut right, &stop).unwrap();
+                assert_eq!(a, b);
+                assert!(
+                    left.iter()
+                        .zip(&right)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                count += a;
+                if a == 0 {
+                    break;
+                }
+            }
+            assert!(count > 0);
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn same_size_and_mtime_replacement_is_refused_and_decoder_stays_on_original_inode() {
+    use crate::acapella::audio::ogg::NativeReader;
+
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let path = folder.file("original.ogg", STEREO);
+    let lease = Lease::open(&path, &stop).unwrap();
+    let admitted = lease.file.try_clone().unwrap();
+    let mut before = NativeReader::open_reference(&path, &stop).unwrap();
+    let moved = folder.0.join("moved.ogg");
+    fs::rename(&path, &moved).unwrap();
+    let replacement = folder.file("original.ogg", &vec![0; STEREO.len()]);
+    File::options()
+        .write(true)
+        .open(&replacement)
+        .unwrap()
+        .set_times(fs::FileTimes::new().set_modified(lease.modified))
+        .unwrap();
+    assert_eq!(fs::metadata(&replacement).unwrap().len(), lease.bytes);
+    assert_eq!(
+        fs::metadata(&replacement).unwrap().modified().unwrap(),
+        lease.modified
+    );
+    assert_eq!(lease.check(&stop), Err(CHANGED.into()));
+    let mut after = NativeReader::open_file(admitted, &stop).unwrap();
+    let mut left = [0.; 274];
+    let mut right = [0.; 274];
+    loop {
+        let a = before.read_frames(&mut left, &stop).unwrap();
+        let b = after.read_frames(&mut right, &stop).unwrap();
+        assert_eq!(a, b);
+        assert!(
+            left.iter()
+                .zip(&right)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        if a == 0 {
+            break;
+        }
+    }
+    assert_eq!(fs::read(moved).unwrap(), STEREO);
+}

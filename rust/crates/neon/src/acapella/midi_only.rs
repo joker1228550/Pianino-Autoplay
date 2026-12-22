@@ -2,12 +2,11 @@
 //! automatic interaction. The caller owns the retained target/helper and
 //! asks for Start only after the musician has seated manually.
 mod bindings;
-pub use bindings::{MidiCommands, MidiControls};
 use super::{
     input::{Edge, InputBackend, Ledger},
     scheduler::{Driver, TimingStats},
 };
-use pianino_assist::majestic::Layout;
+pub use bindings::{MidiCommands, MidiControls};
 use pianino_preview::RATE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

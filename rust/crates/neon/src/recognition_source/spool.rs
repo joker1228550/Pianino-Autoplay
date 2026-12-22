@@ -88,10 +88,21 @@ impl Write for Spool {
         }
         let n = match &mut self.storage {
             Storage::Memory(c) => {
-                let additional = (end as usize).saturating_sub(c.get_ref().len());
-                c.get_mut()
-                    .try_reserve_exact(additional)
-                    .map_err(|_| io::ErrorKind::OutOfMemory)?;
+                let needed = end as usize;
+                let capacity = c.get_ref().capacity();
+                if needed > capacity {
+                    // Amortize many small PCM writes without requesting
+                    // an allocation above the configured spill threshold.
+                    let target = capacity
+                        .saturating_mul(2)
+                        .max(4096)
+                        .max(needed)
+                        .min(self.limit);
+                    let additional = target - c.get_ref().len();
+                    c.get_mut()
+                        .try_reserve_exact(additional)
+                        .map_err(|_| io::ErrorKind::OutOfMemory)?;
+                }
                 c.write(bytes)?
             }
             Storage::File(f) => f.write(bytes)?,
@@ -186,6 +197,34 @@ fn private_file() -> io::Result<File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_writes_grow_amortized_then_spill_without_changing_bytes() {
+        let limit = 2 * 1024 * 1024;
+        let mut s = Spool::with_limit(limit);
+        let block = [0x5a; 2048];
+        let mut last = 0;
+        let mut growths = 0;
+        for _ in 0..limit / block.len() {
+            s.write_all(&block).unwrap();
+            let Storage::Memory(c) = &s.storage else {
+                panic!("premature spill");
+            };
+            let cap = c.get_ref().capacity();
+            assert!(cap >= c.get_ref().len());
+            growths += usize::from(cap != last);
+            last = cap;
+        }
+        assert!(growths <= 12, "{growths} memory growths");
+        s.write_all(b"end").unwrap();
+        assert!(s.spilled());
+        assert_eq!(s.byte_len(), limit as u64 + 3);
+        s.seek(SeekFrom::Start(0)).unwrap();
+        let mut got = Vec::new();
+        s.read_to_end(&mut got).unwrap();
+        assert!(got[..limit].iter().all(|&b| b == 0x5a));
+        assert_eq!(&got[limit..], b"end");
+    }
 
     #[test]
     fn spill_retains_exact_bytes_and_seek_and_never_exceeds_source_limit() {
