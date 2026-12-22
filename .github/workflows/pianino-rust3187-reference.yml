@@ -990,3 +990,80 @@ jobs:
           name: t24-long-readback-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/t24-long-readback.json
           retention-days: 14
+
+  manual-test-handoff:
+    # Manual hardware/visual acceptance is not a release. A single already
+    # tested Portable is retained only after the complete M0 and paired
+    # short journal test AND the exact independent development/native/T34
+    # gates. The longer 21000s run continues as a separate requirement.
+    needs: t24-preflight-readback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require all exact independent software gates
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const {owner,repo} = context.repo;
+            const source = context.sha;
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            const repoName = `${owner}/${repo}`;
+            const required = [
+              'pianino-rust3187.yml',
+              'pianino-combined-rust.yml',
+              'pianino-diagnostic-cycles.yml'
+            ];
+            const gates = [];
+            for (const workflow_id of required) {
+              const {data} = await github.rest.actions.listWorkflowRuns({
+                owner,repo,workflow_id,head_sha:source,branch,event:'push',per_page:100
+              });
+              if (data.total_count > 100) throw new Error('Unbounded gate inventory: ' + workflow_id);
+              const matches = data.workflow_runs.filter(r =>
+                r.head_sha === source && r.head_branch === branch &&
+                r.repository?.full_name === repoName &&
+                r.head_repository?.full_name === repoName &&
+                r.path === '.github/workflows/' + workflow_id
+              ).sort((a,b) => b.run_number-a.run_number || b.run_attempt-a.run_attempt);
+              const run = matches[0];
+              if (!run || run.status !== 'completed' || run.conclusion !== 'success') {
+                throw new Error('Exact independent gate not successful: ' + workflow_id);
+              }
+              gates.push({workflow:run.path,run_id:run.id,run_attempt:run.run_attempt,
+                source_commit:run.head_sha,status:run.status,conclusion:run.conclusion});
+            }
+            const output=path.join(process.env.RUNNER_TEMP,'manual-test-gates.json');
+            fs.writeFileSync(output,JSON.stringify({schema:'pianino.manual-test-gates.v1',
+              source_commit:source,repository:repoName,gates},null,2)+'\n',{flag:'wx'});
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t24-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t24-input
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t24-preflight-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t24-preflight-readback
+      - name: Prepare unchanged Portable with exact manual acceptance handoff
+        run: |
+          python -B rust/baseline/tools/manual_test_handoff.py \
+            --archive "$RUNNER_TEMP/t24-input/portable.zip" --pin "$RUNNER_TEMP/t24-input/pin.json" \
+            --preflight "$RUNNER_TEMP/t24-preflight-readback/t24-preflight-linux.json" \
+            --gates "$RUNNER_TEMP/manual-test-gates.json" --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/manual-test-handoff"
+      - name: Retain internal candidate for owner manual verification (not a release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Pianino_Studio_3.18.7_MANUAL_TEST-${{ github.sha }}
+          path: ${{ runner.temp }}/manual-test-handoff/
+          retention-days: 14
+          if-no-files-found: error
