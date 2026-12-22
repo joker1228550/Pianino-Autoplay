@@ -7,7 +7,10 @@ use super::{
     revision_check, switch_lab,
 };
 use crate::{State, bundle, checked_path, state, verify};
-use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
+use pianino_midi::project_file::{sha256, sha256_reader};
+#[path = "recognition_file_digest.rs"]
+mod file_digest;
+use file_digest::{FileDigest, digest_reader};
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::options::{BasicPitch, Options};
@@ -616,41 +619,61 @@ impl Job {
                             if original_size != source.bytes {
                                 return Err(BAD);
                             }
-                            {
-                                let mut selected = selection::SelectedReader::new(
-                                    &mut original,
-                                    original_size,
-                                    source.request,
-                                )?;
-                                if selected.span() != source.span || selected.byte_len() != size {
-                                    return Err(BAD);
-                                }
-                                audio::validate_selected_wav_reader(&mut selected, size, &stop)
-                                    .map_err(|_| BAD)?;
-                                selected.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                                let mut hash = Sha256::new();
-                                let mut left = size;
-                                let mut a = [0u8; 65536];
-                                let mut b = [0u8; 65536];
-                                while left != 0 {
-                                    let n = left.min(a.len() as u64) as usize;
-                                    input.read_exact(&mut a[..n]).map_err(|_| BAD)?;
-                                    selected.read_exact(&mut b[..n]).map_err(|_| BAD)?;
-                                    if a[..n] != b[..n] {
+                            let geometry = selection::SelectedReader::new(
+                                &mut original,
+                                original_size,
+                                source.request,
+                            )?
+                            .into_geometry();
+                            if geometry.span != source.span || geometry.byte_len() != size {
+                                return Err(BAD);
+                            }
+                            // Validate the actual stored image, then
+                            // prove that it is exactly the canonical
+                            // selection while hashing the whole original.
+                            audio::validate_selected_wav_reader(&mut input, size, &stop)
+                                .map_err(|_| BAD)?;
+                            input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                            original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                            let mut input_hash = FileDigest::new(size);
+                            let mut original_hash = FileDigest::new(original_size);
+                            let mut scratch = [0u8; 65536];
+                            let mut selected = [0u8; 65536];
+                            input
+                                .read_exact(&mut selected[..geometry.header.len()])
+                                .map_err(|_| BAD)?;
+                            if selected[..geometry.header.len()] != geometry.header {
+                                return Err(BAD);
+                            }
+                            input_hash.update(&geometry.header).map_err(|_| BAD)?;
+                            let mut position = 0;
+                            let mut compared = geometry.header.len() as u64;
+                            while position < original_size {
+                                let n =
+                                    (original_size - position).min(scratch.len() as u64) as usize;
+                                original.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                                original_hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                                if let Some(part) = geometry.intersection(position, n) {
+                                    let bytes = &scratch[part];
+                                    input
+                                        .read_exact(&mut selected[..bytes.len()])
+                                        .map_err(|_| BAD)?;
+                                    if selected[..bytes.len()] != *bytes {
                                         return Err(BAD);
                                     }
-                                    hash.update(&a[..n]).map_err(|_| BAD)?;
-                                    left -= n as u64;
+                                    input_hash.update(bytes).map_err(|_| BAD)?;
+                                    compared += bytes.len() as u64;
                                 }
-                                if input.read(&mut a[..1]).map_err(|_| BAD)? != 0
-                                    || selected.read(&mut b[..1]).map_err(|_| BAD)? != 0
-                                    || hash.finish() != self.spec.input
-                                {
-                                    return Err("Сохранённый WAV изменён; анализ не запущен.");
-                                }
+                                position += n as u64;
                             }
-                            original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                            if sha256_reader(original, &stop).map_err(|_| BAD)? != source.hash {
+                            if compared != size
+                                || input.read(&mut selected[..1]).map_err(|_| BAD)? != 0
+                                || original.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                                || input_hash.finish().map_err(|_| BAD)? != self.spec.input
+                            {
+                                return Err("Сохранённый WAV изменён; анализ не запущен.");
+                            }
+                            if original_hash.finish().map_err(|_| BAD)? != source.hash {
                                 return Err(
                                     "Сохранённый исходник фрагмента изменён; анализ не запущен.",
                                 );
@@ -658,7 +681,7 @@ impl Job {
                             Ok(())
                         },
                     )?;
-                } else if sha256_reader(input, &stop).map_err(|_| BAD)? != self.spec.input {
+                } else if digest_reader(input, size, &stop).map_err(|_| BAD)? != self.spec.input {
                     return Err("Сохранённый WAV изменён; анализ не запущен.");
                 }
                 Ok(())
@@ -749,7 +772,7 @@ fn inspect_whole(engine: EngineKind, wav: &Path) -> Result<(u64, Digest, usize)>
             Ok((|| -> Result<_> {
                 let samples = engine.validate_reader(&mut input, size)?;
                 input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                let hash = sha256_reader(input, &AtomicBool::new(false)).map_err(|_| BAD)?;
+                let hash = digest_reader(input, size, &AtomicBool::new(false)).map_err(|_| BAD)?;
                 Ok((size, hash, samples))
             })())
         },
@@ -966,11 +989,11 @@ fn inspect_source(
                         .then(|| audio::assess_reader(&mut selected, bytes, &stop))
                         .transpose()?;
                     selected.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                    let input = sha256_reader(selected, &stop).map_err(|_| BAD)?;
+                    let input = digest_reader(selected, bytes, &stop).map_err(|_| BAD)?;
                     (bytes, span, input, samples, assessment)
                 };
                 file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                let hash = sha256_reader(file, &stop).map_err(|_| BAD)?;
+                let hash = digest_reader(file, size, &stop).map_err(|_| BAD)?;
                 Ok(SourcePreview {
                     source: SourceIdentity { bytes: size, hash },
                     bytes,
@@ -1187,7 +1210,9 @@ fn add_options(
     if let Some(bytes) = prepared {
         publish_source(&queue, id, spec, bytes, Some(wav))
     } else {
-        publish_source_with(&queue, id, spec, Some(wav), write_selected_source)
+        publish_source_images(&queue, id, spec, |stage, spec| {
+            copy_approved_range(wav, stage, spec)
+        })
     }
 }
 
@@ -1219,7 +1244,7 @@ fn copy_confirmed_file(
                 options.mode(0o600);
             }
             let mut output = options.open(to).map_err(|_| BAD)?;
-            let mut hash = Sha256::new();
+            let mut hash = FileDigest::new(size);
             let mut remaining = size;
             let mut scratch = [0u8; 65536];
             while remaining != 0 {
@@ -1230,7 +1255,7 @@ fn copy_confirmed_file(
                 remaining -= n as u64;
             }
             if input.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
-                || hash.finish() != expected_hash
+                || hash.finish().map_err(|_| BAD)? != expected_hash
             {
                 return Err("Исходник изменился после проверки; задача не опубликована.");
             }
@@ -1243,6 +1268,7 @@ fn copy_confirmed_file(
 
 /// Produce the canonical selected file only from the copied, approved
 /// source. The exact digest and span must still match the preflight.
+#[cfg(test)]
 fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
     let expected = spec
         .source
@@ -1264,7 +1290,7 @@ fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
             // for other bundles. Neither an incomplete stage nor a changed
             // source can enter the published jobs inventory.
             Ok(bundle::create_with(&stage.join("input.wav"), |out| {
-                let mut hash = Sha256::new();
+                let mut hash = FileDigest::new(spec.bytes);
                 let mut remaining = spec.bytes;
                 let mut scratch = [0u8; 65536];
                 while remaining != 0 {
@@ -1277,7 +1303,7 @@ fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
                     remaining -= count as u64;
                 }
                 if selected.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
-                    || hash.finish() != spec.input
+                    || hash.finish().map_err(|_| BAD)? != spec.input
                 {
                     return Err("Фрагмент изменился после подтверждения.".into());
                 }
@@ -1304,13 +1330,91 @@ fn publish_source(
 fn publish_source_with(
     queue: &Queue,
     id: &str,
-    mut spec: Spec,
+    spec: Spec,
     original: Option<&Path>,
     write_input: impl FnOnce(&Path, &Spec) -> Result<()>,
 ) -> Result<()> {
     if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
     }
+    publish_source_images(queue, id, spec, |stage, spec| {
+        if let Some(original) = original {
+            let source = spec.source.as_ref().ok_or(BAD)?;
+            let name = source
+                .compressed
+                .map_or("source.wav", |format| format.codec.filename());
+            copy_confirmed_source(original, &stage.join(name), source)?;
+        }
+        write_input(stage, spec)
+    })
+}
+
+/// Copy the exact approved original and canonical selection from the
+/// same stable descriptor in one traversal. Both digests are independent;
+/// a mismatch aborts before the manifest or live job can be published.
+fn copy_approved_range(wav: &Path, stage: &Path, spec: &Spec) -> Result<()> {
+    let expected = spec
+        .source
+        .as_ref()
+        .filter(|s| s.compressed.is_none())
+        .ok_or(BAD)?;
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
+        |mut source, size| {
+            if size != expected.bytes {
+                return Err(BAD);
+            }
+            let geometry = selection::SelectedReader::new(&mut source, size, expected.request)?
+                .into_geometry();
+            if geometry.span != expected.span || geometry.byte_len() != spec.bytes {
+                return Err(BAD);
+            }
+            source.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+            Ok(bundle::create_with(&stage.join("source.wav"), |original| {
+                bundle::create_with(&stage.join("input.wav"), |input| {
+                    let mut source_hash = FileDigest::new(size);
+                    let mut input_hash = FileDigest::new(spec.bytes);
+                    input.write_all(&geometry.header).map_err(|_| BAD)?;
+                    input_hash.update(&geometry.header).map_err(|_| BAD)?;
+                    let mut written = geometry.header.len() as u64;
+                    let mut position = 0;
+                    let mut scratch = [0u8; 65536];
+                    while position < size {
+                        let n = (size - position).min(scratch.len() as u64) as usize;
+                        source.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                        original.write_all(&scratch[..n]).map_err(|_| BAD)?;
+                        source_hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                        if let Some(part) = geometry.intersection(position, n) {
+                            let bytes = &scratch[part];
+                            input.write_all(bytes).map_err(|_| BAD)?;
+                            input_hash.update(bytes).map_err(|_| BAD)?;
+                            written += bytes.len() as u64;
+                        }
+                        position += n as u64;
+                    }
+                    if written != spec.bytes
+                        || source.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                        || source_hash.finish().map_err(|_| BAD)? != expected.hash
+                        || input_hash.finish().map_err(|_| BAD)? != spec.input
+                    {
+                        return Err(
+                            "Исходник изменился после проверки; задача не опубликована.".into(),
+                        );
+                    }
+                    Ok(())
+                })
+            }))
+        },
+    )?
+}
+
+fn publish_source_images(
+    queue: &Queue,
+    id: &str,
+    mut spec: Spec,
+    write_images: impl FnOnce(&Path, &Spec) -> Result<()>,
+) -> Result<()> {
     // The GUI derives the ID from the approval. A cancelled unpublished stage
     // must not prevent the same source/approval from being prepared again.
     // Keep old diagnostic bytes, and exclusively create a fresh stage while
@@ -1331,14 +1435,7 @@ fn publish_source_with(
     {
         let guard = Directory::acquire(&stage)?;
         fs::create_dir(stage.join("attempts")).map_err(|_| BAD)?;
-        if let Some(original) = original {
-            let source = spec.source.as_ref().ok_or(BAD)?;
-            let name = source
-                .compressed
-                .map_or("source.wav", |format| format.codec.filename());
-            copy_confirmed_source(original, &stage.join(name), source)?;
-        }
-        write_input(&stage, &spec)?;
+        write_images(&stage, &spec)?;
         spec.id = id.to_owned();
         queue.check()?;
         publication::ready(&guard, &stage, "job.manifest", &spec.encode())?;

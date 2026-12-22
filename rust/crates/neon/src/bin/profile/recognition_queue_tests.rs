@@ -1151,7 +1151,12 @@ fn streaming_add_and_post_publication_verification_refuse_both_changed_images() 
     // Changing even an unselected sample after planning invalidates the
     // full original digest, without publishing a partially copied job.
     fs::write(&f.wav, &changed).unwrap();
-    assert!(publish_source_with(&q, OTHER, spec, Some(&f.wav), write_selected_source).is_err());
+    assert!(
+        publish_source_images(&q, OTHER, spec, |stage, spec| {
+            copy_approved_range(&f.wav, stage, spec)
+        })
+        .is_err()
+    );
     assert!(!q.path.join("jobs").join(OTHER).exists());
     fs::write(&f.wav, &f.bytes).unwrap();
     add_options(&f.queue, OTHER, &f.wav, &hex(&digest), request, None).unwrap();
@@ -1171,4 +1176,37 @@ fn streaming_add_and_post_publication_verification_refuse_both_changed_images() 
     assert!(job.input().is_err());
     fs::write(&original, &f.bytes).unwrap();
     job.verify_input().unwrap();
+}
+
+#[test]
+fn single_pass_stage_and_previous_two_pass_stage_are_byte_identical() {
+    let f = Fixture::with_samples(100_003);
+    let request = Selection {
+        start_us: 11001,
+        end_us: Some(3100001),
+    };
+    let q = Queue::open(&f.queue).unwrap();
+    let plan = range_plan(&q, &f.wav, request).unwrap();
+    let old = f.root.join("old-stage");
+    let new = f.root.join("new-stage");
+    fs::create_dir(&old).unwrap();
+    fs::create_dir(&new).unwrap();
+    copy_confirmed_source(
+        &f.wav,
+        &old.join("source.wav"),
+        plan.spec.source.as_ref().unwrap(),
+    )
+    .unwrap();
+    write_selected_source(&old, &plan.spec).unwrap();
+    copy_approved_range(&f.wav, &new, &plan.spec).unwrap();
+    for name in ["source.wav", "input.wav"] {
+        assert_eq!(
+            fs::read(old.join(name)).unwrap(),
+            fs::read(new.join(name)).unwrap()
+        );
+    }
+    assert_eq!(
+        fs::read(new.join("input.wav")).unwrap(),
+        plan.prepared.bytes
+    );
 }

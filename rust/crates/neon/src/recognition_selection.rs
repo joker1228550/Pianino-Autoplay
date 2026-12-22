@@ -301,6 +301,38 @@ impl<'a, R: Read + Seek> SelectedReader<'a, R> {
     pub fn span(&self) -> Span {
         self.view.span
     }
+
+    /// Return only the already checked canonical envelope and source
+    /// byte interval. Consuming the reader releases its source borrow
+    /// before a single-pass copy or independent readback.
+    pub fn into_geometry(self) -> SelectedGeometry {
+        SelectedGeometry {
+            header: self.view.header,
+            source: self.view.data.start as u64..self.view.data.end as u64,
+            span: self.view.span,
+        }
+    }
+}
+
+pub struct SelectedGeometry {
+    pub header: Vec<u8>,
+    source: Range<u64>,
+    pub span: Span,
+}
+
+impl SelectedGeometry {
+    pub fn byte_len(&self) -> u64 {
+        self.header.len() as u64 + self.source.end - self.source.start
+    }
+
+    /// Intersection with a bounded source block, relative to that
+    /// block. Empty and out-of-range blocks never contribute bytes.
+    pub fn intersection(&self, offset: u64, count: usize) -> Option<Range<usize>> {
+        let end = offset.checked_add(count as u64)?;
+        let first = offset.max(self.source.start);
+        let last = end.min(self.source.end);
+        (first < last).then(|| (first - offset) as usize..(last - offset) as usize)
+    }
 }
 
 impl<R: Read + Seek> Read for SelectedReader<'_, R> {
@@ -528,6 +560,34 @@ mod tests {
                 assert_eq!(selected.seek(SeekFrom::End(-1)).unwrap(), size - 1);
                 assert!(selected.seek(SeekFrom::End(-(size as i64) - 1)).is_err());
             }
+        }
+    }
+
+    #[test]
+    fn one_pass_intersections_reconstruct_the_exact_selected_image() {
+        let samples: Vec<_> = (0..200_003).map(|i| (i % 20001) as i16).collect();
+        let source = wav(48000, &samples);
+        let request = Selection {
+            start_us: 10001,
+            end_us: Some(3900001),
+        };
+        let expected = prepare(&source, request).unwrap();
+        for block in [1usize, 17, 4096, 65536, source.len()] {
+            let mut reader = std::io::Cursor::new(&source);
+            let geometry = SelectedReader::new(&mut reader, source.len() as u64, request)
+                .unwrap()
+                .into_geometry();
+            assert_eq!(geometry.byte_len(), expected.bytes.len() as u64);
+            assert_eq!(geometry.span, expected.span);
+            let mut reconstructed = geometry.header.clone();
+            for (index, bytes) in source.chunks(block).enumerate() {
+                if let Some(part) = geometry.intersection((index * block) as u64, bytes.len()) {
+                    reconstructed.extend_from_slice(&bytes[part]);
+                }
+            }
+            assert_eq!(reconstructed, expected.bytes);
+            assert!(geometry.intersection(u64::MAX, 1).is_none());
+            assert!(geometry.intersection(0, 0).is_none());
         }
     }
 

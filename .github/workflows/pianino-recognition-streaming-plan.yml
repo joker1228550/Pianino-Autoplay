@@ -55,6 +55,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --lib recognition_selection
           cargo test --release --frozen -p pianino-neon --lib recognition_source
           cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_file_digest
           cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
           cargo build --release --frozen -p pianino-neon --bin pianino-profile
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
