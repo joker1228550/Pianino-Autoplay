@@ -5,6 +5,7 @@ on:
     branches:
       - 'qa/diagnostic-cycles-*'
       - 'verification/diagnostic-owner-lifecycle-*'
+      - 'verification/combined-rust-t24-*'
   workflow_dispatch:
 
 permissions:
@@ -64,15 +65,8 @@ jobs:
         working-directory: rust
         timeout-minutes: 8
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
-      - name: Verify native close guard and all Windows Studio lint rules
-        working-directory: rust
-        shell: pwsh
-        run: |
-          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
-          if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
-          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
-          if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
-      - name: Bind exact binaries and exercise fifty real UIA close/reopen cycles
+      - name: Bind exact binaries and pinned assets before native tests
+        id: bind
         shell: pwsh
         timeout-minutes: 5
         run: |
@@ -84,6 +78,22 @@ jobs:
           python -B rust/baseline/tools/draft_transfer_inputs.py $diagnosticRoot $diagnosticBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic exact input binding failed' }
           Copy-Item -LiteralPath "$diagnosticRoot/piano.bin" -Destination "$diagnosticRoot/proof/bin/piano.bin"
+      - name: Verify native close guard and all Windows Studio lint rules
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
+      - name: Exercise fifty real UIA close/reopen cycles
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $diagnosticBinary = (Resolve-Path 'rust/target/release').Path
           python -B rust/baseline/tools/diagnostic_close_cycles.py "$diagnosticBinary/pianino-neon.exe" "$diagnosticRoot/piano.bin" "$diagnosticRoot/proof/window" $env:GITHUB_SHA 1> "$diagnosticRoot/proof/logs/cycles.stdout.log" 2> "$diagnosticRoot/proof/logs/cycles.stderr.log"
           $code = $LASTEXITCODE
           Get-Content "$diagnosticRoot/proof/logs/cycles.stdout.log", "$diagnosticRoot/proof/logs/cycles.stderr.log"
@@ -93,7 +103,7 @@ jobs:
             throw 'T34 repeated diagnostic close proof failed'
           }
       - name: Exercise real manual journal, preview, cancellation, export and close independently
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.bind.outcome == 'success'
         shell: pwsh
         timeout-minutes: 5
         run: |

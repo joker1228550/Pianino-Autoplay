@@ -98,6 +98,20 @@ class Soak(NativeProof):
                            samples=[],captures=[],clean_exits=0,physical_audio=False,physical_game=False,
                            full_T24_accepted=False,clean_os_install_verified=False)
 
+    # The base historical soak remains unchanged. The explicit T24
+    # subclass adds a real manual-recording session around this workload.
+    def configure(self, work):
+        pass
+
+    def begin_workload(self):
+        pass
+
+    def end_workload(self):
+        pass
+
+    def finish_workload(self):
+        pass
+
     def cycle(self,index,origin,resources):
         started=time.monotonic()
         self.key(113) # F2, actual local keyboard command in the owned window
@@ -152,6 +166,7 @@ class Soak(NativeProof):
             (work/folder).mkdir()
         self.extra_environment=dict(APPDATA=str(work/"Roaming"),TEMP=str(work/"Temp"),TMP=str(work/"Temp"),
                                     PIANINO_RECOVERY_DIR=str(work/"Versions"))
+        self.configure(work)
         self.launch(work,self.profile)
         self.ui.foreground(self.hwnd)
         self.handle=self.ui.open_process(0x00101410,False,self.process.pid)
@@ -165,6 +180,7 @@ class Soak(NativeProof):
                 "Fixture or initial transport differs")
         self.evidence.update(pid=self.process.pid,hwnd=int(self.hwnd),requested_seconds=seconds,
                              exe_sha256=hashlib.sha256(self.exe.read_bytes()).hexdigest())
+        self.begin_workload()
         origin=time.monotonic()
         resources=Resources(self.handle)
         index=0
@@ -179,6 +195,7 @@ class Soak(NativeProof):
                 time.sleep(remaining)
         self.evidence["elapsed_ms"]=round((time.monotonic()-origin)*1000)
         require(self.evidence["elapsed_ms"]>=seconds*1000-1,"Soak ended early")
+        self.end_workload()
         self.capture("soak-final.png")
         self.close()
         require(self.ui.wait_process(self.handle,0)==0,"Retained process handle not signalled")
@@ -189,7 +206,30 @@ class Soak(NativeProof):
         self.evidence["resources"]=summary
         require(summary["private_growth_within_10_percent"] and summary["handle_medians_not_increased"],
                 "Short resource screen exceeded limits; retain raw evidence")
+        self.finish_workload()
         self.evidence["passed"]=True
+
+
+def execute(proof, seconds):
+    require(60 <= seconds <= 28800, "Use a bounded 60–28800 second fixture run")
+    with tempfile.TemporaryDirectory(prefix="pianino-soak-") as temp:
+        try:
+            proof.run(Path(temp).resolve(strict=True), seconds)
+        except BaseException as error:
+            proof.evidence["failure"] = f"{type(error).__name__}: {error}"
+            raise
+        finally:
+            if proof.process is not None and proof.process.poll() is None:
+                proof.process.kill()
+                proof.process.wait(timeout=10)
+            if proof.handle is not None:
+                proof.ui.close_handle(proof.handle)
+            (proof.output/"result.json").write_text(
+                json.dumps(proof.evidence, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    print("MIXED_SOAK_PASS", json.dumps({
+        "cycles": len(proof.evidence["samples"]),
+        "elapsed_ms": proof.evidence["elapsed_ms"],
+        "resources": proof.evidence["resources"]}), flush=True)
 
 
 def main():
@@ -202,22 +242,7 @@ def main():
     a=p.parse_args()
     require(60<=a.seconds<=28800,"Use a bounded 60–28800 second fixture run")
     proof=Soak(a.archive,a.commit,a.sha256,a.output)
-    with tempfile.TemporaryDirectory(prefix="pianino-soak-") as temp:
-        try:
-            proof.run(Path(temp).resolve(strict=True),a.seconds)
-        except BaseException as error:
-            proof.evidence["failure"]=f"{type(error).__name__}: {error}"
-            raise
-        finally:
-            if proof.process is not None and proof.process.poll() is None:
-                proof.process.kill()
-                proof.process.wait(timeout=10)
-            if proof.handle is not None:
-                proof.ui.close_handle(proof.handle)
-            (proof.output/"result.json").write_text(json.dumps(proof.evidence,indent=2,allow_nan=False)+"\n",
-                                                   encoding="utf-8")
-    print("MIXED_SOAK_PASS",json.dumps({"cycles":len(proof.evidence["samples"]),
-          "elapsed_ms":proof.evidence["elapsed_ms"],"resources":proof.evidence["resources"]}),flush=True)
+    execute(proof, a.seconds)
 
 
 if __name__=="__main__":

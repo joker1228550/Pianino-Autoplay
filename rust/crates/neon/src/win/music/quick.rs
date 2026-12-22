@@ -829,7 +829,7 @@ pub(in crate::win) fn route(
                     let _ = run_edit(hwnd, app, action);
                 }
             }
-            0x202..=0x209 | 0x20a => {}
+            0x202..=0x20a => {}
             _ => return false,
         }
         return true;
@@ -863,7 +863,7 @@ pub(in crate::win) fn route(
         invalidate(hwnd);
         return false;
     }
-    if p.more && matches!(msg, 0x202..=0x209 | 0x20a | 0x102 | 0x104) {
+    if p.more && matches!(msg, 0x202..=0x20a | 0x102 | 0x104) {
         return true;
     }
     let hit = || {
