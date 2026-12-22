@@ -150,7 +150,15 @@ pub(in crate::win) fn spawn_model_download(
     let work = thread::Builder::new()
         .name("signed-model-download".into())
         .spawn(move || {
-            run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, Mode::Model(&observed))
+            run_mode(
+                &exe,
+                &args,
+                &stop,
+                budget,
+                OUTPUT_LIMIT,
+                ERROR_LIMIT,
+                Mode::Model(&observed),
+            )
         })
         .map_err(|_| "Не удалось начать получение пакета моделей.")?;
     Ok((work, cancel, progress))

@@ -564,7 +564,10 @@ mod transfer_progress_tests {
         audio.observe(&start);
         assert_eq!(audio, P::Invalid);
         models.observe_bounded(&start, limit);
-        models.observe_bounded(&format!("link-progress=receive;bytes={limit};total={limit}"), limit);
+        models.observe_bounded(
+            &format!("link-progress=receive;bytes={limit};total={limit}"),
+            limit,
+        );
         models.observe_bounded(&format!("link-progress=validate;bytes={limit}"), limit);
         assert_eq!(models, P::Validating(limit));
         assert!(models.model_label().contains("подписи"));

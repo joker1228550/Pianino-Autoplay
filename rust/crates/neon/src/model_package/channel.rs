@@ -37,7 +37,11 @@ impl ChannelOffer {
     pub fn encode(&self) -> String {
         format!(
             "status=model-channel-verified\nengine={}\nsequence={}\nmanifest={}\nfiles={}\nbytes={}\narchive.bytes=unknown\nactivation=none\n",
-            self.engine.name(), self.sequence, self.manifest, self.files, self.bytes
+            self.engine.name(),
+            self.sequence,
+            self.manifest,
+            self.files,
+            self.bytes
         )
     }
 
@@ -78,7 +82,13 @@ impl ChannelOffer {
         {
             return Err(BAD);
         }
-        let result = Self { engine, sequence, manifest, files, bytes };
+        let result = Self {
+            engine,
+            sequence,
+            manifest,
+            files,
+            bytes,
+        };
         if result.encode() != raw {
             return Err(BAD);
         }
@@ -94,7 +104,8 @@ impl ChannelOffer {
         } else if self.sequence < current.sequence {
             OfferRelation::Older
         } else if self.manifest == current.manifest
-            && self.files == current.files && self.bytes == current.bytes
+            && self.files == current.files
+            && self.bytes == current.bytes
         {
             OfferRelation::Same
         } else {
@@ -103,9 +114,12 @@ impl ChannelOffer {
     }
 
     pub fn matches_archive(&self, receipt: &Receipt) -> bool {
-        !receipt.installed && receipt.archive_sha256.is_some()
-            && self.engine == receipt.engine && self.sequence == receipt.sequence
-            && self.manifest == receipt.manifest && self.files == receipt.files
+        !receipt.installed
+            && receipt.archive_sha256.is_some()
+            && self.engine == receipt.engine
+            && self.sequence == receipt.sequence
+            && self.manifest == receipt.manifest
+            && self.files == receipt.files
             && self.bytes == receipt.bytes
     }
 }
@@ -116,8 +130,11 @@ mod tests {
 
     fn offer() -> ChannelOffer {
         ChannelOffer {
-            engine: Engine::BasicPitch, sequence: 2, manifest: "1".repeat(64),
-            files: 3, bytes: 244048,
+            engine: Engine::BasicPitch,
+            sequence: 2,
+            manifest: "1".repeat(64),
+            files: 3,
+            bytes: 244048,
         }
     }
 
@@ -143,9 +160,14 @@ mod tests {
     fn channel_downgrade_and_same_sequence_conflict_are_distinct_from_repair() {
         let offer = offer();
         let mut current = Receipt {
-            installed: true, engine: offer.engine, sequence: 2,
-            manifest: offer.manifest.clone(), files: offer.files, bytes: offer.bytes,
-            path: "C:\\Models\\basic-pitch-icassp-2022.onnx".into(), archive_sha256: None,
+            installed: true,
+            engine: offer.engine,
+            sequence: 2,
+            manifest: offer.manifest.clone(),
+            files: offer.files,
+            bytes: offer.bytes,
+            path: "C:\\Models\\basic-pitch-icassp-2022.onnx".into(),
+            archive_sha256: None,
         };
         assert_eq!(offer.relation(None), OfferRelation::NoCurrent);
         assert_eq!(offer.relation(Some(&current)), OfferRelation::Same);

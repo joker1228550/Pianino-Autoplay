@@ -2,8 +2,10 @@
 //! path is explicit; Use is a separate recheck and never starts inference.
 use super::playback_settings::theme;
 use super::*;
-use pianino_neon::model_package::{ChannelOffer, Engine, ModelChoice, ModelHistory, NO_PUBLISHER, OfferRelation, Receipt};
 use crate::recognition_ui::TransferProgress;
+use pianino_neon::model_package::{
+    ChannelOffer, Engine, ModelChoice, ModelHistory, NO_PUBLISHER, OfferRelation, Receipt,
+};
 use std::sync::{Arc, Mutex};
 use std::{
     cell::Cell,
@@ -196,8 +198,16 @@ impl Panel {
             (REPAIR, idle && self.plan.is_some()),
             (USE, idle && self.checked.is_some()),
             (ROLLBACK, idle && self.history.previous().is_some()),
-            (ONLINE_BASIC, idle && option_env!("PN_MODEL_CHANNEL").is_some() && option_env!("PN_MODEL_ANCHOR").is_some()),
-            (ONLINE_DETTATO, idle && option_env!("PN_MODEL_CHANNEL").is_some() && option_env!("PN_MODEL_ANCHOR").is_some()),
+            (
+                ONLINE_BASIC,
+                idle && option_env!("PN_MODEL_CHANNEL").is_some()
+                    && option_env!("PN_MODEL_ANCHOR").is_some(),
+            ),
+            (
+                ONLINE_DETTATO,
+                idle && option_env!("PN_MODEL_CHANNEL").is_some()
+                    && option_env!("PN_MODEL_ANCHOR").is_some(),
+            ),
             (DOWNLOAD, idle && self.offer.is_some()),
             (CANCEL, !idle),
         ] {
@@ -260,9 +270,14 @@ impl Panel {
                 args.extend(["--models-channel-check".into(), engine.name().into()]);
             }
             Action::ChannelDownload => {
-                let offer = self.offer.clone().ok_or("Сначала проверьте подписанный канал.")?;
-                if matches!(recognition::model_offer_relation(self.owner, &offer)?,
-                    OfferRelation::Older | OfferRelation::Conflict) {
+                let offer = self
+                    .offer
+                    .clone()
+                    .ok_or("Сначала проверьте подписанный канал.")?;
+                if matches!(
+                    recognition::model_offer_relation(self.owner, &offer)?,
+                    OfferRelation::Older | OfferRelation::Conflict
+                ) {
                     self.offer = None;
                     self.update();
                     return Err("Канал не подтвердил допустимую версию. Повторите проверку.".into());
@@ -274,8 +289,10 @@ impl Panel {
                 archive_preview = true;
                 args.extend([
                     "--models-channel-download-stdin".into(),
-                    offer.engine.name().into(), offer.sequence.to_string().into(),
-                    offer.manifest.clone().into(), root.clone().into_os_string(),
+                    offer.engine.name().into(),
+                    offer.sequence.to_string().into(),
+                    offer.manifest.clone().into(),
+                    root.clone().into_os_string(),
                 ]);
                 expected_offer = Some(offer);
             }
@@ -378,7 +395,9 @@ impl Panel {
         }
         let (work, cancel, transfer) = if action == Action::ChannelDownload {
             let (work, cancel, progress) = recognition::command::spawn_model_download(
-                self.exe.clone(), args, Duration::from_secs(270),
+                self.exe.clone(),
+                args,
+                Duration::from_secs(270),
             )?;
             (work, cancel, Some(progress))
         } else {
@@ -472,31 +491,57 @@ impl Panel {
                 let description = match relation {
                     OfferRelation::NoCurrent => "Проверенный пакет доступен.",
                     OfferRelation::Newer => "Доступен более новый подписанный пакет.",
-                    OfferRelation::Same => "Эта версия уже известна; можно скачать для восстановления.",
-                    OfferRelation::Older => return Err("Канал предложил более старую версию. Выбор сохранён.".into()),
-                    OfferRelation::Conflict => return Err("Та же версия имеет другой манифест. Выбор сохранён.".into()),
+                    OfferRelation::Same => {
+                        "Эта версия уже известна; можно скачать для восстановления."
+                    }
+                    OfferRelation::Older => {
+                        return Err("Канал предложил более старую версию. Выбор сохранён.".into());
+                    }
+                    OfferRelation::Conflict => {
+                        return Err("Та же версия имеет другой манифест. Выбор сохранён.".into());
+                    }
                 };
-                put(self.hwnd, STATUS, &format!(
-                    "{description}\n{} · версия {} · {:.1} МиБ полезной нагрузки\nWindows x64 · Pianino 3.18.7 · размер ZIP неизвестен до получения.\nСкачивание и установка — отдельные действия.",
-                    offer.engine.name(), offer.sequence, offer.bytes as f64 / 1048576.,
-                ));
+                put(
+                    self.hwnd,
+                    STATUS,
+                    &format!(
+                        "{description}\n{} · версия {} · {:.1} МиБ полезной нагрузки\nWindows x64 · Pianino 3.18.7 · размер ZIP неизвестен до получения.\nСкачивание и установка — отдельные действия.",
+                        offer.engine.name(),
+                        offer.sequence,
+                        offer.bytes as f64 / 1048576.,
+                    ),
+                );
                 self.offer = Some(offer);
                 return Ok(());
             }
             if task.action == Action::ChannelDownload {
                 let receipt = Receipt::parse(&response?)?;
-                let expected = task.expected_offer.as_ref().ok_or("Не подтверждено предложение канала.")?;
+                let expected = task
+                    .expected_offer
+                    .as_ref()
+                    .ok_or("Не подтверждено предложение канала.")?;
                 if !expected.matches_archive(&receipt) || Path::new(&receipt.path) != task.root {
                     return Err("Получен другой пакет моделей.".into());
                 }
                 self.offer = None;
                 if was_cancelled {
-                    put(self.hwnd, STATUS, "ZIP уже сохранён. После отмены откройте пакет явно.");
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        "ZIP уже сохранён. После отмены откройте пакет явно.",
+                    );
                     return Ok(());
                 }
-                self.plan = Some(Observed { root: task.root.clone(), receipt });
+                self.plan = Some(Observed {
+                    root: task.root.clone(),
+                    receipt,
+                });
                 put(self.hwnd, SOURCE, &task.root.to_string_lossy());
-                put(self.hwnd, STATUS, "Подписанный ZIP сохранён и проверен. Выберите отдельную папку и нажмите «Установить». Текущая модель не изменена.");
+                put(
+                    self.hwnd,
+                    STATUS,
+                    "Подписанный ZIP сохранён и проверен. Выберите отдельную папку и нажмите «Установить». Текущая модель не изменена.",
+                );
                 return Ok(());
             }
             if was_cancelled {

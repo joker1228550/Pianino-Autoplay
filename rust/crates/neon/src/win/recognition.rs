@@ -292,8 +292,12 @@ pub(super) fn model_offer_relation(
     offer: &pianino_neon::model_package::ChannelOffer,
 ) -> Result<pianino_neon::model_package::OfferRelation> {
     PANEL.with(|slot| {
-        let panel = slot.try_borrow().map_err(|_| "Окно распознавания занято.")?;
-        let p = panel.as_ref().filter(|p| p.hwnd == owner)
+        let panel = slot
+            .try_borrow()
+            .map_err(|_| "Окно распознавания занято.")?;
+        let p = panel
+            .as_ref()
+            .filter(|p| p.hwnd == owner)
             .ok_or("Исходное окно распознавания закрыто.")?;
         if p.pending.is_some() || p.worker.is_some() {
             return Err("Сначала завершите фоновую команду.".into());
@@ -307,7 +311,10 @@ pub(super) fn model_offer_relation(
         // Both the current and the retained previous generation count as
         // known package identities; rollback does not authorize a silent
         // channel downgrade below the already seen compatible sequence.
-        let current = p.model_history.active().into_iter()
+        let current = p
+            .model_history
+            .active()
+            .into_iter()
             .chain(p.model_history.previous())
             .chain(history.and_then(|h| h.active()))
             .chain(history.and_then(|h| h.previous()))

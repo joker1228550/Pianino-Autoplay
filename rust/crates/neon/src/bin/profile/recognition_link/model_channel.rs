@@ -2,15 +2,13 @@
 //! base URL and the compiled model publisher are both required. No manifest
 //! can introduce a new origin, graph, publisher or compatibility version.
 use super::{
-    Address, AtomicBool, Arc, Directory, File, OpenOptions, Ordering, OsString, Path,
-    PathBuf, Result, Sha256, Stage, StagedWriter, authorize, checked_path, hex, http,
-    probe, publication, sha256_reader, state, State, verify, watch_cancel,
-};
-use pianino_neon::model_package::{
-    self as package, Archive, ChannelOffer, Engine,
+    Address, Arc, AtomicBool, Directory, File, OpenOptions, Ordering, OsString, Path, PathBuf,
+    Result, Sha256, Stage, StagedWriter, State, authorize, checked_path, hex, http, probe,
+    publication, sha256_reader, state, verify, watch_cancel,
 };
 #[cfg(any(windows, test))]
 use pianino_neon::model_package::Package;
+use pianino_neon::model_package::{self as package, Archive, ChannelOffer, Engine};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 
@@ -30,8 +28,11 @@ impl Channel {
         }
         if base.path.is_empty()
             || base.path.split('/').skip(1).any(|part| {
-                part.is_empty() || matches!(part, "." | "..")
-                    || !part.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_'|b'.'))
+                part.is_empty()
+                    || matches!(part, "." | "..")
+                    || !part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
             })
         {
             return Err(BAD.into());
@@ -55,7 +56,10 @@ impl Channel {
 }
 
 fn digest(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn engine(value: &OsString) -> Result<Engine> {
@@ -108,8 +112,14 @@ fn fetch_offer(channel: &Channel, engine: Engine, stop: &AtomicBool) -> Result<C
     {
         let deadline = Instant::now() + Duration::from_secs(45);
         read_offer(channel, engine, stop, |url, limit| {
-            super::checked_transport::get(url, deadline, stop,
-                "application/octet-stream, text/plain", limit, "PianinoStudio/3.18.7 (model channel)")
+            super::checked_transport::get(
+                url,
+                deadline,
+                stop,
+                "application/octet-stream, text/plain",
+                limit,
+                "PianinoStudio/3.18.7 (model channel)",
+            )
         })
     }
     #[cfg(not(windows))]
@@ -119,18 +129,17 @@ fn fetch_offer(channel: &Channel, engine: Engine, stop: &AtomicBool) -> Result<C
     }
 }
 
-fn receive(
-    url: &Address,
-    stop: &AtomicBool,
-    sink: http::Sink<'_>,
-) -> Result<(http::Reply, usize)> {
+fn receive(url: &Address, stop: &AtomicBool, sink: http::Sink<'_>) -> Result<(http::Reply, usize)> {
     #[cfg(windows)]
     {
         super::checked_transport::get_into(
-            url, Instant::now() + Duration::from_secs(180), stop,
+            url,
+            Instant::now() + Duration::from_secs(180),
+            stop,
             "application/zip, application/octet-stream",
             package::ARCHIVE_LIMIT as usize,
-            "PianinoStudio/3.18.7 (model archive)", sink,
+            "PianinoStudio/3.18.7 (model archive)",
+            sink,
         )
     }
     #[cfg(not(windows))]
@@ -142,7 +151,10 @@ fn receive(
 
 fn destination(path: &Path) -> Result<PathBuf> {
     let path = checked_path(path)?;
-    if path.extension().and_then(|x| x.to_str()).is_none_or(|s| !s.eq_ignore_ascii_case("zip"))
+    if path
+        .extension()
+        .and_then(|x| x.to_str())
+        .is_none_or(|s| !s.eq_ignore_ascii_case("zip"))
         || state(&path) != State::Missing
     {
         return Err("Выберите новый локальный ZIP; существующий файл не заменяется.".into());
@@ -152,7 +164,11 @@ fn destination(path: &Path) -> Result<PathBuf> {
     // or a recognition queue, including when the user selected a subfolder.
     let actual = std::fs::canonicalize(parent).map_err(|_| BAD)?;
     for directory in actual.ancestors() {
-        for marker in [package::READY_FILE, "models.installation", "recognition-queue.manifest"] {
+        for marker in [
+            package::READY_FILE,
+            "models.installation",
+            "recognition-queue.manifest",
+        ] {
             if state(&directory.join(marker)) != State::Missing {
                 return Err("Сохраните ZIP вне папок установленных моделей и очередей.".into());
             }
@@ -164,7 +180,12 @@ fn destination(path: &Path) -> Result<PathBuf> {
 fn archive_receipt(offer: &ChannelOffer, target: &Path, hash: &str) -> String {
     format!(
         "status=model-archive-verified\nengine={}\nsequence={}\nmanifest={}\nfiles={}\nbytes={}\narchive.path={}\narchive.sha256={hash}\nactivation=none\n",
-        offer.engine.name(), offer.sequence, offer.manifest, offer.files, offer.bytes, target.display(),
+        offer.engine.name(),
+        offer.sequence,
+        offer.manifest,
+        offer.files,
+        offer.bytes,
+        target.display(),
     )
 }
 
@@ -220,8 +241,12 @@ fn download(
     );
     cancel(stop)?;
     let (reply, count) = response?;
-    if reply.status != 200 || count == 0 || count > limit
-        || count != output.bytes || !reply.body.is_empty() || known.is_some_and(|n| n != count)
+    if reply.status != 200
+        || count == 0
+        || count > limit
+        || count != output.bytes
+        || !reply.body.is_empty()
+        || known.is_some_and(|n| n != count)
     {
         return Err(BAD.into());
     }
@@ -236,7 +261,10 @@ fn download(
     destination(&target)?;
     cancel(stop)?;
     report(&format!("link-progress=validate;bytes={count}"));
-    let raw = verify::read_stable_limited(&probe(stage.file.clone(), "model-channel-zip"), count as u64)?;
+    let raw = verify::read_stable_limited(
+        &probe(stage.file.clone(), "model-channel-zip"),
+        count as u64,
+    )?;
     if raw.len() != count {
         return Err(BAD.into());
     }
@@ -250,7 +278,8 @@ fn download(
     drop(archive);
     drop(raw);
     let observed = verify::with_stable_file(
-        &probe(stage.file.clone(), "model-channel-zip"), count as u64,
+        &probe(stage.file.clone(), "model-channel-zip"),
+        count as u64,
         |file: &File, size| {
             if size != count as u64 {
                 return Err(BAD);
@@ -295,15 +324,24 @@ pub(super) fn run_download(args: &[OsString]) -> Result<()> {
     authorize(std::io::stdin()).map_err(|_| CANCELLED)?;
     let stop = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&stop);
-    std::thread::Builder::new().name("model-channel-cancel".into())
-        .spawn(move || watch_cancel(std::io::stdin(), &flag)).map_err(|_| CANCELLED)?;
+    std::thread::Builder::new()
+        .name("model-channel-cancel".into())
+        .spawn(move || watch_cancel(std::io::stdin(), &flag))
+        .map_err(|_| CANCELLED)?;
     let result = fetch_offer(&channel, engine, &stop);
     cancel(&stop)?;
     let offer = result?;
     if sequence != offer.sequence.to_string() || manifest != offer.manifest {
         return Err("Подписанное предложение изменилось. Проверьте обновления заново.".into());
     }
-    let result = download(&channel, &offer, Path::new(&args[4]), &stop, receive, super::emit_progress)?;
+    let result = download(
+        &channel,
+        &offer,
+        Path::new(&args[4]),
+        &stop,
+        receive,
+        super::emit_progress,
+    )?;
     print!("{result}");
     Ok(())
 }
@@ -333,9 +371,12 @@ mod tests {
             assert!(Channel::new(bad).is_err());
         }
         let stop = AtomicBool::new(false);
-        assert!(read_offer(&channel, Engine::BasicPitch, &stop, |_,_| {
-            Ok(http::response(302, Vec::new()))
-        }).is_err());
+        assert!(
+            read_offer(&channel, Engine::BasicPitch, &stop, |_, _| {
+                Ok(http::response(302, Vec::new()))
+            })
+            .is_err()
+        );
     }
 
     #[test]
@@ -349,23 +390,40 @@ mod tests {
         let stop = AtomicBool::new(false);
         let found = read_offer(&channel, expected.engine, &stop, |url, limit| {
             let name = url.path.rsplit('/').next().unwrap();
-            let bytes = archive.package().metadata().into_iter()
-                .find(|(n,_)| *n == name).unwrap().1;
+            let bytes = archive
+                .package()
+                .metadata()
+                .into_iter()
+                .find(|(n, _)| *n == name)
+                .unwrap()
+                .1;
             assert!(bytes.len() <= limit);
             Ok(http::response(200, bytes.to_vec()))
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(found, expected);
-        assert!(read_offer(&channel, Engine::Dettato, &stop, |url, _| {
-            let name = url.path.rsplit('/').next().unwrap();
-            let bytes = archive.package().metadata().into_iter()
-                .find(|(n,_)| *n == name).unwrap().1;
-            Ok(http::response(200, bytes.to_vec()))
-        }).is_err());
+        assert!(
+            read_offer(&channel, Engine::Dettato, &stop, |url, _| {
+                let name = url.path.rsplit('/').next().unwrap();
+                let bytes = archive
+                    .package()
+                    .metadata()
+                    .into_iter()
+                    .find(|(n, _)| *n == name)
+                    .unwrap()
+                    .1;
+                Ok(http::response(200, bytes.to_vec()))
+            })
+            .is_err()
+        );
         let base = fixture.parent().unwrap().join("native-channel");
         fs::create_dir(&base).unwrap();
         let target = base.join("model.zip");
         let transfer = |url: &Address, _: &AtomicBool, sink: http::Sink<'_>| {
-            assert!(url.path.ends_with(&format!("{}/models.zip", expected.manifest)));
+            assert!(
+                url.path
+                    .ends_with(&format!("{}/models.zip", expected.manifest))
+            );
             (sink.progress)(0, Some(raw.len()));
             sink.output.write_all(&raw).unwrap();
             (sink.progress)(raw.len(), Some(raw.len()));
@@ -375,23 +433,48 @@ mod tests {
         let receipt = Receipt::parse(&receipt).unwrap();
         assert!(expected.matches_archive(&receipt));
         assert_eq!(fs::read(&target).unwrap(), raw);
-        assert!(download(&channel, &expected, &target, &stop,
-            |_,_,_| panic!("no fetch on collision"), |_| {}).is_err());
+        assert!(
+            download(
+                &channel,
+                &expected,
+                &target,
+                &stop,
+                |_, _, _| panic!("no fetch on collision"),
+                |_| {}
+            )
+            .is_err()
+        );
         let wrong = base.join("wrong.zip");
         let mut changed = raw.clone();
-        let last = changed.len()-1;
+        let last = changed.len() - 1;
         changed[last] ^= 1;
-        assert!(download(&channel, &expected, &wrong, &stop, |_,_,sink| {
-            (sink.progress)(0, None);
-            sink.output.write_all(&changed).unwrap();
-            (sink.progress)(changed.len(), None);
-            Ok((http::response(200, Vec::new()), changed.len()))
-        }, |_| {}).is_err());
+        assert!(
+            download(
+                &channel,
+                &expected,
+                &wrong,
+                &stop,
+                |_, _, sink| {
+                    (sink.progress)(0, None);
+                    sink.output.write_all(&changed).unwrap();
+                    (sink.progress)(changed.len(), None);
+                    Ok((http::response(200, Vec::new()), changed.len()))
+                },
+                |_| {}
+            )
+            .is_err()
+        );
         assert!(!wrong.exists());
         let cancelled = base.join("cancel.zip");
-        assert_eq!(download(&channel, &expected, &cancelled, &stop, transfer, |line| {
-            if line.starts_with("link-progress=validate;") { stop.store(true, Ordering::Release); }
-        }).unwrap_err(), CANCELLED);
+        assert_eq!(
+            download(&channel, &expected, &cancelled, &stop, transfer, |line| {
+                if line.starts_with("link-progress=validate;") {
+                    stop.store(true, Ordering::Release);
+                }
+            })
+            .unwrap_err(),
+            CANCELLED
+        );
         assert!(!cancelled.exists());
         assert_eq!(fs::read_dir(&base).unwrap().count(), 1);
     }
