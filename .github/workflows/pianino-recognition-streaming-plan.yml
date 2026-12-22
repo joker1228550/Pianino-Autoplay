@@ -1,0 +1,82 @@
+name: Pianino streaming recognition planning and exact source receipts
+on:
+  push:
+    branches: ['verification/recognition-streaming-plan-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact source formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+  native:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact decoder, selection and queue publication tests
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib audio::
+          cargo test --release --frozen -p pianino-neon --lib recognition_selection
+          cargo test --release --frozen -p pianino-neon --lib recognition_source
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_file_digest
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'f635375d1f814168193465511e68f77cc13d172c'
+          path: baseline-source
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build exact parent and measure read-only plans with actual OS counters
+        shell: bash
+        run: |
+          test "$(git -C baseline-source rev-parse HEAD)" = f635375d1f814168193465511e68f77cc13d172c
+          (cd baseline-source/rust && cargo build --release --frozen -p pianino-neon --bin pianino-profile)
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/recognition_streaming_plan_ab.py "baseline-source/rust/target/release/pianino-profile$suffix" "rust/target/release/pianino-profile$suffix" "$RUNNER_TEMP/streaming-plan"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: recognition-streaming-plan-${{ matrix.os }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/streaming-plan/check.json
+          retention-days: 14

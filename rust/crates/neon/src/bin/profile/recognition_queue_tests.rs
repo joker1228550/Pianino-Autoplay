@@ -1085,3 +1085,128 @@ fn streaming_original_copy_refuses_changed_approved_source_before_publication() 
         f.bytes
     );
 }
+
+#[test]
+fn streamed_read_only_plans_match_confirmed_materialized_receipts_on_both_engines() {
+    let f = Fixture::with_samples(96000);
+    let mut bytes = f.bytes.clone();
+    bytes[24..28].copy_from_slice(&48000u32.to_le_bytes());
+    bytes[28..32].copy_from_slice(&96000u32.to_le_bytes());
+    for (i, frame) in bytes[44..].chunks_exact_mut(2).enumerate() {
+        frame.copy_from_slice(&((i % 1009) as i16 - 504).to_le_bytes());
+    }
+    fs::write(&f.wav, &bytes).unwrap();
+    let dettato = f.root.join("Dettato-Queue");
+    init_kind(&dettato, EngineKind::Dettato).unwrap();
+    for (root, engine) in [
+        (&f.queue, EngineKind::BasicPitch),
+        (&dettato, EngineKind::Dettato),
+    ] {
+        let q = Queue::open(root).unwrap();
+        let original_ids = q.ids().unwrap();
+        for request in [
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+            Selection {
+                start_us: 10001,
+                end_us: Some(1500001),
+            },
+        ] {
+            for options in [None, Some(Options::for_engine(engine.name()).unwrap())] {
+                let old = range_plan_options(&q, &f.wav, request, options).unwrap();
+                let (receipt, digest, preview) =
+                    read_only_range_plan(&q, &f.wav, request, options, true).unwrap();
+                assert_eq!(receipt, old.receipt);
+                assert_eq!(digest, old.digest);
+                assert_eq!(preview.input, old.spec.input);
+                assert_eq!(preview.bytes, old.spec.bytes);
+                assert_eq!(preview.span, old.prepared.span);
+                assert_eq!(
+                    preview.assessment.unwrap(),
+                    audio::assess(&old.prepared.bytes, &AtomicBool::new(false)).unwrap()
+                );
+                assert_eq!(q.ids().unwrap(), original_ids);
+            }
+        }
+    }
+    assert_eq!(fs::read(&f.wav).unwrap(), bytes);
+}
+
+#[test]
+fn streaming_add_and_post_publication_verification_refuse_both_changed_images() {
+    let f = Fixture::with_samples(22050);
+    let request = Selection {
+        start_us: 10001,
+        end_us: Some(800001),
+    };
+    let q = Queue::open(&f.queue).unwrap();
+    let reference = range_plan(&q, &f.wav, request).unwrap();
+    let (_, digest, preview) = read_only_range_plan(&q, &f.wav, request, None, false).unwrap();
+    assert_eq!(digest, reference.digest);
+    let spec = range_spec(&q, request, None, &preview);
+    let mut changed = f.bytes.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    // Changing even an unselected sample after planning invalidates the
+    // full original digest, without publishing a partially copied job.
+    fs::write(&f.wav, &changed).unwrap();
+    assert!(
+        publish_source_images(&q, OTHER, spec, |stage, spec| {
+            copy_approved_range(&f.wav, stage, spec)
+        })
+        .is_err()
+    );
+    assert!(!q.path.join("jobs").join(OTHER).exists());
+    fs::write(&f.wav, &f.bytes).unwrap();
+    add_options(&f.queue, OTHER, &f.wav, &hex(&digest), request, None).unwrap();
+    let job = q.job(OTHER).unwrap();
+    job.verify_input().unwrap();
+    assert_eq!(job.input().unwrap(), reference.prepared.bytes);
+    let stored = job.path.join("input.wav");
+    let original = job.path.join("source.wav");
+    let mut bad = reference.prepared.bytes.clone();
+    *bad.last_mut().unwrap() ^= 1;
+    fs::write(&stored, &bad).unwrap();
+    assert!(job.verify_input().is_err());
+    assert!(job.input().is_err());
+    fs::write(&stored, &reference.prepared.bytes).unwrap();
+    fs::write(&original, &changed).unwrap();
+    assert!(job.verify_input().is_err());
+    assert!(job.input().is_err());
+    fs::write(&original, &f.bytes).unwrap();
+    job.verify_input().unwrap();
+}
+
+#[test]
+fn single_pass_stage_and_previous_two_pass_stage_are_byte_identical() {
+    let f = Fixture::with_samples(100_003);
+    let request = Selection {
+        start_us: 11001,
+        end_us: Some(3100001),
+    };
+    let q = Queue::open(&f.queue).unwrap();
+    let plan = range_plan(&q, &f.wav, request).unwrap();
+    let old = f.root.join("old-stage");
+    let new = f.root.join("new-stage");
+    fs::create_dir(&old).unwrap();
+    fs::create_dir(&new).unwrap();
+    copy_confirmed_source(
+        &f.wav,
+        &old.join("source.wav"),
+        plan.spec.source.as_ref().unwrap(),
+    )
+    .unwrap();
+    write_selected_source(&old, &plan.spec).unwrap();
+    copy_approved_range(&f.wav, &new, &plan.spec).unwrap();
+    for name in ["source.wav", "input.wav"] {
+        assert_eq!(
+            fs::read(old.join(name)).unwrap(),
+            fs::read(new.join(name)).unwrap()
+        );
+    }
+    assert_eq!(
+        fs::read(new.join("input.wav")).unwrap(),
+        plan.prepared.bytes
+    );
+}

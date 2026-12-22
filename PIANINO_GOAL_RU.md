@@ -1,5 +1,10 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · T18/T34, потоковое сохранение WAV и CPU · 22 декабря 2026
+
+[Интеграция](rust/progress/Studio-3187-20261222-STREAMING-RECOGNITION-INTEGRATION.md): исходник `fc251d17` [51161514936](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51161514936) все 3 jobs SUCCESS, Windows 93 / Linux 91 обычных функциональных исполнений (включая реальный CNG-тест в Windows recognition_queue), Clippy/formatter PASS; 88 измеренных plan/Add-процессов, точные квитанции и все файлы. Windows 600s/96kHz range Add peak 237256704→7688192 bytes (−96.76%), CPU 8.4375→2.046875s (−75.74%), wall 9.0880192→2.8312605s (−68.85%). Linux range Add CPU +8.63%; это целевой Windows выигрыш, не ускорение всей inference. Проверенный блок PR #25 включён в development, не релиз. Полная общая матрица после объединения ещё нужна. Следующий verified streaming inference остаётся отдельным кандидатом. T18 historical quality/T24/T34/T43/physical и final release OPEN.
+
+
 ## Рабочая точка · T18 воспроизводимость оригинального аудита · 22 декабря 2026
 
 База 5a1abfc1: [Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373213) и [Windows M0](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373406) SUCCESS, [expanded](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373249) FAIL из-за удалённого source artifact. Восстановлен граф двухплатформенного исторического аудита через исходные pinned commits, раздельное измерение 2628 и проверку точной привязки readback. [Журнал](rust/progress/Studio-3187-20261222-HISTORICAL-AUDIT-RECOVERY.md). Новый CI OPEN. Отдельный global-probe сохраняет строгий GM FAIL; качество, T18, T43 и release не закрыты.

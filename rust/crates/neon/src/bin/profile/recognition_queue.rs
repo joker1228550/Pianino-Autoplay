@@ -7,7 +7,10 @@ use super::{
     revision_check, switch_lab,
 };
 use crate::{State, bundle, checked_path, state, verify};
-use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
+use pianino_midi::project_file::{sha256, sha256_reader};
+#[path = "recognition_file_digest.rs"]
+mod file_digest;
+use file_digest::{FileDigest, digest_reader};
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::options::{BasicPitch, Options};
@@ -85,6 +88,14 @@ impl EngineKind {
         match self {
             Self::BasicPitch => 100_000,
             Self::Dettato => 200_000,
+        }
+    }
+
+    fn validate_reader(self, input: &mut (impl Read + Seek), size: u64) -> Result<usize> {
+        let stop = AtomicBool::new(false);
+        match self {
+            Self::BasicPitch => audio::validate_compatible_wav_reader(input, size, &stop),
+            Self::Dettato => audio::validate_selected_wav_reader(input, size, &stop),
         }
     }
 
@@ -578,6 +589,107 @@ impl Job {
         Ok(bytes)
     }
 
+    /// When the caller does not need to run a model, verify the retained
+    /// input and original with bounded buffers rather than owning PCM.
+    /// Encoded-source jobs retain the exact previous decoder-independent
+    /// verification path, including their selected WAV geometry.
+    fn verify_input(&self) -> Result<()> {
+        if self
+            .spec
+            .source
+            .as_ref()
+            .is_some_and(|s| s.compressed.is_some())
+        {
+            return self.input().map(|_| ());
+        }
+        self.check()?;
+        let stop = AtomicBool::new(false);
+        verify::with_stable_file(
+            &probe(self.path.join("input.wav"), "recognition-queue"),
+            MAX_WAV,
+            |mut input, size| {
+                if size != self.spec.bytes {
+                    return Err("Сохранённый WAV изменён; анализ не запущен.");
+                }
+                if let Some(source) = &self.spec.source {
+                    verify::with_stable_file(
+                        &probe(self.path.join("source.wav"), "recognition-queue-original"),
+                        MAX_WAV,
+                        |mut original, original_size| {
+                            if original_size != source.bytes {
+                                return Err(BAD);
+                            }
+                            let geometry = selection::SelectedReader::new(
+                                &mut original,
+                                original_size,
+                                source.request,
+                            )?
+                            .into_geometry();
+                            if geometry.span != source.span || geometry.byte_len() != size {
+                                return Err(BAD);
+                            }
+                            // Validate the actual stored image, then
+                            // prove that it is exactly the canonical
+                            // selection while hashing the whole original.
+                            audio::validate_selected_wav_reader(&mut input, size, &stop)
+                                .map_err(|_| BAD)?;
+                            input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                            original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                            let mut input_hash = FileDigest::new(size);
+                            let mut original_hash = FileDigest::new(original_size);
+                            let mut scratch = [0u8; 65536];
+                            let mut selected = [0u8; 65536];
+                            input
+                                .read_exact(&mut selected[..geometry.header.len()])
+                                .map_err(|_| BAD)?;
+                            if selected[..geometry.header.len()] != geometry.header {
+                                return Err(BAD);
+                            }
+                            input_hash.update(&geometry.header).map_err(|_| BAD)?;
+                            let mut position = 0;
+                            let mut compared = geometry.header.len() as u64;
+                            while position < original_size {
+                                let n =
+                                    (original_size - position).min(scratch.len() as u64) as usize;
+                                original.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                                original_hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                                if let Some(part) = geometry.intersection(position, n) {
+                                    let bytes = &scratch[part];
+                                    input
+                                        .read_exact(&mut selected[..bytes.len()])
+                                        .map_err(|_| BAD)?;
+                                    if selected[..bytes.len()] != *bytes {
+                                        return Err(BAD);
+                                    }
+                                    input_hash.update(bytes).map_err(|_| BAD)?;
+                                    compared += bytes.len() as u64;
+                                }
+                                position += n as u64;
+                            }
+                            if compared != size
+                                || input.read(&mut selected[..1]).map_err(|_| BAD)? != 0
+                                || original.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                                || input_hash.finish().map_err(|_| BAD)? != self.spec.input
+                            {
+                                return Err("Сохранённый WAV изменён; анализ не запущен.");
+                            }
+                            if original_hash.finish().map_err(|_| BAD)? != source.hash {
+                                return Err(
+                                    "Сохранённый исходник фрагмента изменён; анализ не запущен.",
+                                );
+                            }
+                            Ok(())
+                        },
+                    )?;
+                } else if digest_reader(input, size, &stop).map_err(|_| BAD)? != self.spec.input {
+                    return Err("Сохранённый WAV изменён; анализ не запущен.");
+                }
+                Ok(())
+            },
+        )?;
+        Ok(())
+    }
+
     fn generations(&self) -> Result<u32> {
         self.check()?;
         let mut found = Vec::new();
@@ -652,6 +764,21 @@ fn marker(job: Digest, n: u32, phase: &str) -> Vec<u8> {
     .into_bytes()
 }
 
+fn inspect_whole(engine: EngineKind, wav: &Path) -> Result<(u64, Digest, usize)> {
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue"),
+        MAX_WAV,
+        |mut input, size| {
+            Ok((|| -> Result<_> {
+                let samples = engine.validate_reader(&mut input, size)?;
+                input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = digest_reader(input, size, &AtomicBool::new(false)).map_err(|_| BAD)?;
+                Ok((size, hash, samples))
+            })())
+        },
+    )?
+}
+
 fn plan(root: &Path, wav: &Path) -> Result<()> {
     if Codec::from_path(wav).is_some() {
         return plan_range(
@@ -665,13 +792,12 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
     }
     let queue = Queue::open(root)?;
     outside_file(root, wav)?;
-    let bytes = read(wav, MAX_WAV)?;
-    let samples = queue.engine.validate(&bytes)?;
+    let (size, hash, samples) = inspect_whole(queue.engine, wav)?;
     queue.check()?;
     println!(
         "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine={}\nwrites=none",
-        bytes.len(),
-        hex(&sha256(&bytes)),
+        size,
+        hex(&hash),
         samples,
         queue.engine.name()
     );
@@ -695,13 +821,10 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
     outside_file(root, wav)?;
-    let bytes = read(wav, MAX_WAV)?;
-    let hash = sha256(&bytes);
+    let (size, hash, _) = inspect_whole(queue.engine, wav)?;
     if revision_check::hash(expected)? != hash {
         return Err("WAV изменился; повторите просмотр.".into());
     }
-    // Validate the exact in-memory source through the real WAV decoder.
-    queue.engine.validate(&bytes)?;
     let ids = queue.ids()?;
     if ids.len() >= MAX_JOBS || ids.iter().any(|name| name == id) {
         return Err("Идентификатор занят или очередь заполнена.".into());
@@ -717,22 +840,26 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     }
     let spec = Spec {
         id: id.to_owned(),
-        bytes: bytes.len() as u64,
+        bytes: size,
         input: hash,
         engine: queue.engine,
         source: None,
         options: None,
     };
-    publish_source(&queue, id, spec, bytes, None)
+    publish_source_with(&queue, id, spec, None, |stage, spec| {
+        copy_confirmed_file(wav, &stage.join("input.wav"), spec.bytes, spec.input)
+    })
 }
 
 struct RangePlan {
     prepared: selection::Prepared,
     spec: Spec,
+    #[cfg(test)]
     receipt: String,
     digest: Digest,
 }
 
+#[cfg(test)]
 fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan> {
     range_plan_options(queue, wav, request, None)
 }
@@ -740,6 +867,18 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
 struct SourceIdentity {
     bytes: u64,
     hash: Digest,
+}
+
+fn check_source_path(wav: &Path) -> Result<()> {
+    if wav
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
+    {
+        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
+    }
+    checked_path(wav)?;
+    Ok(())
 }
 
 fn prepare_source(
@@ -751,14 +890,7 @@ fn prepare_source(
     selection::Prepared,
     Option<CompressedFormat>,
 )> {
-    if wav
-        .extension()
-        .and_then(|s| s.to_str())
-        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
-    {
-        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
-    }
-    checked_path(wav)?;
+    check_source_path(wav)?;
     Ok(if Codec::from_path(wav).is_some() {
         if !allow_compressed {
             return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
@@ -795,19 +927,110 @@ fn prepare_source(
     })
 }
 
+struct SourcePreview {
+    source: SourceIdentity,
+    bytes: u64,
+    input: Digest,
+    span: Span,
+    compressed: Option<CompressedFormat>,
+    samples: Option<usize>,
+    assessment: Option<audio::AudioAssessment>,
+}
+
+/// Read-only planning need not own selected PCM. For PCM WAV, feed the
+/// same bounded virtual envelope to the real admission, assessment and
+/// hash readers. Compressed inputs retain their existing exact decoder.
+fn inspect_source(
+    wav: &Path,
+    request: Selection,
+    allow_compressed: bool,
+    engine: Option<EngineKind>,
+    inspect_activity: bool,
+) -> Result<SourcePreview> {
+    check_source_path(wav)?;
+    let stop = AtomicBool::new(false);
+    if Codec::from_path(wav).is_some() {
+        let (source, prepared, compressed) = prepare_source(wav, request, allow_compressed)?;
+        let samples = engine.map(|e| e.validate(&prepared.bytes)).transpose()?;
+        let assessment = inspect_activity
+            .then(|| audio::assess(&prepared.bytes, &stop))
+            .transpose()?;
+        return Ok(SourcePreview {
+            source,
+            bytes: prepared.bytes.len() as u64,
+            input: sha256(&prepared.bytes),
+            span: prepared.span,
+            compressed,
+            samples,
+            assessment,
+        });
+    }
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
+        |mut file, size| {
+            Ok((|| -> Result<SourcePreview> {
+                let (bytes, span, input, samples, assessment) = {
+                    let mut selected = selection::SelectedReader::new(&mut file, size, request)?;
+                    let bytes = selected.byte_len();
+                    let span = selected.span();
+                    let samples = if let Some(engine) = engine {
+                        Some(
+                            engine
+                                .validate_reader(&mut selected, bytes)
+                                .map_err(|_| BAD)?,
+                        )
+                    } else {
+                        audio::validate_selected_wav_reader(&mut selected, bytes, &stop)
+                            .map_err(|_| BAD)?;
+                        None
+                    };
+                    let assessment = inspect_activity
+                        .then(|| audio::assess_reader(&mut selected, bytes, &stop))
+                        .transpose()?;
+                    selected.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    let input = digest_reader(selected, bytes, &stop).map_err(|_| BAD)?;
+                    (bytes, span, input, samples, assessment)
+                };
+                file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = digest_reader(file, size, &stop).map_err(|_| BAD)?;
+                Ok(SourcePreview {
+                    source: SourceIdentity { bytes: size, hash },
+                    bytes,
+                    input,
+                    span,
+                    compressed: None,
+                    samples,
+                    assessment,
+                })
+            })())
+        },
+    )?
+}
+
 fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
-    let (source, prepared, _) = prepare_source(wav, request, true)?;
-    let assessment = audio::assess(&prepared.bytes, &AtomicBool::new(false))?;
-    let span = prepared.span;
+    let preview = inspect_source(wav, request, true, None, true)?;
+    let assessment = preview.assessment.ok_or(BAD)?;
+    let span = preview.span;
     println!(
         "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none",
-        hex(&source.hash),
-        hex(&sha256(&prepared.bytes)),
+        hex(&preview.source.hash),
+        hex(&preview.input),
         span.source_frames,
         span.first,
         span.end,
         assessment.encode(),
     );
+    Ok(())
+}
+
+fn validate_plan_options(queue: &Queue, options: Option<Options>) -> Result<()> {
+    if let Some(options) = options {
+        options.validate()?;
+        if options.engine() != queue.engine.name() {
+            return Err("Параметры относятся к другому движку очереди.".into());
+        }
+    }
     Ok(())
 }
 
@@ -817,39 +1040,64 @@ fn range_plan_options(
     request: Selection,
     options: Option<Options>,
 ) -> Result<RangePlan> {
-    if let Some(options) = options {
-        options.validate()?;
-        if options.engine() != queue.engine.name() {
-            return Err("Параметры относятся к другому движку очереди.".into());
-        }
-    }
+    validate_plan_options(queue, options)?;
     outside_file(&queue.path, wav)?;
     let (source, prepared, compressed) = prepare_source(wav, request, queue.audio)?;
     let samples = queue.engine.validate(&prepared.bytes)?;
-    let spec = Spec {
+    let preview = SourcePreview {
+        source,
+        bytes: prepared.bytes.len() as u64,
+        input: sha256(&prepared.bytes),
+        span: prepared.span,
+        compressed,
+        samples: Some(samples),
+        assessment: None,
+    };
+    let spec = range_spec(queue, request, options, &preview);
+    let (_receipt, digest) = range_receipt(&spec, samples)?;
+    queue.check()?;
+    Ok(RangePlan {
+        prepared,
+        spec,
+        #[cfg(test)]
+        receipt: _receipt,
+        digest,
+    })
+}
+
+fn range_spec(
+    queue: &Queue,
+    request: Selection,
+    options: Option<Options>,
+    preview: &SourcePreview,
+) -> Spec {
+    Spec {
         // Plan identity excludes an eventual job ID, but includes every input
         // and selection field. Publication binds it to the chosen ID later.
         id: "00000000000000000000000000000000".into(),
-        bytes: prepared.bytes.len() as u64,
-        input: sha256(&prepared.bytes),
+        bytes: preview.bytes,
+        input: preview.input,
         engine: queue.engine,
         source: Some(SelectedSource {
-            bytes: source.bytes,
-            hash: source.hash,
+            bytes: preview.source.bytes,
+            hash: preview.source.hash,
             request,
-            span: prepared.span,
-            compressed,
+            span: preview.span,
+            compressed: preview.compressed,
         }),
         options,
-    };
-    let version = if options.is_some() {
+    }
+}
+
+fn range_receipt(spec: &Spec, samples: usize) -> Result<(String, Digest)> {
+    let version = if spec.options.is_some() {
         4
-    } else if compressed.is_some() {
+    } else if spec.source.as_ref().ok_or(BAD)?.compressed.is_some() {
         3
     } else {
         2
     };
-    let settings = options.map_or(String::new(), |value| {
+    let settings = spec.options.map_or(String::new(), |value| {
         format!("options={}\n", value.encode())
     });
     let receipt = format!(
@@ -860,19 +1108,35 @@ fn range_plan_options(
         spec.source.as_ref().ok_or(BAD)?.encode()
     );
     let digest = sha256(receipt.as_bytes());
+    Ok((receipt, digest))
+}
+
+fn read_only_range_plan(
+    queue: &Queue,
+    wav: &Path,
+    request: Selection,
+    options: Option<Options>,
+    inspect_activity: bool,
+) -> Result<(String, Digest, SourcePreview)> {
+    validate_plan_options(queue, options)?;
+    outside_file(&queue.path, wav)?;
+    let preview = inspect_source(
+        wav,
+        request,
+        queue.audio,
+        Some(queue.engine),
+        inspect_activity,
+    )?;
+    let spec = range_spec(queue, request, options, &preview);
+    let (receipt, digest) = range_receipt(&spec, preview.samples.ok_or(BAD)?)?;
     queue.check()?;
-    Ok(RangePlan {
-        prepared,
-        spec,
-        receipt,
-        digest,
-    })
+    Ok((receipt, digest, preview))
 }
 
 fn plan_range(root: &Path, wav: &Path, request: Selection) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan(&queue, wav, request)?;
-    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    let (receipt, digest, _) = read_only_range_plan(&queue, wav, request, None, false)?;
+    println!("{receipt}plan.sha256={}", hex(&digest));
     Ok(())
 }
 
@@ -882,8 +1146,8 @@ fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selecti
 
 fn plan_options(root: &Path, wav: &Path, request: Selection, options: Options) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan_options(&queue, wav, request, Some(options))?;
-    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    let (receipt, digest, _) = read_only_range_plan(&queue, wav, request, Some(options), false)?;
+    println!("{receipt}plan.sha256={}", hex(&digest));
     Ok(())
 }
 
@@ -894,13 +1158,14 @@ fn plan_options_inspect(
     options: Options,
 ) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan_options(&queue, wav, request, Some(options))?;
-    let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false))?;
-    let digest = hex(&plan.digest);
-    println!("{}plan.sha256={digest}", plan.receipt);
+    let (receipt, digest, preview) =
+        read_only_range_plan(&queue, wav, request, Some(options), true)?;
+    let assessment = preview.assessment.ok_or(BAD)?;
+    let digest = hex(&digest);
+    println!("{receipt}plan.sha256={digest}");
     print!(
         "PIANINO-SOURCE-PROBE-1\nplan.sha256={digest}\ninput.sha256={}\n{}",
-        hex(&plan.spec.input),
+        hex(&preview.input),
         assessment.encode()
     );
     Ok(())
@@ -917,8 +1182,14 @@ fn add_options(
     id_ok(id)?;
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
-    let plan = range_plan_options(&queue, wav, request, options)?;
-    if revision_check::hash(expected)? != plan.digest {
+    let (spec, digest, prepared) = if Codec::from_path(wav).is_some() {
+        let plan = range_plan_options(&queue, wav, request, options)?;
+        (plan.spec, plan.digest, Some(plan.prepared.bytes))
+    } else {
+        let (_, digest, preview) = read_only_range_plan(&queue, wav, request, options, false)?;
+        (range_spec(&queue, request, options, &preview), digest, None)
+    };
+    if revision_check::hash(expected)? != digest {
         return Err("Исходник или фрагмент изменился; повторите предварительную проверку.".into());
     }
     let ids = queue.ids()?;
@@ -929,25 +1200,40 @@ fn add_options(
         let path = queue.path.join("jobs").join(&old);
         if state(&path.join("job.manifest")) != State::Missing {
             let saved = queue.job(&old)?.spec;
-            if saved.input == plan.spec.input && saved.options == plan.spec.options {
+            if saved.input == spec.input && saved.options == spec.options {
                 return Err(
                     "Точный WAV уже представлен в очереди; используйте повтор задачи.".into(),
                 );
             }
         }
     }
-    publish_source(&queue, id, plan.spec, plan.prepared.bytes, Some(wav))
+    if let Some(bytes) = prepared {
+        publish_source(&queue, id, spec, bytes, Some(wav))
+    } else {
+        publish_source_images(&queue, id, spec, |stage, spec| {
+            copy_approved_range(wav, stage, spec)
+        })
+    }
 }
 
 /// Copy the approved original into the private stage with a fresh stable
 /// descriptor. The hash of bytes actually written must still equal the
 /// plan; replacement between planning and publication cannot create a job.
 fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> Result<()> {
+    copy_confirmed_file(from, to, expected.bytes, expected.hash)
+}
+
+fn copy_confirmed_file(
+    from: &Path,
+    to: &Path,
+    expected_bytes: u64,
+    expected_hash: Digest,
+) -> Result<()> {
     verify::with_stable_file(
         &probe(from.to_owned(), "recognition-queue-original"),
         MAX_WAV,
         |mut input, size| {
-            if size != expected.bytes {
+            if size != expected_bytes {
                 return Err(BAD);
             }
             let mut options = fs::OpenOptions::new();
@@ -958,7 +1244,7 @@ fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> R
                 options.mode(0o600);
             }
             let mut output = options.open(to).map_err(|_| BAD)?;
-            let mut hash = Sha256::new();
+            let mut hash = FileDigest::new(size);
             let mut remaining = size;
             let mut scratch = [0u8; 65536];
             while remaining != 0 {
@@ -969,7 +1255,7 @@ fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> R
                 remaining -= n as u64;
             }
             if input.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
-                || hash.finish() != expected.hash
+                || hash.finish().map_err(|_| BAD)? != expected_hash
             {
                 return Err("Исходник изменился после проверки; задача не опубликована.");
             }
@@ -980,18 +1266,155 @@ fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> R
     Ok(())
 }
 
-/// Build outside the live jobs inventory. Forced cancellation has exactly two
-/// outcomes: an unpublished diagnostic stage, or one fully verified queued job.
+/// Produce the canonical selected file only from the copied, approved
+/// source. The exact digest and span must still match the preflight.
+#[cfg(test)]
+fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
+    let expected = spec
+        .source
+        .as_ref()
+        .filter(|s| s.compressed.is_none())
+        .ok_or(BAD)?;
+    verify::with_stable_file(
+        &probe(stage.join("source.wav"), "recognition-queue-original"),
+        MAX_WAV,
+        |mut file, size| {
+            if size != expected.bytes {
+                return Err(BAD);
+            }
+            let mut selected = selection::SelectedReader::new(&mut file, size, expected.request)?;
+            if selected.byte_len() != spec.bytes || selected.span() != expected.span {
+                return Err(BAD);
+            }
+            // The same exclusive, synced, failure-cleaned file writer used
+            // for other bundles. Neither an incomplete stage nor a changed
+            // source can enter the published jobs inventory.
+            Ok(bundle::create_with(&stage.join("input.wav"), |out| {
+                let mut hash = FileDigest::new(spec.bytes);
+                let mut remaining = spec.bytes;
+                let mut scratch = [0u8; 65536];
+                while remaining != 0 {
+                    let count = remaining.min(scratch.len() as u64) as usize;
+                    selected
+                        .read_exact(&mut scratch[..count])
+                        .map_err(|_| BAD)?;
+                    out.write_all(&scratch[..count]).map_err(|_| BAD)?;
+                    hash.update(&scratch[..count]).map_err(|_| BAD)?;
+                    remaining -= count as u64;
+                }
+                if selected.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                    || hash.finish().map_err(|_| BAD)? != spec.input
+                {
+                    return Err("Фрагмент изменился после подтверждения.".into());
+                }
+                Ok(())
+            }))
+        },
+    )?
+}
+
 fn publish_source(
     queue: &Queue,
     id: &str,
-    mut spec: Spec,
+    spec: Spec,
     input: Vec<u8>,
     original: Option<&Path>,
+) -> Result<()> {
+    publish_source_with(queue, id, spec, original, move |stage, _| {
+        bundle::create(&stage.join("input.wav"), &input)
+    })
+}
+
+/// Build outside the live jobs inventory. Forced cancellation has exactly two
+/// outcomes: an unpublished diagnostic stage, or one fully verified queued job.
+fn publish_source_with(
+    queue: &Queue,
+    id: &str,
+    spec: Spec,
+    original: Option<&Path>,
+    write_input: impl FnOnce(&Path, &Spec) -> Result<()>,
 ) -> Result<()> {
     if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
     }
+    publish_source_images(queue, id, spec, |stage, spec| {
+        if let Some(original) = original {
+            let source = spec.source.as_ref().ok_or(BAD)?;
+            let name = source
+                .compressed
+                .map_or("source.wav", |format| format.codec.filename());
+            copy_confirmed_source(original, &stage.join(name), source)?;
+        }
+        write_input(stage, spec)
+    })
+}
+
+/// Copy the exact approved original and canonical selection from the
+/// same stable descriptor in one traversal. Both digests are independent;
+/// a mismatch aborts before the manifest or live job can be published.
+fn copy_approved_range(wav: &Path, stage: &Path, spec: &Spec) -> Result<()> {
+    let expected = spec
+        .source
+        .as_ref()
+        .filter(|s| s.compressed.is_none())
+        .ok_or(BAD)?;
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
+        |mut source, size| {
+            if size != expected.bytes {
+                return Err(BAD);
+            }
+            let geometry = selection::SelectedReader::new(&mut source, size, expected.request)?
+                .into_geometry();
+            if geometry.span != expected.span || geometry.byte_len() != spec.bytes {
+                return Err(BAD);
+            }
+            source.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+            Ok(bundle::create_with(&stage.join("source.wav"), |original| {
+                bundle::create_with(&stage.join("input.wav"), |input| {
+                    let mut source_hash = FileDigest::new(size);
+                    let mut input_hash = FileDigest::new(spec.bytes);
+                    input.write_all(&geometry.header).map_err(|_| BAD)?;
+                    input_hash.update(&geometry.header).map_err(|_| BAD)?;
+                    let mut written = geometry.header.len() as u64;
+                    let mut position = 0;
+                    let mut scratch = [0u8; 65536];
+                    while position < size {
+                        let n = (size - position).min(scratch.len() as u64) as usize;
+                        source.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                        original.write_all(&scratch[..n]).map_err(|_| BAD)?;
+                        source_hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                        if let Some(part) = geometry.intersection(position, n) {
+                            let bytes = &scratch[part];
+                            input.write_all(bytes).map_err(|_| BAD)?;
+                            input_hash.update(bytes).map_err(|_| BAD)?;
+                            written += bytes.len() as u64;
+                        }
+                        position += n as u64;
+                    }
+                    if written != spec.bytes
+                        || source.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                        || source_hash.finish().map_err(|_| BAD)? != expected.hash
+                        || input_hash.finish().map_err(|_| BAD)? != spec.input
+                    {
+                        return Err(
+                            "Исходник изменился после проверки; задача не опубликована.".into()
+                        );
+                    }
+                    Ok(())
+                })
+            }))
+        },
+    )?
+}
+
+fn publish_source_images(
+    queue: &Queue,
+    id: &str,
+    mut spec: Spec,
+    write_images: impl FnOnce(&Path, &Spec) -> Result<()>,
+) -> Result<()> {
     // The GUI derives the ID from the approval. A cancelled unpublished stage
     // must not prevent the same source/approval from being prepared again.
     // Keep old diagnostic bytes, and exclusively create a fresh stage while
@@ -1012,20 +1435,12 @@ fn publish_source(
     {
         let guard = Directory::acquire(&stage)?;
         fs::create_dir(stage.join("attempts")).map_err(|_| BAD)?;
-        if let Some(original) = original {
-            let source = spec.source.as_ref().ok_or(BAD)?;
-            let name = source
-                .compressed
-                .map_or("source.wav", |format| format.codec.filename());
-            copy_confirmed_source(original, &stage.join(name), source)?;
-        }
-        bundle::create(&stage.join("input.wav"), &input)?;
-        drop(input);
+        write_images(&stage, &spec)?;
         spec.id = id.to_owned();
         queue.check()?;
         publication::ready(&guard, &stage, "job.manifest", &spec.encode())?;
         let job = Job::load(&stage, id)?;
-        job.input()?;
+        job.verify_input()?;
         job.new_attempt(1)?;
         if job.current(1)?.status()? != Phase::Queued {
             return Err(BAD.into());
@@ -1037,7 +1452,7 @@ fn publish_source(
     publication::move_new(&stage, &queue.path.join("jobs").join(id))?;
     publication::sync_dir(&queue.path.join("jobs"))?;
     publication::boundary("job.manifest", "audio-job-published")?;
-    queue.job(id)?.input()?;
+    queue.job(id)?.verify_input()?;
     println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
     Ok(())
 }
@@ -1562,7 +1977,7 @@ fn run_context(
     // Keep the queue lease but let a cancellation writer acquire the
     // transition lease while we revalidate up to 512 MiB of audio.
     drop(input);
-    job.input()?;
+    job.verify_input()?;
     // All cancellation requests are ordered against this final commit.
     let _transition = attempt.lock_for_commit()?;
     let phase = attempt.status()?;
@@ -1737,7 +2152,7 @@ fn retry(root: &Path, id: &str, n: u32) -> Result<()> {
             return Err("Сначала завершите или явно восстановите текущую попытку.".into());
         }
     }
-    job.input()?;
+    job.verify_input()?;
     job.new_attempt(n + 1)?;
     println!(
         "job={id}\nattempt={}\nstatus=queued\nactivation=none",
@@ -1753,7 +2168,7 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
     let _transition = attempt.lock()?;
     let outcome = attempt.ready()?;
     let files = ResultFiles::read(&outcome, &attempt.path)?;
-    job.input()?;
+    job.verify_input()?;
     let mut text = format!(
         "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\n",
         outcome.notes,

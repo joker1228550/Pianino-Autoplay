@@ -536,8 +536,81 @@ pub fn validate_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<
     let peak = source.peak_bound(stop)?;
     let frames = source.frames();
     let rate = source.rate();
+    if let Some(count) = compatible_frame_bound(rate, frames, peak, stop)? {
+        return Ok(count);
+    }
+    Ok(read_compatible_wav_bytes(bytes, stop)?.len())
+}
+
+/// Identical admission proof for a stable bounded reader. The source
+/// is already a complete canonical WAV (or a virtual canonical range).
+/// Only exceptional amplitudes require the existing full converter.
+pub fn validate_compatible_wav_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<usize, String> {
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    let directory = directory_bounded(input, size, true, SECONDS, stop)?;
+    let peak = reader_peak(input, &directory, stop)?;
+    if let Some(count) =
+        compatible_frame_bound(directory.format.rate as u32, directory.frames, peak, stop)?
+    {
+        return Ok(count);
+    }
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    Ok(compatible_decode(input, size, stop)?.len())
+}
+
+/// Native Dettato admission keeps the selected source rate and frame count.
+pub fn validate_selected_wav_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<usize, String> {
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    let directory = directory_bounded(input, size, true, SECONDS, stop)?;
+    reader_peak(input, &directory, stop)?;
+    Ok(directory.frames)
+}
+
+fn reader_peak(
+    input: &mut impl Read,
+    directory: &Directory,
+    stop: &AtomicBool,
+) -> Result<f32, String> {
+    check(stop)?;
+    if directory.format.sample_bytes == 2 {
+        return Ok(1.);
+    }
+    let mut peak = 0f32;
+    let mut remaining = directory.data_bytes.len();
+    let mut scratch = [0u8; 64 * 1024];
+    while remaining != 0 {
+        check(stop)?;
+        let count = remaining.min(scratch.len());
+        input.read_exact(&mut scratch[..count]).map_err(|_| READ)?;
+        for word in scratch[..count].chunks_exact(4) {
+            let value = f32::from_le_bytes(word.try_into().unwrap());
+            if !value.is_finite() {
+                return Err(SAMPLE.into());
+            }
+            peak = peak.max(value.abs());
+        }
+        remaining -= count;
+    }
+    check(stop)?;
+    Ok(peak)
+}
+
+fn compatible_frame_bound(
+    rate: u32,
+    frames: usize,
+    peak: f32,
+    stop: &AtomicBool,
+) -> Result<Option<usize>, String> {
     if rate == SAMPLE_RATE as u32 {
-        return Ok(frames);
+        return Ok(Some(frames));
     }
     // This deliberately loose bound leaves over 10^12 of f32 headroom:
     // peak <= 1e16, abs(tap) <= 1e6, at most 4096 taps. The 66-tap
@@ -552,17 +625,17 @@ pub fn validate_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<
                 .all(|v| v.is_finite() && v.abs() <= TAP_LIMIT)
         {
             check(stop)?;
-            return Ok(frames.div_ceil(2));
+            return Ok(Some(frames.div_ceil(2)));
         }
     } else {
         let plan =
             crate::dettato::resample::RangeRate::new(rate, SAMPLE_RATE as u32, frames, stop)?;
         if peak <= PEAK_LIMIT && plan.taps_bounded(TAP_LIMIT) {
             check(stop)?;
-            return Ok(plan.frames());
+            return Ok(Some(plan.frames()));
         }
     }
-    Ok(read_compatible_wav_bytes(bytes, stop)?.len())
+    Ok(None)
 }
 
 pub fn read_compatible_wav(path: &Path, stop: &AtomicBool) -> Result<Vec<f32>, String> {
@@ -584,7 +657,7 @@ pub fn read_compatible_wav(path: &Path, stop: &AtomicBool) -> Result<Vec<f32>, S
 
 #[path = "audio/assessment.rs"]
 mod assessment;
-pub use assessment::{ActivityWindow, AudioAssessment, assess};
+pub use assessment::{ActivityWindow, AudioAssessment, assess, assess_reader};
 
 #[cfg(test)]
 #[path = "audio/compatibility_tests.rs"]

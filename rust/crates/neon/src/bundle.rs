@@ -240,7 +240,7 @@ pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     create_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
 }
 
-fn create_with(
+pub(crate) fn create_with(
     path: &Path,
     write: impl FnOnce(&mut File) -> Result<(), String>,
 ) -> Result<(), String> {

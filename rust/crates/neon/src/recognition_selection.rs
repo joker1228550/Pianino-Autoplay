@@ -271,6 +271,111 @@ fn reader_view(
     Ok(view)
 }
 
+/// Read-only virtual canonical WAV over the selected source frames.
+/// The header is identical to prepare_reader; reads and seeks never
+/// expose other frames or RIFF metadata. The caller retains the stable
+/// original descriptor and verifies its complete digest independently.
+pub struct SelectedReader<'a, R> {
+    source: &'a mut R,
+    view: FileView,
+    position: u64,
+    source_position: u64,
+}
+
+impl<'a, R: Read + Seek> SelectedReader<'a, R> {
+    pub fn new(input: &'a mut R, size: u64, selection: Selection) -> Result<Self, &'static str> {
+        let view = reader_view(input, size, selection)?;
+        let source_position = view.data.start as u64;
+        Ok(Self {
+            source: input,
+            view,
+            position: 0,
+            source_position,
+        })
+    }
+
+    pub fn byte_len(&self) -> u64 {
+        (self.view.header.len() + self.view.data.len()) as u64
+    }
+
+    pub fn span(&self) -> Span {
+        self.view.span
+    }
+
+    /// Return only the already checked canonical envelope and source
+    /// byte interval. Consuming the reader releases its source borrow
+    /// before a single-pass copy or independent readback.
+    pub fn into_geometry(self) -> SelectedGeometry {
+        SelectedGeometry {
+            header: self.view.header,
+            source: self.view.data.start as u64..self.view.data.end as u64,
+            span: self.view.span,
+        }
+    }
+}
+
+pub struct SelectedGeometry {
+    pub header: Vec<u8>,
+    source: Range<u64>,
+    pub span: Span,
+}
+
+impl SelectedGeometry {
+    pub fn byte_len(&self) -> u64 {
+        self.header.len() as u64 + self.source.end - self.source.start
+    }
+
+    /// Intersection with a bounded source block, relative to that
+    /// block. Empty and out-of-range blocks never contribute bytes.
+    pub fn intersection(&self, offset: u64, count: usize) -> Option<Range<usize>> {
+        let end = offset.checked_add(count as u64)?;
+        let first = offset.max(self.source.start);
+        let last = end.min(self.source.end);
+        (first < last).then(|| (first - offset) as usize..(last - offset) as usize)
+    }
+}
+
+impl<R: Read + Seek> Read for SelectedReader<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let limit = self.byte_len();
+        if buf.is_empty() || self.position >= limit {
+            return Ok(0);
+        }
+        let header = self.view.header.len() as u64;
+        if self.position < header {
+            let start = self.position as usize;
+            let count = buf.len().min(self.view.header.len() - start);
+            buf[..count].copy_from_slice(&self.view.header[start..start + count]);
+            self.position += count as u64;
+            return Ok(count);
+        }
+        let offset = self.view.data.start as u64 + self.position - header;
+        if self.source_position != offset {
+            self.source_position = self.source.seek(SeekFrom::Start(offset))?;
+        }
+        let count = buf.len().min((limit - self.position) as usize);
+        let got = self.source.read(&mut buf[..count])?;
+        if got == 0 {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        self.position += got as u64;
+        self.source_position += got as u64;
+        Ok(got)
+    }
+}
+
+impl<R: Read + Seek> Seek for SelectedReader<'_, R> {
+    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+        let next = match pos {
+            SeekFrom::Start(n) => i128::from(n),
+            SeekFrom::Current(n) => i128::from(self.position) + i128::from(n),
+            SeekFrom::End(n) => i128::from(self.byte_len()) + i128::from(n),
+        };
+        self.position = u64::try_from(next).map_err(|_| std::io::ErrorKind::InvalidInput)?;
+        Ok(self.position)
+    }
+}
+
 /// Materialize only the exact selected frames. Caller owns the stable
 /// descriptor and checks the full original digest independently.
 pub fn prepare_reader(
@@ -406,6 +511,84 @@ mod tests {
             assert!(Selection::fields(a, b).is_err());
         }
         assert!(Selection::arguments_read("01", "end").is_err());
+    }
+
+    #[test]
+    fn virtual_range_matches_materialized_bytes_seeks_and_admission() {
+        use pianino_recognition::audio;
+        let stop = AtomicBool::new(false);
+        for rate in [8000, 22050, 44100, 48000, 96000, 192000] {
+            let samples: Vec<_> = (0..rate + 113).map(|i| (i % 201 - 100) as i16).collect();
+            let source = wav(rate as u32, &samples);
+            for request in [
+                Selection {
+                    start_us: 0,
+                    end_us: None,
+                },
+                Selection {
+                    start_us: 10001,
+                    end_us: Some(85001),
+                },
+            ] {
+                let expected = prepare(&source, request).unwrap();
+                let mut cursor = std::io::Cursor::new(&source);
+                let mut selected =
+                    SelectedReader::new(&mut cursor, source.len() as u64, request).unwrap();
+                let size = selected.byte_len();
+                assert_eq!(size, expected.bytes.len() as u64);
+                assert_eq!(selected.span(), expected.span);
+                assert_eq!(
+                    audio::validate_compatible_wav_reader(&mut selected, size, &stop).unwrap(),
+                    audio::validate_compatible_wav_bytes(&expected.bytes, &stop).unwrap()
+                );
+                assert_eq!(
+                    audio::validate_selected_wav_reader(&mut selected, size, &stop).unwrap(),
+                    (expected.span.end - expected.span.first) as usize
+                );
+                assert_eq!(
+                    audio::assess_reader(&mut selected, size, &stop).unwrap(),
+                    audio::assess(&expected.bytes, &stop).unwrap()
+                );
+                for at in [0, 1, 43, 44, size / 2, size - 1, size, size + 1] {
+                    selected.seek(SeekFrom::Start(at)).unwrap();
+                    let mut got = Vec::new();
+                    selected.by_ref().take(71).read_to_end(&mut got).unwrap();
+                    let start = at.min(size) as usize;
+                    let end = (start + 71).min(size as usize);
+                    assert_eq!(got, expected.bytes[start..end]);
+                }
+                assert_eq!(selected.seek(SeekFrom::End(-1)).unwrap(), size - 1);
+                assert!(selected.seek(SeekFrom::End(-(size as i64) - 1)).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn one_pass_intersections_reconstruct_the_exact_selected_image() {
+        let samples: Vec<_> = (0..200_003).map(|i| (i % 20001) as i16).collect();
+        let source = wav(48000, &samples);
+        let request = Selection {
+            start_us: 10001,
+            end_us: Some(3900001),
+        };
+        let expected = prepare(&source, request).unwrap();
+        for block in [1usize, 17, 4096, 65536, source.len()] {
+            let mut reader = std::io::Cursor::new(&source);
+            let geometry = SelectedReader::new(&mut reader, source.len() as u64, request)
+                .unwrap()
+                .into_geometry();
+            assert_eq!(geometry.byte_len(), expected.bytes.len() as u64);
+            assert_eq!(geometry.span, expected.span);
+            let mut reconstructed = geometry.header.clone();
+            for (index, bytes) in source.chunks(block).enumerate() {
+                if let Some(part) = geometry.intersection((index * block) as u64, bytes.len()) {
+                    reconstructed.extend_from_slice(&bytes[part]);
+                }
+            }
+            assert_eq!(reconstructed, expected.bytes);
+            assert!(geometry.intersection(u64::MAX, 1).is_none());
+            assert!(geometry.intersection(0, 0).is_none());
+        }
     }
 
     #[test]
