@@ -2,11 +2,12 @@ name: Pianino Dettato expanded original-weight historical MIDI audit
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/historical-audit-recovery-*']
     # Model/arithmetic source changes justify expensive original-weight inference.
     # Python comparator/oracle and workflow maintenance run in the lightweight
     # cross-OS readback instead, reusing exact previously measured artifacts.
     paths:
+      - '.github/workflows/pianino-dettato-historical-expanded.yml'
       - 'rust/crates/recognition/src/dettato/engine.rs'
       - 'rust/crates/recognition/src/dettato/frontend.rs'
       - 'rust/crates/recognition/src/dettato/frontend/log_compat.rs'
@@ -20,7 +21,61 @@ permissions:
   actions: read
 
 jobs:
+  frozen-source-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0be664f707d70a8850ac9dd8a5e27d01c58f9b0d
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reconstruct the immutable original source proof from pinned producer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 0be664f707d70a8850ac9dd8a5e27d01c58f9b0d
+          python -m venv "$RUNNER_TEMP/frozen-source-venv"
+          py="$RUNNER_TEMP/frozen-source-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/frozen-original" --work "$RUNNER_TEMP/frozen-corpus"
+          mkdir "$RUNNER_TEMP/frozen-source-proof"
+          PYTHONPATH=rust/baseline/tools "$py" -B - "$RUNNER_TEMP" <<'PY'
+          import json, hashlib, sys
+          from pathlib import Path
+          from dettato_musicnet_mirror import checked_proof
+          root=Path(sys.argv[1])
+          source=root/"frozen-corpus/evidence/musicnet-mirror-proof.json"
+          raw=source.read_bytes()
+          proof=checked_proof(root/"frozen-original",root/"frozen-corpus")
+          assert proof==json.loads(raw)
+          assert proof["source_proof"]["corpus_json_sha256"]=="64001825123e2c84c56325b23f75c57c0eae6614062948715d089720b61907e7"
+          output=root/"frozen-source-proof"
+          (output/"musicnet-mirror-proof.json").write_bytes(raw)
+          (output/"commit.txt").write_text("0be664f707d70a8850ac9dd8a5e27d01c58f9b0d\n",encoding="ascii")
+          (output/"reconstructed-source.json").write_text(json.dumps({
+              "schema":"pianino.historical-source-reconstruction.v1",
+              "source_commit":"0be664f707d70a8850ac9dd8a5e27d01c58f9b0d",
+              "proof_sha256":hashlib.sha256(raw).hexdigest(),
+              "original_artifact_retrieved":False,
+              "reconstructed_from_frozen_source":True,
+              "production_acceptance":False
+          },indent=2)+"\n",encoding="utf-8")
+          PY
+          git diff --exit-code -- rust
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-reconstructed-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/frozen-source-proof/
+          retention-days: 14
+          if-no-files-found: error
+
   original-weight-expanded:
+    needs: frozen-source-provenance
     strategy:
       fail-fast: false
       matrix:
@@ -60,13 +115,25 @@ jobs:
           cargo build --release --frozen -p pianino-recognition --features frontend-research \
             --bin pianino-frontend-research
           cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
-      - name: Reuse original source provenance from earlier MusicNet mirror
+      - name: Retrieve exact same-run reconstructed original source proof
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          github-token: ${{ github.token }}
-          run-id: 49506896850
-          name: dettato-musicnet-mirror-49506896850-1
+          name: dettato-reconstructed-source-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/prior-musicnet
+      - name: Verify reconstruction provenance before use
+        run: |
+          python -B - "$RUNNER_TEMP/prior-musicnet" <<'PY'
+          import json,sys,hashlib
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          r=json.loads((p/"reconstructed-source.json").read_bytes())
+          assert r==dict(schema="pianino.historical-source-reconstruction.v1",
+              source_commit="0be664f707d70a8850ac9dd8a5e27d01c58f9b0d",
+              proof_sha256=hashlib.sha256((p/"musicnet-mirror-proof.json").read_bytes()).hexdigest(),
+              original_artifact_retrieved=False,reconstructed_from_frozen_source=True,
+              production_acceptance=False)
+          PY
+          cp "$RUNNER_TEMP/prior-musicnet/reconstructed-source.json" "$RUNNER_TEMP/expanded/"
       - name: Reproduce all three pinned original recordings and exact model files
         run: |
           python -m venv "$RUNNER_TEMP/historical-venv"
@@ -89,6 +156,49 @@ jobs:
           "$py" -B rust/baseline/tools/dettato_historical_expanded.py run \
             --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
             --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/expanded/expanded.json"
+      - name: Check out exact former 2628 original-weight implementation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c5b1384f31c9887af099d48688522869bfc74ebc
+          path: frozen-reference
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Recompute former historical 2628 result with frozen native executable
+        run: |
+          set -euo pipefail
+          test "$(git -C frozen-reference rev-parse HEAD)" = c5b1384f31c9887af099d48688522869bfc74ebc
+          (
+            cd frozen-reference/rust
+            cargo build --frozen --release -p pianino-recognition --features frontend-research \
+              --bin pianino-frontend-research
+          )
+          host=frozen-reference/rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          py="$RUNNER_TEMP/historical-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/historical-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/historical-venv/Scripts/python.exe"; fi
+          mkdir "$RUNNER_TEMP/expanded/previous"
+          "$py" -B frozen-reference/rust/baseline/tools/dettato_frontend_inference_study.py run \
+            --candidate historical-log --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
+            --output "$RUNNER_TEMP/expanded/previous/inference.json"
+          git -C frozen-reference rev-parse HEAD > "$RUNNER_TEMP/expanded/previous/commit.txt"
+          git -C frozen-reference diff --exit-code -- rust
+          python -B - "$RUNNER_TEMP/expanded/previous" "$host" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          p,host=map(Path,sys.argv[1:])
+          report=json.loads((p/"inference.json").read_bytes())
+          h=hashlib.sha256(host.read_bytes()).hexdigest()
+          assert report["host_sha256"]==h
+          (p/"reconstruction.json").write_text(json.dumps(dict(
+              schema="pianino.historical-inference-reconstruction.v1",
+              source_commit=(p/"commit.txt").read_text().strip(),
+              host_sha256=h,
+              inference_sha256=hashlib.sha256((p/"inference.json").read_bytes()).hexdigest(),
+              reconstructed=True,original_artifact_retrieved=False,
+              production_acceptance=False),indent=2)+"\n",encoding="utf-8")
+          PY
       - name: Preserve only aggregate hashes, classification metrics and process measurements
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -114,25 +224,30 @@ jobs:
         with:
           name: dettato-historical-expanded-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/windows
-      - name: Retrieve immutable original-weight 2628 historical result without inference
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49560459016
-          name: dettato-frontend-research-ubuntu-24.04-49560459016-1
-          path: ${{ runner.temp }}/prior-linux
-      - name: Retrieve prior Windows 2628 baseline and existing quality refusal
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49560459016
-          name: dettato-frontend-research-windows-2022-49560459016-1
-          path: ${{ runner.temp }}/prior-windows
+      - name: Verify both newly measured frozen reference identities
+        run: |
+          python -B - "$RUNNER_TEMP/linux" "$RUNNER_TEMP/windows" <<'PY'
+          import json,hashlib,sys
+          from pathlib import Path
+          sources=[]
+          for folder in map(Path,sys.argv[1:]):
+              sources.append(json.loads((folder/"reconstructed-source.json").read_bytes()))
+              p=folder/"previous"
+              r=json.loads((p/"reconstruction.json").read_bytes())
+              actual=json.loads((p/"inference.json").read_bytes())
+              assert r==dict(schema="pianino.historical-inference-reconstruction.v1",
+                  source_commit="c5b1384f31c9887af099d48688522869bfc74ebc",
+                  host_sha256=actual["host_sha256"],
+                  inference_sha256=hashlib.sha256((p/"inference.json").read_bytes()).hexdigest(),
+                  reconstructed=True,original_artifact_retrieved=False,production_acceptance=False)
+              assert (p/"commit.txt").read_text().strip()==r["source_commit"]
+          assert sources[0]==sources[1]
+          PY
       - name: Compare exact historical MIDI and annotation gates on both systems
         run: |
           python -B rust/baseline/tools/dettato_historical_expanded.py review \
             --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
-            --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" \
+            --prior-linux "$RUNNER_TEMP/linux/previous" --prior-windows "$RUNNER_TEMP/windows/previous" \
             --output "$RUNNER_TEMP/expanded-review.json"
       - name: Keep original-weight diagnosis, no release or automatic dispatch
         if: always()
@@ -140,4 +255,8 @@ jobs:
         with:
           name: dettato-historical-expanded-review-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
-          path: ${{ runner.temp }}/expanded-review.json
+          path: |
+            ${{ runner.temp }}/expanded-review.json
+            ${{ runner.temp }}/linux/reconstructed-source.json
+            ${{ runner.temp }}/linux/previous/reconstruction.json
+            ${{ runner.temp }}/windows/previous/reconstruction.json
