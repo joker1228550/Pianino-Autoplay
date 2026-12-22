@@ -271,6 +271,7 @@ fn directory_bounded(
 /// still pass the ordinary 30-minute decoder. This does not decode PCM.
 pub struct SelectionLayout {
     pub rate: u32,
+    pub channels: u16,
     pub frames: u64,
     pub frame_bytes: usize,
     pub format: Range<usize>,
@@ -287,6 +288,7 @@ pub fn selection_layout(bytes: &[u8], cancel: &AtomicBool) -> Result<SelectionLa
     )?;
     Ok(SelectionLayout {
         rate: directory.format.rate as u32,
+        channels: directory.format.channels as u16,
         frames: directory.frames as u64,
         frame_bytes: directory.format.stride(),
         format: directory.format_bytes,
@@ -327,6 +329,7 @@ pub fn validate_native_source(
     check(stop)?;
     Ok(SelectionLayout {
         rate: d.format.rate as u32,
+        channels: d.format.channels as u16,
         frames: d.frames as u64,
         frame_bytes: d.format.stride(),
         format: d.format_bytes,

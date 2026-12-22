@@ -651,6 +651,39 @@ impl DownloadedSource {
         })
     }
 
+    pub fn parse_with_info(
+        text: &str,
+        extension: &str,
+    ) -> Result<(Self, pianino_neon::recognition_selection::SourceGeometry), &'static str> {
+        use pianino_neon::recognition_selection::SourceGeometry;
+        let (old, info) = text.split_once("PIANINO-DOWNLOADED-SOURCE-INFO-1\n").ok_or(BAD)?;
+        let downloaded = Self::parse(old, extension)?;
+        let mut lines = info.lines();
+        let mut read = |key: &str| lines.next().and_then(|l| l.strip_prefix(key)).ok_or(BAD);
+        let decimal = |s: &str| -> Result<u64, &'static str> {
+            let n: u64 = s.parse().map_err(|_| BAD)?;
+            if n.to_string() != s {
+                return Err(BAD);
+            }
+            Ok(n)
+        };
+        if decimal(read("source.bytes=")?)? != downloaded.bytes
+            || read("source.sha256=")? != downloaded.digest
+        {
+            return Err(BAD);
+        }
+        let rate = u32::try_from(decimal(read("source.rate=")?)?).map_err(|_| BAD)?;
+        let channels = u16::try_from(decimal(read("source.channels=")?)?).map_err(|_| BAD)?;
+        let frames = decimal(read("source.frames=")?)?;
+        let geometry = SourceGeometry::new(rate, channels, frames).map_err(|_| BAD)?;
+        if read("activation=")? != "none" || lines.next().is_some() || !info.ends_with('\n')
+            || info.contains('\r')
+        {
+            return Err(BAD);
+        }
+        Ok((downloaded, geometry))
+    }
+
     pub fn matches_plan(&self, text: &str) -> bool {
         let expected = format!("source.bytes={}", self.bytes);
         let mut sizes = text
@@ -698,6 +731,31 @@ mod link_receipt_tests {
         assert!(DownloadedSource::parse(&text, "mp3").is_err());
         assert!(DownloadedSource::parse(&text.replace("1024", "536870912"), "ogg").is_ok());
     }
+
+    #[test]
+    fn downloaded_geometry_is_bound_to_original_hash_and_exact_source_clock() {
+        use pianino_neon::recognition_selection::Selection;
+        let digest = "1".repeat(64);
+        let prefix = format!("status=downloaded\nformat=wav\nbytes=75497516\nsha256={digest}\nreadback=verified\nactivation=none\n");
+        let text = format!("{prefix}PIANINO-DOWNLOADED-SOURCE-INFO-1\nsource.bytes=75497516\nsource.sha256={digest}\nsource.rate=8000\nsource.channels=1\nsource.frames=37748736\nactivation=none\n");
+        let (_, geometry) = DownloadedSource::parse_with_info(&text, "wav").unwrap();
+        assert_eq!(geometry.duration_label(), "1:18:38.592");
+        assert!(geometry.selection(None).is_err());
+        assert_eq!(geometry.selection(Some(Selection { start_us: 3600_000_001, end_us: Some(3601_000_001) })).unwrap(), 28800001..28808001);
+        for bad in [
+            text.replace("source.bytes=75497516", "source.bytes=75497517"),
+            text.replace(&format!("source.sha256={digest}"), &format!("source.sha256={}", "2".repeat(64))),
+            text.replace("source.rate=8000", "source.rate=7999"),
+            text.replace("source.channels=1", "source.channels=3"),
+            text.replace("source.frames=37748736", "source.frames=86400001"),
+            text.replace("source.frames=37748736", "source.frames=037748736"),
+            format!("{text}activation=none\n"),
+        ] {
+            assert!(DownloadedSource::parse_with_info(&bad, "wav").is_err());
+        }
+        assert!(DownloadedSource::parse_with_info(&prefix, "wav").is_err());
+    }
+
 }
 
 /// The new probe is separate from the canonical JOB-4 approval. Recompute
