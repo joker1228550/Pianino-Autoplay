@@ -431,7 +431,6 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadedSource {
     pub bytes: u64,
@@ -468,7 +467,9 @@ impl DownloadedSource {
 
     pub fn matches_plan(&self, text: &str) -> bool {
         let expected = format!("source.bytes={}", self.bytes);
-        let mut sizes = text.lines().filter(|line| line.starts_with("source.bytes="));
+        let mut sizes = text
+            .lines()
+            .filter(|line| line.starts_with("source.bytes="));
         sizes.next() == Some(expected.as_str())
             && sizes.next().is_none()
             && hash(text, "source.sha256").ok().as_ref() == Some(&self.digest)

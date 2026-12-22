@@ -4,14 +4,14 @@
 #[path = "../../network/address.rs"]
 #[allow(dead_code)]
 mod address;
-#[path = "../../network/recognition_link_input.rs"]
-mod link_input;
 #[cfg(windows)]
 #[path = "../../network/checked_transport.rs"]
 mod checked_transport;
 #[path = "../../network/http.rs"]
 #[allow(dead_code)]
 mod http;
+#[path = "../../network/recognition_link_input.rs"]
+mod link_input;
 #[cfg(windows)]
 #[path = "../../network/tls.rs"]
 mod tls;
@@ -21,10 +21,7 @@ use crate::{State, checked_path, state, verify};
 use address::Address;
 use link_input::{BAD, Format, Link, VIDEO, parse};
 use pianino_midi::project_file::sha256;
-use pianino_neon::{
-    recognition_selection::Selection,
-    recognition_source,
-};
+use pianino_neon::{recognition_selection::Selection, recognition_source};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 use std::{
@@ -72,7 +69,6 @@ impl Format {
         cancelled(stop)
     }
 }
-
 
 fn cancelled(stop: &AtomicBool) -> Result<()> {
     if stop.load(Ordering::Acquire) {

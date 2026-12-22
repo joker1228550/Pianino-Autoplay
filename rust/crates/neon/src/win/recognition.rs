@@ -104,7 +104,12 @@ enum Task {
     List,
     Change,
     SourceAdd,
-    Plan(PathBuf, Option<Selection>, Options, Option<protocol::DownloadedSource>),
+    Plan(
+        PathBuf,
+        Option<Selection>,
+        Options,
+        Option<protocol::DownloadedSource>,
+    ),
     Download {
         url: String,
         path: PathBuf,
@@ -851,12 +856,8 @@ impl Panel {
             root.as_os_str().to_owned(),
             target.as_os_str().to_owned(),
         ];
-        let (work, cancel) = command::spawn_link(
-            self.exe.clone(),
-            a,
-            packet,
-            Duration::from_secs(240),
-        )?;
+        let (work, cancel) =
+            command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(240))?;
         self.pending = Some(Pending {
             task: Task::Download {
                 url,
@@ -1337,7 +1338,9 @@ impl Panel {
                             || selected_range(hwnd)? != selection
                             || self.options != options
                         {
-                            return Err("Исходник сохранён, но выбор изменился. Откройте файл явно.".into());
+                            return Err(
+                                "Исходник сохранён, но выбор изменился. Откройте файл явно.".into(),
+                            );
                         }
                         put(hwnd, WAV, target.to_str().ok_or("Путь не подтверждён.")?);
                         if cancel_requested {
@@ -1360,7 +1363,10 @@ impl Panel {
                     notice(hwnd, &error);
                 }
                 (Task::Plan(path, selection, options, downloaded), Ok(text)) => {
-                    if downloaded.as_ref().is_some_and(|source| !source.matches_plan(&text)) {
+                    if downloaded
+                        .as_ref()
+                        .is_some_and(|source| !source.matches_plan(&text))
+                    {
                         self.proposal = None;
                         notice(hwnd, "Полученный файл изменился. Повторите проверку явно.");
                         self.update(hwnd);

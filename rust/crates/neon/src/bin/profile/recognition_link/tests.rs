@@ -233,8 +233,14 @@ fn downloaded_ogg_and_native_compressed_inputs_keep_exact_encoded_bytes() {
     )];
     if cfg!(windows) {
         cases.extend([
-            ("mp3", &include_bytes!("../../../../../../fixtures/p09/synthetic.mp3")[..]),
-            ("flac", &include_bytes!("../../../../../../fixtures/p09/synthetic.flac")[..]),
+            (
+                "mp3",
+                &include_bytes!("../../../../../../fixtures/p09/synthetic.mp3")[..],
+            ),
+            (
+                "flac",
+                &include_bytes!("../../../../../../fixtures/p09/synthetic.flac")[..],
+            ),
         ]);
     }
     for (extension, bytes) in cases {
@@ -251,9 +257,12 @@ fn downloaded_ogg_and_native_compressed_inputs_keep_exact_encoded_bytes() {
     let bad = temp.0.join("truncated.ogg");
     let bytes = include_bytes!("../../../../../../fixtures/p09/stereo-22050.ogg");
     assert!(
-        download("https://media.example.org/truncated.ogg", &bad, &stop, |_, _| {
-            Ok(http::response(200, bytes[..bytes.len() - 1].to_vec()))
-        })
+        download(
+            "https://media.example.org/truncated.ogg",
+            &bad,
+            &stop,
+            |_, _| { Ok(http::response(200, bytes[..bytes.len() - 1].to_vec())) }
+        )
         .is_err()
     );
     assert!(!bad.exists());

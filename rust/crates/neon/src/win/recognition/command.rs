@@ -93,7 +93,17 @@ pub(in crate::win) fn spawn_cooperative(
     let stop = Arc::clone(&cancel.0);
     let work = thread::Builder::new()
         .name("recognition-wav-export".into())
-        .spawn(move || run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, Mode::Wav))
+        .spawn(move || {
+            run_mode(
+                &exe,
+                &args,
+                &stop,
+                budget,
+                OUTPUT_LIMIT,
+                ERROR_LIMIT,
+                Mode::Wav,
+            )
+        })
         .map_err(|_| "Не удалось создать фоновый экспорт WAV.")?;
     Ok((work, cancel))
 }
@@ -109,7 +119,15 @@ pub(super) fn spawn_link(
     let work = thread::Builder::new()
         .name("recognition-link-download".into())
         .spawn(move || {
-            run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, Mode::Link(&packet))
+            run_mode(
+                &exe,
+                &args,
+                &stop,
+                budget,
+                OUTPUT_LIMIT,
+                ERROR_LIMIT,
+                Mode::Link(&packet),
+            )
         })
         .map_err(|_| "Не удалось создать задачу получения аудио.")?;
     Ok((work, cancel))
@@ -146,7 +164,15 @@ pub(in crate::win) fn run(
     output_limit: usize,
     error_limit: usize,
 ) -> Result<String> {
-    run_mode(exe, args, stop, budget, output_limit, error_limit, Mode::Hard)
+    run_mode(
+        exe,
+        args,
+        stop,
+        budget,
+        output_limit,
+        error_limit,
+        Mode::Hard,
+    )
 }
 
 fn run_mode(

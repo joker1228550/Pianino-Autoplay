@@ -2,7 +2,8 @@
 use super::address::Address;
 use pianino_neon::recognition_source::Codec;
 
-pub(super) const BAD: &str = "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC или OGG либо один ролик YouTube.";
+pub(super) const BAD: &str =
+    "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC или OGG либо один ролик YouTube.";
 pub(super) const VIDEO: &str = "Ссылка YouTube распознана, но получение аудио пока не поддерживается. Выберите разрешённый локальный аудиофайл.";
 const URL_LIMIT: usize = 8192;
 
@@ -31,7 +32,6 @@ impl Format {
             _ => return None,
         })
     }
-
 }
 
 #[derive(Debug, PartialEq, Eq)]

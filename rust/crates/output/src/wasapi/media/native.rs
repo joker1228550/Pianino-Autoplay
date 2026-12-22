@@ -98,6 +98,20 @@ impl NativeReader {
         if wide.contains(&0) {
             return Err("Недопустимый путь аудиофайла.".into());
         }
+        // MFCreateSourceReaderFromURL may treat a verbatim disk path as an
+        // unsupported network URL. Strip only the verified disk prefix, and
+        // only if Windows resolves both spellings to exactly the same path.
+        if matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::VerbatimDisk(_)))
+        {
+            use std::os::windows::ffi::OsStringExt;
+            let ordinary = std::path::PathBuf::from(std::ffi::OsString::from_wide(&wide[4..]));
+            let original = std::fs::canonicalize(path)
+                .map_err(|_| "Не удалось проверить длинный путь аудио.")?;
+            if std::fs::canonicalize(&ordinary).ok().as_ref() != Some(&original) {
+                return Err("Длинный путь аудио нельзя безопасно передать декодеру Windows.".into());
+            }
+            wide = ordinary.as_os_str().encode_wide().collect();
+        }
         wide.push(0);
         let runtime = Runtime::open()?;
         // SAFETY: only the validated absolute disk path reaches Media Foundation.
