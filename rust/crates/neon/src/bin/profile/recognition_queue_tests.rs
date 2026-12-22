@@ -1072,7 +1072,7 @@ fn streaming_original_copy_refuses_changed_approved_source_before_publication() 
     fs::write(&f.wav, changed).unwrap();
     assert!(publish_source(&queue, OTHER, plan.spec, plan.prepared.bytes, Some(&f.wav)).is_err());
     assert!(!queue.path.join("jobs").join(OTHER).exists());
-    assert_eq!(queue.ids().unwrap().len(), 0);
+    assert_eq!(queue.ids().unwrap(), vec![ID.to_owned()]);
     fs::write(&f.wav, &f.bytes).unwrap();
     let plan = range_plan(&queue, &f.wav, request).unwrap();
     let expected = plan.prepared.bytes.clone();
