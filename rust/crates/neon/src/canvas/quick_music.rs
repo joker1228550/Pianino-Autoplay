@@ -438,7 +438,6 @@ impl Canvas<'_> {
             if p.error { 0xffa6ac } else { MUTED },
             0,
         );
-
     }
 }
 
