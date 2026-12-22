@@ -32,8 +32,9 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect_samples(samples,pid,seconds):
-    require(seconds in (SECONDS,HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS) and isinstance(samples,list)
+def inspect_samples(samples,pid,seconds,*,development_smoke=False):
+    require((seconds in (SECONDS,HOUR_SECONDS,GITHUB_LONG_SECONDS,EIGHT_HOUR_SECONDS)
+             or development_smoke is True and seconds == 60) and isinstance(samples,list)
             and seconds//5-2<=len(samples)<=6000, "Mixed cycle workload incomplete")
     fields=set(COUNTERS)|{"cpu_100ns","cycle","elapsed_ms","action_ms","run_id","stopped","hud_cancelled","pid"}
     for index,row in enumerate(samples,1):

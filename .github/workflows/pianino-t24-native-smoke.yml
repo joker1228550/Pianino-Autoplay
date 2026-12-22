@@ -1,0 +1,85 @@
+name: Pianino T24 actual native journal smoke before Portable acceptance
+
+on:
+  push:
+    branches: ['verification/t24-native-smoke-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-t24-native-smoke-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Retain strict historical and candidate readers
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
+          python -B rust/baseline/tools/portable_journal_receipt.py --self-test
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover exact pinned assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't24-native'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned reference assets unavailable' }
+      - name: Build actual native Studio and companion
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Run actual 60s native manual-journal workload and readback
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't24-native'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact development input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+          python -B rust/baseline/tools/t24_native_smoke.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/inputs.json" "$root/proof/smoke" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual native smoke failed; retain raw evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-t24-native-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t24-native/proof/**
+          retention-days: 14
+          if-no-files-found: error
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-t24-native-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently verify actual source-bound journal without executing PE
+        run: python -B rust/baseline/tools/t24_native_smoke.py proof/bin/pianino-neon.exe proof/bin/piano.bin proof/inputs.json proof/smoke "$GITHUB_SHA" --readback

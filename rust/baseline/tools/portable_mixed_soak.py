@@ -159,6 +159,15 @@ class Soak(NativeProof):
         before=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
         self.evidence["inventory_before"]=before
         self.exe,self.bank=bundle/"Pianino_Studio.exe",bundle/"bank.bin"
+        self.run_workload(private,work,seconds)
+        after=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
+        self.evidence["inventory_after"]=after
+        require(after==before,"Portable changed")
+        self.evidence["passed"]=True
+
+    def run_workload(self,private,work,seconds):
+        # Shared actual workload. Only the caller may certify package
+        # provenance; development smoke cannot stand in for Portable.
         self.midi=private/"fixture.mid"
         self.midi.write_bytes(fixture_bytes())
         self.profile=work/"desktop-settings.v1"
@@ -199,15 +208,12 @@ class Soak(NativeProof):
         self.capture("soak-final.png")
         self.close()
         require(self.ui.wait_process(self.handle,0)==0,"Retained process handle not signalled")
-        after=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
-        self.evidence["inventory_after"]=after
-        require(after==before and self.midi.read_bytes()==fixture_bytes(),"Portable or source changed")
+        require(self.midi.read_bytes()==fixture_bytes(),"Source MIDI changed")
+        self.finish_workload()
         summary=resource_summary(self.evidence["samples"])
         self.evidence["resources"]=summary
         require(summary["private_growth_within_10_percent"] and summary["handle_medians_not_increased"],
                 "Short resource screen exceeded limits; retain raw evidence")
-        self.finish_workload()
-        self.evidence["passed"]=True
 
 
 def execute(proof, seconds):

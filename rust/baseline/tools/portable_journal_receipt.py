@@ -184,10 +184,7 @@ def continuous(report, seconds):
             "T24 continuous workload coverage")
 
 
-def verify(archive,pin,evidence,seconds,baseline=None):
-    result=verify_soak(archive,evidence,source_commit=pin["source_commit"],
-                       portable_sha256=pin["sha256"],candidate_seconds=seconds)
-    report=json.loads(read_file(evidence/"result.json",8*1024*1024))
+def verify_retained_journal(evidence,report,commit,seconds):
     continuous(report,seconds)
     m=report["manual_journal"]
     require(m["schema"]=="pianino.t24.manual-journal.v1" and m["physical_acceptance"] is False
@@ -217,13 +214,21 @@ def verify(archive,pin,evidence,seconds,baseline=None):
             break
         parts.append(blobs.pop(name))
     require(not blobs,"T24 foreign, missing or reordered segments")
-    raw=journal_chain(parts,pin["source_commit"])
+    raw=journal_chain(parts,commit)
     trace=verify_trace(raw,resource,report["samples"],seconds)
     trace["segments"]=len(parts)
     trace["ui_transcripts"]={
         tag:verify_ui(evidence/("journal-uia-"+tag),m["actions"][tag],
                       report["pid"],report["hwnd"],tag=="begin")
         for tag in ("begin","end")}
+    return trace
+
+
+def verify(archive,pin,evidence,seconds,baseline=None):
+    result=verify_soak(archive,evidence,source_commit=pin["source_commit"],
+                       portable_sha256=pin["sha256"],candidate_seconds=seconds)
+    report=json.loads(read_file(evidence/"result.json",8*1024*1024))
+    trace=verify_retained_journal(evidence,report,pin["source_commit"],seconds)
     result.update(schema=SCHEMA,manual_recording_verified=True,trace=trace,
                   hosted_long_journal_verified=seconds==21000,
                   full_T24_accepted=False,physical_accepted=False,release_accepted=False)
