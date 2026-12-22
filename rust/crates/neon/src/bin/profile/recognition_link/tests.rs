@@ -367,3 +367,68 @@ fn cancelling_at_validation_never_publishes_the_verified_download() {
     assert!(!target.exists());
     assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
 }
+
+#[test]
+fn large_original_stream_and_long_source_are_not_a_full_analysis_request() {
+    // 72 MiB of deterministic PCM16 at 8 kHz is over the previous
+    // network ceiling and over 30 minutes, but below three hours.
+    // Generate bounded blocks; do not hold a complete encoded image.
+    let folder = Temp::new();
+    let target = folder.0.join("long.wav");
+    let stop = AtomicBool::new(false);
+    let pcm = 72 * 1024 * 1024usize;
+    let total = pcm + 44;
+    let mut header = wav()[..44].to_vec();
+    header[4..8].copy_from_slice(&((total-8) as u32).to_le_bytes());
+    header[24..28].copy_from_slice(&8000u32.to_le_bytes());
+    header[28..32].copy_from_slice(&16000u32.to_le_bytes());
+    header[40..44].copy_from_slice(&(pcm as u32).to_le_bytes());
+    let chunk = [0u8; 65536];
+    let mut expected = Sha256::new();
+    expected.update(&header).unwrap();
+    let mut progress = Vec::new();
+    let result = download_stream(URL, &target, &stop, |_, _, sink| {
+        (sink.progress)(0, Some(total));
+        sink.output.write_all(&header).unwrap();
+        let mut done = 44;
+        for _ in 0..pcm/chunk.len() {
+            sink.output.write_all(&chunk).unwrap();
+            expected.update(&chunk).unwrap();
+            done += chunk.len();
+            (sink.progress)(done, Some(total));
+        }
+        Ok((http::response(200, Vec::new()), done))
+    }, |line| progress.push(line.to_owned())).unwrap();
+    assert_eq!(result.bytes, total);
+    assert_eq!(result.digest, expected.finish());
+    assert_eq!(fs::metadata(&target).unwrap().len(), total as u64);
+    let mut file = File::open(&target).unwrap();
+    let layout = pianino_recognition::audio::validate_native_source(&mut file, total as u64, &stop).unwrap();
+    assert!(layout.frames > 1800*8000);
+    assert!(layout.frames <= 10800*8000);
+    assert!(progress.iter().any(|line| line == &receive_label(total, Some(total))));
+    assert_eq!(progress.last().unwrap(), &format!("link-progress=publish;bytes={total}"));
+    only_target(&folder);
+}
+
+#[test]
+fn absolute_512_mib_source_boundary_is_structural_and_rejects_oversize() {
+    let folder = Temp::new();
+    let target = folder.0.join("boundary.wav");
+    let stop = AtomicBool::new(false);
+    let total = LIMIT;
+    let mut header = wav()[..44].to_vec();
+    header[4..8].copy_from_slice(&((total-8) as u32).to_le_bytes());
+    // 44.1 kHz PCM16: 512 MiB is within the source duration bound.
+    header[24..28].copy_from_slice(&44100u32.to_le_bytes());
+    header[28..32].copy_from_slice(&88200u32.to_le_bytes());
+    header[40..44].copy_from_slice(&((total-44) as u32).to_le_bytes());
+    let mut file = OpenOptions::new().read(true).write(true).create_new(true).open(&target).unwrap();
+    file.write_all(&header).unwrap();
+    file.set_len(total as u64).unwrap();
+    let layout = pianino_recognition::audio::validate_native_source(&mut file, total as u64, &stop).unwrap();
+    assert_eq!(layout.frames, ((total-44)/2) as u64);
+    assert!(pianino_recognition::audio::validate_native_source(&mut file, total as u64+1, &stop).is_err());
+    assert!(check_body(200, LIMIT).is_ok());
+    assert!(check_body(200, LIMIT+1).is_err());
+}

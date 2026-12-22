@@ -22,14 +22,16 @@ use super::{destination::Directory, hex, probe, publication};
 use crate::{State, checked_path, state, verify};
 use address::Address;
 use link_input::{BAD, Format, Link, VIDEO, parse};
-use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
-use pianino_neon::{recognition_selection::Selection, recognition_source};
+use pianino_midi::project_file::{Sha256, sha256_reader};
+#[cfg(test)]
+use pianino_midi::project_file::sha256;
+use pianino_neon::{recognition_selection::SOURCE_LIMIT, recognition_source};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 use std::{
     ffi::OsString,
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -37,7 +39,7 @@ use std::{
     },
 };
 
-const LIMIT: usize = 64 * 1024 * 1024;
+const LIMIT: usize = SOURCE_LIMIT;
 const CANCEL: &str = "Получение исходника отменено до публикации.";
 const OUTPUT: &str = "Выберите новый локальный файл с расширением исходной записи.";
 const INCOMPLETE: &str = "Не удалось подтвердить полную запись исходника.";
@@ -48,30 +50,29 @@ impl Format {
         cancelled(stop)?;
         match self {
             Self::Wav => {
-                let bytes = verify::read_stable_limited(
+                let observed = verify::with_stable_file(
                     &probe(path.to_owned(), "recognition-link-source"),
                     receipt.bytes as u64,
+                    |file, size| {
+                        if size != receipt.bytes as u64 {
+                            return Err(INCOMPLETE);
+                        }
+                        let mut input = file;
+                        pianino_recognition::audio::validate_native_source(&mut input, size, stop)
+                            .map_err(|_| "WAV не прошёл полную проверку структуры или отсчётов.")?;
+                        input.seek(SeekFrom::Start(0)).map_err(|_| INCOMPLETE)?;
+                        sha256_reader(input, stop).map_err(|_| INCOMPLETE)
+                    },
                 )?;
-                if bytes.len() != receipt.bytes || sha256(&bytes) != receipt.digest {
+                if observed != receipt.digest {
                     return Err(INCOMPLETE.into());
                 }
-                let mut source = pianino_recognition::audio::SourceBytes::open(&bytes, stop)?;
-                source.validate(stop)?;
             }
             Self::Compressed(codec) => {
-                // Scan the complete native stream but retain only the first
-                // frame of decoded PCM. No whole-song conversion or inference.
-                let prepared = recognition_source::prepare(
-                    path,
-                    Selection {
-                        start_us: 0,
-                        end_us: Some(1),
-                    },
-                    stop,
-                )?;
-                if prepared.original.len() != receipt.bytes
-                    || sha256(&prepared.original) != receipt.digest
-                    || prepared.codec != codec
+                let verified = recognition_source::verify_encoded_source(path, stop)?;
+                if verified.bytes != receipt.bytes as u64
+                    || verified.digest != receipt.digest
+                    || verified.codec != codec
                 {
                     return Err(INCOMPLETE.into());
                 }
@@ -107,7 +108,7 @@ fn fetch(
     {
         checked_transport::get_into(
             address,
-            Instant::now() + Duration::from_secs(120),
+            Instant::now() + Duration::from_secs(600),
             stop,
             "audio/wav, audio/mpeg, audio/flac, audio/ogg, audio/mp4, video/mp4, application/ogg, application/octet-stream",
             LIMIT,
@@ -125,7 +126,7 @@ fn fetch(
 fn check_body(status: u16, bytes: usize) -> Result<()> {
     match status {
         200 if bytes != 0 && bytes <= LIMIT => Ok(()),
-        200 => Err("Пустой исходник или размер больше 64 МиБ.".into()),
+        200 => Err("Пустой исходник или размер больше 512 МиБ.".into()),
         301 | 302 | 303 | 307 | 308 => {
             Err("Перенаправление запрещено. Укажите прямой адрес аудиофайла.".into())
         }

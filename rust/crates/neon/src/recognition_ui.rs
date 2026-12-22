@@ -448,7 +448,7 @@ pub enum TransferProgress {
 
 impl TransferProgress {
     pub fn observe(&mut self, line: &str) {
-        self.observe_bounded(line, 64 * 1024 * 1024);
+        self.observe_bounded(line, pianino_neon::recognition_selection::SOURCE_LIMIT as u64);
     }
 
     pub fn observe_bounded(&mut self, line: &str, limit: u64) {
@@ -556,18 +556,19 @@ mod transfer_progress_tests {
     }
 
     #[test]
-    fn model_transfer_bound_does_not_raise_audio_download_limit() {
+    fn model_and_audio_transfer_limits_are_independent() {
         let mut audio = P::default();
         let mut models = P::default();
         let limit = pianino_neon::model_package::ARCHIVE_LIMIT;
-        let start = format!("link-progress=receive;bytes=0;total={limit}");
+        let audio_limit = pianino_neon::recognition_selection::SOURCE_LIMIT as u64;
+        let start = format!("link-progress=receive;bytes=0;total={audio_limit}");
         audio.observe(&start);
-        assert_eq!(audio, P::Invalid);
+        assert_eq!(audio, P::Receiving { bytes: 0, total: Some(audio_limit) });
         models.observe_bounded(&start, limit);
-        models.observe_bounded(
-            &format!("link-progress=receive;bytes={limit};total={limit}"),
-            limit,
-        );
+        assert_eq!(models, P::Invalid);
+        let mut models = P::default();
+        models.observe_bounded(&format!("link-progress=receive;bytes=0;total={limit}"), limit);
+        models.observe_bounded(&format!("link-progress=receive;bytes={limit};total={limit}"), limit);
         models.observe_bounded(&format!("link-progress=validate;bytes={limit}"), limit);
         assert_eq!(models, P::Validating(limit));
         assert!(models.model_label().contains("подписи"));
@@ -577,7 +578,7 @@ mod transfer_progress_tests {
     fn progress_rejects_invented_counts_regressions_and_phase_skips() {
         for bad in [
             "link-progress=receive;bytes=9;total=1000",
-            "link-progress=receive;bytes=0;total=67108865",
+            "link-progress=receive;bytes=0;total=536870913",
             "link-progress=publish;bytes=1000",
             "link-progress=receive;bytes=00;total=unknown",
         ] {
@@ -620,7 +621,7 @@ impl DownloadedSource {
             || !matches!(extension, "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4")
             || format.strip_prefix("format=") != Some(extension)
             || count == 0
-            || count > 64 * 1024 * 1024
+            || count > pianino_neon::recognition_selection::SOURCE_LIMIT as u64
             || count.to_string() != size
             || !hex(value, 64)
             || *readback != "readback=verified"
@@ -672,7 +673,7 @@ mod link_receipt_tests {
         }
         for bad in [
             text.replace("1024", "01024"),
-            text.replace("1024", "67108865"),
+            text.replace("1024", "536870913"),
             text.replace("activation=none", "activation=run"),
             text.replace("readback=verified", "readback=unknown"),
             format!("{text}extra=field\n"),
@@ -680,6 +681,7 @@ mod link_receipt_tests {
             assert!(DownloadedSource::parse(&bad, "ogg").is_err());
         }
         assert!(DownloadedSource::parse(&text, "mp3").is_err());
+        assert!(DownloadedSource::parse(&text.replace("1024", "536870912"), "ogg").is_ok());
     }
 }
 

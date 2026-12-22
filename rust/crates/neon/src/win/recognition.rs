@@ -981,7 +981,7 @@ impl Panel {
             target.as_os_str().to_owned(),
         ];
         let (work, cancel, progress) =
-            command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(240))?;
+            command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(960))?;
         self.pending = Some(Pending {
             task: Task::Download {
                 url,

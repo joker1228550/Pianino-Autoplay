@@ -4,7 +4,7 @@
 use crate::recognition_selection::{SOURCE_LIMIT, Selection, Span};
 use std::{
     fs::{self, File, OpenOptions},
-    io::Read,
+    io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -240,6 +240,75 @@ impl Decoder {
     }
 }
 
+/// A validation-only source receipt. It binds the actual encoded file to
+/// its native audio geometry, without constructing a selected PCM buffer.
+#[derive(Debug, PartialEq, Eq)]
+pub struct VerifiedSource {
+    pub bytes: u64,
+    pub digest: [u8; 32],
+    pub rate: u32,
+    pub channels: u16,
+    pub frames: u64,
+    pub codec: Codec,
+}
+
+pub fn verify_encoded_source(path: &Path, stop: &AtomicBool) -> Result<VerifiedSource, String> {
+    let codec = Codec::from_path(path).ok_or(BAD)?;
+    let mut lease = Lease::open(path, stop)?;
+    match codec {
+        Codec::M4aAac | Codec::Mp4Aac => {
+            isobmff::verify_reader(&mut lease.file, lease.bytes, codec == Codec::Mp4Aac, stop)?;
+        }
+        _ => {
+            let mut header = [0u8; 4];
+            lease.file.read_exact(&mut header).map_err(|_| BAD)?;
+            codec.verify_header(&header)?;
+        }
+    }
+    lease.check(stop)?;
+    lease.file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    let digest = pianino_midi::project_file::sha256_reader(&mut lease.file, stop)
+        .map_err(|_| BAD)?;
+    lease.check(stop)?;
+    let mut decoder = Decoder::open(path, codec, stop)?;
+    let rate = decoder.rate();
+    let channels = decoder.channels();
+    if !(8000..=192000).contains(&rate) || !(1..=2).contains(&channels) {
+        return Err(BAD.into());
+    }
+    let mut frames = 0u64;
+    let mut block = [0f32; BLOCK * 2];
+    let stride = usize::from(channels);
+    loop {
+        lease.check(stop)?;
+        let n = decoder.read(&mut block[..BLOCK * stride], stop)?;
+        if n > BLOCK || block[..n.min(BLOCK) * stride].iter().any(|s| !s.is_finite()) {
+            return Err(BAD.into());
+        }
+        if n == 0 {
+            break;
+        }
+        frames = frames.checked_add(n as u64).ok_or(BAD)?;
+        if frames > 10800 * u64::from(rate) {
+            return Err("Исходная запись длиннее трёх часов.".into());
+        }
+    }
+    if frames == 0 {
+        return Err(BAD.into());
+    }
+    drop(decoder);
+    lease.check(stop)?;
+    #[cfg(not(windows))]
+    {
+        lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
+        if pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| CHANGED)? != digest {
+            return Err(CHANGED.into());
+        }
+    }
+    lease.check(stop)?;
+    Ok(VerifiedSource { bytes: lease.bytes, digest, rate, channels, frames, codec })
+}
+
 pub struct Prepared {
     pub original: Vec<u8>,
     pub bytes: Vec<u8>,
@@ -406,7 +475,6 @@ pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<P
     // bytes again on platforms where the OS has no mandatory share lease.
     #[cfg(not(windows))]
     {
-        use std::io::{Seek, SeekFrom};
         lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
         if lease.bytes(stop)? != original {
             return Err(CHANGED.into());
