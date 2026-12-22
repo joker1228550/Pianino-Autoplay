@@ -1,0 +1,6 @@
+# T18/T34 — exact bounded instrument grouping candidate
+Parent f635375d, parallel to the active Studio PR #23 cb66b6ca. Do not restart or merge that candidate just to execute independent recognition work.
+
+Candidate PIANINO_DETTATO_GROUPING_OPT=1 only, default unchanged: compact ascending active set with cached per-scan nearest distance, unchanged weighted F64 updates and tie order, single-pass root resolution; one-sided overlap components avoid Hungarian matrix/workspace; select exactly the largest 600 tracklets by a total comparator without full sorting; refinement lookup and lazy absorption allocation. General Hungarian, model weights, note times, labels, output arithmetic and strict quality conditions unchanged.
+
+Core: compare both cluster paths on weighted ties, cut boundaries, cancellation, invalid/overflow inputs, all 19683 weighted 3x3 graphs and 4096 disjoint overlap pairs; top-tracklet boundary ties through 200000 entries. Paired component timing at 128/512/1024/2048/4096 rows. Same original-weight host and same cap on three frozen MusicNet classes (1759 solo piano, 2628 mixed, 2191 non-piano), actual route receipts, byte-exact MIDI and segment/stitch, real process CPU/wall/RSS. No claim of improvement or quality admission until measured. Historical 2382/2628 strict refusals, physical P09 and T24/T34 endurance remain open. No EXE or release.

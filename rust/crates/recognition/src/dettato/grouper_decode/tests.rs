@@ -353,3 +353,19 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
         assert!(groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop).is_err());
     }
 }
+
+#[test]
+fn partial_top_tracklets_match_full_order_including_boundary_ties() {
+    for n in [0, 1, 599, 600, 601, 4096, 200_000] {
+        let sizes: Vec<_> = (0..n).map(|i| (i * 7919 + 11) % 17 + 1).collect();
+        assert_eq!(
+            largest_tracklets(&sizes, true),
+            largest_tracklets(&sizes, false)
+        );
+        let ties = vec![7; n];
+        assert_eq!(
+            largest_tracklets(&ties, true),
+            largest_tracklets(&ties, false)
+        );
+    }
+}

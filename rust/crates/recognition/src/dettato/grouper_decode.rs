@@ -6,7 +6,7 @@
 use super::{
     INVALID, Track, check,
     grouper::Row,
-    grouper_cluster::{compact, linkage, overlap},
+    grouper_cluster::{compact, grouping_optimized, linkage, overlap},
     grouper_model::Model,
     grouper_predictions::{
         SongPredictions, WindowPrediction, blend_track_log, label_track, posterior_top_two, select,
@@ -332,6 +332,19 @@ impl Centres {
     }
 }
 
+fn largest_tracklets(sizes: &[usize], candidate: bool) -> Vec<usize> {
+    let mut selected: Vec<_> = (0..sizes.len()).collect();
+    let order = |&a: &usize, &b: &usize| sizes[b].cmp(&sizes[a]).then(a.cmp(&b));
+    if candidate && selected.len() > GLOBAL_CAP {
+        selected.select_nth_unstable_by(GLOBAL_CAP, order);
+    } else {
+        selected.sort_by(order);
+    }
+    selected.truncate(GLOBAL_CAP);
+    selected.sort_unstable();
+    selected
+}
+
 fn global_merge(
     pred: &SongPredictions,
     labels: &mut [usize],
@@ -341,10 +354,7 @@ fn global_merge(
     let centres = Centres::new(pred, labels, true, false, stop)?;
     // Match reference's cap: only the largest 600 tracklets merge
     // freely. The remaining ones are retained for the refinement step.
-    let mut selected: Vec<_> = (0..centres.sizes.len()).collect();
-    selected.sort_by(|&a, &b| centres.sizes[b].cmp(&centres.sizes[a]).then(a.cmp(&b)));
-    selected.truncate(GLOBAL_CAP);
-    selected.sort_unstable();
+    let selected = largest_tracklets(&centres.sizes, grouping_optimized());
     let weights = selected.iter().map(|&i| centres.sizes[i]).collect();
     let lab = linkage(weights, cfg.tau2, stop, |i, j| {
         let (i, j) = (selected[i], selected[j]);
@@ -465,7 +475,12 @@ fn refine(
     let mut map: Vec<_> = (0..centres.sizes.len()).collect();
     for (i, target) in map.iter_mut().enumerate() {
         check(stop)?;
-        if centres.sizes[i] < cfg.min_notes && !big.contains(&i) {
+        let kept = if grouping_optimized() {
+            big.binary_search(&i).is_ok()
+        } else {
+            big.contains(&i)
+        };
+        if centres.sizes[i] < cfg.min_notes && !kept {
             *target = best_of(&big, |j| dot(centres.p(i), centres.p(j)));
         }
     }
@@ -502,16 +517,25 @@ fn absorb(
             if share >= cfg.absorb_fraction {
                 break;
             }
-            let larger: Vec<_> = (0..centres.sizes.len())
-                .filter(|&j| centres.sizes[j] > centres.sizes[i])
-                .collect();
             let limit = cfg.absorb * (1. - share / cfg.absorb_fraction);
-            if larger
-                .iter()
-                .any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit)
-            {
-                target = Some((i, larger));
-                break;
+            let eligible = |&j: &usize| centres.sizes[j] > centres.sizes[i];
+            if grouping_optimized() {
+                if (0..centres.sizes.len())
+                    .filter(eligible)
+                    .any(|j| 1. - dot(centres.e(i), centres.e(j)) < limit)
+                {
+                    target = Some((i, (0..centres.sizes.len()).filter(eligible).collect()));
+                    break;
+                }
+            } else {
+                let larger: Vec<_> = (0..centres.sizes.len()).filter(eligible).collect();
+                if larger
+                    .iter()
+                    .any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit)
+                {
+                    target = Some((i, larger));
+                    break;
+                }
             }
         }
         let Some((small, larger)) = target else { break };

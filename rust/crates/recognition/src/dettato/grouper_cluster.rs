@@ -10,6 +10,21 @@ use std::{
 
 const MAX_WINDOW: usize = 4096;
 
+/// Explicit candidate only; the default keeps the previously verified path.
+pub(super) fn grouping_optimized() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_GROUPING_OPT").as_deref() == Ok("1"))
+}
+
+fn grouping_receipt(stage: &str, rows: usize, candidate: bool) {
+    static REPORT: OnceLock<bool> = OnceLock::new();
+    if *REPORT
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_GROUPING_REPORT").as_deref() == Ok("1"))
+    {
+        eprintln!(r#"{{"grouping_stage":"{stage}","rows":{rows},"candidate":{candidate}}}"#);
+    }
+}
+
 pub(super) fn root(parent: &[usize], mut i: usize) -> usize {
     while parent[i] != i {
         i = parent[i];
@@ -166,7 +181,13 @@ pub(super) fn linkage(
 ) -> Result<Vec<usize>, String> {
     let n = weights.len();
     let workers = distance_workers(n, parallel_distances(), parallel::worker_cap());
-    linkage_mode(weights, tau, stop, workers, distance)
+    let candidate = grouping_optimized();
+    grouping_receipt("linkage", n, candidate);
+    if candidate {
+        linkage_active(weights, tau, stop, workers, distance)
+    } else {
+        linkage_mode(weights, tau, stop, workers, distance)
+    }
 }
 
 fn linkage_mode(
@@ -247,6 +268,92 @@ fn linkage_mode(
     compact(&mut labels);
     check(stop)?;
     Ok(labels)
+}
+
+/// Exact nearest-neighbour chain with an ascending compact active list.
+/// The predecessor wins ties, followed by the original index order.
+/// Only scan and parent traversal change; all distance arithmetic is F64.
+fn linkage_active(
+    mut weights: Vec<usize>,
+    tau: f64,
+    stop: &AtomicBool,
+    workers: usize,
+    distance: impl Fn(usize, usize) -> f64 + Sync,
+) -> Result<Vec<usize>, String> {
+    check(stop)?;
+    let n = weights.len();
+    if n > MAX_WINDOW || !tau.is_finite() || weights.contains(&0) {
+        return Err(INVALID.into());
+    }
+    if n < 2 {
+        return Ok((0..n).collect());
+    }
+    let mut distances = timed("grouper_distance_fill", || {
+        Distances::new(n, stop, workers, distance)
+    })?;
+    let mut active: Vec<_> = (0..n).collect();
+    let mut parent: Vec<_> = (0..n).collect();
+    let mut chain = Vec::<usize>::with_capacity(n);
+    let remove = |active: &mut Vec<usize>, id| -> Result<(), String> {
+        let slot = active.binary_search(&id).map_err(|_| INVALID)?;
+        active.remove(slot);
+        Ok(())
+    };
+    while active.len() > 1 {
+        check(stop)?;
+        if chain.is_empty() {
+            chain.push(active[0]);
+        }
+        let i = *chain.last().ok_or(INVALID)?;
+        let previous = chain.len().checked_sub(2).map(|k| chain[k]);
+        let mut nearest = previous.unwrap_or_else(|| {
+            if active[0] == i { active[1] } else { active[0] }
+        });
+        let mut best = distances.get(i, nearest);
+        for &j in &active {
+            if j != i {
+                let d = distances.get(i, j);
+                if d < best {
+                    best = d;
+                    nearest = j;
+                }
+            }
+        }
+        if Some(nearest) == previous {
+            chain.truncate(chain.len() - 2);
+            if best > tau {
+                remove(&mut active, i)?;
+                remove(&mut active, nearest)?;
+                continue;
+            }
+            let (a, b) = (i.min(nearest), i.max(nearest));
+            let weight = weights[a].checked_add(weights[b]).ok_or(INVALID)?;
+            for &j in &active {
+                if j != a && j != b {
+                    let d = (distances.get(a, j) * weights[a] as f64
+                        + distances.get(b, j) * weights[b] as f64)
+                        / weight as f64;
+                    distances.set(a, j, d);
+                }
+            }
+            weights[a] = weight;
+            parent[b] = a;
+            remove(&mut active, b)?;
+        } else {
+            if chain.contains(&nearest) {
+                return Err("Некорректная цепочка кластеризации Grouper".into());
+            }
+            chain.push(nearest);
+        }
+    }
+    // Parent links always point to smaller IDs; one forward pass suffices.
+    for i in 0..n {
+        let p = parent[i];
+        parent[i] = parent[p];
+    }
+    compact(&mut parent);
+    check(stop)?;
+    Ok(parent)
 }
 
 // Rectangular Hungarian algorithm. Rows <= columns, unmatched vertices
@@ -344,6 +451,18 @@ pub(super) fn overlap(
     old: &[Option<usize>],
     stop: &AtomicBool,
 ) -> Result<Vec<Option<usize>>, String> {
+    let candidate = grouping_optimized();
+    grouping_receipt("overlap", local.len(), candidate);
+    overlap_mode(count, local, old, stop, candidate)
+}
+
+fn overlap_mode(
+    count: usize,
+    local: &[usize],
+    old: &[Option<usize>],
+    stop: &AtomicBool,
+    candidate: bool,
+) -> Result<Vec<Option<usize>>, String> {
     check(stop)?;
     if count > MAX_WINDOW || local.len() != old.len() || local.len() > MAX_WINDOW {
         return Err(INVALID.into());
@@ -381,6 +500,18 @@ pub(super) fn overlap(
         left.dedup();
         right.sort_unstable();
         right.dedup();
+        // A single-row or single-column component has only one positive
+        // assignment. Largest weight and then smallest ID match Hungarian.
+        if candidate && (left.len() == 1 || right.len() == 1) {
+            let mut best = edges[0];
+            for &edge in &edges[1..] {
+                if edge.2 > best.2 || edge.2 == best.2 && (edge.0, edge.1) < (best.0, best.1) {
+                    best = edge;
+                }
+            }
+            result[best.0] = Some(best.1);
+            continue;
+        }
         let transpose = left.len() > right.len();
         let (rows, cols) = if transpose {
             (right.len(), left.len())
@@ -560,6 +691,106 @@ mod tests {
             println!(
                 "M1_CLUSTER_DISTANCE n={n} width={width} workers={workers} serial_us={} parallel_us={} exact=true",
                 serial[1], parallel[1]
+            );
+        }
+    }
+
+    #[test]
+    fn active_linkage_matches_reference_weighted_ties_and_errors() {
+        let stop = AtomicBool::new(false);
+        for n in [0, 1, 2, 3, 7, 32, 129, 513] {
+            for seed in 0..5 {
+                let weights: Vec<_> = (0..n).map(|i| 1 + (i + seed) % 9).collect();
+                for cut in [-0.1, 0.0, 0.25, 0.7, 1.0] {
+                    let distance = |i: usize, j: usize| {
+                        if (i + j + seed) % 13 == 0 {
+                            -0.
+                        } else {
+                            ((i * 7919 + j * 31 + seed * 17) % 11) as f64 / 10.
+                        }
+                    };
+                    assert_eq!(
+                        linkage_active(weights.clone(), cut, &stop, 1, distance),
+                        linkage_mode(weights.clone(), cut, &stop, 1, distance)
+                    );
+                }
+            }
+        }
+        for weights in [vec![0, 1], vec![usize::MAX, 1], vec![1; MAX_WINDOW + 1]] {
+            assert_eq!(
+                linkage_active(weights.clone(), 0.5, &stop, 1, |_, _| 0.),
+                linkage_mode(weights, 0.5, &stop, 1, |_, _| 0.)
+            );
+        }
+        assert!(linkage_active(vec![1; 16], 0.5, &stop, 1, |_, _| f64::NAN).is_err());
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(linkage_active(vec![1; 16], 0.5, &stop, 1, |_, _| unreachable!()).is_err());
+    }
+
+    #[test]
+    fn simple_overlap_matches_hungarian_on_all_small_graphs() {
+        let stop = AtomicBool::new(false);
+        for mut mask in 0..3usize.pow(9) {
+            let mut local = Vec::new();
+            let mut old = Vec::new();
+            for a in 0..3 {
+                for b in 0..3 {
+                    for _ in 0..mask % 3 {
+                        local.push(a);
+                        old.push(Some(7 + 11 * b));
+                    }
+                    mask /= 3;
+                }
+            }
+            assert_eq!(
+                overlap_mode(3, &local, &old, &stop, true),
+                overlap_mode(3, &local, &old, &stop, false)
+            );
+        }
+        let local: Vec<_> = (0..MAX_WINDOW).collect();
+        let old: Vec<_> = local.iter().map(|&i| Some(i * 17)).collect();
+        assert_eq!(
+            overlap_mode(MAX_WINDOW, &local, &old, &stop, true),
+            overlap_mode(MAX_WINDOW, &local, &old, &stop, false)
+        );
+    }
+
+    #[test]
+    #[ignore = "paired dense grouping benchmark, not an admission gate"]
+    fn measured_exact_grouping() {
+        use std::{hint::black_box, time::Instant};
+        let stop = AtomicBool::new(false);
+        for n in [128usize, 512, 1024, 2048, 4096] {
+            let weights: Vec<_> = (0..n).map(|i| 1 + i % 7).collect();
+            let distance = |i: usize, j: usize| {
+                if i / 8 == j / 8 {
+                    ((i + j) % 5) as f64 / 100.
+                } else {
+                    0.75 + ((i * 31 + j * 17) % 13) as f64 / 100.
+                }
+            };
+            let reference = linkage_mode(weights.clone(), 0.4, &stop, 1, distance).unwrap();
+            let mut times = [Vec::new(), Vec::new()];
+            for pair in 0..5 {
+                for arm in [pair % 2, 1 - pair % 2] {
+                    let start = Instant::now();
+                    let result = if arm == 0 {
+                        linkage_mode(weights.clone(), 0.4, &stop, 1, distance)
+                    } else {
+                        linkage_active(weights.clone(), 0.4, &stop, 1, distance)
+                    }
+                    .unwrap();
+                    times[arm].push(start.elapsed().as_micros());
+                    assert_eq!(result, reference);
+                    black_box(result);
+                }
+            }
+            for arm in &mut times {
+                arm.sort_unstable();
+            }
+            println!(
+                "PN_GROUPING_AB rows={n} pairs=5 old_us={} new_us={} exact=true",
+                times[0][2], times[1][2]
             );
         }
     }
