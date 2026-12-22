@@ -149,7 +149,9 @@ impl<B: InputBackend> Ledger<B> {
         let (music, pitches) = Self::music_layout(layout)?;
         if session == 0
             || !music.iter().any(|&key| key)
-            || shortcuts.iter().any(|key| !slot(*key).is_some_and(|i| !music[i]))
+            || shortcuts
+                .iter()
+                .any(|key| !slot(*key).is_some_and(|i| !music[i]))
             || !backend.target_current()
         {
             return Err("Недопустимая цель или конфликт музыкальных клавиш.".into());
@@ -566,10 +568,17 @@ mod tests {
         l.stop(1).unwrap();
         assert_eq!(l.phase(), Phase::Stopped);
         assert_eq!(l.held_count(), 0);
-        assert_eq!(backend.0.borrow().edges, vec![
-            (SHIFT, Edge::Down), (A, Edge::Down), (A, Edge::Up),
-            (SHIFT, Edge::Up), (E, Edge::Down), (E, Edge::Up),
-        ]);
+        assert_eq!(
+            backend.0.borrow().edges,
+            vec![
+                (SHIFT, Edge::Down),
+                (A, Edge::Down),
+                (A, Edge::Up),
+                (SHIFT, Edge::Up),
+                (E, Edge::Down),
+                (E, Edge::Up),
+            ]
+        );
         assert!(Ledger::new_music_only(Backend::new(), 2, &layout(), &[A]).is_err());
     }
 

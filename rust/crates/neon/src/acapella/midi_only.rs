@@ -92,14 +92,17 @@ impl<B: InputBackend> Transport<B> {
             return Ok(());
         }
         let elapsed = u128::from(now_ns - self.anchor_ns) * u128::from(RATE) / 1_000_000_000;
-        self.frame = (u128::from(self.anchor_frame) + elapsed)
-            .min(u128::from(self.duration())) as u64;
+        self.frame =
+            (u128::from(self.anchor_frame) + elapsed).min(u128::from(self.duration())) as u64;
         let session = self.ledger.session();
         let ledger = &mut self.ledger;
-        if let Err(error) = self.driver.advance(self.frame, acknowledged_ms, |key, edge| match edge {
-            Edge::Down => ledger.music_down(session, key),
-            Edge::Up => ledger.music_up(session, key),
-        }) {
+        if let Err(error) = self
+            .driver
+            .advance(self.frame, acknowledged_ms, |key, edge| match edge {
+                Edge::Down => ledger.music_down(session, key),
+                Edge::Up => ledger.music_up(session, key),
+            })
+        {
             return self.fail(error);
         }
         if self.frame == self.duration() && self.driver.finished() {
@@ -182,22 +185,43 @@ mod tests {
     }
 
     fn fixture() -> (Transport<Backend>, Rc<RefCell<Mock>>) {
-        let state = Rc::new(RefCell::new(Mock { focus: true, ..Mock::default() }));
+        let state = Rc::new(RefCell::new(Mock {
+            focus: true,
+            ..Mock::default()
+        }));
         let mut layout: Layout = [None; 128];
-        layout[60] = Some(Key { code: 30, shift: false });
+        layout[60] = Some(Key {
+            code: 30,
+            shift: false,
+        });
         let timing = Timing {
-            hold_ms: 20, key_gap_ms: 8, modifier_lead_ms: 2, max_notes_per_burst: 128,
-            burst_gap_ms: 2, ..Timing::default()
+            hold_ms: 20,
+            key_gap_ms: 8,
+            modifier_lead_ms: 2,
+            max_notes_per_burst: 128,
+            burst_gap_ms: 2,
+            ..Timing::default()
         };
         let deadlines = [
-            KeyDeadline { at_us: 100_000, code: 30, down: true },
-            KeyDeadline { at_us: 150_000, code: 30, down: false },
+            KeyDeadline {
+                at_us: 100_000,
+                code: 30,
+                down: true,
+            },
+            KeyDeadline {
+                at_us: 150_000,
+                code: 30,
+                down: false,
+            },
         ];
-        let plan = KeyPlan::from_deadlines_with_timeline(
-            &deadlines, 44100, timing, Timeline::midi_only,
-        ).unwrap();
+        let plan =
+            KeyPlan::from_deadlines_with_timeline(&deadlines, 44100, timing, Timeline::midi_only)
+                .unwrap();
         let ledger = Ledger::new_music_only(Backend(Rc::clone(&state)), 1, &layout, &[]).unwrap();
-        (Transport::new(ledger, plan.driver(50).unwrap()).unwrap(), state)
+        (
+            Transport::new(ledger, plan.driver(50).unwrap()).unwrap(),
+            state,
+        )
     }
 
     #[test]
@@ -214,7 +238,10 @@ mod tests {
         assert_eq!(t.frame(), 4410);
         t.resume(510_000_000).unwrap();
         t.tick(560_000_000, || 560).unwrap();
-        assert_eq!(state.borrow().edges, vec![(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]);
+        assert_eq!(
+            state.borrow().edges,
+            vec![(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
+        );
         state.borrow_mut().focus = false;
         assert!(t.tick(570_000_000, || 570).is_err());
         assert!(t.cleanup_confirmed());

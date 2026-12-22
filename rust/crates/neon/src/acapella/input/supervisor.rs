@@ -343,8 +343,13 @@ impl Supervisor {
         authorized: bool,
     ) -> Result<Self, String> {
         Self::start_policy(
-            root, selection, layout, session, authorized,
-            config.voice.physical().0, config.interaction.0,
+            root,
+            selection,
+            layout,
+            session,
+            authorized,
+            config.voice.physical().0,
+            config.interaction.0,
         )
     }
 

@@ -337,23 +337,24 @@ mod tests {
         let state = Rc::new(RefCell::new(State::default()));
         let music = [(1 << 0x1e) | (1 << 0x2a), 0, 0, 0];
         for key in [0x38, 0x12, 0x3b] {
-            let mut owner =
-                Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
+            let mut owner = Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
             let request = down(key, 1);
             assert!(owner.accept_sequence(request));
             assert!(!owner.edge(request));
             assert!(owner.stopped());
         }
         assert!(state.borrow().edges.is_empty());
-        let mut owner =
-            Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
+        let mut owner = Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
         let request = down(0x1e, 1);
         assert!(owner.accept_sequence(request));
         assert!(owner.edge(request));
         assert!(owner.stop());
         assert_eq!(
             state.borrow().edges,
-            vec![(PhysicalKey(0x1e), Edge::Down), (PhysicalKey(0x1e), Edge::Up)]
+            vec![
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Up)
+            ]
         );
         assert!(Accepted::new_music_only(Backend(state), 1, [1 << 0x38, 0, 0, 0]).is_none());
     }

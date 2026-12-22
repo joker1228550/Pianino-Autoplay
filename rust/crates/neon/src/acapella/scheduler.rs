@@ -531,7 +531,10 @@ mod tests {
     fn midi_only_deadlines_keep_absolute_notes_without_vocal_frames() {
         let edges = [deadline(100_000, 30, true), deadline(150_000, 30, false)];
         let a = KeyPlan::from_deadlines_with_timeline(
-            &edges, RATE as u64, timing(), Timeline::midi_only,
+            &edges,
+            RATE as u64,
+            timing(),
+            Timeline::midi_only,
         )
         .unwrap();
         assert_eq!(a.timeline().vocal_frames(), 0);
