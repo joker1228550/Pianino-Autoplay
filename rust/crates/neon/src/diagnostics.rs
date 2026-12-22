@@ -2,6 +2,9 @@
 //! No string fields originating from a device, command line, file, user,
 //! song, exception or external service can enter the exportable journal.
 //! Explicit user comments use a separate bounded local-only sidecar.
+#[path = "diagnostics_resources.rs"]
+pub(crate) mod resources;
+
 use pianino_midi::project_file::sha256;
 use std::fmt::Write;
 
@@ -851,12 +854,14 @@ mod writer {
         bytes: AtomicU64,
         boundaries: AtomicU64,
         failed: AtomicBool,
+        resource_failed: AtomicBool,
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub(crate) struct Status {
         pub ready: bool,
         pub failed: bool,
+        pub resource_failed: bool,
         pub active: bool,
         pub routes: Routes,
         pub pending: bool,
@@ -872,6 +877,12 @@ mod writer {
                 "Открытие журнала…"
             } else if self.pending {
                 "Отметка ожидает записи"
+            } else if self.resource_failed {
+                if self.active {
+                    "Запись идёт · нет метрик"
+                } else {
+                    "Запись завершена · нет метрик"
+                }
             } else if self.active {
                 "Ручная запись идёт"
             } else {
@@ -913,6 +924,7 @@ mod writer {
         directory: PathBuf,
         receiver: mpsc::Receiver<Entry>,
         progress: &Progress,
+        started: Instant,
     ) -> io::Result<()> {
         run_with_limits(
             directory,
@@ -920,6 +932,7 @@ mod writer {
             progress,
             MAX_RAW_BYTES,
             MAX_COMMENT_BYTES,
+            Some(started),
         )
     }
 
@@ -929,6 +942,7 @@ mod writer {
         progress: &Progress,
         raw_limit: u64,
         comment_limit: u64,
+        origin: Option<Instant>,
     ) -> io::Result<()> {
         let (_guard, mut file, first_path) = new_file(&directory)?;
         let canonical = fs::canonicalize(&directory)?;
@@ -945,7 +959,38 @@ mod writer {
         let mut comments: Option<File> = None;
         let mut comment_bytes = 0u64;
         let record_size = (V2_PAYLOAD + HASH) as u64;
-        for entry in receiver {
+        #[cfg(windows)]
+        let mut sampler = origin.map(|origin| {
+            resources::Sampler::new(first_path.with_extension("pnresource"), identity, origin)
+        });
+        #[cfg(not(windows))]
+        let _ = origin;
+        loop {
+            // The existing disk writer owns sampling. A quiet session still
+            // gets samples, and sustained UI events cannot starve the timer.
+            #[cfg(windows)]
+            if let Some(sampler) = &mut sampler {
+                if !sampler.poll(sequence) {
+                    progress.resource_failed.store(true, Ordering::Release);
+                }
+            }
+            #[cfg(windows)]
+            let entry = match sampler.as_ref().and_then(resources::Sampler::wait) {
+                Some(wait) => match receiver.recv_timeout(wait) {
+                    Ok(entry) => entry,
+                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                },
+                None => match receiver.recv() {
+                    Ok(entry) => entry,
+                    Err(_) => break,
+                },
+            };
+            #[cfg(not(windows))]
+            let entry = match receiver.recv() {
+                Ok(entry) => entry,
+                Err(_) => break,
+            };
             let next = sequence
                 .checked_add(1)
                 .ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;
@@ -1011,6 +1056,17 @@ mod writer {
             sequence = next;
             segment_bytes += record_size;
             progress.bytes.fetch_add(record_size, Ordering::Release);
+            #[cfg(windows)]
+            if let Some(sampler) = &mut sampler {
+                if !sampler.event(entry.event.kind, sequence, |path| {
+                    if !plain_directory(&directory) || fs::canonicalize(&directory)? != canonical {
+                        return Err(io::Error::other("Diagnostic root changed"));
+                    }
+                    private_new(path)
+                }) {
+                    progress.resource_failed.store(true, Ordering::Release);
+                }
+            }
             if matches!(
                 entry.event.kind,
                 Kind::ManualStart | Kind::ManualStop | Kind::ManualMarker
@@ -1035,7 +1091,14 @@ mod writer {
         }
         drop(send);
         let progress = Progress::default();
-        run_with_limits(directory, receive, &progress, raw_limit, comment_limit)?;
+        run_with_limits(
+            directory,
+            receive,
+            &progress,
+            raw_limit,
+            comment_limit,
+            None,
+        )?;
         Ok(progress.bytes.load(Ordering::Acquire))
     }
 
@@ -1058,10 +1121,11 @@ mod writer {
             let (sender, receiver) = mpsc::sync_channel(256);
             let progress = Arc::new(Progress::default());
             let worker_progress = Arc::clone(&progress);
+            let started = Instant::now();
             let worker = thread::Builder::new()
                 .name("Pianino diagnostics".into())
                 .spawn(move || {
-                    let result = run(directory, receiver, &worker_progress);
+                    let result = run(directory, receiver, &worker_progress, started);
                     if result.is_err() {
                         worker_progress.failed.store(true, Ordering::Release);
                     }
@@ -1075,7 +1139,7 @@ mod writer {
                 lost: 0,
                 manual_open: false,
                 routes: Routes::default(),
-                started: Instant::now(),
+                started,
                 progress,
                 boundaries: 0,
                 manual_since: None,
@@ -1210,6 +1274,7 @@ mod writer {
                 ready: bytes != 0,
                 failed: self.progress.failed.load(Ordering::Acquire)
                     || self.worker.as_ref().is_some_and(JoinHandle::is_finished),
+                resource_failed: self.progress.resource_failed.load(Ordering::Acquire),
                 active: self.manual_open,
                 routes: self.routes,
                 pending: synced < self.boundaries,

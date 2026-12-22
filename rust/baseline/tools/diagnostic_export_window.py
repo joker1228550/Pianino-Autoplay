@@ -244,6 +244,11 @@ class Proof:
         self.wait(lambda: "Ручная запись идёт" in self.panel.text(203)
                   and "00:00:00" not in self.panel.text(203), "durable manual start and monotonic duration")
         active = self.panel.text(203)
+        # Keep the real native journal active for at least one periodic
+        # sample. Do not fake elapsed time or inject test resource counters.
+        self.wait(lambda: "Ручная запись идёт" in self.panel.text(203)
+                  and re.search(r"00:00:(?:0[6-9]|1[0-5])", self.panel.text(203)) is not None,
+                  "periodic owned-process resource sample")
         require(not self.panel.enabled(120), "active manual route must be immutable")
         self.action("manual_note", 121, "PN_PRIVATE_MANUAL_COMMENT")
         self.action("manual_mark", 117)
@@ -307,13 +312,16 @@ class Proof:
         comments = list(self.journal_root.glob("*.pncomment.txt"))
         require(len(comments) == 1, "one explicit private comment sidecar")
         self.evidence["local_comment"] = self.file_row(comments[0])
+        resource = list(self.journal_root.glob("*.pnresource"))
+        require(len(resource) == 1, "exact owned process resource sidecar missing")
+        self.evidence["resource"] = self.file_row(resource[0])
         # Read the exact completed session with the real companion, not a
         # synthetic reconstruction. Private notes must remain excluded.
         manual = self.output / "manual-readback-profile"
         runtime = manual / "Diagnostics/runtime"
         runtime.mkdir(parents=True)
         (manual / "Music").mkdir()
-        for source in (logs[0], comments[0]):
+        for source in (logs[0], comments[0], resource[0]):
             (runtime / source.name).write_bytes(source.read_bytes())
         args = [manual, "system,queue,runtime,p09,storage", "-", "-"]
         plan = self.cli("manual_plan", ["--plan-diagnostics", *args])
