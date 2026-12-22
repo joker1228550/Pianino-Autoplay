@@ -14,6 +14,7 @@ const MAX_BOXES: usize = 8192;
 const MAX_ENTRIES: usize = 2_500_000;
 type Result<T> = std::result::Result<T, String>;
 
+#[path = "isobmff/stream.rs"]
 mod stream;
 
 #[derive(Clone, Copy)]
