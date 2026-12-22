@@ -1399,7 +1399,7 @@ fn copy_approved_range(wav: &Path, stage: &Path, spec: &Spec) -> Result<()> {
                         || input_hash.finish().map_err(|_| BAD)? != spec.input
                     {
                         return Err(
-                            "Исходник изменился после проверки; задача не опубликована.".into(),
+                            "Исходник изменился после проверки; задача не опубликована.".into()
                         );
                     }
                     Ok(())

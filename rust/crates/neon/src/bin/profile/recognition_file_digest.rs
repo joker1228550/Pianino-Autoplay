@@ -172,9 +172,7 @@ mod windows {
             for part in bytes.chunks(1024 * 1024) {
                 // SAFETY: CNG borrows a live immutable byte buffer only
                 // for this synchronous call; lengths are bounded to u32.
-                status(unsafe {
-                    BCryptHashData(self.hash, part.as_ptr(), part.len() as u32, 0)
-                })?;
+                status(unsafe { BCryptHashData(self.hash, part.as_ptr(), part.len() as u32, 0) })?;
             }
             Ok(())
         }
