@@ -1082,6 +1082,76 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "real OGG decoder component seek A/B; not physical output"]
+    fn measured_exact_recent_ogg_seek() {
+        use std::{cell::Cell, hint::black_box, time::Instant};
+
+        let root = TestDir::new("ogg-recent-seek-ab");
+        let path = root.file("stereo.ogg", STEREO);
+        let stop = AtomicBool::new(false);
+        let info = inspect_tail(&path, &stop).unwrap();
+        let plan = CodecPlan::new(&path, info, &stop).unwrap();
+        let mut oracle = ExactStream::prepare(
+            |cancel| OggDecoder::open(&path, Rc::clone(&plan), cancel),
+            &stop,
+        )
+        .unwrap();
+        let mut expected = vec![0; oracle.frames() as usize];
+        for (i, block) in expected.chunks_mut(BLOCK).enumerate() {
+            oracle.read_at((i * BLOCK) as u64, block, &stop).unwrap();
+        }
+        let mut times = [Vec::new(), Vec::new()];
+        for pair in 0..5 {
+            for arm in [pair % 2, 1 - pair % 2] {
+                let opens = Cell::new(0);
+                let mut source = ExactStream::prepare(
+                    |cancel| {
+                        opens.set(opens.get() + 1);
+                        OggDecoder::open(&path, Rc::clone(&plan), cancel)
+                    },
+                    &stop,
+                )
+                .unwrap();
+                if arm == 1 {
+                    source = source.with_recent_seek_cache().unwrap();
+                }
+                let mut scratch = [0; BLOCK];
+                for at in (0..expected.len()).step_by(BLOCK) {
+                    source.read_at(at as u64, &mut scratch, &stop).unwrap();
+                }
+                let before = opens.get();
+                let start = Instant::now();
+                for n in 0..48 {
+                    let at = if n % 2 == 0 { 1000 + n * 71 } else { 44_000 - n * 83 };
+                    let count = source.read_at(at as u64, &mut scratch[..137], &stop).unwrap();
+                    assert_eq!(count, 137);
+                    assert_eq!(&scratch[..count], &expected[at..at + count]);
+                    black_box(&scratch[..count]);
+                }
+                let ns = start.elapsed().as_nanos();
+                let reopened = opens.get() - before;
+                if arm == 1 {
+                    assert_eq!(reopened, 0);
+                } else {
+                    assert!(reopened >= 24);
+                }
+                times[arm].push(ns);
+                println!(
+                    "PN_P09_RECENT_SEEK pair={pair} arm={arm} queries=48 opens={reopened} elapsed_ns={ns} pcm_exact=true"
+                );
+            }
+        }
+        for arm in &mut times {
+            arm.sort_unstable();
+        }
+        println!(
+            "PN_P09_RECENT_SEEK_RESULT pairs=5 uncached_ns={} cached_ns={} pcm_exact=true",
+            times[0][2], times[1][2]
+        );
+        assert_eq!(std::fs::read(path).unwrap(), STEREO);
+    }
+
+    #[test]
     #[ignore = "short component A/B; not whole-application or physical audio"]
     fn measured_ogg_plan_reuse() {
         use std::hint::black_box;

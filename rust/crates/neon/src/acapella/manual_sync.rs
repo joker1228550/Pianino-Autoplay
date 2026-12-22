@@ -5,6 +5,15 @@ use super::audio::Timeline;
 use crate::{keys::Mapping, manual::Guide};
 use pianino_midi::Song;
 use pianino_preview::RATE;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub(super) fn check_preparation(stop: &AtomicBool) -> Result<(), &'static str> {
+    if stop.load(Ordering::Acquire) {
+        Err("Подготовка музыкальной партии отменена.")
+    } else {
+        Ok(())
+    }
+}
 
 /// A bounded view of the current chord. No physical key history or
 /// separate musical cursor is stored in this value.
@@ -59,7 +68,12 @@ pub struct ManualPlan {
 }
 
 impl ManualPlan {
-    fn validate_timeline(song: &Song, timeline: Timeline) -> Result<(), &'static str> {
+    fn validate_timeline(
+        song: &Song,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<(), &'static str> {
+        check_preparation(stop)?;
         let midi_frames = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -67,14 +81,16 @@ impl ManualPlan {
         if midi_frames != timeline.midi_frames() {
             return Err("Ручная партия не совпадает со шкалой вокала.");
         }
-        if song.notes.is_empty()
-            || song.notes.len() > pianino_midi::MAX_NOTES
-            || song
-                .notes
-                .windows(2)
-                .any(|pair| pair[0].start_tick > pair[1].start_tick)
-        {
+        if song.notes.is_empty() || song.notes.len() > pianino_midi::MAX_NOTES {
             return Err("Некорректная последовательность нот.");
+        }
+        for (i, pair) in song.notes.windows(2).enumerate() {
+            if i % 256 == 0 {
+                check_preparation(stop)?;
+            }
+            if pair[0].start_tick > pair[1].start_tick {
+                return Err("Некорректная последовательность нот.");
+            }
         }
         let last = song.notes.last().ok_or("В партии нет нот.")?;
         let last_frame = song
@@ -87,13 +103,23 @@ impl ManualPlan {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn validate_continuous(
         song: &Song,
         mapping: Mapping,
         timeline: Timeline,
     ) -> Result<(), &'static str> {
-        Self::validate_timeline(song, timeline)?;
-        Guide::validate(song, mapping)
+        Self::validate_continuous_cancellable(song, mapping, timeline, &AtomicBool::new(false))
+    }
+
+    pub(super) fn validate_continuous_cancellable(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<(), &'static str> {
+        Self::validate_timeline(song, timeline, stop)?;
+        Guide::validate_cancellable(song, mapping, || check_preparation(stop))
     }
 
     pub fn prepare(
@@ -101,9 +127,18 @@ impl ManualPlan {
         mapping: Mapping,
         timeline: Timeline,
     ) -> Result<Self, &'static str> {
-        Self::validate_timeline(song, timeline)?;
+        Self::prepare_cancellable(song, mapping, timeline, &AtomicBool::new(false))
+    }
+
+    pub(super) fn prepare_cancellable(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        Self::validate_timeline(song, timeline, stop)?;
         Ok(Self {
-            guide: Guide::new(song, mapping)?,
+            guide: Guide::new_cancellable(song, mapping, || check_preparation(stop))?,
             timeline,
         })
     }

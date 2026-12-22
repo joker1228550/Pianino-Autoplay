@@ -1,10 +1,14 @@
 //! Read-only onset guidance for Continuous. The caller supplies the one
 //! confirmed transport frame; this index has no clock, advancing cursor,
 //! physical key state, accepted attacks or music-input authority.
-use super::{audio::Timeline, manual_sync::ManualPlan};
+use super::{
+    audio::Timeline,
+    manual_sync::{ManualPlan, check_preparation},
+};
 use crate::keys::Mapping;
 use pianino_midi::Song;
 use pianino_preview::RATE;
+use std::sync::atomic::AtomicBool;
 
 const INVALID: &str = "Некорректная временная граница подсказки MIDI.";
 
@@ -50,16 +54,30 @@ impl ContinuousCuePlan {
         mapping: Mapping,
         timeline: Timeline,
     ) -> Result<Self, &'static str> {
-        ManualPlan::validate_continuous(song, mapping, timeline)?;
+        Self::prepare_cancellable(song, mapping, timeline, &AtomicBool::new(false))
+    }
+
+    pub(super) fn prepare_cancellable(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        ManualPlan::validate_continuous_cancellable(song, mapping, timeline, stop)?;
         // Reserve for groups rather than individual notes. This remains
         // bounded by MAX_NOTES but does not retain a 24-byte allocation
         // for every member of a large chord. No Song or PCM is retained.
-        let group_limit = song.notes.chunk_by(|a, b| a.start_us == b.start_us).count();
+        let mut group_limit = 0;
+        for _ in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+            check_preparation(stop)?;
+            group_limit += 1;
+        }
         let mut groups: Vec<Group> = Vec::new();
         groups
             .try_reserve_exact(group_limit)
             .map_err(|_| "Недостаточно памяти для подсказок MIDI.")?;
         for notes in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+            check_preparation(stop)?;
             let onset = song
                 .tempo_map
                 .tick_to_frame(notes[0].start_tick, RATE)
@@ -71,7 +89,10 @@ impl ContinuousCuePlan {
             // extends past the validated MIDI endpoint.
             let mut end = onset + 1;
             let mut pitches = 0;
-            for note in notes {
+            for (i, note) in notes.iter().enumerate() {
+                if i % 256 == 0 {
+                    check_preparation(stop)?;
+                }
                 if note.end_tick < note.start_tick || note.end_tick > song.duration_ticks {
                     return Err(INVALID);
                 }
@@ -101,6 +122,7 @@ impl ContinuousCuePlan {
                 pitches,
             });
         }
+        check_preparation(stop)?;
         Ok(Self { timeline, groups })
     }
 

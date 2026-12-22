@@ -9,7 +9,7 @@ use super::{
     },
     binding::{Binding, SongIdentity},
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
-    continuous_cue::{ContinuousCue, ContinuousCuePlan},
+    continuous_cue::ContinuousCue,
     input::{
         InputBackend,
         supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
@@ -595,31 +595,35 @@ fn run(
         Err(error) => return Err(error),
     };
     let mut snapshot = Snapshot {
-        phase: Phase::AwaitingStart,
+        phase: Phase::Preparing,
         duration: armed.timeline().duration(),
         cleanup_confirmed: false,
         ..Snapshot::default()
     };
     control.parent_clean.store(false, Ordering::Release);
+    let continuous = armed.take_continuous_cue();
+    if (request.profile.mode == Mode::Continuous) != continuous.is_some() {
+        return close_armed(
+            control,
+            snapshot,
+            Err("Не согласован подготовленный режим подсказок MIDI.".into()),
+            || armed.stop(),
+            || thread::sleep(RETRY),
+        );
+    }
+    if control.cancelled() {
+        reason.set(EndReason::Cancelled);
+        return close_armed(
+            control,
+            snapshot,
+            Ok(()),
+            || armed.stop(),
+            || thread::sleep(RETRY),
+        );
+    }
+    // No voice, input or Ready ticket before the complete immutable plan.
+    snapshot.phase = Phase::AwaitingStart;
     control.publish(snapshot.clone());
-    // Build the read-only onset index while no input is held. Cue time
-    // then comes only from the confirmed common transport position.
-    let continuous = if request.profile.mode == Mode::Continuous {
-        match ContinuousCuePlan::prepare(&request.review.song, request.mapping, armed.timeline()) {
-            Ok(plan) => Some(plan),
-            Err(error) => {
-                return close_armed(
-                    control,
-                    snapshot,
-                    Err(error.into()),
-                    || armed.stop(),
-                    || thread::sleep(RETRY),
-                );
-            }
-        }
-    } else {
-        None
-    };
     let commands = armed.commands();
     let voice = armed.config().voice.physical();
     let mut controls = Controls::default();
