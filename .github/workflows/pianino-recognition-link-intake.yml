@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - 'verification/recognition-link-intake-20261222'
+      - 'implementation/neon-studio-20261207'
     paths:
+      - 'rust/crates/output/src/wasapi/media/**'
       - 'rust/crates/neon/src/network/**'
       - 'rust/crates/neon/src/network.rs'
       - 'rust/crates/neon/src/bin/profile/recognition_link*'
