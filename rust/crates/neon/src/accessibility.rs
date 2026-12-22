@@ -694,6 +694,83 @@ mod tests {
         assert!(!s.valid());
     }
     #[test]
+    #[ignore = "paired component measurement, not an acceptance threshold"]
+    fn measured_stable_scene_publication() {
+        use std::time::Instant;
+
+        // The old equivalent algorithm: duplicate scene for the owner,
+        // build the previous-node map and rebuild both identity maps.
+        fn old(p: &mut Published, next: Scene) {
+            assert!(next.valid());
+            let before: BTreeMap<_, _> =
+                p.scene.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+            let mut tickets = BTreeMap::new();
+            for n in &next.nodes {
+                let serial = p.tickets.get(&n.id).copied().filter(|_| {
+                    n.id == "pianino.studio"
+                        || p.scene.context == next.context
+                            && before.get(n.id.as_str()).is_some_and(|b| b.same_provider(n))
+                });
+                let serial = serial.unwrap_or_else(|| {
+                    p.serial += 1;
+                    p.serial
+                });
+                tickets.insert(n.id.clone(), serial);
+            }
+            p.indices = next
+                .nodes
+                .iter()
+                .enumerate()
+                .map(|(i, n)| (n.id.clone(), i))
+                .collect();
+            p.tickets = tickets;
+            p.scene = next.clone();
+            p.live = true;
+            std::hint::black_box(next);
+        }
+
+        for count in [64, 10_001] {
+            let mut s = scene("measured");
+            for i in 2..count {
+                s.nodes.push(Node::button(
+                    format!("row.{i}"),
+                    format!("Композиция {i}"),
+                    Bounds::default(),
+                ));
+            }
+            let rounds = if count == 64 { 1000 } else { 100 };
+            let mut samples = [Vec::new(), Vec::new()];
+            for pair in 0..5 {
+                for arm in [pair % 2, 1 - pair % 2] {
+                    let mut p = Published::default();
+                    assert!(p.publish(s.clone()));
+                    let ticket = p.ticket("source.action.save").unwrap();
+                    let start = Instant::now();
+                    for n in 0..rounds {
+                        let mut next = s.clone();
+                        next.nodes[1].enabled = n % 2 == 0;
+                        if arm == 0 {
+                            old(&mut p, next);
+                        } else {
+                            std::hint::black_box(p.replace(next).unwrap());
+                        }
+                        assert_eq!(p.resolve(&ticket).unwrap().enabled, n % 2 == 0);
+                    }
+                    assert_eq!(p.serial as usize, count);
+                    samples[arm].push(start.elapsed().as_secs_f64() * 1000.);
+                }
+            }
+            for arm in &mut samples {
+                arm.sort_by(f64::total_cmp);
+            }
+            println!(
+                "PN_SCENE_AB nodes={count} rounds={rounds} pairs=5 old_ms={} new_ms={}",
+                samples[0][2], samples[1][2]
+            );
+        }
+    }
+
+    #[test]
     fn moved_scene_reuses_indices_and_retires_changed_capabilities() {
         let mut p = Published::default();
         let mut s = scene("one");

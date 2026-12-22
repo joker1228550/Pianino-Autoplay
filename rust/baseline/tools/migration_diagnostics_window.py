@@ -18,6 +18,7 @@ import time
 
 from accessibility_receipt import parse_json, require, tree
 from accessibility_window import Client
+from import_ui_barrier import after_invoke
 from appearance_receipt import origin
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -175,7 +176,8 @@ class Proof(NativeProof):
         self.launch(work); self.observe("home")
         self.invoke("open_import", "home.import")
         self.wait(lambda: self.metric(850) == 1, "migration import page")
-        self.invoke("select_source", "import.source"); self.invoke("select_destination", "import.destination")
+        after_invoke(self,"select_source","import.source","folder","OldApp")
+        after_invoke(self,"select_destination","import.destination","folder","Destination")
         self.observe("selected")
         self.call("retain_plan_action", "keep", id="import.proceed", key="old-plan")
         self.invoke("check_plan", "import.proceed"); self.observe("blocked")

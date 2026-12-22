@@ -17,6 +17,7 @@ import tempfile
 from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import ROOT, checked, digest, origin, sources as appearance_sources
 from browser_receipt import png_pixels
+from import_ui_barrier import validate_retry, verify_barriers
 
 SCHEMA = "pianino.migration-diagnostics.native.v1"
 SUBDIR = "migration-diagnostics"
@@ -41,10 +42,15 @@ ACTIONS = (("open_import", "home.import"), ("select_source", "import.source"),
            ("next_page", "import.diagnostics.next_page"), ("back_to_plan", "import.back"))
 
 
+BARRIERS = (("select_source","import.source","folder","OldApp"),
+            ("select_destination","import.destination","folder","Destination"))
+
+
 def sources():
     return tuple(dict.fromkeys((*appearance_sources(),
         "rust/baseline/tools/migration_diagnostics_window.py",
         "rust/baseline/tools/migration_diagnostics_receipt.py",
+        "rust/baseline/tools/import_ui_barrier.py",
         "rust/fixtures/t08-tail.autoplay", "rust/fixtures/t05-streams.autoplay",
         ".github/workflows/pianino-migration-diagnostics-focused.yml")))
 
@@ -222,14 +228,7 @@ def verify(path, exe, bank, commit):
         error = {"disabled_previous": "System.Windows.Automation.ElementNotEnabledException",
                  "stale_plan_action": "System.Windows.Automation.ElementNotAvailableException"}.get(label)
         if op == "snapshot" and replies[i].get("ok") is False:
-            match = re.fullmatch(r"(.+)_snapshot_(\d+)", label)
-            require(match is not None and match[1] in STEPS and int(match[2]) < 19
-                    and replies[i].get("error") == "System.Windows.Automation.ElementNotAvailableException"
-                    and replies[i].get("hresult") == -2147220991
-                    and i < len(commands)
-                    and commands[i]["request"] == {"op":"snapshot"}
-                    and commands[i]["label"] == match[1] + "_snapshot_" + str(int(match[2])+1),
-                    "migration transient read must be followed by the next actual read, never a retried action")
+            validate_retry(commands,i,replies,STEPS,BARRIERS)
             continue
         require(replies[i].get("ok") is (error is None) and (error is None or replies[i].get("error") == error),
                 "migration actual negative action outcome")
@@ -238,6 +237,7 @@ def verify(path, exe, bank, commit):
         if op == "keep": require(label == "retain_plan_action" and request == dict(op="keep", id="import.proceed", key="old-plan"), "migration retained original action")
         if op == "retained": require(label == "stale_plan_action" and request == dict(op="retained", key="old-plan"), "migration stale action identity")
     require(invokes == list(ACTIONS) and {"retain_plan_action", "stale_plan_action"} <= labels, "migration explicit product action sequence")
+    verify_barriers(report,commands,snapshots,owner,BARRIERS)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "migration complete navigation sequence")
     previous = 0
@@ -290,7 +290,9 @@ def negative_controls(path, exe, bank, commit):
         lambda v: v.update(keyboard=[]), lambda v: v["client_startup"].update(timeout_ms=12000),
         lambda v: v["client_startup"].update(startup_ms=45001), lambda v: v["client_startup"].update(ready=False),
         lambda v: v["observations"][2]["values"].update({"853": 1}),
-        lambda v: v["observations"][3].update(command=v["observations"][2]["command"])]
+        lambda v: v["observations"][3].update(command=v["observations"][2]["command"]),
+        lambda v: v["transition_barriers"].pop(),
+        lambda v: v["transition_barriers"][0].update(after=0)]
     count = 0
     with tempfile.TemporaryDirectory(prefix="pn-migration-reader-") as directory:
         clone = Path(directory) / "proof"; shutil.copytree(root, clone)
