@@ -1,5 +1,5 @@
 //! Bounded HTTP/1.1 framing over a single authenticated connection.
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub(super) const INVALID: &str = "Сервер вернул некорректный ответ.";
@@ -98,20 +98,56 @@ fn retry(value: &str) -> Option<Duration> {
     })?;
     Some(Duration::from_secs(seconds))
 }
+/// A bounded body destination and an observer of bytes actually written.
+/// A known total comes exclusively from Content-Length, not a prediction.
+pub(super) struct Sink<'a> {
+    pub output: &'a mut dyn Write,
+    pub progress: &'a mut dyn FnMut(usize, Option<usize>),
+}
+
 fn append(
     r: &mut impl Read,
-    out: &mut Vec<u8>,
+    sink: &mut Sink<'_>,
+    received: &mut usize,
     len: usize,
     max: usize,
+    total: Option<usize>,
 ) -> Result<(), &'static str> {
-    if len > max - out.len() {
+    if len > max - *received {
         return Err(BIG);
     }
-    let start = out.len();
-    out.resize(start + len, 0);
-    r.read_exact(&mut out[start..]).map_err(|_| LOST)
+    let mut left = len;
+    let mut block = [0u8; 64 * 1024];
+    while left != 0 {
+        let count = left.min(block.len());
+        r.read_exact(&mut block[..count]).map_err(|_| LOST)?;
+        sink.output.write_all(&block[..count]).map_err(|_| LOST)?;
+        *received += count;
+        left -= count;
+        (sink.progress)(*received, total);
+    }
+    Ok(())
 }
+
 pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
+    let mut body = Vec::new();
+    let (mut reply, _) = read_into(
+        r,
+        max,
+        Sink {
+            output: &mut body,
+            progress: &mut |_, _| {},
+        },
+    )?;
+    reply.body = body;
+    Ok(reply)
+}
+
+pub(super) fn read_into(
+    r: impl Read,
+    max: usize,
+    mut sink: Sink<'_>,
+) -> Result<(Reply, usize), &'static str> {
     let mut r = BufReader::new(r);
     let mut left = HEADER;
     let status = line(&mut r, &mut left)?;
@@ -159,10 +195,15 @@ pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
         }
     }
     if status != 200 {
-        return Ok(result);
+        return Ok((result, 0));
     }
+    if length.is_some_and(|size| size > max) {
+        return Err(BIG);
+    }
+    let mut received = 0;
+    (sink.progress)(0, length);
     if let Some(size) = length {
-        append(&mut r, &mut result.body, size, max)?;
+        append(&mut r, &mut sink, &mut received, size, max, length)?;
     } else if chunked {
         let mut wire = 128 * 1024;
         loop {
@@ -176,20 +217,30 @@ pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
                 while !line(&mut r, &mut left)?.is_empty() {}
                 break;
             }
-            append(&mut r, &mut result.body, n, max)?;
+            append(&mut r, &mut sink, &mut received, n, max, None)?;
             if !line(&mut r, &mut wire)?.is_empty() {
                 return Err(INVALID);
             }
         }
     } else {
-        r.take(max as u64 + 1)
-            .read_to_end(&mut result.body)
-            .map_err(|_| LOST)?;
-        if result.body.len() > max {
-            return Err(BIG);
+        let mut block = [0u8; 64 * 1024];
+        loop {
+            let limit = (max - received).saturating_add(1).min(block.len());
+            let n = match r.read(&mut block[..limit]) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return Err(LOST),
+            };
+            if n > max - received {
+                return Err(BIG);
+            }
+            sink.output.write_all(&block[..n]).map_err(|_| LOST)?;
+            received += n;
+            (sink.progress)(received, None);
         }
     }
-    Ok(result)
+    Ok((result, received))
 }
 #[cfg(test)]
 mod tests {
@@ -209,6 +260,71 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn streamed_bytes_are_exact_and_known_length_is_not_invented() {
+        for header in [
+            "Content-Length: 140000\r\n",
+            "",
+        ] {
+            let source = vec![0x7au8; 140000];
+            let mut wire = format!("HTTP/1.1 200 OK\r\n{header}\r\n").into_bytes();
+            wire.extend(&source);
+            let mut body = Vec::new();
+            let mut events = Vec::new();
+            let (reply, count) = read_into(
+                &wire[..],
+                source.len(),
+                Sink {
+                    output: &mut body,
+                    progress: &mut |n, total| events.push((n, total)),
+                },
+            )
+            .unwrap();
+            let total = (!header.is_empty()).then_some(source.len());
+            assert_eq!(reply.status, 200);
+            assert!(reply.body.is_empty());
+            assert_eq!(body, source);
+            assert_eq!(count, source.len());
+            assert_eq!(events[0], (0, total));
+            assert_eq!(events.last(), Some(&(count, total)));
+            assert!(events.windows(2).all(|w| w[0].0 < w[1].0
+                && w[1].0 - w[0].0 <= 65536 && w[0].1 == w[1].1));
+        }
+        let wire = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n2\r\ncd\r\n0\r\n\r\n";
+        let mut body = Vec::new();
+        let mut events = Vec::new();
+        let (_, count) = read_into(
+            &wire[..], 4,
+            Sink { output: &mut body, progress: &mut |n, total| events.push((n, total)) },
+        ).unwrap();
+        assert_eq!((count, body), (4, b"abcd".to_vec()));
+        assert_eq!(events, [(0,None),(2,None),(4,None)]);
+    }
+
+    #[test]
+    fn streamed_errors_never_claim_unwritten_bytes_or_read_redirect_body() {
+        struct Refuse;
+        impl Write for Refuse {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::BrokenPipe.into())
+            }
+            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+        }
+        let mut events = Vec::new();
+        assert!(read_into(
+            &b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ntest"[..], 4,
+            Sink { output: &mut Refuse, progress: &mut |n, total| events.push((n,total)) }
+        ).is_err());
+        assert_eq!(events, [(0, Some(4))]);
+        let mut body = Vec::new();
+        let (reply, count) = read_into(
+            &b"HTTP/1.1 302 Found\r\nContent-Length: 9000000\r\n\r\nforbidden"[..], 4,
+            Sink { output: &mut body, progress: &mut |_,_| panic!("not a body") }
+        ).unwrap();
+        assert_eq!((reply.status, count), (302,0));
+        assert!(body.is_empty());
+    }
+
     #[test]
     fn rejects_ambiguous_messages_and_unbounded_headers() {
         for headers in [

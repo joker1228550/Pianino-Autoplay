@@ -2,13 +2,14 @@
 //! The window retains only cancellation and completion; pipes, decoding and
 //! process waits belong to background threads. Publication must be atomic.
 use super::{Result, Work};
+use crate::recognition_ui::TransferProgress;
 use crate::win::data::process::Process;
 use std::{
     ffi::OsString,
-    io::Read,
+    io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -29,7 +30,7 @@ const LINK_UNCONFIRMED: &str = "Остановка загрузки не под�
 enum Mode<'a> {
     Hard,
     Wav,
-    Link(&'a [u8]),
+    Link(&'a [u8], &'a Arc<Mutex<TransferProgress>>),
 }
 
 impl Mode<'_> {
@@ -41,13 +42,13 @@ impl Mode<'_> {
         match self {
             Self::Hard => CANCELLED,
             Self::Wav => pianino_preview::wav::CANCELLED,
-            Self::Link(_) => LINK_CANCELLED,
+            Self::Link(..) => LINK_CANCELLED,
         }
     }
 
     fn unconfirmed(self) -> &'static str {
         match self {
-            Self::Link(_) => LINK_UNCONFIRMED,
+            Self::Link(..) => LINK_UNCONFIRMED,
             _ => WAV_UNCONFIRMED,
         }
     }
@@ -113,9 +114,11 @@ pub(super) fn spawn_link(
     args: Vec<OsString>,
     packet: Vec<u8>,
     budget: Duration,
-) -> Result<(Work, Cancel)> {
+) -> Result<(Work, Cancel, Arc<Mutex<TransferProgress>>)> {
     let cancel = Cancel(Arc::new(AtomicBool::new(false)));
     let stop = Arc::clone(&cancel.0);
+    let progress = Arc::new(Mutex::new(TransferProgress::default()));
+    let observed = Arc::clone(&progress);
     let work = thread::Builder::new()
         .name("recognition-link-download".into())
         .spawn(move || {
@@ -126,11 +129,57 @@ pub(super) fn spawn_link(
                 budget,
                 OUTPUT_LIMIT,
                 ERROR_LIMIT,
-                Mode::Link(&packet),
+                Mode::Link(&packet, &observed),
             )
         })
         .map_err(|_| "Не удалось создать задачу получения аудио.")?;
-    Ok((work, cancel))
+    Ok((work, cancel, progress))
+}
+
+/// Only tagged, bounded progress lines reach the live UI. The ordinary
+/// error text remains intact for the existing cancellation/result checks.
+fn drain_link(
+    pipe: impl Read,
+    limit: usize,
+    failed: &AtomicBool,
+    progress: &Mutex<TransferProgress>,
+) -> Vec<u8> {
+    let mut reader = BufReader::new(pipe);
+    let mut errors = Vec::new();
+    let mut line = Vec::with_capacity(256);
+    loop {
+        line.clear();
+        let count = match reader.by_ref().take(4097).read_until(b'\n', &mut line) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => {
+                failed.store(true, Ordering::Release);
+                break;
+            }
+        };
+        if count > 4096 {
+            failed.store(true, Ordering::Release);
+            break;
+        }
+        if line.starts_with(b"link-progress=") {
+            if let Ok(mut state) = progress.lock() {
+                match std::str::from_utf8(&line) {
+                    Ok(text) if text.ends_with('\n') => {
+                        state.observe(text.trim_end_matches(['\r', '\n']));
+                    }
+                    _ => *state = TransferProgress::Invalid,
+                }
+            }
+        } else {
+            let keep = count.min(limit.saturating_sub(errors.len()));
+            errors.extend_from_slice(&line[..keep]);
+            if keep != count {
+                failed.store(true, Ordering::Release);
+            }
+        }
+    }
+    errors
 }
 
 fn drain(mut pipe: impl Read, limit: usize, failed: &AtomicBool) -> Vec<u8> {
@@ -202,9 +251,16 @@ fn run_mode(
     let out = thread::Builder::new()
         .name("preparation-stdout".into())
         .spawn(move || drain(stdout, output_limit, &out_failed));
+    let observed = match mode {
+        Mode::Link(_, progress) => Some(Arc::clone(progress)),
+        _ => None,
+    };
     let err = thread::Builder::new()
         .name("preparation-stderr".into())
-        .spawn(move || drain(stderr, error_limit, &err_failed));
+        .spawn(move || match observed {
+            Some(progress) => drain_link(stderr, error_limit, &err_failed, &progress),
+            None => drain(stderr, error_limit, &err_failed),
+        });
     let (out, err) = match (out, err) {
         (Ok(out), Ok(err)) => (out, err),
         (out, err) => {
@@ -227,7 +283,7 @@ fn run_mode(
     if cooperative
         && (stop.load(Ordering::Acquire)
             || match mode {
-                Mode::Link(packet) => child.authorize_cancellable_packet(packet).is_err(),
+                Mode::Link(packet, _) => child.authorize_cancellable_packet(packet).is_err(),
                 _ => child.authorize_cancellable().is_err(),
             })
     {
@@ -331,6 +387,20 @@ mod tests {
             vec![b'x'; 31]
         );
         assert!(failed.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn link_pipe_separates_live_progress_from_the_exact_cancellation_error() {
+        let flag = AtomicBool::new(false);
+        let progress = Mutex::new(TransferProgress::default());
+        let raw = format!("link-progress=receive;bytes=0;total=42\r\nlink-progress=receive;bytes=42;total=42\r\nlink-progress=validate;bytes=42\r\nСтенд переключения: {LINK_CANCELLED}\r\n");
+        let actual = drain_link(raw.as_bytes(), 1024, &flag, &progress);
+        assert_eq!(
+            String::from_utf8_lossy(&actual).trim(),
+            format!("Стенд переключения: {LINK_CANCELLED}")
+        );
+        assert_eq!(*progress.lock().unwrap(), TransferProgress::Validating(42));
+        assert!(!flag.load(Ordering::Acquire));
     }
 
     #[test]

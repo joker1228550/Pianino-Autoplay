@@ -281,3 +281,52 @@ fn private_target_must_be_outside_the_actual_queue_directory() {
     assert!(outside_queue(&root, &temp.0.join("queue").join("score.wav")).is_err());
     assert!(outside_queue(&root, &temp.0.join("score.wav")).is_ok());
 }
+
+#[test]
+fn interrupted_stream_keeps_no_partial_publication_and_retry_uses_fresh_stage() {
+    let temp = Temp::new();
+    let target = temp.0.join("score.wav");
+    let stop = AtomicBool::new(false);
+    let bytes = wav();
+    let mut reports = Vec::new();
+    let result = download_stream(
+        URL,
+        &target,
+        &stop,
+        |_, stop, sink| {
+            (sink.progress)(0, Some(bytes.len()));
+            sink.output.write_all(&bytes[..100]).unwrap();
+            stop.store(true, Ordering::Release);
+            assert!(sink.output.write_all(&bytes[100..]).is_err());
+            Err("connection interrupted".into())
+        },
+        |line| reports.push(line.to_owned()),
+    );
+    assert_eq!(result.unwrap_err(), CANCEL);
+    assert!(!target.exists());
+    assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
+    assert_eq!(reports, [format!("link-progress=receive;bytes=0;total={}", bytes.len())]);
+    stop.store(false, Ordering::Release);
+    reports.clear();
+    let receipt = download_stream(
+        URL,
+        &target,
+        &stop,
+        |_, _, sink| {
+            (sink.progress)(0, None);
+            sink.output.write_all(&bytes).unwrap();
+            (sink.progress)(bytes.len(), None);
+            Ok((http::response(200, Vec::new()), bytes.len()))
+        },
+        |line| reports.push(line.to_owned()),
+    ).unwrap();
+    assert_eq!(receipt.digest, sha256(&bytes));
+    assert_eq!(reports, [
+        "link-progress=receive;bytes=0;total=unknown".to_owned(),
+        format!("link-progress=receive;bytes={};total=unknown", bytes.len()),
+        format!("link-progress=validate;bytes={}", bytes.len()),
+        format!("link-progress=publish;bytes={}", bytes.len()),
+    ]);
+    assert_eq!(fs::read(&target).unwrap(), bytes);
+    only_target(&temp);
+}
