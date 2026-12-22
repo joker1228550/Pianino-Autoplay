@@ -1262,3 +1262,29 @@ fn verified_worker_uses_same_pcm_and_rejects_unapproved_input_before_start() {
     assert_eq!(f.phase(2), Phase::Queued);
     fs::write(&path, &original).unwrap();
 }
+
+#[test]
+fn compressed_spooled_preflight_and_publication_keep_exact_old_receipts() {
+    let f = Fixture::new();
+    let (root, source, selected) = compressed_case(&f, "Spooled");
+    let queue = Queue::open(&root).unwrap();
+    let before = range_plan(&queue, &source, selected).unwrap();
+    let (receipt, digest, preview) =
+        read_only_range_plan(&queue, &source, selected, None, true).unwrap();
+    assert_eq!(receipt, before.receipt);
+    assert_eq!(digest, before.digest);
+    assert_eq!(preview.input, before.spec.input);
+    assert_eq!(
+        preview.assessment.unwrap(),
+        audio::assess(&before.prepared.bytes, &AtomicBool::new(false)).unwrap()
+    );
+    assert!(queue.ids().unwrap().is_empty());
+    add_range(&root, OTHER, &source, &hex(&digest), selected).unwrap();
+    let job = queue.job(OTHER).unwrap();
+    job.verify_input().unwrap();
+    assert_eq!(job.input().unwrap(), before.prepared.bytes);
+    assert_eq!(
+        fs::read(job.path.join("source.ogg")).unwrap(),
+        fs::read(&source).unwrap()
+    );
+}

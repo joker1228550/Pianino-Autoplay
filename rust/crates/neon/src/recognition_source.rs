@@ -4,7 +4,7 @@
 use crate::recognition_selection::{SOURCE_LIMIT, Selection, Span};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Seek, SeekFrom},
+    io::{Cursor, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -16,6 +16,8 @@ const BLOCK: usize = 4096;
 
 #[path = "recognition_source/isobmff.rs"]
 mod isobmff;
+mod spool;
+pub use spool::Spool;
 
 fn check(stop: &AtomicBool) -> Result<(), String> {
     if stop.load(Ordering::Acquire) {
@@ -412,18 +414,36 @@ pub fn validate_prepared_reader(
     Ok(())
 }
 
-struct Collect {
+struct Collect<W = Cursor<Vec<u8>>> {
     selection: Selection,
     rate: u32,
     channels: u16,
     frames: u64,
     first: u64,
     end: Option<u64>,
-    pcm: Vec<u8>,
+    pcm: W,
+    bytes: usize,
 }
 
+#[cfg(test)]
 impl Collect {
     fn new(rate: u32, channels: u16, selection: Selection) -> Result<Self, String> {
+        Self::new_into(rate, channels, selection, Cursor::new(Vec::new()))
+    }
+
+    fn finish(self) -> Result<(Vec<u8>, Span), String> {
+        let (pcm, span) = self.finish_into(&AtomicBool::new(false))?;
+        Ok((pcm.into_inner(), span))
+    }
+}
+
+impl<W: Read + Write + Seek> Collect<W> {
+    fn new_into(
+        rate: u32,
+        channels: u16,
+        selection: Selection,
+        mut pcm: W,
+    ) -> Result<Self, String> {
         if !(8000..=192000).contains(&rate) || !(1..=2).contains(&channels) {
             return Err(BAD.into());
         }
@@ -438,6 +458,7 @@ impl Collect {
                 "Выберите непустой участок до 30 минут внутри трёхчасового источника.".into(),
             );
         }
+        pcm.write_all(&[0; 44]).map_err(|_| BAD)?;
         Ok(Self {
             selection,
             rate,
@@ -445,7 +466,8 @@ impl Collect {
             frames: 0,
             first,
             end,
-            pcm: vec![0; 44],
+            pcm,
+            bytes: 44,
         })
     }
     fn push(&mut self, interleaved: &[f32]) -> Result<(), String> {
@@ -467,30 +489,31 @@ impl Collect {
             let from = (first - self.frames) as usize * channels;
             let to = (end - self.frames) as usize * channels;
             let count = (to - from) * 4;
-            if self
-                .pcm
-                .len()
+            let total = self
+                .bytes
                 .checked_add(count)
-                .is_none_or(|n| n > SOURCE_LIMIT)
-            {
-                return Err(
-                    "PCM выбранного участка превышает 512 МиБ; выберите более короткий участок."
-                        .into(),
-                );
+                .filter(|&n| n <= SOURCE_LIMIT)
+                .ok_or(
+                    "PCM выбранного участка превышает 512 МиБ; выберите более короткий участок.",
+                )?;
+            let mut bytes = [0u8; BLOCK * 8];
+            for part in interleaved[from..to].chunks(BLOCK * 2) {
+                let count = part.len() * 4;
+                for (out, sample) in bytes[..count].chunks_exact_mut(4).zip(part) {
+                    out.copy_from_slice(&sample.to_le_bytes());
+                }
+                self.pcm.write_all(&bytes[..count]).map_err(|_| {
+                    "Недостаточно памяти или места для подготовки выбранного участка."
+                })?;
             }
-            self.pcm
-                .try_reserve(count)
-                .map_err(|_| "Недостаточно памяти для выбранного участка.")?;
-            for &sample in &interleaved[from..to] {
-                self.pcm.extend_from_slice(&sample.to_le_bytes());
-            }
+            self.bytes = total;
         }
         self.frames = next;
         Ok(())
     }
-    fn finish(mut self) -> Result<(Vec<u8>, Span), String> {
+    fn finish_into(mut self, stop: &AtomicBool) -> Result<(W, Span), String> {
         let frames = self.selection.frames(self.rate, self.frames)?;
-        let size = self.pcm.len() - 44;
+        let size = self.bytes - 44;
         let stride = usize::from(self.channels) * 4;
         if size as u64 != (frames.end - frames.start) * stride as u64 {
             return Err(BAD.into());
@@ -508,16 +531,18 @@ impl Collect {
         out.extend_from_slice(&32u16.to_le_bytes());
         out.extend_from_slice(b"data");
         out.extend_from_slice(&(size as u32).to_le_bytes());
-        self.pcm[..44].copy_from_slice(&out);
-        let out = self.pcm;
+        self.pcm.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+        self.pcm.write_all(&out).map_err(|_| BAD)?;
+        self.pcm.flush().map_err(|_| BAD)?;
         let span = Span {
             rate: self.rate,
             source_frames: self.frames,
             first: frames.start,
             end: frames.end,
         };
-        validate_prepared(&out, self.channels, span)?;
-        Ok((out, span))
+        validate_prepared_reader(&mut self.pcm, self.bytes as u64, self.channels, span, stop)?;
+        self.pcm.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+        Ok((self.pcm, span))
     }
 }
 
@@ -527,9 +552,21 @@ fn decode_selection(
     selection: Selection,
     stop: &AtomicBool,
 ) -> Result<(Vec<u8>, Span, u16), String> {
+    let (pcm, span, channels) =
+        decode_selection_into(lease, codec, selection, Cursor::new(Vec::new()), stop)?;
+    Ok((pcm.into_inner(), span, channels))
+}
+
+fn decode_selection_into<W: Read + Write + Seek>(
+    lease: &Lease,
+    codec: Codec,
+    selection: Selection,
+    sink: W,
+    stop: &AtomicBool,
+) -> Result<(W, Span, u16), String> {
     let mut decoder = Decoder::open(&lease.path, codec, stop)?;
     let channels = decoder.channels();
-    let mut out = Collect::new(decoder.rate(), channels, selection)?;
+    let mut out = Collect::new_into(decoder.rate(), channels, selection, sink)?;
     let mut block = [0.; BLOCK * 2];
     loop {
         lease.check(stop)?;
@@ -544,7 +581,7 @@ fn decode_selection(
     }
     drop(decoder);
     lease.check(stop)?;
-    let (bytes, span) = out.finish()?;
+    let (bytes, span) = out.finish_into(stop)?;
     Ok((bytes, span, channels))
 }
 
@@ -576,10 +613,10 @@ pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<P
 /// Read the original through a stable lease, retaining only its exact
 /// digest and the selected PCM. Same native decode and frame clock as
 /// prepare; no encoded image or second full decode is retained.
-pub struct VerifiedSelection {
+pub struct VerifiedSelection<W = Vec<u8>> {
     pub original_bytes: u64,
     pub original_digest: [u8; 32],
-    pub bytes: Vec<u8>,
+    pub bytes: W,
     pub codec: Codec,
     pub channels: u16,
     pub span: Span,
@@ -590,6 +627,33 @@ pub fn prepare_verified(
     selection: Selection,
     stop: &AtomicBool,
 ) -> Result<VerifiedSelection, String> {
+    let result = prepare_verified_into(path, selection, Cursor::new(Vec::new()), stop)?;
+    Ok(VerifiedSelection {
+        original_bytes: result.original_bytes,
+        original_digest: result.original_digest,
+        bytes: result.bytes.into_inner(),
+        codec: result.codec,
+        channels: result.channels,
+        span: result.span,
+    })
+}
+
+/// Production queue preparation. Retain at most 8 MiB of selected PCM
+/// in RAM before spilling into private delete-on-close scratch storage.
+pub fn prepare_verified_spooled(
+    path: &Path,
+    selection: Selection,
+    stop: &AtomicBool,
+) -> Result<VerifiedSelection<Spool>, String> {
+    prepare_verified_into(path, selection, Spool::new(), stop)
+}
+
+fn prepare_verified_into<W: Read + Write + Seek>(
+    path: &Path,
+    selection: Selection,
+    sink: W,
+    stop: &AtomicBool,
+) -> Result<VerifiedSelection<W>, String> {
     check(stop)?;
     let codec = Codec::from_path(path).ok_or(BAD)?;
     let mut lease = Lease::open(path, stop)?;
@@ -599,7 +663,7 @@ pub fn prepare_verified(
     let original_digest =
         pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| BAD)?;
     lease.check(stop)?;
-    let (bytes, span, channels) = decode_selection(&lease, codec, selection, stop)?;
+    let (bytes, span, channels) = decode_selection_into(&lease, codec, selection, sink, stop)?;
     #[cfg(not(windows))]
     {
         lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;

@@ -316,3 +316,81 @@ fn verified_selection_matches_exact_previous_native_pcm_and_original_digest() {
         assert!(prepare_verified(&path, range, &AtomicBool::new(true)).is_err());
     }
 }
+
+#[test]
+fn forced_disk_spill_matches_native_selected_pcm_on_every_available_codec() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let cases: &[(&str, &[u8])] = &[
+        ("mono.ogg", MONO),
+        ("stereo.ogg", STEREO),
+        #[cfg(windows)]
+        (
+            "native.mp3",
+            include_bytes!("../../../../fixtures/p09/synthetic.mp3"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.flac",
+            include_bytes!("../../../../fixtures/p09/synthetic.flac"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.m4a",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a"),
+        ),
+        #[cfg(windows)]
+        (
+            "native.mp4",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4"),
+        ),
+    ];
+    for &(name, raw) in cases {
+        let path = folder.file(name, raw);
+        for request in [
+            whole(),
+            Selection {
+                start_us: 10001,
+                end_us: Some(30001),
+            },
+        ] {
+            let before = prepare(&path, request, &stop).unwrap();
+            let mut after =
+                prepare_verified_into(&path, request, Spool::with_limit(44), &stop).unwrap();
+            assert!(after.bytes.spilled());
+            assert_eq!(after.bytes.byte_len(), before.bytes.len() as u64);
+            assert_eq!(
+                (after.span, after.codec, after.channels),
+                (before.span, before.codec, before.channels)
+            );
+            let mut bytes = Vec::new();
+            after.bytes.read_to_end(&mut bytes).unwrap();
+            assert_eq!(bytes, before.bytes);
+            assert_eq!(
+                after.original_digest,
+                pianino_midi::project_file::sha256(raw)
+            );
+            assert_eq!(fs::read(&path).unwrap(), raw);
+        }
+    }
+}
+
+#[test]
+fn long_collector_uses_real_spool_and_exact_canonical_header_without_whole_pcm() {
+    let stop = AtomicBool::new(false);
+    let block = [-0.125f32; BLOCK * 2];
+    let mut c = Collect::new_into(48000, 2, whole(), Spool::new()).unwrap();
+    for _ in 0..512 {
+        c.push(&block).unwrap();
+    }
+    let (mut result, span) = c.finish_into(&stop).unwrap();
+    assert!(result.spilled());
+    assert_eq!(span.end, (BLOCK * 512) as u64);
+    assert_eq!(result.byte_len(), 44 + span.end * 8);
+    let size = result.byte_len();
+    validate_prepared_reader(&mut result, size, 2, span, &stop).unwrap();
+    result.seek(SeekFrom::End(-4)).unwrap();
+    let mut last = [0u8; 4];
+    result.read_exact(&mut last).unwrap();
+    assert_eq!(last, (-0.125f32).to_le_bytes());
+}
