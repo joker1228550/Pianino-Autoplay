@@ -2,7 +2,11 @@
 //! playlists, remote data references, encrypted or ambiguous tracks to the
 //! operating-system media source. This is deliberately not a general MP4
 //! parser or a decoder. Media Foundation still validates actual AAC and PCM.
-use std::{io::{Read, Seek, SeekFrom}, ops::Range, sync::atomic::{AtomicBool}};
+use std::{
+    io::{Read, Seek, SeekFrom},
+    ops::Range,
+    sync::atomic::AtomicBool,
+};
 
 const BAD: &str =
     "Нужен самостоятельный M4A/MP4: одна AAC-дорожка, без внешних ссылок, шифрования и фрагментов.";
@@ -417,7 +421,11 @@ pub(super) fn verify_reader(
         }
         let start = at + header;
         match &kind {
-            b"ftyp" if !ftyp && (8..=256).contains(&(end-start)) && (end-start).is_multiple_of(4) => {
+            b"ftyp"
+                if !ftyp
+                    && (8..=256).contains(&(end - start))
+                    && (end - start).is_multiple_of(4) =>
+            {
                 ftyp = true;
             }
             b"moov" if moov.is_none() => {
@@ -452,7 +460,15 @@ pub(super) fn verify_reader(
     }
     let (bytes, start) = moov.ok_or(BAD)?;
     super::check(stop)?;
-    verify_tracks(Item { kind: *b"moov", data: &bytes, start }, &media, allow_video)?;
+    verify_tracks(
+        Item {
+            kind: *b"moov",
+            data: &bytes,
+            start,
+        },
+        &media,
+        allow_video,
+    )?;
     super::check(stop)
 }
 
@@ -534,21 +550,30 @@ mod tests {
         }
         let stop = AtomicBool::new(false);
         for (source, video) in [
-            (include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a").as_slice(), false),
-            (include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4").as_slice(), true),
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a").as_slice(),
+                false,
+            ),
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4").as_slice(),
+                true,
+            ),
         ] {
             let mut bytes = source.to_vec();
             // A legal trailing metadata box must not cause a full-file read.
-            bytes.extend(atom(b"free", &vec![0u8; 1024*1024]));
+            bytes.extend(atom(b"free", &vec![0u8; 1024 * 1024]));
             let size = bytes.len() as u64;
-            let mut file = Counted { file: Cursor::new(bytes.clone()), count: 0 };
+            let mut file = Counted {
+                file: Cursor::new(bytes.clone()),
+                count: 0,
+            };
             assert!(verify(&bytes, video).is_ok());
             verify_reader(&mut file, size, video, &stop).unwrap();
             assert!(file.count < 16384);
             for (old, new) in [(b"url ", b"urn "), (b"mp4a", b"enca"), (b"mdat", b"moof")] {
                 let mut bad = bytes.clone();
                 let at = bad.windows(4).position(|v| v == old).unwrap();
-                bad[at..at+4].copy_from_slice(new);
+                bad[at..at + 4].copy_from_slice(new);
                 assert!(verify(&bad, video).is_err());
                 assert!(verify_reader(&mut Cursor::new(bad), size, video, &stop).is_err());
             }

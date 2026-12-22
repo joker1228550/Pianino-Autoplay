@@ -448,7 +448,10 @@ pub enum TransferProgress {
 
 impl TransferProgress {
     pub fn observe(&mut self, line: &str) {
-        self.observe_bounded(line, pianino_neon::recognition_selection::SOURCE_LIMIT as u64);
+        self.observe_bounded(
+            line,
+            pianino_neon::recognition_selection::SOURCE_LIMIT as u64,
+        );
     }
 
     pub fn observe_bounded(&mut self, line: &str, limit: u64) {
@@ -563,12 +566,24 @@ mod transfer_progress_tests {
         let audio_limit = pianino_neon::recognition_selection::SOURCE_LIMIT as u64;
         let start = format!("link-progress=receive;bytes=0;total={audio_limit}");
         audio.observe(&start);
-        assert_eq!(audio, P::Receiving { bytes: 0, total: Some(audio_limit) });
+        assert_eq!(
+            audio,
+            P::Receiving {
+                bytes: 0,
+                total: Some(audio_limit)
+            }
+        );
         models.observe_bounded(&start, limit);
         assert_eq!(models, P::Invalid);
         let mut models = P::default();
-        models.observe_bounded(&format!("link-progress=receive;bytes=0;total={limit}"), limit);
-        models.observe_bounded(&format!("link-progress=receive;bytes={limit};total={limit}"), limit);
+        models.observe_bounded(
+            &format!("link-progress=receive;bytes=0;total={limit}"),
+            limit,
+        );
+        models.observe_bounded(
+            &format!("link-progress=receive;bytes={limit};total={limit}"),
+            limit,
+        );
         models.observe_bounded(&format!("link-progress=validate;bytes={limit}"), limit);
         assert_eq!(models, P::Validating(limit));
         assert!(models.model_label().contains("подписи"));

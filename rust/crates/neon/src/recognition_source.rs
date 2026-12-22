@@ -267,8 +267,8 @@ pub fn verify_encoded_source(path: &Path, stop: &AtomicBool) -> Result<VerifiedS
     }
     lease.check(stop)?;
     lease.file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-    let digest = pianino_midi::project_file::sha256_reader(&mut lease.file, stop)
-        .map_err(|_| BAD)?;
+    let digest =
+        pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| BAD)?;
     lease.check(stop)?;
     let mut decoder = Decoder::open(path, codec, stop)?;
     let rate = decoder.rate();
@@ -282,7 +282,11 @@ pub fn verify_encoded_source(path: &Path, stop: &AtomicBool) -> Result<VerifiedS
     loop {
         lease.check(stop)?;
         let n = decoder.read(&mut block[..BLOCK * stride], stop)?;
-        if n > BLOCK || block[..n.min(BLOCK) * stride].iter().any(|s| !s.is_finite()) {
+        if n > BLOCK
+            || block[..n.min(BLOCK) * stride]
+                .iter()
+                .any(|s| !s.is_finite())
+        {
             return Err(BAD.into());
         }
         if n == 0 {
@@ -301,12 +305,21 @@ pub fn verify_encoded_source(path: &Path, stop: &AtomicBool) -> Result<VerifiedS
     #[cfg(not(windows))]
     {
         lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
-        if pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| CHANGED)? != digest {
+        if pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| CHANGED)?
+            != digest
+        {
             return Err(CHANGED.into());
         }
     }
     lease.check(stop)?;
-    Ok(VerifiedSource { bytes: lease.bytes, digest, rate, channels, frames, codec })
+    Ok(VerifiedSource {
+        bytes: lease.bytes,
+        digest,
+        rate,
+        channels,
+        frames,
+        codec,
+    })
 }
 
 pub struct Prepared {

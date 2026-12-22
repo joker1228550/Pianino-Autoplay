@@ -214,21 +214,48 @@ fn verify_encoded_stream_matches_prepared_geometry_and_hash_without_selected_pcm
         ("mono.ogg", MONO),
         ("stereo.ogg", STEREO),
         #[cfg(windows)]
-        ("native.mp3", include_bytes!("../../../../fixtures/p09/synthetic.mp3")),
+        (
+            "native.mp3",
+            include_bytes!("../../../../fixtures/p09/synthetic.mp3"),
+        ),
         #[cfg(windows)]
-        ("native.flac", include_bytes!("../../../../fixtures/p09/synthetic.flac")),
+        (
+            "native.flac",
+            include_bytes!("../../../../fixtures/p09/synthetic.flac"),
+        ),
         #[cfg(windows)]
-        ("native.m4a", include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a")),
+        (
+            "native.m4a",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a"),
+        ),
         #[cfg(windows)]
-        ("native.mp4", include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4")),
+        (
+            "native.mp4",
+            include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4"),
+        ),
     ];
     for &(name, raw) in cases {
         let path = folder.file(name, raw);
         let saved = prepare(&path, whole(), &stop).unwrap();
         let info = verify_encoded_source(&path, &stop).unwrap();
-        assert_eq!((info.codec, info.rate, info.channels, info.frames, info.bytes, info.digest),
-                   (saved.codec, saved.span.rate, saved.channels, saved.span.source_frames,
-                    raw.len() as u64, pianino_midi::project_file::sha256(raw)));
+        assert_eq!(
+            (
+                info.codec,
+                info.rate,
+                info.channels,
+                info.frames,
+                info.bytes,
+                info.digest
+            ),
+            (
+                saved.codec,
+                saved.span.rate,
+                saved.channels,
+                saved.span.source_frames,
+                raw.len() as u64,
+                pianino_midi::project_file::sha256(raw)
+            )
+        );
         assert_eq!(fs::read(&path).unwrap(), raw);
         assert!(verify_encoded_source(&path, &AtomicBool::new(true)).is_err());
     }

@@ -22,9 +22,9 @@ use super::{destination::Directory, hex, probe, publication};
 use crate::{State, checked_path, state, verify};
 use address::Address;
 use link_input::{BAD, Format, Link, VIDEO, parse};
-use pianino_midi::project_file::{Sha256, sha256_reader};
 #[cfg(test)]
 use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256_reader};
 use pianino_neon::{recognition_selection::SOURCE_LIMIT, recognition_source};
 #[cfg(windows)]
 use std::time::{Duration, Instant};

@@ -1032,23 +1032,51 @@ mod tests {
         let stop = AtomicBool::new(false);
         let mut samples = vec![0u8; 65536 + 16];
         samples[4..8].copy_from_slice(&f32::MAX.to_le_bytes());
-        let bytes = riff(&[fmt(3, 2, 48000), chunk(b"data", &samples)]);
+        let bytes = riff(&[chunk(b"fmt ", &fmt(3, 2, 48000)), chunk(b"data", &samples)]);
         let expected = selection_layout(&bytes, &stop).unwrap();
         let mut input = std::io::Cursor::new(&bytes);
         let actual = validate_native_source(&mut input, bytes.len() as u64, &stop).unwrap();
-        assert_eq!((actual.rate, actual.frames, actual.frame_bytes, actual.data),
-                   (expected.rate, expected.frames, expected.frame_bytes, expected.data));
+        assert_eq!(
+            (actual.rate, actual.frames, actual.frame_bytes, actual.data),
+            (
+                expected.rate,
+                expected.frames,
+                expected.frame_bytes,
+                expected.data
+            )
+        );
         let last = samples.len() - 4;
         for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
             samples[last..].copy_from_slice(&bad.to_le_bytes());
-            let bytes = riff(&[fmt(3, 2, 48000), chunk(b"data", &samples)]);
-            assert!(validate_native_source(&mut std::io::Cursor::new(&bytes),
-                                          bytes.len() as u64, &stop).is_err());
+            let bytes = riff(&[chunk(b"fmt ", &fmt(3, 2, 48000)), chunk(b"data", &samples)]);
+            assert!(
+                validate_native_source(
+                    &mut std::io::Cursor::new(&bytes),
+                    bytes.len() as u64,
+                    &stop
+                )
+                .is_err()
+            );
         }
-        let bytes = riff(&[fmt(1, 1, 8000), chunk(b"data", &[0,0])]);
-        assert!(validate_native_source(&mut std::io::Cursor::new(&bytes), bytes.len() as u64 - 1, &stop).is_err());
-        assert_eq!(validate_native_source(&mut std::io::Cursor::new(&bytes), bytes.len() as u64,
-                    &AtomicBool::new(true)).err().unwrap(), CANCELLED);
+        let bytes = riff(&[chunk(b"fmt ", &fmt(1, 1, 8000)), chunk(b"data", &[0, 0])]);
+        assert!(
+            validate_native_source(
+                &mut std::io::Cursor::new(&bytes),
+                bytes.len() as u64 - 1,
+                &stop
+            )
+            .is_err()
+        );
+        assert_eq!(
+            validate_native_source(
+                &mut std::io::Cursor::new(&bytes),
+                bytes.len() as u64,
+                &AtomicBool::new(true)
+            )
+            .err()
+            .unwrap(),
+            CANCELLED
+        );
     }
 
     #[test]
