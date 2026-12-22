@@ -287,6 +287,37 @@ pub(super) fn use_managed_model(
     })
 }
 
+pub(super) fn model_offer_relation(
+    owner: Handle,
+    offer: &pianino_neon::model_package::ChannelOffer,
+) -> Result<pianino_neon::model_package::OfferRelation> {
+    PANEL.with(|slot| {
+        let panel = slot.try_borrow().map_err(|_| "Окно распознавания занято.")?;
+        let p = panel.as_ref().filter(|p| p.hwnd == owner)
+            .ok_or("Исходное окно распознавания закрыто.")?;
+        if p.pending.is_some() || p.worker.is_some() {
+            return Err("Сначала завершите фоновую команду.".into());
+        }
+        let saved = if let Some(store) = &p.model_store {
+            Some(store.load()?)
+        } else {
+            None
+        };
+        let history = saved.as_ref().map(|s| s.history(offer.engine));
+        // Both the current and the retained previous generation count as
+        // known package identities; rollback does not authorize a silent
+        // channel downgrade below the already seen compatible sequence.
+        let current = p.model_history.active().into_iter()
+            .chain(p.model_history.previous())
+            .chain(history.and_then(|h| h.active()))
+            .chain(history.and_then(|h| h.previous()))
+            .map(|c| c.receipt())
+            .filter(|r| r.engine == offer.engine)
+            .max_by_key(|r| r.sequence);
+        Ok(offer.relation(current))
+    })
+}
+
 pub(super) fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
     let out = Command::new(exe)
         .args(args)
@@ -1082,7 +1113,7 @@ impl Panel {
             } else if !self.ci {
                 warning = Some("Папка профиля недоступна; выбор действует только в сеансе.".into());
             }
-            return model_manager::open(hwnd, self.model_history.clone(), saved, warning);
+            return model_manager::open(hwnd, self.model_history.clone(), saved, warning, self.ci);
         }
         if id == OPTIONS {
             return options::open(

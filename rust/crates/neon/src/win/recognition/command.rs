@@ -31,6 +31,7 @@ enum Mode<'a> {
     Hard,
     Wav,
     Link(&'a [u8], &'a Arc<Mutex<TransferProgress>>),
+    Model(&'a Arc<Mutex<TransferProgress>>),
 }
 
 impl Mode<'_> {
@@ -43,12 +44,13 @@ impl Mode<'_> {
             Self::Hard => CANCELLED,
             Self::Wav => pianino_preview::wav::CANCELLED,
             Self::Link(..) => LINK_CANCELLED,
+            Self::Model(_) => "Получение пакета моделей отменено до публикации.",
         }
     }
 
     fn unconfirmed(self) -> &'static str {
         match self {
-            Self::Link(..) => LINK_UNCONFIRMED,
+            Self::Link(..) | Self::Model(_) => LINK_UNCONFIRMED,
             _ => WAV_UNCONFIRMED,
         }
     }
@@ -136,6 +138,24 @@ pub(super) fn spawn_link(
     Ok((work, cancel, progress))
 }
 
+pub(in crate::win) fn spawn_model_download(
+    exe: PathBuf,
+    args: Vec<OsString>,
+    budget: Duration,
+) -> Result<(Work, Cancel, Arc<Mutex<TransferProgress>>)> {
+    let cancel = Cancel(Arc::new(AtomicBool::new(false)));
+    let stop = Arc::clone(&cancel.0);
+    let progress = Arc::new(Mutex::new(TransferProgress::default()));
+    let observed = Arc::clone(&progress);
+    let work = thread::Builder::new()
+        .name("signed-model-download".into())
+        .spawn(move || {
+            run_mode(&exe, &args, &stop, budget, OUTPUT_LIMIT, ERROR_LIMIT, Mode::Model(&observed))
+        })
+        .map_err(|_| "Не удалось начать получение пакета моделей.")?;
+    Ok((work, cancel, progress))
+}
+
 /// Only tagged, bounded progress lines reach the live UI. The ordinary
 /// error text remains intact for the existing cancellation/result checks.
 fn drain_link(
@@ -143,6 +163,7 @@ fn drain_link(
     limit: usize,
     failed: &AtomicBool,
     progress: &Mutex<TransferProgress>,
+    model: bool,
 ) -> Vec<u8> {
     let mut reader = BufReader::new(pipe);
     let mut errors = Vec::new();
@@ -166,7 +187,12 @@ fn drain_link(
             if let Ok(mut state) = progress.lock() {
                 match std::str::from_utf8(&line) {
                     Ok(text) if text.ends_with('\n') => {
-                        state.observe(text.trim_end_matches(['\r', '\n']));
+                        let text = text.trim_end_matches(['\r', '\n']);
+                        if model {
+                            state.observe_bounded(text, pianino_neon::model_package::ARCHIVE_LIMIT);
+                        } else {
+                            state.observe(text);
+                        }
                     }
                     _ => *state = TransferProgress::Invalid,
                 }
@@ -252,13 +278,14 @@ fn run_mode(
         .name("preparation-stdout".into())
         .spawn(move || drain(stdout, output_limit, &out_failed));
     let observed = match mode {
-        Mode::Link(_, progress) => Some(Arc::clone(progress)),
+        Mode::Link(_, progress) | Mode::Model(progress) => Some(Arc::clone(progress)),
         _ => None,
     };
+    let model = matches!(mode, Mode::Model(_));
     let err = thread::Builder::new()
         .name("preparation-stderr".into())
         .spawn(move || match observed {
-            Some(progress) => drain_link(stderr, error_limit, &err_failed, &progress),
+            Some(progress) => drain_link(stderr, error_limit, &err_failed, &progress, model),
             None => drain(stderr, error_limit, &err_failed),
         });
     let (out, err) = match (out, err) {
@@ -396,7 +423,7 @@ mod tests {
         let raw = format!(
             "link-progress=receive;bytes=0;total=42\r\nlink-progress=receive;bytes=42;total=42\r\nlink-progress=validate;bytes=42\r\nСтенд переключения: {LINK_CANCELLED}\r\n"
         );
-        let actual = drain_link(raw.as_bytes(), 1024, &flag, &progress);
+        let actual = drain_link(raw.as_bytes(), 1024, &flag, &progress, false);
         assert_eq!(
             String::from_utf8_lossy(&actual).trim(),
             format!("Стенд переключения: {LINK_CANCELLED}")

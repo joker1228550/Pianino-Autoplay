@@ -26,7 +26,7 @@ MODEL = "basic-pitch-icassp-2022.onnx"
 MODEL_HASH = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
 NO_PUBLISHER = "Ключ издателя моделей ещё не настроен в этой сборке."
 SELECTED = "Проверенная модель выбрана в распознавании. Анализ не запущен."
-IDS = tuple(range(101, 117)) + (201, 202, 203, 204, 205)
+IDS = tuple(range(101, 120)) + (201, 202, 203, 204, 205)
 STAGES = ("planned", "installed", "selected", "corrupt", "repaired", "reselected",
           "rollback-refused", "rolled-back", "returned")
 CASES = (("ordinary_plan", False), ("ordinary_runtime_anchor", False),
@@ -54,6 +54,8 @@ TEST_RUNS = {
         "model_package::publisher::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
         "model_package::receipt::tests::archive_preview_requires_exact_container_identity_and_cannot_claim_installation",
         "model_package::receipt::tests::exact_receipt_rejects_trailing_or_injected_progress_status_and_paths",
+        "model_package::channel::tests::signed_channel_receipt_is_canonical_and_does_not_invent_archive_size_or_activation",
+        "model_package::channel::tests::channel_downgrade_and_same_sequence_conflict_are_distinct_from_repair",
         "model_package::selection::tests::exact_generation_switch_rollback_and_repeat_are_explicit",
         "model_package::selection::tests::stale_path_cross_engine_and_changed_identity_do_not_authorize_rollback",
         "model_package::selection::tests::a_package_preview_or_mismatched_path_is_not_an_installed_choice",
@@ -109,6 +111,7 @@ def sources():
         "rust/crates/neon/src/model_package/manifest.rs",
         "rust/crates/neon/src/model_package/receipt.rs",
         "rust/crates/neon/src/model_package/selection.rs",
+        "rust/crates/neon/src/model_package/channel.rs",
         "rust/crates/neon/src/model_selection_store.rs",
         "rust/crates/neon/src/desktop_settings/disk.rs",
         "rust/crates/neon/src/main.rs",

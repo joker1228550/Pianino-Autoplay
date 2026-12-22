@@ -70,6 +70,7 @@ enum Dialog {
     LegacyPreview,
     LegacyHud,
     ModelZip,
+    ModelZipSave,
     RecognitionModel,
     RecognitionAudio(&'static str),
     RecognitionInput,
@@ -117,6 +118,13 @@ pub(super) fn pick_legacy_hud(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>,
 
 pub(super) fn pick_model_zip(hwnd: Handle) -> Result<Option<PathBuf>, String> {
     pick(hwnd, Dialog::ModelZip)
+}
+
+pub(super) fn pick_model_zip_save(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_MODEL_CHANNEL_TARGET").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::ModelZipSave)
 }
 
 pub(super) fn pick_recognition_model(hwnd: Handle) -> Result<Option<PathBuf>, String> {
@@ -262,6 +270,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Подписанные пакеты моделей\0*.zip\0"),
             wide("Выберите подписанный ZIP моделей"),
         ),
+        Dialog::ModelZipSave => (
+            wide("Подписанный ZIP моделей\0*.zip\0"),
+            wide("Сохранить проверенный пакет моделей · новое имя"),
+        ),
         Dialog::RecognitionModel => (
             wide("Модель Basic Pitch ONNX\0*.onnx\0"),
             wide("Выберите закреплённую модель Basic Pitch"),
@@ -316,6 +328,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         Dialog::Report | Dialog::P09Report => "txt",
         Dialog::Sequence => "sequence",
         Dialog::Html => "html",
+        Dialog::ModelZipSave => "zip",
         Dialog::RecognitionModel => "onnx",
         Dialog::RecognitionAudio(extension) => extension,
         _ => "pianino",
@@ -359,7 +372,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::P09Report
         | Dialog::Sequence
         | Dialog::Html
-        | Dialog::RecognitionAudio(_) => {
+        | Dialog::RecognitionAudio(_)
+        | Dialog::ModelZipSave => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.

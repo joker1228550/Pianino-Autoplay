@@ -2,7 +2,9 @@
 //! path is explicit; Use is a separate recheck and never starts inference.
 use super::playback_settings::theme;
 use super::*;
-use pianino_neon::model_package::{ModelChoice, ModelHistory, NO_PUBLISHER, Receipt};
+use pianino_neon::model_package::{ChannelOffer, Engine, ModelChoice, ModelHistory, NO_PUBLISHER, OfferRelation, Receipt};
+use crate::recognition_ui::TransferProgress;
+use std::sync::{Arc, Mutex};
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -26,6 +28,9 @@ const STATUS: usize = 113;
 const CLOSE: usize = 114;
 const PICK_ZIP: usize = 115;
 const ROLLBACK: usize = 116;
+const ONLINE_BASIC: usize = 117;
+const ONLINE_DETTATO: usize = 118;
+const DOWNLOAD: usize = 119;
 const ACTIVE: usize = 204;
 const PREVIOUS: usize = 205;
 const STYLE: u32 = 0x00ca0000;
@@ -85,6 +90,8 @@ enum Action {
     Repair,
     Use,
     Rollback,
+    ChannelCheck(Engine),
+    ChannelDownload,
 }
 struct Observed {
     root: PathBuf,
@@ -105,6 +112,8 @@ struct Pending {
     cancel_folder: Option<CancelFolder>,
     archive_preview: bool,
     expected: Option<Receipt>,
+    expected_offer: Option<ChannelOffer>,
+    transfer: Option<Arc<Mutex<TransferProgress>>>,
 }
 struct Panel {
     hwnd: Handle,
@@ -117,6 +126,8 @@ struct Panel {
     closing: bool,
     history: ModelHistory,
     saved: ModelHistory,
+    offer: Option<ChannelOffer>,
+    ci: bool,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -185,6 +196,9 @@ impl Panel {
             (REPAIR, idle && self.plan.is_some()),
             (USE, idle && self.checked.is_some()),
             (ROLLBACK, idle && self.history.previous().is_some()),
+            (ONLINE_BASIC, idle && option_env!("PN_MODEL_CHANNEL").is_some() && option_env!("PN_MODEL_ANCHOR").is_some()),
+            (ONLINE_DETTATO, idle && option_env!("PN_MODEL_CHANNEL").is_some() && option_env!("PN_MODEL_ANCHOR").is_some()),
+            (DOWNLOAD, idle && self.offer.is_some()),
             (CANCEL, !idle),
         ] {
             unsafe {
@@ -238,7 +252,33 @@ impl Panel {
         let mut cancel_folder = None;
         let mut archive_preview = false;
         let mut expected = None;
+        let mut expected_offer = None;
         match action {
+            Action::ChannelCheck(engine) => {
+                self.offer = None;
+                root = PathBuf::new();
+                args.extend(["--models-channel-check".into(), engine.name().into()]);
+            }
+            Action::ChannelDownload => {
+                let offer = self.offer.clone().ok_or("Сначала проверьте подписанный канал.")?;
+                if matches!(recognition::model_offer_relation(self.owner, &offer)?,
+                    OfferRelation::Older | OfferRelation::Conflict) {
+                    self.offer = None;
+                    self.update();
+                    return Err("Канал не подтвердил допустимую версию. Повторите проверку.".into());
+                }
+                let Some(target) = document::pick_model_zip_save(self.hwnd, self.ci)? else {
+                    return Ok(());
+                };
+                root = target;
+                archive_preview = true;
+                args.extend([
+                    "--models-channel-download-stdin".into(),
+                    offer.engine.name().into(), offer.sequence.to_string().into(),
+                    offer.manifest.clone().into(), root.clone().into_os_string(),
+                ]);
+                expected_offer = Some(offer);
+            }
             Action::Plan => {
                 root = path(self.hwnd, SOURCE)?;
                 self.plan = None;
@@ -336,8 +376,16 @@ impl Panel {
                 args.push(cancel.into_os_string());
             }
         }
-        let (work, cancel) =
-            recognition::command::spawn(self.exe.clone(), args, Duration::from_secs(180))?;
+        let (work, cancel, transfer) = if action == Action::ChannelDownload {
+            let (work, cancel, progress) = recognition::command::spawn_model_download(
+                self.exe.clone(), args, Duration::from_secs(270),
+            )?;
+            (work, cancel, Some(progress))
+        } else {
+            let (work, cancel) =
+                recognition::command::spawn(self.exe.clone(), args, Duration::from_secs(180))?;
+            (work, cancel, None)
+        };
         self.pending = Some(Pending {
             action,
             root,
@@ -346,12 +394,16 @@ impl Panel {
             cancel_folder,
             archive_preview,
             expected,
+            expected_offer,
+            transfer,
         });
         put(
             self.hwnd,
             STATUS,
             match action {
                 Action::Plan => "Проверяю подпись, состав и все файлы пакета…",
+                Action::ChannelCheck(_) => "Проверяю подписанное предложение канала…",
+                Action::ChannelDownload => "Получение проверенного пакета моделей…",
                 Action::Check | Action::Use => "Проверяю установленную модель и лицензии…",
                 Action::Rollback => "Повторно проверяю предыдущую модель перед возвратом…",
                 _ => {
@@ -386,6 +438,16 @@ impl Panel {
 
     fn poll(&mut self) -> bool {
         if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
+            if let Some(task) = self.pending.as_ref()
+                && !task.cancel.requested()
+                && let Some(progress) = &task.transfer
+            {
+                let label = progress.lock().map_or_else(
+                    |_| "Прогресс получения не подтверждён".into(),
+                    |p| p.model_label(),
+                );
+                put(self.hwnd, STATUS, &label);
+            }
             return false;
         }
         let task = self.pending.take().unwrap();
@@ -397,6 +459,46 @@ impl Panel {
             .and_then(|r| r);
         drop(task.cancel_folder);
         let result = (|| {
+            if let Action::ChannelCheck(engine) = task.action {
+                self.offer = None;
+                if was_cancelled {
+                    return Err("Проверка канала отменена.".into());
+                }
+                let offer = ChannelOffer::parse(&response?)?;
+                if offer.engine != engine {
+                    return Err("Ответ относится к другому движку.".into());
+                }
+                let relation = recognition::model_offer_relation(self.owner, &offer)?;
+                let description = match relation {
+                    OfferRelation::NoCurrent => "Проверенный пакет доступен.",
+                    OfferRelation::Newer => "Доступен более новый подписанный пакет.",
+                    OfferRelation::Same => "Эта версия уже известна; можно скачать для восстановления.",
+                    OfferRelation::Older => return Err("Канал предложил более старую версию. Выбор сохранён.".into()),
+                    OfferRelation::Conflict => return Err("Та же версия имеет другой манифест. Выбор сохранён.".into()),
+                };
+                put(self.hwnd, STATUS, &format!(
+                    "{description}\n{} · версия {} · {:.1} МиБ полезной нагрузки\nWindows x64 · Pianino 3.18.7 · размер ZIP неизвестен до получения.\nСкачивание и установка — отдельные действия.",
+                    offer.engine.name(), offer.sequence, offer.bytes as f64 / 1048576.,
+                ));
+                self.offer = Some(offer);
+                return Ok(());
+            }
+            if task.action == Action::ChannelDownload {
+                let receipt = Receipt::parse(&response?)?;
+                let expected = task.expected_offer.as_ref().ok_or("Не подтверждено предложение канала.")?;
+                if !expected.matches_archive(&receipt) || Path::new(&receipt.path) != task.root {
+                    return Err("Получен другой пакет моделей.".into());
+                }
+                self.offer = None;
+                if was_cancelled {
+                    put(self.hwnd, STATUS, "ZIP уже сохранён. После отмены откройте пакет явно.");
+                    return Ok(());
+                }
+                self.plan = Some(Observed { root: task.root.clone(), receipt });
+                put(self.hwnd, SOURCE, &task.root.to_string_lossy());
+                put(self.hwnd, STATUS, "Подписанный ZIP сохранён и проверен. Выберите отдельную папку и нажмите «Установить». Текущая модель не изменена.");
+                return Ok(());
+            }
             if was_cancelled {
                 return Err(
                     "Операция отменена. Неполная новая папка не выбрана; прежняя модель сохранена."
@@ -571,6 +673,9 @@ impl Panel {
             REPAIR => self.begin(Action::Repair),
             USE => self.begin(Action::Use),
             ROLLBACK => self.begin(Action::Rollback),
+            ONLINE_BASIC => self.begin(Action::ChannelCheck(Engine::BasicPitch)),
+            ONLINE_DETTATO => self.begin(Action::ChannelCheck(Engine::Dettato)),
+            DOWNLOAD => self.begin(Action::ChannelDownload),
             _ => Ok(()),
         };
         if let Err(error) = result {
@@ -587,7 +692,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 21] {
+fn controls() -> [Control; 24] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -620,6 +725,9 @@ fn controls() -> [Control; 21] {
         edit(DESTINATION, 156),
         button(PICK_DESTINATION, "Выбрать…", 636, 154, 106),
         button(INSTALL, "Установить", 18, 196, 224),
+        button(ONLINE_BASIC, "Basic Pitch · сеть", 254, 196, 158),
+        button(ONLINE_DETTATO, "Dettato · сеть", 424, 196, 150),
+        button(DOWNLOAD, "Скачать ZIP", 586, 196, 156),
         label(203, "Установленная модель", 244),
         edit(CURRENT, 270),
         button(PICK_CURRENT, "Выбрать…", 636, 268, 106),
@@ -755,6 +863,7 @@ pub(super) fn open(
     history: ModelHistory,
     saved: ModelHistory,
     warning: Option<String>,
+    ci: bool,
 ) -> Result<(), String> {
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
@@ -819,6 +928,8 @@ pub(super) fn open(
             closing: false,
             history,
             saved,
+            offer: None,
+            ci,
         }))
     });
     for c in controls() {

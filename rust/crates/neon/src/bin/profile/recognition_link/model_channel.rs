@@ -7,9 +7,10 @@ use super::{
     probe, publication, sha256_reader, state, State, verify, watch_cancel,
 };
 use pianino_neon::model_package::{
-    self as package, Archive, ChannelOffer, Engine, Package,
+    self as package, Archive, ChannelOffer, Engine,
 };
-use std::io::Write;
+#[cfg(any(windows, test))]
+use pianino_neon::model_package::Package;
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 
@@ -73,6 +74,7 @@ fn cancel(stop: &AtomicBool) -> Result<()> {
     }
 }
 
+#[cfg(any(windows, test))]
 fn read_offer(
     channel: &Channel,
     engine: Engine,
