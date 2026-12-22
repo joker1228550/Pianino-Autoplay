@@ -7,6 +7,8 @@ mod manifest;
 pub use manifest::{Engine, Entry, Manifest};
 mod receipt;
 pub use receipt::Receipt;
+mod selection;
+pub use selection::{ModelChoice, ModelHistory};
 mod archive;
 pub use archive::Archive;
 
