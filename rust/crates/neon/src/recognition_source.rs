@@ -14,6 +14,9 @@ const CHANGED: &str = "Исходная запись изменилась во �
 const CANCELLED: &str = "Подготовка аудио отменена.";
 const BLOCK: usize = 4096;
 
+#[path = "recognition_source/isobmff.rs"]
+mod isobmff;
+
 fn check(stop: &AtomicBool) -> Result<(), String> {
     if stop.load(Ordering::Acquire) {
         Err(CANCELLED.into())
@@ -27,6 +30,8 @@ pub enum Codec {
     Mp3,
     Flac,
     Vorbis,
+    M4aAac,
+    Mp4Aac,
 }
 
 impl Codec {
@@ -35,6 +40,8 @@ impl Codec {
             "mp3" => Some(Self::Mp3),
             "flac" => Some(Self::Flac),
             "ogg" => Some(Self::Vorbis),
+            "m4a" => Some(Self::M4aAac),
+            "mp4" => Some(Self::Mp4Aac),
             _ => None,
         }
     }
@@ -43,6 +50,8 @@ impl Codec {
             Self::Mp3 => "mp3",
             Self::Flac => "flac",
             Self::Vorbis => "ogg-vorbis",
+            Self::M4aAac => "m4a-aac",
+            Self::Mp4Aac => "mp4-aac",
         }
     }
     pub fn parse(name: &str) -> Option<Self> {
@@ -50,6 +59,8 @@ impl Codec {
             "mp3" => Some(Self::Mp3),
             "flac" => Some(Self::Flac),
             "ogg-vorbis" => Some(Self::Vorbis),
+            "m4a-aac" => Some(Self::M4aAac),
+            "mp4-aac" => Some(Self::Mp4Aac),
             _ => None,
         }
     }
@@ -58,12 +69,15 @@ impl Codec {
             Self::Mp3 => "source.mp3",
             Self::Flac => "source.flac",
             Self::Vorbis => "source.ogg",
+            Self::M4aAac => "source.m4a",
+            Self::Mp4Aac => "source.mp4",
         }
     }
     pub fn decoder(self) -> &'static str {
         match self {
             Self::Mp3 | Self::Flac => "windows-mf-native-float-v1",
             Self::Vorbis => "lewton-native-float-v1",
+            Self::M4aAac | Self::Mp4Aac => "windows-mf-isobmff-aac-v1",
         }
     }
     pub fn verify_header(self, bytes: &[u8]) -> Result<(), String> {
@@ -74,6 +88,9 @@ impl Codec {
             }
             Self::Flac => bytes.starts_with(b"fLaC"),
             Self::Vorbis => bytes.starts_with(b"OggS"),
+            Self::M4aAac | Self::Mp4Aac => {
+                return isobmff::verify(bytes, self == Self::Mp4Aac);
+            }
         };
         if valid { Ok(()) } else { Err(BAD.into()) }
     }
@@ -182,16 +199,20 @@ impl Decoder {
                 crate::acapella::audio::ogg::NativeReader::open(path, stop)?,
             ))),
             #[cfg(windows)]
-            Codec::Mp3 | Codec::Flac => {
+            Codec::Mp3 | Codec::Flac | Codec::M4aAac | Codec::Mp4Aac => {
                 let reader = pianino_output::wasapi::media::native::NativeReader::open(path, stop)?;
-                if reader.codec() != codec.name() {
+                let expected = match codec {
+                    Codec::M4aAac | Codec::Mp4Aac => "aac",
+                    _ => codec.name(),
+                };
+                if reader.codec() != expected {
                     return Err("Фактический аудиокодек не совпадает с выбранным форматом.".into());
                 }
                 Ok(Self::System(reader))
             }
             #[cfg(not(windows))]
             _ => Err(
-                "MP3 и FLAC распознаются через установленный декодер Windows; исходник не изменён."
+                "MP3, FLAC и MP4/M4A AAC требуют установленного декодера Windows; исходник не изменён."
                     .into(),
             ),
         }

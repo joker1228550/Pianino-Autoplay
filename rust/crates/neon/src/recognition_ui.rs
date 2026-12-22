@@ -447,7 +447,7 @@ impl DownloadedSource {
         let count: u64 = size.parse().map_err(|_| BAD)?;
         let value = digest.strip_prefix("sha256=").ok_or(BAD)?;
         if *status != "status=downloaded"
-            || !matches!(extension, "wav" | "mp3" | "flac" | "ogg")
+            || !matches!(extension, "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4")
             || format.strip_prefix("format=") != Some(extension)
             || count == 0
             || count > 64 * 1024 * 1024

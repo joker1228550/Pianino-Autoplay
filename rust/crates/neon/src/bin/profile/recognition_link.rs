@@ -94,7 +94,7 @@ fn fetch(address: &Address, stop: &AtomicBool) -> Result<http::Reply> {
             address,
             Instant::now() + Duration::from_secs(120),
             stop,
-            "audio/wav, audio/mpeg, audio/flac, audio/ogg, application/ogg, application/octet-stream",
+            "audio/wav, audio/mpeg, audio/flac, audio/ogg, audio/mp4, video/mp4, application/ogg, application/octet-stream",
             LIMIT,
             "PianinoStudio/3.18.7 (explicit audio import)",
         )
