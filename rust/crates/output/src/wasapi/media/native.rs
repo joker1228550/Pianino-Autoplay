@@ -93,7 +93,9 @@ impl NativeReader {
                 .metadata()
                 .is_ok_and(|m| m.is_file() && m.len() != 0 && m.len() <= 512 * 1024 * 1024)
         {
-            return Err("Выберите непустой локальный MP3, FLAC, WAV или MP4/M4A AAC до 512 МиБ.".into());
+            return Err(
+                "Выберите непустой локальный MP3, FLAC, WAV или MP4/M4A AAC до 512 МиБ.".into(),
+            );
         }
         let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
         if wide.contains(&0) {

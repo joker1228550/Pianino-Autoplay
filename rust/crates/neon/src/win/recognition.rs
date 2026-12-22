@@ -632,7 +632,15 @@ impl Panel {
         readonly(hwnd, OUTPUT, !idle);
         enabled(hwnd, OPTIONS, idle && bound && self.engine.is_some());
         let empty_source = unsafe { GetWindowTextLengthW(item(hwnd, WAV)) } == 0;
-        put(hwnd, PLAN, if empty_source { "Выбрать…" } else { "Проверить" });
+        put(
+            hwnd,
+            PLAN,
+            if empty_source {
+                "Выбрать…"
+            } else {
+                "Проверить"
+            },
+        );
         enabled(hwnd, PLAN, usable && stopped);
         enabled(
             hwnd,

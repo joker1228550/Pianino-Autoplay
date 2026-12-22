@@ -4,7 +4,8 @@
 //! parser or a decoder. Media Foundation still validates actual AAC and PCM.
 use std::ops::Range;
 
-const BAD: &str = "Нужен самостоятельный M4A/MP4: одна AAC-дорожка, без внешних ссылок, шифрования и фрагментов.";
+const BAD: &str =
+    "Нужен самостоятельный M4A/MP4: одна AAC-дорожка, без внешних ссылок, шифрования и фрагментов.";
 const MAX_BOXES: usize = 8192;
 const MAX_ENTRIES: usize = 2_500_000;
 type Result<T> = std::result::Result<T, String>;
@@ -41,10 +42,7 @@ fn boxes(data: &[u8], base: usize) -> Result<Vec<Item<'_>>> {
         let short = word(data, at)?;
         let (size, header) = match short {
             0 => return Err(BAD.into()),
-            1 => (
-                usize::try_from(long(data, at + 8)?).map_err(|_| BAD)?,
-                16,
-            ),
+            1 => (usize::try_from(long(data, at + 8)?).map_err(|_| BAD)?, 16),
             size => (size as usize, 8),
         };
         let end = at.checked_add(size).ok_or(BAD)?;
@@ -75,9 +73,7 @@ fn one<'a>(items: &[Item<'a>], kind: &[u8; 4]) -> Result<Item<'a>> {
 }
 
 fn counted(item: Item<'_>, count: u32) -> Result<Vec<Item<'_>>> {
-    if item.data.get(..4) != Some(&[0, 0, 0, 0])
-        || word(item.data, 4)? != count
-    {
+    if item.data.get(..4) != Some(&[0, 0, 0, 0]) || word(item.data, 4)? != count {
         return Err(BAD.into());
     }
     let list = boxes(item.data.get(8..).ok_or(BAD)?, item.start + 8)?;
@@ -157,17 +153,21 @@ fn sample_entry(table: Item<'_>, audio: bool) -> Result<()> {
     };
     let fields = boxes(entry.data.get(start..).ok_or(BAD)?, entry.start + start)?;
     if audio {
-        if fields.iter().any(|item| !matches!(&item.kind, b"esds" | b"btrt")) {
-            return Err(BAD.into());
-        }
-        aac_config(one(&fields, b"esds")?.data)?;
-    } else {
-        if fields.iter().any(|item| {
-            !matches!(&item.kind, b"avcC" | b"btrt" | b"pasp" | b"colr" | b"clap" | b"fiel")
-        }) || one(&fields, b"avcC")?.data.first() != Some(&1)
+        if fields
+            .iter()
+            .any(|item| !matches!(&item.kind, b"esds" | b"btrt"))
         {
             return Err(BAD.into());
         }
+        aac_config(one(&fields, b"esds")?.data)?;
+    } else if fields.iter().any(|item| {
+        !matches!(
+            &item.kind,
+            b"avcC" | b"btrt" | b"pasp" | b"colr" | b"clap" | b"fiel"
+        )
+    }) || one(&fields, b"avcC")?.data.first() != Some(&1)
+    {
+        return Err(BAD.into());
     }
     Ok(())
 }
@@ -258,7 +258,9 @@ fn chunks(items: &[Item<'_>], media: &[Range<usize>]) -> Result<()> {
         }
         let end = start.checked_add(size).ok_or(BAD)?;
         if start < previous_end
-            || !media.iter().any(|range| start >= range.start && end <= range.end)
+            || !media
+                .iter()
+                .any(|range| start >= range.start && end <= range.end)
         {
             return Err(BAD.into());
         }
@@ -273,9 +275,10 @@ fn chunks(items: &[Item<'_>], media: &[Range<usize>]) -> Result<()> {
 
 fn track(item: Item<'_>, media: &[Range<usize>]) -> Result<bool> {
     let track = children(item)?;
-    if track.iter().any(|item| {
-        !matches!(&item.kind, b"tkhd" | b"edts" | b"mdia" | b"udta" | b"free")
-    }) {
+    if track
+        .iter()
+        .any(|item| !matches!(&item.kind, b"tkhd" | b"edts" | b"mdia" | b"udta" | b"free"))
+    {
         return Err(BAD.into());
     }
     let mdia = children(one(&track, b"mdia")?)?;
@@ -295,8 +298,17 @@ fn track(item: Item<'_>, media: &[Range<usize>]) -> Result<bool> {
     if stbl.iter().any(|item| {
         !matches!(
             &item.kind,
-            b"stsd" | b"stts" | b"ctts" | b"stsc" | b"stsz" | b"stco" | b"co64"
-                | b"stss" | b"sgpd" | b"sbgp" | b"sdtp"
+            b"stsd"
+                | b"stts"
+                | b"ctts"
+                | b"stsc"
+                | b"stsz"
+                | b"stco"
+                | b"co64"
+                | b"stss"
+                | b"sgpd"
+                | b"sbgp"
+                | b"sdtp"
         )
     }) {
         return Err(BAD.into());
@@ -310,7 +322,10 @@ pub(super) fn verify(bytes: &[u8], allow_video: bool) -> Result<()> {
     let top = boxes(bytes, 0)?;
     if top.first().map(|item| item.kind) != Some(*b"ftyp")
         || top.iter().any(|item| {
-            !matches!(&item.kind, b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide")
+            !matches!(
+                &item.kind,
+                b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide"
+            )
         })
     {
         return Err(BAD.into());
@@ -328,9 +343,10 @@ pub(super) fn verify(bytes: &[u8], allow_video: bool) -> Result<()> {
         return Err(BAD.into());
     }
     let moov = children(one(&top, b"moov")?)?;
-    if moov.iter().any(|item| {
-        !matches!(&item.kind, b"mvhd" | b"trak" | b"udta" | b"meta" | b"free")
-    }) {
+    if moov
+        .iter()
+        .any(|item| !matches!(&item.kind, b"mvhd" | b"trak" | b"udta" | b"meta" | b"free"))
+    {
         return Err(BAD.into());
     }
     let mut audio = 0;
@@ -373,7 +389,13 @@ mod tests {
     }
 
     fn words(kind: &[u8; 4], values: &[u32]) -> Vec<u8> {
-        atom(kind, &values.iter().flat_map(|v| v.to_be_bytes()).collect::<Vec<_>>())
+        atom(
+            kind,
+            &values
+                .iter()
+                .flat_map(|v| v.to_be_bytes())
+                .collect::<Vec<_>>(),
+        )
     }
 
     fn fixture() -> Vec<u8> {
@@ -381,8 +403,8 @@ mod tests {
         let mdat = atom(b"mdat", &[1, 2, 3, 4]);
         let offset = (ftyp.len() + 8) as u32;
         let config = [
-            0, 0, 0, 0, 3, 25, 0, 1, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 5, 2, 0x12, 0x10, 6, 1, 2,
+            0, 0, 0, 0, 3, 25, 0, 1, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 2,
+            0x12, 0x10, 6, 1, 2,
         ];
         let mut sample = vec![0; 28];
         sample[7] = 1;
