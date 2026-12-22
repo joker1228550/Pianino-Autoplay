@@ -108,7 +108,9 @@ impl NativeReader {
             let original = std::fs::canonicalize(path)
                 .map_err(|_| "Не удалось проверить длинный путь аудио.")?;
             if std::fs::canonicalize(&ordinary).ok().as_ref() != Some(&original) {
-                return Err("Длинный путь аудио нельзя безопасно передать декодеру Windows.".into());
+                return Err(
+                    "Длинный путь аудио нельзя безопасно передать декодеру Windows.".into(),
+                );
             }
             wide = ordinary.as_os_str().encode_wide().collect();
         }
