@@ -755,7 +755,7 @@ fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
     let assessment = audio::assess(&prepared.bytes, &AtomicBool::new(false))?;
     let span = prepared.span;
     println!(
-        "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none\nactivation=none",
+        "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none",
         hex(&sha256(&source)),
         hex(&sha256(&prepared.bytes)),
         span.source_frames,
