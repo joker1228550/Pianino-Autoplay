@@ -111,7 +111,11 @@ impl Codec {
         input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
         match self {
             Self::M4aAac | Self::Mp4Aac => isobmff::verify_reader_with_limit(
-                input, size, self == Self::Mp4Aac, stop, SOURCE_LIMIT,
+                input,
+                size,
+                self == Self::Mp4Aac,
+                stop,
+                SOURCE_LIMIT,
             ),
             _ => {
                 let mut header = [0u8; 4];
@@ -531,7 +535,13 @@ pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<P
         }
     }
     lease.check(stop)?;
-    Ok(Prepared { original, bytes, codec, channels, span })
+    Ok(Prepared {
+        original,
+        bytes,
+        codec,
+        channels,
+        span,
+    })
 }
 
 /// Read the original through a stable lease, retaining only its exact
@@ -557,8 +567,8 @@ pub fn prepare_verified(
     codec.verify_reader(&mut lease.file, lease.bytes, stop)?;
     lease.check(stop)?;
     lease.file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-    let original_digest = pianino_midi::project_file::sha256_reader(&mut lease.file, stop)
-        .map_err(|_| BAD)?;
+    let original_digest =
+        pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| BAD)?;
     lease.check(stop)?;
     let (bytes, span, channels) = decode_selection(&lease, codec, selection, stop)?;
     #[cfg(not(windows))]
@@ -572,7 +582,12 @@ pub fn prepare_verified(
     }
     lease.check(stop)?;
     Ok(VerifiedSelection {
-        original_bytes: lease.bytes, original_digest, bytes, codec, channels, span,
+        original_bytes: lease.bytes,
+        original_digest,
+        bytes,
+        codec,
+        channels,
+        span,
     })
 }
 

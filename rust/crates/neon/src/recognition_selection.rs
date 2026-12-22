@@ -256,14 +256,18 @@ fn reader_view(
     selection: Selection,
 ) -> Result<FileView, &'static str> {
     let stop = AtomicBool::new(false);
-    let layout = pianino_recognition::audio::selection_layout_reader(input, size, &stop)
-        .map_err(|_| BAD)?;
+    let layout =
+        pianino_recognition::audio::selection_layout_reader(input, size, &stop).map_err(|_| BAD)?;
     let mut format = [0u8; 40];
     let len = layout.format.len();
-    input.seek(SeekFrom::Start(layout.format.start as u64)).map_err(|_| BAD)?;
+    input
+        .seek(SeekFrom::Start(layout.format.start as u64))
+        .map_err(|_| BAD)?;
     input.read_exact(&mut format[..len]).map_err(|_| BAD)?;
     let view = layout_view(layout, &format[..len], selection)?;
-    input.seek(SeekFrom::Start(view.data.start as u64)).map_err(|_| BAD)?;
+    input
+        .seek(SeekFrom::Start(view.data.start as u64))
+        .map_err(|_| BAD)?;
     Ok(view)
 }
 
@@ -277,7 +281,8 @@ pub fn prepare_reader(
     let view = reader_view(input, size, selection)?;
     let mut bytes = view.header;
     let total = bytes.len() + view.data.len();
-    bytes.try_reserve_exact(view.data.len())
+    bytes
+        .try_reserve_exact(view.data.len())
         .map_err(|_| "Недостаточно памяти для выбранного участка.")?;
     // Bounded reads avoid a second PCM allocation or reading unused audio.
     let mut scratch = [0u8; 65536];
@@ -287,7 +292,10 @@ pub fn prepare_reader(
         bytes.extend_from_slice(&scratch[..n]);
     }
     validate(&bytes)?;
-    Ok(Prepared { bytes, span: view.span })
+    Ok(Prepared {
+        bytes,
+        span: view.span,
+    })
 }
 
 /// Compare committed selected PCM to its original without reading the
@@ -299,14 +307,15 @@ pub fn verify_prepared_reader(
     prepared: &[u8],
 ) -> Result<Span, &'static str> {
     let view = reader_view(input, size, selection)?;
-    if prepared.len() != view.header.len() + view.data.len()
-        || !prepared.starts_with(&view.header)
+    if prepared.len() != view.header.len() + view.data.len() || !prepared.starts_with(&view.header)
     {
         return Err(BAD);
     }
     let mut scratch = [0u8; 65536];
     for block in prepared[view.header.len()..].chunks(scratch.len()) {
-        input.read_exact(&mut scratch[..block.len()]).map_err(|_| BAD)?;
+        input
+            .read_exact(&mut scratch[..block.len()])
+            .map_err(|_| BAD)?;
         if scratch[..block.len()] != *block {
             return Err(BAD);
         }
@@ -566,26 +575,39 @@ mod tests {
     #[test]
     fn file_backed_ranges_and_readback_match_original_bytes_and_headers() {
         use std::io::Cursor;
-        let source = wav(48000, &(0..120000).map(|i| (i % 32749) as i16).collect::<Vec<_>>());
+        let source = wav(
+            48000,
+            &(0..120000).map(|i| (i % 32749) as i16).collect::<Vec<_>>(),
+        );
         let size = source.len() as u64;
         for request in [
-            Selection { start_us: 0, end_us: None },
-            Selection { start_us: 10001, end_us: Some(1700001) },
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+            Selection {
+                start_us: 10001,
+                end_us: Some(1700001),
+            },
         ] {
             let original = prepare(&source, request).unwrap();
             let actual = prepare_reader(&mut Cursor::new(&source), size, request).unwrap();
             assert_eq!(actual.bytes, original.bytes);
             assert_eq!(actual.span, original.span);
             assert_eq!(
-                verify_prepared_reader(&mut Cursor::new(&source), size, request, &actual.bytes).unwrap(),
+                verify_prepared_reader(&mut Cursor::new(&source), size, request, &actual.bytes)
+                    .unwrap(),
                 actual.span,
             );
-            for at in [0, 4, 20, 40, 44, actual.bytes.len()-1] {
+            for at in [0, 4, 20, 40, 44, actual.bytes.len() - 1] {
                 let mut changed = actual.bytes.clone();
                 changed[at] ^= 1;
-                assert!(verify_prepared_reader(&mut Cursor::new(&source), size, request, &changed).is_err());
+                assert!(
+                    verify_prepared_reader(&mut Cursor::new(&source), size, request, &changed)
+                        .is_err()
+                );
             }
-            assert!(prepare_reader(&mut Cursor::new(&source), size-1, request).is_err());
+            assert!(prepare_reader(&mut Cursor::new(&source), size - 1, request).is_err());
         }
     }
 

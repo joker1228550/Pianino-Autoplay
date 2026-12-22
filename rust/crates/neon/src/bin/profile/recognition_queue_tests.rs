@@ -1059,11 +1059,13 @@ fn expanded_basic_pitch_rate_keeps_original_range_and_checkpoint_identity_after_
     assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
 }
 
-
 #[test]
 fn streaming_original_copy_refuses_changed_approved_source_before_publication() {
     let f = Fixture::new();
-    let request = Selection { start_us: 10001, end_us: Some(30001) };
+    let request = Selection {
+        start_us: 10001,
+        end_us: Some(30001),
+    };
     let queue = Queue::open(&f.queue).unwrap();
     let plan = range_plan(&queue, &f.wav, request).unwrap();
     let mut changed = f.bytes.clone();
@@ -1078,5 +1080,8 @@ fn streaming_original_copy_refuses_changed_approved_source_before_publication() 
     let expected = plan.prepared.bytes.clone();
     publish_source(&queue, OTHER, plan.spec, plan.prepared.bytes, Some(&f.wav)).unwrap();
     assert_eq!(queue.job(OTHER).unwrap().input().unwrap(), expected);
-    assert_eq!(fs::read(queue.path.join("jobs").join(OTHER).join("source.wav")).unwrap(), f.bytes);
+    assert_eq!(
+        fs::read(queue.path.join("jobs").join(OTHER).join("source.wav")).unwrap(),
+        f.bytes
+    );
 }

@@ -551,10 +551,17 @@ impl Job {
                     if let Some(format) = source.compressed {
                         // No decoder is reopened: a codec update cannot
                         // change a committed job's selected PCM.
-                        format.codec.verify_reader(&mut original, size, &stop).map_err(|_| BAD)?;
+                        format
+                            .codec
+                            .verify_reader(&mut original, size, &stop)
+                            .map_err(|_| BAD)?;
                     } else if selection::verify_prepared_reader(
-                        &mut original, size, source.request, &bytes,
-                    )? != source.span {
+                        &mut original,
+                        size,
+                        source.request,
+                        &bytes,
+                    )? != source.span
+                    {
                         return Err(BAD);
                     }
                     original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
@@ -567,7 +574,6 @@ impl Job {
             if let Some(format) = source.compressed {
                 compressed::validate_prepared(&bytes, format.channels, source.span)?;
             }
-
         }
         Ok(bytes)
     }
@@ -740,7 +746,11 @@ fn prepare_source(
     wav: &Path,
     request: Selection,
     allow_compressed: bool,
-) -> Result<(SourceIdentity, selection::Prepared, Option<CompressedFormat>)> {
+) -> Result<(
+    SourceIdentity,
+    selection::Prepared,
+    Option<CompressedFormat>,
+)> {
     if wav
         .extension()
         .and_then(|s| s.to_str())
@@ -759,7 +769,10 @@ fn prepare_source(
             channels: result.channels,
         };
         (
-            SourceIdentity { bytes: result.original_bytes, hash: result.original_digest },
+            SourceIdentity {
+                bytes: result.original_bytes,
+                hash: result.original_digest,
+            },
             selection::Prepared {
                 bytes: result.bytes,
                 span: result.span,
@@ -768,7 +781,8 @@ fn prepare_source(
         )
     } else {
         let (source, prepared) = verify::with_stable_file(
-            &probe(wav.to_owned(), "recognition-queue-original"), MAX_WAV,
+            &probe(wav.to_owned(), "recognition-queue-original"),
+            MAX_WAV,
             |file, size| {
                 let mut file = file;
                 let prepared = selection::prepare_reader(&mut file, size, request)?;
@@ -922,13 +936,7 @@ fn add_options(
             }
         }
     }
-    publish_source(
-        &queue,
-        id,
-        plan.spec,
-        plan.prepared.bytes,
-        Some(wav),
-    )
+    publish_source(&queue, id, plan.spec, plan.prepared.bytes, Some(wav))
 }
 
 /// Copy the approved original into the private stage with a fresh stable
@@ -936,7 +944,8 @@ fn add_options(
 /// plan; replacement between planning and publication cannot create a job.
 fn copy_confirmed_source(from: &Path, to: &Path, expected: &SelectedSource) -> Result<()> {
     verify::with_stable_file(
-        &probe(from.to_owned(), "recognition-queue-original"), MAX_WAV,
+        &probe(from.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
         |mut input, size| {
             if size != expected.bytes {
                 return Err(BAD);
@@ -1005,7 +1014,9 @@ fn publish_source(
         fs::create_dir(stage.join("attempts")).map_err(|_| BAD)?;
         if let Some(original) = original {
             let source = spec.source.as_ref().ok_or(BAD)?;
-            let name = source.compressed.map_or("source.wav", |format| format.codec.filename());
+            let name = source
+                .compressed
+                .map_or("source.wav", |format| format.codec.filename());
             copy_confirmed_source(original, &stage.join(name), source)?;
         }
         bundle::create(&stage.join("input.wav"), &input)?;
