@@ -473,6 +473,52 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
     Ok(result)
 }
 
+// A legal eight-segment PNDIAG02 session can exceed the text/ZIP cap
+// with the verbose two-line renderer. Keep every validated field in a
+// fixed-width typed representation, not the original record/checksum.
+const COMPACT_THRESHOLD: usize = 60_000;
+const COMPACT_SCHEMA: &str = "event-record-format=typed-base64-v1;sequence=implicit-from-1;bytes=56;endian=little;fields=utc:u64,kind:u8,phase:u8,mode:u8,dpi:u16,backend:u8,buffer:u32,volume:u8,midi:u8,queue-phase:u8,queue-items:u16,flags:u16,speed:u8,lost:u32,elapsed:u64,routes:u128,finding:u8,comment-present:u8\n";
+
+#[allow(clippy::too_many_arguments)]
+fn compact_record(
+    out: &mut String,
+    utc: u64,
+    kind: u8,
+    state: Snapshot,
+    lost: u32,
+    elapsed: u64,
+    routes: Routes,
+    finding: Finding,
+    comment: bool,
+) {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut record = [0u8; 56];
+    record[..8].copy_from_slice(&utc.to_le_bytes());
+    record[8..11].copy_from_slice(&[kind, state.phase, state.mode]);
+    record[11..13].copy_from_slice(&state.dpi.to_le_bytes());
+    record[13] = state.backend;
+    record[14..18].copy_from_slice(&state.buffer_frames.to_le_bytes());
+    record[18..21].copy_from_slice(&[state.volume, state.midi, state.queue_phase]);
+    record[21..23].copy_from_slice(&state.queue_items.to_le_bytes());
+    record[23..25].copy_from_slice(&state.flags.to_le_bytes());
+    record[25] = state.speed;
+    record[26..30].copy_from_slice(&lost.to_le_bytes());
+    record[30..38].copy_from_slice(&elapsed.to_le_bytes());
+    record[38..54].copy_from_slice(&routes.0.to_le_bytes());
+    record[54..56].copy_from_slice(&[finding as u8, u8::from(comment)]);
+    out.push('@');
+    for part in record.chunks(3) {
+        let a = part[0];
+        let b = part.get(1).copied().unwrap_or(0);
+        let c = part.get(2).copied().unwrap_or(0);
+        out.push(ALPHABET[usize::from(a >> 2)] as char);
+        out.push(ALPHABET[usize::from((a & 3) << 4 | b >> 4)] as char);
+        out.push(if part.len() > 1 { ALPHABET[usize::from((b & 15) << 2 | c >> 6)] as char } else { '=' });
+        out.push(if part.len() > 2 { ALPHABET[usize::from(c & 63)] as char } else { '=' });
+    }
+    out.push('\n');
+}
+
 /// Validate every complete record before rendering it. A partial suffix
 /// is reported explicitly. An invalid full record refuses the whole log.
 /// Never export the original bytes or arbitrary strings from a journal.
@@ -496,6 +542,10 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         number64(h, 33)
     );
     let payload = if v2 { V2_PAYLOAD } else { V1_PAYLOAD };
+    let compact = v2 && body.len() / (payload + HASH) > COMPACT_THRESHOLD;
+    if compact {
+        text.push_str(COMPACT_SCHEMA);
+    }
     let mut chunks = body.chunks_exact(payload + HASH);
     let mut count = 0usize;
     let mut last = 0u8;
@@ -583,36 +633,40 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         }
         count += 1;
         last = kind;
-        // Enumerations have a documented finite domain; no secret-bearing
-        // text, IDs, path hashes, frame positions or note data are retained.
-        writeln!(
-            text,
-            "event={count};utc-ms={};kind={name};phase={};mode={};dpi={};backend={};buffer-frames={};volume={};midi={};queue-phase={};queue-items={};flags={};speed={};lost={lost}",
-            number64(entry, 8),
-            state.phase,
-            state.mode,
-            state.dpi,
-            state.backend,
-            state.buffer_frames,
-            state.volume,
-            state.midi,
-            state.queue_phase,
-            state.queue_items,
-            state.flags,
-            state.speed,
-        )
-        .unwrap();
-        if v2 {
-            // Keep the legacy state line stable; the extension contains
-            // only typed route/result metadata. No comment bytes enter ZIP.
+        if compact {
+            compact_record(&mut text, number64(entry, 8), kind, state, lost, elapsed, entry_routes, finding, comment);
+        } else {
+            // Enumerations have a documented finite domain; no secret-bearing
+            // text, IDs, path hashes, frame positions or note data are retained.
             writeln!(
                 text,
-                "event-detail={count};elapsed-ms={elapsed};routes={};result={};comment={}",
-                entry_routes.label(),
-                finding.label(),
-                if comment { "local-only" } else { "none" }
+                "event={count};utc-ms={};kind={name};phase={};mode={};dpi={};backend={};buffer-frames={};volume={};midi={};queue-phase={};queue-items={};flags={};speed={};lost={lost}",
+                number64(entry, 8),
+                state.phase,
+                state.mode,
+                state.dpi,
+                state.backend,
+                state.buffer_frames,
+                state.volume,
+                state.midi,
+                state.queue_phase,
+                state.queue_items,
+                state.flags,
+                state.speed,
             )
             .unwrap();
+            if v2 {
+                // Keep the legacy state line stable; the extension contains
+                // only typed route/result metadata. No comment bytes enter ZIP.
+                writeln!(
+                    text,
+                    "event-detail={count};elapsed-ms={elapsed};routes={};result={};comment={}",
+                    entry_routes.label(),
+                    finding.label(),
+                    if comment { "local-only" } else { "none" }
+                )
+                .unwrap();
+            }
         }
         if text.len() > MAX_EXPORT {
             return Err("Технический журнал превышает предел экспорта; исходник сохранён.");
@@ -1244,6 +1298,58 @@ mod writer {
 #[cfg(any(windows, test))]
 #[allow(unused_imports)]
 pub(crate) use writer::{Logger, Status};
+
+#[cfg(test)]
+pub(crate) fn maximum_rotation_test_artifact(directory: &std::path::Path) -> std::io::Result<u64> {
+    use std::fs;
+    fs::create_dir_all(directory)?;
+    let stem = "session-00000000000000000000000000000000-00000001-00";
+    let header = header_with_magic(1_800_000_000_000, MAGIC_V2);
+    let identity = sha256(&header);
+    let mut chain = identity;
+    let mut sequence = 0u64;
+    let size = V2_PAYLOAD + HASH;
+    let first_capacity = (MAX_RAW_BYTES as usize - header.len()) / size;
+    let next_capacity = (MAX_RAW_BYTES as usize - CONTINUATION_HEADER) / size;
+    let total = (first_capacity + (MAX_SEGMENTS - 1) * next_capacity) as u64;
+    let selected = Routes::parse("T18,T43.05").unwrap();
+    for index in 0..MAX_SEGMENTS {
+        let mut bytes = if index == 0 {
+            header.clone()
+        } else {
+            continuation_header(identity, chain, index, sequence)
+        };
+        chain = sha256(&bytes);
+        let capacity = if index == 0 { first_capacity } else { next_capacity };
+        for _ in 0..capacity {
+            sequence += 1;
+            let (kind, routes, finding) = match sequence {
+                1 => (Kind::Started, Routes::default(), Finding::None),
+                2 => (Kind::ManualStart, selected, Finding::None),
+                3 => (Kind::ManualMarker, selected, Finding::Failure),
+                n if n == total - 2 => (Kind::ManualMarker, selected, Finding::Passed),
+                n if n == total - 1 => (Kind::ManualStop, selected, Finding::None),
+                n if n == total => (Kind::Closed, Routes::default(), Finding::None),
+                _ => (Kind::Changed, selected, Finding::None),
+            };
+            let entry = Entry {
+                event: Event { kind, time_ms: 1_800_000_000_000 + sequence, state: Snapshot::default(), lost: 0 },
+                elapsed_ms: sequence * 10,
+                routes,
+                finding,
+                comment: (sequence == 3).then(|| "PRIVATE-MAX-VOLUME-COMMENT".into()),
+            };
+            let record = record_v2(sequence, &entry);
+            chain = next_chain(chain, &record);
+            bytes.extend(record);
+        }
+        let name = if index == 0 { format!("{stem}.pndiag") } else { format!("{stem}-s{index:02x}.pndiag") };
+        fs::write(directory.join(name), bytes)?;
+    }
+    fs::write(directory.join(format!("{stem}.pncomment.txt")), b"PRIVATE-MAX-VOLUME-COMMENT")?;
+    assert_eq!(sequence, total);
+    Ok(total)
+}
 
 #[cfg(test)]
 pub(crate) fn rotation_test_artifact(directory: std::path::PathBuf) -> std::io::Result<u64> {

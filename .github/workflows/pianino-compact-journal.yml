@@ -1,0 +1,45 @@
+name: Pianino maximum-volume compact journal export
+on:
+  push:
+    branches: ['qa/compact-journal-*']
+permissions:
+  contents: read
+concurrency:
+  group: pianino-compact-journal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify full maximum-volume typed journal ZIP and legacy controls
+        working-directory: rust
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostic -- --test-threads=1
+      - name: Independently decode every compact record from the actual synthetic export
+        run: python -B rust/baseline/tools/diagnostic_compact_receipt.py "${{ runner.temp }}/pianino-compact-proof/runtime.txt" --expected-records 349512
+      - name: Check exact Rust formatting
+        if: matrix.os == 'ubuntu-24.04'
+        working-directory: rust
+        run: cargo fmt --all -- --check
