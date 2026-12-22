@@ -45,13 +45,18 @@ jobs:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: runner.os == 'Windows'
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: runner.os == 'Linux'
         with:
           persist-credentials: false
           sparse-checkout: |
             rust
             Release3187Upgrade/Current
-            Release3187
       - name: Immutable reader, both decoders, actual queue and checkpoint state machine
+        id: core
         working-directory: rust
         shell: bash
         run: |
@@ -72,7 +77,8 @@ jobs:
             grep -F '1 passed; 0 failed;' "$RUNNER_TEMP/cng-tests.log"
           fi
       - name: Restore pinned original Basic Pitch and stock piano
-        if: runner.os == 'Windows'
+        id: basic_assets
+        if: runner.os == 'Windows' && steps.core.outcome == 'success'
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'streaming-basic-pitch'
@@ -82,7 +88,7 @@ jobs:
           python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned piano unavailable' }
       - name: Actual Basic Pitch legacy and expanded source-rate queue plus native preflight
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.basic_assets.outcome == 'success'
         shell: pwsh
         run: |
           Push-Location rust
@@ -99,6 +105,7 @@ jobs:
           python -B -c "import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')); assert d['legacy_exact'] and d['inference_runs']==5; assert [x['result_sha256'] for x in d['cases']]==['632a6cf878356d150f4162407de76473b642b1d019fdc264799b34036a9b5c8d','87328b426fd81720f12f928973305c5913dc3a379267e6dfb99f2e6fd4479a66']; print('EXACT_PREVIOUS_MODEL_RESULTS 3/3')" "$root/proof/check.json"
           if ($LASTEXITCODE -ne 0) { throw 'Previously verified MIDI differs' }
       - name: Pinned original Dettato weights and actual interrupted/resumed queue
+        if: always() && !cancelled() && steps.core.outcome == 'success'
         shell: bash
         run: |
           suffix=""
@@ -106,6 +113,7 @@ jobs:
           python -B rust/baseline/tools/dettato_queue_acceptance.py self-test
           python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$RUNNER_TEMP/streaming-dettato"
           python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$RUNNER_TEMP/streaming-dettato" --worker "rust/target/release/pianino-profile$suffix" --host "rust/target/release/pianino-recognize$suffix"
+          python -B -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["passed"] and d["previous_exact_midi_match"] and d["restored_segments"]==1 and d["computed_after_resume"]==1 and d["exported_exact"] and not d["release_accepted"]; print("EXACT_HISTORICAL_QUEUE_MIDI_PASS")' "$RUNNER_TEMP/streaming-dettato/evidence/queue-acceptance.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
