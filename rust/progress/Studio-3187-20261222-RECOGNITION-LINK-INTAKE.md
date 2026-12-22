@@ -1,0 +1,14 @@
+# T18 / §13.1 — Native direct-link acquisition candidate (2026-12-22)
+
+Base: 89aebcbe347df73419354d9bc2ef1d23da992715; branch `verification/recognition-link-intake-20261222`. Separate from the manual Studio transport, compact music list, Neon and setup feedback changes.
+
+Implemented: explicit companion commands for inspection and acquisition of publicly accessible direct HTTPS WAV, MP3, FLAC and OGG/Vorbis inputs. Reuses the existing public DNS, socket pinning, Schannel certificate validation and bounded HTTP parser. No redirects, credentials, cookies, silent model changes, or queue activation. 64 MiB candidate transfer limit, 120-second network deadline. Input query tokens and local filenames are not printed in receipts. A staging file is fully scanned by the established native decoder, read back byte-for-byte and published through the existing atomic no-replacement operation. The native queue can then consume that local file via its existing plan/add workflow. An interrupted process may leave an isolated incomplete staging directory; no automatic resume is claimed.
+
+Commands:
+- `pianino-profile --recognition-link-inspect <HTTPS URL>`
+- `pianino-profile --recognition-link-download <HTTPS URL> <new absolute local filename>`
+- `pianino-profile --recognition-link-download-cancellable <HTTPS URL> <new absolute local filename>` (private stdin protocol: S authorizes, subsequent byte/EOF requests cancellation).
+
+YouTube watch/short/music/share identity is validated; playlists and ambiguous IDs are refused. **YouTube extraction is not implemented**. Direct network acquisition is Windows-only; live provider access and native GUI integration remain OPEN. Only transfer material the user is authorized to obtain. URLs passed to a CLI may be visible in the local process command line.
+
+Checks: candidate tests cover direct formats, invalid addresses, single video identity, HTTP refusals, exact WAV publication, cancellation, output conflict, and cooperative pipe. The dedicated CI workflow must complete before the code can be described as tested. A public release, model or current default is not changed. No formal T18 acceptance is claimed.

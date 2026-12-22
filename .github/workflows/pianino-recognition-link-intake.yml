@@ -1,0 +1,51 @@
+name: Pianino direct audio link intake
+
+on:
+  push:
+    branches:
+      - 'verification/recognition-link-intake-20261222'
+    paths:
+      - 'rust/crates/neon/src/network/**'
+      - 'rust/crates/neon/src/network.rs'
+      - 'rust/crates/neon/src/bin/profile/recognition_link*'
+      - 'rust/crates/neon/src/bin/profile/recognition_link/**'
+      - 'rust/crates/neon/src/bin/profile/plan.rs'
+      - '.github/workflows/pianino-recognition-link-intake.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Native companion intake and existing HTTP policies
+        run: |
+          cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo test --frozen -p pianino-neon --bin pianino-neon network::
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon -- -D warnings

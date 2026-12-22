@@ -10,6 +10,8 @@ mod tests;
 #[cfg(windows)]
 mod tls;
 #[cfg(windows)]
+mod checked_transport;
+#[cfg(windows)]
 mod transport;
 
 use crate::releases::{
