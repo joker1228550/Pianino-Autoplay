@@ -11,8 +11,12 @@ const V1_PAYLOAD: usize = 38;
 const V2_PAYLOAD: usize = 64;
 const ROUTE_COUNT: usize = 89;
 const MAX_ROUTES: u32 = 12;
-const MAX_RAW_BYTES: u64 = 4 * 1024 * 1024;
+pub(crate) const MAX_RAW_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_COMMENT_BYTES: u64 = 512 * 1024;
+const CONTINUATION_MAGIC: &[u8; 8] = b"PNDIAGC2";
+pub(crate) const MAX_SEGMENTS: usize = 8;
+const CONTINUATION_HEADER: usize = 8 + 32 + 32 + 4 + 8 + 32;
+
 const HEADER: usize = 41;
 const RECORD: usize = 34;
 const HASH: usize = 32;
@@ -122,8 +126,8 @@ impl Routes {
                     return Err("Неизвестный маршрут ТЗ.");
                 }
                 let n = number.parse::<usize>().map_err(|_| BAD)?;
-                if !(1..=43).contains(&n) {
-                    return Err("Неизвестный маршрут ТЗ.");
+                if !(1..=43).contains(&n) || n == 31 {
+                    return Err("Неизвестный или снятый маршрут ТЗ.");
                 }
                 n - 1
             };
@@ -357,6 +361,116 @@ pub(crate) struct Decoded {
     pub text: String,
     pub records: usize,
     pub incomplete: bool,
+}
+
+/// Chain identity binds a continuation to all complete preceding records.
+/// Per-record hashes and PNDIAG01/02 single-file formats remain unchanged.
+fn next_chain(previous: [u8; HASH], record: &[u8]) -> [u8; HASH] {
+    let mut bytes = Vec::with_capacity(HASH + record.len());
+    bytes.extend(previous);
+    bytes.extend(record);
+    sha256(&bytes)
+}
+
+fn continuation_header(
+    identity: [u8; HASH],
+    previous: [u8; HASH],
+    segment: usize,
+    sequence: u64,
+) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(CONTINUATION_HEADER);
+    bytes.extend(CONTINUATION_MAGIC);
+    bytes.extend(identity);
+    bytes.extend(previous);
+    bytes.extend((segment as u32).to_le_bytes());
+    bytes.extend(sequence.to_le_bytes());
+    bytes.extend(sha256(&bytes));
+    debug_assert_eq!(bytes.len(), CONTINUATION_HEADER);
+    bytes
+}
+
+/// Ordered segments of ONE journal, first PNDIAG02 and remaining files
+/// exact chained prefixes. Concatenation is bounded and only used in the
+/// offline diagnostics reader, never in playback or the writer.
+pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static str> {
+    if segments.len() == 1 {
+        return decode(segments[0]);
+    }
+    if segments.is_empty()
+        || segments.len() > MAX_SEGMENTS
+        || segments
+            .iter()
+            .any(|segment| segment.len() > MAX_RAW_BYTES as usize)
+    {
+        return Err(BAD);
+    }
+    let (header, _) = segments[0].split_at_checked(HEADER + HASH).ok_or(BAD)?;
+    if &header[..8] != MAGIC_V2 || sha256(&header[..HEADER]) != header[HEADER..] {
+        return Err(BAD);
+    }
+    let identity = sha256(header);
+    let mut chain = identity;
+    let mut sequence = 0u64;
+    let mut last_kind = 0u8;
+    let mut raw = Vec::new();
+    raw.try_reserve(segments.iter().map(|s| s.len()).sum())
+        .map_err(|_| BAD)?;
+    raw.extend(header);
+    let mut partial_header = false;
+    let size = V2_PAYLOAD + HASH;
+    for (index, segment) in segments.iter().enumerate() {
+        let final_segment = index + 1 == segments.len();
+        let body = if index == 0 {
+            &segment[HEADER + HASH..]
+        } else {
+            if matches!(last_kind, 3..=5) {
+                return Err(BAD);
+            }
+            let wanted = continuation_header(identity, chain, index, sequence);
+            if segment.len() < wanted.len() {
+                if final_segment && wanted.starts_with(segment) {
+                    partial_header = true;
+                    break;
+                }
+                return Err(BAD);
+            }
+            if !segment.starts_with(&wanted) {
+                return Err(BAD);
+            }
+            chain = sha256(&wanted);
+            &segment[wanted.len()..]
+        };
+        if !final_segment && (body.is_empty() || body.len() % size != 0) {
+            return Err(BAD);
+        }
+        for record in body.chunks_exact(size) {
+            if sha256(&record[..V2_PAYLOAD]) != record[V2_PAYLOAD..]
+                || sequence.checked_add(1) != Some(number64(record, 0))
+            {
+                return Err(BAD);
+            }
+            chain = next_chain(chain, record);
+            sequence += 1;
+            last_kind = record[16];
+        }
+        raw.extend(body);
+    }
+    let mut result = decode(&raw)?;
+    if partial_header {
+        // Preserve the validated prefix, but never present a torn
+        // continuation as a completed journal.
+        result.incomplete = true;
+        result.text = result
+            .text
+            .replace("partial-tail=false", "partial-tail=true");
+    }
+    writeln!(
+        result.text,
+        "segments={};continuation-partial={partial_header}",
+        segments.len()
+    )
+    .unwrap();
+    Ok(result)
 }
 
 /// Validate every complete record before rendering it. A partial suffix
@@ -701,60 +815,130 @@ mod writer {
         }
     }
 
+    fn private_new(path: &Path) -> io::Result<File> {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options.open(path)
+    }
+
+    fn segment_path(first: &Path, segment: usize) -> io::Result<PathBuf> {
+        if segment == 0 || segment >= MAX_SEGMENTS {
+            return Err(io::Error::other("Diagnostic segment limit"));
+        }
+        let stem = first
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .ok_or_else(|| io::Error::other("Diagnostic identity"))?;
+        Ok(first.with_file_name(format!("{stem}-s{segment:02x}.pndiag")))
+    }
+
     fn run(
         directory: PathBuf,
         receiver: mpsc::Receiver<Entry>,
         progress: &Progress,
     ) -> io::Result<()> {
-        let (_guard, mut file, path) = new_file(&directory)?;
-        file.write_all(&header_with_magic(clock(), MAGIC_V2))?;
+        run_with_limits(
+            directory,
+            receiver,
+            progress,
+            MAX_RAW_BYTES,
+            MAX_COMMENT_BYTES,
+        )
+    }
+
+    fn run_with_limits(
+        directory: PathBuf,
+        receiver: mpsc::Receiver<Entry>,
+        progress: &Progress,
+        raw_limit: u64,
+        comment_limit: u64,
+    ) -> io::Result<()> {
+        let (_guard, mut file, first_path) = new_file(&directory)?;
+        let canonical = fs::canonicalize(&directory)?;
+        let mut path = first_path.clone();
+        let mut segment = 0usize;
+        let header = header_with_magic(clock(), MAGIC_V2);
+        let identity = sha256(&header);
+        let mut chain = identity;
+        file.write_all(&header)?;
         file.sync_all()?;
-        progress
-            .bytes
-            .store((HEADER + HASH) as u64, Ordering::Release);
+        let mut segment_bytes = header.len() as u64;
+        progress.bytes.store(segment_bytes, Ordering::Release);
         let mut sequence = 0u64;
         let mut comments: Option<File> = None;
         let mut comment_bytes = 0u64;
+        let record_size = (V2_PAYLOAD + HASH) as u64;
         for entry in receiver {
-            if progress.bytes.load(Ordering::Acquire) + (V2_PAYLOAD + HASH) as u64 > MAX_RAW_BYTES {
-                return Err(io::Error::other("Diagnostic journal size limit"));
-            }
-            sequence += 1;
-            // Explicitly typed comments are kept beside the journal, never
-            // in the automatic export format. Flush the comment first;
-            // the typed record then acknowledges its local persistence.
-            if let Some(comment) = &entry.comment {
-                let line = format!(
-                    "event={sequence};routes={};result={}\n{}\n\n",
+            let next = sequence
+                .checked_add(1)
+                .ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;
+            let line = entry.comment.as_ref().map(|comment| {
+                format!(
+                    "event={next};routes={};result={}\n{}\n\n",
                     entry.routes.label(),
                     entry.finding.label(),
                     comment
-                );
-                if comment_bytes + line.len() as u64 > MAX_COMMENT_BYTES {
-                    return Err(io::Error::other("Diagnostic comment size limit"));
+                )
+            });
+            let line_bytes = line.as_ref().map_or(0, |line| line.len() as u64);
+            if line_bytes > comment_limit {
+                return Err(io::Error::other("Diagnostic comment size limit"));
+            }
+            if segment_bytes + record_size > raw_limit || comment_bytes + line_bytes > comment_limit
+            {
+                if sequence == 0 || segment + 1 >= MAX_SEGMENTS {
+                    return Err(io::Error::other("Diagnostic journal segment limit"));
                 }
+                if !plain_directory(&directory) || fs::canonicalize(&directory)? != canonical {
+                    return Err(io::Error::other("Diagnostic root changed"));
+                }
+                let next_segment = segment + 1;
+                let prefix = continuation_header(identity, chain, next_segment, sequence);
+                if prefix.len() as u64 + record_size > raw_limit {
+                    return Err(io::Error::other("Diagnostic segment too small"));
+                }
+                file.sync_all()?;
+                if let Some(output) = comments.take() {
+                    output.sync_all()?;
+                }
+                let next_path = segment_path(&first_path, next_segment)?;
+                let mut next_file = private_new(&next_path)?;
+                next_file.write_all(&prefix)?;
+                next_file.sync_all()?;
+                chain = sha256(&prefix);
+                segment_bytes = prefix.len() as u64;
+                progress.bytes.fetch_add(segment_bytes, Ordering::Release);
+                segment = next_segment;
+                path = next_path;
+                file = next_file;
+                comment_bytes = 0;
+            }
+            // Explicitly typed comments remain private and separate. Flush
+            // the comment first; only a synced raw record acknowledges it.
+            if let Some(line) = line {
                 if comments.is_none() {
-                    let mut options = OpenOptions::new();
-                    options.write(true).create_new(true);
-                    #[cfg(unix)]
-                    {
-                        use std::os::unix::fs::OpenOptionsExt;
-                        options.mode(0o600);
+                    if !plain_directory(&directory) || fs::canonicalize(&directory)? != canonical {
+                        return Err(io::Error::other("Diagnostic root changed"));
                     }
-                    comments = Some(options.open(path.with_extension("pncomment.txt"))?);
+                    comments = Some(private_new(&path.with_extension("pncomment.txt"))?);
                 }
                 let output = comments.as_mut().unwrap();
                 output.write_all(line.as_bytes())?;
                 output.sync_data()?;
-                comment_bytes += line.len() as u64;
+                comment_bytes += line_bytes;
             }
-            file.write_all(&record_v2(sequence, &entry))?;
-            // Preserve already written events through an ordinary process
-            // interruption; physical power-loss safety is not assumed.
+            let bytes = record_v2(next, &entry);
+            file.write_all(&bytes)?;
             file.sync_data()?;
-            progress
-                .bytes
-                .fetch_add((V2_PAYLOAD + HASH) as u64, Ordering::Release);
+            chain = next_chain(chain, &bytes);
+            sequence = next;
+            segment_bytes += record_size;
+            progress.bytes.fetch_add(record_size, Ordering::Release);
             if matches!(
                 entry.event.kind,
                 Kind::ManualStart | Kind::ManualStop | Kind::ManualMarker
@@ -763,6 +947,24 @@ mod writer {
             }
         }
         file.sync_all()
+    }
+
+    #[cfg(test)]
+    pub(super) fn rotation_fixture(
+        directory: PathBuf,
+        entries: Vec<Entry>,
+        raw_limit: u64,
+        comment_limit: u64,
+    ) -> io::Result<u64> {
+        let (send, receive) = mpsc::channel();
+        for entry in entries {
+            send.send(entry)
+                .map_err(|_| io::Error::other("fixture channel"))?;
+        }
+        drop(send);
+        let progress = Progress::default();
+        run_with_limits(directory, receive, &progress, raw_limit, comment_limit)?;
+        Ok(progress.bytes.load(Ordering::Acquire))
     }
 
     pub(crate) struct Logger {
@@ -1044,12 +1246,193 @@ mod writer {
 pub(crate) use writer::{Logger, Status};
 
 #[cfg(test)]
+pub(crate) fn rotation_test_artifact(directory: std::path::PathBuf) -> std::io::Result<u64> {
+    let selected = Routes::parse("T18").unwrap();
+    let make = |kind, elapsed_ms, routes, finding, comment: Option<&str>| Entry {
+        event: Event {
+            kind,
+            time_ms: 100,
+            state: Snapshot::default(),
+            lost: 0,
+        },
+        elapsed_ms,
+        routes,
+        finding,
+        comment: comment.map(str::to_owned),
+    };
+    writer::rotation_fixture(
+        directory,
+        vec![
+            make(Kind::Started, 0, Routes::default(), Finding::None, None),
+            make(Kind::ManualStart, 10, selected, Finding::None, None),
+            make(
+                Kind::ManualMarker,
+                20,
+                selected,
+                Finding::Failure,
+                Some("PRIVATE-ROTATION-COMMENT"),
+            ),
+            make(Kind::ManualStop, 30, selected, Finding::None, None),
+            make(Kind::Closed, 40, Routes::default(), Finding::None, None),
+        ],
+        330,
+        512,
+    )
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::{
         fs,
         sync::atomic::{AtomicUsize, Ordering},
     };
+
+    #[test]
+    fn actual_rotation_preserves_sequence_route_findings_and_private_comments() {
+        static NEXT_ROTATION: AtomicUsize = AtomicUsize::new(0);
+        let base = std::env::temp_dir().join(format!(
+            "pn-diag-rotation-{}-{}",
+            std::process::id(),
+            NEXT_ROTATION.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&base).unwrap();
+        let routes = Routes::parse("T18,T43.05").unwrap();
+        let make = |kind, elapsed_ms, routes, finding, comment: Option<&str>| Entry {
+            event: Event {
+                kind,
+                time_ms: 100,
+                state: Snapshot::default(),
+                lost: 0,
+            },
+            elapsed_ms,
+            routes,
+            finding,
+            comment: comment.map(str::to_owned),
+        };
+        for (index, (raw_limit, comment_limit)) in [(330, 512), (4096, 110)].into_iter().enumerate()
+        {
+            let directory = base.join(index.to_string());
+            let events = vec![
+                make(Kind::Started, 0, Routes::default(), Finding::None, None),
+                make(Kind::ManualStart, 10, routes, Finding::None, None),
+                make(
+                    Kind::ManualMarker,
+                    20,
+                    routes,
+                    Finding::Failure,
+                    Some("PRIVATE-FIXTURE-AAAAAAAAAAAAAAA"),
+                ),
+                make(
+                    Kind::ManualMarker,
+                    30,
+                    routes,
+                    Finding::Passed,
+                    Some("PRIVATE-FIXTURE-BBBBBBBBBBBBBBB"),
+                ),
+                make(Kind::ManualStop, 40, routes, Finding::None, None),
+                make(Kind::Closed, 50, Routes::default(), Finding::None, None),
+            ];
+            let written =
+                writer::rotation_fixture(directory.clone(), events, raw_limit, comment_limit)
+                    .unwrap();
+            let mut files = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .filter(|path| path.extension().is_some_and(|ext| ext == "pndiag"))
+                .collect::<Vec<_>>();
+            files.sort_by_key(|path| {
+                let name = path.file_stem().unwrap().to_str().unwrap();
+                name.rsplit_once("-s")
+                    .map_or(0, |(_, s)| usize::from_str_radix(s, 16).unwrap())
+            });
+            assert!(files.len() > 1);
+            let data = files
+                .iter()
+                .map(|path| fs::read(path).unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                written,
+                data.iter().map(|bytes| bytes.len() as u64).sum::<u64>()
+            );
+            assert!(data.iter().all(|bytes| bytes.len() as u64 <= raw_limit));
+            let refs = data.iter().map(Vec::as_slice).collect::<Vec<_>>();
+            let result = decode_segments(&refs).unwrap();
+            assert_eq!(result.records, 6);
+            assert!(!result.incomplete);
+            assert!(
+                result
+                    .text
+                    .contains("manual.route=T18;reported-failure=1;reported-pass=1")
+            );
+            assert!(!result.text.contains("PRIVATE-FIXTURE"));
+            // Even a correctly chained empty continuation after a real
+            // terminal record is invalid, not another completed segment.
+            let identity = sha256(&refs[0][..HEADER + HASH]);
+            let mut chain = identity;
+            let mut count = 0;
+            for (index, bytes) in refs.iter().enumerate() {
+                let offset = if index == 0 {
+                    HEADER + HASH
+                } else {
+                    chain = sha256(&bytes[..CONTINUATION_HEADER]);
+                    CONTINUATION_HEADER
+                };
+                for record in bytes[offset..].chunks_exact(V2_PAYLOAD + HASH) {
+                    chain = next_chain(chain, record);
+                    count += 1;
+                }
+            }
+            let extra = continuation_header(identity, chain, refs.len(), count);
+            let mut invalid = refs.clone();
+            invalid.push(&extra);
+            assert!(decode_segments(&invalid).is_err());
+            *invalid.last_mut().unwrap() = &extra[..5];
+            assert!(decode_segments(&invalid).is_err());
+            let private = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .filter(|path| {
+                    path.file_name()
+                        .unwrap()
+                        .to_str()
+                        .unwrap()
+                        .ends_with(".pncomment.txt")
+                })
+                .map(|path| {
+                    let raw = fs::read_to_string(path).unwrap();
+                    assert!(raw.len() as u64 <= comment_limit);
+                    raw
+                })
+                .collect::<Vec<_>>()
+                .join("");
+            assert!(private.contains("event=3;") && private.contains("event=4;"));
+            assert!(
+                private.contains("PRIVATE-FIXTURE-AAAA")
+                    && private.contains("PRIVATE-FIXTURE-BBBB")
+            );
+            // Missing/reordered continuation or modified complete record refuses the chain.
+            let mut swapped = refs.clone();
+            swapped.swap(0, 1);
+            assert!(decode_segments(&swapped).is_err());
+            if refs.len() > 2 {
+                let mut missing = refs.clone();
+                missing.remove(1);
+                assert!(decode_segments(&missing).is_err());
+            }
+            let last = refs.last().unwrap();
+            let mut torn = refs.clone();
+            *torn.last_mut().unwrap() = &last[..last.len() - 1];
+            let partial = decode_segments(&torn).unwrap();
+            assert!(partial.incomplete && partial.records == 5);
+            let mut corrupt = last.to_vec();
+            let tail = corrupt.len() - 1;
+            corrupt[tail] ^= 1;
+            *torn.last_mut().unwrap() = &corrupt;
+            assert!(decode_segments(&torn).is_err());
+        }
+        fs::remove_dir_all(base).unwrap();
+    }
 
     #[test]
     fn route_validation_and_private_comment_are_bounded() {
@@ -1060,6 +1443,7 @@ mod tests {
         for bad in [
             "",
             "T00",
+            "T31",
             "T44",
             "T43.00",
             "T43.47",
