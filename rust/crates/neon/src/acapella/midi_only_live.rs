@@ -1,0 +1,330 @@
+//! Native notes-only worker. The user must select the exact target, sit
+//! manually, then supply a fresh Start while that target is foreground.
+//! Independent helper cleanup is required even if the local ledger is empty.
+use super::{
+    input::{
+        InputBackend, Ledger,
+        supervisor::{BrokerInput, CancelHandle, Supervisor},
+        windows::Selection,
+    },
+    launch::TransportKeys,
+    live_input::{Command, Controls},
+    midi_only::{State, Transport, validate_commands},
+    scheduler::{Driver, KeyPlan, TimingStats},
+    voice_key::PhysicalKey,
+};
+use pianino_assist::majestic::{Layout, Review};
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    path::PathBuf,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
+
+const POLL: Duration = Duration::from_millis(5);
+const WAIT: Duration = Duration::from_secs(120);
+const CLEANUP_RETRY: Duration = Duration::from_millis(250);
+
+pub struct Request {
+    pub diagnostic_root: PathBuf,
+    pub review: Arc<Review>,
+    pub layout: Layout,
+    pub target: Selection,
+    pub commands: TransportKeys,
+    pub max_late_ms: u16,
+    pub authorized: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Phase {
+    #[default]
+    Preparing,
+    AwaitingStart,
+    Playing,
+    Paused,
+    Cleaning,
+    Closed,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Snapshot {
+    pub phase: Phase,
+    pub frame: u64,
+    pub duration: u64,
+    pub timing: Option<TimingStats>,
+    pub completed: bool,
+    pub cleanup_confirmed: bool,
+    pub error: Option<String>,
+}
+
+struct Control {
+    cancelled: AtomicBool,
+    cancel: Mutex<Option<CancelHandle>>,
+    snapshot: Mutex<Snapshot>,
+}
+
+impl Control {
+    fn stopped(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+
+    fn stop(&self) {
+        self.cancelled.store(true, Ordering::Release);
+        if let Some(cancel) = &*self.cancel.lock().unwrap_or_else(|err| err.into_inner()) {
+            cancel.cancel();
+        }
+    }
+
+    fn install(&self, cancel: CancelHandle) {
+        let mut slot = self.cancel.lock().unwrap_or_else(|err| err.into_inner());
+        if self.stopped() {
+            cancel.cancel();
+        }
+        *slot = Some(cancel);
+    }
+
+    fn read(&self) -> Snapshot {
+        self.snapshot.lock().unwrap_or_else(|err| err.into_inner()).clone()
+    }
+
+    fn publish(&self, next: &Snapshot) {
+        *self.snapshot.lock().unwrap_or_else(|err| err.into_inner()) = next.clone();
+    }
+
+    fn close(&self, mut snapshot: Snapshot, result: &Result<(), String>, clean: bool) {
+        snapshot.phase = Phase::Closed;
+        snapshot.cleanup_confirmed = clean;
+        snapshot.completed &= clean && result.is_ok();
+        snapshot.error = result.as_ref().err().cloned();
+        self.publish(&snapshot);
+    }
+}
+
+pub struct Job {
+    owner: Arc<Control>,
+    worker: Option<JoinHandle<Result<(), String>>>,
+}
+
+impl Job {
+    pub fn start(request: Request) -> Result<Self, String> {
+        if !request.authorized || !request.diagnostic_root.is_absolute() {
+            return Err("Подтвердите разрешённый режим и выбранную цель MIDI.".into());
+        }
+        validate_commands(request.commands, &request.layout)?;
+        static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
+        let session = NEXT_SESSION
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| next.checked_add(1))
+            .map_err(|_| "Исчерпан счётчик сеансов MIDI.")?;
+        let owner = Arc::new(Control {
+            cancelled: AtomicBool::new(false),
+            cancel: Mutex::new(None),
+            snapshot: Mutex::new(Snapshot::default()),
+        });
+        let control = Arc::clone(&owner);
+        let worker = thread::Builder::new()
+            .name("midi-only-performance".into())
+            .spawn(move || run_owned(request, session, &control))
+            .map_err(|_| "Не удалось создать MIDI-поток.")?;
+        Ok(Self { owner, worker: Some(worker) })
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        self.owner.read()
+    }
+
+    pub fn stop(&self) {
+        self.owner.stop();
+        if let Some(worker) = &self.worker {
+            worker.thread().unpark();
+        }
+    }
+
+    pub fn finished(&self) -> bool {
+        self.worker.as_ref().is_some_and(JoinHandle::is_finished)
+    }
+
+    pub fn finish(mut self) -> Result<(), String> {
+        if !self.finished() {
+            return Err("MIDI-сеанс ещё выполняется или освобождает клавиши.".into());
+        }
+        self.worker
+            .take()
+            .expect("finished MIDI worker")
+            .join()
+            .unwrap_or_else(|_| Err("Рабочий MIDI-поток аварийно завершён.".into()))
+    }
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), String> {
+    let plan = catch_unwind(AssertUnwindSafe(|| {
+        KeyPlan::prepare_midi_only(&request.review, &request.layout)
+            .and_then(|plan| plan.driver(request.max_late_ms))
+            .map_err(str::to_owned)
+    }))
+    .unwrap_or_else(|_| Err("Авария при подготовке музыкального плана.".into()));
+    let driver = match plan {
+        Ok(driver) if !control.stopped() => driver,
+        Ok(_) => {
+            let result = Ok(());
+            control.close(control.read(), &result, true);
+            return result;
+        }
+        Err(error) => {
+            let result = Err(error);
+            control.close(control.read(), &result, true);
+            return result;
+        }
+    };
+    let mut supervisor = match Supervisor::start_music_only(
+        &request.diagnostic_root, &request.target, &request.layout, session, request.authorized,
+    ) {
+        Ok(supervisor) => supervisor,
+        Err(error) => {
+            // A failed helper handshake cannot prove a clean recovery lease.
+            let result = Err(error);
+            control.close(control.read(), &result, false);
+            return result;
+        }
+    };
+    control.install(supervisor.cancellation());
+    let mut snapshot = Snapshot {
+        phase: Phase::AwaitingStart,
+        duration: driver.duration(),
+        ..Snapshot::default()
+    };
+    control.publish(&snapshot);
+    let mut result = catch_unwind(AssertUnwindSafe(|| {
+        run(request, session, control, &mut snapshot, supervisor.backend(), driver)
+    }))
+    .unwrap_or_else(|_| Err("Авария рабочего MIDI-потока.".into()));
+
+    // All paths cancel the independent owner. It alone can prove an Up
+    // after a lost Down ACK; never use the parent ledger as that proof.
+    control.stop();
+    supervisor.cancel();
+    snapshot.phase = Phase::Cleaning;
+    snapshot.cleanup_confirmed = false;
+    let since = Instant::now();
+    while !supervisor.keys_clean() {
+        if supervisor.cleanup_unavailable() {
+            result = Err("Помощник MIDI не подтвердил освобождение клавиш. Проверьте клавиши перед повторным запуском.".into());
+            break;
+        }
+        snapshot.error = if since.elapsed() >= Duration::from_secs(2) {
+            Some("Ожидается подтверждение освобождения клавиш помощником MIDI.".into())
+        } else {
+            result.as_ref().err().cloned()
+        };
+        control.publish(&snapshot);
+        thread::sleep(if since.elapsed() >= Duration::from_secs(2) { CLEANUP_RETRY } else { POLL });
+    }
+    let marker = if supervisor.keys_clean() {
+        // This route never opens any audio device.
+        supervisor.finish(true)
+    } else {
+        Err("Очистка независимого владельца MIDI не подтверждена.".into())
+    };
+    let clean = marker.is_ok();
+    if result.is_ok() {
+        result = marker;
+    }
+    control.close(snapshot, &result, clean);
+    result
+}
+
+fn nanos(origin: Instant) -> u64 {
+    origin.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64
+}
+
+fn millis(origin: Instant) -> u64 {
+    nanos(origin) / 1_000_000
+}
+
+fn run(
+    request: Request,
+    session: u64,
+    control: &Control,
+    snapshot: &mut Snapshot,
+    target: BrokerInput,
+    driver: Driver,
+) -> Result<(), String> {
+    let origin = Instant::now();
+    let mut controls = Controls::default();
+    loop {
+        if control.stopped() { return Ok(()); }
+        if !target.target_exists() || !target.helper_available() {
+            return Err("Выбранное окно или помощник MIDI недоступны.".into());
+        }
+        if origin.elapsed() >= WAIT {
+            return Err("Время ожидания запуска истекло. Подготовьте MIDI заново.".into());
+        }
+        target.pulse(Instant::now())?;
+        match controls.sample(&target, request.commands)? {
+            Some(Command::Stop) => return Ok(()),
+            Some(Command::Start) if target.target_current() && !control.stopped() => break,
+            _ => {}
+        }
+        thread::park_timeout(POLL);
+    }
+    let active: Vec<PhysicalKey> = request.commands.active().collect();
+    let ledger = Ledger::new_music_only(target.clone(), session, &request.layout, &active)?;
+    let mut transport = Transport::new(ledger, driver)?;
+    // The fresh configured Start is the user's explicit confirmation that
+    // the piano is seated. No E or PTT action is sent by this route.
+    if control.stopped() { return Ok(()); }
+    transport.start(nanos(origin), request.authorized)?;
+    snapshot.phase = Phase::Playing;
+    control.publish(snapshot);
+    let mut last_progress = Instant::now();
+    let playback = (|| {
+        loop {
+            if control.stopped() { return Ok(()); }
+            if !target.target_current() {
+                return Err("Выбранное окно потеряло фокус; MIDI остановлено.".into());
+            }
+            target.pulse(Instant::now())?;
+            let mut changed = false;
+            match controls.sample(&target, request.commands)? {
+                Some(Command::Stop) => return Ok(()),
+                Some(Command::Pause) if transport.state() == State::Playing => {
+                    transport.pause(nanos(origin), millis(origin))?;
+                    snapshot.phase = Phase::Paused;
+                    changed = true;
+                }
+                Some(Command::Pause) if transport.state() == State::Paused => {
+                    transport.resume(nanos(origin))?;
+                    snapshot.phase = Phase::Playing;
+                    changed = true;
+                }
+                _ => {}
+            }
+            if control.stopped() { return Ok(()); }
+            transport.tick(nanos(origin), || millis(origin))?;
+            snapshot.frame = transport.frame();
+            snapshot.timing = Some(transport.stats());
+            if transport.state() == State::Closed {
+                snapshot.completed = true;
+                return Ok(());
+            }
+            if changed || last_progress.elapsed() >= Duration::from_millis(30) {
+                control.publish(snapshot);
+                last_progress = Instant::now();
+            }
+            thread::park_timeout(POLL);
+        }
+    })();
+    let cleanup = transport.stop();
+    snapshot.frame = transport.frame();
+    snapshot.timing = Some(transport.stats());
+    playback.and(cleanup)
+}
