@@ -133,6 +133,7 @@ struct State {
     mapping: Mapping,
     mode: Mode,
     handle: Option<TransportUi>,
+    attached_at: Option<u32>,
     controls: Option<CommandState>,
     geometry: Option<Geometry>,
     chord: Option<ChordHint>,
@@ -152,10 +153,16 @@ impl State {
         }
         let hit = self.geometry.and_then(|g| g.hit(x, y));
         if down && hit == Some(Hit::Stop) {
-            // Cancellation remains valid even when UI messages waited
-            // or a phase changed; it cannot start/resume another action.
-            handle.stop();
-            self.stopping = true;
+            // Stop may outlive a phase repaint, not the owner that created
+            // this popup. A queued click from a previous HWND incarnation
+            // cannot cancel a new performance.
+            if self
+                .attached_at
+                .is_some_and(|attached| stop_is_current(now, message_at, attached))
+            {
+                handle.stop();
+                self.stopping = true;
+            }
             return;
         }
         if !self.target.target_current() {
@@ -219,6 +226,13 @@ impl State {
             _ => true,
         }
     }
+}
+
+fn stop_is_current(now: u32, message: u32, attached: u32) -> bool {
+    let after_attach = message.wrapping_sub(attached);
+    after_attach != 0
+        && after_attach < (1u32 << 31)
+        && now.wrapping_sub(message) < (1u32 << 31)
 }
 
 fn message_is_fresh(now: u32, message: u32, rendered: u32) -> bool {
@@ -451,6 +465,7 @@ impl Strip {
             mapping,
             mode,
             handle: None,
+            attached_at: None,
             controls: None,
             geometry: None,
             chord: None,
@@ -474,11 +489,15 @@ impl Strip {
     }
 
     pub(super) fn attach(&mut self, handle: UiHandle) {
-        self.state.borrow_mut().handle = Some(TransportUi::Vocal(handle));
+        let mut state = self.state.borrow_mut();
+        state.attached_at = Some(unsafe { GetTickCount() });
+        state.handle = Some(TransportUi::Vocal(handle));
     }
 
     pub(super) fn attach_midi(&mut self, handle: notes::UiHandle) {
-        self.state.borrow_mut().handle = Some(TransportUi::Midi(handle));
+        let mut state = self.state.borrow_mut();
+        state.attached_at = Some(unsafe { GetTickCount() });
+        state.handle = Some(TransportUi::Midi(handle));
     }
 
     pub(super) fn sync(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
@@ -853,6 +872,16 @@ mod tests {
             assert_eq!(rgb(&mut pixels, 100, 30), SURFACE);
             assert_eq!(rgb(&mut pixels, 300, 30), SURFACE);
         }
+    }
+
+    #[test]
+    fn stop_survives_phase_delay_but_not_an_older_popup_owner() {
+        assert!(stop_is_current(9000, 2000, 1000));
+        assert!(!stop_is_current(9000, 999, 1000));
+        assert!(!stop_is_current(9000, 1000, 1000));
+        assert!(!stop_is_current(9000, 9001, 1000));
+        assert!(stop_is_current(20, 5, u32::MAX - 5));
+        assert!(!stop_is_current(20, u32::MAX - 5, 5));
     }
 
     #[test]

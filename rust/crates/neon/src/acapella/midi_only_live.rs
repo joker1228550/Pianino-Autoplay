@@ -8,9 +8,8 @@ use super::{
         supervisor::{BrokerInput, CancelHandle, Supervisor},
         windows::Selection,
     },
-    launch::TransportKeys,
-    live_input::{Command, Controls},
-    midi_only::{State, Transport, validate_commands},
+    live_input::Command,
+    midi_only::{MidiCommands, MidiControls, State, Transport},
     scheduler::{Driver, KeyPlan, TimingStats},
     voice_key::PhysicalKey,
 };
@@ -35,7 +34,7 @@ pub struct Request {
     pub review: Arc<Review>,
     pub layout: Layout,
     pub target: Selection,
-    pub commands: TransportKeys,
+    pub commands: MidiCommands,
     pub max_late_ms: u16,
     pub authorized: bool,
 }
@@ -180,7 +179,7 @@ impl Job {
         if !request.authorized || !request.diagnostic_root.is_absolute() {
             return Err("Подтвердите разрешённый режим и выбранную цель MIDI.".into());
         }
-        validate_commands(request.commands, &request.layout)?;
+        request.commands.validate(&request.layout)?;
         static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
         let session = NEXT_SESSION
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
@@ -370,7 +369,7 @@ fn run(
     driver: Driver,
 ) -> Result<(), String> {
     let origin = Instant::now();
-    let mut controls = Controls::default();
+    let mut controls = MidiControls::default();
     loop {
         if control.stopped() {
             return Ok(());

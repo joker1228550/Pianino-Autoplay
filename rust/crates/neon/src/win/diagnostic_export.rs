@@ -169,6 +169,21 @@ thread_local! {
     // restoration, which can synchronously dispatch messages.
     static MODAL_OWNER:Cell<Handle>=const{Cell::new(0)};
     static DRAINING:Cell<bool>=const{Cell::new(false)};
+    static LAYOUT_ACTIVE:Cell<bool>=const{Cell::new(false)};
+}
+
+struct LayoutGuard;
+
+impl LayoutGuard {
+    fn enter() -> Option<Self> {
+        (!LAYOUT_ACTIVE.replace(true)).then(|| Self)
+    }
+}
+
+impl Drop for LayoutGuard {
+    fn drop(&mut self) {
+        LAYOUT_ACTIVE.set(false);
+    }
 }
 
 fn child(hwnd: Handle, id: usize) -> Handle {
@@ -713,6 +728,17 @@ fn controls() -> [Control; 29] {
 }
 
 fn layout(hwnd: Handle) {
+    let Some(_guard) = LayoutGuard::enter() else {
+        return;
+    };
+    // CreateWindow can deliver DPI messages before PANEL has been adopted.
+    // Do not allocate a font or walk child handles in that state.
+    if !PANEL.with(|slot| {
+        slot.try_borrow()
+            .is_ok_and(|slot| slot.as_ref().is_some_and(|p| p.hwnd == hwnd))
+    }) {
+        return;
+    }
     let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
     let scale = |n: i32| ((i64::from(n) * i64::from(dpi) + 48) / 96) as i32;
     let mut rect = Rect {
@@ -763,13 +789,16 @@ fn layout(hwnd: Handle) {
         }
     }
     let old = PANEL.with(|s| {
-        s.borrow_mut()
-            .as_mut()
-            .map_or(0, |p| std::mem::replace(&mut p.font, font))
+        let mut s = s.try_borrow_mut().ok()?;
+        let panel = s.as_mut().filter(|p| p.hwnd == hwnd)?;
+        Some(std::mem::replace(&mut panel.font, font))
     });
-    if old != 0 {
+    // If synchronous native layout destroyed the panel, no owner adopted
+    // the newly created font. Release it rather than leaking its handle.
+    let release = old.unwrap_or(font);
+    if release != 0 {
         unsafe {
-            DeleteObject(old);
+            DeleteObject(release);
         }
     }
 }
@@ -898,6 +927,10 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         2 => {
+            // Stop polling before any reentrant accessibility notification.
+            unsafe {
+                KillTimer(hwnd, 1);
+            }
             // Release only the event map of this destroyed native dialog.
             // The system owns its standard child providers.
             accessibility::release_window_map(hwnd);
@@ -1162,6 +1195,18 @@ mod tests {
         status.failed = true;
         assert_eq!(journal_controls(Some(status)), (false, true, false));
         assert_eq!(journal_controls(None), (false, false, false));
+    }
+
+    #[test]
+    fn layout_guard_rejects_nested_calls_and_releases_after_unwind() {
+        let result = std::panic::catch_unwind(|| {
+            let _guard = LayoutGuard::enter().unwrap();
+            assert!(LayoutGuard::enter().is_none());
+            assert!(LayoutGuard::enter().is_none());
+            panic!("fixture interrupted layout");
+        });
+        assert!(result.is_err());
+        assert!(LayoutGuard::enter().is_some());
     }
 
     #[test]

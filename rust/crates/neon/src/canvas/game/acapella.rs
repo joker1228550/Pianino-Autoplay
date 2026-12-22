@@ -1014,9 +1014,9 @@ impl Canvas<'_> {
         self.p09_label(Slot::Chord, "Сольное автоматическое MIDI", 600, MUTED, 2);
         let hints = format!(
             "Клавиши в игре: старт {} · пауза {} · стоп {}",
-            command_label(p.profile.commands.start),
-            command_label(p.profile.commands.pause),
-            command_label(p.profile.commands.stop)
+            p.midi_commands.label(0),
+            p.midi_commands.label(1),
+            p.midi_commands.label(2)
         );
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
         self.p09_label(

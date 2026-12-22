@@ -8,7 +8,8 @@ use pianino_neon::acapella::{
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
-    midi_only, midi_only_live as notes,
+    midi_only::MidiCommands,
+    midi_only_live as notes,
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
@@ -277,6 +278,7 @@ pub struct Panel {
     pub live_status: Option<Snapshot>,
     pub midi_status: Option<notes::Snapshot>,
     midi_job: Option<notes::Job>,
+    pub(crate) midi_commands: MidiCommands,
     target: Option<Selection>,
     review: Arc<pianino_assist::majestic::Review>,
     mapping: keys::Mapping,
@@ -296,6 +298,7 @@ impl Panel {
         ci: bool,
         review: Arc<pianino_assist::majestic::Review>,
         mapping: keys::Mapping,
+        ordinary_shortcuts: [u16; 3],
     ) -> Result<Self, &'static str> {
         let (id, digest) =
             link.ok_or("Откройте композицию из «Моя музыка», чтобы связать её с вокалом.")?;
@@ -344,6 +347,7 @@ impl Panel {
             live_status: None,
             midi_status: None,
             midi_job: None,
+            midi_commands: MidiCommands::from_shortcuts(ordinary_shortcuts),
             target: None,
             review,
             mapping,
@@ -596,16 +600,7 @@ impl Panel {
         if self.target.is_none() {
             return Err("Сначала выберите игровое окно.");
         }
-        if self
-            .saved_profile
-            .as_ref()
-            .map_or(self.profile != Profile::default(), |saved| {
-                *saved != self.profile
-            })
-        {
-            return Err("Сохраните изменённые клавиши и задержки в профиле.");
-        }
-        midi_only::validate_commands(self.profile.commands, &self.mapping.preparation())?;
+        self.midi_commands.validate(&self.mapping.preparation())?;
         Ok(())
     }
 
@@ -616,7 +611,11 @@ impl Panel {
             message
         } else {
             self.midi_readiness().err().unwrap_or(
-                "Без MP3 и микрофона. Сядьте за пианино самостоятельно, затем нажмите клавишу старта.",
+                if self.midi_commands.has_unsupported() {
+                    "Без MP3 и микрофона. Ctrl с нотной клавишей в игре заменяется управлением мышью."
+                } else {
+                    "Без MP3 и микрофона. Сядьте самостоятельно, затем нажмите Старт на панели или назначенную клавишу."
+                },
             )
         }
     }
@@ -779,9 +778,9 @@ impl Panel {
             .clone()
             .ok_or("Сначала выберите игровое окно.")?;
         let prompt = format!(
-            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите «Старт» на панели или {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
+            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
             target.label(),
-            pianino_neon::acapella::profile::command_label(self.profile.commands.start),
+            self.midi_commands.start_hint(),
         );
         // SAFETY: explicit confirmation, default No; no activation here.
         let approved = unsafe {
@@ -805,8 +804,11 @@ impl Panel {
             review: Arc::clone(&self.review),
             layout: self.mapping.preparation(),
             target,
-            commands: self.profile.commands,
-            max_late_ms: self.profile.max_late_ms,
+            commands: self.midi_commands,
+            max_late_ms: self
+                .saved_profile
+                .as_ref()
+                .map_or_else(|| Profile::default().max_late_ms, |p| p.max_late_ms),
             authorized: approved,
         })?;
         live_controls.attach_midi(job.ui_handle());

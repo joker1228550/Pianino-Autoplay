@@ -577,6 +577,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             app.ci,
             p.draft.as_ref().expect("checked review").clone(),
             app.keyboard,
+            [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
         )?;
         if acapella::Page::from_command(k).is_some() {
             panel.command(hwnd, app.ci, k);
