@@ -113,6 +113,7 @@ fn runtime(profile: &Path) -> Result<String> {
     }
     let guard = destination::Directory::acquire(&directory)?;
     let mut names = BTreeMap::<String, Vec<(usize, std::path::PathBuf)>>::new();
+    let mut resources = BTreeMap::<String, std::path::PathBuf>::new();
     let mut skipped = 0usize;
     for (scanned, entry) in fs::read_dir(&directory).map_err(|_| BAD)?.enumerate() {
         if scanned >= MAX_FILES {
@@ -125,6 +126,12 @@ fn runtime(profile: &Path) -> Result<String> {
                 .entry(identity)
                 .or_default()
                 .push((part, entry.path()));
+        } else if let Some((identity, 0)) = name
+            .to_str()
+            .and_then(|name| name.strip_suffix(".pnresource"))
+            .and_then(|stem| journal_part(&format!("{stem}.pndiag")))
+        {
+            resources.insert(identity, entry.path());
         } else {
             skipped += 1;
         }
@@ -135,7 +142,7 @@ fn runtime(profile: &Path) -> Result<String> {
     let mut incomplete = 0usize;
     let mut unavailable = 0usize;
     let mut records = 0usize;
-    for (_, mut parts) in names {
+    for (identity, mut parts) in names {
         parts.sort_unstable_by_key(|(part, _)| *part);
         if parts.len() > diagnostics::MAX_SEGMENTS
             || parts
@@ -180,7 +187,21 @@ fn runtime(profile: &Path) -> Result<String> {
             unavailable += 1;
             continue;
         };
-        if text.len().saturating_add(log.text.len()) > diagnostics::MAX_EXPORT - 8192 {
+        // Only the exact sidecar paired to this already verified chain is
+        // opened; the reader binds its header and events to these bytes.
+        let resource = match resources.remove(&identity) {
+            None => "resource.status=not-recorded\n".into(),
+            Some(path) => read(&path, diagnostics::resources::LIMIT)
+                .ok()
+                .and_then(|bytes| diagnostics::resources::report(&bytes, &segments).ok())
+                .unwrap_or_else(|| "resource.status=needs-review\nraw-resource=excluded\n".into()),
+        };
+        if text
+            .len()
+            .saturating_add(log.text.len())
+            .saturating_add(resource.len())
+            > diagnostics::MAX_EXPORT - 8192
+        {
             return Err(
                 "Все выбранные журналы не помещаются; исходники сохранены, экспорт не урезан."
                     .into(),
@@ -191,8 +212,10 @@ fn runtime(profile: &Path) -> Result<String> {
         records += log.records;
         writeln!(text, "journal={included}").unwrap();
         text.push_str(&log.text);
+        text.push_str(&resource);
     }
     guard.check()?;
+    writeln!(text, "resource.unmatched={}", resources.len()).unwrap();
     writeln!(text,
         "journals={included}\nrecords={records}\nduplicate={duplicate}\nincomplete={incomplete}\nunavailable={unavailable}\nunknown-excluded={skipped}\nactive-or-interrupted=not-distinguished-without-live-process\nraw-legacy-logs=excluded"
     ).unwrap();

@@ -94,6 +94,9 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
             mask |= 1 << slot;
         }
     }
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace.created.fetch_add(1, Ordering::Relaxed);
+    }
     let mut value = Box::new(Object {
         interfaces: std::array::from_fn(|i| Interface {
             vtable: tables[i],
@@ -119,6 +122,17 @@ pub(super) fn retain(ptr: *mut Object, slot: usize) -> *mut Interface {
     add(p);
     p
 }
+pub(super) fn record_disconnect(ptr: *mut Object, result: Hr) {
+    // The registry's owning reference remains live until this call returns.
+    if let Some(trace) = unsafe { ptr.as_ref() }.and_then(|o| o.bridge.ci_lifetime.as_ref()) {
+        if result < 0 {
+            trace.disconnect_failed.fetch_add(1, Ordering::Relaxed);
+        } else {
+            trace.disconnected.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
 pub(super) fn release_owner(ptr: *mut Object) {
     release(interface(ptr, 0));
 }
@@ -137,6 +151,9 @@ extern "system" fn release(p: *mut Interface) -> u32 {
         std::sync::atomic::fence(Ordering::Acquire);
         // SAFETY: this was the final strong COM reference. All fields contain
         // owned data; destruction needs neither the window nor the STA.
+        if let Some(trace) = &o.bridge.ci_lifetime {
+            trace.dropped.fetch_add(1, Ordering::Relaxed);
+        }
         unsafe {
             drop(Box::from_raw((*p).object.cast::<Object>()));
         }
@@ -839,6 +856,7 @@ mod tests {
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
                 ci_callbacks: None,
+                ci_lifetime: None,
             }),
             ticket,
             node,

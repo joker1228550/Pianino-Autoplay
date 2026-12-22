@@ -16,6 +16,7 @@ import zipfile
 from accessibility_receipt import parse_json, require
 from appearance_receipt import ROOT, digest, sources as shared_sources
 from browser_receipt import png_pixels
+from diagnostic_resource_receipt import verify_resources, self_test as resource_self_test
 
 SCHEMA = "pianino.diagnostic-export.native.v1"
 SUBDIR = "diagnostic-export"
@@ -36,6 +37,8 @@ IDENTITY = "88" * 16
 def sources():
     return tuple(dict.fromkeys((*shared_sources(),
         "rust/crates/neon/src/diagnostics.rs",
+        "rust/crates/neon/src/diagnostics_resources.rs",
+        "rust/baseline/tools/diagnostic_resource_receipt.py",
         "rust/crates/neon/src/win.rs",
         "rust/crates/neon/src/win/diagnostic_export.rs",
         "rust/baseline/tools/recognition_window.py",
@@ -267,7 +270,9 @@ def verify(path, exe, worker, bank, commit):
                    ("manual_unverified", "invoke", "124"),
                    ("manual_stop", "invoke", "119"), ("close", "invoke", "114")):
         require(action in operations, "diagnostics ordinary user route missing: " + str(action))
-    marks = verify_manual_status(checked(root, report.get("journal", {})), report.get("journal_status", {}), commit, typed=True)
+    journal = checked(root, report.get("journal", {}))
+    marks = verify_manual_status(journal, report.get("journal_status", {}), commit, typed=True)
+    resource_lines, resource_count = verify_resources(checked(root, report.get("resource", {}), 1024 * 1024), journal)
     note = checked(root, report.get("local_comment", {}), 512 * 1024).decode("utf-8")
     require(note == f"event={marks[0][0]};routes=T18,T43.05;result=reported-failure\nPN_PRIVATE_MANUAL_COMMENT\n\n",
             "explicit private sidecar differs")
@@ -295,6 +300,8 @@ def verify(path, exe, worker, bank, commit):
         files = archive_bytes(checked(root, saved.get("archive", {})), checked(root, saved.get("marker", {})), selected, cancelled)
         if name == "manual-export":
             runtime = files["runtime.txt"].decode("utf-8")
+            require([line for line in runtime.splitlines() if line.startswith("resource.") and not line.startswith("resource.unmatched=")] == resource_lines,
+                    "exported resource counters differ from independent raw readback")
             for route in ("T18", "T43.05"):
                 require(f"manual.route={route};reported-failure=1;reported-pass=1;reported-blocked=1;reported-unverified=1" in runtime,
                         "exported typed route summary differs")
@@ -319,10 +326,11 @@ def verify(path, exe, worker, bank, commit):
         require((width, height) == SIZE and len(Counter(zip(rgb[::3], rgb[1::3], rgb[2::3]))) >= 8,
                 "diagnostics blank/wrong-sized actual frame")
     return dict(schema=SCHEMA, passed=True, native_observations=len(observed), cli_cases=len(cli),
-                independent_zip_readbacks=4, recognition_attempts=3, manual_status_verified=True, manual_route_findings=4, production_acceptance=False)
+                independent_zip_readbacks=4, recognition_attempts=3, manual_status_verified=True, manual_route_findings=4, resource_samples=resource_count, production_acceptance=False)
 
 
 def self_test():
+    resource_controls = resource_self_test()
     commit = "ab" * 20
     h = b"PNDIAG01" + bytes.fromhex(commit) + bytes(13)
     test_raw = h + bytes.fromhex(digest(h))
@@ -409,7 +417,7 @@ def self_test():
         except ValueError: pass
         else: raise ValueError("diagnostics altered UIA child control accepted")
     return dict(reader_controls=len(cases) + len(altered), archive_controls=len(cases),
-                uia_controls=len(altered), passed=True, native_execution=False)
+                uia_controls=len(altered), resource_controls=resource_controls, passed=True, native_execution=False)
 
 
 if __name__ == "__main__":
