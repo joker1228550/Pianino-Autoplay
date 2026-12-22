@@ -79,6 +79,31 @@ pub(super) fn postprocess_workers(stage: &str, groups: usize, operations: usize)
     count
 }
 
+/// Independent spectral frames and complete PCEN channels may share the
+/// existing task worker cap. No new thread pool or nested parallel graph.
+/// Until integrated admission, missing or unknown settings retain serial.
+/// Explicit PIANINO_DETTATO_SPECTRAL_SERIAL=0 enables this research route.
+pub(super) fn spectral_workers(stage: &str, groups: usize, operations: usize) -> usize {
+    static SERIAL: OnceLock<bool> = OnceLock::new();
+    static REPORT: OnceLock<bool> = OnceLock::new();
+    let count = if *SERIAL
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_SPECTRAL_SERIAL").as_deref() != Ok("0"))
+    {
+        1
+    } else {
+        workers(groups, operations)
+    };
+    if *REPORT
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_SPECTRAL_REPORT").as_deref() == Ok("1"))
+    {
+        eprintln!(
+            r#"{{"spectral_stage":"{stage}","workers":{count},"units":{groups},"worker_cap":{}}}"#,
+            worker_cap()
+        );
+    }
+    count
+}
+
 /// Split only complete logical units. Each worker receives an exclusive
 /// contiguous block and the absolute index of its first unit. Preserve the
 /// serial arithmetic order inside a unit and join all workers on any error.
