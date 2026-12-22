@@ -547,10 +547,8 @@ impl Job {
                 // decode again: native codec updates cannot change a saved job.
                 format.codec.verify_header(&original)?;
                 compressed::validate_prepared(&bytes, format.channels, source.span)?;
-            } else {
-                if selection::verify_prepared(&original, source.request, &bytes)? != source.span {
-                    return Err(BAD.into());
-                }
+            } else if selection::verify_prepared(&original, source.request, &bytes)? != source.span {
+                return Err(BAD.into());
             }
         }
         Ok(bytes)

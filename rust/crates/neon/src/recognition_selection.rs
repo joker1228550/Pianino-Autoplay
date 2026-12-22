@@ -195,7 +195,10 @@ pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static
     bytes.extend_from_slice(&view.header);
     bytes.extend_from_slice(view.pcm);
     validate(&bytes)?;
-    Ok(Prepared { bytes, span: view.span })
+    Ok(Prepared {
+        bytes,
+        span: view.span,
+    })
 }
 
 /// Re-derive and compare the exact saved header and PCM directly. Neither
@@ -386,10 +389,19 @@ mod tests {
 
     #[test]
     fn borrowed_revalidation_matches_canonical_preparation_and_rejects_every_mutated_region() {
-        let source = wav(48000, &(0..48000).map(|i| (i % 751) as i16).collect::<Vec<_>>());
+        let source = wav(
+            48000,
+            &(0..48000).map(|i| (i % 751) as i16).collect::<Vec<_>>(),
+        );
         for request in [
-            Selection { start_us: 0, end_us: None },
-            Selection { start_us: 10001, end_us: Some(800001) },
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+            Selection {
+                start_us: 10001,
+                end_us: Some(800001),
+            },
         ] {
             let selected = prepare(&source, request).unwrap();
             assert_eq!(
@@ -404,7 +416,14 @@ mod tests {
             let mut changed = selected.bytes.clone();
             changed.push(0);
             assert!(verify_prepared(&source, request, &changed).is_err());
-            assert!(verify_prepared(&source, request, &selected.bytes[..selected.bytes.len()-1]).is_err());
+            assert!(
+                verify_prepared(
+                    &source,
+                    request,
+                    &selected.bytes[..selected.bytes.len() - 1]
+                )
+                .is_err()
+            );
         }
     }
 

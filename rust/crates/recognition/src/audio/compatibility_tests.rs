@@ -89,7 +89,6 @@ fn downsampling_rejects_out_of_band_signal_and_cancellation_refuses_output() {
     assert!(read_compatible_wav_bytes(&bytes[..bytes.len() - 1], &stop).is_err());
 }
 
-
 fn float_wav(rate: u32, channels: u16, samples: &[f32]) -> Vec<u8> {
     let mut result = wav(rate, channels, &[]);
     result[20..22].copy_from_slice(&3u16.to_le_bytes());
@@ -188,7 +187,9 @@ fn measured_input_admission() {
         new.sort_unstable();
         println!(
             "PN_ADMISSION rate={rate} seconds={duration} frames={expected} legacy_ns={} bounded_ns={} avoided_pcm_bytes={} same_count=true",
-            old[1], new[1], expected * 4
+            old[1],
+            new[1],
+            expected * 4
         );
     }
 }

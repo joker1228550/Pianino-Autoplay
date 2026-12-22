@@ -498,18 +498,16 @@ pub fn validate_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<
     const TAP_LIMIT: f32 = 1e6;
     if rate == 44_100 {
         if peak <= PEAK_LIMIT
-            && kernel().iter().all(|v| v.is_finite() && v.abs() <= TAP_LIMIT)
+            && kernel()
+                .iter()
+                .all(|v| v.is_finite() && v.abs() <= TAP_LIMIT)
         {
             check(stop)?;
             return Ok(frames.div_ceil(2));
         }
     } else {
-        let plan = crate::dettato::resample::RangeRate::new(
-            rate,
-            SAMPLE_RATE as u32,
-            frames,
-            stop,
-        )?;
+        let plan =
+            crate::dettato::resample::RangeRate::new(rate, SAMPLE_RATE as u32, frames, stop)?;
         if peak <= PEAK_LIMIT && plan.taps_bounded(TAP_LIMIT) {
             check(stop)?;
             return Ok(plan.frames());

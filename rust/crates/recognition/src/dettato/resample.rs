@@ -168,7 +168,11 @@ impl RangeRate {
         limit.is_finite()
             && limit > 0.
             && self.kernel.radius * 2 <= MAX_TAPS
-            && self.kernel.rows.iter().all(|v| v.is_finite() && v.abs() <= limit)
+            && self
+                .kernel
+                .rows
+                .iter()
+                .all(|v| v.is_finite() && v.abs() <= limit)
     }
 
     pub fn window_capacity(&self) -> usize {
