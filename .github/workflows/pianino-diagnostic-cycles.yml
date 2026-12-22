@@ -58,6 +58,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
           python -B -m unittest discover -s baseline/tools -p 'test_diagnostic_cycle_receipt.py' -v
+          python -B -m unittest discover -s baseline/tools -p 'test_diagnostic_route_attribution.py' -v
   native:
     needs: [format, semantic-core]
     concurrency:
@@ -199,6 +200,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native vocal picker failed' }
           python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof/p09-native"
           if ($LASTEXITCODE -ne 0) { throw 'Native P09 independent readback failed' }
+      - name: Attribute residual resources across three ordinary native and UIA routes
+        if: always() && steps.bind.outcome == 'success' && startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-')
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $out = "$root/proof/attribution"
+          $failed = $false
+          $PSNativeCommandUseErrorActionPreference = $false
+          foreach ($round in @(1,2)) {
+            $arms = @('native','main-uia','full-uia')
+            if ($round -eq 2) { [array]::Reverse($arms) }
+            foreach ($arm in $arms) {
+              $folder = "$out/round-$round-$arm"
+              New-Item -ItemType Directory -Force $folder | Out-Null
+              python -B rust/baseline/tools/diagnostic_route_attribution_window.py "$bin/pianino-neon.exe" "$root/piano.bin" $folder $env:GITHUB_SHA --arm $arm --round $round
+              if ($LASTEXITCODE -ne 0) { $failed = $true }
+            }
+          }
+          if ($failed) { throw 'Incomplete route attribution; raw evidence retained' }
       - name: Retain exact resource/owner proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -218,6 +240,10 @@ jobs:
             ${{ runner.temp }}/diag3187/proof/ordinary/**
             ${{ runner.temp }}/diag3187/proof/manual-feedback/**
             ${{ runner.temp }}/diag3187/proof/p09-native/**
+            ${{ runner.temp }}/diag3187/proof/attribution/**/route.json
+            ${{ runner.temp }}/diag3187/proof/attribution/**/route-progress.jsonl
+            ${{ runner.temp }}/diag3187/proof/attribution/**/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/diag3187/proof/attribution/**/studio*.log
   readback:
     needs: native
     if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
@@ -250,3 +276,6 @@ jobs:
       - name: Independently read full 1000-cycle steady-state workload
         if: always() && (startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-') || startsWith(github.ref, 'refs/heads/verification/combined-rust-t24-'))
         run: python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/steady/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --steady
+      - name: Independently read all six fresh route-attribution sessions
+        if: always() && startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-')
+        run: python -B rust/baseline/tools/diagnostic_route_attribution.py proof/attribution "$GITHUB_SHA" proof/bin/pianino-neon.exe

@@ -907,8 +907,12 @@ mod tests {
         impl Old {
             fn publish(&mut self, next: Scene) {
                 assert!(next.valid());
-                let before: BTreeMap<_, _> =
-                    self.scene.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+                let before: BTreeMap<_, _> = self
+                    .scene
+                    .nodes
+                    .iter()
+                    .map(|n| (n.id.as_str(), n))
+                    .collect();
                 let mut tickets = BTreeMap::new();
                 for n in &next.nodes {
                     let serial = self.tickets.get(&n.id).copied().filter(|_| {
@@ -1033,7 +1037,8 @@ mod tests {
             item.selected = Some(i % 11 == 0);
             s.nodes.push(item);
         }
-        s.nodes.push(Node::button("back", "Назад", Bounds::default()));
+        s.nodes
+            .push(Node::button("back", "Назад", Bounds::default()));
         s
     }
 
