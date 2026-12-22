@@ -91,8 +91,8 @@ jobs:
         shell: bash
         run: |
           test "$(git -C baseline-source rev-parse HEAD)" = 3774db009794e601112847f6eab552b1303b2d32
-          cargo build --release --frozen --manifest-path baseline-source/rust/Cargo.toml -p pianino-neon --bin pianino-profile
-          cargo build --release --frozen --manifest-path rust/Cargo.toml -p pianino-neon --bin pianino-profile
+          (cd baseline-source/rust && rustc --version && cargo build --release --frozen -p pianino-neon --bin pianino-profile)
+          (cd rust && rustc --version && cargo build --release --frozen -p pianino-neon --bin pianino-profile)
       - name: Measure independent worker processes and compare every published byte
         shell: bash
         run: |
