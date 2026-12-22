@@ -21,7 +21,7 @@ jobs:
       - run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
 
   runtime-smoke:
-    needs: verifier
+    needs: verify
     runs-on: windows-2022
     timeout-minutes: 15
     env:
