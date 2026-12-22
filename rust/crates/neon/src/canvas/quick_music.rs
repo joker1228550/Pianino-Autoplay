@@ -8,7 +8,7 @@ const ROW: i32 = 26;
 struct Quick {
     panel: Rect,
     actions: [(Command, Rect); 4],
-    more: [(Command, Rect); 5],
+    more: [(Command, Rect); 6],
     rows_at: i32,
     rows_left: i32,
     rows_width: i32,
@@ -21,7 +21,7 @@ impl Quick {
         let y = if l.h < 680 { 199 } else { 220 };
         let bottom = l.h - 164;
         let rows_at = y + 60;
-        let menu_step = ((bottom - y - 52) / 5).clamp(16, 20);
+        let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
             panel: Rect::new(x, y, width, bottom - y),
             actions: [
@@ -34,7 +34,7 @@ impl Quick {
                 let action = quick::MENU[i];
                 (
                     action,
-                    Rect::new(x + 9, y + 30 + i as i32 * menu_step, width - 18, menu_step),
+                    Rect::new(x + 9, y + 24 + i as i32 * menu_step, width - 18, menu_step),
                 )
             }),
             rows_at,
@@ -310,7 +310,7 @@ impl Canvas<'_> {
         if p.more {
             self.round_as(
                 Role::Surface,
-                (x + 7, y + 28, width - 14, height - 46),
+                (x + 7, y + 22, width - 14, height - 40),
                 8,
                 0x222942,
             );

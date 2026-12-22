@@ -78,6 +78,21 @@ impl Layout {
         let (x, y) = self.logical_point(x, y);
         app.practice.is_none() && self.compose_button(app).hit(x, y)
     }
+    pub(crate) fn accessible_game_entry(&self, app: &App) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.game_entry(app);
+        self.accessible_rect(x, y, w, h)
+    }
+
+    pub(crate) fn accessible_acapella_entry(&self, app: &App) -> Option<crate::accessibility::Bounds> {
+        if app.game.confirm != 0 || app.game.inspecting || app.game.acapella.is_some() {
+            return None;
+        }
+        self.game_buttons(app)
+            .into_iter()
+            .find(|b| b.0 == p09::ENTRY)
+            .map(|Button(_, x, y, w, h)| self.accessible_rect(x, y, w, h))
+    }
+
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
         app.practice.is_none()
             && self.game_entry(app).hit(
@@ -193,14 +208,18 @@ impl Canvas<'_> {
         );
     }
     pub(super) fn game_entry(&mut self, app: &App, top: i32) {
-        let Button(_, x, _, w, _) = self.layout.game_entry(app);
+        let Button(_, x, y, w, h) = self.layout.game_entry(app);
+        if app.focus == Some(crate::win::game::ENTRY_FOCUS) {
+            self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
+        }
+        self.round(x, y, w, h, 8, 0x19323e);
         let text = if self.layout.w < 983 {
-            "Majestic"
+            "Игра / вокал"
         } else {
-            "Подготовить к игре"
+            "Игра и акапелла"
         };
         let hint = app.keys.label(sc::STUDIO, 0x78);
-        let width = cap_width(&hint, w - if self.layout.w < 983 { 82 } else { 158 });
+        let width = cap_width(&hint, w - if self.layout.w < 983 { 100 } else { 160 });
         self.label((x, top + 26, w - width - 5), text, 14, 700, WHITE, 1);
         if width > 0 {
             self.round(x + w - width, top + 16, width, 20, 6, 0x173741);

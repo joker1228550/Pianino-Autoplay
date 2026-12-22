@@ -623,6 +623,25 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         0x6d => 0xbd,
         _ => wp,
     };
+    // Home is also the default global HUD shortcut. The focused timeline
+    // owns unmodified navigation before configurable global dispatch.
+    if !ctrl && !shift && view == sc::STUDIO
+        && app.focus == Some(playback::SEEK_FOCUS)
+        && playback::seek_visible(app)
+        && matches!(wp, 0x23 | 0x24 | 0x25 | 0x27)
+    {
+        let at = app.player.read().1;
+        let end = app.duration.saturating_sub(1);
+        let delta = 5 * u64::from(pianino_preview::RATE);
+        let next = match wp {
+            0x24 => 0,
+            0x23 => end,
+            0x25 => at.saturating_sub(delta),
+            _ => at.saturating_add(delta).min(end),
+        };
+        playback::seek_to(hwnd, app, next);
+        return Some(0);
+    }
     let k = wp as u16 | if ctrl { sc::CTRL } else { 0 };
     let resolved = app.keys.resolve(view, k);
     if !shift && !repeat && sc::main_search(&app.keys, view, k) {
@@ -774,6 +793,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     slots.extend([7, 8, 9]);
                     if source::available(app) {
                         slots.push(11);
+                        if game::entry_available(app) {
+                            slots.push(game::ENTRY_FOCUS);
+                        }
                     }
                 }
                 slots.push(10);
@@ -819,6 +841,8 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         9 => music::open(hwnd, app),
                         10 => notice_bridge::open(hwnd, app, false),
                         11 => source::handle(hwnd, app, 0x45),
+                        game::ENTRY_FOCUS if game::entry_available(app) => game::open(hwnd, app),
+                        game::ENTRY_FOCUS => {}
                         playback::SEEK_FOCUS | music::quick::FOCUS => {}
                         7 => {
                             tool(hwnd, app, sc::NEW);
@@ -829,20 +853,6 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         _ => action(hwnd, app, i),
                     }
                 }
-            }
-            0x24 | 0x23 | 0x25 | 0x27
-                if app.focus == Some(playback::SEEK_FOCUS) && playback::seek_visible(app) =>
-            {
-                let delta = 5 * u64::from(pianino_preview::RATE);
-                let at = app.player.read().1;
-                let end = app.duration.saturating_sub(1);
-                let next = match command {
-                    0x24 => 0,
-                    0x23 => end,
-                    0x25 => at.saturating_sub(delta),
-                    _ => at.saturating_add(delta).min(end),
-                };
-                playback::seek_to(hwnd, app, next);
             }
             0x25..=0x28 if app.focus == Some(3) => {
                 let v = app.player.volume();

@@ -269,6 +269,21 @@ impl Layout {
         ]
     }
 
+    pub(crate) fn accessible_p09_buttons(
+        &self,
+        page: p09::Page,
+    ) -> Vec<(usize, crate::accessibility::Bounds)> {
+        let buttons = match page {
+            p09::Page::Settings => self.acapella_buttons().to_vec(),
+            p09::Page::Calibration => self.calibration_buttons().to_vec(),
+            p09::Page::Tracks => self.p09_track_buttons().to_vec(),
+            p09::Page::Live => self.live_buttons().to_vec(),
+        };
+        buttons.into_iter().map(|Button(key, x, y, w, h)| {
+            (key, self.accessible_rect(x, y, w, h))
+        }).collect()
+    }
+
     pub(super) fn acapella_hit(&self, page: p09::Page, x: i32, y: i32) -> Option<usize> {
         let hit = |b: &Button| Region::button(*b, 0).pixels(self).contains(x, y);
         match page {
@@ -676,7 +691,7 @@ impl Canvas<'_> {
         self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
         self.p09_label(
             Slot::TargetHint,
-            "Клик по окну меняет выбор. Затем «Подготовить» → «Старт» в игре.",
+            p.readiness_hint(),
             600,
             MUTED,
             0,

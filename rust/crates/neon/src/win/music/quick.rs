@@ -18,17 +18,19 @@ pub(crate) enum Command {
     Remove,
     Undo,
     Library,
+    Performance,
     Row(usize),
     Scroll,
     Dismiss,
 }
 
-pub(crate) const MENU: [Command; 5] = [
+pub(crate) const MENU: [Command; 6] = [
     Command::Search,
     Command::Rename,
     Command::Remove,
     Command::Undo,
     Command::Library,
+    Command::Performance,
 ];
 
 type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
@@ -158,6 +160,7 @@ impl State {
             Command::Remove => "Убрать из списка",
             Command::Undo => "Вернуть удалённое",
             Command::Library => "Вся библиотека",
+            Command::Performance => "Игра и акапелла",
             _ => "",
         }
     }
@@ -168,7 +171,7 @@ impl State {
                 ready && self.selected_song().is_some()
             }
             Command::Import | Command::Undo => ready && self.library.is_some(),
-            Command::Library => ready,
+            Command::Library | Command::Performance => ready,
             Command::Row(row) => ready && self.item(row).is_some(),
             _ => true,
         }
@@ -353,6 +356,10 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         p.surrogate = None;
         p.notice("", false);
         return Ok(());
+    }
+    if cmd == Performance {
+        app.quick_music.dismiss_menu();
+        return game::open_direct(hwnd, app).map_err(str::to_owned);
     }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
