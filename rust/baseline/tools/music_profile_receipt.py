@@ -10,6 +10,7 @@ import struct
 import tempfile
 import zipfile
 
+from import_ui_barrier import validate_retry, verify_barriers
 from accessibility_receipt import parse_json, require, tree
 from browser_receipt import png_pixels
 from draft_profile_native_receipt import checked, inventory, sources as common_sources, FLAGS
@@ -31,9 +32,25 @@ FRAMES = {"music-profile-preview.png": "preview_create", "music-profile-ready.pn
           "music-profile-reopened.png": "restart_library"}
 
 
+PARENT_BARRIERS = (
+    ("stock","import.stock","direction",""),
+    ("music","import.music","selected",""),
+    ("source","import.source","folder","App"),
+    ("local","import.music.local","folder","Local"),
+    ("destination","import.destination","folder","destination"),
+    ("package_mode","import.music.package","selected",""),
+    ("package_source","import.source","folder","Package"),
+)
+RESTART_BARRIERS = (
+    ("restart_stock","import.stock","direction",""),
+    ("restart_music","import.music","selected",""),
+)
+BARRIERS = PARENT_BARRIERS + RESTART_BARRIERS
+
+
 def sources():
     return (*common_sources(), *("rust/baseline/tools/" + name for name in
-        ("music_profile_fixture.py", "music_profile_window.py", "music_profile_receipt.py")),
+        ("music_profile_fixture.py", "music_profile_window.py", "music_profile_receipt.py", "import_ui_barrier.py")),
         ".github/workflows/pianino-current-bundle-focused.yml", "rust/fixtures/t08-tail.autoplay",
         "rust/fixtures/t05-streams.autoplay", "rust/fixtures/p06-dusk.mid", "rust/fixtures/neon-etude.mid")
 
@@ -204,9 +221,21 @@ def verify(path, exe, worker, commit):
     replies = [parse_json(line) for line in lines]
     require(1 <= len(commands) <= 256 and len(replies) == len(commands) + 1
             and replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation"), "music actual UIA transcript")
+    bound = None
+    command_owners, barrier_snapshots = {}, {}
     for index, command in enumerate(commands, 1):
+        request=command["request"]
+        if request["op"]=="bind":
+            bound=(request["pid"],request["hwnd"])
+        command_owners[index]=bound
         require(command.get("ordinal") == index and command.get("response_bytes") == len(lines[index])
                 and command.get("response_sha256") == digest(lines[index]), "music command reply identity")
+        if request["op"]=="snapshot" and replies[index].get("ok") is False:
+            validate_retry(commands,index,replies,STEPS,BARRIERS)
+            continue
+        if request["op"]=="snapshot" and command["label"].startswith("barrier_"):
+            require(bound is not None,"music barrier has no actual owner")
+            barrier_snapshots[index]=tree(replies[index]["result"],bound[0])
         if command.get("label") == "stale_create":
             require(replies[index].get("ok") is False and replies[index].get("error") ==
                     "System.Windows.Automation.ElementNotAvailableException", "music cancelled UIA action still valid")
@@ -218,6 +247,14 @@ def verify(path, exe, worker, commit):
     bindings = [row["request"] for row in commands if row["request"]["op"] == "bind"]
     require(bindings == [dict(op="bind", pid=owners[i]["pid"], hwnd=owners[i]["hwnd"]) for i in (0, 1, 0, 2, 0, 3, 4, 3)],
             "music actual UIA HWND bindings")
+    barriers=report.get("transition_barriers",[])
+    require(len(barriers)==len(BARRIERS),"music complete import transition barriers")
+    require(barriers[len(PARENT_BARRIERS)-1]["command"]<barriers[len(PARENT_BARRIERS)]["action"],
+            "music parent and restart barrier order")
+    for spec,owner,rows in ((PARENT_BARRIERS,owners[0],barriers[:len(PARENT_BARRIERS)]),
+                            (RESTART_BARRIERS,owners[3],barriers[len(PARENT_BARRIERS):])):
+        verify_barriers(dict(transition_barriers=rows),commands,barrier_snapshots,owner,spec,
+                        bindings=command_owners)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "music observation coverage")
     snapshots = {}

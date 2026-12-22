@@ -16,6 +16,8 @@ def expected_state(nodes, ident, kind, value):
     help_text=node.get("help","")
     if kind=="selected":
         return help_text.startswith("Выбранный комплект.")
+    if kind=="direction":
+        return help_text=="Выбранное направление переноса"
     path=PureWindowsPath(help_text)
     return kind=="folder" and path.is_absolute() and path.name==value
 
@@ -60,7 +62,7 @@ def validate_retry(commands,index,replies,steps,barriers):
             and commands[index]["label"]==match[1]+"_snapshot_"+str(int(match[2])+1),
             "transient read not followed by a fresh actual snapshot")
 
-def verify_barriers(report,commands,snapshots,owner,spec):
+def verify_barriers(report,commands,snapshots,owner,spec,*,bindings=None):
     rows=report.get("transition_barriers",[])
     require(len(rows)==len(spec),"missing actual import completion barriers")
     previous=0
@@ -77,6 +79,8 @@ def verify_barriers(report,commands,snapshots,owner,spec):
         require(action["label"]==label and action["request"]["op"]=="invoke"
                 and action["request"]["id"]==ident
                 and observation["label"].startswith("barrier_"+label+"_snapshot_")
+                and (bindings is None or bindings.get(row["action"])==bindings.get(row["command"])==
+                     (owner["pid"],owner["hwnd"]))
                 and all(c["request"]["op"]=="snapshot" for c in commands[row["action"]:row["command"]])
                 and expected_state(snapshots[row["command"]],ident,kind,value),
                 "import action did not yield its actual new visible state")

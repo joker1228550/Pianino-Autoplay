@@ -13,6 +13,7 @@ import time
 
 from accessibility_receipt import require, tree
 from accessibility_window import Client
+from import_ui_barrier import after_invoke, transient_snapshot
 from browser_window import MAIN_CLASS
 from draft_profile_window import Proof as ProfileProof, Child
 from music_profile_fixture import create, digest, PROFILE
@@ -83,8 +84,13 @@ class Proof(ProfileProof):
         if expected:
             self.wait(lambda: all(self.metric(key) == value for key,value in expected.items()), step, 30, expected)
         self.owned()
-        for attempt in range(30):
-            reply = self.call(step + "_snapshot_" + str(attempt), "snapshot")
+        for attempt in range(20):
+            reply = self.call(step + "_snapshot_" + str(attempt), "snapshot", allow_error=True)
+            if reply.get("ok") is not True:
+                require(attempt<19 and transient_snapshot(reply), "music snapshot failed")
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(reply["result"], self.process.pid)
             if check is None or check(nodes):
                 break
@@ -162,9 +168,15 @@ class Proof(ProfileProof):
         self.launch_parent(work/"parent", "parent", fixture=fixture)
         shutil.copytree(self.work/"Local", self.output/"parents/before")
         self.observe("home", {315: 1})
-        for label, identity in (("open_import", "home.import"), ("stock", "import.stock"), ("music", "import.music"),
-            ("source", "import.source"), ("local", "import.music.local"), ("destination", "import.destination")):
-            self.invoke(label, identity)
+        self.invoke("open_import","home.import")
+        self.wait(lambda:self.metric(850)==1,"music import opened",25)
+        for label,identity,kind,value in (
+            ("stock","import.stock","direction",""),
+            ("music","import.music","selected",""),
+            ("source","import.source","folder","App"),
+            ("local","import.music.local","folder","Local"),
+            ("destination","import.destination","folder","destination")):
+            after_invoke(self,label,identity,kind,value)
         self.observe("selected", {892: 1, 852: 0, 893: 0})
         self.invoke("preview_cancel", "import.proceed")
         self.observe("preview_cancel", {852: 0, 893: 1}, lambda nodes: nodes.get("import.proceed", {}).get("name") == "Создать копию")
@@ -208,8 +220,8 @@ class Proof(ProfileProof):
         moved = work/"музыкальная-копия-Ω"
         legacy.rename(moved)
         self.evidence["package_relocated"] = True
-        self.invoke("package_mode", "import.music.package")
-        self.invoke("package_source", "import.source")
+        after_invoke(self,"package_mode","import.music.package","selected","")
+        after_invoke(self,"package_source","import.source","folder","Package")
         self.observe("package_selected", {892: 1, 893: 0, 894: 0})
         self.invoke("package_preview", "import.proceed")
         self.observe("package_preview", {852: 0, 893: 1}, lambda nodes: nodes.get("import.proceed", {}).get("name") == "Создать копию")
@@ -231,9 +243,11 @@ class Proof(ProfileProof):
         shutil.rmtree(fixture)
         self.evidence["sources_unavailable"] = not fixture.exists()
         self.launch_parent(work/"restart", "restart", saved=moved)
-        for label, identity in (("restart_import", "home.import"), ("restart_stock", "import.stock"),
-            ("restart_music", "import.music"), ("inspect_saved", "import.open")):
-            self.invoke(label, identity)
+        self.invoke("restart_import","home.import")
+        self.wait(lambda:self.metric(850)==1,"music restart import opened",25)
+        after_invoke(self,"restart_stock","import.stock","direction","")
+        after_invoke(self,"restart_music","import.music","selected","")
+        self.invoke("inspect_saved","import.open")
         self.observe("restart_ready", {852: 0, 855: 0, 894: 1}, lambda nodes: nodes.get("import.open", {}).get("enabled", False))
         self.open_child("restart-child", "open_restart")
         self.observe("restart_empty", {315: 1})
