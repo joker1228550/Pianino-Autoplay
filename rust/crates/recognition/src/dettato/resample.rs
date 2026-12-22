@@ -161,6 +161,16 @@ impl RangeRate {
         self.frames
     }
 
+    /// Admission may skip rendering only after checking the actual stored
+    /// coefficient table. Each interpolated coefficient is between its
+    /// adjacent phase coefficients; the render never uses over MAX_TAPS.
+    pub(crate) fn taps_bounded(&self, limit: f32) -> bool {
+        limit.is_finite()
+            && limit > 0.
+            && self.kernel.radius * 2 <= MAX_TAPS
+            && self.kernel.rows.iter().all(|v| v.is_finite() && v.abs() <= limit)
+    }
+
     pub fn window_capacity(&self) -> usize {
         ((Self::BLOCK * self.input as usize).div_ceil(self.output as usize)
             + 2 * self.kernel.radius)

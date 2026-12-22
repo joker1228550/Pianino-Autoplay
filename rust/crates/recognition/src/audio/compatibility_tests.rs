@@ -88,3 +88,107 @@ fn downsampling_rejects_out_of_band_signal_and_cancellation_refuses_output() {
     );
     assert!(read_compatible_wav_bytes(&bytes[..bytes.len() - 1], &stop).is_err());
 }
+
+
+fn float_wav(rate: u32, channels: u16, samples: &[f32]) -> Vec<u8> {
+    let mut result = wav(rate, channels, &[]);
+    result[20..22].copy_from_slice(&3u16.to_le_bytes());
+    result[28..32].copy_from_slice(&(rate * u32::from(channels) * 4).to_le_bytes());
+    result[32..34].copy_from_slice(&(channels * 4).to_le_bytes());
+    result[34..36].copy_from_slice(&32u16.to_le_bytes());
+    result[40..44].copy_from_slice(&((samples.len() * 4) as u32).to_le_bytes());
+    result[4..8].copy_from_slice(&((36 + samples.len() * 4) as u32).to_le_bytes());
+    result.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
+    result
+}
+
+#[test]
+fn fast_admission_matches_the_real_converter_for_normal_and_extreme_audio() {
+    let stop = AtomicBool::new(false);
+    for rate in [8000, 22050, 44100, 48000, 96000, 192000] {
+        for channels in [1, 2] {
+            let samples: Vec<_> = (0..257 * channels)
+                .map(|i| (i as f32 % 27. - 13.) / 13.)
+                .collect();
+            let normal = float_wav(rate, channels as u16, &samples);
+            let expected = read_compatible_wav_bytes(&normal, &stop).map(|p| p.len());
+            assert_eq!(validate_compatible_wav_bytes(&normal, &stop), expected);
+            let extreme: Vec<_> = samples.iter().map(|&s| s * f32::MAX).collect();
+            let extreme = float_wav(rate, channels as u16, &extreme);
+            assert_eq!(
+                validate_compatible_wav_bytes(&extreme, &stop),
+                read_compatible_wav_bytes(&extreme, &stop).map(|p| p.len())
+            );
+        }
+    }
+    for len in [1, 2, 31, 33, 34, 65, 66, 4095, 4096, 4097] {
+        let bytes = wav(44100, 1, &vec![i16::MIN; len]);
+        assert_eq!(
+            validate_compatible_wav_bytes(&bytes, &stop).unwrap(),
+            read_compatible_wav_bytes(&bytes, &stop).unwrap().len()
+        );
+    }
+}
+
+#[test]
+fn admission_and_native_validation_reject_nonfinite_tail_and_preserve_stereo_extremes() {
+    let stop = AtomicBool::new(false);
+    for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut pcm = vec![0.0; 2 * 4097];
+        *pcm.last_mut().unwrap() = bad;
+        let bytes = float_wav(48000, 2, &pcm);
+        assert!(validate_compatible_wav_bytes(&bytes, &stop).is_err());
+        let mut source = SourceBytes::open(&bytes, &stop).unwrap();
+        assert!(source.validate(&stop).is_err());
+    }
+    let bytes = float_wav(48000, 2, &[f32::MAX, -f32::MAX, -0., 0.]);
+    let mut source = SourceBytes::open(&bytes, &stop).unwrap();
+    source.validate(&stop).unwrap();
+    assert_eq!(
+        validate_compatible_wav_bytes(&bytes, &stop),
+        read_compatible_wav_bytes(&bytes, &stop).map(|p| p.len())
+    );
+    assert_eq!(
+        validate_compatible_wav_bytes(&bytes, &AtomicBool::new(true)).unwrap_err(),
+        CANCELLED
+    );
+}
+
+#[test]
+#[ignore = "explicit native component benchmark; no whole-program speed claim"]
+fn measured_input_admission() {
+    use std::{hint::black_box, time::Instant};
+    let stop = AtomicBool::new(false);
+    let duration = 30.;
+    for rate in [22050, 44100, 48000, 96000] {
+        let bytes = wav(rate, 1, &tone(rate, 440., duration));
+        let mut old = Vec::new();
+        let mut new = Vec::new();
+        let expected = read_compatible_wav_bytes(&bytes, &stop).unwrap().len();
+        for trial in 0..3 {
+            for fast in [trial % 2 == 0, trial % 2 != 0] {
+                let now = Instant::now();
+                let count = if fast {
+                    validate_compatible_wav_bytes(black_box(&bytes), &stop).unwrap()
+                } else {
+                    let pcm = read_compatible_wav_bytes(black_box(&bytes), &stop).unwrap();
+                    black_box(&pcm);
+                    pcm.len()
+                };
+                let ns = now.elapsed().as_nanos();
+                assert_eq!(count, expected);
+                if fast {
+                    new.push(ns);
+                } else {
+                    old.push(ns);
+                }
+            }
+        }
+        old.sort_unstable();
+        new.sort_unstable();
+        println!(
+            "PN_ADMISSION rate={rate} seconds={duration} frames={expected} legacy_ns={} bounded_ns={} avoided_pcm_bytes={} same_count=true",
+            old[1], new[1], expected * 4
+        );
+    }
+}

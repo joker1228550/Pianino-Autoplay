@@ -90,7 +90,7 @@ impl EngineKind {
     fn validate(self, bytes: &[u8]) -> Result<usize> {
         let stop = AtomicBool::new(false);
         match self {
-            Self::BasicPitch => Ok(audio::read_compatible_wav_bytes(bytes, &stop)?.len()),
+            Self::BasicPitch => audio::validate_compatible_wav_bytes(bytes, &stop),
             Self::Dettato => {
                 let mut source = audio::SourceBytes::open(bytes, &stop)?;
                 source.validate(&stop)?;
@@ -548,8 +548,7 @@ impl Job {
                 format.codec.verify_header(&original)?;
                 compressed::validate_prepared(&bytes, format.channels, source.span)?;
             } else {
-                let selected = selection::prepare(&original, source.request)?;
-                if selected.span != source.span || selected.bytes != bytes {
+                if selection::verify_prepared(&original, source.request, &bytes)? != source.span {
                     return Err(BAD.into());
                 }
             }
@@ -702,7 +701,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         source: None,
         options: None,
     };
-    publish_source(&queue, id, spec, &bytes, None)
+    publish_source(&queue, id, spec, bytes, None)
 }
 
 struct RangePlan {
@@ -900,8 +899,8 @@ fn add_options(
         &queue,
         id,
         plan.spec,
-        &plan.prepared.bytes,
-        Some(&plan.source),
+        plan.prepared.bytes,
+        Some(plan.source),
     )
 }
 
@@ -911,8 +910,8 @@ fn publish_source(
     queue: &Queue,
     id: &str,
     mut spec: Spec,
-    input: &[u8],
-    original: Option<&[u8]>,
+    input: Vec<u8>,
+    original: Option<Vec<u8>>,
 ) -> Result<()> {
     if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
@@ -943,9 +942,13 @@ fn publish_source(
                 .as_ref()
                 .and_then(|source| source.compressed)
                 .map_or("source.wav", |format| format.codec.filename());
-            bundle::create(&stage.join(name), original)?;
+            bundle::create(&stage.join(name), &original)?;
+            // The next verification reads the persisted source, not the
+            // caller's buffer. Retire its allocation before that readback.
+            drop(original);
         }
-        bundle::create(&stage.join("input.wav"), input)?;
+        bundle::create(&stage.join("input.wav"), &input)?;
+        drop(input);
         spec.id = id.to_owned();
         queue.check()?;
         publication::ready(&guard, &stage, "job.manifest", &spec.encode())?;

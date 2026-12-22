@@ -478,6 +478,46 @@ pub fn read_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<Vec<
     compatible_decode(&mut std::io::Cursor::new(bytes), bytes.len() as u64, stop)
 }
 
+/// Read-only queue admission: prove the same finite output and frame count
+/// without retaining the model-rate PCM or evaluating each filter tap when
+/// the source amplitude is safely bounded. Actual inference still uses
+/// read_compatible_wav_bytes, with exactly the previous arithmetic.
+pub fn validate_compatible_wav_bytes(bytes: &[u8], stop: &AtomicBool) -> Result<usize, String> {
+    let source = SourceBytes::open(bytes, stop)?;
+    let peak = source.peak_bound(stop)?;
+    let frames = source.frames();
+    let rate = source.rate();
+    if rate == SAMPLE_RATE as u32 {
+        return Ok(frames);
+    }
+    // This deliberately loose bound leaves over 10^12 of f32 headroom:
+    // peak <= 1e16, abs(tap) <= 1e6, at most 4096 taps. The 66-tap
+    // legacy FMA reduction and the native f64 sum both remain finite.
+    // Outside that bound use the exact existing converter, not clipping.
+    const PEAK_LIMIT: f32 = 1e16;
+    const TAP_LIMIT: f32 = 1e6;
+    if rate == 44_100 {
+        if peak <= PEAK_LIMIT
+            && kernel().iter().all(|v| v.is_finite() && v.abs() <= TAP_LIMIT)
+        {
+            check(stop)?;
+            return Ok(frames.div_ceil(2));
+        }
+    } else {
+        let plan = crate::dettato::resample::RangeRate::new(
+            rate,
+            SAMPLE_RATE as u32,
+            frames,
+            stop,
+        )?;
+        if peak <= PEAK_LIMIT && plan.taps_bounded(TAP_LIMIT) {
+            check(stop)?;
+            return Ok(plan.frames());
+        }
+    }
+    Ok(read_compatible_wav_bytes(bytes, stop)?.len())
+}
+
 pub fn read_compatible_wav(path: &Path, stop: &AtomicBool) -> Result<Vec<f32>, String> {
     check(stop)?;
     let mut input = File::open(path).map_err(|_| READ)?;
@@ -663,11 +703,34 @@ impl<'a> SourceBytes<'a> {
         )
     }
 
-    pub fn validate(&mut self, stop: &AtomicBool) -> Result<(), String> {
-        for start in (0..self.frames).step_by(self.format.rate) {
-            self.read_range(start..(start + self.format.rate).min(self.frames), stop)?;
+    /// A PCM16 bit pattern is always finite. Float32 must be inspected
+    /// before the stereo fold, including the final sample and signed zero.
+    /// A bound on each channel is also a bound on the existing f64 average.
+    fn peak_bound(&self, stop: &AtomicBool) -> Result<f32, String> {
+        check(stop)?;
+        if self.format.sample_bytes == 2 {
+            return Ok(1.0);
         }
-        Ok(())
+        let first = self.start as usize;
+        let end = first + self.frames * self.format.stride();
+        let bytes = self.input.get_ref().get(first..end).ok_or(INVALID)?;
+        let mut peak = 0f32;
+        for block in bytes.chunks(BLOCK * self.format.stride()) {
+            check(stop)?;
+            for word in block.chunks_exact(4) {
+                let value = f32::from_le_bytes(word.try_into().unwrap());
+                if !value.is_finite() {
+                    return Err(SAMPLE.into());
+                }
+                peak = peak.max(value.abs());
+            }
+        }
+        check(stop)?;
+        Ok(peak)
+    }
+
+    pub fn validate(&mut self, stop: &AtomicBool) -> Result<(), String> {
+        self.peak_bound(stop).map(|_| ())
     }
 }
 
