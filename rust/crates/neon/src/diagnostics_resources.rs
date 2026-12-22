@@ -1,7 +1,7 @@
 //! Resource measurements belong only to an explicitly active manual check.
 //! Numeric-only, source-bound sidecar. CPU is cumulative process time, not
 //! physical latency or a percentage. No audio or user data is captured.
-use super::{BAD, HASH, HEADER, MAGIC_V2, V2_PAYLOAD, Kind, number64, sha256};
+use super::{BAD, HASH, HEADER, Kind, MAGIC_V2, V2_PAYLOAD, number64, sha256};
 use std::fmt::Write;
 
 const MAGIC: &[u8; 8] = b"PNRSTAT1";
@@ -84,9 +84,11 @@ fn decode(bytes: &[u8]) -> Result<Sample, &'static str> {
             user: number32(bytes, 65),
         },
     };
-    if value.start == 0 || value.journal < value.start
+    if value.start == 0
+        || value.journal < value.start
         || !(1..=4).contains(&value.kind)
-        || value.counters.private == 0 || value.counters.working == 0
+        || value.counters.private == 0
+        || value.counters.working == 0
         || value.counters.handles == 0
     {
         return Err(BAD);
@@ -109,7 +111,11 @@ fn windows(segments: &[&[u8]]) -> Result<(Vec<Window>, u64), &'static str> {
     let mut sequence = 0u64;
     let mut active = false;
     for (index, segment) in segments.iter().enumerate() {
-        let offset = if index == 0 { HEADER + HASH } else { super::CONTINUATION_HEADER };
+        let offset = if index == 0 {
+            HEADER + HASH
+        } else {
+            super::CONTINUATION_HEADER
+        };
         let Some(body) = segment.get(offset..) else {
             if index != 0 && index + 1 == segments.len() {
                 break; // torn last continuation; caller marked incomplete
@@ -127,7 +133,11 @@ fn windows(segments: &[&[u8]]) -> Result<(Vec<Window>, u64), &'static str> {
                     if active || windows.len() >= MAX_SAMPLES {
                         return Err(BAD);
                     }
-                    windows.push(Window { start: sequence, start_ms: time, end: None });
+                    windows.push(Window {
+                        start: sequence,
+                        start_ms: time,
+                        end: None,
+                    });
                     active = true;
                 }
                 k if k == Kind::ManualStop as u8 => {
@@ -151,12 +161,17 @@ fn windows(segments: &[&[u8]]) -> Result<(Vec<Window>, u64), &'static str> {
 /// Render only validated typed counters. A torn tail or a missing end is
 /// explicitly partial. No sidecar bytes or uncontrolled text are exported.
 pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'static str> {
-    let original = segments.first().ok_or(BAD)?.get(..HEADER + HASH).ok_or(BAD)?;
+    let original = segments
+        .first()
+        .ok_or(BAD)?
+        .get(..HEADER + HASH)
+        .ok_or(BAD)?;
     if &original[..8] != MAGIC_V2 || bytes.len() as u64 > LIMIT {
         return Err(BAD);
     }
     let (head, body) = bytes.split_at_checked(HEAD).ok_or(BAD)?;
-    if &head[..8] != MAGIC || head[8..40] != sha256(original)
+    if &head[..8] != MAGIC
+        || head[8..40] != sha256(original)
         || number32(head, 40) != INTERVAL_MS
         || sha256(&head[..PREFIX]) != head[PREFIX..]
     {
@@ -178,9 +193,13 @@ pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'stati
     for row in &mut rows {
         let sample = decode(row)?;
         count += 1;
-        if sample.sequence != count as u64 || sample.journal > journal_count
-            || prior.is_some_and(|p| sample.elapsed < p.elapsed
-                || sample.journal < p.journal || sample.counters.cpu < p.counters.cpu)
+        if sample.sequence != count as u64
+            || sample.journal > journal_count
+            || prior.is_some_and(|p| {
+                sample.elapsed < p.elapsed
+                    || sample.journal < p.journal
+                    || sample.counters.cpu < p.counters.cpu
+            })
         {
             return Err(BAD);
         }
@@ -188,7 +207,9 @@ pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'stati
         match sample.kind {
             1 => {
                 let w = *windows.get(next).ok_or(BAD)?;
-                if active.is_some() || sample.start != w.start || sample.journal != w.start
+                if active.is_some()
+                    || sample.start != w.start
+                    || sample.journal != w.start
                     || sample.elapsed < w.start_ms
                 {
                     return Err(BAD);
@@ -199,7 +220,8 @@ pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'stati
             }
             2 => {
                 let w = active.ok_or(BAD)?;
-                if sample.start != w.start || sample.elapsed < w.start_ms
+                if sample.start != w.start
+                    || sample.elapsed < w.start_ms
                     || w.end.is_some_and(|(end, _, _)| sample.journal >= end)
                 {
                     return Err(BAD);
@@ -208,8 +230,10 @@ pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'stati
             3 | 4 => {
                 let w = active.take().ok_or(BAD)?;
                 let (end, end_ms, kind) = w.end.ok_or(BAD)?;
-                if sample.start != w.start || sample.journal != end
-                    || sample.elapsed < end_ms || sample.kind != kind
+                if sample.start != w.start
+                    || sample.journal != end
+                    || sample.elapsed < end_ms
+                    || sample.kind != kind
                 {
                     return Err(BAD);
                 }
@@ -228,8 +252,11 @@ pub(crate) fn report(bytes: &[u8], segments: &[&[u8]]) -> Result<String, &'stati
         ).unwrap();
         prior = Some(sample);
     }
-    let partial = !rows.remainder().is_empty() || active.is_some()
-        || next != windows.len() || count == 0 || interrupted;
+    let partial = !rows.remainder().is_empty()
+        || active.is_some()
+        || next != windows.len()
+        || count == 0
+        || interrupted;
     let mut summary = format!(
         "resource.origin=owned-process-win32-v1\nresource.status={}\nresource.samples={count}\nresource.interval-ms={INTERVAL_MS}\nresource.manual-sessions={next}\nresource.closed-session-cpu-100ns={closed_cpu}\nresource.peak-private-bytes={peak_private}\nresource.peak-working-set-bytes={peak_working}\nresource.peak-handles={peak_handles}\nresource.scope=process-counters-not-physical-latency\n",
         if partial { "partial" } else { "complete" }
@@ -250,10 +277,15 @@ mod native {
 
     #[repr(C)]
     #[derive(Clone, Copy, Default)]
-    struct FileTime { low: u32, high: u32 }
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
 
     impl FileTime {
-        fn ticks(self) -> u64 { (u64::from(self.high) << 32) | u64::from(self.low) }
+        fn ticks(self) -> u64 {
+            (u64::from(self.high) << 32) | u64::from(self.low)
+        }
     }
 
     #[repr(C)]
@@ -266,8 +298,13 @@ mod native {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentProcess() -> isize;
-        fn GetProcessTimes(handle: isize, created: *mut FileTime, exited: *mut FileTime,
-            kernel: *mut FileTime, user: *mut FileTime) -> i32;
+        fn GetProcessTimes(
+            handle: isize,
+            created: *mut FileTime,
+            exited: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
         fn GetProcessHandleCount(handle: isize, count: *mut u32) -> i32;
     }
     #[link(name = "psapi")]
@@ -281,9 +318,17 @@ mod native {
 
     fn counters() -> io::Result<Counters> {
         let size = std::mem::size_of::<Memory>() as u32;
-        let mut memory = Memory { size, faults: 0, values: [0; 9] };
-        let (mut created, mut exited, mut kernel, mut user) =
-            (FileTime::default(), FileTime::default(), FileTime::default(), FileTime::default());
+        let mut memory = Memory {
+            size,
+            faults: 0,
+            values: [0; 9],
+        };
+        let (mut created, mut exited, mut kernel, mut user) = (
+            FileTime::default(),
+            FileTime::default(),
+            FileTime::default(),
+            FileTime::default(),
+        );
         let mut handles = 0;
         // SAFETY: the pseudo-handle is this process, not an external PID.
         // All pointers refer to writable local structures with native ABI.
@@ -296,7 +341,10 @@ mod native {
                 return Err(io::Error::last_os_error());
             }
             let result = Counters {
-                cpu: kernel.ticks().checked_add(user.ticks()).ok_or_else(|| io::Error::other("CPU counter"))?,
+                cpu: kernel
+                    .ticks()
+                    .checked_add(user.ticks())
+                    .ok_or_else(|| io::Error::other("CPU counter"))?,
                 private: memory.values[8] as u64,
                 working: memory.values[1] as u64,
                 handles,
@@ -323,11 +371,21 @@ mod native {
 
     impl Sampler {
         pub(crate) fn new(path: PathBuf, identity: [u8; HASH], origin: Instant) -> Self {
-            Self { path, identity, origin, file: None, start: None, due: None, count: 0, failed: false }
+            Self {
+                path,
+                identity,
+                origin,
+                file: None,
+                start: None,
+                due: None,
+                count: 0,
+                failed: false,
+            }
         }
 
         pub(crate) fn wait(&self) -> Option<Duration> {
-            self.due.map(|due| due.saturating_duration_since(Instant::now()))
+            self.due
+                .map(|due| due.saturating_duration_since(Instant::now()))
         }
 
         fn sample(&mut self, kind: u8, journal: u64) -> io::Result<()> {
@@ -337,11 +395,18 @@ mod native {
             let counters = counters()?;
             let row = Sample {
                 sequence: self.count as u64 + 1,
-                start: self.start.ok_or_else(|| io::Error::other("Resource session absent"))?,
+                start: self
+                    .start
+                    .ok_or_else(|| io::Error::other("Resource session absent"))?,
                 elapsed: self.origin.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
-                journal, kind, counters,
+                journal,
+                kind,
+                counters,
             };
-            let file = self.file.as_mut().ok_or_else(|| io::Error::other("Resource file absent"))?;
+            let file = self
+                .file
+                .as_mut()
+                .ok_or_else(|| io::Error::other("Resource file absent"))?;
             file.write_all(&encode(row))?;
             file.sync_data()?;
             self.count += 1;
@@ -368,10 +433,15 @@ mod native {
             !self.failed
         }
 
-        pub(crate) fn event(&mut self, kind: Kind, journal: u64,
-            create: impl FnOnce(&Path) -> io::Result<File>) -> bool
-        {
-            if self.failed { return false; }
+        pub(crate) fn event(
+            &mut self,
+            kind: Kind,
+            journal: u64,
+            create: impl FnOnce(&Path) -> io::Result<File>,
+        ) -> bool {
+            if self.failed {
+                return false;
+            }
             let result = (|| {
                 if kind == Kind::ManualStart {
                     if self.start.is_some() {
@@ -386,7 +456,10 @@ mod native {
                     self.start = Some(journal);
                     self.sample(1, journal)?;
                 } else if self.start.is_some()
-                    && matches!(kind, Kind::ManualStop | Kind::Closed | Kind::LoopFailed | Kind::StartupFailed)
+                    && matches!(
+                        kind,
+                        Kind::ManualStop | Kind::Closed | Kind::LoopFailed | Kind::StartupFailed
+                    )
                 {
                     self.sample(if kind == Kind::ManualStop { 3 } else { 4 }, journal)?;
                     self.start = None;
@@ -405,26 +478,62 @@ pub(crate) use native::Sampler;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostics::{Entry, Event, Finding, Routes, Snapshot, header_with_magic, record_v2};
+    use crate::diagnostics::{
+        Entry, Event, Finding, Routes, Snapshot, header_with_magic, record_v2,
+    };
 
     fn journal() -> Vec<u8> {
         let routes = Routes::parse("T24,T34").unwrap();
         let mut raw = header_with_magic(100, MAGIC_V2);
-        for (i, kind) in [Kind::Started, Kind::ManualStart, Kind::Changed, Kind::ManualStop, Kind::Closed].into_iter().enumerate() {
-            raw.extend(record_v2(i as u64 + 1, &Entry {
-                event: Event { kind, time_ms: 100, state: Snapshot::default(), lost: 0 },
-                elapsed_ms: i as u64 * 5_000,
-                routes: if (1..=3).contains(&i) { routes } else { Routes::default() },
-                finding: Finding::None, comment: None,
-            }));
+        for (i, kind) in [
+            Kind::Started,
+            Kind::ManualStart,
+            Kind::Changed,
+            Kind::ManualStop,
+            Kind::Closed,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            raw.extend(record_v2(
+                i as u64 + 1,
+                &Entry {
+                    event: Event {
+                        kind,
+                        time_ms: 100,
+                        state: Snapshot::default(),
+                        lost: 0,
+                    },
+                    elapsed_ms: i as u64 * 5_000,
+                    routes: if (1..=3).contains(&i) {
+                        routes
+                    } else {
+                        Routes::default()
+                    },
+                    finding: Finding::None,
+                    comment: None,
+                },
+            ));
         }
         raw
     }
 
     fn sample(sequence: u64, journal: u64, elapsed: u64, kind: u8) -> Sample {
-        Sample { sequence, start: 2, elapsed, journal, kind,
-            counters: Counters { cpu: 100 * sequence, private: 1000 + sequence,
-                working: 900, handles: 12, gdi: 4, user: 3 } }
+        Sample {
+            sequence,
+            start: 2,
+            elapsed,
+            journal,
+            kind,
+            counters: Counters {
+                cpu: 100 * sequence,
+                private: 1000 + sequence,
+                working: 900,
+                handles: 12,
+                gdi: 4,
+                user: 3,
+            },
+        }
     }
 
     #[test]
@@ -433,28 +542,40 @@ mod tests {
         let segments = [journal.as_slice()];
         super::super::decode_segments(&segments).unwrap();
         let mut bytes = header(sha256(&journal[..HEADER + HASH]));
-        for row in [sample(1,2,5_100,1), sample(2,3,10_100,2), sample(3,4,15_100,3)] {
+        for row in [
+            sample(1, 2, 5_100, 1),
+            sample(2, 3, 10_100, 2),
+            sample(3, 4, 15_100, 3),
+        ] {
             bytes.extend(encode(row));
         }
         let text = report(&bytes, &segments).unwrap();
         assert!(text.contains("resource.status=complete"));
         assert!(text.contains("resource.closed-session-cpu-100ns=200"));
         assert!(text.contains("resource.peak-private-bytes=1003"));
-        assert!(report(&bytes[..bytes.len()-1], &segments).unwrap().contains("resource.status=partial"));
-        assert!(report(&bytes[..HEAD], &segments).unwrap().contains("resource.status=partial"));
+        assert!(
+            report(&bytes[..bytes.len() - 1], &segments)
+                .unwrap()
+                .contains("resource.status=partial")
+        );
+        assert!(
+            report(&bytes[..HEAD], &segments)
+                .unwrap()
+                .contains("resource.status=partial")
+        );
         let mut wrong = bytes.clone();
         wrong[HEAD + 41] ^= 1;
         assert!(report(&wrong, &segments).is_err());
         wrong = bytes.clone();
-        wrong[HEAD..HEAD+RECORD].copy_from_slice(&encode(sample(1,3,5_100,1)));
+        wrong[HEAD..HEAD + RECORD].copy_from_slice(&encode(sample(1, 3, 5_100, 1)));
         assert!(report(&wrong, &segments).is_err());
         wrong = bytes.clone();
-        wrong[HEAD+RECORD..HEAD+2*RECORD].copy_from_slice(&encode(sample(2,4,10_100,2)));
+        wrong[HEAD + RECORD..HEAD + 2 * RECORD].copy_from_slice(&encode(sample(2, 4, 10_100, 2)));
         assert!(report(&wrong, &segments).is_err());
-        let mut bad_cpu = sample(2,3,10_100,2);
+        let mut bad_cpu = sample(2, 3, 10_100, 2);
         bad_cpu.counters.cpu = 1;
         wrong = bytes.clone();
-        wrong[HEAD+RECORD..HEAD+2*RECORD].copy_from_slice(&encode(bad_cpu));
+        wrong[HEAD + RECORD..HEAD + 2 * RECORD].copy_from_slice(&encode(bad_cpu));
         assert!(report(&wrong, &segments).is_err());
         let mut other = journal.clone();
         other[33] ^= 1;

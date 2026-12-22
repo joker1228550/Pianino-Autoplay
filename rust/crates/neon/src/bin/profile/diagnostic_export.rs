@@ -114,13 +114,11 @@ fn runtime(profile: &Path) -> Result<String> {
     let guard = destination::Directory::acquire(&directory)?;
     let mut names = BTreeMap::<String, Vec<(usize, std::path::PathBuf)>>::new();
     let mut resources = BTreeMap::<String, std::path::PathBuf>::new();
-    let mut scanned = 0usize;
     let mut skipped = 0usize;
-    for entry in fs::read_dir(&directory).map_err(|_| BAD)? {
+    for (scanned, entry) in fs::read_dir(&directory).map_err(|_| BAD)?.enumerate() {
         if scanned >= MAX_FILES {
             return Err("Слишком много журналов; сохранённые журналы не урезаны.".into());
         }
-        scanned += 1;
         let entry = entry.map_err(|_| BAD)?;
         let name = entry.file_name();
         if let Some((identity, part)) = name.to_str().and_then(journal_part) {
@@ -128,7 +126,8 @@ fn runtime(profile: &Path) -> Result<String> {
                 .entry(identity)
                 .or_default()
                 .push((part, entry.path()));
-        } else if let Some((identity, 0)) = name.to_str()
+        } else if let Some((identity, 0)) = name
+            .to_str()
             .and_then(|name| name.strip_suffix(".pnresource"))
             .and_then(|stem| journal_part(&format!("{stem}.pndiag")))
         {
@@ -197,7 +196,10 @@ fn runtime(profile: &Path) -> Result<String> {
                 .and_then(|bytes| diagnostics::resources::report(&bytes, &segments).ok())
                 .unwrap_or_else(|| "resource.status=needs-review\nraw-resource=excluded\n".into()),
         };
-        if text.len().saturating_add(log.text.len()).saturating_add(resource.len())
+        if text
+            .len()
+            .saturating_add(log.text.len())
+            .saturating_add(resource.len())
             > diagnostics::MAX_EXPORT - 8192
         {
             return Err(

@@ -960,9 +960,9 @@ mod writer {
         let mut comment_bytes = 0u64;
         let record_size = (V2_PAYLOAD + HASH) as u64;
         #[cfg(windows)]
-        let mut sampler = origin.map(|origin| resources::Sampler::new(
-            first_path.with_extension("pnresource"), identity, origin
-        ));
+        let mut sampler = origin.map(|origin| {
+            resources::Sampler::new(first_path.with_extension("pnresource"), identity, origin)
+        });
         #[cfg(not(windows))]
         let _ = origin;
         loop {
@@ -981,10 +981,16 @@ mod writer {
                     Err(mpsc::RecvTimeoutError::Timeout) => continue,
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 },
-                None => match receiver.recv() { Ok(entry) => entry, Err(_) => break },
+                None => match receiver.recv() {
+                    Ok(entry) => entry,
+                    Err(_) => break,
+                },
             };
             #[cfg(not(windows))]
-            let entry = match receiver.recv() { Ok(entry) => entry, Err(_) => break };
+            let entry = match receiver.recv() {
+                Ok(entry) => entry,
+                Err(_) => break,
+            };
             let next = sequence
                 .checked_add(1)
                 .ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;
@@ -1085,7 +1091,14 @@ mod writer {
         }
         drop(send);
         let progress = Progress::default();
-        run_with_limits(directory, receive, &progress, raw_limit, comment_limit, None)?;
+        run_with_limits(
+            directory,
+            receive,
+            &progress,
+            raw_limit,
+            comment_limit,
+            None,
+        )?;
         Ok(progress.bytes.load(Ordering::Acquire))
     }
 
