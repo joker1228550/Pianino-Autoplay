@@ -37,14 +37,61 @@ def validate_detail(row):
     return counters
 
 
-def verify(folder, commit, exe, *, steady=False):
+def screen_summary(cycles, resources):
+    """Recompute the existing screen, including its actual failed flags."""
+    keys = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects")
+    require(len(cycles)>=9, "missing settled resource samples")
+    stable=cycles[3:]
+    before={k:statistics.median(c[k] for c in stable[:3]) for k in keys}
+    after={k:statistics.median(c[k] for c in stable[-3:]) for k in keys}
+    require(before["private_bytes"]>0, "invalid private memory baseline")
+    growth=(after["private_bytes"]-before["private_bytes"])/before["private_bytes"]
+    handle_pass=all(after[k]<=before[k] for k in ("handles","gdi","user_objects"))
+    expected=dict(warmup_cycles=3, baseline=before, final=after, private_growth=growth,
+                  private_growth_within_10_percent=growth<=.10,
+                  handle_medians_not_increased=handle_pass,
+                  measured_process_cpu_seconds=(cycles[-1]["cpu_100ns"]-cycles[0]["cpu_100ns"])/10_000_000)
+    require(resources==expected, "recomputed resource receipt differs")
+    return expected, growth<=.10 and handle_pass
+
+
+def histogram_delta(before, after):
+    a,b=before["handle_types"],after["handle_types"]
+    if a["status"]!="observed" or b["status"]!="observed":
+        return None
+    a,b=a["by_type"],b["by_type"]
+    return {k:b.get(k,0)-a.get(k,0) for k in sorted(set(a)|set(b),key=int)
+            if a.get(k,0)!=b.get(k,0)}
+
+
+def diagnose_growth(cycles, transitions):
+    stable=cycles[3:]
+    delta=histogram_delta(stable[0],stable[-1])
+    changes=[(a,b) for a,b in zip(stable,stable[1:]) if
+             any(a[k]!=b[k] for k in ("handles","gdi","user_objects"))]
+    # Never turn numeric NT type indices into object names or claim that
+    # an OS provider or application component is the cause.
+    return dict(settled_handle_type_delta=delta, changed_cycle_pairs=len(changes),
+                handle_increase_pairs=sum(b["handles"]>a["handles"] for a,b in changes),
+                handle_decrease_pairs=sum(b["handles"]<a["handles"] for a,b in changes),
+                largest_handle_increase=max((b["handles"]-a["handles"] for a,b in changes),default=0),
+                live_providers_at_last=cycles[-1]["providers"]["created"]-cycles[-1]["providers"]["dropped"],
+                registry_at_last=cycles[-1]["providers"]["registry"],
+                retired_at_last=cycles[-1]["providers"]["retired"],
+                provider_disconnect_failures=cycles[-1]["providers"]["disconnect_failed"],
+                client_exit_type_delta=histogram_delta(transitions["before_final_exit"],transitions["after_final_exit"]),
+                root_cause_proven=False)
+
+
+def verify(folder, commit, exe, *, steady=False, diagnose=False):
     root = Path(folder)
     count = 1000 if steady else 50
     schema = "pianino.diagnostic-cycles.steady.v1" if steady else "pianino.diagnostic-cycles.v3"
     e = json.loads((root / "cycles.json").read_text(encoding="utf-8"))
     require(re.fullmatch(r"[0-9a-f]{40}", commit) and e["commit"] == commit and
-            e["cycle_schema"] == schema and e["requested_cycles"] == count and e["passed"] is True,
-            "wrong commit, schema or failed proof")
+            e["cycle_schema"] == schema and e["requested_cycles"] == count
+            and type(e["passed"]) is bool,
+            "wrong commit, schema or proof status")
     require(e["process_exit"] == 0 and e["studio_exit_before_cleanup"] == 0 and e["client_exit"] == 0,
             "unclean process exit")
     require(e["exe_sha256"] == digest(Path(exe).read_bytes()) == e["process"]["image_sha256"],
@@ -129,27 +176,33 @@ def verify(folder, commit, exe, *, steady=False):
                     and prior[0]["request"]["hwnd"] == owner and prior[4]["request"]["hwnd"] == cycle["panel"]
                     and prior[1]["request"]["id"] == "controls.find" and prior[2]["request"]["text"] == "диагностика отчёт",
                     f"reopen identity mismatch {index}")
-    stable = cycles[3:]
-    before = {k:statistics.median(c[k] for c in stable[:3]) for k in keys[:-1]}
-    after = {k:statistics.median(c[k] for c in stable[-3:]) for k in keys[:-1]}
-    growth = (after["private_bytes"]-before["private_bytes"])/before["private_bytes"]
-    require(before == e["resources"]["baseline"] and after == e["resources"]["final"] and
-            abs(growth-e["resources"]["private_growth"]) < 1e-12 and growth <= .10 and
-            all(after[k] <= before[k] for k in ("handles","gdi","user_objects")),
-            "recomputed settled resource limit failed")
-    return dict(schema=e["cycle_schema"], commit=commit, passed=True, cycles=count, one_pid=True,
+    resources, passed=screen_summary(cycles,e["resources"])
+    require(e["passed"] is passed,"reported status contradicts strict resource screen")
+    if not passed:
+        require(e.get("error")=="ValueError: T34 short repeated-close resource screen exceeded limits",
+                "not a completed strict resource refusal")
+    before,after=resources["baseline"],resources["final"]
+    result=dict(schema=e["cycle_schema"], commit=commit, passed=passed, cycles=count, one_pid=True,
                 one_uia_client=steady, actual_elapsed_ms=elapsed,
                 owner_guard_checks=count//10, stale_close_checks=count//10,
-                close_ms_max=max(c["close_ms"] for c in cycles), private_growth=growth,
+                close_ms_max=max(c["close_ms"] for c in cycles), private_growth=resources["private_growth"],
                 handle_medians_before={k:before[k] for k in ("handles","gdi","user_objects")},
                 handle_medians_after={k:after[k] for k in ("handles","gdi","user_objects")},
-                provider_lifetime=cycles[-1]["providers"],
-                client_transition=transitions,
+                provider_lifetime=cycles[-1]["providers"], client_transition=transitions,
                 physical_acceptance=False, full_t34=False)
+    if diagnose:
+        result["diagnosis"]=diagnose_growth(cycles,transitions)
+        result["strict_screen_passed"]=passed
+        result["diagnostic_only"]=True
+    else:
+        require(passed,"recomputed settled resource limit failed")
+    return result
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder"); p.add_argument("commit"); p.add_argument("exe")
     p.add_argument("--steady", action="store_true")
+    p.add_argument("--diagnose", action="store_true", help="read actual complete failed screen without accepting it")
     a = p.parse_args()
-    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady), sort_keys=True))
+    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))

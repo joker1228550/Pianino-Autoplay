@@ -479,7 +479,9 @@ pub(super) fn key_deadlines(
         return Err("Игровая партия или профиль не прошли проверку.");
     }
     let mut keys = Vec::with_capacity(notes.len());
-    let mut seen = [false; 512];
+    // Only validated scan codes below 64 are possible. Two masks
+    // retain distinct shifted and unshifted identities exactly.
+    let mut seen = [0u64; 2];
     let mut start = 0;
     for (i, note) in notes.iter().enumerate() {
         if note.start_us > 86_400_000_000
@@ -491,7 +493,7 @@ pub(super) fn key_deadlines(
         }
         if note.start_us != notes[start].start_us {
             start = i;
-            seen.fill(false);
+            seen = [0; 2];
         }
         let key = layout
             .get(note.pitch as usize)
@@ -501,11 +503,12 @@ pub(super) fn key_deadlines(
         if !matches!(key.code, 2..=13 | 16..=27 | 30..=41 | 43..=53) {
             return Err("Недопустимая музыкальная клавиша.");
         }
-        let slot = key.code as usize * 2 + usize::from(key.shift);
-        if seen[slot] {
+        let mask = &mut seen[usize::from(key.shift)];
+        let bit = 1u64 << key.code;
+        if *mask & bit != 0 {
             return Err("Повтор физической клавиши в одном аккорде.");
         }
-        seen[slot] = true;
+        *mask |= bit;
         keys.push((start, key, i));
     }
     let mut calculated = timing;

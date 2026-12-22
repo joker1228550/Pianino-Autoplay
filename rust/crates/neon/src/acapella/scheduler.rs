@@ -11,6 +11,7 @@ const SHIFT: u8 = 0x2a;
 const LATE: &str = "Пропущен срок музыкального события; выступление остановлено.";
 const INVALID: &str = "Некорректный план музыкальных клавиш.";
 const MAX_DUE_EDGES: usize = 256;
+const SEEK_BLOCK: usize = 64;
 
 fn frames_ceil(us: u64) -> Result<u64, &'static str> {
     let scaled = u128::from(us) * u128::from(RATE);
@@ -29,7 +30,9 @@ pub struct KeyPlan {
     timeline: Timeline,
     timing: Timing,
     events: Vec<TimedEdge>,
-    held_after: Vec<u64>,
+    // State before each complete block of SEEK_BLOCK edges.
+    // An exact seek decodes at most SEEK_BLOCK - 1 additional edges.
+    seek_masks: Vec<u64>,
 }
 
 impl KeyPlan {
@@ -102,34 +105,30 @@ impl KeyPlan {
         events
             .try_reserve_exact(deadlines.len())
             .map_err(|_| INVALID)?;
-        let mut held_after = Vec::new();
-        held_after
-            .try_reserve_exact(deadlines.len())
+        let mut seek_masks = Vec::new();
+        seek_masks
+            .try_reserve_exact(deadlines.len() / SEEK_BLOCK + 1)
             .map_err(|_| INVALID)?;
-        let mut held = [false; 128];
+        seek_masks.push(0);
         let mut held_mask = 0u64;
         let mut last_us = 0;
         for edge in deadlines {
             if edge.at_us < last_us
                 || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53)
-                || held[edge.code as usize] == edge.down
+            {
+                return Err(INVALID);
+            }
+            let bit = 1u64 << edge.code;
+            if (held_mask & bit != 0) == edge.down
+                || edge.code == SHIFT && held_mask & !(1u64 << SHIFT) != 0
             {
                 return Err(INVALID);
             }
             // Modifier changes never overlap an existing note hold.
-            if edge.code == SHIFT
-                && held
-                    .iter()
-                    .enumerate()
-                    .any(|(i, &v)| i != SHIFT as usize && v)
-            {
-                return Err(INVALID);
-            }
-            held[edge.code as usize] = edge.down;
             if edge.down {
-                held_mask |= 1u64 << edge.code;
+                held_mask |= bit;
             } else {
-                held_mask &= !(1u64 << edge.code);
+                held_mask &= !bit;
             }
             last_us = edge.at_us;
             events.push(TimedEdge {
@@ -137,9 +136,11 @@ impl KeyPlan {
                 code: edge.code,
                 down: edge.down,
             });
-            held_after.push(held_mask);
+            if events.len().is_multiple_of(SEEK_BLOCK) {
+                seek_masks.push(held_mask);
+            }
         }
-        if held.iter().any(|&v| v) {
+        if held_mask != 0 {
             return Err(INVALID);
         }
         // Preserve a minimum one-frame tail after the last physical edge.
@@ -157,8 +158,24 @@ impl KeyPlan {
             timeline,
             timing,
             events,
-            held_after,
+            seek_masks,
         })
+    }
+
+    /// State immediately before the indexed event (or after the final
+    /// event when index == len). The checked plan guarantees codes < 64.
+    fn held_before(&self, index: usize) -> u64 {
+        let block = index / SEEK_BLOCK;
+        let mut held = self.seek_masks[block];
+        for edge in &self.events[block * SEEK_BLOCK..index] {
+            let bit = 1u64 << edge.code;
+            if edge.down {
+                held |= bit;
+            } else {
+                held &= !bit;
+            }
+        }
+        held
     }
 
     pub fn timeline(&self) -> Timeline {
@@ -178,9 +195,9 @@ impl KeyPlan {
             next: 0,
             last_frame: 0,
             max_late: frames_ceil(u64::from(max_late_ms) * 1000)?,
-            held: [false; 128],
-            down_at: [None; 128],
-            up_at: [None; 128],
+            held: 0,
+            down_at: [None; 64],
+            up_at: [None; 64],
             logical_shift: false,
             restore_notes: 0,
             restore_frame: 0,
@@ -215,9 +232,9 @@ pub struct Driver {
     next: usize,
     last_frame: u64,
     max_late: u64,
-    held: [bool; 128],
-    down_at: [Option<u64>; 128],
-    up_at: [Option<u64>; 128],
+    held: u64,
+    down_at: [Option<u64>; 64],
+    up_at: [Option<u64>; 64],
     logical_shift: bool,
     restore_notes: u64,
     restore_frame: u64,
@@ -261,21 +278,20 @@ impl Driver {
         !self.failed
             && self.next == self.plan.events.len()
             && self.restore_notes == 0
-            && !self.held.iter().any(|&v| v)
+            && self.held == 0
     }
 
     /// Ledger has already released every musical hold. Forget only those
     /// actual holds, not the cursor or logical Shift of the plan. Previously
     /// emitted note attacks are never replayed on resume.
     pub fn pause(&mut self, now_ms: u64) {
-        for (i, held) in self.held.iter_mut().enumerate() {
-            if *held {
-                self.up_at[i] = Some(now_ms);
-                if i == SHIFT as usize {
-                    self.shift_at = Some(now_ms);
-                }
-                *held = false;
+        while self.held != 0 {
+            let i = self.held.trailing_zeros() as usize;
+            self.up_at[i] = Some(now_ms);
+            if i == SHIFT as usize {
+                self.shift_at = Some(now_ms);
             }
+            self.held &= self.held - 1;
         }
         self.restore_notes = 0;
         self.paused = true;
@@ -288,7 +304,7 @@ impl Driver {
     pub fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
         if self.failed
             || !self.paused
-            || self.held.iter().any(|&held| held)
+            || self.held != 0
             || frame > self.duration()
         {
             return Err("Перемотка MIDI требует подтверждённой паузы.");
@@ -304,9 +320,7 @@ impl Driver {
         if after_target - next > MAX_DUE_EDGES {
             return Err("Слишком много музыкальных событий в позиции перемотки.");
         }
-        let mask_before = next
-            .checked_sub(1)
-            .map_or(0, |index| self.plan.held_after[index]);
+        let mask_before = self.plan.held_before(next);
         let changed_at_target = self.plan.events[next..after_target]
             .iter()
             .fold(0u64, |mask, event| mask | 1u64 << event.code);
@@ -334,20 +348,17 @@ impl Driver {
         let i = e.code as usize;
         let t = self.plan.timing;
         if e.code == SHIFT {
-            return !self
-                .held
-                .iter()
-                .enumerate()
-                .any(|(i, &v)| i != SHIFT as usize && v);
+            return self.held & !(1u64 << SHIFT) == 0;
         }
+        let held = self.held & (1u64 << e.code) != 0;
         if !e.down {
-            return !self.held[i] || elapsed(now, self.down_at[i], t.hold_ms);
+            return !held || elapsed(now, self.down_at[i], t.hold_ms);
         }
         let burst_ready = t.mode != Profile::Reliable
             || self.last_attack.is_none_or(|(frame, at)| {
                 frame == e.frame || elapsed(now, Some(at), t.burst_gap_ms)
             });
-        !self.held[i]
+        !held
             && elapsed(now, self.up_at[i], t.key_gap_ms)
             && elapsed(now, self.shift_at, t.modifier_lead_ms)
             && burst_ready
@@ -367,10 +378,11 @@ impl Driver {
             if e.down { Edge::Down } else { Edge::Up },
         )?;
         let at = clock();
-        self.held[i] = e.down;
         if e.down {
+            self.held |= 1u64 << e.code;
             self.down_at[i] = Some(at);
         } else {
+            self.held &= !(1u64 << e.code);
             self.up_at[i] = Some(at);
         }
         if e.code == SHIFT {
@@ -406,7 +418,7 @@ impl Driver {
                 self.deadline_failed = true;
                 return Err(LATE.into());
             }
-            if self.logical_shift && !self.held[SHIFT as usize] {
+            if self.logical_shift && self.held & (1u64 << SHIFT) == 0 {
                 let shift = TimedEdge {
                     frame: self.restore_frame,
                     code: SHIFT,
@@ -445,10 +457,9 @@ impl Driver {
                 self.deadline_failed = true;
                 return Err(LATE.into());
             }
-            let i = e.code as usize;
             // A release already performed by pause must not send a second
             // key-up. Recreate only a needed modifier, not an old note.
-            if !e.down && !self.held[i] {
+            if !e.down && self.held & (1u64 << e.code) == 0 {
                 if e.code == SHIFT {
                     self.logical_shift = false;
                 }
@@ -457,7 +468,7 @@ impl Driver {
                 count += 1;
                 continue;
             }
-            if e.down && e.code != SHIFT && self.logical_shift && !self.held[SHIFT as usize] {
+            if e.down && e.code != SHIFT && self.logical_shift && self.held & (1u64 << SHIFT) == 0 {
                 let restore = TimedEdge {
                     frame: e.frame,
                     code: SHIFT,
@@ -525,6 +536,72 @@ mod tests {
 
     fn plan(edges: &[KeyDeadline], offset: i64, correction: i64) -> KeyPlan {
         KeyPlan::from_deadlines(edges, 4410, timing(), 4410, offset, correction).unwrap()
+    }
+
+    // Include Shift transitions, simultaneous chord edges, long holds
+    // across block boundaries and a final partial block.
+    fn dense_seek_fixture(chords: usize) -> Vec<KeyDeadline> {
+        let mut edges = Vec::new();
+        for chord in 0..chords as u64 {
+            let at = chord * 100_000;
+            edges.push(deadline(at, SHIFT, true));
+            for code in 30..=41 {
+                edges.push(deadline(at + 2_000, code, true));
+            }
+            for code in 30..=41 {
+                edges.push(deadline(at + 50_000, code, false));
+            }
+            edges.push(deadline(at + 50_000, SHIFT, false));
+        }
+        edges
+    }
+
+    #[test]
+    fn sparse_seek_masks_match_every_prefix_of_dense_plan() {
+        let edges = dense_seek_fixture(4001);
+        let a = plan(&edges, -100, 0);
+        let mut held = [false; 64];
+        for index in 0..=edges.len() {
+            let expected = held
+                .iter()
+                .enumerate()
+                .fold(0u64, |mask, (i, &v)| mask | (u64::from(v) << i));
+            assert_eq!(a.held_before(index), expected, "prefix {index}");
+            if let Some(edge) = edges.get(index) {
+                held[edge.code as usize] = edge.down;
+            }
+        }
+        assert_eq!(a.held_before(edges.len()), 0);
+        assert_eq!(a.seek_masks.len(), edges.len() / SEEK_BLOCK + 1);
+        assert!(a.seek_masks.len() * 60 < edges.len());
+        // Exact full-block boundary also needs the final empty checkpoint.
+        let exact = dense_seek_fixture(SEEK_BLOCK);
+        let b = plan(&exact, 0, 0);
+        assert_eq!(b.held_before(exact.len()), 0);
+        assert_eq!(b.seek_masks.len(), exact.len() / SEEK_BLOCK + 1);
+    }
+
+    #[test]
+    fn sparse_seek_index_does_not_admit_invalid_codes_or_transitions() {
+        for edges in [
+            vec![deadline(0, 64, true), deadline(20_000, 64, false)],
+            vec![deadline(0, 30, false)],
+            vec![deadline(0, 30, true)],
+            vec![
+                deadline(0, 30, true),
+                deadline(1, SHIFT, true),
+                deadline(2, 30, false),
+                deadline(3, SHIFT, false),
+            ],
+            vec![
+                deadline(10, 30, true),
+                deadline(9, 30, false),
+            ],
+        ] {
+            assert!(
+                KeyPlan::from_deadlines(&edges, 4410, timing(), 4410, 0, 0).is_err()
+            );
+        }
     }
 
     #[test]

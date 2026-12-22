@@ -54,13 +54,16 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
+          python -B -m unittest discover -s baseline/tools -p 'test_diagnostic_cycle_receipt.py' -v
   native:
     needs: [format, semantic-core]
     concurrency:
       group: pianino-diagnostic-cycles-${{ github.ref }}
       cancel-in-progress: false
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -120,6 +123,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Provider retirement or stale authority test failed' }
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI/vocal transport ownership or sparse seek failed' }
+          cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed MIDI timing failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09 native control guards failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::game::acapella::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09 geometry failed' }
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::quick_music::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Compact library geometry failed' }
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
       - name: Exercise fifty real UIA close/reopen cycles
@@ -161,6 +174,26 @@ jobs:
           New-Item -ItemType Directory -Force "$root/proof/steady" | Out-Null
           python -B rust/baseline/tools/diagnostic_close_cycles.py "$binary/pianino-neon.exe" "$root/piano.bin" "$root/proof/steady" $env:GITHUB_SHA --steady
           if ($LASTEXITCODE -ne 0) { throw 'T24 1000-cycle single-client resource screen failed' }
+      - name: Exercise selected-song controls, seek, compact library and native MIDI-only route
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/manual_feedback_window.py "$bin/pianino-neon.exe" "$root/proof/manual-feedback" $env:GITHUB_SHA --development-bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Integrated selected-song native proof failed' }
+      - name: Exercise actual vocal picker and saved voice profile
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 7
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          pwsh -NoProfile -File ./rust/baseline/tools/check_window.ps1 -Exe (Resolve-Path 'rust/target/release/pianino-neon.exe').Path -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09-native" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'Native vocal picker failed' }
+          python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof/p09-native"
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 independent readback failed' }
       - name: Retain exact resource/owner proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -178,6 +211,8 @@ jobs:
             ${{ runner.temp }}/diag3187/proof/logs/cycles*.log
             ${{ runner.temp }}/diag3187/proof/bin/**
             ${{ runner.temp }}/diag3187/proof/ordinary/**
+            ${{ runner.temp }}/diag3187/proof/manual-feedback/**
+            ${{ runner.temp }}/diag3187/proof/p09-native/**
   readback:
     needs: native
     if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
@@ -192,13 +227,21 @@ jobs:
         with:
           name: pianino-diagnostic-cycles-${{ github.run_id }}-${{ github.run_attempt }}
           path: proof
-      - name: Independently recompute transcript, PID and resource screen
+      - name: Independently diagnose completed 50-cycle proof, including actual refusal
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --diagnose
+      - name: Independently recompute transcript, PID and strict resource screen
+        if: always()
         shell: bash
         run: |
           python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe
       - name: Independently read original manual diagnostics
         if: always()
         run: python -B rust/baseline/tools/diagnostic_export_receipt.py proof/ordinary/diagnostic-export proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe proof/bin/piano.bin "$GITHUB_SHA"
+      - name: Independently diagnose full 1000-cycle steady-state workload
+        if: always() && (startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-') || startsWith(github.ref, 'refs/heads/verification/combined-rust-t24-'))
+        run: python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/steady/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --steady --diagnose
       - name: Independently read full 1000-cycle steady-state workload
         if: always() && (startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-') || startsWith(github.ref, 'refs/heads/verification/combined-rust-t24-'))
         run: python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/steady/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --steady

@@ -44,7 +44,13 @@ impl CapturePolicy {
     pub fn after_dispatch(&mut self, stamp: impl FnOnce() -> PollStamp) -> bool {
         match self.kind {
             CaptureKind::Transient => false,
-            CaptureKind::Ordinary => true,
+            CaptureKind::Ordinary => {
+                // A non-timer action may publish a different semantic
+                // value and the next timer can restore the old value.
+                // Never suppress that restoration using a stale stamp.
+                self.poll_stamp = None;
+                true
+            }
             CaptureKind::TransportPoll => {
                 let next = stamp();
                 if self.poll_stamp.as_ref() == Some(&next) {
@@ -643,6 +649,36 @@ mod tests {
         policy.begin(CaptureKind::Ordinary);
         assert!(policy.after_dispatch(|| panic!("ordinary messages always capture")));
     }
+    #[test]
+    fn ordinary_capture_invalidates_previous_timer_baseline() {
+        let mut policy = CapturePolicy::default();
+        let old = PollStamp {
+            phase: 2,
+            volume: 55,
+            ..PollStamp::default()
+        };
+        let mut tree = Published::default();
+        let mut snapshot = scene("studio");
+        snapshot.nodes[1].enabled = false;
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| old.clone()));
+        assert!(tree.publish(snapshot.clone()));
+        let action = tree.ticket("source.action.save").unwrap();
+        policy.begin(CaptureKind::Ordinary);
+        assert!(policy.after_dispatch(|| panic!("ordinary capture must be lazy")));
+        snapshot.nodes[1].enabled = true;
+        assert!(tree.publish(snapshot.clone()));
+        policy.begin(CaptureKind::Transient);
+        assert!(!policy.after_dispatch(|| panic!("transient capture")));
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| old.clone()));
+        snapshot.nodes[1].enabled = false;
+        assert!(tree.publish(snapshot));
+        assert!(!tree.resolve(&action).unwrap().enabled);
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| old));
+    }
+
     #[test]
     fn final_audition_tick_invalidates_stop_without_changing_main_phase() {
         let mut policy = CapturePolicy::default();
