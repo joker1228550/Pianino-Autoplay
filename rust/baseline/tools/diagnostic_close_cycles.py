@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""T34: fifty ordinary UIA reopen/close cycles on one owned Studio PID."""
+import argparse
+import json
+from pathlib import Path
+import time
+
+from accessibility_receipt import require
+from diagnostic_export_window import Proof, Panel, CLASS, IDS
+import recognition_window as native
+from portable_mixed_soak import Resources, resource_summary
+from diagnostic_cycle_receipt import verify
+
+class Cycles(Proof):
+    def cycles(self):
+        self.launch()
+        resource_handle = self.ui.open_process(0x00101410, False, self.host.process.pid)
+        require(resource_handle and self.ui.process_id(resource_handle) == self.host.process.pid,
+                "owned resource handle unavailable")
+        try:
+            resources = Resources(resource_handle)
+            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v1"
+            self.evidence["cycles"] = []
+            self.evidence["baseline"] = resources.sample()
+            for index in range(1, 51):
+                if index > 1:
+                    self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
+                    self.wait(lambda: self.host.metric(135) == 1 and self.host.metric(137) == 8,
+                              "original settings search retained")
+                    self.call(f"open_{index}", "invoke", id="controls.open-diagnostics")
+                    def locate():
+                        windows = self.ui.find(self.host.process, CLASS)
+                        if len(windows) == 1:
+                            self.panel = Panel(self, windows[0])
+                            return all(native.child(windows[0], ident) for ident in IDS)
+                        return False
+                    self.wait(locate, "ordinary diagnostics reopen")
+                    self.call(f"panel_bind_{index}", "bind-native-settings", hwnd=int(self.panel.hwnd), pid=self.host.process.pid)
+                self.owned()
+                self.wait(lambda: int(self.panel.metric(2)) == 0, "idle diagnostics panel")
+                self.panel.geometry()
+                panel = self.panel.hwnd
+                require(panel != self.host.main and not self.ui.enabled(self.host.main), "modal owner not disabled")
+                start = time.monotonic()
+                self.action(f"close_{index}", 114)
+                self.wait(lambda: not self.ui.is_window(panel) and bool(self.ui.enabled(self.host.main)),
+                          "dialog destroyed and original owner re-enabled")
+                duration_ms = round((time.monotonic() - start) * 1000)
+                self.owned()
+                require(not self.ui.find(self.host.process, CLASS), "stale diagnostics window after Close")
+                # Sample always at the same settled no-panel state.
+                time.sleep(.15)
+                self.owned()
+                sample = resources.sample()
+                require(not self.ui.is_window(panel) and self.ui.enabled(self.host.main),
+                        "owner/panel changed before measurement")
+                self.evidence["cycles"].append(dict(index=index, pid=self.host.process.pid,
+                    owner=int(self.host.main), panel=int(panel), owner_enabled=True, panel_destroyed=True,
+                    close_ms=duration_ms, command=len(self.evidence["commands"]), **sample))
+            self.evidence["resources"] = resource_summary(self.evidence["cycles"])
+            require(self.evidence["resources"]["private_growth_within_10_percent"] and
+                    self.evidence["resources"]["handle_medians_not_increased"],
+                    "T34 short repeated-close resource screen exceeded limits")
+            self.client.finish()
+            self.client = None
+            self.host.close()
+            self.evidence["process_exit"] = self.host.process.returncode
+            require(self.evidence["process_exit"] == 0, "Studio clean exit failed")
+            self.evidence["passed"] = True
+        finally:
+            self.ui.close_handle(resource_handle)
+
+    def run_cycles(self):
+        try:
+            self.cycles()
+        except BaseException as error:
+            self.evidence["passed"] = False
+            self.evidence["error"] = f"{type(error).__name__}: {error}"
+            raise
+        finally:
+            if self.client:
+                self.client.cleanup()
+            if self.host:
+                self.evidence["studio_exit_before_cleanup"] = self.host.process.poll()
+                self.host.abort()
+            if self.handle:
+                self.ui.close_handle(self.handle)
+            (self.output / "cycles.json").write_text(json.dumps(self.evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+        return verify(self.output, self.evidence["commit"], self.exe)
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("exe", "bank", "output", "commit"):
+        p.add_argument(name)
+    args = p.parse_args()
+    print(json.dumps(Cycles(args.exe, args.bank, args.output, args.commit).run_cycles(), sort_keys=True))

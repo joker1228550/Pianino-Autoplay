@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Independent Linux/Windows reader for an exact fifty-cycle T34 diagnostic proof."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import statistics
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def verify(folder, commit, exe):
+    root = Path(folder)
+    e = json.loads((root / "cycles.json").read_text(encoding="utf-8"))
+    require(re.fullmatch(r"[0-9a-f]{40}", commit) and e["commit"] == commit and
+            e["cycle_schema"] == "pianino.diagnostic-cycles.v1" and e["passed"] is True,
+            "wrong commit, schema or failed proof")
+    require(e["process_exit"] == 0 and e["studio_exit_before_cleanup"] == 0 and e["client_exit"] == 0,
+            "unclean process exit")
+    require(e["exe_sha256"] == digest(Path(exe).read_bytes()) == e["process"]["image_sha256"],
+            "owned executable bytes differ")
+    commands, cycles = e["commands"], e["cycles"]
+    require(len(cycles) == 50 and len(commands) < 256, "cycle/command bound")
+    raw = (root / "accessibility-client-transcript.jsonl").read_bytes()
+    require(digest(raw) == e["transcript"]["sha256"] and len(raw) == e["transcript"]["bytes"],
+            "transcript digest differs")
+    lines = raw.splitlines(keepends=True)
+    require(len(lines) == len(commands)+1 and json.loads(lines[0])["ready"] is True,
+            "UIA transcript count/bootstrap")
+    for n, (command, line) in enumerate(zip(commands, lines[1:]), 1):
+        require(command["ordinal"] == n and command["response_bytes"] == len(line) and
+                command["response_sha256"] == digest(line) and json.loads(line).get("ok") is True,
+                f"UIA response mismatch {n}")
+    pid, owner = e["process"]["pid"], e["process"]["hwnd"]
+    keys = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
+    closes = [c for c in commands if c["label"].startswith("close_")]
+    require(len(closes) == 50, "exact close count missing")
+    previous_cpu = e["baseline"]["cpu_100ns"]
+    for index, (cycle, cmd) in enumerate(zip(cycles, closes), 1):
+        require(cycle["index"] == index and cycle["pid"] == pid and cycle["owner"] == owner and
+                cycle["panel"] not in (0, owner) and cycle["owner_enabled"] is True and
+                cycle["panel_destroyed"] is True and cycle["command"] == cmd["ordinal"] and
+                cmd["label"] == f"close_{index}" and cmd["request"]["op"] == "invoke" and
+                cmd["request"]["id"] == "114",
+                f"wrong owner or close action {index}")
+        require(all(type(cycle[k]) is int and cycle[k] >= 0 for k in keys)
+                and cycle["private_bytes"] > 0 and cycle["close_ms"] >= 0 and
+                cycle["cpu_100ns"] >= previous_cpu, f"invalid counters {index}")
+        previous_cpu = cycle["cpu_100ns"]
+        if index > 1:
+            prior = commands[cmd["ordinal"]-4:cmd["ordinal"]-1]
+            require([c["label"] for c in prior] == [f"owner_bind_{index}", f"open_{index}", f"panel_bind_{index}"]
+                    and prior[0]["request"]["hwnd"] == owner and prior[2]["request"]["hwnd"] == cycle["panel"],
+                    f"reopen identity mismatch {index}")
+    stable = cycles[3:]
+    before = {k:statistics.median(c[k] for c in stable[:3]) for k in keys[:-1]}
+    after = {k:statistics.median(c[k] for c in stable[-3:]) for k in keys[:-1]}
+    growth = (after["private_bytes"]-before["private_bytes"])/before["private_bytes"]
+    require(before == e["resources"]["baseline"] and after == e["resources"]["final"] and
+            abs(growth-e["resources"]["private_growth"]) < 1e-12 and growth <= .10 and
+            all(after[k] <= before[k] for k in ("handles","gdi","user_objects")),
+            "recomputed settled resource limit failed")
+    return dict(schema=e["cycle_schema"], commit=commit, passed=True, cycles=50, one_pid=True,
+                close_ms_max=max(c["close_ms"] for c in cycles), private_growth=growth,
+                handle_medians_before={k:before[k] for k in ("handles","gdi","user_objects")},
+                handle_medians_after={k:after[k] for k in ("handles","gdi","user_objects")},
+                physical_acceptance=False, full_t34=False)
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder"); p.add_argument("commit"); p.add_argument("exe")
+    a = p.parse_args()
+    print(json.dumps(verify(a.folder,a.commit,a.exe), sort_keys=True))
