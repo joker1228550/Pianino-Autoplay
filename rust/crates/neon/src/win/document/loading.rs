@@ -55,15 +55,23 @@ impl Guard {
 }
 enum Destination {
     Document,
-    Recovery { bytes: Arc<[u8]> },
+    Recovery {
+        bytes: Arc<[u8]>,
+    },
     Library {
         song: Song,
         accepted: Option<[u8; 32]>,
         performance: bool,
     },
     Startup,
-    Catalog { directory: PathBuf, song: Song },
-    Session { directory: PathBuf, choice: Choice },
+    Catalog {
+        directory: PathBuf,
+        song: Song,
+    },
+    Session {
+        directory: PathBuf,
+        choice: Choice,
+    },
 }
 impl Destination {
     fn kind(&self) -> usize {

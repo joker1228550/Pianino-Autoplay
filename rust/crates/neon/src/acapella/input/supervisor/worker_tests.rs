@@ -620,7 +620,9 @@ fn process_case(case: &str) {
             "{case}"
         );
         assert!(
-            !trace.lines().any(|line| line.ends_with(":38") || line.ends_with(":12")),
+            !trace
+                .lines()
+                .any(|line| line.ends_with(":38") || line.ends_with(":12")),
             "non-note action accepted: {trace}"
         );
         if case == "midi-cancel" {
