@@ -57,12 +57,17 @@ def readback(output, exe, commit):
         require(replies["subscribe"][0]["op"] ==
                 ("watch-values" if name == "a" else "watch-values-and-names"),
                 "subscription route changed")
+        count = 0
         for label in (["both-a"] if name == "a" else ["both-b", "remaining-b"]):
             records = replies[label][1]
-            require(records["overflow"] is False and any(
-                row["kind"] == "property" and row["automation_id"] == "controls.find"
-                and row["property_id"] == VALUE for row in records["records"]),
-                "missing actual Value event")
+            current = sum(row["kind"] == "property" and row["automation_id"] == "controls.find"
+                          and row["property_id"] == VALUE for row in records["records"])
+            require(records["overflow"] is False and current > count,
+                    "missing a new actual Value event without re-registering")
+            count = current
+        require(not any(c["request"]["op"] in ("watch-values", "watch-values-and-names")
+                        for c in client["commands"] if c["label"] != "subscribe"),
+                "remaining subscriber was silently re-registered")
         require(replies["detach"][0]["op"] == "unwatch", "missing removal")
         observed[name] = len(client["commands"])
     require(len(pids) == 2 and data["pid"] not in pids, "clients not independent")
@@ -110,22 +115,23 @@ def run(exe, bank, output, commit):
                     name=host.message(host.main, 0x8152, 994, NAME),
                     emitted=host.metric(995), skipped=host.metric(996))
 
-    def check_events(client, label):
-        last = None
+    def event_count(result):
+        require(not result["overflow"], "unexpected UIA event flood")
+        return sum(row["kind"] == "property" and row["automation_id"] == "controls.find"
+                   and row["property_id"] == VALUE for row in result["records"])
+
+    def check_events(client, label, previous=0):
         ordinal = 0
         def seen():
-            nonlocal last, ordinal
+            nonlocal ordinal
             ordinal += 1
-            last = client.call(label + "-poll-" + str(ordinal), "events")["result"]
-            require(not last["overflow"], "unexpected UIA event flood")
-            return any(row["kind"] == "property" and row["automation_id"] == "controls.find"
-                       and row["property_id"] == VALUE for row in last["records"])
+            result = client.call(label + "-poll-" + str(ordinal), "events")["result"]
+            return event_count(result) > previous
         wait(seen, label)
         # Bind the exact final observed response into the named receipt.
-        result = client.call(label, "events")["result"]
-        require(any(row["kind"] == "property" and row["automation_id"] == "controls.find"
-                    and row["property_id"] == VALUE for row in result["records"]),
-                "observed event disappeared")
+        count = event_count(client.call(label, "events")["result"])
+        require(count > previous, "observed event disappeared")
+        return count
 
     try:
         journal = output / "runtime"
@@ -161,23 +167,22 @@ def run(exe, bank, output, commit):
                 "first value not applied")
         data["first_value"] = first
         check_events(a, "both-a")
-        check_events(b, "both-b")
+        previous = check_events(b, "both-b")
         a.call("detach", "unwatch")
         a.finish()
         del clients["a"]
         wait(lambda: metrics()["mode"] == 1 and metrics()["value"] > 0,
              "remaining subscriber retains its interest")
         data["observations"]["remaining"] = metrics()
-        # Re-register B's own listener to clear old captured events, while
-        # keeping the actual owner and testing a new value change.
-        b.call("reset-watch", "unwatch")
-        b.call("fresh-watch", "watch-values-and-names")
-        wait(lambda: metrics()["mode"] == 1 and metrics()["value"] > 0, "fresh remaining interest")
+        # Do not re-register B: the already subscribed client must remain
+        # functional after A has detached. Capture any late first-value
+        # event before issuing the distinct next mutation.
+        previous = max(previous, event_count(b.call("before-second", "events")["result"]))
         b.call("second-value", "set-value", id="controls.find", text=second)
         require(b.call("second-read", "node", id="controls.find")["result"]["value"] == second,
                 "second value not applied")
         data["second_value"] = second
-        check_events(b, "remaining-b")
+        check_events(b, "remaining-b", previous)
         b.call("detach", "unwatch")
         wait(lambda: metrics()["mode"] == 1 and metrics()["value"] == 0
              and metrics()["name"] == 0, "last subscriber removed")

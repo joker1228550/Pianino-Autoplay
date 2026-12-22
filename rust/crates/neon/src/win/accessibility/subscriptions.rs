@@ -57,13 +57,17 @@ impl Interest {
                     ids.dedup();
                     let valid = if added {
                         self.counts.len()
-                            + ids.iter().filter(|id| !self.counts.contains_key(id)).count()
+                            + ids
+                                .iter()
+                                .filter(|id| !self.counts.contains_key(*id))
+                                .count()
                             <= MAX_PROPERTIES
-                            && ids.iter().all(|id| {
-                                self.counts.get(id).copied().unwrap_or(0) < u32::MAX
-                            })
+                            && ids
+                                .iter()
+                                .all(|id| self.counts.get(id).copied().unwrap_or(0) < u32::MAX)
                     } else {
-                        ids.iter().all(|id| self.counts.get(id).is_some_and(|&n| n > 0))
+                        ids.iter()
+                            .all(|id| self.counts.get(id).is_some_and(|&n| n > 0))
                     };
                     if valid {
                         for id in ids {
@@ -92,10 +96,7 @@ impl Interest {
     }
 
     pub(super) fn allows(&self, id: i32) -> bool {
-        !self.observed
-            || self.uncertain
-            || self.wildcard != 0
-            || self.counts.contains_key(&id)
+        !self.observed || self.uncertain || self.wildcard != 0 || self.counts.contains_key(&id)
     }
 
     pub(super) fn admit(&mut self, id: i32) -> bool {
@@ -114,9 +115,19 @@ impl Interest {
         match key {
             991 => self.adds as isize,
             992 => self.removes as isize,
-            993 => if self.uncertain { 2 } else { isize::from(self.observed) },
+            993 => {
+                if self.uncertain {
+                    2
+                } else {
+                    isize::from(self.observed)
+                }
+            }
             994 => i32::try_from(id).ok().map_or(-1, |id| {
-                self.counts.get(&id).copied().unwrap_or(0).saturating_add(self.wildcard) as isize
+                self.counts
+                    .get(&id)
+                    .copied()
+                    .unwrap_or(0)
+                    .saturating_add(self.wildcard) as isize
             }),
             995 => self.emitted as isize,
             996 => self.skipped as isize,

@@ -1149,7 +1149,10 @@ mod tests {
         let (bridge, ticket, node) = fixture();
         let child = create(bridge.clone(), ticket, &node);
         let mut out = null_mut();
-        assert_eq!(query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out), NO_INTERFACE);
+        assert_eq!(
+            query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out),
+            NO_INTERFACE
+        );
         assert!(out.is_null());
         release_owner(child);
         let (root_ticket, root_node) = {

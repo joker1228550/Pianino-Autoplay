@@ -81,7 +81,9 @@ impl Bridge {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
     fn property_interest(&self) -> MutexGuard<'_, subscriptions::Interest> {
-        self.property_interest.lock().unwrap_or_else(|p| p.into_inner())
+        self.property_interest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
     }
     fn record_callback(&self, ticket: &Ticket, operation: &actions::Operation) {
         let Some(trace) = &self.ci_callbacks else {

@@ -1092,7 +1092,7 @@ mod tests {
         let info = inspect_tail(&path, &stop).unwrap();
         let plan = CodecPlan::new(&path, info, &stop).unwrap();
         let mut oracle = ExactStream::prepare(
-            |cancel| OggDecoder::open(&path, Rc::clone(&plan), cancel),
+            |cancel: &AtomicBool| OggDecoder::open(&path, Rc::clone(&plan), cancel),
             &stop,
         )
         .unwrap();
@@ -1105,7 +1105,7 @@ mod tests {
             for arm in [pair % 2, 1 - pair % 2] {
                 let opens = Cell::new(0);
                 let mut source = ExactStream::prepare(
-                    |cancel| {
+                    |cancel: &AtomicBool| {
                         opens.set(opens.get() + 1);
                         OggDecoder::open(&path, Rc::clone(&plan), cancel)
                     },
@@ -1122,8 +1122,14 @@ mod tests {
                 let before = opens.get();
                 let start = Instant::now();
                 for n in 0..48 {
-                    let at = if n % 2 == 0 { 1000 + n * 71 } else { 44_000 - n * 83 };
-                    let count = source.read_at(at as u64, &mut scratch[..137], &stop).unwrap();
+                    let at = if n % 2 == 0 {
+                        1000 + n * 71
+                    } else {
+                        44_000 - n * 83
+                    };
+                    let count = source
+                        .read_at(at as u64, &mut scratch[..137], &stop)
+                        .unwrap();
                     assert_eq!(count, 137);
                     assert_eq!(&scratch[..count], &expected[at..at + count]);
                     black_box(&scratch[..count]);
