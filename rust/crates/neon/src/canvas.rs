@@ -1078,8 +1078,14 @@ impl Canvas<'_> {
                 y1 - y0,
                 if second % 2 == 0 { 0x292c47 } else { 0x171930 },
             );
+            // Keep the last timestamp clear of the compact panel's edge.
+            let label_left = if crate::win::music::quick::visible(app) {
+                (x - 25).min(x1 - 40)
+            } else {
+                x - 25
+            };
             self.label(
-                (x - 25, y0 - 16, 50),
+                (label_left, y0 - 16, 50),
                 &mmss(second * span),
                 12,
                 600,
