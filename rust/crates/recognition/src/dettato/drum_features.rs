@@ -125,7 +125,11 @@ struct Reader {
 
 impl Reader {
     fn apply(
-        &self, pcm: &[f32], features: &mut Features, stop: &AtomicBool, workers: usize,
+        &self,
+        pcm: &[f32],
+        features: &mut Features,
+        stop: &AtomicBool,
+        workers: usize,
     ) -> Result<(), String> {
         // Preserve each bank's FFT, absolute frame centre, filter
         // reduction order and f16 quantisation. No shared mutable scratch.
@@ -134,7 +138,8 @@ impl Reader {
             let mut power = vec![0.; self.fft.bins()];
             for (i, frame) in rows.chunks_exact_mut(BANDS).enumerate() {
                 check(stop)?;
-                self.fft.power(pcm, (first + i) * self.hop, &mut work, &mut power, stop)?;
+                self.fft
+                    .power(pcm, (first + i) * self.hop, &mut work, &mut power, stop)?;
                 let output = &mut frame[self.offset..self.offset + self.bank.filters.len()];
                 for (dst, row) in output.iter_mut().zip(&self.bank.filters) {
                     let v = row.iter().map(|&(i, w)| power[i] * w).sum::<f32>();
@@ -179,13 +184,19 @@ impl Plan {
     fn pair(&self, high: &[f32], low: &[f32], stop: &AtomicBool) -> Result<Features, String> {
         let frames = low.len() / 160;
         let workers = parallel::spectral_workers(
-            "drums", frames, frames.saturating_mul(BANDS).saturating_mul(256),
+            "drums",
+            frames,
+            frames.saturating_mul(BANDS).saturating_mul(256),
         );
         self.pair_workers(high, low, stop, workers)
     }
 
     fn pair_workers(
-        &self, high: &[f32], low: &[f32], stop: &AtomicBool, workers: usize,
+        &self,
+        high: &[f32],
+        low: &[f32],
+        stop: &AtomicBool,
+        workers: usize,
     ) -> Result<Features, String> {
         validate_pcm_limit(high, 1, 25 * RATE, stop)?;
         validate_pcm(low, 1, stop)?;
@@ -440,9 +451,9 @@ mod tests {
         for trial in 0..3 {
             for arm in [trial % 2, 1 - trial % 2] {
                 let t = Instant::now();
-                let result = plan.pair_workers(
-                    &high, &low, &stop, if arm == 0 { 1 } else { count },
-                ).unwrap();
+                let result = plan
+                    .pair_workers(&high, &low, &stop, if arm == 0 { 1 } else { count })
+                    .unwrap();
                 times[arm].push(t.elapsed().as_nanos());
                 if let Some(expected) = &reference {
                     assert_eq!(result.half(), expected);
@@ -453,8 +464,9 @@ mod tests {
         }
         println!(
             "PN_SPECTRAL_DRUMS workers={count} frames={} serial_ns={:?} parallel_ns={:?}",
-            low.len() / 160, times[0], times[1],
+            low.len() / 160,
+            times[0],
+            times[1],
         );
     }
-
 }

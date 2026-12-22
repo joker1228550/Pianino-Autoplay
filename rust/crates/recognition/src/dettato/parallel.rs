@@ -58,16 +58,16 @@ pub(super) fn workers(groups: usize, operations: usize) -> usize {
 pub(super) fn spectral_workers(stage: &str, groups: usize, operations: usize) -> usize {
     static SERIAL: OnceLock<bool> = OnceLock::new();
     static REPORT: OnceLock<bool> = OnceLock::new();
-    let count = if *SERIAL.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_SPECTRAL_SERIAL").as_deref() == Ok("1")
-    }) {
+    let count = if *SERIAL
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_SPECTRAL_SERIAL").as_deref() == Ok("1"))
+    {
         1
     } else {
         workers(groups, operations)
     };
-    if *REPORT.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_SPECTRAL_REPORT").as_deref() == Ok("1")
-    }) {
+    if *REPORT
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_SPECTRAL_REPORT").as_deref() == Ok("1"))
+    {
         eprintln!(
             r#"{{"spectral_stage":"{stage}","workers":{count},"units":{groups},"worker_cap":{}}}"#,
             worker_cap()

@@ -119,16 +119,21 @@ fn silence_exact_shape_refused_input_and_cancellation() {
     assert_eq!(out.into_grouper(&cancel).unwrap_err(), crate::CANCELLED);
 }
 
-
 fn identical(a: &Features, b: &Features) {
-    assert_eq!((a.channels, a.frames, a.extended_bins, a.lo),
-               (b.channels, b.frames, b.extended_bins, b.lo));
+    assert_eq!(
+        (a.channels, a.frames, a.extended_bins, a.lo),
+        (b.channels, b.frames, b.extended_bins, b.lo)
+    );
     for (left, right) in [
         (a.log_power(), b.log_power()),
         (a.extended_power(), b.extended_power()),
     ] {
         assert_eq!(left.len(), right.len());
-        assert!(left.iter().zip(right).all(|(a, b)| a.to_bits() == b.to_bits()));
+        assert!(
+            left.iter()
+                .zip(right)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
     }
 }
 
@@ -145,20 +150,31 @@ fn spectral_partitions_preserve_all_native_and_pcen_bits() {
         let plan = Plan::new(cfg).unwrap();
         for frames in [1, 13, 207] {
             let pcm: Vec<_> = (0..HOP * frames + 17)
-                .map(|i| if i % 13 == 0 { -0. } else { ((i * 37 % 251) as f32 - 125.) / 512. })
+                .map(|i| {
+                    if i % 13 == 0 {
+                        -0.
+                    } else {
+                        ((i * 37 % 251) as f32 - 125.) / 512.
+                    }
+                })
                 .collect();
             let serial = plan.compute_serial_with::<NativeMath>(&pcm, &stop).unwrap();
-            let parallel = plan.compute_parallel_with::<NativeMath>(&pcm, &stop, 4).unwrap();
+            let parallel = plan
+                .compute_parallel_with::<NativeMath>(&pcm, &stop, 4)
+                .unwrap();
             identical(&serial, &parallel);
             let a = serial.into_grouper_workers::<NativeMath>(&stop, 1).unwrap();
-            let b = parallel.into_grouper_workers::<NativeMath>(&stop, 4).unwrap();
+            let b = parallel
+                .into_grouper_workers::<NativeMath>(&stop, 4)
+                .unwrap();
             identical(&a, &b);
         }
     }
     let plan = Plan::new(&default).unwrap();
     stop.store(true, Ordering::Release);
     assert_eq!(
-        plan.compute_parallel_with::<NativeMath>(&[0.; HOP * 5], &stop, 4).unwrap_err(),
+        plan.compute_parallel_with::<NativeMath>(&[0.; HOP * 5], &stop, 4)
+            .unwrap_err(),
         crate::CANCELLED,
     );
 }
@@ -168,16 +184,26 @@ fn spectral_partitions_preserve_research_math_and_exact_silence() {
     let stop = AtomicBool::new(false);
     let plan = Plan::new(&Config::default()).unwrap();
     let pcm = vec![0.; HOP * 15 + 11];
-    let a = plan.compute_serial_with::<portable::AllPortable>(&pcm, &stop).unwrap();
-    let b = plan.compute_parallel_with::<portable::AllPortable>(&pcm, &stop, 4).unwrap();
+    let a = plan
+        .compute_serial_with::<portable::AllPortable>(&pcm, &stop)
+        .unwrap();
+    let b = plan
+        .compute_parallel_with::<portable::AllPortable>(&pcm, &stop, 4)
+        .unwrap();
     identical(&a, &b);
     identical(
-        &a.into_grouper_workers::<portable::AllPortable>(&stop, 1).unwrap(),
-        &b.into_grouper_workers::<portable::AllPortable>(&stop, 4).unwrap(),
+        &a.into_grouper_workers::<portable::AllPortable>(&stop, 1)
+            .unwrap(),
+        &b.into_grouper_workers::<portable::AllPortable>(&stop, 4)
+            .unwrap(),
     );
     identical(
-        &plan.compute_serial_with::<log_compat::TableSplit>(&pcm, &stop).unwrap(),
-        &plan.compute_parallel_with::<log_compat::TableSplit>(&pcm, &stop, 4).unwrap(),
+        &plan
+            .compute_serial_with::<log_compat::TableSplit>(&pcm, &stop)
+            .unwrap(),
+        &plan
+            .compute_parallel_with::<log_compat::TableSplit>(&pcm, &stop, 4)
+            .unwrap(),
     );
 }
 
@@ -200,12 +226,13 @@ fn measured_hcqt_and_pcen_parallel() {
                 plan.compute_serial_with::<NativeMath>(&pcm, &stop)
             } else {
                 plan.compute_parallel_with::<NativeMath>(&pcm, &stop, count)
-            }.unwrap();
+            }
+            .unwrap();
             let hcqt = t.elapsed().as_nanos();
             let t = Instant::now();
-            let result = raw.into_grouper_workers::<NativeMath>(
-                &stop, if arm == 0 { 1 } else { count },
-            ).unwrap();
+            let result = raw
+                .into_grouper_workers::<NativeMath>(&stop, if arm == 0 { 1 } else { count })
+                .unwrap();
             let pcen = t.elapsed().as_nanos();
             if let Some(reference) = &serial_reference {
                 identical(reference, &result);
@@ -217,6 +244,8 @@ fn measured_hcqt_and_pcen_parallel() {
     }
     println!(
         "PN_SPECTRAL_FRONTEND workers={count} frames={} serial_ns={:?} parallel_ns={:?}",
-        pcm.len() / HOP, times[0], times[1],
+        pcm.len() / HOP,
+        times[0],
+        times[1],
     );
 }

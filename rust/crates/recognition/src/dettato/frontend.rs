@@ -212,9 +212,8 @@ impl Spectrum {
             let mut work = self.fft.scratch();
             let mut power = vec![0.; self.fft.bins()];
             for (i, row) in rows.chunks_exact_mut(width).enumerate() {
-                self.fft.centered_power(
-                    pcm, (first + i) * HOP, &mut work, &mut power, cancel,
-                )?;
+                self.fft
+                    .centered_power(pcm, (first + i) * HOP, &mut work, &mut power, cancel)?;
                 self.bands.apply(&power, row)?;
                 for value in row {
                     *value = transform(*value);
@@ -254,13 +253,17 @@ impl Features {
 
     fn into_grouper_with<M: FrontendMath>(self, cancel: &AtomicBool) -> Result<Self, String> {
         let workers = parallel::spectral_workers(
-            "pcen", self.channels, self.log_power.len().saturating_mul(20),
+            "pcen",
+            self.channels,
+            self.log_power.len().saturating_mul(20),
         );
         self.into_grouper_workers::<M>(cancel, workers)
     }
 
     fn into_grouper_workers<M: FrontendMath>(
-        mut self, cancel: &AtomicBool, workers: usize,
+        mut self,
+        cancel: &AtomicBool,
+        workers: usize,
     ) -> Result<Self, String> {
         check(cancel)?;
         if self.log_power.len() != self.channels * self.frames * BINS || self.frames == 0 {
@@ -385,7 +388,9 @@ impl Plan {
     ) -> Result<Features, String> {
         let frames = pcm.len() / HOP;
         let workers = parallel::spectral_workers(
-            "hcqt", frames, frames.saturating_mul(self.extended_bins).saturating_mul(64),
+            "hcqt",
+            frames,
+            frames.saturating_mul(self.extended_bins).saturating_mul(64),
         );
         if workers == 1 {
             self.compute_serial_with::<M>(pcm, cancel)
@@ -412,14 +417,16 @@ impl Plan {
             extended_power: vec![0.; frames * self.extended_bins],
         };
         // Write directly into the already allocated final feature maps.
-        self.long.fill_rows(pcm, &mut result.extended_power, cancel, workers, |v| v)?;
+        self.long
+            .fill_rows(pcm, &mut result.extended_power, cancel, workers, |v| v)?;
         let width = frames * BINS;
         let (harmonic, short_maps) = result.log_power.split_at_mut(self.shifts.len() * width);
         let extended = &result.extended_power;
         parallel::blocks(harmonic, width, workers, |first, rows| {
             for (c, channel) in rows.chunks_exact_mut(width).enumerate() {
                 let offset = self.shifts[first + c];
-                for (row, bands) in channel.chunks_exact_mut(BINS)
+                for (row, bands) in channel
+                    .chunks_exact_mut(BINS)
                     .zip(extended.chunks_exact(self.extended_bins))
                 {
                     check(cancel)?;

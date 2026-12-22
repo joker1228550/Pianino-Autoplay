@@ -78,6 +78,9 @@ jobs:
       - name: Build original native four-graph inference host
         working-directory: rust
         run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Install pinned evaluation-only float WAV reader
+        shell: bash
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
       - name: Compare actual serial and parallel full model results
         shell: bash
         run: |
