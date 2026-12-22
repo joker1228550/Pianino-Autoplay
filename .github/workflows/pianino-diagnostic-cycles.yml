@@ -51,6 +51,7 @@ jobs:
         run: |
           cargo test --release --frozen -p pianino-neon --bin pianino-neon accessibility::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_stable_scene_publication -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_navigation -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
@@ -113,6 +114,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Semantic identity test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_stable_scene_publication -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Semantic publication comparison failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_navigation -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Indexed semantic navigation comparison failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon collection::tests
           if ($LASTEXITCODE -ne 0) { throw 'Library query or selection regression' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture

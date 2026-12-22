@@ -3,7 +3,7 @@
 //! UseComThreading confines all other callbacks to the owner STA.
 use super::*;
 mod text;
-use crate::accessibility::{Bounds, Node, Role, Ticket};
+use crate::accessibility::{Bounds, Direction, Node, Role, Ticket};
 use ffi::*;
 use std::{
     ffi::c_void,
@@ -270,10 +270,13 @@ extern "system" fn pattern(p: *mut Interface, pattern: i32, out: *mut *mut Inter
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, _) = match live(p) {
-            Ok(v) => v,
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
+        if o.bridge.lock().resolve(&o.ticket).is_none() {
+            return UNAVAILABLE;
+        }
         let slot = match pattern {
             10000 => INVOKE_SLOT,
             10001 => SELECTION_SLOT,
@@ -442,43 +445,28 @@ extern "system" fn navigate(p: *mut Interface, direction: i32, out: *mut *mut In
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, node) = match live(p) {
-            Ok(v) => v,
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
-        let id = {
-            let state = o.bridge.lock();
-            let nodes = &state.scene.nodes;
-            match direction {
-                0 => (!node.parent.is_empty()).then_some(node.parent),
-                1 | 2 => {
-                    let rows: Vec<_> = nodes
-                        .iter()
-                        .filter(|n| n.parent == node.parent && n.id != "pianino.studio")
-                        .collect();
-                    let at = rows.iter().position(|n| n.id == node.id);
-                    at.and_then(|at| {
-                        if direction == 1 {
-                            rows.get(at + 1)
-                        } else {
-                            at.checked_sub(1).and_then(|i| rows.get(i))
-                        }
-                    })
-                    .map(|n| n.id.clone())
-                }
-                3 => nodes
-                    .iter()
-                    .find(|n| n.parent == node.id)
-                    .map(|n| n.id.clone()),
-                4 => nodes
-                    .iter()
-                    .rev()
-                    .find(|n| n.parent == node.id)
-                    .map(|n| n.id.clone()),
-                _ => return INVALID_ARGUMENT,
-            }
+        let direction = match direction {
+            0 => Direction::Parent,
+            1 => Direction::Next,
+            2 => Direction::Previous,
+            3 => Direction::First,
+            4 => Direction::Last,
+            _ => return INVALID_ARGUMENT,
         };
-        related(o, id, FRAGMENT_SLOT, out)
+        let target = o.bridge.lock().relative(&o.ticket, direction);
+        let Some(target) = target else {
+            return UNAVAILABLE;
+        };
+        write(
+            out,
+            target.map_or(null_mut(), |t| {
+                super::reference(&o.bridge, &t, FRAGMENT_SLOT)
+            }),
+        )
     })
 }
 extern "system" fn runtime_id(p: *mut Interface, out: *mut *mut c_void) -> Hr {
@@ -511,9 +499,16 @@ extern "system" fn runtime_id(p: *mut Interface, out: *mut *mut c_void) -> Hr {
     })
 }
 extern "system" fn bounds(p: *mut Interface, out: *mut Bounds) -> Hr {
-    protect(|| match live(p) {
-        Ok((_, n)) => write(out, n.bounds),
-        Err(e) => e,
+    protect(|| {
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
+            Err(e) => return e,
+        };
+        let state = o.bridge.lock();
+        match state.resolve(&o.ticket) {
+            Some(n) => write(out, n.bounds),
+            None => UNAVAILABLE,
+        }
     })
 }
 extern "system" fn embedded(p: *mut Interface, out: *mut *mut c_void) -> Hr {
@@ -735,19 +730,12 @@ extern "system" fn selection(p: *mut Interface, out: *mut *mut c_void) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, n) = match live(p) {
-            Ok(v) => v,
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
-        let tickets: Vec<_> = {
-            let state = o.bridge.lock();
-            state
-                .scene
-                .nodes
-                .iter()
-                .filter(|row| row.parent == n.id && row.selected == Some(true))
-                .filter_map(|row| state.ticket(&row.id))
-                .collect()
+        let Some(tickets) = o.bridge.lock().selected_children(&o.ticket) else {
+            return UNAVAILABLE;
         };
         // SAFETY: VT_UNKNOWN SAFEARRAY takes its own AddRef for each inserted
         // interface. Release our temporary references after each insertion.
