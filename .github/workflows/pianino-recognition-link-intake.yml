@@ -40,12 +40,12 @@ jobs:
           sparse-checkout: |
             rust
             Release3187Upgrade/Current
-      - name: Check formatting
-        if: runner.os == 'Linux'
-        run: cargo fmt --all --check
       - name: Native companion intake and existing HTTP policies
         run: |
           cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
           cargo test --frozen -p pianino-neon --bin pianino-neon network::
       - name: Clippy
         run: cargo clippy --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon -- -D warnings
+      - name: Check formatting
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check

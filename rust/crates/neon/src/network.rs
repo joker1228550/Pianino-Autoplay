@@ -3,14 +3,14 @@
 //! No cookies, proxy credentials or profile URLs are imported by either path.
 mod address;
 pub(crate) mod catalog;
+#[cfg(windows)]
+mod checked_transport;
 mod http;
 mod page;
 #[cfg(test)]
 mod tests;
 #[cfg(windows)]
 mod tls;
-#[cfg(windows)]
-mod checked_transport;
 #[cfg(windows)]
 mod transport;
 

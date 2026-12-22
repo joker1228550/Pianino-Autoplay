@@ -406,4 +406,5 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
 }
 
 #[cfg(test)]
+#[path = "recognition_link/tests.rs"]
 mod tests;
