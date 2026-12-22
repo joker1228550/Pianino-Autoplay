@@ -79,8 +79,8 @@ const PHASE: &str = "Клавиша недоступна в текущей фа�
 pub struct Ledger<B: InputBackend> {
     backend: B,
     session: u64,
-    voice: VoiceKey,
-    interaction: PhysicalKey,
+    voice: Option<VoiceKey>,
+    interaction: Option<PhysicalKey>,
     auto_interaction: bool,
     interaction_done: bool,
     music: [bool; 256],
@@ -110,6 +110,66 @@ impl<B: InputBackend> Ledger<B> {
         {
             return Err("Недопустимое назначение клавиши взаимодействия.".into());
         }
+        let (music, pitches) = Self::music_layout(layout)?;
+        let voice_index = slot(voice.physical()).ok_or("Неизвестная голосовая клавиша.")?;
+        if shortcuts.iter().any(|&key| !voice.allows_action_key(key)) {
+            return Err("Горячая клавиша образует системное сочетание с удерживаемым Alt.".into());
+        }
+        if music[voice_index]
+            || VoiceKey::validate(voice.physical(), interaction, shortcuts).is_err()
+        {
+            return Err("Голосовая клавиша конфликтует с раскладкой или командами.".into());
+        }
+        if !backend.target_current() {
+            return Err(UNSAFE.into());
+        }
+        Ok(Self {
+            backend,
+            session,
+            voice: Some(voice),
+            interaction: Some(interaction),
+            auto_interaction,
+            interaction_done: false,
+            music,
+            held: [None; 256],
+            pitches,
+            sounding: [None; 256],
+            phase: Phase::Preparing,
+        })
+    }
+
+    /// Explicit notes-only owner. No voice or seating command can be
+    /// issued; the musician must manually sit at the selected piano.
+    pub fn new_music_only(
+        backend: B,
+        session: u64,
+        layout: &Layout,
+        shortcuts: &[PhysicalKey],
+    ) -> Result<Self, String> {
+        let (music, pitches) = Self::music_layout(layout)?;
+        if session == 0
+            || !music.iter().any(|&key| key)
+            || shortcuts.iter().any(|key| !slot(*key).is_some_and(|i| !music[i]))
+            || !backend.target_current()
+        {
+            return Err("Недопустимая цель или конфликт музыкальных клавиш.".into());
+        }
+        Ok(Self {
+            backend,
+            session,
+            voice: None,
+            interaction: None,
+            auto_interaction: false,
+            interaction_done: false,
+            music,
+            held: [None; 256],
+            pitches,
+            sounding: [None; 256],
+            phase: Phase::Preparing,
+        })
+    }
+
+    fn music_layout(layout: &Layout) -> Result<([bool; 256], [[i16; 256]; 2]), String> {
         let mut music = [false; 256];
         let mut pitches = [[-1; 256]; 2];
         for (pitch, key) in layout
@@ -131,31 +191,7 @@ impl<B: InputBackend> Ledger<B> {
                 music[0x36] = true;
             }
         }
-        let voice_index = slot(voice.physical()).ok_or("Неизвестная голосовая клавиша.")?;
-        if shortcuts.iter().any(|&key| !voice.allows_action_key(key)) {
-            return Err("Горячая клавиша образует системное сочетание с удерживаемым Alt.".into());
-        }
-        if music[voice_index]
-            || VoiceKey::validate(voice.physical(), interaction, shortcuts).is_err()
-        {
-            return Err("Голосовая клавиша конфликтует с раскладкой или командами.".into());
-        }
-        if !backend.target_current() {
-            return Err(UNSAFE.into());
-        }
-        Ok(Self {
-            backend,
-            session,
-            voice,
-            interaction,
-            auto_interaction,
-            interaction_done: false,
-            music,
-            held: [None; 256],
-            pitches,
-            sounding: [None; 256],
-            phase: Phase::Preparing,
-        })
+        Ok((music, pitches))
     }
 
     pub fn phase(&self) -> Phase {
@@ -167,13 +203,23 @@ impl<B: InputBackend> Ledger<B> {
     }
 
     pub fn matches_config(&self, config: super::launch::Config) -> bool {
-        self.voice == config.voice
-            && self.interaction == config.interaction
+        self.voice == Some(config.voice)
+            && self.interaction == Some(config.interaction)
             && self.auto_interaction == config.automatic_interaction
     }
 
+    pub fn is_music_only(&self) -> bool {
+        self.voice.is_none() && self.interaction.is_none()
+    }
+
     pub fn voice_held(&self) -> bool {
-        self.held[slot(self.voice.physical()).expect("validated key")] == Some(Owner::Voice)
+        self.voice.is_some_and(|voice| {
+            self.held[slot(voice.physical()).expect("validated key")] == Some(Owner::Voice)
+        })
+    }
+
+    fn voice_ready(&self) -> bool {
+        self.voice.is_none() || self.voice_held()
     }
 
     pub fn held_count(&self) -> usize {
@@ -279,7 +325,8 @@ impl<B: InputBackend> Ledger<B> {
         if self.phase != Phase::Preparing {
             return Err(PHASE.into());
         }
-        self.press(self.voice.physical(), Owner::Voice)
+        let voice = self.voice.ok_or(PHASE)?;
+        self.press(voice.physical(), Owner::Voice)
     }
 
     /// The caller must execute the 1000 ms Launch delay first. The two
@@ -294,7 +341,7 @@ impl<B: InputBackend> Ledger<B> {
         {
             return Err(PHASE.into());
         }
-        self.press(self.interaction, Owner::Interaction)
+        self.press(self.interaction.ok_or(PHASE)?, Owner::Interaction)
     }
 
     pub fn interaction_up(&mut self, session: u64) -> Result<(), String> {
@@ -302,7 +349,7 @@ impl<B: InputBackend> Ledger<B> {
         if self.phase != Phase::Preparing {
             return Err(PHASE.into());
         }
-        self.release(self.interaction, Owner::Interaction)?;
+        self.release(self.interaction.ok_or(PHASE)?, Owner::Interaction)?;
         self.interaction_done = true;
         Ok(())
     }
@@ -312,7 +359,7 @@ impl<B: InputBackend> Ledger<B> {
     pub fn enter_playing(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
         if self.phase != Phase::Preparing
-            || !self.voice_held()
+            || !self.voice_ready()
             || self.auto_interaction && !self.interaction_done
         {
             return Err(PHASE.into());
@@ -327,7 +374,7 @@ impl<B: InputBackend> Ledger<B> {
     pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
         if self.phase != Phase::Playing
-            || !self.voice_held()
+            || !self.voice_ready()
             || !slot(key).is_some_and(|i| self.music[i])
         {
             return Err(PHASE.into());
@@ -367,7 +414,7 @@ impl<B: InputBackend> Ledger<B> {
             return Err(PHASE.into());
         }
         self.release_owner(Owner::Music)?;
-        if !self.backend.target_current() || !self.voice_held() {
+        if !self.backend.target_current() || !self.voice_ready() {
             return self.fault(UNSAFE);
         }
         self.phase = Phase::Paused;
@@ -379,7 +426,7 @@ impl<B: InputBackend> Ledger<B> {
         if self.phase != Phase::Paused {
             return Err(PHASE.into());
         }
-        if !self.backend.target_current() || !self.voice_held() {
+        if !self.backend.target_current() || !self.voice_ready() {
             return self.fault(UNSAFE);
         }
         self.phase = Phase::Playing;
@@ -495,6 +542,35 @@ mod tests {
         l.interaction_up(1).unwrap();
         l.enter_playing(1).unwrap();
         l
+    }
+
+    #[test]
+    fn music_only_ledger_releases_only_owned_notes_and_rejects_voice_and_seating() {
+        let backend = Backend::new();
+        let mut l = Ledger::new_music_only(backend.clone(), 1, &layout(), &[F8]).unwrap();
+        assert!(l.hold_voice(1).is_err());
+        assert!(l.interaction_down(1).is_err());
+        assert!(l.interaction_up(1).is_err());
+        assert!(l.music_down(1, A).is_err());
+        assert!(!l.voice_held());
+        l.enter_playing(1).unwrap();
+        assert!(l.music_down(1, F8).is_err());
+        l.music_down(1, SHIFT).unwrap();
+        l.music_down(1, A).unwrap();
+        l.pause(1).unwrap();
+        assert_eq!(l.held_count(), 0);
+        l.resume(1).unwrap();
+        l.music_down(1, E).unwrap(); // E is an actual piano note, not seating
+        backend.0.borrow_mut().focus = false;
+        assert!(l.music_down(1, A).is_err());
+        l.stop(1).unwrap();
+        assert_eq!(l.phase(), Phase::Stopped);
+        assert_eq!(l.held_count(), 0);
+        assert_eq!(backend.0.borrow().edges, vec![
+            (SHIFT, Edge::Down), (A, Edge::Down), (A, Edge::Up),
+            (SHIFT, Edge::Up), (E, Edge::Down), (E, Edge::Up),
+        ]);
+        assert!(Ledger::new_music_only(Backend::new(), 2, &layout(), &[A]).is_err());
     }
 
     #[test]

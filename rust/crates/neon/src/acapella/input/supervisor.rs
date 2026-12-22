@@ -342,6 +342,34 @@ impl Supervisor {
         session: u64,
         authorized: bool,
     ) -> Result<Self, String> {
+        Self::start_policy(
+            root, selection, layout, session, authorized,
+            config.voice.physical().0, config.interaction.0,
+        )
+    }
+
+    /// Same independently supervised cleanup lease; no microphone or
+    /// seating key is authorized in the child protocol.
+    pub fn start_music_only(
+        root: &Path,
+        selection: &Selection,
+        layout: &Layout,
+        session: u64,
+        authorized: bool,
+    ) -> Result<Self, String> {
+        Self::start_policy(root, selection, layout, session, authorized, 0, 0)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn start_policy(
+        root: &Path,
+        selection: &Selection,
+        layout: &Layout,
+        session: u64,
+        authorized: bool,
+        voice: u16,
+        interaction: u16,
+    ) -> Result<Self, String> {
         if !authorized || session == 0 || !root.is_absolute() {
             return Err("Нужен явный допуск сеанса P09.".into());
         }
@@ -380,8 +408,8 @@ impl Supervisor {
                 progress: os::duplicate_event(progress.event.raw(), process)?,
                 token: target.token(),
                 parent_pid: std::process::id(),
-                voice: config.voice.physical().0,
-                interaction: config.interaction.0,
+                voice,
+                interaction,
                 music,
                 root: root.to_path_buf(),
             }

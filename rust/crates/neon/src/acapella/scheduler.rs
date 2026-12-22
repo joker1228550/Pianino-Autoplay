@@ -60,6 +60,21 @@ impl KeyPlan {
         )
     }
 
+    pub fn prepare_midi_only(review: &Review, layout: &Layout) -> Result<Self, &'static str> {
+        let deadlines = review.midi_only_deadlines(layout)?;
+        let duration = review
+            .song
+            .tempo_map
+            .tick_to_frame(review.song.duration_ticks, RATE)
+            .ok_or(INVALID)?;
+        Self::from_deadlines_with_timeline(
+            &deadlines,
+            duration,
+            review.report.after,
+            Timeline::midi_only,
+        )
+    }
+
     pub(super) fn from_deadlines(
         deadlines: &[KeyDeadline],
         midi_frames: u64,
@@ -67,6 +82,18 @@ impl KeyPlan {
         vocal_frames: u64,
         offset_ms: i64,
         correction_ms: i64,
+    ) -> Result<Self, &'static str> {
+        let effective_offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
+        Self::from_deadlines_with_timeline(deadlines, midi_frames, timing, |frames| {
+            Timeline::new(frames, vocal_frames, effective_offset)
+        })
+    }
+
+    pub(super) fn from_deadlines_with_timeline(
+        deadlines: &[KeyDeadline],
+        midi_frames: u64,
+        timing: Timing,
+        timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
         if deadlines.is_empty() || midi_frames == 0 || !timing.fits() {
             return Err(INVALID);
@@ -122,12 +149,7 @@ impl KeyPlan {
             .frame
             .checked_add(1)
             .ok_or(INVALID)?;
-        let effective_offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
-        let timeline = Timeline::new(
-            midi_frames.max(physical_end),
-            vocal_frames,
-            effective_offset,
-        )?;
+        let timeline = timeline(midi_frames.max(physical_end))?;
         for e in &mut events {
             e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
         }
@@ -503,6 +525,23 @@ mod tests {
 
     fn plan(edges: &[KeyDeadline], offset: i64, correction: i64) -> KeyPlan {
         KeyPlan::from_deadlines(edges, 4410, timing(), 4410, offset, correction).unwrap()
+    }
+
+    #[test]
+    fn midi_only_deadlines_keep_absolute_notes_without_vocal_frames() {
+        let edges = [deadline(100_000, 30, true), deadline(150_000, 30, false)];
+        let a = KeyPlan::from_deadlines_with_timeline(
+            &edges, RATE as u64, timing(), Timeline::midi_only,
+        )
+        .unwrap();
+        assert_eq!(a.timeline().vocal_frames(), 0);
+        assert_eq!(a.timeline().duration(), RATE as u64);
+        assert_eq!(a.timeline().midi_start(), 0);
+        assert_eq!(a.timeline().vocal_position(0), None);
+        assert_eq!(a.events()[0].frame, 4410);
+        assert_eq!(a.events()[1].frame, 6615);
+        let old = KeyPlan::from_deadlines(&edges, RATE as u64, timing(), 0, 0, 0);
+        assert!(old.is_err()); // vocal path still requires a real clip
     }
 
     #[test]
