@@ -1,6 +1,10 @@
 //! Exact sample selection before recognition. The existing whole-WAV path is
 //! unchanged; a range copies encoded frames without resampling or quantizing.
-use std::ops::Range;
+use std::{
+    io::{Read, Seek, SeekFrom},
+    ops::Range,
+    sync::atomic::AtomicBool,
+};
 
 const BAD: &str = "Нужен корректный WAV PCM16/float32 с одним блоком звука.";
 const RANGE: &str = "Выберите непустой фрагмент внутри записи, не длиннее 30 минут.";
@@ -186,21 +190,30 @@ struct View<'a> {
     span: Span,
 }
 
-fn view(source: &[u8], selection: Selection) -> Result<View<'_>, &'static str> {
-    let stop = std::sync::atomic::AtomicBool::new(false);
-    let layout = pianino_recognition::audio::selection_layout(source, &stop).map_err(|_| BAD)?;
-    let format = &source[layout.format];
-    let data = layout.data;
+struct FileView {
+    header: Vec<u8>,
+    data: Range<usize>,
+    span: Span,
+}
+
+fn layout_view(
+    layout: pianino_recognition::audio::SelectionLayout,
+    format: &[u8],
+    selection: Selection,
+) -> Result<FileView, &'static str> {
     let rate = layout.rate;
     let stride = layout.frame_bytes;
     let source_frames = layout.frames;
     let chosen = selection.frames(rate, source_frames)?;
-    let first = data.start + chosen.start as usize * stride;
-    let end = data.start + chosen.end as usize * stride;
-    let pcm = &source[first..end];
+    let first = layout.data.start + chosen.start as usize * stride;
+    let end = layout.data.start + chosen.end as usize * stride;
+    if end > layout.data.end || first >= end {
+        return Err(BAD);
+    }
+    let pcm_len = end - first;
     let size = 12usize
         .checked_add(8 + format.len())
-        .and_then(|n| n.checked_add(8 + pcm.len()))
+        .and_then(|n| n.checked_add(8 + pcm_len))
         .ok_or(BAD)?;
     if size > SOURCE_LIMIT {
         return Err(BAD);
@@ -212,10 +225,10 @@ fn view(source: &[u8], selection: Selection) -> Result<View<'_>, &'static str> {
     header.extend_from_slice(&(format.len() as u32).to_le_bytes());
     header.extend_from_slice(format);
     header.extend_from_slice(b"data");
-    header.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
-    Ok(View {
+    header.extend_from_slice(&(pcm_len as u32).to_le_bytes());
+    Ok(FileView {
         header,
-        pcm,
+        data: first..end,
         span: Span {
             rate,
             source_frames,
@@ -223,6 +236,83 @@ fn view(source: &[u8], selection: Selection) -> Result<View<'_>, &'static str> {
             end: chosen.end,
         },
     })
+}
+
+fn view(source: &[u8], selection: Selection) -> Result<View<'_>, &'static str> {
+    let stop = AtomicBool::new(false);
+    let layout = pianino_recognition::audio::selection_layout(source, &stop).map_err(|_| BAD)?;
+    let format = &source[layout.format.clone()];
+    let view = layout_view(layout, format, selection)?;
+    Ok(View {
+        header: view.header,
+        pcm: &source[view.data],
+        span: view.span,
+    })
+}
+
+fn reader_view(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    selection: Selection,
+) -> Result<FileView, &'static str> {
+    let stop = AtomicBool::new(false);
+    let layout = pianino_recognition::audio::selection_layout_reader(input, size, &stop)
+        .map_err(|_| BAD)?;
+    let mut format = [0u8; 40];
+    let len = layout.format.len();
+    input.seek(SeekFrom::Start(layout.format.start as u64)).map_err(|_| BAD)?;
+    input.read_exact(&mut format[..len]).map_err(|_| BAD)?;
+    let view = layout_view(layout, &format[..len], selection)?;
+    input.seek(SeekFrom::Start(view.data.start as u64)).map_err(|_| BAD)?;
+    Ok(view)
+}
+
+/// Materialize only the exact selected frames. Caller owns the stable
+/// descriptor and checks the full original digest independently.
+pub fn prepare_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    selection: Selection,
+) -> Result<Prepared, &'static str> {
+    let view = reader_view(input, size, selection)?;
+    let mut bytes = view.header;
+    let total = bytes.len() + view.data.len();
+    bytes.try_reserve_exact(view.data.len())
+        .map_err(|_| "Недостаточно памяти для выбранного участка.")?;
+    // Bounded reads avoid a second PCM allocation or reading unused audio.
+    let mut scratch = [0u8; 65536];
+    while bytes.len() < total {
+        let n = (total - bytes.len()).min(scratch.len());
+        input.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+        bytes.extend_from_slice(&scratch[..n]);
+    }
+    validate(&bytes)?;
+    Ok(Prepared { bytes, span: view.span })
+}
+
+/// Compare committed selected PCM to its original without reading the
+/// whole original into a Vec. The previous exact byte contract is unchanged.
+pub fn verify_prepared_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    selection: Selection,
+    prepared: &[u8],
+) -> Result<Span, &'static str> {
+    let view = reader_view(input, size, selection)?;
+    if prepared.len() != view.header.len() + view.data.len()
+        || !prepared.starts_with(&view.header)
+    {
+        return Err(BAD);
+    }
+    let mut scratch = [0u8; 65536];
+    for block in prepared[view.header.len()..].chunks(scratch.len()) {
+        input.read_exact(&mut scratch[..block.len()]).map_err(|_| BAD)?;
+        if scratch[..block.len()] != *block {
+            return Err(BAD);
+        }
+    }
+    validate(prepared)?;
+    Ok(view.span)
 }
 
 fn validate(bytes: &[u8]) -> Result<(), &'static str> {
@@ -470,6 +560,32 @@ mod tests {
                 )
                 .is_err()
             );
+        }
+    }
+
+    #[test]
+    fn file_backed_ranges_and_readback_match_original_bytes_and_headers() {
+        use std::io::Cursor;
+        let source = wav(48000, &(0..120000).map(|i| (i % 32749) as i16).collect::<Vec<_>>());
+        let size = source.len() as u64;
+        for request in [
+            Selection { start_us: 0, end_us: None },
+            Selection { start_us: 10001, end_us: Some(1700001) },
+        ] {
+            let original = prepare(&source, request).unwrap();
+            let actual = prepare_reader(&mut Cursor::new(&source), size, request).unwrap();
+            assert_eq!(actual.bytes, original.bytes);
+            assert_eq!(actual.span, original.span);
+            assert_eq!(
+                verify_prepared_reader(&mut Cursor::new(&source), size, request, &actual.bytes).unwrap(),
+                actual.span,
+            );
+            for at in [0, 4, 20, 40, 44, actual.bytes.len()-1] {
+                let mut changed = actual.bytes.clone();
+                changed[at] ^= 1;
+                assert!(verify_prepared_reader(&mut Cursor::new(&source), size, request, &changed).is_err());
+            }
+            assert!(prepare_reader(&mut Cursor::new(&source), size-1, request).is_err());
         }
     }
 

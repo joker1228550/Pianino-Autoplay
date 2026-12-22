@@ -94,6 +94,32 @@ impl Codec {
         };
         if valid { Ok(()) } else { Err(BAD.into()) }
     }
+
+    /// Header/container validation for an already admitted local file.
+    /// No decoder is reopened for a committed job. Keep the historical
+    /// 512 MiB metadata ceiling for previously valid local MP4 containers.
+    pub fn verify_reader(
+        self,
+        input: &mut (impl Read + Seek),
+        size: u64,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if size < 4 || size > SOURCE_LIMIT as u64 {
+            return Err(BAD.into());
+        }
+        input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+        match self {
+            Self::M4aAac | Self::Mp4Aac => isobmff::verify_reader_with_limit(
+                input, size, self == Self::Mp4Aac, stop, SOURCE_LIMIT,
+            ),
+            _ => {
+                let mut header = [0u8; 4];
+                input.read_exact(&mut header).map_err(|_| BAD)?;
+                self.verify_header(&header)
+            }
+        }
+    }
 }
 
 struct Lease {
@@ -462,13 +488,13 @@ impl Collect {
     }
 }
 
-pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<Prepared, String> {
-    check(stop)?;
-    let codec = Codec::from_path(path).ok_or(BAD)?;
-    let mut lease = Lease::open(path, stop)?;
-    let original = lease.bytes(stop)?;
-    codec.verify_header(&original)?;
-    let mut decoder = Decoder::open(path, codec, stop)?;
+fn decode_selection(
+    lease: &Lease,
+    codec: Codec,
+    selection: Selection,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, Span, u16), String> {
+    let mut decoder = Decoder::open(&lease.path, codec, stop)?;
     let channels = decoder.channels();
     let mut out = Collect::new(decoder.rate(), channels, selection)?;
     let mut block = [0.; BLOCK * 2];
@@ -483,9 +509,20 @@ pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<P
         }
         out.push(&block[..n * usize::from(channels)])?;
     }
+    drop(decoder);
     lease.check(stop)?;
-    // On Windows the read lease forbids concurrent mutation. Verify encoded
-    // bytes again on platforms where the OS has no mandatory share lease.
+    let (bytes, span) = out.finish()?;
+    Ok((bytes, span, channels))
+}
+
+pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<Prepared, String> {
+    check(stop)?;
+    let codec = Codec::from_path(path).ok_or(BAD)?;
+    let mut lease = Lease::open(path, stop)?;
+    let original = lease.bytes(stop)?;
+    codec.verify_header(&original)?;
+    let (bytes, span, channels) = decode_selection(&lease, codec, selection, stop)?;
+    // Preserve the original public in-memory compatibility path.
     #[cfg(not(windows))]
     {
         lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
@@ -493,14 +530,49 @@ pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<P
             return Err(CHANGED.into());
         }
     }
+    lease.check(stop)?;
+    Ok(Prepared { original, bytes, codec, channels, span })
+}
+
+/// Read the original through a stable lease, retaining only its exact
+/// digest and the selected PCM. Same native decode and frame clock as
+/// prepare; no encoded image or second full decode is retained.
+pub struct VerifiedSelection {
+    pub original_bytes: u64,
+    pub original_digest: [u8; 32],
+    pub bytes: Vec<u8>,
+    pub codec: Codec,
+    pub channels: u16,
+    pub span: Span,
+}
+
+pub fn prepare_verified(
+    path: &Path,
+    selection: Selection,
+    stop: &AtomicBool,
+) -> Result<VerifiedSelection, String> {
     check(stop)?;
-    let (bytes, span) = out.finish()?;
-    Ok(Prepared {
-        original,
-        bytes,
-        codec,
-        channels,
-        span,
+    let codec = Codec::from_path(path).ok_or(BAD)?;
+    let mut lease = Lease::open(path, stop)?;
+    codec.verify_reader(&mut lease.file, lease.bytes, stop)?;
+    lease.check(stop)?;
+    lease.file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    let original_digest = pianino_midi::project_file::sha256_reader(&mut lease.file, stop)
+        .map_err(|_| BAD)?;
+    lease.check(stop)?;
+    let (bytes, span, channels) = decode_selection(&lease, codec, selection, stop)?;
+    #[cfg(not(windows))]
+    {
+        lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
+        if pianino_midi::project_file::sha256_reader(&mut lease.file, stop).map_err(|_| CHANGED)?
+            != original_digest
+        {
+            return Err(CHANGED.into());
+        }
+    }
+    lease.check(stop)?;
+    Ok(VerifiedSelection {
+        original_bytes: lease.bytes, original_digest, bytes, codec, channels, span,
     })
 }
 

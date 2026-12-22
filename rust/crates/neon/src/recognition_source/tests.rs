@@ -263,3 +263,36 @@ fn verify_encoded_stream_matches_prepared_geometry_and_hash_without_selected_pcm
     broken.pop();
     assert!(verify_encoded_source(&folder.file("truncated.ogg", &broken), &stop).is_err());
 }
+
+
+#[test]
+fn verified_selection_matches_exact_previous_native_pcm_and_original_digest() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let cases: &[(&str, &[u8])] = &[
+        ("mono.ogg", MONO),
+        ("stereo.ogg", STEREO),
+        #[cfg(windows)]
+        ("native.mp3", include_bytes!("../../../../fixtures/p09/synthetic.mp3")),
+        #[cfg(windows)]
+        ("native.flac", include_bytes!("../../../../fixtures/p09/synthetic.flac")),
+        #[cfg(windows)]
+        ("native.m4a", include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a")),
+        #[cfg(windows)]
+        ("native.mp4", include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4")),
+    ];
+    let range = Selection { start_us: 10001, end_us: Some(30001) };
+    for &(name, raw) in cases {
+        let path = folder.file(name, raw);
+        for request in [whole(), range] {
+            let before = prepare(&path, request, &stop).unwrap();
+            let after = prepare_verified(&path, request, &stop).unwrap();
+            assert_eq!(before.bytes, after.bytes);
+            assert_eq!((before.span, before.codec, before.channels), (after.span, after.codec, after.channels));
+            assert_eq!(after.original_bytes, raw.len() as u64);
+            assert_eq!(after.original_digest, pianino_midi::project_file::sha256(raw));
+            assert_eq!(fs::read(&path).unwrap(), raw);
+        }
+        assert!(prepare_verified(&path, range, &AtomicBool::new(true)).is_err());
+    }
+}

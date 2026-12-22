@@ -279,13 +279,19 @@ pub struct SelectionLayout {
 }
 
 pub fn selection_layout(bytes: &[u8], cancel: &AtomicBool) -> Result<SelectionLayout, String> {
-    let directory = directory_bounded(
-        &mut std::io::Cursor::new(bytes),
-        bytes.len() as u64,
-        true,
-        10_800,
-        cancel,
-    )?;
+    selection_layout_reader(&mut std::io::Cursor::new(bytes), bytes.len() as u64, cancel)
+}
+
+/// Shared structural admission for in-memory and stable file-backed ranges.
+/// The selected PCM is independently checked; the original need not fit RAM.
+pub fn selection_layout_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    cancel: &AtomicBool,
+) -> Result<SelectionLayout, String> {
+    check(cancel)?;
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    let directory = directory_bounded(input, size, true, 10_800, cancel)?;
     Ok(SelectionLayout {
         rate: directory.format.rate as u32,
         channels: directory.format.channels as u16,
