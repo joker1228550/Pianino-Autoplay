@@ -1,0 +1,47 @@
+name: Pianino model selection storage and integrated lint
+on:
+  push:
+    branches: ['verification/model-rollback-and-ci-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-model-selection-portable-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Model choices and durable profile CAS
+        run: |
+          cargo test --frozen -p pianino-neon --lib model_package::selection
+          cargo test --frozen -p pianino-neon --bin pianino-neon model_selection_store::tests
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check

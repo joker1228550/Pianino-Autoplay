@@ -332,6 +332,28 @@ class Proof:
         self.action(111)
         self.wait(lambda: self.panel.text(113) == SELECTED and self.panel.enabled(111), "explicit repaired model Use")
         self.observe("reselected")
+        # A failed rollback must preserve b. Restoring the original exact
+        # signed bytes lets the ordinary companion re-authenticate a.
+        require(self.panel.enabled(116), "Previous verified generation not retained")
+        self.action(116)
+        self.wait(lambda: self.panel.enabled(116) and
+                  self.panel.text(113).startswith("Возврат отклонён."),
+                  "damaged previous model refused")
+        self.observe("rollback-refused")
+        (first / MODEL).write_bytes(self.values[MODEL])
+        self.action(116)
+        self.wait(lambda: self.panel.text(113) == "Предыдущая модель выбрана. Анализ не запущен."
+                  and self.panel.enabled(116) and self.panel.text(107) == str(first),
+                  "explicit verified rollback")
+        self.observe("rolled-back")
+        self.action(116)
+        self.wait(lambda: self.panel.text(113) == "Предыдущая модель выбрана. Анализ не запущен."
+                  and self.panel.enabled(116) and self.panel.text(107) == str(second),
+                  "explicit return to second generation")
+        self.observe("returned")
+        require(tree(first) == tree(second) == installed(self.values), "Rollback changed signed bytes")
+        # Keep historical negative fixture inventory for the independent reader.
+        (first / MODEL).write_bytes(corrupt(installed(self.values))[MODEL])
         panel = self.panel.hwnd
         self.action(114)
         self.wait(lambda: not self.ui.is_window(panel), "model panel clean close")

@@ -65,6 +65,8 @@ mod help;
 #[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]
+mod model_selection_store;
+#[cfg(any(windows, test))]
 use pianino_neon::keys;
 #[cfg(windows)]
 mod layer;

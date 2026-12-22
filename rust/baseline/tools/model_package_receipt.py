@@ -26,8 +26,9 @@ MODEL = "basic-pitch-icassp-2022.onnx"
 MODEL_HASH = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
 NO_PUBLISHER = "Ключ издателя моделей ещё не настроен в этой сборке."
 SELECTED = "Проверенная модель выбрана в распознавании. Анализ не запущен."
-IDS = tuple(range(101, 116)) + (201, 202, 203)
-STAGES = ("planned", "installed", "selected", "corrupt", "repaired", "reselected")
+IDS = tuple(range(101, 117)) + (201, 202, 203, 204, 205)
+STAGES = ("planned", "installed", "selected", "corrupt", "repaired", "reselected",
+          "rollback-refused", "rolled-back", "returned")
 CASES = (("ordinary_plan", False), ("ordinary_runtime_anchor", False),
          ("plan", True), ("install", True), ("check", True),
          ("duplicate", False), ("stale", False), ("signature", False),
@@ -53,6 +54,9 @@ TEST_RUNS = {
         "model_package::publisher::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
         "model_package::receipt::tests::archive_preview_requires_exact_container_identity_and_cannot_claim_installation",
         "model_package::receipt::tests::exact_receipt_rejects_trailing_or_injected_progress_status_and_paths",
+        "model_package::selection::tests::exact_generation_switch_rollback_and_repeat_are_explicit",
+        "model_package::selection::tests::stale_path_cross_engine_and_changed_identity_do_not_authorize_rollback",
+        "model_package::selection::tests::a_package_preview_or_mismatched_path_is_not_an_installed_choice",
         "model_package::tests::actual_cng_signature_checks_exact_signed_fixture_and_changed_inputs",
         "model_package::tests::current_native_inventory_is_the_only_accepted_graph_set",
         "model_package::tests::signature_domain_version_purpose_and_canonical_bounds_are_strict",
@@ -67,6 +71,11 @@ TEST_RUNS = {
         "new_generation_is_complete_verified_and_original_remains_byte_exact",
         "stale_sources_extra_files_wrong_journal_and_nested_targets_are_refused",
     )], []),
+    "selection-store": (["model_selection_store::tests::" + name for name in (
+        "independent_engine_histories_survive_restart_and_explicit_rollback",
+        "stale_writer_and_invalid_rollback_do_not_overwrite_verified_choice",
+        "corrupt_unknown_truncated_and_busy_files_are_preserved",
+    )], []),
     "zip": (["model_zip::tests::" + name for name in (
         "model_zip_store_deflate_and_envelope_share_strict_transport",
         "model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode",
@@ -74,6 +83,7 @@ TEST_RUNS = {
     "supervisor": (["win::recognition::command::tests::" + name for name in (
         "cancelled_preparation_never_launches_a_companion",
         "native_preparation_timeout_reaps_its_owned_process",
+        "link_pipe_separates_live_progress_from_the_exact_cancellation_error",
         "preparation_pipe_bound_is_enforced_and_short_bytes_remain_exact",
     )], ["win::recognition::command::tests::preparation_timeout_fixture"]),
     "owned-1": (["win::data::process::tests::companion_exit_closes_job_before_joining_output_readers"], []),
@@ -98,6 +108,10 @@ def sources():
         "rust/crates/neon/src/model_package.rs",
         "rust/crates/neon/src/model_package/manifest.rs",
         "rust/crates/neon/src/model_package/receipt.rs",
+        "rust/crates/neon/src/model_package/selection.rs",
+        "rust/crates/neon/src/model_selection_store.rs",
+        "rust/crates/neon/src/desktop_settings/disk.rs",
+        "rust/crates/neon/src/main.rs",
         "rust/crates/neon/src/model_package/archive.rs",
         "rust/crates/neon/src/bundle/zip.rs",
         "rust/crates/neon/src/bundle/zip/tests.rs",
@@ -417,6 +431,17 @@ def verify(report, output, binary, ordinary, commit):
             require(controls["113"]["text"] == SELECTED
                     and PureWindowsPath(o["selected_model"]).parts[-3:] == ("ui", root, MODEL),
                     "explicit Use did not select the verified generation")
+        if o["stage"] in ("rollback-refused", "rolled-back", "returned"):
+            root = "installed-a" if o["stage"] == "rolled-back" else "installed-b"
+            require(PureWindowsPath(o["selected_model"]).parts[-3:] == ("ui", root, MODEL)
+                    and controls["116"]["enabled"] is True
+                    and root in controls["204"]["text"], "Rollback selected another generation")
+            if o["stage"] == "rollback-refused":
+                require(controls["113"]["text"].startswith("Возврат отклонён."),
+                        "Damaged previous model was accepted")
+            else:
+                require(controls["113"]["text"] == "Предыдущая модель выбрана. Анализ не запущен.",
+                        "Verified rollback did not complete explicitly")
         if o["stage"] == "corrupt":
             require(controls["111"]["enabled"] is False, "corrupt model remains usable without repair")
     require(observations[0]["selected_model"] == observations[1]["selected_model"],
@@ -443,7 +468,7 @@ def verify(report, output, binary, ordinary, commit):
         require(command["response_sha256"] == digest(raw) and command["response_bytes"] == len(raw)
                 and parse_json(raw).get("ok") is True, "UIA command raw response differs")
     actions = report.get("native_actions", [])
-    require([a.get("id") for a in actions] == [101, 103, 104, 106, 111, 109, 104, 110, 111, 114],
+    require([a.get("id") for a in actions] == [101, 103, 104, 106, 111, 109, 104, 110, 111, 116, 116, 116, 114],
             "model UIA action order")
     require(PureWindowsPath(actions[0]["value"]).name == "deflate.zip",
             "native model install did not use the selected ZIP")

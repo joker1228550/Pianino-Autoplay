@@ -2,7 +2,7 @@
 //! path is explicit; Use is a separate recheck and never starts inference.
 use super::playback_settings::theme;
 use super::*;
-use pianino_neon::model_package::{NO_PUBLISHER, Receipt};
+use pianino_neon::model_package::{ModelChoice, ModelHistory, NO_PUBLISHER, Receipt};
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -25,13 +25,16 @@ const CANCEL: usize = 112;
 const STATUS: usize = 113;
 const CLOSE: usize = 114;
 const PICK_ZIP: usize = 115;
+const ROLLBACK: usize = 116;
+const ACTIVE: usize = 204;
+const PREVIOUS: usize = 205;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const WIDTH: i32 = 760;
 const HEIGHT: i32 = 570;
 const PALETTE: theme::Style = theme::Style {
     primary: &[PLAN, INSTALL, USE],
-    text: &[201, 202, 203],
+    text: &[201, 202, 203, ACTIVE, PREVIOUS],
     status: STATUS,
     source: STATUS,
 };
@@ -81,6 +84,7 @@ enum Action {
     Install,
     Repair,
     Use,
+    Rollback,
 }
 struct Observed {
     root: PathBuf,
@@ -100,6 +104,7 @@ struct Pending {
     cancel: recognition::command::Cancel,
     cancel_folder: Option<CancelFolder>,
     archive_preview: bool,
+    expected: Option<Receipt>,
 }
 struct Panel {
     hwnd: Handle,
@@ -110,6 +115,8 @@ struct Panel {
     checked: Option<Observed>,
     pending: Option<Pending>,
     closing: bool,
+    history: ModelHistory,
+    saved: ModelHistory,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -177,12 +184,49 @@ impl Panel {
             (INSTALL, idle && self.plan.is_some()),
             (REPAIR, idle && self.plan.is_some()),
             (USE, idle && self.checked.is_some()),
+            (ROLLBACK, idle && self.history.previous().is_some()),
             (CANCEL, !idle),
         ] {
             unsafe {
                 EnableWindow(child(self.hwnd, id), i32::from(available));
             }
         }
+    }
+
+    fn selection_labels(&self) {
+        let label = |prefix: &str, choice: Option<&ModelChoice>| {
+            choice.map_or_else(
+                || format!("{prefix}: —"),
+                |c| {
+                    let r = c.receipt();
+                    let name: String = c
+                        .root()
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("…")
+                        .chars()
+                        .take(24)
+                        .collect();
+                    format!(
+                        "{prefix}: {} · версия {} · {} · {name}",
+                        r.engine.name(),
+                        r.sequence,
+                        &r.manifest[..12]
+                    )
+                },
+            )
+        };
+        let (prefix, history) = if self.history.active().is_some() {
+            ("Выбрана", &self.history)
+        } else {
+            ("Сохранена (проверить)", &self.saved)
+        };
+        put(self.hwnd, ACTIVE, &label(prefix, history.active()));
+        put(
+            self.hwnd,
+            PREVIOUS,
+            &label("Предыдущая", history.previous()),
+        );
     }
 
     fn begin(&mut self, action: Action) -> Result<(), String> {
@@ -193,6 +237,7 @@ impl Panel {
         let root;
         let mut cancel_folder = None;
         let mut archive_preview = false;
+        let mut expected = None;
         match action {
             Action::Plan => {
                 root = path(self.hwnd, SOURCE)?;
@@ -213,17 +258,32 @@ impl Panel {
                     root.clone().into_os_string(),
                 ]);
             }
-            Action::Check | Action::Use => {
-                root = if action == Action::Use {
-                    self.checked
-                        .as_ref()
-                        .ok_or("Сначала проверьте установленную модель.")?
-                        .root
-                        .clone()
-                } else {
-                    path(self.hwnd, CURRENT)?
+            Action::Check | Action::Use | Action::Rollback => {
+                root = match action {
+                    Action::Use => {
+                        let selected = self
+                            .checked
+                            .as_ref()
+                            .ok_or("Сначала проверьте установленную модель.")?;
+                        if path(self.hwnd, CURRENT)? != selected.root {
+                            return Err("Выбран другой путь модели. Проверьте его заново.".into());
+                        }
+                        expected = Some(selected.receipt.clone());
+                        selected.root.clone()
+                    }
+                    Action::Rollback => {
+                        let previous = self
+                            .history
+                            .previous()
+                            .ok_or("Предыдущая проверенная модель недоступна.")?;
+                        expected = Some(previous.receipt().clone());
+                        previous.root().to_owned()
+                    }
+                    _ => path(self.hwnd, CURRENT)?,
                 };
-                self.checked = None;
+                if action != Action::Rollback {
+                    self.checked = None;
+                }
                 args.extend(["--models-check".into(), root.clone().into_os_string()]);
             }
             Action::Install | Action::Repair => {
@@ -251,6 +311,7 @@ impl Panel {
                 std::fs::create_dir(&control).map_err(|_| "Не удалось создать контроль отмены.")?;
                 let cancel = control.join("cancel");
                 cancel_folder = Some(CancelFolder(control));
+                expected = Some(plan.receipt.clone());
                 let archive = plan.receipt.archive_sha256.as_ref();
                 args.push(
                     match (action == Action::Repair, archive.is_some()) {
@@ -284,6 +345,7 @@ impl Panel {
             cancel,
             cancel_folder,
             archive_preview,
+            expected,
         });
         put(
             self.hwnd,
@@ -291,6 +353,7 @@ impl Panel {
             match action {
                 Action::Plan => "Проверяю подпись, состав и все файлы пакета…",
                 Action::Check | Action::Use => "Проверяю установленную модель и лицензии…",
+                Action::Rollback => "Повторно проверяю предыдущую модель перед возвратом…",
                 _ => {
                     "Проверяю пакет и записываю отдельную версию. Прежняя модель остаётся доступной."
                 }
@@ -352,6 +415,18 @@ impl Panel {
             {
                 return Err("Ответ относится к другой установке модели.".into());
             }
+            if let Some(expected) = &task.expected {
+                let identity_matches = receipt.engine == expected.engine
+                    && receipt.manifest == expected.manifest
+                    && receipt.sequence == expected.sequence
+                    && receipt.bytes == expected.bytes
+                    && receipt.files == expected.files;
+                if !identity_matches
+                    || matches!(task.action, Action::Use | Action::Rollback) && receipt != *expected
+                {
+                    return Err("Проверенная версия изменилась; выбор сохранён.".into());
+                }
+            }
             let text = format!(
                 "{} · версия {} · файлов: {} · {:.1} МиБ\nWindows x64 · Pianino 3.18.7 · Apache-2.0\nПодпись и все файлы проверены. {}",
                 receipt.engine.name(),
@@ -371,20 +446,25 @@ impl Panel {
                         receipt,
                     })
                 }
-                Action::Use => {
-                    recognition::use_managed_model(
-                        self.owner,
-                        receipt.engine.name(),
-                        Path::new(&receipt.path),
-                    )?;
+                Action::Use | Action::Rollback => {
+                    let rollback = task.action == Action::Rollback;
+                    let choice = ModelChoice::new(task.root.clone(), receipt.clone())?;
+                    self.history = recognition::use_managed_model(self.owner, choice, rollback)?;
+                    self.saved = self.history.clone();
+                    put(self.hwnd, CURRENT, &task.root.to_string_lossy());
                     self.checked = Some(Observed {
                         root: task.root,
                         receipt,
                     });
+                    self.selection_labels();
                     put(
                         self.hwnd,
                         STATUS,
-                        "Проверенная модель выбрана в распознавании. Анализ не запущен.",
+                        if rollback {
+                            "Предыдущая модель выбрана. Анализ не запущен."
+                        } else {
+                            "Проверенная модель выбрана в распознавании. Анализ не запущен."
+                        },
                     );
                     return Ok(());
                 }
@@ -400,8 +480,17 @@ impl Panel {
             Ok::<(), String>(())
         })();
         if let Err(error) = result {
-            put(self.hwnd, STATUS, &error);
+            put(
+                self.hwnd,
+                STATUS,
+                &if task.action == Action::Rollback {
+                    format!("Возврат отклонён. Текущая модель сохранена.\n{error}")
+                } else {
+                    error
+                },
+            );
         }
+        self.selection_labels();
         self.update();
         self.closing
     }
@@ -481,6 +570,7 @@ impl Panel {
             INSTALL => self.begin(Action::Install),
             REPAIR => self.begin(Action::Repair),
             USE => self.begin(Action::Use),
+            ROLLBACK => self.begin(Action::Rollback),
             _ => Ok(()),
         };
         if let Err(error) = result {
@@ -497,7 +587,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 18] {
+fn controls() -> [Control; 21] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -525,6 +615,7 @@ fn controls() -> [Control; 18] {
         button(PICK_SOURCE, "Папка…", 636, 40, 106),
         button(PLAN, "Проверить пакет", 18, 82, 224),
         button(PICK_ZIP, "Выбрать ZIP…", 254, 82, 190),
+        button(ROLLBACK, "Вернуть предыдущую", 456, 82, 286),
         label(202, "Новая папка установки или восстановления", 130),
         edit(DESTINATION, 156),
         button(PICK_DESTINATION, "Выбрать…", 636, 154, 106),
@@ -541,9 +632,11 @@ fn controls() -> [Control; 18] {
             class: "STATIC",
             text: "",
             style: 0,
-            rect: [18, 360, 724, 144],
+            rect: [18, 360, 724, 104],
         },
-        button(CLOSE, "Закрыть", 552, 516, 190),
+        label(ACTIVE, "", 470),
+        label(PREVIOUS, "", 492),
+        button(CLOSE, "Закрыть", 552, 526, 190),
     ]
 }
 
@@ -657,7 +750,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(owner: Handle) -> Result<(), String> {
+pub(super) fn open(
+    owner: Handle,
+    history: ModelHistory,
+    saved: ModelHistory,
+    warning: Option<String>,
+) -> Result<(), String> {
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             SetForegroundWindow(hwnd);
@@ -719,6 +817,8 @@ pub(super) fn open(owner: Handle) -> Result<(), String> {
             checked: None,
             pending: None,
             closing: false,
+            history,
+            saved,
         }))
     });
     for c in controls() {
@@ -755,13 +855,32 @@ pub(super) fn open(owner: Handle) -> Result<(), String> {
     put(
         hwnd,
         STATUS,
-        if option_env!("PN_MODEL_ANCHOR").is_none() {
+        if let Some(error) = warning.as_deref() {
+            error
+        } else if option_env!("PN_MODEL_ANCHOR").is_none() {
             NO_PUBLISHER
         } else {
             "Выберите подписанный пакет или ранее установленную модель. Сеть для проверки и установки локального пакета не требуется."
         },
     );
-    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    let selected = PANEL.with(|s| {
+        let slot = s.borrow();
+        let panel = slot.as_ref().unwrap();
+        panel
+            .history
+            .active()
+            .or_else(|| panel.saved.active())
+            .map(|active| active.root().to_owned())
+    });
+    if let Some(active) = selected {
+        put(hwnd, CURRENT, &active.to_string_lossy());
+    }
+    PANEL.with(|s| {
+        let slot = s.borrow();
+        let panel = slot.as_ref().unwrap();
+        panel.selection_labels();
+        panel.update();
+    });
     unsafe {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);

@@ -180,6 +180,9 @@ struct Panel {
     options: Options,
     listening: Option<Listening>,
     audition_epoch: u64,
+    model_history: pianino_neon::model_package::ModelHistory,
+    model_store: Option<crate::model_selection_store::Store>,
+    model_snapshot: Option<crate::model_selection_store::Snapshot>,
 }
 
 struct Transfer {
@@ -227,7 +230,11 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.hud_error = result.err();
 }
 
-pub(super) fn use_managed_model(owner: Handle, engine: &str, path: &Path) -> Result<()> {
+pub(super) fn use_managed_model(
+    owner: Handle,
+    choice: pianino_neon::model_package::ModelChoice,
+    rollback: bool,
+) -> Result<pianino_neon::model_package::ModelHistory> {
     PANEL.with(|slot| {
         let mut panel = slot
             .try_borrow_mut()
@@ -239,22 +246,44 @@ pub(super) fn use_managed_model(owner: Handle, engine: &str, path: &Path) -> Res
         if p.pending.is_some() || p.worker.is_some() {
             return Err("Сначала завершите фоновую команду.".into());
         }
-        if p.engine.is_some_and(|selected| selected.name() != engine) {
+        let receipt = choice.receipt();
+        if p.engine
+            .is_some_and(|selected| selected.name() != receipt.engine.name())
+        {
             return Err("Модель не соответствует движку подключённой очереди.".into());
         }
-        let path = path
-            .to_str()
-            .filter(|value| !value.is_empty())
-            .ok_or("Путь к модели не поддерживается интерфейсом.")?;
-        put(p.hwnd, MODEL, path);
+        let current = path(p.hwnd, MODEL).ok();
+        let session = p
+            .model_history
+            .choose(current.as_deref(), choice.clone(), rollback)?;
+        let next = if let Some(store) = &p.model_store {
+            let expected = p
+                .model_snapshot
+                .as_ref()
+                .ok_or("Повторно откройте менеджер моделей; сохранённый выбор не подтверждён.")?;
+            let engine = choice.receipt().engine;
+            let snapshot = store.choose(expected, choice, rollback)?;
+            let next = snapshot.history(engine).clone();
+            p.model_snapshot = Some(snapshot);
+            next
+        } else {
+            session
+        };
+        let selected = next.active().ok_or("Модель не подтверждена.")?;
+        put(p.hwnd, MODEL, &selected.receipt().path);
+        p.model_history = next.clone();
         p.proposal = None;
         p.checked_cache = None;
         notice(
             p.hwnd,
-            "Проверенная модель выбрана. Запуск распознавания — отдельное действие.",
+            if rollback {
+                "Предыдущая модель выбрана. Запуск распознавания — отдельное действие."
+            } else {
+                "Проверенная модель выбрана. Запуск распознавания — отдельное действие."
+            },
         );
         p.update(p.hwnd);
-        Ok(())
+        Ok(next)
     })
 }
 
@@ -1026,7 +1055,34 @@ impl Panel {
             if self.worker.is_some() {
                 return Err("Сначала завершите распознавание.".into());
             }
-            return model_manager::open(hwnd);
+            let current = path(hwnd, MODEL).ok();
+            self.model_history = self.model_history.for_path(current.as_deref());
+            self.model_snapshot = None;
+            let mut warning = None;
+            let mut saved = pianino_neon::model_package::ModelHistory::default();
+            if let Some(store) = &self.model_store {
+                match store.load() {
+                    Ok(snapshot) => {
+                        let engine = match self.engine {
+                            Some(Engine::BasicPitch) => {
+                                Some(pianino_neon::model_package::Engine::BasicPitch)
+                            }
+                            Some(Engine::Dettato) => {
+                                Some(pianino_neon::model_package::Engine::Dettato)
+                            }
+                            None => snapshot.last(),
+                        };
+                        if let Some(engine) = engine {
+                            saved = snapshot.history(engine).clone();
+                        }
+                        self.model_snapshot = Some(snapshot);
+                    }
+                    Err(error) => warning = Some(error.to_owned()),
+                }
+            } else if !self.ci {
+                warning = Some("Папка профиля недоступна; выбор действует только в сеансе.".into());
+            }
+            return model_manager::open(hwnd, self.model_history.clone(), saved, warning);
         }
         if id == OPTIONS {
             return options::open(
@@ -2009,6 +2065,10 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     if let Ok(mut slot) = slot.try_borrow_mut()
                         && let Some(p) = slot.as_mut()
                     {
+                        if edit && id == MODEL {
+                            let current = path(hwnd, MODEL).ok();
+                            p.model_history = p.model_history.for_path(current.as_deref());
+                        }
                         if button && let Err(err) = p.dispatch(hwnd, id) {
                             notice(hwnd, &err);
                         }
@@ -2173,6 +2233,14 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
         return Err("Использование: --recognition-queue [корень модель]".into());
     }
     let exe = companion()?;
+    let store_path = if ci {
+        std::env::var_os("PIANINO_MODEL_SELECTION_PROFILE")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    } else {
+        sc::location().map(|path| path.with_file_name("recognition-models.v1"))
+    };
+    let model_store = store_path.map(crate::model_selection_store::Store::new);
     PANEL.with(|p| {
         p.replace(Some(Panel {
             hwnd: 0,
@@ -2195,6 +2263,9 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
             options: Options::default(),
             listening: None,
             audition_epoch: 0,
+            model_history: pianino_neon::model_package::ModelHistory::default(),
+            model_store,
+            model_snapshot: None,
         }));
     });
     let class = wide("Pianino.Neon.Recognition.M1");
@@ -2657,6 +2728,9 @@ mod tests {
             options: Options::for_engine("basic-pitch").unwrap(),
             listening: None,
             audition_epoch: 0,
+            model_history: pianino_neon::model_package::ModelHistory::default(),
+            model_store: None,
+            model_snapshot: None,
         };
         panel.replace_rows(window.panel, vec![ready.clone(), running]);
         assert_eq!(panel.row(window.panel), Some(&ready));

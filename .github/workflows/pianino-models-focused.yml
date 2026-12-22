@@ -9,6 +9,7 @@ on:
       - .github/workflows/pianino-models-focused.yml
       - Release3187Upgrade/Current/signed.rs
       - Release3187Upgrade/Current/manifest.rs
+      - rust/crates/neon/src/model_selection_store.rs
       - rust/crates/neon/src/model_package*
       - rust/crates/neon/src/model_package/**
       - rust/crates/neon/src/bin/profile/models*
@@ -103,6 +104,13 @@ jobs:
           if ($modelCode -ne 0) {
             Get-Content -LiteralPath "$modelLogs/supervisor.stdout.log", "$modelLogs/supervisor.stderr.log" -Tail 80
             throw 'Native preparation pipe/cancel/timeout failed; retained log tails are shown above'
+          }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon model_selection_store::tests -- --test-threads=1 1> "$modelLogs/selection-store.stdout.log" 2> "$modelLogs/selection-store.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/selection-store.exit.txt"
+          if ($modelCode -ne 0) {
+            Get-Content -LiteralPath "$modelLogs/selection-store.stdout.log", "$modelLogs/selection-store.stderr.log" -Tail 80
+            throw 'Durable model selection and CAS tests failed'
           }
           $modelTests = @(
             'win::data::process::tests::companion_exit_closes_job_before_joining_output_readers',
