@@ -513,6 +513,41 @@ mod link_receipt_tests {
     }
 }
 
+/// The new probe is separate from the canonical JOB-4 approval. Recompute
+/// the old plan digest first and bind geometry and exact input identity.
+pub fn inspected_plan<'a>(
+    text: &'a str,
+    engine: Engine,
+    selection: pianino_neon::recognition_selection::Selection,
+    options: Options,
+) -> Result<(&'a str, String, pianino_recognition::audio::AudioAssessment), &'static str> {
+    let (plan, probe) = text.split_once("PIANINO-SOURCE-PROBE-1\n").ok_or(BAD)?;
+    let digest = input_plan_options(plan, engine, selection, options)?;
+    let expected_input = hash(plan, "input.sha256")?;
+    let prefix = format!("plan.sha256={digest}\ninput.sha256={expected_input}\n");
+    let probe = pianino_recognition::audio::AudioAssessment::decode(
+        probe.strip_prefix(&prefix).ok_or(BAD)?,
+    ).map_err(|_| BAD)?;
+    let number = |key: &str| -> Result<u64, &'static str> {
+        let prefix = format!("{key}=");
+        plan.lines()
+            .find_map(|line| line.strip_prefix(&prefix))
+            .ok_or(BAD)?
+            .parse()
+            .map_err(|_| BAD)
+    };
+    let first = number("selection.first-frame")?;
+    let end = number("selection.end-frame")?;
+    if u64::from(probe.rate) != number("source.rate")?
+        || end.checked_sub(first) != Some(probe.frames)
+        || plan.contains("selection=decoded-frames\n")
+            && u64::from(probe.channels) != number("source.channels")?
+    {
+        return Err(BAD);
+    }
+    Ok((plan, digest, probe))
+}
+
 #[cfg(test)]
 pub fn input_plan(
     text: &str,

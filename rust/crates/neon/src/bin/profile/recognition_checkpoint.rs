@@ -224,7 +224,7 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     }
     let bytes = job.input()?;
     let stop = AtomicBool::new(false);
-    let pcm = audio::read_wav_bytes(&bytes, &stop)?;
+    let pcm = audio::read_compatible_wav_bytes(&bytes, &stop)?;
     let identity = Identity::new(job.hash, job.spec.input, &pcm, &stop)?;
     // Inspect the current attempt's preserved pending file as historical.
     // This path never writes, even at the 64-attempt limit.

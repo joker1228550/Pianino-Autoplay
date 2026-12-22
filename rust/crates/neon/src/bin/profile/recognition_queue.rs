@@ -90,7 +90,7 @@ impl EngineKind {
     fn validate(self, bytes: &[u8]) -> Result<usize> {
         let stop = AtomicBool::new(false);
         match self {
-            Self::BasicPitch => Ok(audio::read_wav_bytes(bytes, &stop)?.len()),
+            Self::BasicPitch => Ok(audio::read_compatible_wav_bytes(bytes, &stop)?.len()),
             Self::Dettato => {
                 let mut source = audio::SourceBytes::open(bytes, &stop)?;
                 source.validate(&stop)?;
@@ -717,21 +717,14 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
     range_plan_options(queue, wav, request, None)
 }
 
-fn range_plan_options(
-    queue: &Queue,
+fn prepare_source(
     wav: &Path,
     request: Selection,
-    options: Option<Options>,
-) -> Result<RangePlan> {
-    if let Some(options) = options {
-        options.validate()?;
-        if options.engine() != queue.engine.name() {
-            return Err("Параметры относятся к другому движку очереди.".into());
-        }
-    }
-    outside_file(&queue.path, wav)?;
-    let (source, prepared, compressed) = if Codec::from_path(wav).is_some() {
-        if !queue.audio {
+    allow_compressed: bool,
+) -> Result<(Vec<u8>, selection::Prepared, Option<CompressedFormat>)> {
+    checked_path(wav)?;
+    Ok(if Codec::from_path(wav).is_some() {
+        if !allow_compressed {
             return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
         }
         let result = compressed::prepare(wav, request, &AtomicBool::new(false))?;
@@ -751,7 +744,42 @@ fn range_plan_options(
         let source = read(wav, MAX_WAV)?;
         let prepared = selection::prepare(&source, request)?;
         (source, prepared, None)
-    };
+    })
+}
+
+fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
+    if wav.extension().and_then(|s| s.to_str()).is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi")) {
+        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
+    }
+    let (source, prepared, _) = prepare_source(wav, request, true)?;
+    let assessment = audio::assess(&prepared.bytes, &AtomicBool::new(false))?;
+    let span = prepared.span;
+    println!(
+        "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none\nactivation=none",
+        hex(&sha256(&source)),
+        hex(&sha256(&prepared.bytes)),
+        span.source_frames,
+        span.first,
+        span.end,
+        assessment.encode(),
+    );
+    Ok(())
+}
+
+fn range_plan_options(
+    queue: &Queue,
+    wav: &Path,
+    request: Selection,
+    options: Option<Options>,
+) -> Result<RangePlan> {
+    if let Some(options) = options {
+        options.validate()?;
+        if options.engine() != queue.engine.name() {
+            return Err("Параметры относятся к другому движку очереди.".into());
+        }
+    }
+    outside_file(&queue.path, wav)?;
+    let (source, prepared, compressed) = prepare_source(wav, request, queue.audio)?;
     let samples = queue.engine.validate(&prepared.bytes)?;
     let spec = Spec {
         // Plan identity excludes an eventual job ID, but includes every input
@@ -812,6 +840,20 @@ fn plan_options(root: &Path, wav: &Path, request: Selection, options: Options) -
     let queue = Queue::open(root)?;
     let plan = range_plan_options(&queue, wav, request, Some(options))?;
     println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    Ok(())
+}
+
+fn plan_options_inspect(root: &Path, wav: &Path, request: Selection, options: Options) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let plan = range_plan_options(&queue, wav, request, Some(options))?;
+    let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false))?;
+    let digest = hex(&plan.digest);
+    println!("{}plan.sha256={digest}", plan.receipt);
+    print!(
+        "PIANINO-SOURCE-PROBE-1\nplan.sha256={digest}\ninput.sha256={}\n{}",
+        hex(&plan.spec.input),
+        assessment.encode()
+    );
     Ok(())
 }
 
@@ -1310,7 +1352,7 @@ fn infer_inner(
             return Err(CANCELLED.into());
         }
         let model = Model::load(&read(model, 230_444)?)?;
-        let pcm = audio::read_wav_bytes(bytes, stop)?;
+        let pcm = audio::read_compatible_wav_bytes(bytes, stop)?;
         let notes = if let Some((job, attempt, resume)) = checkpoints {
             use pianino_recognition::checkpoint::Identity;
             let identity = Identity::new(job.hash, job.spec.input, &pcm, stop)?;
@@ -1664,7 +1706,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-range-plan" => 5,
-        "--recognition-options-plan" => 6,
+        "--recognition-options-plan" | "--recognition-options-plan-inspect" => 6,
+        "--recognition-source-inspect" => 4,
         "--recognition-options-add" => 8,
         "--recognition-range-add" => 7,
         "--recognition-add"
@@ -1725,6 +1768,16 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             Path::new(&args[3]),
             text(4)?,
             Selection::arguments_read(text(5)?, text(6)?)?,
+        ),
+        "--recognition-source-inspect" => source_inspect(
+            root,
+            Selection::arguments_read(text(2)?, text(3)?)?,
+        ),
+        "--recognition-options-plan-inspect" => plan_options_inspect(
+            root,
+            Path::new(&args[2]),
+            Selection::arguments_read(text(3)?, text(4)?)?,
+            Options::decode(text(5)?)?,
         ),
         "--recognition-options-plan" => plan_options(
             root,

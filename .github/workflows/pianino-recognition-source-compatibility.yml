@@ -1,0 +1,44 @@
+name: Pianino source compatibility and native preflight
+
+on:
+  push:
+    branches: ['verification/recognition-source-compatibility-20261222']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Native rate and input diagnostics
+        run: |
+          cargo test --frozen --release -p pianino-recognition --lib audio::
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile recognition_queue
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon recognition_ui::
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
