@@ -7,7 +7,9 @@ use super::{
     revision_check, switch_lab,
 };
 use crate::{State, bundle, checked_path, state, verify};
-use pianino_midi::project_file::{sha256, sha256_reader};
+use pianino_midi::project_file::sha256;
+#[cfg(test)]
+use pianino_midi::project_file::sha256_reader;
 #[path = "recognition_file_digest.rs"]
 mod file_digest;
 use file_digest::{FileDigest, digest_reader};
@@ -102,6 +104,7 @@ impl EngineKind {
         }
     }
 
+    #[cfg(test)]
     fn validate(self, bytes: &[u8]) -> Result<usize> {
         let stop = AtomicBool::new(false);
         match self {
@@ -912,6 +915,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     })
 }
 
+#[cfg(test)]
 struct RangePlan {
     prepared: selection::Prepared,
     spec: Spec,
@@ -942,6 +946,7 @@ fn check_source_path(wav: &Path) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
 fn prepare_source(
     wav: &Path,
     request: Selection,
@@ -998,9 +1003,51 @@ struct SourcePreview {
     assessment: Option<audio::AudioAssessment>,
 }
 
-/// Read-only planning need not own selected PCM. For PCM WAV, feed the
-/// same bounded virtual envelope to the real admission, assessment and
-/// hash readers. Compressed inputs retain their existing exact decoder.
+fn inspect_compressed(
+    wav: &Path,
+    request: Selection,
+    allow_compressed: bool,
+    engine: Option<EngineKind>,
+    inspect_activity: bool,
+) -> Result<(SourcePreview, compressed::Spool)> {
+    check_source_path(wav)?;
+    if !allow_compressed {
+        return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
+    }
+    let stop = AtomicBool::new(false);
+    let result = compressed::prepare_verified_spooled(wav, request, &stop)?;
+    let mut input = result.bytes;
+    let bytes = input.byte_len();
+    let samples = engine
+        .map(|e| e.validate_reader(&mut input, bytes))
+        .transpose()?;
+    let assessment = inspect_activity
+        .then(|| audio::assess_reader(&mut input, bytes, &stop))
+        .transpose()?;
+    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    let digest = digest_reader(&mut input, bytes, &stop).map_err(|_| BAD)?;
+    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    let preview = SourcePreview {
+        source: SourceIdentity {
+            bytes: result.original_bytes,
+            hash: result.original_digest,
+        },
+        bytes,
+        input: digest,
+        span: result.span,
+        compressed: Some(CompressedFormat {
+            codec: result.codec,
+            channels: result.channels,
+        }),
+        samples,
+        assessment,
+    };
+    Ok((preview, input))
+}
+
+/// Read-only planning does not own the whole selected PCM in RAM. WAV
+/// uses its virtual range; compressed inputs decode into bounded private
+/// scratch storage with the same canonical float PCM and original digest.
 fn inspect_source(
     wav: &Path,
     request: Selection,
@@ -1011,20 +1058,8 @@ fn inspect_source(
     check_source_path(wav)?;
     let stop = AtomicBool::new(false);
     if Codec::from_path(wav).is_some() {
-        let (source, prepared, compressed) = prepare_source(wav, request, allow_compressed)?;
-        let samples = engine.map(|e| e.validate(&prepared.bytes)).transpose()?;
-        let assessment = inspect_activity
-            .then(|| audio::assess(&prepared.bytes, &stop))
-            .transpose()?;
-        return Ok(SourcePreview {
-            source,
-            bytes: prepared.bytes.len() as u64,
-            input: sha256(&prepared.bytes),
-            span: prepared.span,
-            compressed,
-            samples,
-            assessment,
-        });
+        return inspect_compressed(wav, request, allow_compressed, engine, inspect_activity)
+            .map(|(preview, _)| preview);
     }
     verify::with_stable_file(
         &probe(wav.to_owned(), "recognition-queue-original"),
@@ -1095,6 +1130,7 @@ fn validate_plan_options(queue: &Queue, options: Option<Options>) -> Result<()> 
     Ok(())
 }
 
+#[cfg(test)]
 fn range_plan_options(
     queue: &Queue,
     wav: &Path,
@@ -1244,8 +1280,14 @@ fn add_options(
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
     let (spec, digest, prepared) = if Codec::from_path(wav).is_some() {
-        let plan = range_plan_options(&queue, wav, request, options)?;
-        (plan.spec, plan.digest, Some(plan.prepared.bytes))
+        validate_plan_options(&queue, options)?;
+        outside_file(&queue.path, wav)?;
+        let (preview, prepared) =
+            inspect_compressed(wav, request, queue.audio, Some(queue.engine), false)?;
+        let spec = range_spec(&queue, request, options, &preview);
+        let (_, digest) = range_receipt(&spec, preview.samples.ok_or(BAD)?)?;
+        queue.check()?;
+        (spec, digest, Some(prepared))
     } else {
         let (_, digest, preview) = read_only_range_plan(&queue, wav, request, options, false)?;
         (range_spec(&queue, request, options, &preview), digest, None)
@@ -1268,13 +1310,39 @@ fn add_options(
             }
         }
     }
-    if let Some(bytes) = prepared {
-        publish_source(&queue, id, spec, bytes, Some(wav))
+    if let Some(mut prepared) = prepared {
+        publish_source_with(&queue, id, spec, Some(wav), move |stage, spec| {
+            write_prepared_image(&mut prepared, &stage.join("input.wav"), spec)
+        })
     } else {
         publish_source_images(&queue, id, spec, |stage, spec| {
             copy_approved_range(wav, stage, spec)
         })
     }
+}
+
+/// Copy the exact approved decoded image from the private scratch
+/// descriptor. The digest of every byte actually written must match.
+fn write_prepared_image(input: &mut (impl Read + Seek), path: &Path, spec: &Spec) -> Result<()> {
+    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    bundle::create_with(path, |out| {
+        let mut hash = FileDigest::new(spec.bytes);
+        let mut remaining = spec.bytes;
+        let mut scratch = [0u8; 65536];
+        while remaining != 0 {
+            let count = remaining.min(scratch.len() as u64) as usize;
+            input.read_exact(&mut scratch[..count]).map_err(|_| BAD)?;
+            out.write_all(&scratch[..count]).map_err(|_| BAD)?;
+            hash.update(&scratch[..count]).map_err(|_| BAD)?;
+            remaining -= count as u64;
+        }
+        if input.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+            || hash.finish().map_err(|_| BAD)? != spec.input
+        {
+            return Err("Подготовленный фрагмент изменился; задача не опубликована.".into());
+        }
+        Ok(())
+    })
 }
 
 /// Copy the approved original into the private stage with a fresh stable
@@ -1374,6 +1442,7 @@ fn write_selected_source(stage: &Path, spec: &Spec) -> Result<()> {
     )?
 }
 
+#[cfg(test)]
 fn publish_source(
     queue: &Queue,
     id: &str,
