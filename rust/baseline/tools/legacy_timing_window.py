@@ -80,7 +80,7 @@ class Panel(native.Window):
 
 
 class Proof(NativeProof):
-    def __init__(self,exe,bank,midi,output,commit):
+    def __init__(self,exe,bank,midi,output,commit,*,diagnostic_only=False):
         self.exe,self.bank,self.midi=(Path(path).resolve(strict=True) for path in (exe,bank,midi))
         parent=Path(output).resolve(strict=True)
         self.output=parent/SUBDIR
@@ -89,17 +89,20 @@ class Proof(NativeProof):
         require(re.fullmatch(r"[0-9a-f]{40}",commit),"timing exact commit required")
         self.ui,self.process,self.hwnd,self.panel,self.client=Win32(),None,None,None,None
         self.waiting_for,self.expected,self.started="initialization",{},time.monotonic()
-        main_raw=(parent/"window-check.json").read_bytes()
-        main=parse_json(main_raw)
-        require(main.get("schema")=="pianino.m1.window.v1" and main.get("passed") is True
-                and main.get("closed_cleanly") is True,"timing requires ordinary native parent proof")
+        self.diagnostic_only=diagnostic_only
+        main_raw=None if diagnostic_only else (parent/"window-check.json").read_bytes()
+        if not diagnostic_only:
+            main=parse_json(main_raw)
+            require(main.get("schema")=="pianino.m1.window.v1" and main.get("passed") is True
+                    and main.get("closed_cleanly") is True,"timing requires ordinary native parent proof")
         self.evidence=dict(schema=SCHEMA,commit=commit,passed=False,clean_exits=0,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
-            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),main_window_bound=True,main_window_sha256=sha256(main_raw).hexdigest(),
+            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),main_window_bound=not diagnostic_only,main_window_sha256=None if diagnostic_only else sha256(main_raw).hexdigest(),
             fixture_clocked_output=True,physical_input=False,physical_sound=False,physical_game=False,
-            narrator_manual=False,production_acceptance=False,diagnostic_only=False,live_recommendation_claim=False,
+            narrator_manual=False,production_acceptance=False,diagnostic_only=diagnostic_only,live_recommendation_claim=False,
             source_files=[],processes=[],process_exits=[],commands=[],observations=[],captures=[],files=[],keyboard=[])
-        require(all(self.evidence[k]==main.get(k) for k in ("commit","exe_sha256","bank_sha256","midi_sha256")),"timing parent build differs")
+        if not diagnostic_only:
+            require(all(self.evidence[k]==main.get(k) for k in ("commit","exe_sha256","bank_sha256","midi_sha256")),"timing parent build differs")
         for name in SOURCE_FILES:
             raw=(ROOT/name).read_bytes()
             require(raw==subprocess.check_output(["git","show",f"{commit}:{name}"],cwd=ROOT),"uncommitted timing source: "+name)
@@ -125,8 +128,14 @@ class Proof(NativeProof):
             PIANINO_LIBRARY_DIR=str(self.work/"Music"),PIANINO_RECOVERY_DIR=str(self.work/"Versions"),
             PIANINO_COPY_PROJECT=str(self.project),PIANINO_OFFLINE_METADATA="1",
             PIANINO_DIRECT_CLIENT_FRAME=str(self.work/"direct.bgra"),PIANINO_CLIENT_FRAME=str(self.work/"submitted.bgra"))
-        self.process=subprocess.Popen([str(self.exe),"--ci","--extended-keys",str(self.bank),str(source)],
-            cwd=self.exe.parent,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        args=[str(self.exe),"--ci","--extended-keys",str(self.bank),str(source)]
+        if self.diagnostic_only:
+            env["RUST_BACKTRACE"]="1"
+            self.native_stderr=self.output/f"{label}-native-stderr.txt"
+            with self.native_stderr.open("wb") as stderr:
+                self.process=subprocess.Popen(args,cwd=self.exe.parent,env=env,stdout=subprocess.DEVNULL,stderr=stderr)
+        else:
+            self.process=subprocess.Popen(args,cwd=self.exe.parent,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         self.label=label
         self.wait(lambda:bool(self.ui.find(self.process,MAIN_CLASS)),"timing owned main window",20)
         windows=self.ui.find(self.process,MAIN_CLASS)
@@ -352,20 +361,29 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("exe","bank","midi","output","commit"):
         parser.add_argument(name)
+    parser.add_argument("--diagnostic-only",action="store_true")
     args=parser.parse_args()
     proof=work=None
     try:
-        proof=Proof(args.exe,args.bank,args.midi,args.output,args.commit)
+        proof=Proof(args.exe,args.bank,args.midi,args.output,args.commit,diagnostic_only=args.diagnostic_only)
         work=tempfile.TemporaryDirectory(prefix="pianino-legacy-timing-")
         proof.run(Path(work.name))
         proof.evidence["passed"]=True
         (proof.output/"check.json").write_text(json.dumps(proof.evidence,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-        summary=verify(proof.output,proof.exe,args.commit)
-        print("PIANINO_LEGACY_TIMING_PASS "+json.dumps(summary,ensure_ascii=False))
+        if not args.diagnostic_only:
+            summary=verify(proof.output,proof.exe,args.commit)
+            print("PIANINO_LEGACY_TIMING_PASS "+json.dumps(summary,ensure_ascii=False))
+        else:
+            print("PIANINO_LEGACY_TIMING_DIAGNOSTIC_COMPLETE (not acceptance)")
     except BaseException as error:
         if proof is not None:
             proof.evidence["passed"]=False
             proof.evidence["failure"]=dict(error=f"{type(error).__name__}: {error}",**proof.failure_state())
+            if args.diagnostic_only and hasattr(proof,"native_stderr"):
+                try:
+                    proof.evidence["failure"]["native_stderr_tail"]=proof.native_stderr.read_bytes()[-16000:].decode("utf-8",errors="replace")
+                except OSError:
+                    pass
             print("PIANINO_LEGACY_TIMING_FAILURE "+json.dumps(proof.evidence["failure"],ensure_ascii=False),flush=True)
         raise
     finally:

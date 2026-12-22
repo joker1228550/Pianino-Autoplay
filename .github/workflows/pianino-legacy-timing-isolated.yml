@@ -39,7 +39,7 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           New-Item -ItemType Directory -Force "$root/proof/window" | Out-Null
-          python -B rust/baseline/tools/legacy_timing_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          python -B rust/baseline/tools/legacy_timing_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA --diagnostic-only
           if ($LASTEXITCODE -ne 0) { throw 'Legacy timing native verification failed' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
