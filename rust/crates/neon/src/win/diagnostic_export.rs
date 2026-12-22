@@ -756,9 +756,10 @@ fn queue_destroy(hwnd: Handle) {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return;
         };
-        let Some(p) = slot.as_mut().filter(|p| {
-            p.hwnd == hwnd && p.closing && p.pending.is_none() && !p.destroy_queued
-        }) else {
+        let Some(p) = slot
+            .as_mut()
+            .filter(|p| p.hwnd == hwnd && p.closing && p.pending.is_none() && !p.destroy_queued)
+        else {
             return;
         };
         // PostMessage is asynchronous. No destruction, focus changes or
@@ -772,17 +773,15 @@ fn queue_destroy(hwnd: Handle) {
 }
 
 fn matches_close(p: &Panel, hwnd: Handle, serial: usize) -> bool {
-    p.hwnd == hwnd
-        && p.serial == serial
-        && p.closing
-        && p.destroy_queued
-        && p.pending.is_none()
+    p.hwnd == hwnd && p.serial == serial && p.closing && p.destroy_queued && p.pending.is_none()
 }
 
 fn destroy_queued(hwnd: Handle, serial: usize) {
     let owner = PANEL.with(|slot| {
         let slot = slot.try_borrow().ok()?;
-        slot.as_ref().filter(|p| matches_close(p, hwnd, serial)).map(|p| p.owner)
+        slot.as_ref()
+            .filter(|p| matches_close(p, hwnd, serial))
+            .map(|p| p.owner)
     });
     let Some(owner) = owner else {
         return;
@@ -830,13 +829,15 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             s.try_borrow()
                 .ok()
                 .and_then(|s| {
-                    s.as_ref().filter(|p| p.ci && p.hwnd == hwnd).map(|p| match wp {
-                        1 => p.stage,
-                        2 => isize::from(p.pending.is_some()),
-                        3 => isize::from(p.review.available()),
-                        4 => isize::from(p.closing),
-                        _ => -1,
-                    })
+                    s.as_ref()
+                        .filter(|p| p.ci && p.hwnd == hwnd)
+                        .map(|p| match wp {
+                            1 => p.stage,
+                            2 => isize::from(p.pending.is_some()),
+                            3 => isize::from(p.review.available()),
+                            4 => isize::from(p.closing),
+                            _ => -1,
+                        })
                 })
                 .unwrap_or(-1)
         }),
@@ -925,7 +926,10 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         return Err("Сначала закройте другое окно настроек.".into());
     }
     let serial = NEXT_SERIAL.with(|next| {
-        let value = next.get().checked_add(1).ok_or("Исчерпан идентификатор окна.")?;
+        let value = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан идентификатор окна.")?;
         next.set(value);
         Ok::<_, &str>(value)
     })?;
@@ -1071,7 +1075,8 @@ pub(super) fn close_guard() -> bool {
     // The disabled owner cannot be an independent exit command. Finish
     // or explicitly cancel/close the diagnostic dialog first. In
     // particular, a late or reentrant WM_CLOSE must not close Studio.
-    MODAL_OWNER.get() == 0 && !DRAINING.get()
+    MODAL_OWNER.get() == 0
+        && !DRAINING.get()
         && PANEL.with(|s| s.try_borrow().is_ok_and(|s| s.is_none()))
 }
 pub(super) fn close_all() {
