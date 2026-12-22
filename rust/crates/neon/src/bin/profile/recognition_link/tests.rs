@@ -51,6 +51,8 @@ fn direct_formats_and_private_query_are_parsed_without_network() {
         ("mp3", Format::Compressed(Codec::Mp3)),
         ("flac", Format::Compressed(Codec::Flac)),
         ("OGG", Format::Compressed(Codec::Vorbis)),
+        ("M4A", Format::Compressed(Codec::M4aAac)),
+        ("mp4", Format::Compressed(Codec::Mp4Aac)),
     ] {
         let Link::Direct { address, format } =
             parse(&format!("https://Media.Example.org:443/a.{ext}?key=%23x")).unwrap()
@@ -74,7 +76,7 @@ fn non_public_or_ambiguous_sources_are_rejected() {
         "https://a.org:444/a.wav",
         "https://a.org/a.wav#fragment",
         "https://a.org/a%xy.wav",
-        "https://a.org/a.mp4",
+        "https://a.org/a.webm",
         "https://a.org/a.mid",
         "https://a.org/watch?file=a.wav",
         "file:///C:/a.wav",

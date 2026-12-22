@@ -15,6 +15,7 @@ unsafe extern "system" {
     static MF_MT_SUBTYPE: Guid;
     static MFAudioFormat_MP3: Guid;
     static MFAudioFormat_FLAC: Guid;
+    static MFAudioFormat_AAC: Guid;
     static MFAudioFormat_PCM: Guid;
     static MFAudioFormat_Float: Guid;
 }
@@ -84,7 +85,7 @@ impl NativeReader {
         if !matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
             || !path.is_absolute()
             || !path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
-                ["mp3", "flac", "wav"]
+                ["mp3", "flac", "wav", "m4a", "mp4"]
                     .iter()
                     .any(|kind| s.eq_ignore_ascii_case(kind))
             })
@@ -92,7 +93,7 @@ impl NativeReader {
                 .metadata()
                 .is_ok_and(|m| m.is_file() && m.len() != 0 && m.len() <= 512 * 1024 * 1024)
         {
-            return Err("Выберите непустой локальный MP3, FLAC или WAV до 512 МиБ.".into());
+            return Err("Выберите непустой локальный MP3, FLAC, WAV или MP4/M4A AAC до 512 МиБ.".into());
         }
         let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
         if wide.contains(&0) {
@@ -158,6 +159,8 @@ impl NativeReader {
                 "mp3"
             } else if same(&MFAudioFormat_FLAC) {
                 "flac"
+            } else if same(&MFAudioFormat_AAC) {
+                "aac"
             } else if same(&MFAudioFormat_PCM) || same(&MFAudioFormat_Float) {
                 "wav"
             } else {

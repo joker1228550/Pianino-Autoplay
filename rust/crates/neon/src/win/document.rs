@@ -72,6 +72,7 @@ enum Dialog {
     ModelZip,
     RecognitionModel,
     RecognitionAudio(&'static str),
+    RecognitionInput,
     ImportZip,
     ExportZip,
     Report,
@@ -122,12 +123,26 @@ pub(super) fn pick_recognition_model(hwnd: Handle) -> Result<Option<PathBuf>, St
     pick(hwnd, Dialog::RecognitionModel)
 }
 
+pub(super) fn pick_recognition_input(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    let selected = if ci {
+        std::env::var_os("PIANINO_RECOGNITION_INPUT").map(PathBuf::from)
+    } else {
+        pick(hwnd, Dialog::RecognitionInput)?
+    };
+    selected
+        .map(|path| {
+            let units = wide(path.to_str().ok_or(BAD_PATH)?);
+            music_path(&units[..units.len() - 1]).map_err(str::to_owned)
+        })
+        .transpose()
+}
+
 pub(super) fn pick_recognition_audio(
     hwnd: Handle,
     ci: bool,
     extension: &'static str,
 ) -> Result<Option<PathBuf>, String> {
-    if !matches!(extension, "wav" | "mp3" | "flac" | "ogg") {
+    if !matches!(extension, "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4") {
         return Err("Неподдерживаемое расширение исходника.".into());
     }
     let chosen = if ci {
@@ -251,6 +266,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Модель Basic Pitch ONNX\0*.onnx\0"),
             wide("Выберите закреплённую модель Basic Pitch"),
         ),
+        Dialog::RecognitionInput => (
+            wide("Аудио и видео\0*.wav;*.mp3;*.flac;*.ogg;*.m4a;*.mp4\0"),
+            wide("Выберите локальную запись для распознавания"),
+        ),
         Dialog::RecognitionAudio(extension) => (
             wide(&format!("Аудио ({extension})\0*.{extension}\0")),
             wide("Сохранить разрешённый аудиоисточник · новое имя"),
@@ -327,7 +346,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::LegacyPreview
         | Dialog::LegacyHud
         | Dialog::ModelZip
-        | Dialog::RecognitionModel => {
+        | Dialog::RecognitionModel
+        | Dialog::RecognitionInput => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }

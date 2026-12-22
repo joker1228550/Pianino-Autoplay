@@ -722,6 +722,13 @@ fn prepare_source(
     request: Selection,
     allow_compressed: bool,
 ) -> Result<(Vec<u8>, selection::Prepared, Option<CompressedFormat>)> {
+    if wav
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
+    {
+        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
+    }
     checked_path(wav)?;
     Ok(if Codec::from_path(wav).is_some() {
         if !allow_compressed {
@@ -748,13 +755,6 @@ fn prepare_source(
 }
 
 fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
-    if wav
-        .extension()
-        .and_then(|s| s.to_str())
-        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
-    {
-        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
-    }
     let (source, prepared, _) = prepare_source(wav, request, true)?;
     let assessment = audio::assess(&prepared.bytes, &AtomicBool::new(false))?;
     let span = prepared.span;

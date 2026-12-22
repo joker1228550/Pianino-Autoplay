@@ -1,0 +1,49 @@
+name: Pianino native AAC containers and media import
+
+on:
+  push:
+    branches: ['verification/recognition-media-containers-20261222']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Container parser, source contracts and direct-link checks
+        run: |
+          cargo test --frozen -p pianino-neon --lib recognition_source
+          cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
+          cargo test --frozen -p pianino-output --lib media::native
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon -p pianino-output --all-targets -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check

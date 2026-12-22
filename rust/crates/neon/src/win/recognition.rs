@@ -631,6 +631,8 @@ impl Panel {
         readonly(hwnd, RANGE_END, !(idle && stopped));
         readonly(hwnd, OUTPUT, !idle);
         enabled(hwnd, OPTIONS, idle && bound && self.engine.is_some());
+        let empty_source = unsafe { GetWindowTextLengthW(item(hwnd, WAV)) } == 0;
+        put(hwnd, PLAN, if empty_source { "Выбрать…" } else { "Проверить" });
         enabled(hwnd, PLAN, usable && stopped);
         enabled(
             hwnd,
@@ -1063,6 +1065,19 @@ impl Panel {
             match id {
                 PLAN => {
                     let selection = selected_range(hwnd)?;
+                    if unsafe { GetWindowTextLengthW(item(hwnd, WAV)) } == 0 {
+                        let Some(source) = document::pick_recognition_input(hwnd, self.ci)? else {
+                            return Ok(());
+                        };
+                        if self.root.as_ref() != Some(&root)
+                            || path(hwnd, ROOT).ok().as_ref() != Some(&root)
+                            || selected_range(hwnd)? != selection
+                            || unsafe { GetWindowTextLengthW(item(hwnd, WAV)) } != 0
+                        {
+                            return Err("Выбор изменился. Повторите проверку.".into());
+                        }
+                        put(hwnd, WAV, source.to_str().ok_or("Путь не подтверждён.")?);
+                    }
                     let raw = field_text(hwnd, WAV)?;
                     if let Some(url) = raw.to_str().filter(|text| text.contains("://")) {
                         self.begin_link(hwnd, url.to_owned(), root, selection)?;
@@ -1673,7 +1688,7 @@ fn controls() -> [Control; 38] {
         c(
             204,
             "STATIC",
-            "Аудио: файл или прямая HTTPS-ссылка (WAV/MP3/FLAC/OGG):",
+            "Аудио/видео: файл или HTTPS (WAV/MP3/FLAC/OGG/M4A/MP4):",
             0,
             [16, 144, 732, 23],
         ),

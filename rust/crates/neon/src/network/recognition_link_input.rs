@@ -3,8 +3,8 @@ use super::address::Address;
 use pianino_neon::recognition_source::Codec;
 
 pub(super) const BAD: &str =
-    "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC или OGG либо один ролик YouTube.";
-pub(super) const VIDEO: &str = "Ссылка YouTube распознана, но получение аудио пока не поддерживается. Выберите разрешённый локальный аудиофайл.";
+    "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC, OGG, M4A или MP4 либо один ролик YouTube.";
+pub(super) const VIDEO: &str = "Ссылка YouTube распознана, но получение аудио пока не поддерживается. Выберите разрешённый локальный аудио- или видеофайл (MP4/M4A AAC).";
 const URL_LIMIT: usize = 8192;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +20,8 @@ impl Format {
             Self::Compressed(Codec::Mp3) => "mp3",
             Self::Compressed(Codec::Flac) => "flac",
             Self::Compressed(Codec::Vorbis) => "ogg",
+            Self::Compressed(Codec::M4aAac) => "m4a",
+            Self::Compressed(Codec::Mp4Aac) => "mp4",
         }
     }
 
@@ -29,6 +31,8 @@ impl Format {
             "mp3" => Self::Compressed(Codec::Mp3),
             "flac" => Self::Compressed(Codec::Flac),
             "ogg" => Self::Compressed(Codec::Vorbis),
+            "m4a" => Self::Compressed(Codec::M4aAac),
+            "mp4" => Self::Compressed(Codec::Mp4Aac),
             _ => return None,
         })
     }
