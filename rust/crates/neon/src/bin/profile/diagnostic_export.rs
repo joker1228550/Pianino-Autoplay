@@ -756,6 +756,57 @@ mod tests {
     }
 
     #[test]
+    fn maximum_legal_rotated_journal_fits_complete_diagnostic_zip_without_private_text() {
+        let fixture = Fixture::new();
+        let directory = fixture.0.join("Diagnostics/runtime");
+        let count = diagnostics::maximum_rotation_test_artifact(&directory).unwrap();
+        assert!(count > 340_000);
+        let inventory = || {
+            let mut values = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| {
+                    let path = entry.unwrap().path();
+                    (
+                        path.file_name().unwrap().to_owned(),
+                        sha256(&fs::read(path).unwrap()),
+                    )
+                })
+                .collect::<Vec<_>>();
+            values.sort_unstable();
+            values
+        };
+        let before = inventory();
+        let proposed = Plan::build(&fixture.0, "system,queue,runtime,p09,storage", None).unwrap();
+        assert!(proposed.archive.len() as u64 <= MAX_ARCHIVE);
+        let files = bundle::zip::read_diagnostics(&proposed.archive).unwrap();
+        let text = std::str::from_utf8(&files["runtime.txt"]).unwrap();
+        assert!(text.contains("event-record-format=typed-base64-v1"));
+        let rows = text
+            .lines()
+            .filter(|line| line.starts_with('@'))
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len() as u64, count);
+        assert!(rows.iter().all(|line| line.len() == 77));
+        assert!(text.contains(&format!("records={count};terminal=true;partial-tail=false")));
+        assert!(text.contains("segments=8;continuation-partial=false"));
+        assert!(text.contains("reported-failure=1;reported-pass=1"));
+        assert!(!text.contains("PRIVATE-MAX-VOLUME-COMMENT"));
+        assert_eq!(inventory(), before);
+        // Only this synthetic CI fixture may expose its already-sanitized
+        // runtime to the independent Python decoder.
+        if let Some(directory) = std::env::var_os("PIANINO_COMPACT_PROOF_DIR") {
+            let directory = std::path::PathBuf::from(directory);
+            fs::create_dir_all(&directory).unwrap();
+            let mut output = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(directory.join("runtime.txt"))
+                .unwrap();
+            std::io::Write::write_all(&mut output, text.as_bytes()).unwrap();
+        }
+    }
+
+    #[test]
     fn rotated_runtime_export_groups_one_session_and_refuses_missing_middle() {
         let fixture = Fixture::new();
         let directory = fixture.0.join("Diagnostics/runtime");

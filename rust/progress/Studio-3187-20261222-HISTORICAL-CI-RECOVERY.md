@@ -1,0 +1,5 @@
+# T18/§16 · восстановление воспроизводимой исторической проверки
+
+[51058529114](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51058529114) на 1c52c326: Windows и Linux Rust jobs + format SUCCESS. Общий результат FAIL в numeric-review: expired old artifact `pianino-rust-ubuntu-24.04-49536104053-1`. Это отказ получения исторического доказательства, а не установленная регрессия вычислений.
+
+Вместо старого истекающего artifact обе ОС повторяют две прежние ограниченные проверки из закреплённого исходника `6bbb35728df06cb145679a40c0d90bfcfb214ebe` (Rust 1.88.0, собственный исторический checkout, --frozen). Проверяются SHA checkout до/после, неизменность tracked source, вывод реального native host, numeric component и synthetic frontend. Параллельно с обычной матрицей; текущая native comparison и строгий expected prior SHA сохранены. При недоступной исторической сборке или отличии результат FAIL, не skip. Новый отчёт сравнивает старый код, воспроизведённый на текущих раннерах, а не утверждает восстановление удалённых байтов старого архива. No model downloads, inference, production changes, EXE publication. Exact combined CI OPEN.

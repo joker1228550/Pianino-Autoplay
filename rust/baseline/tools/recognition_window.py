@@ -368,7 +368,18 @@ class HostedWindow(Window):
             env["PIANINO_DIAGNOSTICS_DIR"] = str(diagnostics_dir)
         if model_channel_target is not None:
             env["PIANINO_MODEL_CHANNEL_TARGET"] = str(model_channel_target)
-        self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
+        if diagnostics_dir is not None:
+            # Separate bounded test fixture logs; never inspect a user profile.
+            # Redirection allows Rust's Windows-subsystem panic/exit output
+            # to survive a lost diagnostic owner in the CI artifact.
+            env["RUST_BACKTRACE"] = "1"
+            stdout = diagnostics_dir.parent / "studio.stdout.log"
+            stderr = diagnostics_dir.parent / "studio.stderr.log"
+            with stdout.open("wb") as out, stderr.open("wb") as err:
+                self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)],
+                                                env=env, stdout=out, stderr=err)
+        else:
+            self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
         try:
             self.wait(self.locate_main, "ordinary Studio home", 15)
             self.wait(lambda: self.metric(315) == 1, "empty Studio home")
