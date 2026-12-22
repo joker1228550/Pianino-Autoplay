@@ -513,8 +513,16 @@ fn compact_record(
         let c = part.get(2).copied().unwrap_or(0);
         out.push(ALPHABET[usize::from(a >> 2)] as char);
         out.push(ALPHABET[usize::from((a & 3) << 4 | b >> 4)] as char);
-        out.push(if part.len() > 1 { ALPHABET[usize::from((b & 15) << 2 | c >> 6)] as char } else { '=' });
-        out.push(if part.len() > 2 { ALPHABET[usize::from(c & 63)] as char } else { '=' });
+        out.push(if part.len() > 1 {
+            ALPHABET[usize::from((b & 15) << 2 | c >> 6)] as char
+        } else {
+            '='
+        });
+        out.push(if part.len() > 2 {
+            ALPHABET[usize::from(c & 63)] as char
+        } else {
+            '='
+        });
     }
     out.push('\n');
 }
@@ -634,7 +642,17 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         count += 1;
         last = kind;
         if compact {
-            compact_record(&mut text, number64(entry, 8), kind, state, lost, elapsed, entry_routes, finding, comment);
+            compact_record(
+                &mut text,
+                number64(entry, 8),
+                kind,
+                state,
+                lost,
+                elapsed,
+                entry_routes,
+                finding,
+                comment,
+            );
         } else {
             // Enumerations have a documented finite domain; no secret-bearing
             // text, IDs, path hashes, frame positions or note data are retained.
@@ -1320,7 +1338,11 @@ pub(crate) fn maximum_rotation_test_artifact(directory: &std::path::Path) -> std
             continuation_header(identity, chain, index, sequence)
         };
         chain = sha256(&bytes);
-        let capacity = if index == 0 { first_capacity } else { next_capacity };
+        let capacity = if index == 0 {
+            first_capacity
+        } else {
+            next_capacity
+        };
         for _ in 0..capacity {
             sequence += 1;
             let (kind, routes, finding) = match sequence {
@@ -1333,7 +1355,12 @@ pub(crate) fn maximum_rotation_test_artifact(directory: &std::path::Path) -> std
                 _ => (Kind::Changed, selected, Finding::None),
             };
             let entry = Entry {
-                event: Event { kind, time_ms: 1_800_000_000_000 + sequence, state: Snapshot::default(), lost: 0 },
+                event: Event {
+                    kind,
+                    time_ms: 1_800_000_000_000 + sequence,
+                    state: Snapshot::default(),
+                    lost: 0,
+                },
                 elapsed_ms: sequence * 10,
                 routes,
                 finding,
@@ -1343,10 +1370,17 @@ pub(crate) fn maximum_rotation_test_artifact(directory: &std::path::Path) -> std
             chain = next_chain(chain, &record);
             bytes.extend(record);
         }
-        let name = if index == 0 { format!("{stem}.pndiag") } else { format!("{stem}-s{index:02x}.pndiag") };
+        let name = if index == 0 {
+            format!("{stem}.pndiag")
+        } else {
+            format!("{stem}-s{index:02x}.pndiag")
+        };
         fs::write(directory.join(name), bytes)?;
     }
-    fs::write(directory.join(format!("{stem}.pncomment.txt")), b"PRIVATE-MAX-VOLUME-COMMENT")?;
+    fs::write(
+        directory.join(format!("{stem}.pncomment.txt")),
+        b"PRIVATE-MAX-VOLUME-COMMENT",
+    )?;
     assert_eq!(sequence, total);
     Ok(total)
 }
