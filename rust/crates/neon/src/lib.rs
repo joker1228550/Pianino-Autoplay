@@ -14,6 +14,7 @@ pub mod keys;
 pub mod legacy_settings;
 pub mod maintenance;
 pub mod manual;
+pub mod manual_trace;
 pub mod migration_diagnostics;
 pub mod model_package;
 #[path = "bundle/zip.rs"]
