@@ -527,7 +527,8 @@ pub fn inspected_plan(
     let prefix = format!("plan.sha256={digest}\ninput.sha256={expected_input}\n");
     let probe = pianino_recognition::audio::AudioAssessment::decode(
         probe.strip_prefix(&prefix).ok_or(BAD)?,
-    ).map_err(|_| BAD)?;
+    )
+    .map_err(|_| BAD)?;
     let number = |key: &str| -> Result<u64, &'static str> {
         let prefix = format!("{key}=");
         plan.lines()

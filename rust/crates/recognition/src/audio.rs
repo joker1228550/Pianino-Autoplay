@@ -487,7 +487,9 @@ pub fn read_compatible_wav(path: &Path, stop: &AtomicBool) -> Result<Vec<f32>, S
     }
     let result = compatible_decode(&mut input, before.len(), stop)?;
     let after = input.metadata().map_err(|_| READ)?;
-    if before.len() != after.len() || before.modified().map_err(|_| READ)? != after.modified().map_err(|_| READ)? {
+    if before.len() != after.len()
+        || before.modified().map_err(|_| READ)? != after.modified().map_err(|_| READ)?
+    {
         return Err("WAV изменился во время чтения".into());
     }
     Ok(result)

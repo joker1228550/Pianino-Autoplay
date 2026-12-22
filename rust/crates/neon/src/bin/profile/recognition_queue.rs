@@ -748,7 +748,11 @@ fn prepare_source(
 }
 
 fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
-    if wav.extension().and_then(|s| s.to_str()).is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi")) {
+    if wav
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
+    {
         return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
     }
     let (source, prepared, _) = prepare_source(wav, request, true)?;
@@ -843,7 +847,12 @@ fn plan_options(root: &Path, wav: &Path, request: Selection, options: Options) -
     Ok(())
 }
 
-fn plan_options_inspect(root: &Path, wav: &Path, request: Selection, options: Options) -> Result<()> {
+fn plan_options_inspect(
+    root: &Path,
+    wav: &Path,
+    request: Selection,
+    options: Options,
+) -> Result<()> {
     let queue = Queue::open(root)?;
     let plan = range_plan_options(&queue, wav, request, Some(options))?;
     let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false))?;
@@ -1769,10 +1778,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             text(4)?,
             Selection::arguments_read(text(5)?, text(6)?)?,
         ),
-        "--recognition-source-inspect" => source_inspect(
-            root,
-            Selection::arguments_read(text(2)?, text(3)?)?,
-        ),
+        "--recognition-source-inspect" => {
+            source_inspect(root, Selection::arguments_read(text(2)?, text(3)?)?)
+        }
         "--recognition-options-plan-inspect" => plan_options_inspect(
             root,
             Path::new(&args[2]),

@@ -26,7 +26,8 @@ pub struct AudioAssessment {
 }
 
 fn geometry(rate: u32, frames: u64) -> Result<Vec<ActivityWindow>, String> {
-    if !(8000..=192_000).contains(&rate) || frames == 0 || frames > SECONDS as u64 * u64::from(rate) {
+    if !(8000..=192_000).contains(&rate) || frames == 0 || frames > SECONDS as u64 * u64::from(rate)
+    {
         return Err(INVALID.into());
     }
     let width = WINDOW_SECONDS * u64::from(rate);
@@ -77,7 +78,12 @@ impl AudioAssessment {
             Ok(n)
         }
         fn field(lines: &mut std::str::Lines<'_>, key: &str) -> Result<u64, String> {
-            number(lines.next().and_then(|s| s.strip_prefix(key)).ok_or(INVALID)?)
+            number(
+                lines
+                    .next()
+                    .and_then(|s| s.strip_prefix(key))
+                    .ok_or(INVALID)?,
+            )
         }
         if text.len() > 2048 {
             return Err(INVALID.into());
@@ -101,7 +107,10 @@ impl AudioAssessment {
         let mut signal_sum = 0;
         let mut mono_sum = 0;
         for window in &mut windows {
-            let raw = lines.next().and_then(|s| s.strip_prefix("window=")).ok_or(INVALID)?;
+            let raw = lines
+                .next()
+                .and_then(|s| s.strip_prefix("window="))
+                .ok_or(INVALID)?;
             let mut values = raw.split(',');
             let mut next = || number(values.next().ok_or(INVALID)?);
             let first = next()?;
@@ -135,7 +144,14 @@ impl AudioAssessment {
         {
             return Err(INVALID.into());
         }
-        let result = Self { rate, channels, frames, signal, mono, windows };
+        let result = Self {
+            rate,
+            channels,
+            frames,
+            signal,
+            mono,
+            windows,
+        };
         if result.encode() != text {
             return Err(INVALID.into());
         }
@@ -170,12 +186,19 @@ pub fn assess(bytes: &[u8], stop: &AtomicBool) -> Result<AudioAssessment, String
         }
     };
     let mut current = 0;
-    for (i, frame) in bytes[layout.data_bytes].chunks_exact(format.stride()).enumerate() {
+    for (i, frame) in bytes[layout.data_bytes]
+        .chunks_exact(format.stride())
+        .enumerate()
+    {
         if i.is_multiple_of(BLOCK) {
             check(stop)?;
         }
         let left = sample(frame);
-        let right = if format.channels == 2 { sample(&frame[format.sample_bytes..]) } else { left };
+        let right = if format.channels == 2 {
+            sample(&frame[format.sample_bytes..])
+        } else {
+            left
+        };
         if !left.is_finite() || !right.is_finite() {
             return Err(SAMPLE.into());
         }
@@ -259,10 +282,16 @@ mod tests {
         assert_eq!(result.windows[6].signal, 1);
         assert_eq!(AudioAssessment::decode(&result.encode()).unwrap(), result);
         for changed in [
-            result.encode().replace("signal.frames=2", "signal.frames=0"),
-            result.encode().replace("classification=not-run", "classification=piano"),
+            result
+                .encode()
+                .replace("signal.frames=2", "signal.frames=0"),
+            result
+                .encode()
+                .replace("classification=not-run", "classification=piano"),
             result.encode().replace("windows=7", "windows=8"),
-            result.encode().replace("window=0,16000,0,0", "window=0,15999,0,0"),
+            result
+                .encode()
+                .replace("window=0,16000,0,0", "window=0,15999,0,0"),
             result.encode() + "extra=1\n",
         ] {
             assert!(AudioAssessment::decode(&changed).is_err());

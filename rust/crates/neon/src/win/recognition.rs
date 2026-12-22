@@ -778,12 +778,20 @@ impl Panel {
                 "В выбранном фрагменте нет сигнала (точный ноль).".into()
             } else if a.mono == 0 {
                 "Сведение каналов в моно полностью гасит сигнал.".into()
-            } else if self.engine == Some(Engine::BasicPitch) && !matches!(a.rate, 22_050 | 44_100) {
-                format!("Basic Pitch · {} Гц → 22 050 Гц · тип записи не определён", a.rate)
+            } else if self.engine == Some(Engine::BasicPitch) && !matches!(a.rate, 22_050 | 44_100)
+            {
+                format!(
+                    "Basic Pitch · {} Гц → 22 050 Гц · тип записи не определён",
+                    a.rate
+                )
             } else {
                 format!(
                     "{} · {} Гц · тип записи не определён",
-                    if self.engine == Some(Engine::BasicPitch) { "Basic Pitch" } else { "Dettato" },
+                    if self.engine == Some(Engine::BasicPitch) {
+                        "Basic Pitch"
+                    } else {
+                        "Dettato"
+                    },
                     a.rate
                 )
             };
@@ -1401,7 +1409,10 @@ impl Panel {
                     });
                     match result {
                         Some((plan, hash, assessment)) => {
-                            if downloaded.as_ref().is_some_and(|source| !source.matches_plan(plan)) {
+                            if downloaded
+                                .as_ref()
+                                .is_some_and(|source| !source.matches_plan(plan))
+                            {
                                 self.proposal = None;
                                 notice(hwnd, "Полученный файл изменился. Повторите проверку явно.");
                                 self.update(hwnd);
