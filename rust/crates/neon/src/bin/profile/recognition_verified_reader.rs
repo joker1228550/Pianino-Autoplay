@@ -152,9 +152,77 @@ mod tests {
         assert!(VerifiedReader::open(Cursor::new(&data), length + 1, hash, &stop).is_err());
         assert!(VerifiedReader::open(Cursor::new(&data), length, [0; 32], &stop).is_err());
         assert!(
-            VerifiedReader::open(Cursor::new(&data), length, hash, &AtomicBool::new(true))
-                .is_err()
+            VerifiedReader::open(Cursor::new(&data), length, hash, &AtomicBool::new(true)).is_err()
         );
+    }
+
+    #[test]
+    fn both_model_decoders_and_tail_filter_match_immutable_byte_oracle() {
+        use pianino_recognition::{audio, quiet_tail};
+
+        let stop = AtomicBool::new(false);
+        for rate in [8000u32, 22050, 44100, 48000, 96000, 192000] {
+            let frames = rate * 2 + 17;
+            // Stereo PCM16, two seconds with a quiet tail. Odd RIFF
+            // metadata exercises the real directory/seek implementation.
+            let data_size = frames * 4;
+            let mut bytes = b"RIFF".to_vec();
+            bytes.extend((36 + 10 + data_size).to_le_bytes());
+            bytes.extend(b"WAVEfmt ");
+            bytes.extend(16u32.to_le_bytes());
+            bytes.extend(1u16.to_le_bytes());
+            bytes.extend(2u16.to_le_bytes());
+            bytes.extend(rate.to_le_bytes());
+            bytes.extend((rate * 4).to_le_bytes());
+            bytes.extend(4u16.to_le_bytes());
+            bytes.extend(16u16.to_le_bytes());
+            bytes.extend(b"JUNK");
+            bytes.extend(1u32.to_le_bytes());
+            bytes.extend([7, 0]);
+            bytes.extend(b"data");
+            bytes.extend(data_size.to_le_bytes());
+            for i in 0..frames {
+                let sample = if i < rate {
+                    (i % 2001) as i16 - 1000
+                } else {
+                    0
+                };
+                bytes.extend(sample.to_le_bytes());
+                bytes.extend((sample / 2).to_le_bytes());
+            }
+            let size = bytes.len() as u64;
+            let mut reader =
+                VerifiedReader::open(Cursor::new(&bytes), size, sha256(&bytes), &stop).unwrap();
+            let expected = audio::read_compatible_wav_bytes(&bytes, &stop).unwrap();
+            let got = audio::read_compatible_wav_reader(&mut reader, size, &stop).unwrap();
+            assert!(
+                got.iter()
+                    .map(|v| v.to_bits())
+                    .eq(expected.iter().map(|v| v.to_bits()))
+            );
+            let mut native = audio::SourceReader::open_reader(reader, size, &stop).unwrap();
+            let mut old = audio::SourceBytes::open(&bytes, &stop).unwrap();
+            assert_eq!((native.rate(), native.frames()), (old.rate(), old.frames()));
+            for range in [
+                0..17,
+                11..frames as usize,
+                rate as usize - 3..rate as usize + 9,
+                frames as usize - 11..frames as usize,
+            ] {
+                let got = native.read_range(range.clone(), &stop).unwrap();
+                let expected = old.read_range(range, &stop).unwrap();
+                assert!(
+                    got.iter()
+                        .map(|v| v.to_bits())
+                        .eq(expected.iter().map(|v| v.to_bits()))
+                );
+            }
+            let onsets = [0.01, 0.5, 1.2, 1.99];
+            assert_eq!(
+                quiet_tail::keep(onsets.into_iter(), &mut native, &stop, true).unwrap(),
+                quiet_tail::keep(onsets.into_iter(), &mut old, &stop, true).unwrap()
+            );
+        }
     }
 
     #[test]

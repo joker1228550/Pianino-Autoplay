@@ -66,11 +66,38 @@ jobs:
         working-directory: rust
         run: |
           cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::verified_reader -- --test-threads=1 | tee "$RUNNER_TEMP/reader-tests.log"
-          grep -F '2 passed; 0 failed;' "$RUNNER_TEMP/reader-tests.log"
+          grep -F '3 passed; 0 failed;' "$RUNNER_TEMP/reader-tests.log"
           if [ "$RUNNER_OS" = Windows ]; then
             cargo test --release --frozen -p pianino-neon --bin pianino-profile actual_system_sha256_known_vectors_and_incremental_boundaries | tee "$RUNNER_TEMP/cng-tests.log"
             grep -F '1 passed; 0 failed;' "$RUNNER_TEMP/cng-tests.log"
           fi
+      - name: Restore pinned original Basic Pitch and stock piano
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'streaming-basic-pitch'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned original source unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano unavailable' }
+      - name: Actual Basic Pitch legacy and expanded source-rate queue plus native preflight
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location rust
+          try {
+            cargo build --release --frozen -p pianino-neon -p pianino-preview --bins
+            if ($LASTEXITCODE -ne 0) { throw 'Actual Studio/renderer build failed' }
+          } finally { Pop-Location }
+          $root = Join-Path $env:RUNNER_TEMP 'streaming-basic-pitch'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          & "$bin/pianino-probe.exe" "$root/piano.bin" 'rust/fixtures/p06-dusk.mid' "$root/dusk.wav"
+          if ($LASTEXITCODE -ne 0) { throw 'Original stock piano render failed' }
+          python -B rust/baseline/tools/recognition_source_compatibility.py "$bin/pianino-profile.exe" "$bin/pianino-recognize.exe" "$bin/pianino-neon.exe" "$root/CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx" "$root/dusk.wav" 'rust/fixtures/p06-transcribed.mid' "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Basic Pitch queue or legacy identity failed' }
+          python -B -c "import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')); assert d['legacy_exact'] and d['inference_runs']==5; assert [x['result_sha256'] for x in d['cases']]==['632a6cf878356d150f4162407de76473b642b1d019fdc264799b34036a9b5c8d','87328b426fd81720f12f928973305c5913dc3a379267e6dfb99f2e6fd4479a66']; print('EXACT_PREVIOUS_MODEL_RESULTS 3/3')" "$root/proof/check.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Previously verified MIDI differs' }
       - name: Pinned original Dettato weights and actual interrupted/resumed queue
         shell: bash
         run: |
@@ -87,4 +114,7 @@ jobs:
             ${{ runner.temp }}/reader-tests.log
             ${{ runner.temp }}/cng-tests.log
             ${{ runner.temp }}/streaming-dettato/evidence/**
+            ${{ runner.temp }}/streaming-basic-pitch/proof/check.json
+            ${{ runner.temp }}/streaming-basic-pitch/proof/source-preflight.png
+            ${{ runner.temp }}/streaming-basic-pitch/proof/*.mid
           retention-days: 14

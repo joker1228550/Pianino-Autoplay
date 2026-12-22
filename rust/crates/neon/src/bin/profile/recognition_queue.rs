@@ -13,7 +13,6 @@ mod file_digest;
 use file_digest::{FileDigest, digest_reader};
 #[path = "recognition_verified_reader.rs"]
 mod verified_reader;
-use verified_reader::VerifiedReader;
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::options::{BasicPitch, Options};
@@ -29,6 +28,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use verified_reader::VerifiedReader;
 
 const BAD: &str = "Очередь или попытка распознавания неполна, повреждена или изменена.";
 const STALE: &str = "Выберите актуальный номер попытки; прежнее состояние не изменено.";
@@ -2124,39 +2124,41 @@ fn run_context_with<T>(
 
 fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
     checked_path(model)?;
-    let phase = run_verified_context(
-        root,
-        id,
-        n,
-        EngineKind::BasicPitch,
-        |job, input, stop| match job.spec.basic_options() {
-            Ok(options) => infer_inner(model, input, job.spec.bytes, stop, options, None),
-            Err(_) => Analysis::Failed,
-        },
-    )?;
+    let phase =
+        run_verified_context(
+            root,
+            id,
+            n,
+            EngineKind::BasicPitch,
+            |job, input, stop| match job.spec.basic_options() {
+                Ok(options) => infer_inner(model, input, job.spec.bytes, stop, options, None),
+                Err(_) => Analysis::Failed,
+            },
+        )?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
     Ok(())
 }
 
 fn run_checkpoint(root: &Path, id: &str, n: u32, model: &Path, resume: bool) -> Result<()> {
     checked_path(model)?;
-    let phase = run_verified_context(
-        root,
-        id,
-        n,
-        EngineKind::BasicPitch,
-        |job, input, stop| match job.spec.basic_options() {
-            Ok(options) => infer_inner(
-                model,
-                input,
-                job.spec.bytes,
-                stop,
-                options,
-                Some((job, n, resume)),
-            ),
-            Err(_) => Analysis::Failed,
-        },
-    )?;
+    let phase =
+        run_verified_context(
+            root,
+            id,
+            n,
+            EngineKind::BasicPitch,
+            |job, input, stop| match job.spec.basic_options() {
+                Ok(options) => infer_inner(
+                    model,
+                    input,
+                    job.spec.bytes,
+                    stop,
+                    options,
+                    Some((job, n, resume)),
+                ),
+                Err(_) => Analysis::Failed,
+            },
+        )?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
     Ok(())
 }
