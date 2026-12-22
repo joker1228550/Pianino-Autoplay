@@ -2,6 +2,7 @@
 //! manually, then supply a fresh Start while that target is foreground.
 //! Independent helper cleanup is required even if the local ledger is empty.
 use super::{
+    commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
         InputBackend, Ledger,
         supervisor::{BrokerInput, CancelHandle, Supervisor},
@@ -46,6 +47,7 @@ pub enum Phase {
     AwaitingStart,
     Playing,
     Paused,
+    Seeking,
     Cleaning,
     Closed,
 }
@@ -61,8 +63,22 @@ pub struct Snapshot {
     pub error: Option<String>,
 }
 
+impl Phase {
+    fn controls(self) -> ControlPhase {
+        match self {
+            Self::AwaitingStart => ControlPhase::AwaitingStart,
+            Self::Playing => ControlPhase::Playing,
+            Self::Paused => ControlPhase::Paused,
+            Self::Seeking => ControlPhase::Seeking,
+            _ => ControlPhase::Unavailable,
+        }
+    }
+}
+
 struct Control {
     cancelled: AtomicBool,
+    commands: CommandGate,
+    failure: Mutex<Option<&'static str>>,
     cancel: Mutex<Option<CancelHandle>>,
     snapshot: Mutex<Snapshot>,
 }
@@ -73,10 +89,19 @@ impl Control {
     }
 
     fn stop(&self) {
+        self.commands.stop();
         self.cancelled.store(true, Ordering::Release);
         if let Some(cancel) = &*self.cancel.lock().unwrap_or_else(|err| err.into_inner()) {
             cancel.cancel();
         }
+    }
+
+    fn fail(&self, reason: &'static str) {
+        self.failure
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .get_or_insert(reason);
+        self.stop();
     }
 
     fn install(&self, cancel: CancelHandle) {
@@ -95,6 +120,7 @@ impl Control {
     }
 
     fn publish(&self, next: &Snapshot) {
+        self.commands.publish_phase(next.phase.controls());
         *self.snapshot.lock().unwrap_or_else(|err| err.into_inner()) = next.clone();
     }
 
@@ -112,6 +138,43 @@ pub struct Job {
     worker: Option<JoinHandle<Result<(), String>>>,
 }
 
+/// Session-scoped command endpoint for the shared nonactivating popup.
+/// It cannot emit input or authorize a new game target.
+#[derive(Clone)]
+pub struct UiHandle {
+    control: Arc<Control>,
+    worker: thread::Thread,
+}
+
+impl UiHandle {
+    pub fn state(&self) -> CommandState {
+        self.control.commands.state()
+    }
+
+    pub fn request(&self, ticket: CommandTicket, command: UiCommand) -> Result<(), &'static str> {
+        if self.control.stopped() {
+            return Err("MIDI уже останавливается.");
+        }
+        self.control.commands.request(ticket, command)?;
+        self.worker.unpark();
+        Ok(())
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.control.stopped()
+    }
+
+    pub fn stop(&self) {
+        self.control.stop();
+        self.worker.unpark();
+    }
+
+    pub fn fail(&self, reason: &'static str) {
+        self.control.fail(reason);
+        self.worker.unpark();
+    }
+}
+
 impl Job {
     pub fn start(request: Request) -> Result<Self, String> {
         if !request.authorized || !request.diagnostic_root.is_absolute() {
@@ -126,6 +189,8 @@ impl Job {
             .map_err(|_| "Исчерпан счётчик сеансов MIDI.")?;
         let owner = Arc::new(Control {
             cancelled: AtomicBool::new(false),
+            commands: CommandGate::new().map_err(str::to_owned)?,
+            failure: Mutex::new(None),
             cancel: Mutex::new(None),
             snapshot: Mutex::new(Snapshot::default()),
         });
@@ -138,6 +203,17 @@ impl Job {
             owner,
             worker: Some(worker),
         })
+    }
+
+    pub fn ui_handle(&self) -> UiHandle {
+        UiHandle {
+            control: Arc::clone(&self.owner),
+            worker: self.worker.as_ref().expect("MIDI worker").thread().clone(),
+        }
+    }
+
+    pub fn fail(&self, reason: &'static str) {
+        self.ui_handle().fail(reason);
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -265,6 +341,11 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     if result.is_ok() {
         result = marker;
     }
+    if result.is_ok()
+        && let Some(reason) = *control.failure.lock().unwrap_or_else(|err| err.into_inner())
+    {
+        result = Err(reason.into());
+    }
     control.close(snapshot, &result, clean);
     result
 }
@@ -298,18 +379,25 @@ fn run(
             return Err("Время ожидания запуска истекло. Подготовьте MIDI заново.".into());
         }
         target.pulse(Instant::now())?;
-        match controls.sample(&target, request.commands)? {
-            Some(Command::Stop) => return Ok(()),
-            Some(Command::Start) if target.target_current() && !control.stopped() => break,
-            _ => {}
+        let key = controls.sample(&target, request.commands)?;
+        if key == Some(Command::Stop) {
+            return Ok(());
+        }
+        let requested = control.commands.take(ControlPhase::AwaitingStart);
+        if (key == Some(Command::Start) || requested == Some(UiCommand::Start))
+            && target.target_current()
+            && !control.stopped()
+        {
+            control.commands.publish_phase(ControlPhase::Unavailable);
+            break;
         }
         thread::park_timeout(POLL);
     }
     let active: Vec<PhysicalKey> = request.commands.active().collect();
     let ledger = Ledger::new_music_only(target.clone(), session, &request.layout, &active)?;
     let mut transport = Transport::new(ledger, driver)?;
-    // The fresh configured Start is the user's explicit confirmation that
-    // the piano is seated. No E or PTT action is sent by this route.
+    // A fresh configured Start or the session-scoped popup Start is the
+    // explicit confirmation of manual seating. No E/PTT is sent.
     if control.stopped() {
         return Ok(());
     }
@@ -327,16 +415,55 @@ fn run(
             }
             target.pulse(Instant::now())?;
             let mut changed = false;
-            match controls.sample(&target, request.commands)? {
-                Some(Command::Stop) => return Ok(()),
-                Some(Command::Pause) if transport.state() == State::Playing => {
+            let key = controls.sample(&target, request.commands)?;
+            if key == Some(Command::Stop) {
+                return Ok(());
+            }
+            let requested = control.commands.take(snapshot.phase.controls());
+            if control.stopped() {
+                return Ok(());
+            }
+            // A physical pause edge wins over a simultaneous mouse
+            // command; never execute two transport transitions per poll.
+            let command = if key == Some(Command::Pause) {
+                match transport.state() {
+                    State::Playing => Some(UiCommand::Pause),
+                    State::Paused => Some(UiCommand::Resume),
+                    _ => None,
+                }
+            } else {
+                requested
+            };
+            match command {
+                Some(UiCommand::Pause) if transport.state() == State::Playing => {
                     transport.pause(nanos(origin), millis(origin))?;
                     snapshot.phase = Phase::Paused;
                     changed = true;
                 }
-                Some(Command::Pause) if transport.state() == State::Paused => {
+                Some(UiCommand::Resume) if transport.state() == State::Paused => {
                     transport.resume(nanos(origin))?;
                     snapshot.phase = Phase::Playing;
+                    changed = true;
+                }
+                Some(UiCommand::SeekBackward | UiCommand::SeekForward)
+                    if transport.state() == State::Paused =>
+                {
+                    // Revoke the old paused ticket before moving the
+                    // cursor, even when repositioning is instantaneous.
+                    snapshot.phase = Phase::Seeking;
+                    control.publish(snapshot);
+                    let step = 5 * u64::from(pianino_preview::RATE);
+                    let frame = if command == Some(UiCommand::SeekBackward) {
+                        transport.frame().saturating_sub(step)
+                    } else {
+                        transport
+                            .frame()
+                            .saturating_add(step)
+                            .min(transport.duration())
+                    };
+                    transport.seek(nanos(origin), frame)?;
+                    snapshot.frame = transport.frame();
+                    snapshot.phase = Phase::Paused;
                     changed = true;
                 }
                 _ => {}

@@ -779,7 +779,7 @@ impl Panel {
             .clone()
             .ok_or("Сначала выберите игровое окно.")?;
         let prompt = format!(
-            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
+            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите «Старт» на панели или {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
             target.label(),
             pianino_neon::acapella::profile::command_label(self.profile.commands.start),
         );
@@ -795,6 +795,11 @@ impl Panel {
         if !approved {
             return Ok(());
         }
+        let mut live_controls = controls::Strip::new(
+            &target,
+            self.mapping,
+            pianino_neon::acapella::profile::Mode::Automatic,
+        )?;
         let job = notes::Job::start(notes::Request {
             diagnostic_root: self.diagnostic_root.clone(),
             review: Arc::clone(&self.review),
@@ -804,8 +809,10 @@ impl Panel {
             max_late_ms: self.profile.max_late_ms,
             authorized: approved,
         })?;
+        live_controls.attach_midi(job.ui_handle());
         self.live_status = None;
         self.midi_status = Some(job.snapshot());
+        self.live_controls = Some(live_controls);
         self.midi_job = Some(job);
         self.notice(
             "Готовим только MIDI, без микрофона и аудиоустройств.",
@@ -910,9 +917,17 @@ impl Panel {
         if let Some(job) = &self.midi_job {
             let finished = job.finished();
             let snapshot = job.snapshot();
+            if let Some(controls) = &mut self.live_controls
+                && let Err(error) = controls.sync_midi(&snapshot)
+            {
+                job.fail(error);
+                self.status = error.into();
+                self.error = true;
+            }
             let changed = self.midi_status.as_ref() != Some(&snapshot);
             self.midi_status = Some(snapshot.clone());
             if finished {
+                self.live_controls = None;
                 let job = self.midi_job.take().expect("finished MIDI");
                 let final_state = job.snapshot();
                 let result = job.finish();
@@ -940,10 +955,11 @@ impl Panel {
                 let text = match snapshot.phase {
                     notes::Phase::Preparing => "Готовим музыкальную последовательность.",
                     notes::Phase::AwaitingStart => {
-                        "Сядьте за пианино вручную и нажмите назначенный Старт."
+                        "Сядьте за пианино: Старт на панели или назначенная клавиша."
                     }
                     notes::Phase::Playing => "Воспроизведение MIDI · без микрофона.",
                     notes::Phase::Paused => "MIDI на паузе.",
+                    notes::Phase::Seeking => "Перемотка MIDI без нажатий нот.",
                     notes::Phase::Cleaning => "Освобождаем клавиши.",
                     notes::Phase::Closed => "MIDI завершается.",
                 };

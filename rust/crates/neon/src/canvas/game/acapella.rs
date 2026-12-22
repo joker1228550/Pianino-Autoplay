@@ -951,6 +951,7 @@ impl Canvas<'_> {
             Phase::AwaitingStart => "Ожидание старта",
             Phase::Playing => "MIDI играет",
             Phase::Paused => "Пауза",
+            Phase::Seeking => "Перемотка",
             Phase::Cleaning => "Освобождение клавиш",
             Phase::Closed if s.completed => "Завершено",
             Phase::Closed if s.error.is_some() => "Ошибка",
@@ -1020,7 +1021,7 @@ impl Canvas<'_> {
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
         self.p09_label(
             Slot::LiveHint,
-            "Сядьте за пианино вручную перед стартом. MIDI не включает микрофон.",
+            "Ручная посадка. Панель в игре: Старт, пауза, ±5 с, Стоп. Без микрофона.",
             600,
             MUTED,
             0,

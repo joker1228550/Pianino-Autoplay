@@ -148,6 +148,21 @@ impl<B: InputBackend> Transport<B> {
         Ok(())
     }
 
+    /// Seek only after the ledger has confirmed the musical keys are up.
+    /// The driver retains the exact physical timing constraints. No key
+    /// is injected until a fresh explicit Resume.
+    pub fn seek(&mut self, now_ns: u64, frame: u64) -> Result<(), String> {
+        if self.state != State::Paused || frame > self.duration() {
+            return Err("Перемотка MIDI доступна только на паузе.".into());
+        }
+        self.current(now_ns)?;
+        self.driver.seek(frame).map_err(str::to_owned)?;
+        self.frame = frame;
+        self.anchor_frame = frame;
+        self.anchor_ns = now_ns;
+        Ok(())
+    }
+
     pub fn resume(&mut self, now_ns: u64) -> Result<(), String> {
         if self.state != State::Paused {
             return Err("MIDI не на паузе.".into());
@@ -284,6 +299,54 @@ mod tests {
             shift: false,
         });
         assert!(validate_commands(valid, &layout).is_err());
+    }
+
+    #[test]
+    fn paused_seek_is_silent_and_restores_only_a_sustain_on_explicit_resume() {
+        let (mut t, state) = fixture();
+        t.start(0, true).unwrap();
+        assert!(t.seek(1, 4410).is_err());
+        t.tick(100_000_000, || 100).unwrap();
+        t.pause(110_000_000, 110).unwrap();
+        let released = state.borrow().edges.clone();
+        assert_eq!(
+            released,
+            vec![(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
+        );
+        let sustain = 5292;
+        t.seek(200_000_000, sustain).unwrap();
+        t.tick(500_000_000, || 500).unwrap();
+        assert_eq!(t.frame(), sustain);
+        assert_eq!(state.borrow().edges, released);
+        assert!(t.seek(500_000_001, t.duration() + 1).is_err());
+        t.resume(600_000_000).unwrap();
+        t.tick(600_000_000, || 600).unwrap();
+        assert_eq!(
+            state.borrow().edges.last(),
+            Some(&(PhysicalKey(30), Edge::Down))
+        );
+        t.tick(630_000_000, || 630).unwrap();
+        assert_eq!(
+            state.borrow().edges.last(),
+            Some(&(PhysicalKey(30), Edge::Up))
+        );
+        assert_eq!(state.borrow().edges.len(), 4);
+        t.stop().unwrap();
+    }
+
+    #[test]
+    fn paused_seek_never_reopens_a_lost_target_or_a_closed_session() {
+        let (mut t, state) = fixture();
+        t.start(0, true).unwrap();
+        t.pause(10_000_000, 10).unwrap();
+        state.borrow_mut().focus = false;
+        assert!(t.seek(20_000_000, 0).is_err());
+        assert_eq!(t.state(), State::Faulted);
+        assert!(t.cleanup_confirmed());
+        state.borrow_mut().focus = true;
+        assert!(t.resume(30_000_000).is_err());
+        assert!(t.seek(40_000_000, 0).is_err());
+        assert!(state.borrow().edges.is_empty());
     }
 
     #[test]
