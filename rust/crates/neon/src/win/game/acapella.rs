@@ -8,8 +8,7 @@ use pianino_neon::acapella::{
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
-    midi_only,
-    midi_only_live as notes,
+    midi_only, midi_only_live as notes,
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
@@ -597,10 +596,13 @@ impl Panel {
         if self.target.is_none() {
             return Err("Сначала выберите игровое окно.");
         }
-        if self.saved_profile.as_ref().map_or(
-            self.profile != Profile::default(),
-            |saved| *saved != self.profile,
-        ) {
+        if self
+            .saved_profile
+            .as_ref()
+            .map_or(self.profile != Profile::default(), |saved| {
+                *saved != self.profile
+            })
+        {
             return Err("Сохраните изменённые клавиши и задержки в профиле.");
         }
         midi_only::validate_commands(self.profile.commands, &self.mapping.preparation())?;
@@ -772,7 +774,10 @@ impl Panel {
         }
         self.require_recovered()?;
         self.midi_readiness()?;
-        let target = self.target.clone().ok_or("Сначала выберите игровое окно.")?;
+        let target = self
+            .target
+            .clone()
+            .ok_or("Сначала выберите игровое окно.")?;
         let prompt = format!(
             "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
             target.label(),
@@ -802,7 +807,10 @@ impl Panel {
         self.live_status = None;
         self.midi_status = Some(job.snapshot());
         self.midi_job = Some(job);
-        self.notice("Готовим только MIDI, без микрофона и аудиоустройств.", false);
+        self.notice(
+            "Готовим только MIDI, без микрофона и аудиоустройств.",
+            false,
+        );
         Ok(())
     }
 
@@ -819,7 +827,9 @@ impl Panel {
             self.profile.vocal.as_deref(),
             self.profile.monitor.as_deref(),
             self.outputs.as_deref(),
-            self.live_status.as_ref().filter(|_| self.live_job.is_some()),
+            self.live_status
+                .as_ref()
+                .filter(|_| self.live_job.is_some()),
         )
     }
 
@@ -929,13 +939,18 @@ impl Panel {
             if changed {
                 let text = match snapshot.phase {
                     notes::Phase::Preparing => "Готовим музыкальную последовательность.",
-                    notes::Phase::AwaitingStart => "Сядьте за пианино вручную и нажмите назначенный Старт.",
+                    notes::Phase::AwaitingStart => {
+                        "Сядьте за пианино вручную и нажмите назначенный Старт."
+                    }
                     notes::Phase::Playing => "Воспроизведение MIDI · без микрофона.",
                     notes::Phase::Paused => "MIDI на паузе.",
                     notes::Phase::Cleaning => "Освобождаем клавиши.",
                     notes::Phase::Closed => "MIDI завершается.",
                 };
-                self.notice(snapshot.error.as_deref().unwrap_or(text), snapshot.error.is_some());
+                self.notice(
+                    snapshot.error.as_deref().unwrap_or(text),
+                    snapshot.error.is_some(),
+                );
             }
             return changed;
         }
@@ -1311,9 +1326,9 @@ impl Panel {
                 self.saved_receipt = receipt::load_summary(&self.diagnostic_root).is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
-                    self.recovery_state.message().unwrap_or(
-                        "Выберите окно игры, затем «С вокалом» или «Только MIDI».",
-                    ),
+                    self.recovery_state
+                        .message()
+                        .unwrap_or("Выберите окно игры, затем «С вокалом» или «Только MIDI»."),
                     self.recovery_state != RecoveryState::Ready,
                 );
             }

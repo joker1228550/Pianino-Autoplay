@@ -372,7 +372,12 @@ impl Builder<'_> {
                 n.enabled = p.button_enabled(key);
                 n.focused = p.focused() == Some(key);
                 if key == p09::ARM || key == p09::ARM_MIDI {
-                    n.help = if key == p09::ARM_MIDI { p.midi_readiness_hint() } else { p.readiness_hint() }.into();
+                    n.help = if key == p09::ARM_MIDI {
+                        p.midi_readiness_hint()
+                    } else {
+                        p.readiness_hint()
+                    }
+                    .into();
                     n.identity = p.target_label();
                 }
                 self.add(

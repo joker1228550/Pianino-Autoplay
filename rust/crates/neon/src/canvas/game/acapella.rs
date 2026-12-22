@@ -959,24 +959,79 @@ impl Canvas<'_> {
         self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
         if let Some(stats) = s.timing {
             let lag = stats.max_due_lag_frames as f64 * 1000.0 / f64::from(RATE);
-            self.p09_label(Slot::Stats, &format!("События {}/{} · Δ max {:.1} мс", stats.processed, stats.total, lag), 600, if stats.deadline_failed { PINK } else { MUTED }, 2);
+            self.p09_label(
+                Slot::Stats,
+                &format!(
+                    "События {}/{} · Δ max {:.1} мс",
+                    stats.processed, stats.total, lag
+                ),
+                600,
+                if stats.deadline_failed { PINK } else { MUTED },
+                2,
+            );
         }
-        for (i, (label, value)) in [("MIC", "Не используется"), ("MIDI", phase), ("VOCAL", "Без MP3"), ("AUDIO", "Не открыт"), ("INPUT", if s.cleanup_confirmed { "Очищен" } else { "Проверка" })].into_iter().enumerate() {
+        for (i, (label, value)) in [
+            ("MIC", "Не используется"),
+            ("MIDI", phase),
+            ("VOCAL", "Без MP3"),
+            ("AUDIO", "Не открыт"),
+            (
+                "INPUT",
+                if s.cleanup_confirmed {
+                    "Очищен"
+                } else {
+                    "Проверка"
+                },
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
             self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
         }
         let Region(px, py, pw, ph) = self.layout.p09_progress();
         self.round(px, py, pw, ph, 3, 0x343855);
         if s.duration > 0 {
-            let filled = (u128::from(s.frame.min(s.duration)) * pw as u128 / u128::from(s.duration)) as i32;
-            if filled > 0 { self.round(px, py, filled, ph, 3, CYAN); }
+            let filled =
+                (u128::from(s.frame.min(s.duration)) * pw as u128 / u128::from(s.duration)) as i32;
+            if filled > 0 {
+                self.round(px, py, filled, ph, 3, CYAN);
+            }
         }
-        self.p09_label(Slot::Time, &format!("{} / {}", crate::desk::time(s.frame), crate::desk::time(s.duration)), 600, WHITE, 0);
+        self.p09_label(
+            Slot::Time,
+            &format!(
+                "{} / {}",
+                crate::desk::time(s.frame),
+                crate::desk::time(s.duration)
+            ),
+            600,
+            WHITE,
+            0,
+        );
         self.p09_label(Slot::Chord, "Сольное автоматическое MIDI", 600, MUTED, 2);
-        let hints = format!("Клавиши в игре: старт {} · пауза {} · стоп {}", command_label(p.profile.commands.start), command_label(p.profile.commands.pause), command_label(p.profile.commands.stop));
+        let hints = format!(
+            "Клавиши в игре: старт {} · пауза {} · стоп {}",
+            command_label(p.profile.commands.start),
+            command_label(p.profile.commands.pause),
+            command_label(p.profile.commands.stop)
+        );
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        self.p09_label(Slot::LiveHint, "Сядьте за пианино вручную перед стартом. MIDI не включает микрофон.", 600, MUTED, 0);
-        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
+        self.p09_label(
+            Slot::LiveHint,
+            "Сядьте за пианино вручную перед стартом. MIDI не включает микрофон.",
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         self.live_actions(p);
     }
 
@@ -1011,7 +1066,12 @@ impl Canvas<'_> {
                 p09::EXPORT_REPORT => "Отчёт".into(),
                 _ => String::new(),
             };
-            self.p09_button(p, Button(key, x, y, bw, bh), &label, matches!(key, p09::ARM | p09::ARM_MIDI));
+            self.p09_button(
+                p,
+                Button(key, x, y, bw, bh),
+                &label,
+                matches!(key, p09::ARM | p09::ARM_MIDI),
+            );
         }
     }
 }
