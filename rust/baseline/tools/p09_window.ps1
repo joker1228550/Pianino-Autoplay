@@ -126,8 +126,6 @@ function Test-P09Window {
     $window.ClickSync(230,389)
     Wait-P09Metric 'P09 track saved' 138 0
     Wait-P09Metric 'P09 default voice Alt' 152 56
-    $window.ClickSync(519,293)
-    Wait-P09Metric 'P09 voice changed to F1' 152 59
     Wait-P09Metric 'P09 default interaction' 143 18
     $window.ClickSync(647,293)
     Wait-P09Metric 'P09 interaction changed to R' 143 19
@@ -177,6 +175,12 @@ function Test-P09Window {
     Set-PianinoClientSize 880 520
     $window.Tap(27)
     Wait-P09Metric 'P09 calibration back' 129 0
+    $window.ClickSync(519,293)
+    Wait-P09Metric 'P09 voice changed to F1' 152 59
+    Wait-P09Metric 'P09 voice change preserves F5 start' 137 63
+    Wait-P09Metric 'P09 voice change dirties profile' 139 1
+    $window.ClickSync(647,405)
+    Wait-P09Metric 'P09 voice profile saved' 139 0
 
     $window.ClickSync(750,32)
     Wait-P09Metric 'P09 live page' 129 2
