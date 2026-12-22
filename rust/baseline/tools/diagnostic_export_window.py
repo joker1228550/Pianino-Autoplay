@@ -168,7 +168,10 @@ class Proof:
                          id=str(ident), **({"text": str(value)} if value is not None else {}))
 
     def launch(self):
-        self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile", open_queue=False)
+        self.journal_root = self.output / "owned-runtime"
+        self.journal_root.mkdir()
+        self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile",
+                                        open_queue=False, diagnostics_dir=self.journal_root)
         self.handle = self.ui.open_process(0x00101000, False, self.host.process.pid)
         require(self.handle, "diagnostics owned process handle absent")
         image, count = C.create_unicode_buffer(32768), W.DWORD(32768)
@@ -225,6 +228,27 @@ class Proof:
 
     def native(self):
         self.launch()
+        self.wait(lambda: "Ручная запись не идёт" in self.panel.text(203), "journal ready")
+        before = self.panel.text(203)
+        self.action("invalid_routes", 120, "T43.99")
+        self.action("invalid_start", 118)
+        self.wait(lambda: self.panel.metric(1) == 6 and "подмаршрут" in self.panel.text(116), "invalid manual route refused")
+        self.action("manual_routes", 120, "T18, T43.05")
+        self.action("manual_start", 118)
+        self.wait(lambda: "Ручная запись идёт" in self.panel.text(203)
+                  and "00:00:00" not in self.panel.text(203), "durable manual start and monotonic duration")
+        active = self.panel.text(203)
+        require(not self.panel.enabled(120), "active manual route must be immutable")
+        self.action("manual_note", 121, "PN_PRIVATE_MANUAL_COMMENT")
+        self.action("manual_mark", 117)
+        self.wait(lambda: self.panel.text(121) == "", "local note accepted once")
+        self.action("manual_pass", 122)
+        self.action("manual_blocked", 123)
+        self.action("manual_unverified", 124)
+        self.action("manual_stop", 119)
+        self.wait(lambda: "Ручная запись не идёт" in self.panel.text(203), "durable manual stop")
+        after = self.panel.text(203)
+        self.evidence["journal_status"] = dict(before=before, active=active, after=after)
         self.action("profile", 101, self.profile)
         self.action("destination", 109, self.output / "ui-stale")
         self.observe("empty", 0)
@@ -266,6 +290,29 @@ class Proof:
         self.client.finish(); self.client = None
         self.host.close()
         self.evidence["process_exit"] = self.host.process.returncode
+        logs = list(self.journal_root.glob("*.pndiag"))
+        require(len(logs) == 1, "one exact owned diagnostics journal")
+        self.evidence["journal"] = self.file_row(logs[0])
+        comments = list(self.journal_root.glob("*.pncomment.txt"))
+        require(len(comments) == 1, "one explicit private comment sidecar")
+        self.evidence["local_comment"] = self.file_row(comments[0])
+        # Read the exact completed session with the real companion, not a
+        # synthetic reconstruction. Private notes must remain excluded.
+        manual = self.output / "manual-readback-profile"
+        runtime = manual / "Diagnostics/runtime"
+        runtime.mkdir(parents=True)
+        (manual / "Music").mkdir()
+        for source in (logs[0], comments[0]):
+            (runtime / source.name).write_bytes(source.read_bytes())
+        args = [manual, "system,queue,runtime,p09,storage", "-", "-"]
+        plan = self.cli("manual_plan", ["--plan-diagnostics", *args])
+        found = re.findall(r"^plan.sha256=([0-9a-f]{64})$", plan, re.M)
+        require(len(found) == 1, "manual journal export plan")
+        target = self.output / "manual-export"
+        self.cli("manual_export", ["--export-diagnostics", *args, found[0], target])
+        receipt = digest((target / "diagnostics.manifest").read_bytes())
+        self.cli("manual_check", ["--check-diagnostics", target, receipt])
+        self.archive("manual-export", False)
 
     def run(self):
         try:

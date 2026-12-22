@@ -1,10 +1,18 @@
 //! Private-by-construction session telemetry, retained locally only.
 //! No string fields originating from a device, command line, file, user,
-//! song, exception or external service can enter this journal.
+//! song, exception or external service can enter the exportable journal.
+//! Explicit user comments use a separate bounded local-only sidecar.
 use pianino_midi::project_file::sha256;
 use std::fmt::Write;
 
 const MAGIC: &[u8; 8] = b"PNDIAG01";
+const MAGIC_V2: &[u8; 8] = b"PNDIAG02";
+const V1_PAYLOAD: usize = 38;
+const V2_PAYLOAD: usize = 64;
+const ROUTE_COUNT: usize = 89;
+const MAX_ROUTES: u32 = 12;
+const MAX_RAW_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_COMMENT_BYTES: u64 = 512 * 1024;
 const HEADER: usize = 41;
 const RECORD: usize = 34;
 const HASH: usize = 32;
@@ -81,6 +89,128 @@ pub(crate) fn environment() -> String {
     )
 }
 
+/// Explicitly selected acceptance routes. T43 subroutes retain their
+/// identity instead of being folded into the parent route.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Routes(u128);
+
+impl Routes {
+    pub(crate) fn parse(text: &str) -> Result<Self, &'static str> {
+        if text.len() > 256 {
+            return Err("Укажите до 12 маршрутов ТЗ.");
+        }
+        let mut bits = 0u128;
+        for raw in text.split(|c: char| c == ',' || c == ';' || c.is_ascii_whitespace()) {
+            if raw.is_empty() {
+                continue;
+            }
+            let value = raw.to_ascii_uppercase();
+            let Some(number) = value.strip_prefix('T') else {
+                return Err("Маршрут: T01–T43 или T43.01–T43.46.");
+            };
+            let index = if let Some(sub) = number.strip_prefix("43.") {
+                if sub.len() != 2 || !sub.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err("Неизвестный подмаршрут T43.");
+                }
+                let n = sub.parse::<usize>().map_err(|_| BAD)?;
+                if !(1..=46).contains(&n) {
+                    return Err("Неизвестный подмаршрут T43.");
+                }
+                42 + n
+            } else {
+                if !(1..=2).contains(&number.len()) || !number.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err("Неизвестный маршрут ТЗ.");
+                }
+                let n = number.parse::<usize>().map_err(|_| BAD)?;
+                if !(1..=43).contains(&n) {
+                    return Err("Неизвестный маршрут ТЗ.");
+                }
+                n - 1
+            };
+            bits |= 1u128 << index;
+        }
+        let routes = Self(bits);
+        if routes.is_empty() || !routes.valid() {
+            return Err("Укажите от 1 до 12 маршрутов ТЗ.");
+        }
+        Ok(routes)
+    }
+
+    fn valid(self) -> bool {
+        self.0 >> ROUTE_COUNT == 0 && self.0.count_ones() <= MAX_ROUTES
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    fn indices(self) -> impl Iterator<Item = usize> {
+        (0..ROUTE_COUNT).filter(move |&index| self.0 & (1u128 << index) != 0)
+    }
+
+    fn name(index: usize) -> String {
+        if index < 43 {
+            format!("T{:02}", index + 1)
+        } else {
+            format!("T43.{:02}", index - 42)
+        }
+    }
+
+    pub(crate) fn label(self) -> String {
+        if self.is_empty() {
+            return "none".into();
+        }
+        self.indices().map(Self::name).collect::<Vec<_>>().join(",")
+    }
+}
+
+/// These are observations deliberately entered by the user, never an
+/// automatic hardware or release-acceptance verdict.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum Finding {
+    #[default]
+    None = 0,
+    Failure = 1,
+    Passed = 2,
+    Blocked = 3,
+    Unverified = 4,
+}
+
+impl Finding {
+    fn decode(value: u8) -> Option<Self> {
+        Some(match value {
+            0 => Self::None,
+            1 => Self::Failure,
+            2 => Self::Passed,
+            3 => Self::Blocked,
+            4 => Self::Unverified,
+            _ => return None,
+        })
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Failure => "reported-failure",
+            Self::Passed => "reported-pass",
+            Self::Blocked => "reported-blocked",
+            Self::Unverified => "reported-unverified",
+        }
+    }
+}
+
+pub(crate) fn private_comment(text: &str) -> Result<Option<String>, &'static str> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if text.len() > 1024 || text.chars().count() > 256 || text.chars().any(char::is_control) {
+        return Err("Комментарий: до 256 символов, без управляющих знаков.");
+    }
+    Ok(Some(text.to_owned()))
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Snapshot {
     pub phase: u8,
@@ -151,9 +281,9 @@ pub(crate) struct Event {
     pub lost: u32,
 }
 
-fn header(time: u64) -> Vec<u8> {
+fn header_with_magic(time: u64, magic: &[u8; 8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(HEADER + HASH);
-    bytes.extend(MAGIC);
+    bytes.extend(magic);
     bytes.extend(build());
     bytes.extend([3, 18, 7, arch(), os()]);
     bytes.extend(time.to_le_bytes());
@@ -162,7 +292,12 @@ fn header(time: u64) -> Vec<u8> {
     bytes
 }
 
-fn record(sequence: u64, event: Event) -> Vec<u8> {
+#[cfg(test)]
+fn header(time: u64) -> Vec<u8> {
+    header_with_magic(time, MAGIC)
+}
+
+fn record_body(sequence: u64, event: Event) -> Vec<u8> {
     let s = event.state;
     let mut data = Vec::with_capacity(RECORD + HASH);
     data.extend(sequence.to_le_bytes());
@@ -177,6 +312,33 @@ fn record(sequence: u64, event: Event) -> Vec<u8> {
     data.push(s.speed);
     // Lost-event count is a separate, checksummed four-byte payload.
     data.extend(event.lost.to_le_bytes());
+    data
+}
+
+#[cfg(test)]
+fn record(sequence: u64, event: Event) -> Vec<u8> {
+    let mut data = record_body(sequence, event);
+    data.extend(sha256(&data));
+    data
+}
+
+#[cfg(any(windows, test))]
+struct Entry {
+    event: Event,
+    elapsed_ms: u64,
+    routes: Routes,
+    finding: Finding,
+    comment: Option<String>,
+}
+
+#[cfg(any(windows, test))]
+fn record_v2(sequence: u64, entry: &Entry) -> Vec<u8> {
+    let mut data = record_body(sequence, entry.event);
+    data.extend(entry.elapsed_ms.to_le_bytes());
+    data.extend(entry.routes.0.to_le_bytes());
+    data.push(entry.finding as u8);
+    data.push(u8::from(entry.comment.is_some()));
+    debug_assert_eq!(data.len(), V2_PAYLOAD);
     data.extend(sha256(&data));
     data
 }
@@ -202,7 +364,8 @@ pub(crate) struct Decoded {
 /// Never export the original bytes or arbitrary strings from a journal.
 pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
     let (h, body) = bytes.split_at_checked(HEADER + HASH).ok_or(BAD)?;
-    if &h[..8] != MAGIC
+    let v2 = &h[..8] == MAGIC_V2;
+    if (!v2 && &h[..8] != MAGIC)
         || h[28..31] != [3, 18, 7]
         || h[31] > 3
         || h[32] > 2
@@ -211,19 +374,23 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         return Err(BAD);
     }
     let mut text = format!(
-        "origin=rust-session-journal-v1;version=3.18.7;build={};arch={};os={};started.utc-ms={}\n",
+        "origin=rust-session-journal-v{};version=3.18.7;build={};arch={};os={};started.utc-ms={}\n",
+        if v2 { 2 } else { 1 },
         build_label(&h[8..28]),
         architecture(h[31]),
         operating_system(h[32]),
         number64(h, 33)
     );
-    const PAYLOAD: usize = RECORD + 4;
-    let mut chunks = body.chunks_exact(PAYLOAD + HASH);
+    let payload = if v2 { V2_PAYLOAD } else { V1_PAYLOAD };
+    let mut chunks = body.chunks_exact(payload + HASH);
     let mut count = 0usize;
     let mut last = 0u8;
     let mut manual_open = false;
+    let mut routes = Routes::default();
+    let mut last_elapsed = 0u64;
+    let mut findings = [[0u32; 4]; ROUTE_COUNT];
     for entry in &mut chunks {
-        if sha256(&entry[..PAYLOAD]) != entry[PAYLOAD..]
+        if sha256(&entry[..payload]) != entry[payload..]
             || number64(entry, 0) != count as u64 + 1
             || matches!(last, 3..=5)
         {
@@ -252,16 +419,53 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         {
             return Err(BAD);
         }
+        let (elapsed, entry_routes, finding, comment) = if v2 {
+            let elapsed = number64(entry, V1_PAYLOAD);
+            let entry_routes = Routes(u128::from_le_bytes(entry[46..62].try_into().unwrap()));
+            let finding = Finding::decode(entry[62]).ok_or(BAD)?;
+            if elapsed < last_elapsed || !entry_routes.valid() || entry[63] > 1 {
+                return Err(BAD);
+            }
+            if kind == Kind::ManualMarker as u8 {
+                if finding == Finding::None
+                    || (entry_routes.is_empty() && finding != Finding::Failure)
+                    || (entry[63] != 0 && entry_routes.is_empty())
+                {
+                    return Err(BAD);
+                }
+            } else if finding != Finding::None || entry[63] != 0 {
+                return Err(BAD);
+            }
+            if kind == Kind::ManualStart as u8 {
+                if entry_routes.is_empty() {
+                    return Err(BAD);
+                }
+            } else if entry_routes != routes {
+                return Err(BAD);
+            }
+            last_elapsed = elapsed;
+            (elapsed, entry_routes, finding, entry[63] != 0)
+        } else {
+            (0, Routes::default(), Finding::None, false)
+        };
         if kind == Kind::ManualStart as u8 {
             if manual_open {
                 return Err(BAD);
             }
             manual_open = true;
+            routes = entry_routes;
         } else if kind == Kind::ManualStop as u8 {
             if !manual_open {
                 return Err(BAD);
             }
             manual_open = false;
+            routes = Routes::default();
+        }
+        if finding != Finding::None {
+            for index in entry_routes.indices() {
+                let slot = &mut findings[index][finding as usize - 1];
+                *slot = slot.saturating_add(1);
+            }
         }
         count += 1;
         last = kind;
@@ -284,9 +488,34 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
             state.speed,
         )
         .unwrap();
+        if v2 {
+            // Keep the legacy state line stable; the extension contains
+            // only typed route/result metadata. No comment bytes enter ZIP.
+            writeln!(
+                text,
+                "event-detail={count};elapsed-ms={elapsed};routes={};result={};comment={}",
+                entry_routes.label(),
+                finding.label(),
+                if comment { "local-only" } else { "none" }
+            )
+            .unwrap();
+        }
         if text.len() > MAX_EXPORT {
             return Err("Технический журнал превышает предел экспорта; исходник сохранён.");
         }
+    }
+    if v2 {
+        for (index, counts) in findings.iter().enumerate() {
+            if counts.iter().any(|&n| n != 0) {
+                writeln!(
+                    text,
+                    "manual.route={};reported-failure={};reported-pass={};reported-blocked={};reported-unverified={}",
+                    Routes::name(index), counts[0], counts[1], counts[2], counts[3]
+                )
+                .unwrap();
+            }
+        }
+        text.push_str("manual.results=user-reported-not-independent-acceptance\n");
     }
     let incomplete = manual_open || !chunks.remainder().is_empty() || !matches!(last, 3..=5);
     if manual_open {
@@ -313,9 +542,13 @@ mod writer {
         fs::{self, File, OpenOptions},
         io::{self, Write as _},
         path::{Component, Path, PathBuf},
-        sync::mpsc::{self, SyncSender, TrySendError},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicU64, Ordering},
+            mpsc::{self, SyncSender, TrySendError},
+        },
         thread::{self, JoinHandle},
-        time::{SystemTime, UNIX_EPOCH},
+        time::{Instant, SystemTime, UNIX_EPOCH},
     };
 
     fn clock() -> u64 {
@@ -388,7 +621,7 @@ mod writer {
         Ok(())
     }
 
-    fn new_file(directory: &Path) -> io::Result<(File, File)> {
+    fn new_file(directory: &Path) -> io::Result<(File, File, PathBuf)> {
         ensure(directory)?;
         let canonical = fs::canonicalize(directory)?;
         let mut opts = OpenOptions::new();
@@ -419,7 +652,7 @@ mod writer {
                 opts.mode(0o600);
             }
             match opts.open(path) {
-                Ok(file) => return Ok((guard, file)),
+                Ok(file) => return Ok((guard, file, path)),
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(e),
             }
@@ -427,35 +660,139 @@ mod writer {
         Err(io::Error::other("Diagnostic name exhausted"))
     }
 
-    fn run(directory: PathBuf, receiver: mpsc::Receiver<Event>) -> io::Result<()> {
-        let (_guard, mut file) = new_file(&directory)?;
-        file.write_all(&header(clock()))?;
+    #[derive(Default)]
+    struct Progress {
+        bytes: AtomicU64,
+        boundaries: AtomicU64,
+        failed: AtomicBool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) struct Status {
+        pub ready: bool,
+        pub failed: bool,
+        pub active: bool,
+        pub routes: Routes,
+        pub pending: bool,
+        pub seconds: u64,
+        pub bytes: u64,
+    }
+
+    impl Status {
+        pub(crate) fn label(self) -> String {
+            let state = if self.failed {
+                "Ошибка записи"
+            } else if !self.ready {
+                "Открытие журнала…"
+            } else if self.pending {
+                "Отметка ожидает записи"
+            } else if self.active {
+                "Ручная запись идёт"
+            } else {
+                "Ручная запись не идёт"
+            };
+            format!(
+                "{state}\r\n{:02}:{:02}:{:02} · {} Б",
+                self.seconds / 3600,
+                self.seconds / 60 % 60,
+                self.seconds % 60,
+                self.bytes
+            )
+        }
+    }
+
+    fn run(
+        directory: PathBuf,
+        receiver: mpsc::Receiver<Entry>,
+        progress: &Progress,
+    ) -> io::Result<()> {
+        let (_guard, mut file, path) = new_file(&directory)?;
+        file.write_all(&header_with_magic(clock(), MAGIC_V2))?;
         file.sync_all()?;
+        progress
+            .bytes
+            .store((HEADER + HASH) as u64, Ordering::Release);
         let mut sequence = 0u64;
-        for event in receiver {
+        let mut comments: Option<File> = None;
+        let mut comment_bytes = 0u64;
+        for entry in receiver {
+            if progress.bytes.load(Ordering::Acquire) + (V2_PAYLOAD + HASH) as u64 > MAX_RAW_BYTES {
+                return Err(io::Error::other("Diagnostic journal size limit"));
+            }
             sequence += 1;
-            file.write_all(&record(sequence, event))?;
+            // Explicitly typed comments are kept beside the journal, never
+            // in the automatic export format. Flush the comment first;
+            // the typed record then acknowledges its local persistence.
+            if let Some(comment) = &entry.comment {
+                let line = format!(
+                    "event={sequence};routes={};result={}\n{}\n\n",
+                    entry.routes.label(),
+                    entry.finding.label(),
+                    comment
+                );
+                if comment_bytes + line.len() as u64 > MAX_COMMENT_BYTES {
+                    return Err(io::Error::other("Diagnostic comment size limit"));
+                }
+                if comments.is_none() {
+                    let mut options = OpenOptions::new();
+                    options.write(true).create_new(true);
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::OpenOptionsExt;
+                        options.mode(0o600);
+                    }
+                    comments = Some(options.open(path.with_extension("pncomment.txt"))?);
+                }
+                let output = comments.as_mut().unwrap();
+                output.write_all(line.as_bytes())?;
+                output.sync_data()?;
+                comment_bytes += line.len() as u64;
+            }
+            file.write_all(&record_v2(sequence, &entry))?;
             // Preserve already written events through an ordinary process
             // interruption; physical power-loss safety is not assumed.
             file.sync_data()?;
+            progress
+                .bytes
+                .fetch_add((V2_PAYLOAD + HASH) as u64, Ordering::Release);
+            if matches!(
+                entry.event.kind,
+                Kind::ManualStart | Kind::ManualStop | Kind::ManualMarker
+            ) {
+                progress.boundaries.fetch_add(1, Ordering::Release);
+            }
         }
         file.sync_all()
     }
 
     pub(crate) struct Logger {
-        sender: Option<SyncSender<Event>>,
+        sender: Option<SyncSender<Entry>>,
         worker: Option<JoinHandle<io::Result<()>>>,
         previous: Option<Snapshot>,
         lost: u32,
         manual_open: bool,
+        routes: Routes,
+        started: Instant,
+        progress: Arc<Progress>,
+        boundaries: u64,
+        manual_since: Option<Instant>,
+        manual_seconds: u64,
     }
 
     impl Logger {
         pub(crate) fn start(directory: PathBuf) -> Option<Self> {
             let (sender, receiver) = mpsc::sync_channel(256);
+            let progress = Arc::new(Progress::default());
+            let worker_progress = Arc::clone(&progress);
             let worker = thread::Builder::new()
                 .name("Pianino diagnostics".into())
-                .spawn(move || run(directory, receiver))
+                .spawn(move || {
+                    let result = run(directory, receiver, &worker_progress);
+                    if result.is_err() {
+                        worker_progress.failed.store(true, Ordering::Release);
+                    }
+                    result
+                })
                 .ok()?;
             Some(Self {
                 sender: Some(sender),
@@ -463,11 +800,44 @@ mod writer {
                 previous: None,
                 lost: 0,
                 manual_open: false,
+                routes: Routes::default(),
+                started: Instant::now(),
+                progress,
+                boundaries: 0,
+                manual_since: None,
+                manual_seconds: 0,
             })
         }
 
+        fn envelope(
+            &self,
+            event: Event,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> Entry {
+            Entry {
+                event,
+                elapsed_ms: self.started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
+                routes,
+                finding,
+                comment,
+            }
+        }
+
         fn send(&mut self, event: Event) -> bool {
-            match self.sender.as_ref().map(|sender| sender.try_send(event)) {
+            self.send_entry(event, self.routes, Finding::None, None)
+        }
+
+        fn send_entry(
+            &mut self,
+            event: Event,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
+            let entry = self.envelope(event, routes, finding, comment);
+            match self.sender.as_ref().map(|sender| sender.try_send(entry)) {
                 Some(Ok(())) => true,
                 Some(Err(TrySendError::Full(_))) => false,
                 _ => {
@@ -511,12 +881,30 @@ mod writer {
 
         /// Queue an explicit, content-free marker even if the state has not changed.
         /// Success means queued, not yet synced by the background writer.
-        pub(crate) fn mark(&mut self, state: Snapshot) -> bool {
-            self.explicit(Kind::ManualMarker, state)
+        pub(crate) fn mark(
+            &mut self,
+            state: Snapshot,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
+            if finding == Finding::None
+                || (!self.manual_open && (finding != Finding::Failure || comment.is_some()))
+                || comment.as_ref().is_some_and(|c| {
+                    private_comment(c).ok().flatten().as_deref() != Some(c.as_str())
+                })
+            {
+                return false;
+            }
+            self.explicit(Kind::ManualMarker, state, self.routes, finding, comment)
         }
 
-        pub(crate) fn manual_boundary(&mut self, start: bool, state: Snapshot) -> bool {
-            if self.manual_open == start {
+        pub(crate) fn manual_boundary(
+            &mut self,
+            start: bool,
+            state: Snapshot,
+            selected: Routes,
+        ) -> bool {
+            if self.manual_open == start || (start && (selected.is_empty() || !selected.valid())) {
                 return false;
             }
             let kind = if start {
@@ -524,25 +912,69 @@ mod writer {
             } else {
                 Kind::ManualStop
             };
-            if !self.explicit(kind, state) {
+            let routes = if start { selected } else { self.routes };
+            if !self.explicit(kind, state, routes, Finding::None, None) {
                 return false;
             }
             self.manual_open = start;
+            self.routes = if start { routes } else { Routes::default() };
+            if start {
+                self.manual_since = Some(Instant::now());
+                self.manual_seconds = 0;
+            } else if let Some(since) = self.manual_since.take() {
+                self.manual_seconds = since.elapsed().as_secs();
+            }
             true
         }
 
-        fn explicit(&mut self, kind: Kind, state: Snapshot) -> bool {
+        pub(crate) fn status(&self) -> Status {
+            // Only confirmed writes are counted. No file I/O or blocking in
+            // the UI thread; monotonic time ignores system-clock corrections.
+            let synced = self.progress.boundaries.load(Ordering::Acquire);
+            let bytes = self.progress.bytes.load(Ordering::Acquire);
+            Status {
+                ready: bytes != 0,
+                failed: self.progress.failed.load(Ordering::Acquire)
+                    || self.worker.as_ref().is_some_and(JoinHandle::is_finished),
+                active: self.manual_open,
+                routes: self.routes,
+                pending: synced < self.boundaries,
+                seconds: self
+                    .manual_since
+                    .map_or(self.manual_seconds, |t| t.elapsed().as_secs()),
+                bytes,
+            }
+        }
+
+        fn explicit(
+            &mut self,
+            kind: Kind,
+            state: Snapshot,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
             self.observe(state);
-            if self.previous.is_none() || !state.valid() {
+            if self.previous.is_none()
+                || !state.valid()
+                || self.progress.failed.load(Ordering::Acquire)
+            {
                 return false;
             }
-            let queued = self.send(Event {
-                kind,
-                time_ms: clock(),
-                state,
-                lost: 0,
-            });
-            if !queued {
+            let queued = self.send_entry(
+                Event {
+                    kind,
+                    time_ms: clock(),
+                    state,
+                    lost: 0,
+                },
+                routes,
+                finding,
+                comment,
+            );
+            if queued {
+                self.boundaries = self.boundaries.saturating_add(1);
+            } else {
                 self.lost = self.lost.saturating_add(1);
             }
             queued
@@ -555,31 +987,46 @@ mod writer {
             if let Some(sender) = self.sender.take() {
                 if self.previous.is_none() && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(Event {
-                            kind: Kind::Started,
-                            time_ms: clock(),
-                            state,
-                            lost: 0,
-                        })
+                        .send(self.envelope(
+                            Event {
+                                kind: Kind::Started,
+                                time_ms: clock(),
+                                state,
+                                lost: 0,
+                            },
+                            Routes::default(),
+                            Finding::None,
+                            None,
+                        ))
                         .is_ok();
                 }
                 if self.lost != 0 && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(Event {
-                            kind: Kind::LostEvents,
-                            time_ms: clock(),
-                            state,
-                            lost: self.lost,
-                        })
+                        .send(self.envelope(
+                            Event {
+                                kind: Kind::LostEvents,
+                                time_ms: clock(),
+                                state,
+                                lost: self.lost,
+                            },
+                            self.routes,
+                            Finding::None,
+                            None,
+                        ))
                         .is_ok();
                 }
                 good &= sender
-                    .send(Event {
-                        kind,
-                        time_ms: clock(),
-                        state,
-                        lost: 0,
-                    })
+                    .send(self.envelope(
+                        Event {
+                            kind,
+                            time_ms: clock(),
+                            state,
+                            lost: 0,
+                        },
+                        self.routes,
+                        Finding::None,
+                        None,
+                    ))
                     .is_ok();
             } else {
                 good = false;
@@ -594,7 +1041,7 @@ mod writer {
 }
 #[cfg(any(windows, test))]
 #[allow(unused_imports)]
-pub(crate) use writer::Logger;
+pub(crate) use writer::{Logger, Status};
 
 #[cfg(test)]
 mod tests {
@@ -603,6 +1050,114 @@ mod tests {
         fs,
         sync::atomic::{AtomicUsize, Ordering},
     };
+
+    #[test]
+    fn route_validation_and_private_comment_are_bounded() {
+        assert_eq!(
+            Routes::parse("t43.46, T1; T18 T18").unwrap().label(),
+            "T01,T18,T43.46"
+        );
+        for bad in [
+            "",
+            "T00",
+            "T44",
+            "T43.00",
+            "T43.47",
+            "T18.01",
+            "T43.1",
+            "other",
+            "T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13",
+        ] {
+            assert!(Routes::parse(bad).is_err(), "{bad}");
+        }
+        assert!(private_comment("a\nb").is_err());
+        assert!(private_comment(&"x".repeat(257)).is_err());
+        assert_eq!(
+            private_comment("  note  ").unwrap().as_deref(),
+            Some("note")
+        );
+    }
+
+    #[test]
+    fn v2_reader_refuses_changed_routes_nonmonotonic_clock_and_forged_result() {
+        let a = Routes::parse("T18,T43.05").unwrap();
+        let b = Routes::parse("T24").unwrap();
+        let make = |kind, elapsed_ms, routes, finding| Entry {
+            event: Event {
+                kind,
+                time_ms: 100,
+                state: Snapshot::default(),
+                lost: 0,
+            },
+            elapsed_ms,
+            routes,
+            finding,
+            comment: None,
+        };
+        let encode = |entries: &[Entry]| {
+            let mut raw = header_with_magic(100, MAGIC_V2);
+            for (i, entry) in entries.iter().enumerate() {
+                raw.extend(record_v2(i as u64 + 1, entry));
+            }
+            raw
+        };
+        let started = || make(Kind::Started, 0, Routes::default(), Finding::None);
+        let start = || make(Kind::ManualStart, 10, a, Finding::None);
+        let end = || make(Kind::ManualStop, 30, a, Finding::None);
+        let close = || make(Kind::Closed, 40, Routes::default(), Finding::None);
+        let good = encode(&[
+            started(),
+            start(),
+            make(Kind::ManualMarker, 20, a, Finding::Blocked),
+            end(),
+            close(),
+        ]);
+        let decoded = decode(&good).unwrap();
+        assert!(!decoded.incomplete);
+        assert!(
+            decoded
+                .text
+                .contains("routes=T18,T43.05;result=reported-blocked")
+        );
+        assert!(
+            decoded
+                .text
+                .contains("manual.route=T18;reported-failure=0;reported-pass=0;reported-blocked=1")
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::ManualMarker, 20, b, Finding::Passed)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::ManualMarker, 9, a, Finding::Failure)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                make(Kind::Changed, 20, Routes::default(), Finding::Passed)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::Closed, 40, a, Finding::None)
+            ]))
+            .unwrap()
+            .incomplete
+        );
+        assert!(decode(&good[..good.len() - 1]).unwrap().incomplete);
+    }
 
     #[test]
     fn journal_checks_all_records_without_accepting_an_arbitrary_suffix() {
@@ -665,6 +1220,42 @@ mod tests {
     }
 
     #[test]
+    fn manual_status_distinguishes_queued_synced_and_writer_failure() {
+        use std::time::{Duration, Instant};
+        let dir = std::env::temp_dir().join(format!("pn-diag-status-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let wait = |check: &dyn Fn() -> bool| {
+            let until = Instant::now() + Duration::from_secs(5);
+            while !check() {
+                assert!(Instant::now() < until, "diagnostics writer did not settle");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        let mut logger = Logger::start(dir.clone()).unwrap();
+        let routes = Routes::parse("T18, T43.05").unwrap();
+        assert!(logger.manual_boundary(true, Snapshot::default(), routes));
+        wait(&|| logger.status().ready && !logger.status().pending);
+        let active = logger.status();
+        assert!(active.active && !active.failed && active.bytes >= 73 + 2 * 96);
+        assert!(active.label().contains("Ручная запись идёт"));
+        assert!(logger.mark(Snapshot::default(), Finding::Failure, None));
+        assert!(logger.manual_boundary(false, Snapshot::default(), Routes::default()));
+        wait(&|| !logger.status().pending && logger.status().bytes >= active.bytes + 2 * 96);
+        assert!(!logger.status().active);
+        assert!(logger.status().label().contains("Ручная запись не идёт"));
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        let invalid = dir.join("not-a-directory");
+        fs::write(&invalid, b"protected").unwrap();
+        let broken = Logger::start(invalid.clone()).unwrap();
+        wait(&|| broken.status().failed);
+        assert!(!broken.status().ready);
+        assert!(broken.status().label().contains("Ошибка записи"));
+        assert!(!broken.finish(Kind::Closed, Snapshot::default()));
+        assert_eq!(fs::read(&invalid).unwrap(), b"protected");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn actual_local_writer_keeps_entire_session_and_distinct_files() {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
@@ -683,22 +1274,53 @@ mod tests {
             phase: 2,
             ..Snapshot::default()
         });
-        assert!(first.manual_boundary(true, Snapshot::default()));
-        assert!(!first.manual_boundary(true, Snapshot::default()));
-        assert!(first.mark(Snapshot {
-            phase: 2,
-            ..Snapshot::default()
-        }));
-        assert!(first.manual_boundary(false, Snapshot::default()));
-        assert!(!first.manual_boundary(false, Snapshot::default()));
+        let routes = Routes::parse("T18,T43.05").unwrap();
+        assert!(first.manual_boundary(true, Snapshot::default(), routes));
+        assert!(!first.manual_boundary(true, Snapshot::default(), routes));
+        assert!(first.mark(
+            Snapshot {
+                phase: 2,
+                ..Snapshot::default()
+            },
+            Finding::Failure,
+            Some("PRIVATE_COMMENT_TEST".into())
+        ));
+        assert!(first.mark(Snapshot::default(), Finding::Passed, None));
+        assert!(first.manual_boundary(false, Snapshot::default(), Routes::default()));
+        assert!(!first.manual_boundary(false, Snapshot::default(), Routes::default()));
         assert!(first.finish(Kind::Closed, Snapshot::default()));
         let second = Logger::start(dir.clone()).unwrap();
         assert!(second.finish(Kind::StartupFailed, Snapshot::default()));
         let logs: Vec<_> = fs::read_dir(&dir)
             .unwrap()
-            .map(|entry| decode(&fs::read(entry.unwrap().path()).unwrap()).unwrap())
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().and_then(|s| s.to_str()) == Some("pndiag"))
+            .map(|path| decode(&fs::read(path).unwrap()).unwrap())
             .collect();
         assert_eq!(logs.len(), 2);
+        assert!(
+            logs.iter()
+                .all(|log| !log.text.contains("PRIVATE_COMMENT_TEST"))
+        );
+        assert!(logs.iter().any(|log| {
+            log.text
+                .contains("manual.route=T18;reported-failure=1;reported-pass=1")
+                && log
+                    .text
+                    .contains("manual.route=T43.05;reported-failure=1;reported-pass=1")
+                && log.text.contains("comment=local-only")
+        }));
+        let notes = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.to_string_lossy().ends_with(".pncomment.txt"))
+            .collect::<Vec<_>>();
+        assert_eq!(notes.len(), 1);
+        assert!(
+            fs::read_to_string(&notes[0])
+                .unwrap()
+                .contains("PRIVATE_COMMENT_TEST")
+        );
         assert!(logs.iter().all(|log| !log.incomplete));
         assert!(logs.iter().any(|log| {
             log.text.contains("kind=manual-start;")
