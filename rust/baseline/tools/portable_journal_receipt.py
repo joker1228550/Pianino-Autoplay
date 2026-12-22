@@ -276,6 +276,7 @@ def self_test():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--self-test",action="store_true")
+    p.add_argument("--input-only",action="store_true")
     p.add_argument("--archive",type=Path)
     p.add_argument("--pin",type=Path)
     p.add_argument("--commit")
@@ -289,10 +290,15 @@ def main():
     if a.self_test:
         self_test()
         return
-    require(all(x is not None for x in (a.archive,a.pin,a.commit,a.run_id,a.run_attempt,
-                                        a.evidence,a.seconds,a.report)),"T24 missing evidence arguments")
-    result=verify(a.archive,input_pin(a.archive,a.pin,a.commit,a.run_id,a.run_attempt),
-                  a.evidence,a.seconds,a.baseline)
+    require(all(x is not None for x in (a.archive,a.pin,a.commit,a.run_id,a.run_attempt)),
+            "T24 missing exact package identity")
+    pin=input_pin(a.archive,a.pin,a.commit,a.run_id,a.run_attempt)
+    if a.input_only:
+        print(pin["sha256"],flush=True)
+        return
+    require(all(x is not None for x in (a.evidence,a.seconds,a.report)),
+            "T24 missing evidence arguments")
+    result=verify(a.archive,pin,a.evidence,a.seconds,a.baseline)
     with a.report.open("x",encoding="utf-8") as out:
         json.dump(result,out,indent=2,allow_nan=False)
         out.write("\n")
