@@ -898,7 +898,8 @@ pub(super) fn open_pinned(
         ExactStream::from_verified_report(open, report.clone(), stop)?
     } else {
         ExactStream::prepare_tracked(open, stop, Some(frames), progress)?
-    };
+    }
+    .with_recent_seek_cache()?;
     pin.check_path(stop)?;
     let report = source.report().clone();
     Ok((source, report))

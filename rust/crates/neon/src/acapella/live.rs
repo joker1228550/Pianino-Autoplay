@@ -868,7 +868,7 @@ fn run(
                 }
                 return Err(error);
             }
-            thread::sleep(POLL);
+            thread::park_timeout(POLL);
         }
     });
     control.stop();

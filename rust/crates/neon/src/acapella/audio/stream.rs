@@ -1,13 +1,18 @@
 //! Exact, bounded streaming adapter for native compressed audio. A preflight
 //! scan counts decoded PCM, not container duration. Seeking backwards uses
-//! a fresh decoder and a bounded forward discard; no approximate timestamp
-//! seeks or full-song PCM cache.
+//! a fresh decoder and a bounded forward discard on a cold seek. Verified
+//! native sources can retain a small rolling PCM window for local seeks;
+//! no approximate timestamp seeks or persistent decoded song.
 
 use super::{
     BLOCK, VocalRead,
     analysis::{Accumulator, Report, ScanObserver, ScanProgress},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
+
+#[path = "stream/history.rs"]
+mod history;
+use history::History;
 
 const CANCELLED: &str = "Декодирование вокала отменено.";
 const CHANGED: &str = "Вокальная дорожка изменилась после проверки.";
@@ -89,6 +94,7 @@ pub struct ExactStream<D, F> {
     report: Report,
     position: u64,
     failed: bool,
+    history: Option<History>,
 }
 
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
@@ -120,7 +126,16 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             report,
             position: 0,
             failed: false,
+            history: None,
         })
+    }
+
+    /// Opt in only for an already verified, retained native source.
+    /// Keep the independent uncached adapter available as a reference.
+    #[cfg(any(windows, test))]
+    pub(super) fn with_recent_seek_cache(mut self) -> Result<Self, String> {
+        self.history = Some(History::new(self.report.analysis().frames)?);
+        Ok(self)
     }
 
     pub fn analysis(&self) -> Analysis {
@@ -141,6 +156,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             }
             written += n;
         }
+        let start = self.position;
         self.position = self
             .position
             .checked_add(dst.len() as u64)
@@ -150,6 +166,9 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             if read(decoder, &mut probe, stop)? != 0 {
                 return Err(CHANGED.into());
             }
+        }
+        if let Some(history) = &mut self.history {
+            history.append(start, dst)?;
         }
         Ok(())
     }
@@ -168,22 +187,36 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
         if count == 0 {
             return Ok(0);
         }
-        if self.decoder.is_none() || start < self.position {
-            // Release the old native reader before opening its replacement.
-            // Assignment alone would evaluate the new opener first.
+        // The decoder cursor is the end of the exact contiguous history.
+        // A short backward seek can replay that PCM, then continue reading
+        // directly from the still-open decoder without another full scan.
+        let cached = self
+            .history
+            .as_ref()
+            .map_or(0, |history| history.copy(start, &mut dst[..count]));
+        if cached == count {
+            check(stop)?;
+            return Ok(count);
+        }
+        let next = start + cached as u64;
+        if self.decoder.is_none() || next < self.position {
+            // A cold seek discards the whole old generation before opening.
             self.decoder = None;
+            if let Some(history) = &mut self.history {
+                history.clear();
+            }
             check(stop)?;
             self.decoder = Some((self.open)(stop)?);
             self.position = 0;
         }
-        if self.position < start {
+        if self.position < next {
             let mut skip = [0; BLOCK];
-            while self.position < start {
-                let n = (start - self.position).min(BLOCK as u64) as usize;
+            while self.position < next {
+                let n = (next - self.position).min(BLOCK as u64) as usize;
                 self.consume(&mut skip[..n], stop)?;
             }
         }
-        self.consume(&mut dst[..count], stop)?;
+        self.consume(&mut dst[cached..count], stop)?;
         check(stop)?;
         Ok(count)
     }
@@ -193,6 +226,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
     fn cancel_pending(&mut self) {
         self.failed = true;
         self.decoder = None;
+        self.history = None;
     }
 
     fn check_health(&self) -> Result<(), String> {
@@ -213,6 +247,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
         if result.is_err() {
             self.failed = true;
             self.decoder = None;
+            self.history = None;
             dst.fill(0);
         }
         result
@@ -256,7 +291,8 @@ pub(super) fn open_pinned_compressed_report(
         stop,
         None,
         progress,
-    )?;
+    )?
+    .with_recent_seek_cache()?;
     pin.check_path(stop)?;
     let report = source.report().clone();
     Ok((source, report))
@@ -438,6 +474,72 @@ mod tests {
         let mut out = [99; 3];
         assert!(source.read_at(0, &mut out, &stop).is_err());
         assert_eq!(out, [0; 3]);
+    }
+
+
+    #[test]
+    fn recent_seek_cache_replays_exact_pcm_without_reopening_and_cold_seek_still_validates() {
+        let stop = AtomicBool::new(false);
+        let samples: Vec<i16> = (0..700_000)
+            .map(|i| (i * 31 % 65521) as i16)
+            .collect();
+        let opens = Cell::new(0);
+        let mut source = ExactStream::prepare(
+            |_: &AtomicBool| {
+                opens.set(opens.get() + 1);
+                Ok(Mock { samples: &samples, position: 0, chunk: 173 })
+            },
+            &stop,
+        )
+        .unwrap()
+        .with_recent_seek_cache()
+        .unwrap();
+        let mut out = [0; BLOCK];
+        let read_at = |source: &mut ExactStream<_, _>, at: usize, out: &mut [i16]| {
+            let count = source.read_at(at as u64, out, &stop).unwrap();
+            assert_eq!(&out[..count], &samples[at..at + count]);
+            assert!(out[count..].iter().all(|&sample| sample == 0));
+        };
+        read_at(&mut source, 650_000, &mut out);
+        assert_eq!(opens.get(), 2);
+        assert_eq!(source.history.as_ref().unwrap().retained(), 512 * 1024);
+        for at in [429_500, 650_000, 652_000, 430_000, 655_000, 659_096] {
+            read_at(&mut source, at, &mut out);
+            assert_eq!(opens.get(), 2);
+        }
+        read_at(&mut source, 0, &mut out);
+        assert_eq!(opens.get(), 3);
+        read_at(&mut source, samples.len() - 31, &mut out);
+        assert_eq!(opens.get(), 3);
+        read_at(&mut source, samples.len() - 220_500, &mut out);
+        assert_eq!(opens.get(), 3);
+        stop.store(true, Ordering::Release);
+        assert!(source.read_at(600_000, &mut out, &stop).is_err());
+        assert!(source.history.is_none());
+        assert!(out.iter().all(|&sample| sample == 0));
+    }
+
+    #[test]
+    fn rolling_history_matches_uncached_adapter_for_mixed_partitions_and_seeks() {
+        let stop = AtomicBool::new(false);
+        let samples: Vec<_> = (0..80_000).map(|i| (i * 71) as i16).collect();
+        let mut reference = ExactStream::prepare(|_: &AtomicBool| Ok(mock(&samples)), &stop).unwrap();
+        let mut cached = ExactStream::prepare(|_: &AtomicBool| Ok(mock(&samples)), &stop)
+            .unwrap()
+            .with_recent_seek_cache()
+            .unwrap();
+        let mut random = 0x83da52b1u32;
+        let mut left = [0; BLOCK];
+        let mut right = [0; BLOCK];
+        for _ in 0..96 {
+            random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+            let start = u64::from(random) % (samples.len() as u64 + 1);
+            let count = (random as usize % BLOCK) + 1;
+            let a = reference.read_at(start, &mut left[..count], &stop).unwrap();
+            let b = cached.read_at(start, &mut right[..count], &stop).unwrap();
+            assert_eq!(a, b);
+            assert_eq!(&left[..count], &right[..count]);
+        }
     }
 
     #[test]

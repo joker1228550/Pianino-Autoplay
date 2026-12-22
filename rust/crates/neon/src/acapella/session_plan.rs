@@ -169,6 +169,9 @@ impl Plan {
             .map(&mut open)
             .transpose()
             .inspect_err(|_| faults.record(Fault::MonitorOpen))?;
+        if !live() {
+            return Err("Подготовка отменена.".into());
+        }
         let mut output = VocalOutput::prepare_with_faults(
             reader,
             self.timeline,
@@ -987,6 +990,31 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(faults.snapshot().is_empty());
+    }
+
+    #[test]
+    fn cancellation_during_monitor_open_cannot_prepare_the_output_or_publish_an_owner() {
+        let fixture = Fixture::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut opened = Vec::new();
+        let result = fixture.plan().unwrap().arm(
+            Reader,
+            Arc::clone(&gate),
+            session,
+            Arc::clone(&cancel),
+            |id| {
+                opened.push(id.to_owned());
+                if id == "monitor" {
+                    cancel.store(true, Ordering::Release);
+                }
+                Ok(Device::default())
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(opened, ["cable", "monitor"]);
+        assert!(cancel.load(Ordering::Acquire));
     }
 
     #[test]
