@@ -772,6 +772,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 slots.push(6);
                 if !app.state.busy() && app.practice.is_none() {
                     slots.extend([7, 8, 9]);
+                    if source::available(app) {
+                        slots.push(11);
+                    }
                 }
                 slots.push(10);
                 if playback::seek_visible(app) {
@@ -815,6 +818,8 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         8 => versions::open(hwnd, app),
                         9 => music::open(hwnd, app),
                         10 => notice_bridge::open(hwnd, app, false),
+                        11 => source::handle(hwnd, app, 0x45),
+                        playback::SEEK_FOCUS | music::quick::FOCUS => {}
                         7 => {
                             tool(hwnd, app, sc::NEW);
                             if let Some(e) = &mut app.book.text {
@@ -825,15 +830,17 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     }
                 }
             }
-            0x25 | 0x27
+            0x24 | 0x23 | 0x25 | 0x27
                 if app.focus == Some(playback::SEEK_FOCUS) && playback::seek_visible(app) =>
             {
                 let delta = 5 * u64::from(pianino_preview::RATE);
                 let at = app.player.read().1;
-                let next = if command == 0x25 {
-                    at.saturating_sub(delta)
-                } else {
-                    at.saturating_add(delta).min(app.duration.saturating_sub(1))
+                let end = app.duration.saturating_sub(1);
+                let next = match command {
+                    0x24 => 0,
+                    0x23 => end,
+                    0x25 => at.saturating_sub(delta),
+                    _ => at.saturating_add(delta).min(end),
                 };
                 playback::seek_to(hwnd, app, next);
             }

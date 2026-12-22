@@ -68,7 +68,7 @@ class Proof(Desktop):
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
         self.capture("compact-library")
         self.click(w - 55, top + 42)
-        self.click(left + 50, top + 49)
+        self.click(left + 50, top + 38)
         self.ui.message(self.hwnd, 0x102, ord("B"), 1)
         self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == 2,
                   "compact music search filters matching titles")
@@ -77,6 +77,22 @@ class Proof(Desktop):
         self.wait(lambda: self.metric(791) == 2, "Escape restores unfiltered compact list")
         require(self.metric(286) == other, "search switched the playing document")
         require((work / "Music/music.pnlib").is_file(), "compact list removed the library")
+        self.click(x, y)
+        self.key(0x23)
+        require(self.metric(792) == other, "End did not select the last song")
+        self.key(0x24)
+        require(self.metric(792) == expected, "Home did not select the first song")
+        self.key(0x5d)
+        self.key(0x28)
+        self.key(13)
+        self.key(27)
+        require(self.metric(792) == expected and self.metric(286) == other,
+                "keyboard menu rename/cancel unexpectedly switched the song")
+        self.click(w - 55, top + 42)
+        self.click(w // 2, h - 117)
+        require(self.metric(286) == other and self.metric(0) == 0,
+                "dismissal leaked a click to the transport")
+        self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
 
     def double_click(self, x, y):
         self.click(x, y)
@@ -149,6 +165,12 @@ class Proof(Desktop):
         self.assert_position("keyboard seek", duration // 2 + 5 * 44100, 0)
         self.key(0x25)
         self.assert_position("keyboard seek back", duration // 2, 0)
+        self.key(0x24)
+        self.assert_position("Home seek", 0, 0)
+        self.key(0x23)
+        self.assert_position("End seek", duration - 1, 0)
+        self.click(w // 2, h - 117)
+        self.assert_position("restore middle seek", duration // 2, 0)
         self.capture("ready-seek")
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2 and self.metric(0) > duration // 2 + 3000,

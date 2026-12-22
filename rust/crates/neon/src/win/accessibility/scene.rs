@@ -22,6 +22,10 @@ pub(super) enum Command {
     Home(usize),
     Transport(usize),
     Volume,
+    Seek,
+    Compact(music::quick::Command),
+    CompactSong(crate::library::Id),
+    CompactScroll,
     Tool(usize),
     Hud {
         key: usize,
@@ -200,6 +204,27 @@ impl Builder<'_> {
             n.focused = self.app.focus == Some(index);
             self.add(n, Some(Command::Transport(index)));
         }
+        if playback::seek_visible(self.app) {
+            let mut n = Node::new(
+                "studio.seek",
+                "Позиция воспроизведения, секунды",
+                Role::Slider,
+                self.layout.accessible_seek(),
+            );
+            let rate = f64::from(pianino_preview::RATE);
+            let end = self.app.duration.saturating_sub(1);
+            n.range = Some(Range {
+                value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
+                min: 0.,
+                max: end as f64 / rate,
+                step: 5.,
+            });
+            n.focusable = true;
+            n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
+            n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
+            self.add(n, Some(Command::Seek));
+        }
+        self.compact();
         if self.app.practice.is_none() && self.app.manual.is_none() {
             for (key, bounds, name) in self.layout.accessible_entries(self.app) {
                 let id = [
@@ -238,6 +263,75 @@ impl Builder<'_> {
                 }),
         );
     }
+    fn compact(&mut self) {
+        use music::quick::{self, Command as C};
+        let count = self.layout.quick_count(self.app);
+        if count == 0 {
+            return;
+        }
+        let p = &self.app.quick_music;
+        if p.searching || p.rename.is_some() {
+            return;
+        }
+        let mut list = Node::new(
+            "studio.compact",
+            "Компактный список композиций",
+            Role::List,
+            self.layout.accessible_compact_panel(),
+        );
+        let first = p.page_start(count);
+        if !p.more {
+            list.scroll = Some(Scroll::new(first, count, p.len()));
+        }
+        self.add(list, (!p.more).then_some(Command::CompactScroll));
+        for (cmd, bounds) in self.layout.accessible_compact_actions(self.app) {
+            let id = match cmd {
+                C::Open => "open",
+                C::Import => "import",
+                C::Favorite => "favorite",
+                C::More => "more",
+                C::Search => "search",
+                C::Rename => "rename",
+                C::Remove => "remove",
+                C::Undo => "undo",
+                C::Library => "library",
+                _ => continue,
+            };
+            let mut n = Node::button(format!("studio.compact.{id}"), p.label(cmd), bounds);
+            n.parent = "studio.compact".into();
+            n.enabled = p.enabled(cmd, self.app.loading.active());
+            if matches!(cmd, C::Open | C::Favorite | C::Rename | C::Remove) {
+                n.identity = format!("{:?}:{}", p.selected, p.label(cmd));
+            }
+            n.focused = p.more && quick::MENU.get(p.menu_cursor) == Some(&cmd)
+                && self.app.focus == Some(quick::FOCUS);
+            self.add(n, Some(Command::Compact(cmd)));
+        }
+        if p.more {
+            return;
+        }
+        for index in 0..p.len() {
+            let Some(song) = p.item(index) else {
+                continue;
+            };
+            let selected = p.selected == Some(song.id);
+            if !(first..first + count).contains(&index) && !selected {
+                continue;
+            }
+            let bounds = self.layout.accessible_compact_row(self.app, index);
+            let mut n = Node::button(format!("studio.compact.song.{}", song.id), song.title.clone(), bounds);
+            n.parent = "studio.compact".into();
+            n.role = Role::ListItem;
+            n.selected = Some(selected);
+            n.scroll_item = true;
+            n.offscreen = bounds.width == 0.;
+            n.enabled = p.enabled(C::Row(index), self.app.loading.active());
+            n.focused = selected && self.app.focus == Some(quick::FOCUS);
+            n.identity = format!("{:?}", song.digest);
+            self.add(n, Some(Command::CompactSong(song.id)));
+        }
+    }
+
     fn tools(&mut self) {
         for (key, bounds, name) in self.layout.accessible_tools(self.app) {
             let id = match key {
