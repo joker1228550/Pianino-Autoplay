@@ -13,7 +13,9 @@ use pianino_neon::acapella::{
     recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+static PANEL_OWNER: AtomicU64 = AtomicU64::new(1);
 
 pub const ENTRY: usize = crate::shortcuts::P09_SETTINGS;
 pub const ATTACH: usize = 0x921;
@@ -247,6 +249,7 @@ impl Drop for Job {
 }
 
 pub struct Panel {
+    pub(crate) ui_owner: u64,
     pub title: String,
     pub profile: Profile,
     pub binding: Option<Binding>,
@@ -304,6 +307,7 @@ impl Panel {
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
         Ok(Self {
+            ui_owner: PANEL_OWNER.fetch_add(1, Ordering::Relaxed),
             title,
             profile: saved_profile.clone().unwrap_or_default(),
             binding: saved_binding.clone(),
@@ -537,6 +541,47 @@ impl Panel {
         }
     }
 
+    /// Cached readiness for paint and UI Automation, with no file/device
+    /// probes. Arm still refreshes recovery state and the live worker
+    /// verifies the selected target, source bytes and audio endpoints.
+    pub(crate) fn readiness(&self) -> Result<(), &'static str> {
+        if self.uncertain_cleanup {
+            return Err("Очистка прошлого сеанса не подтверждена.");
+        }
+        if self.track_changed() || self.profile_changed() {
+            return Err("Сначала сохраните привязку и профиль.");
+        }
+        if self.target.is_none() {
+            return Err("Сначала выберите игровое окно.");
+        }
+        let binding = self
+            .binding
+            .as_ref()
+            .filter(|b| b.settings.enabled)
+            .ok_or("Включите сохранённую акапеллу для этой композиции.")?;
+        if binding.needs_relink() {
+            return Err("После переноса выберите соответствующий аудиофайл через «Найти».");
+        }
+        self.profile.validate(&[])?;
+        self.profile.route()?;
+        if self.review.report.speed != 100 {
+            return Err("Исполнение с вокалом требует исходного темпа 100%.");
+        }
+        Ok(())
+    }
+
+    pub(crate) fn readiness_hint(&self) -> &'static str {
+        if self.live_active() {
+            "Сеанс активен. Управляйте им в выбранном игровом окне."
+        } else if let Some(message) = self.recovery_state.message() {
+            message
+        } else {
+            self.readiness().err().unwrap_or(
+                "Настройки готовы к проверке. Подготовьте сеанс, затем нажмите Старт в игре.",
+            )
+        }
+    }
+
     pub fn target_label(&self) -> String {
         self.target
             .as_ref()
@@ -634,26 +679,12 @@ impl Panel {
                 "Игровой старт заблокирован: тестовый режим или неподтверждённая очистка.".into(),
             );
         }
-        if self.track_changed() || self.profile_changed() {
-            return Err("Сначала сохраните привязку и профиль.".into());
-        }
+        self.readiness()?;
         let target = self
             .target
             .clone()
             .ok_or("Сначала выберите игровое окно.")?;
-        let binding = self
-            .binding
-            .clone()
-            .filter(|b| b.settings.enabled)
-            .ok_or("Включите сохранённую акапеллу для этой композиции.")?;
-        if binding.needs_relink() {
-            return Err("После переноса выберите соответствующий аудиофайл через «Найти».".into());
-        }
-        self.profile.validate(&[])?;
-        self.profile.route()?;
-        if self.review.report.speed != 100 {
-            return Err("Исполнение с вокалом требует исходного темпа 100%.".into());
-        }
+        let binding = self.binding.clone().ok_or("Включите акапеллу.")?;
         let prompt = format!(
             "Выбранное окно: {}\n\nПроверьте голосовую клавишу и виртуальный микрофон в игре. Подтвердите, что правила вашего сервера разрешают выбранный способ исполнения.\n\nПосле подготовки перейдите в это окно. Нажмите «Старт» на компактной панели в правом верхнем углу или используйте назначенную клавишу: {}. Для панели нужен доступный курсор и оконный либо безрамочный режим. Голос будет удержан до посадки и конца исполнения. Разрешить только этот сеанс?",
             target.label(),

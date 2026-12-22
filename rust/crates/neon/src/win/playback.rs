@@ -39,22 +39,28 @@ pub(super) fn metric(app: &App, key: usize, selector: isize) -> isize {
     }
 }
 
-pub(crate) const SEEK_FOCUS: usize = 11;
+pub(crate) const SEEK_FOCUS: usize = 13;
 
 pub(crate) fn seek_visible(app: &App) -> bool {
     super::music::quick::visible(app)
         && app.audition.is_none()
         && !app.loading.active()
         && !app.staged()
+        && app.duration > 0
         && app.player.can_seek()
 }
 
-pub(super) fn seek_to(hwnd: Handle, app: &mut App, frame: u64) {
-    if let Err(error) = app.player.seek(frame) {
-        app.hud_error = Some(error.into());
-    }
+pub(super) fn seek_to(hwnd: Handle, app: &mut App, frame: u64) -> bool {
+    let accepted = match app.player.seek(frame) {
+        Ok(()) => true,
+        Err(error) => {
+            app.hud_error = Some(error.into());
+            false
+        }
+    };
     refresh(hwnd, app);
     invalidate(hwnd);
+    accepted
 }
 
 pub(super) fn scrub(

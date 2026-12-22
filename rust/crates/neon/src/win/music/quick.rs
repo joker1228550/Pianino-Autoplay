@@ -18,9 +18,20 @@ pub(crate) enum Command {
     Remove,
     Undo,
     Library,
+    Performance,
     Row(usize),
     Scroll,
+    Dismiss,
 }
+
+pub(crate) const MENU: [Command; 6] = [
+    Command::Search,
+    Command::Rename,
+    Command::Remove,
+    Command::Undo,
+    Command::Library,
+    Command::Performance,
+];
 
 type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
 
@@ -30,6 +41,7 @@ pub struct State {
     pub selected: Option<Id>,
     pub first: usize,
     pub more: bool,
+    pub menu_cursor: usize,
     pub message: String,
     pub error: bool,
     pub rename: Option<String>,
@@ -39,6 +51,7 @@ pub struct State {
     remove: Option<Id>,
     pub(super) changed: Option<(Id, [u8; 32])>,
     pending: Option<(Id, Instant)>,
+    pub(super) performance_after_load: Option<Id>,
     import: Option<ImportTask>,
 }
 impl State {
@@ -49,6 +62,7 @@ impl State {
             selected: None,
             first: 0,
             more: false,
+            menu_cursor: 0,
             message: String::new(),
             error: false,
             rename: None,
@@ -58,12 +72,14 @@ impl State {
             remove: None,
             changed: None,
             pending: None,
+            performance_after_load: None,
             import: None,
         };
         panel.reload(ci);
         panel
     }
     pub(in crate::win) fn reload(&mut self, ci: bool) {
+        self.performance_after_load = None;
         self.library = match directory(ci)
             .ok_or_else(|| "Папка музыки недоступна".to_string())
             .and_then(Library::open)
@@ -122,6 +138,47 @@ impl State {
     }
     pub fn selected_song(&self) -> Option<&Song> {
         self.library()?.live_song(self.selected?)
+    }
+    pub(crate) fn row_index(&self, id: Id) -> Option<usize> {
+        self.rows.iter().position(|row| *row == id)
+    }
+    pub(crate) fn dismiss_menu(&mut self) {
+        self.more = false;
+        self.menu_cursor = 0;
+        self.remove = None;
+    }
+    pub(crate) fn label(&self, cmd: Command) -> &'static str {
+        match cmd {
+            Command::Open if self.needs_update() => "Обновить",
+            Command::Open => "Открыть",
+            Command::Import => "Добавить MIDI",
+            Command::Favorite if self.selected_song().is_some_and(|s| s.favorite) => {
+                "Убрать из избранного"
+            }
+            Command::Favorite => "В избранное",
+            Command::More => "Действия с композицией",
+            Command::Search => "Найти композицию",
+            Command::Rename => "Переименовать",
+            Command::Remove if self.wants_remove() => "Подтвердить удаление",
+            Command::Remove => "Убрать из списка",
+            Command::Undo => "Вернуть удалённое",
+            Command::Library => "Вся библиотека",
+            Command::Performance => "Игра и акапелла",
+            _ => "",
+        }
+    }
+    pub(crate) fn enabled(&self, cmd: Command, loading: bool) -> bool {
+        let ready = self.can_open() && !loading;
+        match cmd {
+            Command::Open | Command::Favorite | Command::Rename | Command::Remove => {
+                ready && self.selected_song().is_some()
+            }
+            Command::Import | Command::Undo => ready && self.library.is_some(),
+            Command::Library => ready,
+            Command::Performance => ready && self.selected_song().is_some(),
+            Command::Row(row) => ready && self.item(row).is_some(),
+            _ => true,
+        }
     }
     pub fn wants_remove(&self) -> bool {
         self.selected.is_some() && self.selected == self.remove
@@ -287,21 +344,43 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
 
 fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(), String> {
     use self::Command::*;
-    if cmd == More {
-        app.quick_music.more ^= true;
+    if matches!(cmd, More | Dismiss) {
+        let show = cmd == More && !app.quick_music.more;
+        app.quick_music.dismiss_menu();
+        app.quick_music.more = show;
         return Ok(());
+    }
+    if !app.quick_music.enabled(cmd, app.loading.active()) {
+        return Err("Действие сейчас недоступно".into());
     }
     if cmd == Search {
         let p = &mut app.quick_music;
+        p.dismiss_menu();
         p.searching = true;
-        p.more = false;
         p.surrogate = None;
         p.notice("", false);
         return Ok(());
     }
+    if cmd == Performance {
+        app.quick_music.dismiss_menu();
+        let id = app.quick_music.selected.ok_or("Выберите композицию")?;
+        if app.music_link.is_some_and(|(current, _)| current == id)
+            && !app.quick_music.needs_update()
+        {
+            return game::open_direct(hwnd, app).map_err(str::to_owned);
+        }
+        // Only the successful publication of this selected song may
+        // consume the one-shot navigation intent. Never arm input here.
+        app.quick_music.performance_after_load = Some(id);
+        if let Err(error) = open(hwnd, app) {
+            app.quick_music.performance_after_load = None;
+            return Err(error);
+        }
+        return Ok(());
+    }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
-        app.quick_music.more = false;
+        app.quick_music.dismiss_menu();
         super::open(hwnd, app);
         return if app.music.is_some() {
             Ok(())
@@ -310,7 +389,7 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         };
     }
     if let Row(index) = cmd {
-        app.quick_music.more = false;
+        app.quick_music.dismiss_menu();
         app.quick_music.select(index, page);
         return Ok(());
     }
@@ -322,7 +401,10 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         app.quick_music.remove = None;
     }
     match cmd {
-        Open => open(hwnd, app),
+        Open => {
+            app.quick_music.performance_after_load = None;
+            open(hwnd, app)
+        }
         Import => start_import(hwnd, app),
         Favorite | Remove | Rename => {
             let p = &mut app.quick_music;
@@ -349,7 +431,8 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
                 }
                 Remove => {
                     p.remove = Some(id);
-                    p.notice("Нажмите «Подтвердить»; файл сохранится", false);
+                    p.menu_cursor = 2;
+                    p.notice("Подтвердите удаление; файл сохранится", false);
                 }
                 Rename => {
                     p.rename = Some(
@@ -359,7 +442,8 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
                             .clone(),
                     );
                     p.notice("", false);
-                    p.more = false;
+                    p.dismiss_menu();
+                    p.surrogate = None;
                 }
                 _ => unreachable!(),
             }
@@ -404,6 +488,7 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
     if let Some((id, started)) = app.quick_music.pending {
         if !visible(app) || started.elapsed() > Duration::from_secs(10) {
             app.quick_music.pending = None;
+            app.quick_music.performance_after_load = None;
             app.quick_music.query.clear();
             app.quick_music.rebuild();
             app.quick_music.notice("Переключение отменено", true);
@@ -413,6 +498,7 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
             app.quick_music.rebuild();
             refresh(hwnd, app);
             if let Err(error) = open_selected(hwnd, app, id) {
+                app.quick_music.performance_after_load = None;
                 app.quick_music.notice(error, true);
             }
         }
@@ -456,7 +542,7 @@ pub(in crate::win) fn route(
                 p.surrogate = None;
                 return false;
             }
-            0x201 | 0x203 => return true,
+            0x201..=0x209 | 0x20a => return true,
             _ => return false,
         }
         p.first = 0;
@@ -485,13 +571,16 @@ pub(in crate::win) fn route(
                             caption(hwnd, app);
                         }
                         app.quick_music.rename = None;
+                        app.quick_music.surrogate = None;
+                        app.quick_music.rebuild();
                         app.quick_music
                             .notice("Название изменено; файл не переименован", false);
                     }
                     Err(error) => p.notice(error, true),
                 }
             }
-            0x100 => return true,
+            0x100 | ime::START | ime::END | ime::UPDATE => return true,
+            0x201..=0x209 | 0x20a => return true,
             0x102 | ime::CHARACTER => p.edit_char(wp as u16),
             0x08 => {
                 p.rename = None;
@@ -501,6 +590,33 @@ pub(in crate::win) fn route(
             _ => return false,
         }
         invalidate(hwnd);
+        return true;
+    }
+    // The menu is modal within the compact panel. No underlying transport
+    // or row receives a click while the menu is being dismissed.
+    if p.more && msg == 0x100 {
+        let cmd = match wp {
+            27 | 0x5d | 9 => Some(Command::Dismiss),
+            0x26 => {
+                p.menu_cursor = (p.menu_cursor + MENU.len() - 1) % MENU.len();
+                None
+            }
+            0x28 => {
+                p.menu_cursor = (p.menu_cursor + 1) % MENU.len();
+                None
+            }
+            13 | 32 if lp & (1 << 30) == 0 => Some(MENU[p.menu_cursor]),
+            _ => return true,
+        };
+        if let Some(cmd) = cmd
+            && let Err(error) = command(hwnd, app, cmd, page)
+        {
+            app.quick_music.notice(error, true);
+        }
+        invalidate(hwnd);
+        return true;
+    }
+    if p.more && msg == 0x20a {
         return true;
     }
     let hit = || {
@@ -517,8 +633,9 @@ pub(in crate::win) fn route(
         0x201 | 0x203 if app.scrub_frame.is_none() && app.pressed.is_none() => {
             let Some(hit) = hit() else {
                 if app.quick_music.more {
-                    app.quick_music.more = false;
+                    app.quick_music.dismiss_menu();
                     invalidate(hwnd);
+                    return true;
                 }
                 return false;
             };
@@ -526,6 +643,12 @@ pub(in crate::win) fn route(
             app.focus = Some(FOCUS);
             if msg == 0x203 {
                 if let Command::Row(row) = hit {
+                    if !app
+                        .quick_music
+                        .enabled(Command::Row(row), app.loading.active())
+                    {
+                        return true;
+                    }
                     app.quick_music.select(row, page);
                     Some(Command::Open)
                 } else {
@@ -560,7 +683,17 @@ pub(in crate::win) fn route(
             );
             None
         }
-        0x100 if focused && wp == 13 => Some(Command::Open),
+        0x100 if focused && matches!(wp, 0x24 | 0x23) => {
+            let row = if wp == 0x24 {
+                0
+            } else {
+                app.quick_music.len().saturating_sub(1)
+            };
+            app.quick_music.select(row, page);
+            None
+        }
+        0x100 if focused && wp == 0x5d => Some(Command::More),
+        0x100 if focused && wp == 13 && lp & (1 << 30) == 0 => Some(Command::Open),
         0x100
             if wp == 27
                 && (app.quick_music.more
@@ -568,8 +701,9 @@ pub(in crate::win) fn route(
                     || app.quick_music.import.is_some()
                     || !app.quick_music.query.is_empty()) =>
         {
-            app.quick_music.more = false;
+            app.quick_music.dismiss_menu();
             app.quick_music.pending = None;
+            app.quick_music.performance_after_load = None;
             app.quick_music.query.clear();
             app.quick_music.rebuild();
             if let Some((cancel, _)) = &app.quick_music.import {
@@ -585,6 +719,50 @@ pub(in crate::win) fn route(
         app.quick_music.notice(error, true);
     }
     invalidate(hwnd);
+    true
+}
+
+pub(in crate::win) fn accessibility_action(
+    hwnd: Handle,
+    app: &mut App,
+    cmd: Command,
+) -> Result<(), String> {
+    let page = client_layout(hwnd).quick_count(app);
+    if page == 0 || app.quick_music.searching || app.quick_music.rename.is_some() {
+        return Err("Список сейчас недоступен".into());
+    }
+    if app.quick_music.more != MENU.contains(&cmd) && cmd != Command::Dismiss {
+        return Err("Действие больше не показано".into());
+    }
+    app.focus = Some(FOCUS);
+    let result = command(hwnd, app, cmd, page);
+    if let Err(error) = &result {
+        app.quick_music.notice(error.clone(), true);
+    }
+    invalidate(hwnd);
+    result
+}
+
+pub(in crate::win) fn accessibility_select(app: &mut App, id: Id, page: usize) -> bool {
+    if page == 0
+        || !visible(app)
+        || app.quick_music.more
+        || app.quick_music.searching
+        || app.quick_music.rename.is_some()
+    {
+        return false;
+    }
+    let Some(row) = app.quick_music.row_index(id) else {
+        return false;
+    };
+    if !app
+        .quick_music
+        .enabled(Command::Row(row), app.loading.active())
+    {
+        return false;
+    }
+    app.focus = Some(FOCUS);
+    app.quick_music.select(row, page);
     true
 }
 

@@ -676,6 +676,13 @@ fn manual_diagnostics_boundary(hwnd: Handle, start: bool) -> bool {
     })
 }
 
+fn manual_diagnostics_status() -> Option<crate::diagnostics::Status> {
+    APP.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        Some(slot.as_ref()?.diagnostic.as_ref()?.status())
+    })
+}
+
 fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
     APP.with(|slot| {
         if let Some(app) = slot.borrow_mut().as_mut() {

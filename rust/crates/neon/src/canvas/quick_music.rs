@@ -8,7 +8,7 @@ const ROW: i32 = 26;
 struct Quick {
     panel: Rect,
     actions: [(Command, Rect); 4],
-    more: [(Command, Rect); 5],
+    more: [(Command, Rect); 6],
     rows_at: i32,
     rows_left: i32,
     rows_width: i32,
@@ -21,6 +21,7 @@ impl Quick {
         let y = if l.h < 680 { 199 } else { 220 };
         let bottom = l.h - 164;
         let rows_at = y + 60;
+        let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
             panel: Rect::new(x, y, width, bottom - y),
             actions: [
@@ -30,16 +31,10 @@ impl Quick {
                 (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
             ],
             more: std::array::from_fn(|i| {
-                let action = [
-                    Command::Search,
-                    Command::Rename,
-                    Command::Remove,
-                    Command::Undo,
-                    Command::Library,
-                ][i];
+                let action = quick::MENU[i];
                 (
                     action,
-                    Rect::new(x + 9, y + 39 + i as i32 * 20, width - 18, 20),
+                    Rect::new(x + 9, y + 24 + i as i32 * menu_step, width - 18, menu_step),
                 )
             }),
             rows_at,
@@ -74,6 +69,45 @@ impl Layout {
         }
     }
 
+    pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(92, self.h - 131, self.w - 184, 29)
+    }
+
+    pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {
+        let r = Quick::new(self).panel;
+        self.accessible_rect(r.x, r.y, r.width, r.height)
+    }
+
+    pub(crate) fn accessible_compact_actions(
+        &self,
+        app: &App,
+    ) -> Vec<(Command, crate::accessibility::Bounds)> {
+        let q = Quick::new(self);
+        let actions: &[(Command, Rect)] = if app.quick_music.more {
+            &q.more
+        } else {
+            &q.actions
+        };
+        actions
+            .iter()
+            .map(|&(cmd, r)| (cmd, self.accessible_rect(r.x, r.y, r.width, r.height)))
+            .collect()
+    }
+
+    pub(crate) fn accessible_compact_row(
+        &self,
+        app: &App,
+        index: usize,
+    ) -> crate::accessibility::Bounds {
+        let q = Quick::new(self);
+        let first = app.quick_music.page_start(q.row_count);
+        if !(first..first + q.row_count).contains(&index) {
+            return self.accessible_rect(0, 0, 0, 0);
+        }
+        let r = q.row(index - first);
+        self.accessible_rect(r.x, r.y, r.width, r.height)
+    }
+
     pub(crate) fn compact_music_hit(&self, app: &App, x: i32, y: i32) -> Option<Command> {
         if !quick::visible(app) {
             return None;
@@ -84,10 +118,13 @@ impl Layout {
             return None;
         }
         let p = &app.quick_music;
-        if p.more
-            && let Some((cmd, _)) = l.more.iter().find(|(_, r)| r.contains(x, y))
-        {
-            return Some(*cmd);
+        if p.more {
+            return Some(
+                l.more
+                    .iter()
+                    .find(|(_, r)| r.contains(x, y))
+                    .map_or(Command::Dismiss, |(cmd, _)| *cmd),
+            );
         }
         if let Some((cmd, _)) = l.actions.iter().find(|(_, r)| r.contains(x, y)) {
             return Some(*cmd);
@@ -140,9 +177,10 @@ impl Canvas<'_> {
             "Открыть"
         };
         for (cmd, r) in l.actions {
-            let (label, main, enabled) = match cmd {
-                Command::Open => (open_label, true, p.selected.is_some() && p.can_open()),
-                Command::Import => ("+  MIDI", false, p.can_open()),
+            let enabled = p.enabled(cmd, app.loading.active());
+            let (label, main) = match cmd {
+                Command::Open => (open_label, true),
+                Command::Import => ("+  MIDI", false),
                 Command::Favorite => (
                     if p.selected_song().is_some_and(|s| s.favorite) {
                         "★"
@@ -150,9 +188,8 @@ impl Canvas<'_> {
                         "☆"
                     },
                     false,
-                    p.selected.is_some() && p.can_open(),
                 ),
-                _ => ("···", false, true),
+                _ => ("···", false),
             };
             // The narrow import target uses a single +; the empty-list hint explains what it adds.
             let label = if cmd == Command::Import { "+" } else { label };
@@ -257,7 +294,7 @@ impl Canvas<'_> {
         let fallback = if app.loading.active() {
             "Открываем…"
         } else {
-            "Двойной щелчок · открыть"
+            "Двойной щелчок · меню: клавиша ≡"
         };
         let text = if p.message.is_empty() {
             fallback
@@ -273,28 +310,21 @@ impl Canvas<'_> {
             0,
         );
         if p.more {
-            let box_top = l.more[0].1.y - 3;
             self.round_as(
                 Role::Surface,
-                (x + 7, box_top, width - 14, 106),
+                (x + 7, y + 22, width - 14, height - 40),
                 8,
                 0x222942,
             );
-            for (cmd, r) in l.more {
-                let words = match cmd {
-                    Command::Search => "Найти композицию",
-                    Command::Rename => "Переименовать",
-                    Command::Remove if p.wants_remove() => "Подтвердить",
-                    Command::Remove => "Убрать из списка",
-                    Command::Undo => "Вернуть удалённое",
-                    _ => "Вся библиотека",
-                };
-                let enabled =
-                    !matches!(cmd, Command::Rename | Command::Remove) || p.selected.is_some();
+            for (index, (cmd, r)) in l.more.into_iter().enumerate() {
+                let enabled = p.enabled(cmd, app.loading.active());
+                if p.menu_cursor == index {
+                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
+                }
                 self.label(
                     (r.x + 8, r.center_y(), r.width - 16),
-                    words,
-                    13,
+                    p.label(cmd),
+                    (r.height - 4).min(13),
                     600,
                     if enabled { WHITE } else { MUTED },
                     0,
@@ -334,6 +364,33 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_menu_stays_inside_panel_at_supported_scales() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1063, 625, 120),
+            (1600, 900, 144),
+        ] {
+            let l = Layout::new(w, h, dpi);
+            let q = Quick::new(&l);
+            for (index, (_, r)) in q.more.iter().enumerate() {
+                assert!(q.panel.contains(r.x, r.y));
+                assert!(q.panel.contains(r.right() - 1, r.y + r.height - 1));
+                assert!(r.y + r.height <= q.panel.y + q.panel.height - 18);
+                if index > 0 {
+                    let previous = q.more[index - 1].1;
+                    assert!(previous.y + previous.height <= r.y);
+                }
+            }
         }
     }
 }

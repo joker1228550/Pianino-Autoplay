@@ -40,6 +40,9 @@ jobs:
           $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
           python -B Release3187/native.py prepare --root $diagnosticRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
+      - name: Check exact Rust formatting
+        working-directory: rust
+        run: cargo fmt --all -- --check
       - name: Build exact native Studio and companion
         working-directory: rust
         timeout-minutes: 8
@@ -55,6 +58,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic read-only pipeline tests failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic native layout test failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon diagnostics::tests::manual_status_distinguishes_queued_synced_and_writer_failure -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Manual journal status test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::recognition::command::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Owned cancellation/timeout tests failed' }
       - name: Bind binaries and exercise ordinary diagnostic UIA export

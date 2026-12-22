@@ -10,6 +10,7 @@ import io
 import json
 from pathlib import Path
 import re
+import struct
 import zipfile
 
 from accessibility_receipt import parse_json, require
@@ -19,7 +20,7 @@ from browser_receipt import png_pixels
 SCHEMA = "pianino.diagnostic-export.native.v1"
 SUBDIR = "diagnostic-export"
 CLASS, CI, SIZE = "Pianino.Neon.Diagnostics", 0x8185, (760, 560)
-IDS = tuple(range(101, 117)) + (201, 202)
+IDS = tuple(range(101, 120)) + (201, 202, 203)
 BASE = {"report.txt", "system.txt", "queue.txt", "runtime.txt", "p09.txt", "storage.txt"}
 FLAGS = ("network", "inference", "physical_input", "physical_sound", "physical_game",
          "user_playlist", "production_acceptance", "profile_activated", "musical_acceptance")
@@ -33,6 +34,9 @@ IDENTITY = "88" * 16
 
 def sources():
     return tuple(dict.fromkeys((*shared_sources(),
+        "rust/crates/neon/src/diagnostics.rs",
+        "rust/crates/neon/src/win.rs",
+        "rust/crates/neon/src/win/diagnostic_export.rs",
         "rust/baseline/tools/recognition_window.py",
         "rust/baseline/tools/diagnostic_export_window.py",
         "rust/baseline/tools/diagnostic_export_receipt.py",
@@ -168,6 +172,28 @@ def accessible_panel(result, controls, pid):
                     "diagnostics complete accessible report differs")
 
 
+def verify_manual_status(raw, status, commit):
+    require(len(raw) >= 73 + 5 * 70 and (len(raw)-73) % 70 == 0
+            and raw[:8] == b"PNDIAG01" and raw[8:28].hex() == commit
+            and digest(raw[:41]) == raw[41:73].hex(), "diagnostics journal header/complete records")
+    kinds = []
+    for seq, start in enumerate(range(73, len(raw), 70), 1):
+        entry = raw[start:start+70]
+        require(struct.unpack_from("<Q", entry)[0] == seq
+                and digest(entry[:38]) == entry[38:].hex(), "diagnostics journal sequence or hash")
+        kinds.append(entry[16])
+    require(kinds[0] == 1 and kinds[-1] == 3 and 6 not in kinds
+            and [k for k in kinds if k in (7,8,9)] == [8,7,9], "diagnostics actual start/marker/stop order")
+    def elapsed(key, label):
+        value = status.get(key, "")
+        match = re.fullmatch(re.escape(label) + r"\r?\n(\d+):(\d{2}):(\d{2}) · (\d+) Б", value)
+        require(match and 73 <= int(match[4]) <= len(raw), "diagnostics journal status label")
+        return int(match[1])*3600 + int(match[2])*60 + int(match[3])
+    require(elapsed("before", "Ручная запись не идёт") == 0
+            and elapsed("active", "Ручная запись идёт") >= 1
+            and elapsed("after", "Ручная запись не идёт") >= 1, "diagnostics monotonic duration")
+
+
 def verify(path, exe, worker, bank, commit):
     root = Path(path)
     report = parse_json((root / "check.json").read_bytes())
@@ -202,8 +228,10 @@ def verify(path, exe, worker, bank, commit):
     for action in (("home_controls", "invoke", "home.controls"), ("search", "invoke", "controls.find"),
                    ("query", "set-value", "controls.find"), ("open", "invoke", "controls.open-diagnostics"),
                    ("include_recognition", "toggle", "103"), ("export", "invoke", "112"),
-                   ("close", "invoke", "114")):
+                   ("manual_start", "invoke", "118"), ("manual_mark", "invoke", "117"),
+                   ("manual_stop", "invoke", "119"), ("close", "invoke", "114")):
         require(action in operations, "diagnostics ordinary user route missing: " + str(action))
+    verify_manual_status(checked(root, report.get("journal", {})), report.get("journal_status", {}), commit)
     query = next(command for command in commands if command["label"] == "query")
     require(query["request"].get("text") == "диагностика отчёт", "diagnostics search query")
     observed = report.get("observations", [])
@@ -244,10 +272,27 @@ def verify(path, exe, worker, bank, commit):
         require((width, height) == SIZE and len(Counter(zip(rgb[::3], rgb[1::3], rgb[2::3]))) >= 8,
                 "diagnostics blank/wrong-sized actual frame")
     return dict(schema=SCHEMA, passed=True, native_observations=len(observed), cli_cases=len(cli),
-                independent_zip_readbacks=3, recognition_attempts=3, production_acceptance=False)
+                independent_zip_readbacks=3, recognition_attempts=3, manual_status_verified=True, production_acceptance=False)
 
 
 def self_test():
+    commit = "ab" * 20
+    h = b"PNDIAG01" + bytes.fromhex(commit) + bytes(13)
+    test_raw = h + bytes.fromhex(digest(h))
+    for seq, kind in enumerate((1, 8, 7, 9, 3), 1):
+        rec = struct.pack("<QQB", seq, 0, kind) + bytes(21)
+        test_raw += rec + bytes.fromhex(digest(rec))
+    st = {"before": "Ручная запись не идёт\r\n00:00:00 · 73 Б",
+          "active": "Ручная запись идёт\r\n00:00:01 · 213 Б",
+          "after": "Ручная запись не идёт\r\n00:00:01 · 213 Б"}
+    verify_manual_status(test_raw, st, commit)
+    for wrong, state in ((test_raw[:-1], st), (test_raw, {**st, "active": st["before"]})):
+        try:
+            verify_manual_status(wrong, state, commit)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("diagnostics accepted incomplete journal or status")
     # Reader checks are independent of Rust encoding, not a synthetic native receipt.
     values = {name: b"status=missing\n" for name in BASE if name != "report.txt"}
     values["queue.txt"] += b"recognition-queue-state=not-inspected\n"

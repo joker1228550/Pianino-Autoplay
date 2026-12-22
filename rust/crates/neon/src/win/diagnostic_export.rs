@@ -29,6 +29,7 @@ const STATUS: usize = 116;
 const MARK: usize = 117;
 const MANUAL_START: usize = 118;
 const MANUAL_STOP: usize = 119;
+const MANUAL_STATUS: usize = 203;
 const CI_METRIC: u32 = 0x8185;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
@@ -36,7 +37,14 @@ const WIDTH: i32 = 760;
 const HEIGHT: i32 = 560;
 const PALETTE: theme::Style = theme::Style {
     primary: &[PREVIEW, EXPORT],
-    text: &[201, 202, RECOGNITION_ON, ATTEMPT_ON, CONTENTS],
+    text: &[
+        201,
+        202,
+        MANUAL_STATUS,
+        RECOGNITION_ON,
+        ATTEMPT_ON,
+        CONTENTS,
+    ],
     status: STATUS,
     source: STATUS,
 };
@@ -107,6 +115,7 @@ struct Panel {
     pending: Option<Pending>,
     closing: bool,
     stage: isize,
+    manual_status: String,
 }
 
 impl Drop for Panel {
@@ -282,7 +291,17 @@ impl Panel {
         self.update();
     }
 
+    fn refresh_manual_status(&mut self) {
+        let label = super::manual_diagnostics_status()
+            .map_or_else(|| "Журнал недоступен".into(), |status| status.label());
+        if label != self.manual_status {
+            put(self.hwnd, MANUAL_STATUS, &label);
+            self.manual_status = label;
+        }
+    }
+
     fn poll(&mut self) -> bool {
+        self.refresh_manual_status();
         if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             return false;
         }
@@ -462,7 +481,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 21] {
+fn controls() -> [Control; 22] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -527,6 +546,13 @@ fn controls() -> [Control; 21] {
         button(CLOSE, "Закрыть", 629, 266, 113, 32),
         button(MANUAL_START, "Начать ручную проверку", 18, 308, 235, 32),
         button(MANUAL_STOP, "Закончить проверку", 265, 308, 235, 32),
+        Control {
+            id: MANUAL_STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
+            rect: [510, 308, 232, 36],
+        },
         Control {
             id: CONTENTS,
             class: "EDIT",
@@ -738,6 +764,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             pending: None,
             closing: false,
             stage: 0,
+            manual_status: String::new(),
         }))
     });
     for control in controls() {
@@ -789,7 +816,12 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         STATUS,
         "Очередь распознавания и попытка переноса не выбираются автоматически.",
     );
-    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    PANEL.with(|s| {
+        let mut slot = s.borrow_mut();
+        let panel = slot.as_mut().unwrap();
+        panel.update();
+        panel.refresh_manual_status();
+    });
     unsafe {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
