@@ -20,7 +20,7 @@ from browser_receipt import png_pixels
 SCHEMA = "pianino.diagnostic-export.native.v1"
 SUBDIR = "diagnostic-export"
 CLASS, CI, SIZE = "Pianino.Neon.Diagnostics", 0x8185, (760, 560)
-IDS = tuple(range(101, 120)) + (201, 202, 203)
+IDS = tuple(range(101, 125)) + (201, 202, 203, 204, 205)
 BASE = {"report.txt", "system.txt", "queue.txt", "runtime.txt", "p09.txt", "storage.txt"}
 FLAGS = ("network", "inference", "physical_input", "physical_sound", "physical_game",
          "user_playlist", "production_acceptance", "profile_activated", "musical_acceptance")
@@ -156,7 +156,7 @@ def accessible_panel(result, controls, pid):
     nodes = result.get("nodes", [])
     require(isinstance(nodes, list) and 1 <= len(nodes) <= 512
             and all(isinstance(node, dict) for node in nodes), "diagnostics real UIA child inventory absent/large")
-    for ident in (111, 112, 113, 114, 115):
+    for ident in (111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123, 124):
         found = [n for n in nodes if n.get("automation_id") == str(ident)]
         require(len(found) == 1 and found[0].get("process_id") == pid
                 and found[0].get("enabled") is controls[str(ident)]["enabled"], "diagnostics real UIA/native state differs")
@@ -172,18 +172,49 @@ def accessible_panel(result, controls, pid):
                     "diagnostics complete accessible report differs")
 
 
-def verify_manual_status(raw, status, commit):
-    require(len(raw) >= 73 + 5 * 70 and (len(raw)-73) % 70 == 0
-            and raw[:8] == b"PNDIAG01" and raw[8:28].hex() == commit
+def verify_manual_status(raw, status, commit, *, typed=False):
+    v2 = raw[:8] == b"PNDIAG02"
+    size, payload = (96, 64) if v2 else (70, 38)
+    require(len(raw) >= 73 + 5 * size and (len(raw)-73) % size == 0
+            and raw[:8] in (b"PNDIAG01", b"PNDIAG02") and raw[8:28].hex() == commit
             and digest(raw[:41]) == raw[41:73].hex(), "diagnostics journal header/complete records")
-    kinds = []
-    for seq, start in enumerate(range(73, len(raw), 70), 1):
-        entry = raw[start:start+70]
+    require(not typed or v2, "route-aware native journal missing")
+    kinds, marks = [], []
+    active, previous = False, 0
+    expected_routes = (1 << 17) | (1 << 47)
+    for seq, start in enumerate(range(73, len(raw), size), 1):
+        entry = raw[start:start+size]
         require(struct.unpack_from("<Q", entry)[0] == seq
-                and digest(entry[:38]) == entry[38:].hex(), "diagnostics journal sequence or hash")
-        kinds.append(entry[16])
+                and digest(entry[:payload]) == entry[payload:].hex(), "diagnostics journal sequence or hash")
+        kind = entry[16]
+        kinds.append(kind)
+        if v2:
+            elapsed = struct.unpack_from("<Q", entry, 38)[0]
+            routes = int.from_bytes(entry[46:62], "little")
+            result, comment = entry[62:64]
+            require(elapsed >= previous and result <= 4 and comment <= 1, "typed journal clock/result")
+            previous = elapsed
+            if kind == 8:
+                require(not active and routes == expected_routes and result == comment == 0, "manual route start")
+                active = True
+            else:
+                require(routes == (expected_routes if active else 0), "manual route scope changed")
+                if kind == 9:
+                    require(active, "manual stop without start")
+                    active = False
+                if kind == 7:
+                    require(active and result in (1, 2, 3, 4), "unscoped finding")
+                    marks.append((seq, result, comment))
+                else:
+                    require(result == comment == 0, "unexpected result payload")
     require(kinds[0] == 1 and kinds[-1] == 3 and 6 not in kinds
-            and [k for k in kinds if k in (7,8,9)] == [8,7,9], "diagnostics actual start/marker/stop order")
+            and not active, "diagnostics terminal/lost events")
+    require([k for k in kinds if k in (7, 8, 9)] == ([8, 7, 7, 7, 7, 9] if typed else [8, 7, 9]),
+            "diagnostics actual start/findings/stop order")
+    if typed:
+        require([(result, comment) for _, result, comment in marks] == [(1,1),(2,0),(3,0),(4,0)],
+                "manual finding or private-comment identity")
+        require(b"PN_PRIVATE_MANUAL_COMMENT" not in raw, "private note leaked into exportable journal")
     def elapsed(key, label):
         value = status.get(key, "")
         match = re.fullmatch(re.escape(label) + r"\r?\n(\d+):(\d{2}):(\d{2}) · (\d+) Б", value)
@@ -192,6 +223,7 @@ def verify_manual_status(raw, status, commit):
     require(elapsed("before", "Ручная запись не идёт") == 0
             and elapsed("active", "Ручная запись идёт") >= 1
             and elapsed("after", "Ручная запись не идёт") >= 1, "diagnostics monotonic duration")
+    return marks
 
 
 def verify(path, exe, worker, bank, commit):
@@ -228,10 +260,16 @@ def verify(path, exe, worker, bank, commit):
     for action in (("home_controls", "invoke", "home.controls"), ("search", "invoke", "controls.find"),
                    ("query", "set-value", "controls.find"), ("open", "invoke", "controls.open-diagnostics"),
                    ("include_recognition", "toggle", "103"), ("export", "invoke", "112"),
+                   ("manual_routes", "set-value", "120"), ("manual_note", "set-value", "121"),
                    ("manual_start", "invoke", "118"), ("manual_mark", "invoke", "117"),
+                   ("manual_pass", "invoke", "122"), ("manual_blocked", "invoke", "123"),
+                   ("manual_unverified", "invoke", "124"),
                    ("manual_stop", "invoke", "119"), ("close", "invoke", "114")):
         require(action in operations, "diagnostics ordinary user route missing: " + str(action))
-    verify_manual_status(checked(root, report.get("journal", {})), report.get("journal_status", {}), commit)
+    marks = verify_manual_status(checked(root, report.get("journal", {})), report.get("journal_status", {}), commit, typed=True)
+    note = checked(root, report.get("local_comment", {}), 512 * 1024).decode("utf-8")
+    require(note == f"event={marks[0][0]};routes=T18,T43.05;result=reported-failure\nPN_PRIVATE_MANUAL_COMMENT\n\n",
+            "explicit private sidecar differs")
     query = next(command for command in commands if command["label"] == "query")
     require(query["request"].get("text") == "диагностика отчёт", "diagnostics search query")
     observed = report.get("observations", [])
@@ -251,15 +289,23 @@ def verify(path, exe, worker, bank, commit):
     require(report.get("stale_created") is False and report.get("profile_before") == report.get("profile_after")
             == inventory(root / "source-profile") and report.get("queue_before_export") == report.get("queue_after_export")
             == inventory(root / "source-recognition"), "diagnostics read-only sources or stale authorization")
-    for name, selected, cancelled in (("cli-plain", False, 0), ("cli-selected", True, 1), ("ui-export", True, 2)):
+    for name, selected, cancelled in (("cli-plain", False, 0), ("cli-selected", True, 1), ("ui-export", True, 2), ("manual-export", False, 0)):
         saved = report.get("archives", {}).get(name, {})
         files = archive_bytes(checked(root, saved.get("archive", {})), checked(root, saved.get("marker", {})), selected, cancelled)
+        if name == "manual-export":
+            runtime = files["runtime.txt"].decode("utf-8")
+            for route in ("T18", "T43.05"):
+                require(f"manual.route={route};reported-failure=1;reported-pass=1;reported-blocked=1;reported-unverified=1" in runtime,
+                        "exported typed route summary differs")
+            require("comment=local-only" in runtime and "manual.results=user-reported-not-independent-acceptance" in runtime,
+                    "export confused user findings with independent acceptance")
         for raw in files.values():
             for path_value in report.get("private_paths", []):
                 require(path_value.encode("utf-8") not in raw, "diagnostics private source path exported")
     cli = report.get("cli_runs", [])
     require([c.get("label") for c in cli] == ["init", "add", "cancel", "retry", "plain_plan", "plain_export", "plain_check",
-        "selected_plan", "stale", "nested", "selected_export", "selected_check", "second_cancel", "second_retry"], "diagnostics actual CLI case order")
+        "selected_plan", "stale", "nested", "selected_export", "selected_check", "second_cancel", "second_retry",
+        "manual_plan", "manual_export", "manual_check"], "diagnostics actual CLI case order")
     for command in cli:
         require(command.get("exit_code") == (3 if command["label"] in ("stale", "nested") else 0)
                 and 0 <= command.get("duration_ms", -1) < 20000, "diagnostics CLI result/bound")
@@ -272,7 +318,7 @@ def verify(path, exe, worker, bank, commit):
         require((width, height) == SIZE and len(Counter(zip(rgb[::3], rgb[1::3], rgb[2::3]))) >= 8,
                 "diagnostics blank/wrong-sized actual frame")
     return dict(schema=SCHEMA, passed=True, native_observations=len(observed), cli_cases=len(cli),
-                independent_zip_readbacks=3, recognition_attempts=3, manual_status_verified=True, production_acceptance=False)
+                independent_zip_readbacks=4, recognition_attempts=3, manual_status_verified=True, manual_route_findings=4, production_acceptance=False)
 
 
 def self_test():

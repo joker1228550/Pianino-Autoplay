@@ -1,6 +1,7 @@
 //! Private-by-construction session telemetry, retained locally only.
 //! No string fields originating from a device, command line, file, user,
-//! song, exception or external service can enter this journal.
+//! song, exception or external service can enter the exportable journal.
+//! Explicit user comments use a separate bounded local-only sidecar.
 use pianino_midi::project_file::sha256;
 use std::fmt::Write;
 
@@ -673,6 +674,7 @@ mod writer {
         pub ready: bool,
         pub failed: bool,
         pub active: bool,
+        pub routes: Routes,
         pub pending: bool,
         pub seconds: u64,
         pub bytes: u64,
@@ -685,11 +687,7 @@ mod writer {
             } else if !self.ready {
                 "Открытие журнала…"
             } else if self.pending {
-                if self.active {
-                    "Начало ожидает записи"
-                } else {
-                    "Конец ожидает записи"
-                }
+                "Отметка ожидает записи"
             } else if self.active {
                 "Ручная запись идёт"
             } else {
@@ -871,7 +869,7 @@ mod writer {
         pub(crate) fn mark(&mut self, state: Snapshot, finding: Finding, comment: Option<String>) -> bool {
             if finding == Finding::None
                 || (!self.manual_open && (finding != Finding::Failure || comment.is_some()))
-                || comment.as_ref().is_some_and(|c| private_comment(c).as_ref() != Ok(&Some(c.clone())))
+                || comment.as_ref().is_some_and(|c| private_comment(c).ok().flatten().as_deref() != Some(c.as_str()))
             {
                 return false;
             }
@@ -908,6 +906,7 @@ mod writer {
                 failed: self.progress.failed.load(Ordering::Acquire)
                     || self.worker.as_ref().is_some_and(JoinHandle::is_finished),
                 active: self.manual_open,
+                routes: self.routes,
                 pending: synced < self.boundaries,
                 seconds: self
                     .manual_since
