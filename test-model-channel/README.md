@@ -1,0 +1,1 @@
+Test-only channel. Existing public CNG signature fixture; intentionally malformed ZIP, no weights, no production authority. Never merge into development.
