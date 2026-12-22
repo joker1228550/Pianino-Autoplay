@@ -846,7 +846,11 @@ impl Panel {
         if target.starts_with(&root) {
             return Err("Сохраните исходник вне служебной папки очереди.".into());
         }
-        let a = vec!["--recognition-link-download-stdin".into(), target.as_os_str().to_owned()];
+        let a = vec![
+            "--recognition-link-download-stdin".into(),
+            root.as_os_str().to_owned(),
+            target.as_os_str().to_owned(),
+        ];
         let (work, cancel) = command::spawn_link(
             self.exe.clone(),
             a,
@@ -2049,7 +2053,8 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
-    let hwnd = create_window(values, 0, false)?;
+    let ci = matches!(values, [flag] if flag == "--ci");
+    let hwnd = create_window(if ci { &[] } else { values }, 0, ci)?;
     let mut message = Msg::default();
     unsafe {
         loop {

@@ -258,3 +258,15 @@ fn downloaded_ogg_and_native_compressed_inputs_keep_exact_encoded_bytes() {
     );
     assert!(!bad.exists());
 }
+
+#[test]
+fn private_target_must_be_outside_the_actual_queue_directory() {
+    let temp = Temp::new();
+    let root = temp.0.join("Queue");
+    fs::create_dir(&root).unwrap();
+    assert!(outside_queue(&root, &root.join("score.wav")).is_err());
+    assert!(outside_queue(&root, &root.join("sub").join("score.wav")).is_err());
+    #[cfg(windows)]
+    assert!(outside_queue(&root, &temp.0.join("queue").join("score.wav")).is_err());
+    assert!(outside_queue(&root, &temp.0.join("score.wav")).is_ok());
+}

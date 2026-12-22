@@ -318,10 +318,27 @@ fn print_receipt(receipt: &Receipt) {
     );
 }
 
+fn outside_queue(root: &Path, target: &Path) -> Result<()> {
+    let root = super::comparable(super::directory_identity(root)?);
+    let target = checked_path(target)?;
+    let parent = target.parent().ok_or(OUTPUT)?;
+    let target = super::comparable(
+        super::directory_identity(parent)?.join(target.file_name().ok_or(OUTPUT)?),
+    );
+    if target.starts_with(&root) {
+        return Err("Сохраните исходник вне служебной папки очереди.".into());
+    }
+    Ok(())
+}
+
 fn run_private(args: &[OsString]) -> Result<()> {
-    if args.len() != 2 {
+    if args.len() != 3 {
         return Err("Неверное число аргументов получения аудио.".into());
     }
+    let root = checked_path(Path::new(&args[1]))?;
+    let guard = Directory::acquire(&root)?;
+    let target = Path::new(&args[2]);
+    outside_queue(&root, target)?;
     let raw = link_input::read_packet(std::io::stdin())?;
     let stop = Arc::new(AtomicBool::new(false));
     let observed = Arc::clone(&stop);
@@ -329,7 +346,9 @@ fn run_private(args: &[OsString]) -> Result<()> {
         .name("recognition-link-private-cancel".into())
         .spawn(move || watch_cancel(std::io::stdin(), &observed))
         .map_err(|_| CANCEL)?;
-    let receipt = download(&raw, Path::new(&args[1]), &stop, fetch)?;
+    guard.check()?;
+    let receipt = download(&raw, target, &stop, fetch)?;
+    guard.check()?;
     print_receipt(&receipt);
     Ok(())
 }
