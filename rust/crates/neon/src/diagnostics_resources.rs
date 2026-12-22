@@ -297,7 +297,7 @@ mod native {
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetCurrentProcess() -> isize;
+        fn GetCurrentProcess() -> std::os::windows::io::RawHandle;
         fn GetProcessTimes(
             handle: isize,
             created: *mut FileTime,
@@ -333,7 +333,7 @@ mod native {
         // SAFETY: the pseudo-handle is this process, not an external PID.
         // All pointers refer to writable local structures with native ABI.
         unsafe {
-            let process = GetCurrentProcess();
+            let process = GetCurrentProcess() as isize;
             if GetProcessMemoryInfo(process, &mut memory, size) == 0
                 || GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) == 0
                 || GetProcessHandleCount(process, &mut handles) == 0

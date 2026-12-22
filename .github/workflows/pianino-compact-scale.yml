@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: compact-scale-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   reader:
     runs-on: ubuntu-24.04
@@ -60,7 +60,11 @@ jobs:
           python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Exact native inputs unavailable' }
           Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - name: Strict Windows lint including native resource ABI
+        working-directory: rust
+        run: cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - name: Exercise real Home Studio Source at 100 110 125 percent
+        if: always() && steps.bind.outcome == 'success'
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'scale3187'
