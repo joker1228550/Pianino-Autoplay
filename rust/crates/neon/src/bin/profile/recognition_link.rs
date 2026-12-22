@@ -22,6 +22,8 @@ use pianino_neon::{
     recognition_selection::Selection,
     recognition_source::{self, Codec},
 };
+#[cfg(windows)]
+use std::time::{Duration, Instant};
 use std::{
     ffi::OsString,
     fs::{self, OpenOptions},
@@ -32,8 +34,6 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
-#[cfg(windows)]
-use std::time::{Duration, Instant};
 
 const LIMIT: usize = 64 * 1024 * 1024;
 const BAD: &str = "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC или OGG либо один ролик YouTube.";

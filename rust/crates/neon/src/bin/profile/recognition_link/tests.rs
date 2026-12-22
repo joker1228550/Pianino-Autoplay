@@ -140,26 +140,34 @@ fn bad_pcm_wrong_extension_video_and_cancel_do_not_publish() {
     let temp = Temp::new();
     let target = temp.0.join("score.wav");
     let stop = AtomicBool::new(false);
-    assert!(download(URL, &target, &stop, |_, _| {
-        Ok(http::response(200, b"not audio".to_vec()))
-    })
-    .is_err());
-    assert!(download(URL, &temp.0.join("wrong.mp3"), &stop, |_, _| {
-        panic!("must not fetch")
-    })
-    .is_err());
-    assert!(download(
-        &format!("https://youtu.be/{VIDEO_ID}"),
-        &target,
-        &stop,
-        |_, _| panic!("must not fetch")
-    )
-    .is_err());
-    assert!(download(URL, &target, &stop, |_, stop| {
-        stop.store(true, Ordering::Release);
-        Ok(http::response(200, wav()))
-    })
-    .is_err());
+    assert!(
+        download(URL, &target, &stop, |_, _| {
+            Ok(http::response(200, b"not audio".to_vec()))
+        })
+        .is_err()
+    );
+    assert!(
+        download(URL, &temp.0.join("wrong.mp3"), &stop, |_, _| {
+            panic!("must not fetch")
+        })
+        .is_err()
+    );
+    assert!(
+        download(
+            &format!("https://youtu.be/{VIDEO_ID}"),
+            &target,
+            &stop,
+            |_, _| panic!("must not fetch")
+        )
+        .is_err()
+    );
+    assert!(
+        download(URL, &target, &stop, |_, stop| {
+            stop.store(true, Ordering::Release);
+            Ok(http::response(200, wav()))
+        })
+        .is_err()
+    );
     assert!(download(URL, &target, &stop, |_, _| panic!("must not fetch")).is_err());
     assert!(!target.exists());
     assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
@@ -170,11 +178,13 @@ fn late_destination_collision_does_not_replace_user_file() {
     let temp = Temp::new();
     let target = temp.0.join("score.wav");
     let stop = AtomicBool::new(false);
-    assert!(download(URL, &target, &stop, |_, _| {
-        fs::write(&target, b"existing user file").unwrap();
-        Ok(http::response(200, wav()))
-    })
-    .is_err());
+    assert!(
+        download(URL, &target, &stop, |_, _| {
+            fs::write(&target, b"existing user file").unwrap();
+            Ok(http::response(200, wav()))
+        })
+        .is_err()
+    );
     assert_eq!(fs::read(&target).unwrap(), b"existing user file");
     only_target(&temp);
 }

@@ -12,3 +12,9 @@ Commands:
 YouTube watch/short/music/share identity is validated; playlists and ambiguous IDs are refused. **YouTube extraction is not implemented**. Direct network acquisition is Windows-only; live provider access and native GUI integration remain OPEN. Only transfer material the user is authorized to obtain. URLs passed to a CLI may be visible in the local process command line.
 
 Checks: candidate tests cover direct formats, invalid addresses, single video identity, HTTP refusals, exact WAV publication, cancellation, output conflict, and cooperative pipe. The dedicated CI workflow must complete before the code can be described as tested. A public release, model or current default is not changed. No formal T18 acceptance is claimed.
+
+## Verification of the candidate
+
+- First run 50948833235: module paths failed; fixed in 2ccd21f6.
+- Run 50949007344 at 2ccd21f6: Windows 16 companion + 18 network tests passed (2 ignored); Ubuntu 14 companion + 16 network tests passed. Clippy passed on both. Ubuntu rustfmt failed on two new files; this revision applies its exact formatting diff.
+- Final rerun, live-provider testing and full GUI integration remain unverified at this checkpoint.
