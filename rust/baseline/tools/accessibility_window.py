@@ -30,9 +30,12 @@ from rust_candidate_receipt import PROFILE, fixture_files  # noqa: E402
 
 
 class Client:
-    def __init__(self, output, evidence, *, startup_timeout=12):
+    def __init__(self, output, evidence, *, startup_timeout=12, command_limit=256):
         require(type(startup_timeout) is int and 1 <= startup_timeout <= 60,
                 "UIA bootstrap timeout must be bounded")
+        require(type(command_limit) is int and command_limit in (256,8192),
+                "UIA command budget must be explicit and bounded")
+        self.command_limit = command_limit
         self.evidence = evidence
         self.path = output / "accessibility-client-transcript.jsonl"
         self.log = self.path.open("xb")
@@ -46,7 +49,8 @@ class Client:
         try:
             self.process = subprocess.Popen(
                 ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
-                 "-File", str(Path(__file__).with_name("accessibility_client.ps1"))],
+                 "-File", str(Path(__file__).with_name("accessibility_client.ps1")),
+                 "-MaxCommands", str(command_limit)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
             startup["pid"] = self.process.pid
             self.reader = threading.Thread(target=self._read, daemon=True)
@@ -97,7 +101,7 @@ class Client:
 
     def call(self, label, op, allow_error=False, **args):
         commands = self.evidence["commands"]
-        require(len(commands) < 256, "UIA command limit")
+        require(len(commands) < self.command_limit, "UIA command limit")
         request = dict(op=op, **args)
         if op in ("focus", "invoke", "toggle", "select", "add-selection", "com-add-selection",
                   "remove-selection", "set-value", "range"):

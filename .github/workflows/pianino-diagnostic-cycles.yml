@@ -6,6 +6,7 @@ on:
       - 'qa/diagnostic-cycles-*'
       - 'verification/diagnostic-owner-lifecycle-*'
       - 'verification/diagnostic-retirement-*'
+      - 'verification/diagnostic-endurance-*'
       - 'verification/combined-rust-t24-*'
   workflow_dispatch:
 
@@ -37,7 +38,7 @@ jobs:
           git -C .. diff --exit-code --stat -- '*.rs'
   native:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -118,6 +119,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic independent controls failed' }
           python -B rust/baseline/tools/diagnostic_export_window.py "$binary/pianino-neon.exe" "$root/piano.bin" "$root/proof/ordinary" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary diagnostic workflow failed' }
+      - name: Exercise 1000 actual open/close cycles with one persistent UIA client
+        if: always() && steps.bind.outcome == 'success' && (startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-') || startsWith(github.ref, 'refs/heads/verification/combined-rust-t24-'))
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $binary = (Resolve-Path 'rust/target/release').Path
+          New-Item -ItemType Directory -Force "$root/proof/steady" | Out-Null
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$binary/pianino-neon.exe" "$root/piano.bin" "$root/proof/steady" $env:GITHUB_SHA --steady
+          if ($LASTEXITCODE -ne 0) { throw 'T24 1000-cycle single-client resource screen failed' }
       - name: Retain exact resource/owner proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -127,6 +138,8 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycles.json
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycle-progress.jsonl
+            ${{ runner.temp }}/diag3187/proof/steady/**
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/accessibility-client-transcript.jsonl
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/studio*.log
@@ -135,6 +148,7 @@ jobs:
             ${{ runner.temp }}/diag3187/proof/ordinary/**
   readback:
     needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -150,4 +164,9 @@ jobs:
         shell: bash
         run: |
           python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe
-          python -B rust/baseline/tools/diagnostic_export_receipt.py proof/ordinary/diagnostic-export proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe proof/bin/piano.bin "$GITHUB_SHA"
+      - name: Independently read original manual diagnostics
+        if: always()
+        run: python -B rust/baseline/tools/diagnostic_export_receipt.py proof/ordinary/diagnostic-export proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe proof/bin/piano.bin "$GITHUB_SHA"
+      - name: Independently read full 1000-cycle steady-state workload
+        if: always() && (startsWith(github.ref, 'refs/heads/verification/diagnostic-endurance-') || startsWith(github.ref, 'refs/heads/verification/combined-rust-t24-'))
+        run: python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/steady/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe --steady

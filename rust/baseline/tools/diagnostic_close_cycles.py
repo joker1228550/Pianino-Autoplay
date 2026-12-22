@@ -14,6 +14,16 @@ from diagnostic_cycle_receipt import verify
 from diagnostic_handle_types import OwnedHandleTypes
 
 class Cycles(Proof):
+    def __init__(self, *args, steady=False):
+        super().__init__(*args)
+        self.steady = steady
+        self.command_limit = 8192 if steady else 256
+        self.count = 1000 if steady else 50
+
+    def bounded(self):
+        require(time.monotonic() - self.started < (1200 if self.steady else 180),
+                "diagnostic cycle proof exceeded its explicit scenario deadline")
+
     def cycles(self):
         self.launch()
         resource_handle = self.ui.open_process(0x00101410, False, self.host.process.pid)
@@ -22,7 +32,9 @@ class Cycles(Proof):
         try:
             resources = Resources(resource_handle)
             handle_types = OwnedHandleTypes(resource_handle)
-            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v3"
+            self.evidence["cycle_schema"] = ("pianino.diagnostic-cycles.steady.v1"
+                                             if self.steady else "pianino.diagnostic-cycles.v3")
+            self.evidence["requested_cycles"] = self.count
             self.evidence["cycles"] = []
             def detailed():
                 self.owned()
@@ -32,8 +44,9 @@ class Cycles(Proof):
             self.evidence["baseline"] = detailed()
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence
-            for index in range(1, 51):
-                if index == 26:
+            origin = time.monotonic()
+            for index in range(1, self.count + 1):
+                if not self.steady and index == 26:
                     # Preserve the client's 256-command bound without ever
                     # restarting the Studio process under measurement.
                     self.evidence["client_transition"]["before_exit"] = detailed()
@@ -90,6 +103,7 @@ class Cycles(Proof):
                           "dialog destroyed and original owner re-enabled")
                 duration_ms = round((time.monotonic() - start) * 1000)
                 self.owned()
+                require(self.client.process.poll() is None, "actual UIA client exited during workload")
                 require(not self.ui.find(self.host.process, CLASS), "stale diagnostics window after Close")
                 # Sample always at the same settled no-panel state.
                 time.sleep(.15)
@@ -100,8 +114,13 @@ class Cycles(Proof):
                 self.evidence["cycles"].append(dict(index=index, pid=self.host.process.pid,
                     owner=int(self.host.main), panel=int(panel), owner_enabled=True, panel_destroyed=True,
                     owner_guard_checked=owner_guard, stale_close_checked=owner_guard,
-                    close_ms=duration_ms, session=1 if index <= 25 else 2,
+                    close_ms=duration_ms, session=1 if self.steady or index <= 25 else 2,
+                    client_pid=self.client.process.pid,
+                    elapsed_ms=round((time.monotonic()-origin)*1000),
                     command=len(active_evidence["commands"]), **sample))
+                # Preserve the actual progress if a long job fails later.
+                with (self.output / "cycle-progress.jsonl").open("a", encoding="utf-8") as out:
+                    out.write(json.dumps(self.evidence["cycles"][-1], allow_nan=False)+"\n")
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
             self.evidence["client_transition"]["before_final_exit"] = detailed()
             self.client.finish()
@@ -136,11 +155,13 @@ class Cycles(Proof):
             if self.handle:
                 self.ui.close_handle(self.handle)
             (self.output / "cycles.json").write_text(json.dumps(self.evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-        return verify(self.output, self.evidence["commit"], self.exe)
+        return verify(self.output, self.evidence["commit"], self.exe, steady=self.steady)
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("exe", "bank", "output", "commit"):
         p.add_argument(name)
+    p.add_argument("--steady", action="store_true", help="1000 real cycles, one Studio and one UIA client")
     args = p.parse_args()
-    print(json.dumps(Cycles(args.exe, args.bank, args.output, args.commit).run_cycles(), sort_keys=True))
+    print(json.dumps(Cycles(args.exe, args.bank, args.output, args.commit,
+                            steady=args.steady).run_cycles(), sort_keys=True))

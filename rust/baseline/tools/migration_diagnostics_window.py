@@ -133,7 +133,18 @@ class Proof(NativeProof):
             self.wait(lambda: self.metric(852) == 0 and self.metric(855) == 1, "migration rejected worker completion", 25)
         self.owned()
         for attempt in range(20):
-            response = self.call(f"{step}_snapshot_{attempt}", "snapshot")
+            # UIA FindAll may contain a provider retired during this
+            # read-only walk. Never retry an action or stale retained
+            # handle; record every failed snapshot and demand a fresh one.
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and response.get("error") ==
+                        "System.Windows.Automation.ElementNotAvailableException"
+                        and response.get("hresult") == -2147220991,
+                        "migration snapshot failed: " + str(response))
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             try:
                 geometry(nodes)

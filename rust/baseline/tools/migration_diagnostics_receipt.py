@@ -221,6 +221,16 @@ def verify(path, exe, bank, commit):
                 and (op != "bind" or i == 1) and (op != "quit" or i == len(commands)), "migration UIA operations")
         error = {"disabled_previous": "System.Windows.Automation.ElementNotEnabledException",
                  "stale_plan_action": "System.Windows.Automation.ElementNotAvailableException"}.get(label)
+        if op == "snapshot" and replies[i].get("ok") is False:
+            match = re.fullmatch(r"(.+)_snapshot_(\d+)", label)
+            require(match is not None and match[1] in STEPS and int(match[2]) < 19
+                    and replies[i].get("error") == "System.Windows.Automation.ElementNotAvailableException"
+                    and replies[i].get("hresult") == -2147220991
+                    and i < len(commands)
+                    and commands[i]["request"] == {"op":"snapshot"}
+                    and commands[i]["label"] == match[1] + "_snapshot_" + str(int(match[2])+1),
+                    "migration transient read must be followed by the next actual read, never a retried action")
+            continue
         require(replies[i].get("ok") is (error is None) and (error is None or replies[i].get("error") == error),
                 "migration actual negative action outcome")
         if op == "invoke": invokes.append((label, request.get("id")))

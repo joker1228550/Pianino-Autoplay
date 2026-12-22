@@ -185,7 +185,8 @@ class Proof:
                 and Path(image.value).resolve(strict=True) == self.exe, "diagnostics launched image differs")
         self.evidence["process"] = dict(pid=self.host.process.pid, hwnd=int(self.host.main), ci=True,
             image_sha256=digest(Path(image.value).read_bytes()))
-        self.client = Client(self.output, self.evidence, startup_timeout=45)
+        self.client = Client(self.output, self.evidence, startup_timeout=45,
+                             command_limit=getattr(self, "command_limit", 256))
         self.call("home_bind", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
         self.call("home_controls", "invoke", id="home.controls")
         self.wait(lambda: self.host.metric(120) == 1, "ordinary settings")
