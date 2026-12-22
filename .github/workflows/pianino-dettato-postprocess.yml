@@ -1,0 +1,120 @@
+name: Pianino exact Dettato endpoint profiles and note postprocessing A/B
+
+on:
+  push:
+    branches: ['verification/dettato-postprocess-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pianino-dettato-postprocess-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check exact Rust format and record source-only patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/rustfmt.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-postprocess-format-${{ github.run_id }}
+          path: ${{ runner.temp }}/rustfmt.patch
+          retention-days: 7
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PIANINO_DETTATO_CPU_LIMIT: '4'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact endpoint and repair feature checks plus all recognition regressions
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib dettato::frontend
+      - name: Five paired measurements for sparse and dense feature windows
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib measured_profile_endpoints -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-recognition --lib measured_parallel_repair_features -- --ignored --nocapture
+      - name: Clippy all recognition targets
+        run: cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+  original-model:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build original native four-graph inference host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Install pinned evaluation-only float WAV reader
+        shell: bash
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: Compare actual model MIDI, segment receipts and OS counters
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_postprocess_ab.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/postprocess-proof"
+      - name: Retain measured evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-dettato-postprocess-${{ matrix.os }}
+          path: ${{ runner.temp }}/postprocess-proof/check.json
+          retention-days: 7

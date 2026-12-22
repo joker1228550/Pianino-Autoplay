@@ -5,6 +5,7 @@
 use super::{
     INVALID, check,
     frontend::{self, Features},
+    parallel,
 };
 use std::sync::{OnceLock, atomic::AtomicBool};
 
@@ -164,21 +165,158 @@ fn fill_moments(
 }
 
 fn profile_pair(prefix: &[[f32; 2]], loc: Bounds) -> (f32, f32) {
+    pair_moments(prefix[loc.on], prefix[loc.off], loc)
+}
+
+fn pair_moments(a: [f32; 2], b: [f32; 2], loc: Bounds) -> (f32, f32) {
     let dur = (loc.off - loc.on) as f32;
-    let a = prefix[loc.on];
-    let b = prefix[loc.off];
     let mu = (b[0] - a[0]) / dur;
     let var = ((b[1] - a[1]) / dur - mu * mu).max(0.);
     (mu, (var + 1e-4).sqrt())
 }
 
+#[derive(Clone, Copy)]
+struct Endpoint {
+    time: usize,
+    note: usize,
+    release: bool,
+}
+
+fn endpoints(locations: &[Bounds]) -> Vec<Endpoint> {
+    let mut events = Vec::with_capacity(locations.len() * 2);
+    for (note, loc) in locations.iter().enumerate() {
+        events.push(Endpoint {
+            time: loc.on,
+            note,
+            release: false,
+        });
+        events.push(Endpoint {
+            time: loc.off,
+            note,
+            release: true,
+        });
+    }
+    // Each note has on < off. Independent same-frame observations do not
+    // change the moments; original note identities are retained.
+    events.sort_unstable_by_key(|e| (e.time, e.note, e.release));
+    events
+}
+
+/// A single channel scans the same 176 pitch-bin series in time-major
+/// order. Keep all F64 chronological sums and round BOTH moments to F32
+/// at every prefix, including unused lanes (old overflow refusal).
+/// Store only each note's two start moments and final four features.
+/// No frame x lane prefix matrix, no callback reordering.
+fn endpoint_channel(
+    f: &Spectra<'_>,
+    channel: usize,
+    locations: &[Bounds],
+    events: &[Endpoint],
+    result: &mut [[f32; 4]],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    if result.len() != locations.len() || channel >= f.channels {
+        return Err(INVALID.into());
+    }
+    let mut sums = [0f64; 176];
+    let mut squares = [0f64; 176];
+    let mut moments = [[0f32; 2]; 176];
+    let mut starts = vec![[[0f32; 2]; 2]; locations.len()];
+    let mut cursor = 0;
+    for t in 0..=f.frames {
+        check(stop)?;
+        if t != 0 {
+            let base = (channel * f.frames + t - 1) * frontend::BINS;
+            let row = &f.log[base..base + frontend::BINS];
+            for (lane, bins) in row.chunks_exact(3).take(88).enumerate() {
+                for (k, &x) in bins[..2].iter().enumerate() {
+                    let b = 2 * lane + k;
+                    sums[b] += f64::from(x);
+                    squares[b] += f64::from(x * x);
+                    let pair = [sums[b] as f32, squares[b] as f32];
+                    if !pair.iter().all(|v| v.is_finite()) {
+                        return Err(INVALID.into());
+                    }
+                    moments[b] = pair;
+                }
+            }
+        }
+        while let Some(event) = events.get(cursor).filter(|event| event.time == t) {
+            check(stop)?;
+            let loc = locations[event.note];
+            let base = 2 * loc.lane;
+            let now = [moments[base], moments[base + 1]];
+            if event.release {
+                for (k, &end) in now.iter().enumerate() {
+                    let (mu, sd) = pair_moments(starts[event.note][k], end, loc);
+                    result[event.note][2 * k] = mu;
+                    result[event.note][2 * k + 1] = sd;
+                }
+            } else {
+                starts[event.note] = now;
+            }
+            cursor += 1;
+        }
+    }
+    if cursor != events.len() {
+        return Err(INVALID.into());
+    }
+    check(stop)
+}
+
 enum ProfileCache {
     Retained(Vec<[f32; 2]>),
     Streamed(Vec<f32>),
+    Endpoint(Vec<[f32; 4]>),
 }
 
 impl ProfileCache {
     fn new(
+        f: &Spectra<'_>,
+        locations: &[Bounds],
+        stream: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        // Log a route receipt even for the old path. The original
+        // full-prefix reference remains available when stream=false.
+        let workers = parallel::postprocess_workers(
+            "profile-endpoints",
+            f.channels,
+            f.frames.saturating_mul(f.channels).saturating_mul(176),
+        );
+        if stream && parallel::postprocess_enabled() {
+            return Self::endpoint(f, locations, workers, stop);
+        }
+        Self::legacy(f, locations, stream, stop)
+    }
+
+    fn endpoint(
+        f: &Spectra<'_>,
+        locations: &[Bounds],
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        check(stop)?;
+        let events = endpoints(locations);
+        let mut rows = vec![[0.; 4]; locations.len() * f.channels];
+        if locations.is_empty() {
+            // No note output does not waive the old unused-bin validation.
+            for c in 0..f.channels {
+                endpoint_channel(f, c, locations, &events, &mut [], stop)?;
+            }
+        } else {
+            parallel::blocks(&mut rows, locations.len(), workers, |first, channels| {
+                for (c, output) in channels.chunks_exact_mut(locations.len()).enumerate() {
+                    endpoint_channel(f, first + c, locations, &events, output, stop)?;
+                }
+                Ok(())
+            })?;
+        }
+        check(stop)?;
+        Ok(Self::Endpoint(rows))
+    }
+
+    fn legacy(
         f: &Spectra<'_>,
         locations: &[Bounds],
         stream: bool,
@@ -223,6 +361,15 @@ impl ProfileCache {
 
     fn read(&self, f: &Spectra<'_>, id: usize, loc: Bounds, out: &mut [f32]) {
         match self {
+            Self::Endpoint(rows) => {
+                let count = rows.len() / f.channels;
+                for c in 0..f.channels {
+                    let values = rows[c * count + id];
+                    for (k, &value) in values.iter().enumerate() {
+                        out[k * f.channels + c] = value;
+                    }
+                }
+            }
             Self::Streamed(rows) => {
                 let width = out.len();
                 out.copy_from_slice(&rows[id * width..(id + 1) * width]);
@@ -240,6 +387,28 @@ impl ProfileCache {
             }
         }
     }
+}
+
+fn occupancy_prefix(
+    occupancy: &mut [f32],
+    stride: usize,
+    workers: usize,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    parallel::blocks(occupancy, stride, workers, |_, rows| {
+        for row in rows.chunks_exact_mut(stride) {
+            check(stop)?;
+            let mut sum = 0f64;
+            for v in row {
+                sum += f64::from(*v);
+                *v = sum as f32;
+                if !v.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+        }
+        Ok(())
+    })
 }
 
 fn raw_mode(
@@ -290,17 +459,10 @@ fn raw_mode(
             }
         }
     }
-    for row in occ.chunks_exact_mut(stride) {
-        check(stop)?;
-        let mut sum = 0f64;
-        for v in row {
-            sum += f64::from(*v);
-            *v = sum as f32;
-            if !v.is_finite() {
-                return Err(INVALID.into());
-            }
-        }
-    }
+    let workers = parallel::postprocess_workers("occupancy-prefix", f.bins, occ.len());
+    super::network::timed("grouper_occupancy_prefix", || {
+        occupancy_prefix(&mut occ, stride, workers, stop)
+    })?;
     // Streamed cache stores one prefix and row-aligned note features.
     // Callback ordering, harmonic demixing and error checks are unchanged.
     let profiles = super::network::timed("grouper_profile_cache", || {
