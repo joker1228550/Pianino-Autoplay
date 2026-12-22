@@ -1888,7 +1888,9 @@ try {
     Wait-PianinoEdit 'C4 key has two sources' 36 2
     Send-PianinoKey 0x1B
     Wait-PianinoEdit 'Back to chart' 30 0
-    $window.Click(167,406)
+    # The right-hand library narrows the 10-second chart; click inside the
+    # visible C4 unison at tick 510, not the previous full-width hit point.
+    $window.Click(153,406)
     Wait-PianinoEdit 'Open source view from the piano roll' 30 1
     Wait-PianinoEdit 'First source' 31 0
     Wait-PianinoEdit 'Both C4 sources' 36 2
