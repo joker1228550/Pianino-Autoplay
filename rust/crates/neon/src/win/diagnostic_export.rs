@@ -2,6 +2,7 @@
 //! The companion owns all filesystem access; UI output is a typed receipt.
 use super::playback_settings::theme;
 use super::*;
+use crate::diagnostics::{Finding, Routes, private_comment};
 use pianino_neon::diagnostic_report::{self as report, Plan, Review, Selection};
 use std::{
     cell::Cell,
@@ -29,6 +30,14 @@ const STATUS: usize = 116;
 const MARK: usize = 117;
 const MANUAL_START: usize = 118;
 const MANUAL_STOP: usize = 119;
+const ROUTES: usize = 120;
+const COMMENT: usize = 121;
+const PASS: usize = 122;
+const BLOCKED: usize = 123;
+const UNVERIFIED: usize = 124;
+const MANUAL_STATUS: usize = 203;
+const ROUTE_LABEL: usize = 204;
+const COMMENT_LABEL: usize = 205;
 const CI_METRIC: u32 = 0x8185;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
@@ -36,7 +45,16 @@ const WIDTH: i32 = 760;
 const HEIGHT: i32 = 560;
 const PALETTE: theme::Style = theme::Style {
     primary: &[PREVIEW, EXPORT],
-    text: &[201, 202, RECOGNITION_ON, ATTEMPT_ON, CONTENTS],
+    text: &[
+        201,
+        202,
+        MANUAL_STATUS,
+        ROUTE_LABEL,
+        COMMENT_LABEL,
+        RECOGNITION_ON,
+        ATTEMPT_ON,
+        CONTENTS,
+    ],
     status: STATUS,
     source: STATUS,
 };
@@ -107,6 +125,7 @@ struct Panel {
     pending: Option<Pending>,
     closing: bool,
     stage: isize,
+    manual_status: String,
 }
 
 impl Drop for Panel {
@@ -140,6 +159,18 @@ fn put(hwnd: Handle, id: usize, text: &str) {
 }
 fn checked(hwnd: Handle, id: usize) -> bool {
     unsafe { SendMessageW(child(hwnd, id), 0xf0, 0, 0) == 1 }
+}
+fn edit_text(hwnd: Handle, id: usize, limit: i32) -> Result<String, String> {
+    let window = child(hwnd, id);
+    let n = unsafe { GetWindowTextLengthW(window) };
+    if !(0..=limit).contains(&n) {
+        return Err("Слишком длинный текст.".into());
+    }
+    let mut text = vec![0u16; n as usize + 1];
+    if unsafe { GetWindowTextW(window, text.as_mut_ptr(), n + 1) } != n {
+        return Err("Текст изменился во время чтения.".into());
+    }
+    String::from_utf16(&text[..n as usize]).map_err(|_| "Некорректный текст.".into())
 }
 fn path(hwnd: Handle, id: usize) -> Result<PathBuf, String> {
     let window = child(hwnd, id);
@@ -178,6 +209,10 @@ impl Panel {
 
     fn update(&self) {
         let idle = self.pending.is_none() && !self.closing;
+        let journal = super::manual_diagnostics_status();
+        let ready = journal.is_some_and(|s| s.ready && !s.failed);
+        let active = journal.is_some_and(|s| s.active);
+        let waiting = journal.is_some_and(|s| s.pending);
         for (id, enabled) in [
             (PROFILE, idle),
             (PICK_PROFILE, idle),
@@ -190,9 +225,14 @@ impl Panel {
             (OUTPUT, idle),
             (PICK_OUTPUT, idle),
             (PREVIEW, idle),
-            (MARK, idle),
-            (MANUAL_START, idle),
-            (MANUAL_STOP, idle),
+            (ROUTES, idle && !active),
+            (COMMENT, idle && ready && active),
+            (MARK, idle && ready),
+            (PASS, idle && ready && active),
+            (BLOCKED, idle && ready && active),
+            (UNVERIFIED, idle && ready && active),
+            (MANUAL_START, idle && ready && !active && !waiting),
+            (MANUAL_STOP, idle && ready && active),
             (EXPORT, idle && self.review.available()),
             (CANCEL, self.pending.is_some() && !self.closing),
         ] {
@@ -282,7 +322,24 @@ impl Panel {
         self.update();
     }
 
+    fn refresh_manual_status(&mut self) {
+        let status = super::manual_diagnostics_status();
+        let label = status.map_or_else(|| "Журнал недоступен".into(), |status| status.label());
+        if label != self.manual_status {
+            put(self.hwnd, MANUAL_STATUS, &label);
+            self.manual_status = label;
+        }
+        if let Some(status) = status.filter(|s| s.active) {
+            let expected = status.routes.label();
+            if edit_text(self.hwnd, ROUTES, 256).as_deref() != Ok(expected.as_str()) {
+                put(self.hwnd, ROUTES, &expected);
+            }
+        }
+        self.update();
+    }
+
     fn poll(&mut self) -> bool {
+        self.refresh_manual_status();
         if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             return false;
         }
@@ -407,7 +464,22 @@ impl Panel {
             }
             MANUAL_START | MANUAL_STOP => {
                 let start = id == MANUAL_START;
-                if super::manual_diagnostics_boundary(self.owner, start) {
+                let routes = if start {
+                    edit_text(self.hwnd, ROUTES, 256)
+                        .and_then(|text| Routes::parse(&text).map_err(str::to_owned))
+                } else {
+                    Ok(Routes::default())
+                };
+                let routes = match routes {
+                    Ok(routes) => routes,
+                    Err(error) => {
+                        self.stage = 6;
+                        put(self.hwnd, STATUS, &error);
+                        self.update();
+                        return false;
+                    }
+                };
+                if super::manual_diagnostics_boundary(self.owner, start, routes) {
                     self.invalidate();
                     put(
                         self.hwnd,
@@ -426,20 +498,37 @@ impl Panel {
                     )
                 }
             }
-            MARK => {
-                if super::mark_diagnostics(self.owner) {
-                    self.invalidate();
-                    put(
-                        self.hwnd,
-                        STATUS,
-                        "Отметка сбоя поставлена в очередь записи. Проверьте её в новом отчёте.",
-                    );
-                    Ok(())
+            MARK | PASS | BLOCKED | UNVERIFIED => {
+                let finding = match id {
+                    PASS => Finding::Passed,
+                    BLOCKED => Finding::Blocked,
+                    UNVERIFIED => Finding::Unverified,
+                    _ => Finding::Failure,
+                };
+                let comment = if super::manual_diagnostics_status().is_some_and(|s| s.active) {
+                    edit_text(self.hwnd, COMMENT, 512)
+                        .and_then(|text| private_comment(&text).map_err(str::to_owned))
                 } else {
-                    Err(
+                    Ok(None)
+                };
+                match comment {
+                    Err(error) => Err(error),
+                    Ok(comment)
+                        if super::mark_diagnostics(self.owner, finding, comment.clone()) =>
+                    {
+                        put(self.hwnd, COMMENT, "");
+                        self.invalidate();
+                        put(
+                            self.hwnd,
+                            STATUS,
+                            "Результат пользователя поставлен в очередь. Комментарий остаётся локально, в ZIP попадает только тип отметки.",
+                        );
+                        Ok(())
+                    }
+                    Ok(_) => Err(
                         "Не удалось поставить отметку: журнал недоступен или очередь занята."
                             .into(),
-                    )
+                    ),
                 }
             }
             PREVIEW => self.begin(Action::Preview),
@@ -462,7 +551,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 21] {
+fn controls() -> [Control; 29] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -495,51 +584,85 @@ fn controls() -> [Control; 21] {
         label(
             201,
             "Профиль: версия, очередь, технические журналы, акапелла и объём данных",
-            12,
+            8,
         ),
-        edit(PROFILE, 36),
-        button(PICK_PROFILE, "Выбрать…", 636, 34, 106, 30),
+        edit(PROFILE, 30),
+        button(PICK_PROFILE, "Выбрать…", 636, 28, 106, 30),
         check(
             RECOGNITION_ON,
             "Добавить очередь распознавания — выбрать её корневую папку",
-            72,
+            61,
         ),
-        edit(RECOGNITION, 102),
-        button(PICK_RECOGNITION, "Выбрать…", 636, 100, 106, 30),
+        edit(RECOGNITION, 89),
+        button(PICK_RECOGNITION, "Выбрать…", 636, 87, 106, 30),
         check(
             ATTEMPT_ON,
             "Добавить состояние выбранной попытки переноса",
-            136,
+            120,
         ),
-        edit(ATTEMPT, 166),
-        button(PICK_ATTEMPT, "Выбрать…", 636, 164, 106, 30),
-        label(
-            202,
-            "Новая папка для отчёта: выберите родительскую папку или введите полный путь",
-            202,
-        ),
-        edit(OUTPUT, 226),
-        button(PICK_OUTPUT, "Выбрать…", 636, 224, 106, 30),
-        button(PREVIEW, "Просмотреть состав", 18, 266, 166, 32),
-        button(EXPORT, "Сохранить отчёт", 194, 266, 144, 32),
-        button(MARK, "Отметить сбой", 348, 266, 148, 32),
-        button(CANCEL, "Отмена", 506, 266, 113, 32),
-        button(CLOSE, "Закрыть", 629, 266, 113, 32),
-        button(MANUAL_START, "Начать ручную проверку", 18, 308, 235, 32),
-        button(MANUAL_STOP, "Закончить проверку", 265, 308, 235, 32),
+        edit(ATTEMPT, 148),
+        button(PICK_ATTEMPT, "Выбрать…", 636, 146, 106, 30),
+        label(202, "Новая папка для локального отчёта", 178),
+        edit(OUTPUT, 200),
+        button(PICK_OUTPUT, "Выбрать…", 636, 198, 106, 30),
+        button(PREVIEW, "Просмотреть состав", 18, 232, 166, 30),
+        button(EXPORT, "Сохранить отчёт", 194, 232, 164, 30),
+        button(CANCEL, "Отмена", 506, 232, 113, 30),
+        button(CLOSE, "Закрыть", 629, 232, 113, 30),
+        Control {
+            id: ROUTE_LABEL,
+            class: "STATIC",
+            text: "Маршруты ТЗ (T18, T43.05)",
+            style: 0,
+            rect: [18, 274, 246, 20],
+        },
+        Control {
+            id: ROUTES,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
+            rect: [274, 269, 468, 26],
+        },
+        Control {
+            id: COMMENT_LABEL,
+            class: "STATIC",
+            text: "Комментарий · только локально",
+            style: 0,
+            rect: [18, 304, 246, 20],
+        },
+        Control {
+            id: COMMENT,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
+            rect: [274, 299, 468, 26],
+        },
+        button(MANUAL_START, "Начать проверку", 18, 331, 177, 30),
+        button(MANUAL_STOP, "Закончить проверку", 205, 331, 195, 30),
+        Control {
+            id: MANUAL_STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
+            rect: [410, 329, 332, 36],
+        },
+        button(MARK, "Здесь сбой", 18, 369, 171, 29),
+        button(PASS, "Успешно", 199, 369, 171, 29),
+        button(BLOCKED, "Блокер", 380, 369, 171, 29),
+        button(UNVERIFIED, "Не проверено", 561, 369, 181, 29),
         Control {
             id: CONTENTS,
             class: "EDIT",
             text: "",
             style: 0x00a10844,
-            rect: [18, 351, 724, 125],
+            rect: [18, 405, 724, 99],
         },
         Control {
             id: STATUS,
             class: "STATIC",
             text: "",
             style: 0,
-            rect: [18, 490, 724, 54],
+            rect: [18, 511, 724, 44],
         },
     ]
 }
@@ -738,6 +861,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             pending: None,
             closing: false,
             stage: 0,
+            manual_status: String::new(),
         }))
     });
     for control in controls() {
@@ -768,7 +892,12 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
                 SendMessageW(
                     child(hwnd, control.id),
                     0xc5,
-                    if control.id == CONTENTS { 8192 } else { 32768 },
+                    match control.id {
+                        CONTENTS => 8192,
+                        ROUTES => 256,
+                        COMMENT => 512,
+                        _ => 32768,
+                    },
                     0,
                 );
             }
@@ -789,7 +918,12 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         STATUS,
         "Очередь распознавания и попытка переноса не выбираются автоматически.",
     );
-    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    PANEL.with(|s| {
+        let mut slot = s.borrow_mut();
+        let panel = slot.as_mut().unwrap();
+        panel.update();
+        panel.refresh_manual_status();
+    });
     unsafe {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);

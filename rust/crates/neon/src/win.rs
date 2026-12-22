@@ -646,7 +646,11 @@ fn observe_diagnostics(hwnd: Handle, app: &mut App) {
     }
 }
 
-fn mark_diagnostics(hwnd: Handle) -> bool {
+fn mark_diagnostics(
+    hwnd: Handle,
+    finding: crate::diagnostics::Finding,
+    comment: Option<String>,
+) -> bool {
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
@@ -657,11 +661,15 @@ fn mark_diagnostics(hwnd: Handle) -> bool {
         let snapshot = diagnostic_snapshot(hwnd, app);
         app.diagnostic
             .as_mut()
-            .is_some_and(|logger| logger.mark(snapshot))
+            .is_some_and(|logger| logger.mark(snapshot, finding, comment))
     })
 }
 
-fn manual_diagnostics_boundary(hwnd: Handle, start: bool) -> bool {
+fn manual_diagnostics_boundary(
+    hwnd: Handle,
+    start: bool,
+    routes: crate::diagnostics::Routes,
+) -> bool {
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
@@ -672,7 +680,14 @@ fn manual_diagnostics_boundary(hwnd: Handle, start: bool) -> bool {
         let snapshot = diagnostic_snapshot(hwnd, app);
         app.diagnostic
             .as_mut()
-            .is_some_and(|logger| logger.manual_boundary(start, snapshot))
+            .is_some_and(|logger| logger.manual_boundary(start, snapshot, routes))
+    })
+}
+
+fn manual_diagnostics_status() -> Option<crate::diagnostics::Status> {
+    APP.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        Some(slot.as_ref()?.diagnostic.as_ref()?.status())
     })
 }
 

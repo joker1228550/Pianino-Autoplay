@@ -281,7 +281,46 @@ fn launch_owner(root: &Path, case: &str) {
     }
     assert!(pulse_budget.claim(Instant::now()));
     assert!(progress.signal());
-    if case == "lost-ack" {
+    if case.starts_with("midi-") {
+        // Actual independent owner loop, but only the fake note backend.
+        // A is the sole mapped note; PTT and E seating have no authority.
+        send_frame(&mut input, 1, DOWN, 0x1e, 0);
+        if case == "midi-parent-death" {
+            await_value("accepted MIDI Down before launcher death", || {
+                fs::read_to_string(root.join("edges"))
+                    .ok()
+                    .filter(|trace| trace.lines().any(|line| line == "down:1e"))
+            });
+            std::process::exit(0);
+        }
+        assert_eq!(reply(&mut output, ACK, 1, 0).value, 1);
+        match case {
+            "midi-complete" => {
+                send_frame(&mut input, 2, UP, 0x1e, 0);
+                assert_eq!(reply(&mut output, ACK, 2, 0).value, 0);
+            }
+            "midi-forbidden-voice" | "midi-forbidden-interact" => {
+                let denied = if case == "midi-forbidden-voice" {
+                    0x38
+                } else {
+                    0x12
+                };
+                send_frame(&mut input, 2, DOWN, denied, 0);
+                reply(&mut output, ACK, 2, 1);
+            }
+            "midi-cancel" => {
+                assert!(cancel.signal());
+                await_file(&root.join("release-blocked"));
+                assert_lease_held(root);
+                send_frame(&mut input, 2, DOWN, 0x1e, 0);
+                fs::write(root.join("allow-up"), b"1").unwrap();
+                reply(&mut output, ACK, 2, 1);
+            }
+            _ => panic!("unexpected MIDI fixture"),
+        }
+        send_frame(&mut input, 3, FINISH, 0, 1);
+        reply(&mut output, FINAL, 3, 0);
+    } else if case == "lost-ack" {
         drop(output);
         send_frame(&mut input, 1, DOWN, 0x38, 0);
         await_file(&root.join("outcome"));
@@ -470,18 +509,23 @@ fn run_owner(root: &Path, case: &str) -> i32 {
         written,
     };
     let notes = Rc::new(RefCell::new(NoteCounts::default()));
-    let mut owner = Accepted::new(
-        Fake {
-            root: root.to_path_buf(),
-            block_release: matches!(case, "cancel" | "stalled-up"),
-            memory_notes: case == "finish",
-            notes: Rc::clone(&notes),
-        },
-        SESSION,
-        PhysicalKey(0x38),
-        PhysicalKey(0x12),
-        [1 << 0x1e, 0, 0, 0],
-    )
+    let fake = Fake {
+        root: root.to_path_buf(),
+        block_release: matches!(case, "cancel" | "stalled-up" | "midi-cancel"),
+        memory_notes: case == "finish",
+        notes: Rc::clone(&notes),
+    };
+    let mut owner = if case.starts_with("midi-") {
+        Accepted::new_music_only(fake, SESSION, [1 << 0x1e, 0, 0, 0])
+    } else {
+        Accepted::new(
+            fake,
+            SESSION,
+            PhysicalKey(0x38),
+            PhysicalKey(0x12),
+            [1 << 0x1e, 0, 0, 0],
+        )
+    }
     .unwrap();
     let mut lease = Lease::for_test(&root.join("profile"), &namespace(root)).unwrap();
     assert!(outbox.send(Frame::signal(SESSION, READY)));
@@ -543,7 +587,7 @@ fn process_case(case: &str) {
     });
     let owner = Observed::open(pid);
     fs::write(root.0.join("release-go"), b"1").unwrap();
-    let clean = !matches!(case, "parent-death" | "lost-ack");
+    let clean = !matches!(case, "parent-death" | "lost-ack" | "midi-parent-death");
     let expected = if clean {
         CLEAN_EXIT
     } else {
@@ -564,20 +608,43 @@ fn process_case(case: &str) {
         format!("code={expected}\nheld=0\n")
     );
     let trace = fs::read_to_string(root.0.join("edges")).unwrap();
-    assert_eq!(
-        trace.lines().filter(|line| *line == "down:38").count(),
-        1,
-        "case: {case}"
-    );
-    assert_eq!(
-        trace.lines().filter(|line| *line == "up:38").count(),
-        1,
-        "case: {case}"
-    );
-    assert!(
-        !trace.lines().any(|line| line.ends_with(":1e")),
-        "late Down was accepted: {trace}"
-    );
+    if case.starts_with("midi-") {
+        assert_eq!(
+            trace.lines().filter(|line| *line == "down:1e").count(),
+            1,
+            "{case}"
+        );
+        assert_eq!(
+            trace.lines().filter(|line| *line == "up:1e").count(),
+            1,
+            "{case}"
+        );
+        assert!(
+            !trace
+                .lines()
+                .any(|line| line.ends_with(":38") || line.ends_with(":12")),
+            "non-note action accepted: {trace}"
+        );
+        if case == "midi-cancel" {
+            assert!(trace.contains("rejected-up:1e"));
+            assert!(!root.0.join("contender").exists());
+        }
+    } else {
+        assert_eq!(
+            trace.lines().filter(|line| *line == "down:38").count(),
+            1,
+            "case: {case}"
+        );
+        assert_eq!(
+            trace.lines().filter(|line| *line == "up:38").count(),
+            1,
+            "case: {case}"
+        );
+        assert!(
+            !trace.lines().any(|line| line.ends_with(":1e")),
+            "late Down was accepted: {trace}"
+        );
+    }
     assert_eq!(
         fs::read(root.0.join("profile/active-session.p09")).unwrap(),
         if clean { b"PNP09S01C" } else { b"PNP09S01A" }
@@ -629,6 +696,19 @@ fn independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss
 #[test]
 fn alive_parent_requires_real_progress_and_late_pulses_never_restart_owner() {
     for case in ["stalled", "stalled-up", "steady-progress"] {
+        process_case(case);
+    }
+}
+
+#[test]
+fn independent_music_only_owner_rejects_voice_and_interaction_releases_notes() {
+    for case in [
+        "midi-complete",
+        "midi-forbidden-voice",
+        "midi-forbidden-interact",
+        "midi-cancel",
+        "midi-parent-death",
+    ] {
         process_case(case);
     }
 }
