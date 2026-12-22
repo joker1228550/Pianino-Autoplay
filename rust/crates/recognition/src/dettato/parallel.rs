@@ -52,6 +52,31 @@ pub(super) fn workers(groups: usize, operations: usize) -> usize {
     }
 }
 
+/// Explicit research route, never an automatic change to the accepted
+/// inference path. It reuses the same CPU budget and introduces no nested
+/// workers, model weights or changed arithmetic.
+pub(super) fn postprocess_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_POSTPROCESS").as_deref() == Ok("1"))
+}
+
+pub(super) fn postprocess_workers(stage: &str, groups: usize, operations: usize) -> usize {
+    let candidate = postprocess_enabled();
+    let count = if candidate && operations >= 100_000 {
+        worker_cap().min(groups).max(1)
+    } else {
+        1
+    };
+    static REPORT: OnceLock<bool> = OnceLock::new();
+    if *REPORT.get_or_init(|| std::env::var("PIANINO_DETTATO_POSTPROCESS_REPORT").as_deref() == Ok("1")) {
+        eprintln!(
+            r#"{{"postprocess_stage":"{stage}","candidate":{candidate},"workers":{count},"units":{groups},"worker_cap":{}}}"#,
+            worker_cap()
+        );
+    }
+    count
+}
+
 /// Split only complete logical units. Each worker receives an exclusive
 /// contiguous block and the absolute index of its first unit. Preserve the
 /// serial arithmetic order inside a unit and join all workers on any error.
