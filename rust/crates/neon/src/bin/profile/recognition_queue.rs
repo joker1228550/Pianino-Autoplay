@@ -88,6 +88,14 @@ impl EngineKind {
         }
     }
 
+    fn validate_reader(self, input: &mut (impl Read + Seek), size: u64) -> Result<usize> {
+        let stop = AtomicBool::new(false);
+        match self {
+            Self::BasicPitch => audio::validate_compatible_wav_reader(input, size, &stop),
+            Self::Dettato => audio::validate_selected_wav_reader(input, size, &stop),
+        }
+    }
+
     fn validate(self, bytes: &[u8]) -> Result<usize> {
         let stop = AtomicBool::new(false);
         match self {
@@ -665,13 +673,24 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
     }
     let queue = Queue::open(root)?;
     outside_file(root, wav)?;
-    let bytes = read(wav, MAX_WAV)?;
-    let samples = queue.engine.validate(&bytes)?;
+    let inspected = verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue"),
+        MAX_WAV,
+        |mut input, size| {
+            Ok((|| -> Result<_> {
+                let samples = queue.engine.validate_reader(&mut input, size)?;
+                input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = sha256_reader(input, &AtomicBool::new(false)).map_err(|_| BAD)?;
+                Ok((size, hash, samples))
+            })())
+        },
+    )??;
+    let (size, hash, samples) = inspected;
     queue.check()?;
     println!(
         "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine={}\nwrites=none",
-        bytes.len(),
-        hex(&sha256(&bytes)),
+        size,
+        hex(&hash),
         samples,
         queue.engine.name()
     );
@@ -729,10 +748,12 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
 struct RangePlan {
     prepared: selection::Prepared,
     spec: Spec,
+    #[cfg(test)]
     receipt: String,
     digest: Digest,
 }
 
+#[cfg(test)]
 fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan> {
     range_plan_options(queue, wav, request, None)
 }
@@ -740,6 +761,18 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
 struct SourceIdentity {
     bytes: u64,
     hash: Digest,
+}
+
+fn check_source_path(wav: &Path) -> Result<()> {
+    if wav
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
+    {
+        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
+    }
+    checked_path(wav)?;
+    Ok(())
 }
 
 fn prepare_source(
@@ -751,14 +784,7 @@ fn prepare_source(
     selection::Prepared,
     Option<CompressedFormat>,
 )> {
-    if wav
-        .extension()
-        .and_then(|s| s.to_str())
-        .is_some_and(|s| s.eq_ignore_ascii_case("mid") || s.eq_ignore_ascii_case("midi"))
-    {
-        return Err("Это готовый MIDI. Откройте композицию без распознавания.".into());
-    }
-    checked_path(wav)?;
+    check_source_path(wav)?;
     Ok(if Codec::from_path(wav).is_some() {
         if !allow_compressed {
             return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
@@ -795,19 +821,110 @@ fn prepare_source(
     })
 }
 
+struct SourcePreview {
+    source: SourceIdentity,
+    bytes: u64,
+    input: Digest,
+    span: Span,
+    compressed: Option<CompressedFormat>,
+    samples: Option<usize>,
+    assessment: Option<audio::AudioAssessment>,
+}
+
+/// Read-only planning need not own selected PCM. For PCM WAV, feed the
+/// same bounded virtual envelope to the real admission, assessment and
+/// hash readers. Compressed inputs retain their existing exact decoder.
+fn inspect_source(
+    wav: &Path,
+    request: Selection,
+    allow_compressed: bool,
+    engine: Option<EngineKind>,
+    inspect_activity: bool,
+) -> Result<SourcePreview> {
+    check_source_path(wav)?;
+    let stop = AtomicBool::new(false);
+    if Codec::from_path(wav).is_some() {
+        let (source, prepared, compressed) = prepare_source(wav, request, allow_compressed)?;
+        let samples = engine.map(|e| e.validate(&prepared.bytes)).transpose()?;
+        let assessment = inspect_activity
+            .then(|| audio::assess(&prepared.bytes, &stop))
+            .transpose()?;
+        return Ok(SourcePreview {
+            source,
+            bytes: prepared.bytes.len() as u64,
+            input: sha256(&prepared.bytes),
+            span: prepared.span,
+            compressed,
+            samples,
+            assessment,
+        });
+    }
+    verify::with_stable_file(
+        &probe(wav.to_owned(), "recognition-queue-original"),
+        MAX_WAV,
+        |mut file, size| {
+            Ok((|| -> Result<SourcePreview> {
+                let (bytes, span, input, samples, assessment) = {
+                    let mut selected = selection::SelectedReader::new(&mut file, size, request)?;
+                    let bytes = selected.byte_len();
+                    let span = selected.span();
+                    let samples = if let Some(engine) = engine {
+                        Some(
+                            engine
+                                .validate_reader(&mut selected, bytes)
+                                .map_err(|_| BAD)?,
+                        )
+                    } else {
+                        audio::validate_selected_wav_reader(&mut selected, bytes, &stop)
+                            .map_err(|_| BAD)?;
+                        None
+                    };
+                    let assessment = inspect_activity
+                        .then(|| audio::assess_reader(&mut selected, bytes, &stop))
+                        .transpose()?;
+                    selected.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    let input = sha256_reader(selected, &stop).map_err(|_| BAD)?;
+                    (bytes, span, input, samples, assessment)
+                };
+                file.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                let hash = sha256_reader(file, &stop).map_err(|_| BAD)?;
+                Ok(SourcePreview {
+                    source: SourceIdentity { bytes: size, hash },
+                    bytes,
+                    input,
+                    span,
+                    compressed: None,
+                    samples,
+                    assessment,
+                })
+            })())
+        },
+    )?
+}
+
 fn source_inspect(wav: &Path, request: Selection) -> Result<()> {
-    let (source, prepared, _) = prepare_source(wav, request, true)?;
-    let assessment = audio::assess(&prepared.bytes, &AtomicBool::new(false))?;
-    let span = prepared.span;
+    let preview = inspect_source(wav, request, true, None, true)?;
+    let assessment = preview.assessment.ok_or(BAD)?;
+    let span = preview.span;
     println!(
         "PIANINO-SOURCE-INSPECTION-1\nsource.sha256={}\ninput.sha256={}\nsource.frames={}\nselection.first-frame={}\nselection.end-frame={}\n{}writes=none",
-        hex(&source.hash),
-        hex(&sha256(&prepared.bytes)),
+        hex(&preview.source.hash),
+        hex(&preview.input),
         span.source_frames,
         span.first,
         span.end,
         assessment.encode(),
     );
+    Ok(())
+}
+
+fn validate_plan_options(queue: &Queue, options: Option<Options>) -> Result<()> {
+    if let Some(options) = options {
+        options.validate()?;
+        if options.engine() != queue.engine.name() {
+            return Err("Параметры относятся к другому движку очереди.".into());
+        }
+    }
     Ok(())
 }
 
@@ -817,39 +934,64 @@ fn range_plan_options(
     request: Selection,
     options: Option<Options>,
 ) -> Result<RangePlan> {
-    if let Some(options) = options {
-        options.validate()?;
-        if options.engine() != queue.engine.name() {
-            return Err("Параметры относятся к другому движку очереди.".into());
-        }
-    }
+    validate_plan_options(queue, options)?;
     outside_file(&queue.path, wav)?;
     let (source, prepared, compressed) = prepare_source(wav, request, queue.audio)?;
     let samples = queue.engine.validate(&prepared.bytes)?;
-    let spec = Spec {
+    let preview = SourcePreview {
+        source,
+        bytes: prepared.bytes.len() as u64,
+        input: sha256(&prepared.bytes),
+        span: prepared.span,
+        compressed,
+        samples: Some(samples),
+        assessment: None,
+    };
+    let spec = range_spec(queue, request, options, &preview);
+    let (_receipt, digest) = range_receipt(&spec, samples)?;
+    queue.check()?;
+    Ok(RangePlan {
+        prepared,
+        spec,
+        #[cfg(test)]
+        receipt: _receipt,
+        digest,
+    })
+}
+
+fn range_spec(
+    queue: &Queue,
+    request: Selection,
+    options: Option<Options>,
+    preview: &SourcePreview,
+) -> Spec {
+    Spec {
         // Plan identity excludes an eventual job ID, but includes every input
         // and selection field. Publication binds it to the chosen ID later.
         id: "00000000000000000000000000000000".into(),
-        bytes: prepared.bytes.len() as u64,
-        input: sha256(&prepared.bytes),
+        bytes: preview.bytes,
+        input: preview.input,
         engine: queue.engine,
         source: Some(SelectedSource {
-            bytes: source.bytes,
-            hash: source.hash,
+            bytes: preview.source.bytes,
+            hash: preview.source.hash,
             request,
-            span: prepared.span,
-            compressed,
+            span: preview.span,
+            compressed: preview.compressed,
         }),
         options,
-    };
-    let version = if options.is_some() {
+    }
+}
+
+fn range_receipt(spec: &Spec, samples: usize) -> Result<(String, Digest)> {
+    let version = if spec.options.is_some() {
         4
-    } else if compressed.is_some() {
+    } else if spec.source.as_ref().ok_or(BAD)?.compressed.is_some() {
         3
     } else {
         2
     };
-    let settings = options.map_or(String::new(), |value| {
+    let settings = spec.options.map_or(String::new(), |value| {
         format!("options={}\n", value.encode())
     });
     let receipt = format!(
@@ -860,19 +1002,35 @@ fn range_plan_options(
         spec.source.as_ref().ok_or(BAD)?.encode()
     );
     let digest = sha256(receipt.as_bytes());
+    Ok((receipt, digest))
+}
+
+fn read_only_range_plan(
+    queue: &Queue,
+    wav: &Path,
+    request: Selection,
+    options: Option<Options>,
+    inspect_activity: bool,
+) -> Result<(String, Digest, SourcePreview)> {
+    validate_plan_options(queue, options)?;
+    outside_file(&queue.path, wav)?;
+    let preview = inspect_source(
+        wav,
+        request,
+        queue.audio,
+        Some(queue.engine),
+        inspect_activity,
+    )?;
+    let spec = range_spec(queue, request, options, &preview);
+    let (receipt, digest) = range_receipt(&spec, preview.samples.ok_or(BAD)?)?;
     queue.check()?;
-    Ok(RangePlan {
-        prepared,
-        spec,
-        receipt,
-        digest,
-    })
+    Ok((receipt, digest, preview))
 }
 
 fn plan_range(root: &Path, wav: &Path, request: Selection) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan(&queue, wav, request)?;
-    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    let (receipt, digest, _) = read_only_range_plan(&queue, wav, request, None, false)?;
+    println!("{receipt}plan.sha256={}", hex(&digest));
     Ok(())
 }
 
@@ -882,8 +1040,8 @@ fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selecti
 
 fn plan_options(root: &Path, wav: &Path, request: Selection, options: Options) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan_options(&queue, wav, request, Some(options))?;
-    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    let (receipt, digest, _) = read_only_range_plan(&queue, wav, request, Some(options), false)?;
+    println!("{receipt}plan.sha256={}", hex(&digest));
     Ok(())
 }
 
@@ -894,13 +1052,14 @@ fn plan_options_inspect(
     options: Options,
 ) -> Result<()> {
     let queue = Queue::open(root)?;
-    let plan = range_plan_options(&queue, wav, request, Some(options))?;
-    let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false))?;
-    let digest = hex(&plan.digest);
-    println!("{}plan.sha256={digest}", plan.receipt);
+    let (receipt, digest, preview) =
+        read_only_range_plan(&queue, wav, request, Some(options), true)?;
+    let assessment = preview.assessment.ok_or(BAD)?;
+    let digest = hex(&digest);
+    println!("{receipt}plan.sha256={digest}");
     print!(
         "PIANINO-SOURCE-PROBE-1\nplan.sha256={digest}\ninput.sha256={}\n{}",
-        hex(&plan.spec.input),
+        hex(&preview.input),
         assessment.encode()
     );
     Ok(())

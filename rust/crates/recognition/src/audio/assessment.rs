@@ -1,8 +1,11 @@
 //! Exact signal inventory of the selected native PCM. No instrument
 //! classifier, inference, resampling, normalization or silence threshold.
 //! Stereo channels are examined independently before the existing mono fold.
-use super::{BLOCK, INVALID, SAMPLE, SECONDS, check, directory_bounded};
-use std::sync::atomic::AtomicBool;
+use super::{BLOCK, INVALID, READ, SAMPLE, SECONDS, check, directory_bounded};
+use std::{
+    io::{Read, Seek, SeekFrom},
+    sync::atomic::AtomicBool,
+};
 
 const WINDOWS: u64 = 7;
 const WINDOW_SECONDS: u64 = 2;
@@ -160,13 +163,18 @@ impl AudioAssessment {
 }
 
 pub fn assess(bytes: &[u8], stop: &AtomicBool) -> Result<AudioAssessment, String> {
-    let layout = directory_bounded(
-        &mut std::io::Cursor::new(bytes),
-        bytes.len() as u64,
-        true,
-        SECONDS,
-        stop,
-    )?;
+    assess_reader(&mut std::io::Cursor::new(bytes), bytes.len() as u64, stop)
+}
+
+/// Same exact activity inventory, but without retaining the encoded WAV.
+/// Every selected channel is checked, even outside the sampled windows.
+pub fn assess_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    stop: &AtomicBool,
+) -> Result<AudioAssessment, String> {
+    input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+    let layout = directory_bounded(input, size, true, SECONDS, stop)?;
     let format = layout.format;
     let frames = layout.frames as u64;
     let rate = format.rate as u32;
@@ -186,40 +194,41 @@ pub fn assess(bytes: &[u8], stop: &AtomicBool) -> Result<AudioAssessment, String
         }
     };
     let mut current = 0;
-    for (i, frame) in bytes[layout.data_bytes]
-        .chunks_exact(format.stride())
-        .enumerate()
-    {
-        if i.is_multiple_of(BLOCK) {
-            check(stop)?;
-        }
-        let left = sample(frame);
-        let right = if format.channels == 2 {
-            sample(&frame[format.sample_bytes..])
-        } else {
-            left
-        };
-        if !left.is_finite() || !right.is_finite() {
-            return Err(SAMPLE.into());
-        }
-        let mixed = if format.channels == 2 {
-            (0.5 * (f64::from(left) + f64::from(right))) as f32
-        } else {
-            left
-        };
-        let signal = u64::from(left != 0. || right != 0.);
-        let mono = u64::from(mixed != 0.);
-        result.signal += signal;
-        result.mono += mono;
-        let i = i as u64;
-        while result.windows.get(current).is_some_and(|w| i >= w.end) {
-            current += 1;
-        }
-        if let Some(w) = result.windows.get_mut(current)
-            && i >= w.first
-        {
-            w.signal += signal;
-            w.mono += mono;
+    let mut index = 0u64;
+    let mut scratch = [0u8; BLOCK * 8];
+    while index < frames {
+        check(stop)?;
+        let count = (frames - index).min(BLOCK as u64) as usize * format.stride();
+        input.read_exact(&mut scratch[..count]).map_err(|_| READ)?;
+        for frame in scratch[..count].chunks_exact(format.stride()) {
+            let left = sample(frame);
+            let right = if format.channels == 2 {
+                sample(&frame[format.sample_bytes..])
+            } else {
+                left
+            };
+            if !left.is_finite() || !right.is_finite() {
+                return Err(SAMPLE.into());
+            }
+            let mixed = if format.channels == 2 {
+                (0.5 * (f64::from(left) + f64::from(right))) as f32
+            } else {
+                left
+            };
+            let signal = u64::from(left != 0. || right != 0.);
+            let mono = u64::from(mixed != 0.);
+            result.signal += signal;
+            result.mono += mono;
+            while result.windows.get(current).is_some_and(|w| index >= w.end) {
+                current += 1;
+            }
+            if let Some(w) = result.windows.get_mut(current)
+                && index >= w.first
+            {
+                w.signal += signal;
+                w.mono += mono;
+            }
+            index += 1;
         }
     }
     check(stop)?;
@@ -246,6 +255,45 @@ mod tests {
         b.extend((pcm.len() as u32).to_le_bytes());
         b.extend(pcm);
         b
+    }
+
+    #[test]
+    fn reader_inventory_handles_short_reads_and_refuses_invalid_final_channel() {
+        struct Short(std::io::Cursor<Vec<u8>>);
+        impl Read for Short {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let n = buf.len().min(19);
+                self.0.read(&mut buf[..n])
+            }
+        }
+        impl Seek for Short {
+            fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+                self.0.seek(pos)
+            }
+        }
+        let stop = AtomicBool::new(false);
+        let data = wave(
+            8000,
+            2,
+            (0..16385).flat_map(|i| {
+                let v = if i % 7 == 0 { 0.25 } else { 0. };
+                [v, -v]
+            }),
+        );
+        let mut short = Short(std::io::Cursor::new(data.clone()));
+        let expected = assess(&data, &stop).unwrap();
+        assert_eq!(
+            assess_reader(&mut short, data.len() as u64, &stop).unwrap(),
+            expected
+        );
+        assert_eq!(expected.signal, 2341);
+        assert_eq!(expected.mono, 0);
+        let mut bad = data.clone();
+        let end = bad.len();
+        bad[end - 4..].copy_from_slice(&f32::NAN.to_le_bytes());
+        let mut bad = Short(std::io::Cursor::new(bad));
+        assert!(assess_reader(&mut bad, data.len() as u64, &stop).is_err());
+        assert!(assess_reader(&mut short, data.len() as u64, &AtomicBool::new(true)).is_err());
     }
 
     #[test]

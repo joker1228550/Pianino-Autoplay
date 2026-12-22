@@ -1085,3 +1085,52 @@ fn streaming_original_copy_refuses_changed_approved_source_before_publication() 
         f.bytes
     );
 }
+
+
+#[test]
+fn streamed_read_only_plans_match_confirmed_materialized_receipts_on_both_engines() {
+    let f = Fixture::with_samples(96000);
+    let mut bytes = f.bytes.clone();
+    bytes[24..28].copy_from_slice(&48000u32.to_le_bytes());
+    bytes[28..32].copy_from_slice(&96000u32.to_le_bytes());
+    for (i, frame) in bytes[44..].chunks_exact_mut(2).enumerate() {
+        frame.copy_from_slice(&((i % 1009) as i16 - 504).to_le_bytes());
+    }
+    fs::write(&f.wav, &bytes).unwrap();
+    let dettato = f.root.join("Dettato-Queue");
+    init_kind(&dettato, EngineKind::Dettato).unwrap();
+    for (root, engine) in [
+        (&f.queue, EngineKind::BasicPitch),
+        (&dettato, EngineKind::Dettato),
+    ] {
+        let q = Queue::open(root).unwrap();
+        let original_ids = q.ids().unwrap();
+        for request in [
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+            Selection {
+                start_us: 10001,
+                end_us: Some(1500001),
+            },
+        ] {
+            for options in [None, Some(Options::for_engine(engine.name()).unwrap())] {
+                let old = range_plan_options(&q, &f.wav, request, options).unwrap();
+                let (receipt, digest, preview) =
+                    read_only_range_plan(&q, &f.wav, request, options, true).unwrap();
+                assert_eq!(receipt, old.receipt);
+                assert_eq!(digest, old.digest);
+                assert_eq!(preview.input, old.spec.input);
+                assert_eq!(preview.bytes, old.spec.bytes);
+                assert_eq!(preview.span, old.prepared.span);
+                assert_eq!(
+                    preview.assessment.unwrap(),
+                    audio::assess(&old.prepared.bytes, &AtomicBool::new(false)).unwrap()
+                );
+                assert_eq!(q.ids().unwrap(), original_ids);
+            }
+        }
+    }
+    assert_eq!(fs::read(&f.wav).unwrap(), bytes);
+}
