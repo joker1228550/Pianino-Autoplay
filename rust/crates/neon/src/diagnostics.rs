@@ -313,9 +313,13 @@ mod writer {
         fs::{self, File, OpenOptions},
         io::{self, Write as _},
         path::{Component, Path, PathBuf},
-        sync::mpsc::{self, SyncSender, TrySendError},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicU64, Ordering},
+            mpsc::{self, SyncSender, TrySendError},
+        },
         thread::{self, JoinHandle},
-        time::{SystemTime, UNIX_EPOCH},
+        time::{Instant, SystemTime, UNIX_EPOCH},
     };
 
     fn clock() -> u64 {
@@ -427,10 +431,59 @@ mod writer {
         Err(io::Error::other("Diagnostic name exhausted"))
     }
 
-    fn run(directory: PathBuf, receiver: mpsc::Receiver<Event>) -> io::Result<()> {
+    #[derive(Default)]
+    struct Progress {
+        bytes: AtomicU64,
+        boundaries: AtomicU64,
+        failed: AtomicBool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) struct Status {
+        pub ready: bool,
+        pub failed: bool,
+        pub active: bool,
+        pub pending: bool,
+        pub seconds: u64,
+        pub bytes: u64,
+    }
+
+    impl Status {
+        pub(crate) fn label(self) -> String {
+            let state = if self.failed {
+                "Ошибка записи"
+            } else if !self.ready {
+                "Открытие журнала…"
+            } else if self.pending {
+                if self.active {
+                    "Начало ожидает записи"
+                } else {
+                    "Конец ожидает записи"
+                }
+            } else if self.active {
+                "Ручная запись идёт"
+            } else {
+                "Ручная запись не идёт"
+            };
+            format!(
+                "{state}\r\n{:02}:{:02}:{:02} · {} Б",
+                self.seconds / 3600,
+                self.seconds / 60 % 60,
+                self.seconds % 60,
+                self.bytes
+            )
+        }
+    }
+
+    fn run(
+        directory: PathBuf,
+        receiver: mpsc::Receiver<Event>,
+        progress: &Progress,
+    ) -> io::Result<()> {
         let (_guard, mut file) = new_file(&directory)?;
         file.write_all(&header(clock()))?;
         file.sync_all()?;
+        progress.bytes.store((HEADER + HASH) as u64, Ordering::Release);
         let mut sequence = 0u64;
         for event in receiver {
             sequence += 1;
@@ -438,6 +491,12 @@ mod writer {
             // Preserve already written events through an ordinary process
             // interruption; physical power-loss safety is not assumed.
             file.sync_data()?;
+            progress
+                .bytes
+                .fetch_add((RECORD + 4 + HASH) as u64, Ordering::Release);
+            if matches!(event.kind, Kind::ManualStart | Kind::ManualStop) {
+                progress.boundaries.fetch_add(1, Ordering::Release);
+            }
         }
         file.sync_all()
     }
@@ -448,14 +507,26 @@ mod writer {
         previous: Option<Snapshot>,
         lost: u32,
         manual_open: bool,
+        progress: Arc<Progress>,
+        boundaries: u64,
+        manual_since: Option<Instant>,
+        manual_seconds: u64,
     }
 
     impl Logger {
         pub(crate) fn start(directory: PathBuf) -> Option<Self> {
             let (sender, receiver) = mpsc::sync_channel(256);
+            let progress = Arc::new(Progress::default());
+            let worker_progress = Arc::clone(&progress);
             let worker = thread::Builder::new()
                 .name("Pianino diagnostics".into())
-                .spawn(move || run(directory, receiver))
+                .spawn(move || {
+                    let result = run(directory, receiver, &worker_progress);
+                    if result.is_err() {
+                        worker_progress.failed.store(true, Ordering::Release);
+                    }
+                    result
+                })
                 .ok()?;
             Some(Self {
                 sender: Some(sender),
@@ -463,6 +534,10 @@ mod writer {
                 previous: None,
                 lost: 0,
                 manual_open: false,
+                progress,
+                boundaries: 0,
+                manual_since: None,
+                manual_seconds: 0,
             })
         }
 
@@ -528,7 +603,32 @@ mod writer {
                 return false;
             }
             self.manual_open = start;
+            self.boundaries = self.boundaries.saturating_add(1);
+            if start {
+                self.manual_since = Some(Instant::now());
+                self.manual_seconds = 0;
+            } else if let Some(since) = self.manual_since.take() {
+                self.manual_seconds = since.elapsed().as_secs();
+            }
             true
+        }
+
+        pub(crate) fn status(&self) -> Status {
+            // Only confirmed writes are counted. No file I/O or blocking in
+            // the UI thread; monotonic time ignores system-clock corrections.
+            let synced = self.progress.boundaries.load(Ordering::Acquire);
+            let bytes = self.progress.bytes.load(Ordering::Acquire);
+            Status {
+                ready: bytes != 0,
+                failed: self.progress.failed.load(Ordering::Acquire)
+                    || self.worker.as_ref().is_some_and(JoinHandle::is_finished),
+                active: self.manual_open,
+                pending: synced < self.boundaries,
+                seconds: self
+                    .manual_since
+                    .map_or(self.manual_seconds, |t| t.elapsed().as_secs()),
+                bytes,
+            }
         }
 
         fn explicit(&mut self, kind: Kind, state: Snapshot) -> bool {
@@ -594,7 +694,7 @@ mod writer {
 }
 #[cfg(any(windows, test))]
 #[allow(unused_imports)]
-pub(crate) use writer::Logger;
+pub(crate) use writer::{Logger, Status};
 
 #[cfg(test)]
 mod tests {
@@ -662,6 +762,41 @@ mod tests {
         let decoded = decode(&bytes).unwrap();
         assert!(decoded.incomplete);
         assert!(decoded.text.contains("manual-verification=interrupted"));
+    }
+
+    #[test]
+    fn manual_status_distinguishes_queued_synced_and_writer_failure() {
+        use std::time::{Duration, Instant};
+        let dir = std::env::temp_dir().join(format!("pn-diag-status-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let wait = |check: &dyn Fn() -> bool| {
+            let until = Instant::now() + Duration::from_secs(5);
+            while !check() {
+                assert!(Instant::now() < until, "diagnostics writer did not settle");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        let mut logger = Logger::start(dir.clone()).unwrap();
+        assert!(logger.manual_boundary(true, Snapshot::default()));
+        wait(&|| logger.status().ready && !logger.status().pending);
+        let active = logger.status();
+        assert!(active.active && !active.failed && active.bytes >= 73 + 2 * 70);
+        assert!(active.label().contains("Ручная запись идёт"));
+        assert!(logger.mark(Snapshot::default()));
+        assert!(logger.manual_boundary(false, Snapshot::default()));
+        wait(&|| !logger.status().pending && logger.status().bytes >= active.bytes + 2 * 70);
+        assert!(!logger.status().active);
+        assert!(logger.status().label().contains("Ручная запись не идёт"));
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        let invalid = dir.join("not-a-directory");
+        fs::write(&invalid, b"protected").unwrap();
+        let broken = Logger::start(invalid.clone()).unwrap();
+        wait(&|| broken.status().failed);
+        assert!(!broken.status().ready);
+        assert!(broken.status().label().contains("Ошибка записи"));
+        assert!(!broken.finish(Kind::Closed, Snapshot::default()));
+        assert_eq!(fs::read(&invalid).unwrap(), b"protected");
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
