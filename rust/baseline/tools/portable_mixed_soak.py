@@ -112,32 +112,44 @@ class Soak(NativeProof):
     def finish_workload(self):
         pass
 
+    def observe_phase(self,index,phase,origin,resources):
+        # The ordinary acceptance workload never takes extra samples.
+        # An isolated diagnostic subclass may localize a resource failure.
+        pass
+
     def cycle(self,index,origin,resources):
         started=time.monotonic()
+        self.observe_phase(index,"before-start",origin,resources)
         self.key(113) # F2, actual local keyboard command in the owned window
         self.wait(lambda:self.metric(740)==2,"local transport running")
         generation=self.metric(741)
         require(generation>0,"No active run identity")
+        self.observe_phase(index,"playing",origin,resources)
         time.sleep(.2)
         self.key(114)
         self.wait(lambda:self.metric(740)==3,"local transport paused")
         require(self.metric(741)==generation,"Pause changed run identity")
+        self.observe_phase(index,"paused",origin,resources)
         time.sleep(.15)
         self.key(114)
         self.wait(lambda:self.metric(740)==2,"local transport resumed")
         require(self.metric(741)==generation,"Resume changed run identity")
+        self.observe_phase(index,"resumed",origin,resources)
         time.sleep(.2)
         self.key(115)
         self.wait(lambda:self.metric(740)==4 and self.metric(744)==0
                   and self.ui.text(self.hwnd)=="Pianino Studio | M1 | Stopped","local transport fully stopped")
+        self.observe_phase(index,"stopped",origin,resources)
         self.key(0x24) # Home opens HUD settings as in desktop_settings_window.py
         self.wait(lambda:self.metric(710)==1,"HUD draft opened")
+        self.observe_phase(index,"hud-open",origin,resources)
         self.key(0x27)
         self.key(27)
         self.wait(lambda:self.metric(710)==0 and self.metric(740)==4,"HUD draft cancelled")
         require(not self.profile.exists(),"Cancelled HUD draft wrote profile")
         require(self.midi.read_bytes()==fixture_bytes(),"Fixture MIDI changed")
         require(self.metric(43)==0 and self.sound(80)==0,"Unexpected preview or audio panel")
+        self.observe_phase(index,"hud-cancelled",origin,resources)
         row=resources.sample()
         row.update(cycle=index,elapsed_ms=round((time.monotonic()-origin)*1000),
                    action_ms=round((time.monotonic()-started)*1000),run_id=generation,

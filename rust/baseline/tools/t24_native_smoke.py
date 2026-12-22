@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 
 from accessibility_receipt import require
 from browser_window import Win32
@@ -17,6 +18,7 @@ from portable_mixed_soak import execute
 from portable_journal_soak import JournalSoak
 from portable_journal_receipt import verify_retained_journal
 from portable_soak_receipt import read_file, inspect_samples
+from t24_resource_localization import summarize_phases, summarize_cycles
 
 SCHEMA="pianino.t24.development-smoke.v1"
 SECONDS=60
@@ -40,7 +42,7 @@ def bind(exe,bank,inputs,commit):
     return actual
 
 class Smoke(JournalSoak):
-    def __init__(self,exe,bank,inputs,output,commit):
+    def __init__(self,exe,bank,inputs,output,commit,*,localize=False):
         self.exe,self.bank,self.inputs=(p.resolve(strict=True) for p in (exe,bank,inputs))
         self.output=output.absolute()
         self.output.mkdir()
@@ -53,6 +55,25 @@ class Smoke(JournalSoak):
                            full_T24_accepted=False,clean_os_install_verified=False,
                            portable_built=False,production_acceptance=False)
         self.evidence["inputs_before"]=bind(self.exe,self.bank,self.inputs,commit)
+        self.localize=localize
+        self.phase_types=None
+        if localize:
+            self.evidence["resource_localization_only"]=True
+            self.evidence["resource_phases"]=[]
+
+    def observe_phase(self,index,phase,origin,resources):
+        if not self.localize:
+            return
+        from diagnostic_handle_types import OwnedHandleTypes
+        self.owned()
+        if self.phase_types is None:
+            self.phase_types=OwnedHandleTypes(self.handle)
+        row=dict(cycle=index,phase=phase,pid=self.process.pid,
+                 elapsed_ms=round((time.monotonic()-origin)*1000),
+                 **resources.sample(),handle_types=self.phase_types.sample())
+        self.evidence["resource_phases"].append(row)
+        with (self.output/"resource-phases.jsonl").open("a",encoding="utf-8") as out:
+            out.write(json.dumps(row,allow_nan=False)+"\n")
 
     def run(self,private,seconds):
         require(seconds==SECONDS,"Development smoke duration must stay separate")
@@ -67,6 +88,8 @@ class Smoke(JournalSoak):
 def verify(exe,bank,inputs,evidence,commit):
     expected=bind(exe,bank,inputs,commit)
     report=json.loads(read_file(evidence/"result.json",1024*1024))
+    require(not report.get("resource_localization_only",False),
+            "A localization-only run is never an acceptance substitute")
     require(report["schema"]==SCHEMA and report["commit"]==commit
             and report["passed"] is True and report["requested_seconds"]==SECONDS
             and type(report["elapsed_ms"]) is int and report["elapsed_ms"]>=SECONDS*1000-1
@@ -101,16 +124,62 @@ def verify(exe,bank,inputs,evidence,commit):
                 exe_sha256=expected["exe_sha256"],portable_built=False,
                 full_T24_accepted=False,physical_accepted=False,release_accepted=False)
 
+def diagnose(exe,bank,inputs,evidence,commit):
+    # A completed failed resource screen is still valuable evidence.
+    # Bind it to the same actual native inputs; never set passed=True.
+    expected=bind(exe,bank,inputs,commit)
+    report=json.loads(read_file(evidence/"result.json",1024*1024))
+    require(report["schema"]==SCHEMA and report["commit"]==commit
+            and report["inputs_before"]==expected
+            and report["exe_sha256"]==expected["exe_sha256"]
+            and report["requested_seconds"]==SECONDS
+            and report["elapsed_ms"]>=SECONDS*1000-1
+            and report["clean_exits"]==1
+            and type(report["pid"]) is int and report["pid"]>0
+            and type(report["hwnd"]) is int and report["hwnd"]>0
+            and all(report[k] is False for k in ("portable_built","production_acceptance",
+                "physical_audio","physical_game","full_T24_accepted","clean_os_install_verified")),
+            "Incomplete or unbound resource screen")
+    raw=read_file(evidence/"samples.jsonl",1024*1024)
+    rows=[json.loads(line) for line in raw.splitlines()]
+    require(rows==report["samples"],"Raw samples differ from actual report")
+    stats=inspect_samples(rows,report["pid"],SECONDS,development_smoke=True)
+    require(stats==report["resources"],"Resource screen summary differs")
+    passed=stats["private_growth_within_10_percent"] and stats["handle_medians_not_increased"]
+    require(report["passed"] is passed,"Report contradicts its strict resource screen")
+    if passed:
+        require(report["inputs_after"]==expected,"Native input readback differs")
+    else:
+        require(report["failure"]=="ValueError: Short resource screen exceeded limits; retain raw evidence",
+                "Failure is not the completed strict resource screen")
+    result=dict(schema="pianino.t24.resource-diagnosis.v1",commit=commit,
+                exe_sha256=expected["exe_sha256"],localization_only=report.get("resource_localization_only",False),
+                original_screen_passed=passed,resources=stats,
+                cycles=summarize_cycles(rows),full_T24_accepted=False,
+                physical_accepted=False,release_accepted=False)
+    if result["localization_only"]:
+        phase_raw=read_file(evidence/"resource-phases.jsonl",1024*1024)
+        phases=[json.loads(line) for line in phase_raw.splitlines()]
+        require(phases==report["resource_phases"],"Raw phase observations differ")
+        result["phase_diagnosis"]=summarize_phases(phases,rows,report["pid"])
+    return result
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("exe","bank","inputs","evidence"):
         p.add_argument(name,type=Path)
     p.add_argument("commit")
-    p.add_argument("--readback",action="store_true")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--readback",action="store_true")
+    mode.add_argument("--diagnose",action="store_true")
+    mode.add_argument("--localize",action="store_true")
     a=p.parse_args()
-    if not a.readback:
-        execute(Smoke(a.exe,a.bank,a.inputs,a.evidence,a.commit),SECONDS)
-    result=verify(a.exe,a.bank,a.inputs,a.evidence,a.commit)
+    if a.diagnose:
+        result=diagnose(a.exe,a.bank,a.inputs,a.evidence,a.commit)
+    else:
+        if not a.readback:
+            execute(Smoke(a.exe,a.bank,a.inputs,a.evidence,a.commit,localize=a.localize),SECONDS)
+        result=(diagnose if a.localize else verify)(a.exe,a.bank,a.inputs,a.evidence,a.commit)
     print(json.dumps(result,ensure_ascii=False),flush=True)
 
 if __name__=="__main__":

@@ -22,6 +22,7 @@ jobs:
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
           python -B rust/baseline/tools/portable_journal_receipt.py --self-test
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_t24_resource_localization.py' -v
   native:
     runs-on: windows-2022
     timeout-minutes: 18
@@ -49,6 +50,7 @@ jobs:
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
       - name: Run actual 60s native manual-journal workload and readback
+        id: smoke
         shell: pwsh
         timeout-minutes: 4
         run: |
@@ -61,6 +63,27 @@ jobs:
           Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
           python -B rust/baseline/tools/t24_native_smoke.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/inputs.json" "$root/proof/smoke" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Actual native smoke failed; retain raw evidence' }
+      - name: Localize a completed failed resource screen in a separate owned session
+        if: failure() && steps.smoke.outcome == 'failure'
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't24-native'
+          $file = "$root/proof/smoke/result.json"
+          if (!(Test-Path -LiteralPath $file)) { Write-Host 'No complete resource screen'; exit 0 }
+          $report = Get-Content -Raw -LiteralPath $file | ConvertFrom-Json
+          if ($report.failure -ne 'ValueError: Short resource screen exceeded limits; retain raw evidence') {
+            Write-Host 'Different native failure; no resource localization'; exit 0
+          }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $PSNativeCommandUseErrorActionPreference = $false
+          python -B rust/baseline/tools/t24_native_smoke.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/inputs.json" "$root/proof/smoke" $env:GITHUB_SHA --diagnose
+          if ($LASTEXITCODE -ne 0) { throw 'Original failed resource screen could not be independently bound' }
+          python -B rust/baseline/tools/t24_native_smoke.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/inputs.json" "$root/proof/localization" $env:GITHUB_SHA --localize
+          $code = $LASTEXITCODE
+          python -B rust/baseline/tools/t24_native_smoke.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/inputs.json" "$root/proof/localization" $env:GITHUB_SHA --diagnose
+          if ($LASTEXITCODE -ne 0) { throw 'Incomplete localization evidence; preserve raw files' }
+          Write-Host "Localization exit code: $code; original resource failure remains binding"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -70,6 +93,7 @@ jobs:
           if-no-files-found: error
   readback:
     needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -81,5 +105,12 @@ jobs:
         with:
           name: pianino-t24-native-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           path: proof
+      - name: Independently report actual settled counters even when the strict screen failed
+        run: |
+          python -B rust/baseline/tools/t24_native_smoke.py proof/bin/pianino-neon.exe proof/bin/piano.bin proof/inputs.json proof/smoke "$GITHUB_SHA" --diagnose
+          if [ -d proof/localization ]; then
+            python -B rust/baseline/tools/t24_native_smoke.py proof/bin/pianino-neon.exe proof/bin/piano.bin proof/inputs.json proof/localization "$GITHUB_SHA" --diagnose
+          fi
       - name: Independently verify actual source-bound journal without executing PE
+        if: always()
         run: python -B rust/baseline/tools/t24_native_smoke.py proof/bin/pianino-neon.exe proof/bin/piano.bin proof/inputs.json proof/smoke "$GITHUB_SHA" --readback

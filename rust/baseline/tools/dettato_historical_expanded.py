@@ -327,6 +327,23 @@ def review(linux, windows, previous):
                 promoted=False, release_accepted=False)
 
 
+def checked_review_commit(linux_folder, windows_folder, linux, windows, expected=None):
+    """Bind aggregate evidence to the requested measured commit and its checkout receipts."""
+    if expected is not None:
+        require(isinstance(expected, str) and len(expected) == 40
+                and all(c in "0123456789abcdef" for c in expected), "Invalid expected measured commit")
+    measured = linux["commit"]
+    require(isinstance(measured, str) and len(measured) == 40
+            and all(c in "0123456789abcdef" for c in measured)
+            and windows["commit"] == measured, "Different measured commits")
+    if expected is not None:
+        require(expected == measured, "Wrong requested measured commit")
+    for folder in (linux_folder, windows_folder):
+        require((folder/"commit.txt").read_text(encoding="utf-8-sig").strip() == measured,
+                "Measured report differs from checkout commit receipt")
+    return measured
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="action", required=True)
@@ -337,6 +354,7 @@ def main():
     audit = sub.add_parser("review")
     for name in ("linux","windows","prior-linux","prior-windows","output"):
         audit.add_argument("--"+name, type=Path, required=True)
+    audit.add_argument("--commit", help="Expected exact measured commit SHA")
     args = p.parse_args()
     if args.action == "run":
         run(args.host.resolve(strict=True), args.work.resolve(strict=True), args.output, args.commit)
@@ -344,6 +362,7 @@ def main():
     require(not args.output.exists(), "Refuse previous aggregate overwrite")
     prior = check_previous(args.prior_linux, args.prior_windows)
     linux, windows = read(args.linux/"expanded.json"), read(args.windows/"expanded.json")
+    checked_review_commit(args.linux, args.windows, linux, windows, args.commit)
     verified = checked_source_proofs(args.linux, args.windows, linux, windows)
     result = review(linux, windows, prior)
     result.update(verified)

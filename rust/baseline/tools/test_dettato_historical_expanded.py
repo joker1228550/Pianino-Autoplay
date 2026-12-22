@@ -11,7 +11,8 @@ from dettato_eval import LOCK
 from dettato_frontend_extension import FIXED, TRUTH
 from dettato_frontend_inference_study import HISTORICAL_POLICY, quality, quality_nonregression
 from dettato_historical_expanded import (PREVIOUS, NEW, POLICIES, SCHEMA, Progress,
-                                         checked_platform, quality_failures, review, checked_source_proofs)
+                                         checked_platform, quality_failures, review, checked_source_proofs,
+                                         checked_review_commit)
 from dettato_cross_os_proof import PRIOR_CORPUS
 
 
@@ -178,6 +179,25 @@ class HistoricalExpandedOracles(unittest.TestCase):
             windows["source_proof_sha256"]=hashlib.sha256(changed_bytes).hexdigest()
             with self.assertRaises(ValueError):
                 checked_source_proofs(l,w,linux,windows)
+
+    def test_readback_binds_requested_commit_and_both_checkout_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            l, w = Path(tmp)/"linux", Path(tmp)/"windows"
+            l.mkdir(); w.mkdir()
+            linux, windows = fake_platform("linux"), fake_platform("windows")
+            for folder in (l, w):
+                (folder/"commit.txt").write_text("e"*40 + "\n", encoding="utf-8")
+            self.assertEqual(checked_review_commit(l, w, linux, windows, "e"*40), "e"*40)
+            for expected in ("f"*40, "e"*64, "E"*40, ""):
+                with self.subTest(expected=expected), self.assertRaises(ValueError):
+                    checked_review_commit(l, w, linux, windows, expected)
+            (w/"commit.txt").write_text("a"*40, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                checked_review_commit(l, w, linux, windows, "e"*40)
+            (w/"commit.txt").write_text("e"*40, encoding="utf-8")
+            windows["commit"] = "f"*40
+            with self.assertRaises(ValueError):
+                checked_review_commit(l, w, linux, windows, "e"*40)
 
     def test_incomplete_previous_research_binding_refused(self):
         linux = fake_platform("linux")
