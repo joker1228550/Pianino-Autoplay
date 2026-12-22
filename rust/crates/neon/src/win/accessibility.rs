@@ -28,6 +28,7 @@ struct Lifetime {
     dropped: std::sync::atomic::AtomicUsize,
     disconnected: std::sync::atomic::AtomicUsize,
     disconnect_failed: std::sync::atomic::AtomicUsize,
+    last_disconnect_error: std::sync::atomic::AtomicI32,
 }
 
 impl Lifetime {
@@ -38,6 +39,7 @@ impl Lifetime {
             985 => self.dropped.load(Relaxed) as isize,
             986 => self.disconnected.load(Relaxed) as isize,
             987 => self.disconnect_failed.load(Relaxed) as isize,
+            990 => self.last_disconnect_error.load(Relaxed) as isize,
             _ => -1,
         }
     }
@@ -678,11 +680,7 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
-        let result = unsafe {
-            ffi::UiaDisconnectProvider(provider::interface(object, provider::SIMPLE_SLOT))
-        };
-        provider::record_disconnect(object, result);
-        provider::release_owner(object);
+        provider::disconnect_owner(object);
     }
 }
 pub fn flush() {

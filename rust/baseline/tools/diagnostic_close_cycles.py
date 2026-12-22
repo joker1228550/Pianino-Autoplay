@@ -22,13 +22,13 @@ class Cycles(Proof):
         try:
             resources = Resources(resource_handle)
             handle_types = OwnedHandleTypes(resource_handle)
-            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v2"
+            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v3"
             self.evidence["cycles"] = []
             def detailed():
                 self.owned()
                 return dict(**resources.sample(), handle_types=handle_types.sample(),
                     providers={key:self.host.metric(984+i) for i,key in enumerate(
-                        ("created","dropped","disconnected","disconnect_failed","registry","retired"))})
+                        ("created","dropped","disconnected","disconnect_failed","registry","retired","last_error"))})
             self.evidence["baseline"] = detailed()
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence

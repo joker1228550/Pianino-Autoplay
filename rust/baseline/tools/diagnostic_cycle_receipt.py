@@ -16,8 +16,10 @@ def digest(raw):
 
 def validate_detail(row):
     counters = row["providers"]
-    require(set(counters) == {"created","dropped","disconnected","disconnect_failed","registry","retired"}
-            and all(type(v) is int and 0 <= v <= 10_000_000 for v in counters.values())
+    require(set(counters) == {"created","dropped","disconnected","disconnect_failed","registry","retired","last_error"}
+            and all(type(v) is int and 0 <= v <= 10_000_000 for k,v in counters.items() if k!="last_error")
+            and type(counters["last_error"]) is int and -2**31 <= counters["last_error"] <= 0
+            and (counters["disconnect_failed"] == 0) == (counters["last_error"] == 0)
             and counters["dropped"] <= counters["created"]
             and counters["disconnected"] + counters["disconnect_failed"] <= counters["created"]
             and counters["registry"] + counters["retired"] <= counters["created"]-counters["dropped"],
@@ -39,7 +41,7 @@ def verify(folder, commit, exe):
     root = Path(folder)
     e = json.loads((root / "cycles.json").read_text(encoding="utf-8"))
     require(re.fullmatch(r"[0-9a-f]{40}", commit) and e["commit"] == commit and
-            e["cycle_schema"] == "pianino.diagnostic-cycles.v2" and e["passed"] is True,
+            e["cycle_schema"] == "pianino.diagnostic-cycles.v3" and e["passed"] is True,
             "wrong commit, schema or failed proof")
     require(e["process_exit"] == 0 and e["studio_exit_before_cleanup"] == 0 and e["client_exit"] == 0,
             "unclean process exit")

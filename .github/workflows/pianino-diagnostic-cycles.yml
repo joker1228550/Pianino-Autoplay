@@ -5,6 +5,7 @@ on:
     branches:
       - 'qa/diagnostic-cycles-*'
       - 'verification/diagnostic-owner-lifecycle-*'
+      - 'verification/diagnostic-retirement-*'
       - 'verification/combined-rust-t24-*'
   workflow_dispatch:
 
@@ -84,6 +85,8 @@ jobs:
         run: |
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Provider retirement or stale authority test failed' }
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
       - name: Exercise fifty real UIA close/reopen cycles

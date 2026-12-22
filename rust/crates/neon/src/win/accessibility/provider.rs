@@ -8,7 +8,7 @@ use ffi::*;
 use std::{
     ffi::c_void,
     ptr::null_mut,
-    sync::atomic::{AtomicU32, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
 };
 pub(super) const SIMPLE_SLOT: usize = 0;
 const FRAGMENT_SLOT: usize = 1;
@@ -26,6 +26,7 @@ const TEXT_SLOT: usize = 11;
 pub struct Object {
     interfaces: [Interface; 12],
     references: AtomicU32,
+    disconnecting: AtomicBool,
     bridge: Arc<Bridge>,
     ticket: Ticket,
     mask: u16,
@@ -38,6 +39,20 @@ fn object(p: *mut Interface) -> Option<&'static Object> {
     // holds a reference for the entire call. No application allocation is read.
     unsafe { p.as_ref()?.object.cast::<Object>().as_ref() }
 }
+// UIA needs the old immutable runtime identity during disconnect,
+// AFTER the ticket is revoked. All data and actions still use live().
+fn identity(p: *mut Interface) -> Result<&'static Object, Hr> {
+    let o = object(p).ok_or(POINTER)?;
+    if unsafe { ffi::GetCurrentThreadId() } != o.bridge.thread {
+        return Err(WRONG_THREAD);
+    }
+    if o.disconnecting.load(Ordering::Acquire) || o.bridge.lock().resolve(&o.ticket).is_some() {
+        Ok(o)
+    } else {
+        Err(UNAVAILABLE)
+    }
+}
+
 fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     let o = object(p).ok_or(POINTER)?;
     // SAFETY: a scalar thread query has no ownership side effects.
@@ -103,6 +118,7 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
             object: null_mut(),
         }),
         references: AtomicU32::new(1),
+        disconnecting: AtomicBool::new(false),
         bridge,
         ticket,
         mask,
@@ -122,15 +138,24 @@ pub(super) fn retain(ptr: *mut Object, slot: usize) -> *mut Interface {
     add(p);
     p
 }
-pub(super) fn record_disconnect(ptr: *mut Object, result: Hr) {
-    // The registry's owning reference remains live until this call returns.
-    if let Some(trace) = unsafe { ptr.as_ref() }.and_then(|o| o.bridge.ci_lifetime.as_ref()) {
+pub(super) fn disconnect_owner(ptr: *mut Object) {
+    // SAFETY: the registry holds a strong reference throughout the call.
+    // The STA pump has unwound; no App or state lock is held.
+    let Some(o) = (unsafe { ptr.as_ref() }) else {
+        return;
+    };
+    o.disconnecting.store(true, Ordering::Release);
+    let result = unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
+    o.disconnecting.store(false, Ordering::Release);
+    if let Some(trace) = &o.bridge.ci_lifetime {
         if result < 0 {
             trace.disconnect_failed.fetch_add(1, Ordering::Relaxed);
+            trace.last_disconnect_error.store(result, Ordering::Relaxed);
         } else {
             trace.disconnected.fetch_add(1, Ordering::Relaxed);
         }
     }
+    release_owner(ptr);
 }
 
 pub(super) fn release_owner(ptr: *mut Object) {
@@ -230,7 +255,7 @@ fn write<T>(out: *mut T, value: T) -> Hr {
     }
 }
 extern "system" fn options(p: *mut Interface, out: *mut i32) -> Hr {
-    protect(|| match live(p) {
+    protect(|| match identity(p) {
         Ok(_) => write(out, 2 | 0x20),
         Err(e) => e,
     })
@@ -330,6 +355,21 @@ extern "system" fn property(p: *mut Interface, id: i32, out: *mut Variant) -> Hr
         if write(out, Variant::default()) < 0 {
             return POINTER;
         }
+        // Only immutable window identity is exposed during cleanup.
+        if id == 30020 {
+            let o = match identity(p) {
+                Ok(v) => v,
+                Err(e) => return e,
+            };
+            return write(
+                out,
+                Variant::integer(if o.ticket.id == "pianino.studio" {
+                    o.bridge.hwnd as i32
+                } else {
+                    0
+                }),
+            );
+        }
         let (o, node) = match live(p) {
             Ok(v) => v,
             Err(e) => return e,
@@ -345,12 +385,12 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, node) = match live(p) {
+        let o = match identity(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
-        if node.id == "pianino.studio" {
-            // SAFETY: only a live owner HWND is supplied; UIA owns the returned ref.
+        if o.ticket.id == "pianino.studio" {
+            // SAFETY: original owner HWND; UIA owns the returned ref.
             unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) }
         } else {
             OK
@@ -416,11 +456,11 @@ extern "system" fn runtime_id(p: *mut Interface, out: *mut *mut c_void) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, node) = match live(p) {
+        let o = match identity(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
-        if node.id == "pianino.studio" {
+        if o.ticket.id == "pianino.studio" {
             return OK;
         }
         // SAFETY: the created VT_I4 array copies these two local scalar elements.
@@ -457,8 +497,8 @@ extern "system" fn fragment_root(p: *mut Interface, out: *mut *mut Interface) ->
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        match live(p) {
-            Ok((o, _)) => related(o, Some("pianino.studio".into()), ROOT_SLOT, out),
+        match identity(p) {
+            Ok(o) => related(o, Some("pianino.studio".into()), ROOT_SLOT, out),
             Err(e) => e,
         }
     })
@@ -1024,6 +1064,42 @@ mod tests {
     fn invoke_action_for_test(p: *mut Interface) -> Hr {
         invoke(p)
     }
+    #[test]
+    fn retirement_identity_is_scoped_and_never_authorizes_actions() {
+        let (bridge, ticket, node) = fixture();
+        let p = create(bridge.clone(), ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        let fragment = interface(p, FRAGMENT_SLOT);
+        let mut before = null_mut();
+        assert_eq!(runtime_id(fragment, &mut before), OK);
+        assert!(!before.is_null());
+        let mut flags = 0;
+        assert_eq!(options(simple, &mut flags), OK);
+        assert_eq!(flags, 2 | 0x20);
+        bridge.lock().close();
+        let mut after = null_mut();
+        assert_eq!(runtime_id(fragment, &mut after), UNAVAILABLE);
+        assert!(after.is_null());
+        let o = unsafe { p.as_ref().unwrap() };
+        o.disconnecting.store(true, Ordering::Release);
+        assert_eq!(options(simple, &mut flags), OK);
+        assert_eq!(runtime_id(fragment, &mut after), OK);
+        assert!(!after.is_null());
+        let mut window = Variant::default();
+        assert_eq!(property(simple, 30020, &mut window), OK);
+        assert_eq!(property(simple, 30005, &mut window), UNAVAILABLE);
+        assert_eq!(invoke(interface(p, INVOKE_SLOT)), UNAVAILABLE);
+        let mut rectangle = Bounds::default();
+        assert_eq!(bounds(fragment, &mut rectangle), UNAVAILABLE);
+        unsafe {
+            SafeArrayDestroy(before);
+            SafeArrayDestroy(after);
+        }
+        o.disconnecting.store(false, Ordering::Release);
+        assert_eq!(options(simple, &mut flags), UNAVAILABLE);
+        release_owner(p);
+    }
+
     #[test]
     fn disabled_and_out_of_range_calls_never_enter_application_dispatch() {
         let (bridge, ticket, mut node) = fixture();
