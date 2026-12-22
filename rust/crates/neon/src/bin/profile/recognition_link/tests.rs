@@ -305,7 +305,13 @@ fn interrupted_stream_keeps_no_partial_publication_and_retry_uses_fresh_stage() 
     assert_eq!(result.unwrap_err(), CANCEL);
     assert!(!target.exists());
     assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
-    assert_eq!(reports, [format!("link-progress=receive;bytes=0;total={}", bytes.len())]);
+    assert_eq!(
+        reports,
+        [format!(
+            "link-progress=receive;bytes=0;total={}",
+            bytes.len()
+        )]
+    );
     stop.store(false, Ordering::Release);
     reports.clear();
     let receipt = download_stream(
@@ -319,14 +325,45 @@ fn interrupted_stream_keeps_no_partial_publication_and_retry_uses_fresh_stage() 
             Ok((http::response(200, Vec::new()), bytes.len()))
         },
         |line| reports.push(line.to_owned()),
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(receipt.digest, sha256(&bytes));
-    assert_eq!(reports, [
-        "link-progress=receive;bytes=0;total=unknown".to_owned(),
-        format!("link-progress=receive;bytes={};total=unknown", bytes.len()),
-        format!("link-progress=validate;bytes={}", bytes.len()),
-        format!("link-progress=publish;bytes={}", bytes.len()),
-    ]);
+    assert_eq!(
+        reports,
+        [
+            "link-progress=receive;bytes=0;total=unknown".to_owned(),
+            format!("link-progress=receive;bytes={};total=unknown", bytes.len()),
+            format!("link-progress=validate;bytes={}", bytes.len()),
+            format!("link-progress=publish;bytes={}", bytes.len()),
+        ]
+    );
     assert_eq!(fs::read(&target).unwrap(), bytes);
     only_target(&temp);
+}
+
+#[test]
+fn cancelling_at_validation_never_publishes_the_verified_download() {
+    let temp = Temp::new();
+    let target = temp.0.join("score.wav");
+    let stop = AtomicBool::new(false);
+    let bytes = wav();
+    let result = download_stream(
+        URL,
+        &target,
+        &stop,
+        |_, _, sink| {
+            (sink.progress)(0, Some(bytes.len()));
+            sink.output.write_all(&bytes).unwrap();
+            (sink.progress)(bytes.len(), Some(bytes.len()));
+            Ok((http::response(200, Vec::new()), bytes.len()))
+        },
+        |line| {
+            if line.starts_with("link-progress=validate;") {
+                stop.store(true, Ordering::Release);
+            }
+        },
+    );
+    assert_eq!(result.unwrap_err(), CANCEL);
+    assert!(!target.exists());
+    assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
 }

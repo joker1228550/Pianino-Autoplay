@@ -437,7 +437,10 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
 pub enum TransferProgress {
     #[default]
     Connecting,
-    Receiving { bytes: u64, total: Option<u64> },
+    Receiving {
+        bytes: u64,
+        total: Option<u64>,
+    },
     Validating(u64),
     Publishing(u64),
     Invalid,
@@ -456,14 +459,20 @@ impl TransferProgress {
             if phase == "receive" {
                 let (bytes, total) = rest.split_once(";total=")?;
                 let bytes = number(bytes)?;
-                let total = if total == "unknown" { None } else { Some(number(total)?) };
+                let total = if total == "unknown" {
+                    None
+                } else {
+                    Some(number(total)?)
+                };
                 if total.is_some_and(|n| bytes > n) {
                     return None;
                 }
                 match *self {
                     Self::Connecting if bytes == 0 => {}
-                    Self::Receiving { bytes: old, total: old_total }
-                        if bytes > old && total == old_total => {}
+                    Self::Receiving {
+                        bytes: old,
+                        total: old_total,
+                    } if bytes > old && total == old_total => {}
                     _ => return None,
                 }
                 Some(Self::Receiving { bytes, total })
@@ -475,9 +484,12 @@ impl TransferProgress {
                 match (*self, phase) {
                     (Self::Receiving { bytes: done, total }, "validate")
                         if done == bytes && total.is_none_or(|n| n == bytes) =>
-                        Some(Self::Validating(bytes)),
-                    (Self::Validating(done), "publish") if done == bytes =>
-                        Some(Self::Publishing(bytes)),
+                    {
+                        Some(Self::Validating(bytes))
+                    }
+                    (Self::Validating(done), "publish") if done == bytes => {
+                        Some(Self::Publishing(bytes))
+                    }
                     _ => None,
                 }
             }
@@ -488,7 +500,10 @@ impl TransferProgress {
     pub fn label(self) -> String {
         match self {
             Self::Connecting => "Получение исходника · соединение…".into(),
-            Self::Receiving { bytes, total: Some(total) } if total != 0 => format!(
+            Self::Receiving {
+                bytes,
+                total: Some(total),
+            } if total != 0 => format!(
                 "Получено {:.2}/{:.2} МиБ · {}%",
                 bytes as f64 / 1048576.,
                 total as f64 / 1048576.,

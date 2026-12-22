@@ -262,10 +262,7 @@ mod tests {
     }
     #[test]
     fn streamed_bytes_are_exact_and_known_length_is_not_invented() {
-        for header in [
-            "Content-Length: 140000\r\n",
-            "",
-        ] {
+        for header in ["Content-Length: 140000\r\n", ""] {
             let source = vec![0x7au8; 140000];
             let mut wire = format!("HTTP/1.1 200 OK\r\n{header}\r\n").into_bytes();
             wire.extend(&source);
@@ -287,18 +284,27 @@ mod tests {
             assert_eq!(count, source.len());
             assert_eq!(events[0], (0, total));
             assert_eq!(events.last(), Some(&(count, total)));
-            assert!(events.windows(2).all(|w| w[0].0 < w[1].0
-                && w[1].0 - w[0].0 <= 65536 && w[0].1 == w[1].1));
+            assert!(
+                events
+                    .windows(2)
+                    .all(|w| w[0].0 < w[1].0 && w[1].0 - w[0].0 <= 65536 && w[0].1 == w[1].1)
+            );
         }
-        let wire = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n2\r\ncd\r\n0\r\n\r\n";
+        let wire =
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n2\r\ncd\r\n0\r\n\r\n";
         let mut body = Vec::new();
         let mut events = Vec::new();
         let (_, count) = read_into(
-            &wire[..], 4,
-            Sink { output: &mut body, progress: &mut |n, total| events.push((n, total)) },
-        ).unwrap();
+            &wire[..],
+            4,
+            Sink {
+                output: &mut body,
+                progress: &mut |n, total| events.push((n, total)),
+            },
+        )
+        .unwrap();
         assert_eq!((count, body), (4, b"abcd".to_vec()));
-        assert_eq!(events, [(0,None),(2,None),(4,None)]);
+        assert_eq!(events, [(0, None), (2, None), (4, None)]);
     }
 
     #[test]
@@ -308,20 +314,34 @@ mod tests {
             fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
                 Err(std::io::ErrorKind::BrokenPipe.into())
             }
-            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
         }
         let mut events = Vec::new();
-        assert!(read_into(
-            &b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ntest"[..], 4,
-            Sink { output: &mut Refuse, progress: &mut |n, total| events.push((n,total)) }
-        ).is_err());
+        assert!(
+            read_into(
+                &b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ntest"[..],
+                4,
+                Sink {
+                    output: &mut Refuse,
+                    progress: &mut |n, total| events.push((n, total))
+                }
+            )
+            .is_err()
+        );
         assert_eq!(events, [(0, Some(4))]);
         let mut body = Vec::new();
         let (reply, count) = read_into(
-            &b"HTTP/1.1 302 Found\r\nContent-Length: 9000000\r\n\r\nforbidden"[..], 4,
-            Sink { output: &mut body, progress: &mut |_,_| panic!("not a body") }
-        ).unwrap();
-        assert_eq!((reply.status, count), (302,0));
+            &b"HTTP/1.1 302 Found\r\nContent-Length: 9000000\r\n\r\nforbidden"[..],
+            4,
+            Sink {
+                output: &mut body,
+                progress: &mut |_, _| panic!("not a body"),
+            },
+        )
+        .unwrap();
+        assert_eq!((reply.status, count), (302, 0));
         assert!(body.is_empty());
     }
 

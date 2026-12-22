@@ -308,7 +308,9 @@ fn download_stream(
     destination(&target, format)?;
     cancelled(stop)?;
     report(&format!("link-progress=validate;bytes={count}"));
-    format.validate(&stage.file, &receipt, stop)?;
+    let validated = format.validate(&stage.file, &receipt, stop);
+    cancelled(stop)?;
+    validated?;
     // Independent, stable-descriptor, bounded-memory readback of the full
     // staged file. It must match the hash of the received network stream.
     let observed = verify::with_stable_file(

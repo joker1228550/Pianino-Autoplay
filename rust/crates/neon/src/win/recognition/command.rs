@@ -393,7 +393,9 @@ mod tests {
     fn link_pipe_separates_live_progress_from_the_exact_cancellation_error() {
         let flag = AtomicBool::new(false);
         let progress = Mutex::new(TransferProgress::default());
-        let raw = format!("link-progress=receive;bytes=0;total=42\r\nlink-progress=receive;bytes=42;total=42\r\nlink-progress=validate;bytes=42\r\nСтенд переключения: {LINK_CANCELLED}\r\n");
+        let raw = format!(
+            "link-progress=receive;bytes=0;total=42\r\nlink-progress=receive;bytes=42;total=42\r\nlink-progress=validate;bytes=42\r\nСтенд переключения: {LINK_CANCELLED}\r\n"
+        );
         let actual = drain_link(raw.as_bytes(), 1024, &flag, &progress);
         assert_eq!(
             String::from_utf8_lossy(&actual).trim(),
