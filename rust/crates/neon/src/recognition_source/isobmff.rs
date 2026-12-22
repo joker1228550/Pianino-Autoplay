@@ -3,7 +3,7 @@
 //! operating-system media source. This is deliberately not a general MP4
 //! parser or a decoder. Media Foundation still validates actual AAC and PCM.
 use std::{
-    io::{Read, Seek, SeekFrom},
+    io::{Read, Seek},
     ops::Range,
     sync::atomic::AtomicBool,
 };
@@ -13,6 +13,9 @@ const BAD: &str =
 const MAX_BOXES: usize = 8192;
 const MAX_ENTRIES: usize = 2_500_000;
 type Result<T> = std::result::Result<T, String>;
+
+#[path = "isobmff/stream.rs"]
+mod stream;
 
 #[derive(Clone, Copy)]
 struct Item<'a> {
@@ -396,96 +399,13 @@ pub(super) fn verify_reader_with_limit(
     stop: &AtomicBool,
     metadata_limit: usize,
 ) -> Result<()> {
-    let size = usize::try_from(size).map_err(|_| BAD)?;
-    if size > super::SOURCE_LIMIT {
-        return Err(BAD.into());
-    }
-    let mut at = 0usize;
-    let mut count = 0usize;
-    let mut ftyp = false;
-    let mut moov = None;
-    let mut media = Vec::new();
-    while at < size {
-        super::check(stop)?;
-        count += 1;
-        if count > MAX_BOXES || size - at < 8 {
-            return Err(BAD.into());
-        }
-        let mut raw = [0u8; 16];
-        file.seek(SeekFrom::Start(at as u64)).map_err(|_| BAD)?;
-        file.read_exact(&mut raw[..8]).map_err(|_| BAD)?;
-        let kind: [u8; 4] = raw[4..8].try_into().unwrap();
-        let (length, header) = match word(&raw, 0)? {
-            0 => return Err(BAD.into()),
-            1 => {
-                if size - at < 16 {
-                    return Err(BAD.into());
-                }
-                file.read_exact(&mut raw[8..]).map_err(|_| BAD)?;
-                (usize::try_from(long(&raw, 8)?).map_err(|_| BAD)?, 16)
-            }
-            n => (n as usize, 8),
-        };
-        let end = at.checked_add(length).ok_or(BAD)?;
-        if length < header || end > size || (count == 1 && kind != *b"ftyp") {
-            return Err(BAD.into());
-        }
-        let start = at + header;
-        match &kind {
-            b"ftyp"
-                if !ftyp
-                    && (8..=256).contains(&(end - start))
-                    && (end - start).is_multiple_of(4) =>
-            {
-                ftyp = true;
-            }
-            b"moov" if moov.is_none() => {
-                let len = end - start;
-                if len == 0 || len > metadata_limit {
-                    return Err("Таблицы контейнера MP4 превышают допустимый объём.".into());
-                }
-                let mut bytes = Vec::new();
-                bytes.try_reserve_exact(len).map_err(|_| BAD)?;
-                bytes.resize(len, 0);
-                for block in bytes.chunks_mut(64 * 1024) {
-                    super::check(stop)?;
-                    file.read_exact(block).map_err(|_| BAD)?;
-                }
-                moov = Some((bytes, start));
-            }
-            b"mdat" => {
-                if start < end {
-                    if media.len() >= 16 {
-                        return Err(BAD.into());
-                    }
-                    media.push(start..end);
-                }
-            }
-            b"free" | b"skip" | b"wide" => {}
-            _ => return Err(BAD.into()),
-        }
-        at = end;
-    }
-    if !ftyp || media.is_empty() {
-        return Err(BAD.into());
-    }
-    let (bytes, start) = moov.ok_or(BAD)?;
-    super::check(stop)?;
-    verify_tracks(
-        Item {
-            kind: *b"moov",
-            data: &bytes,
-            start,
-        },
-        &media,
-        allow_video,
-    )?;
-    super::check(stop)
+    stream::verify(file, size, allow_video, stop, metadata_limit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::SeekFrom;
 
     fn atom(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
         let mut result = ((data.len() + 8) as u32).to_be_bytes().to_vec();
@@ -633,5 +553,176 @@ mod tests {
         let at = bad_url.windows(4).position(|x| x == b"url ").unwrap();
         bad_url[at + 7] = 0;
         assert!(verify(&bad_url, true).is_err());
+    }
+    // Exercise table pages and interleaving with a structurally valid,
+    // multi-megabyte container. The media bytes are synthetic, not AAC audio;
+    // actual codec/PCM decoding remains covered by the existing fixtures.
+    fn large_tables(samples: u32, wide: bool, fixed: bool, padding: usize) -> Vec<u8> {
+        let ftyp = atom(b"ftyp", b"isom\0\0\0\0isom");
+        let mdat = atom(b"mdat", &vec![1; samples as usize * 4]);
+        let start = (ftyp.len() + 8) as u32;
+        let raw = fixture();
+        let top = boxes(&raw, 0).unwrap();
+        let moov = children(one(&top, b"moov").unwrap()).unwrap();
+        let trak = children(one(&moov, b"trak").unwrap()).unwrap();
+        let mdia = children(one(&trak, b"mdia").unwrap()).unwrap();
+        let minf = children(one(&mdia, b"minf").unwrap()).unwrap();
+        let stbl = children(one(&minf, b"stbl").unwrap()).unwrap();
+        let description = atom(b"stsd", one(&stbl, b"stsd").unwrap().data);
+        let references = atom(b"dinf", one(&minf, b"dinf").unwrap().data);
+        let mut sizes = vec![0, if fixed { 4 } else { 0 }, samples];
+        if !fixed {
+            sizes.resize(3 + samples as usize, 4);
+        }
+        let mut offsets = vec![0, 0, 0, 0];
+        offsets.extend_from_slice(&samples.to_be_bytes());
+        for i in 0..samples {
+            let at = start + i * 4;
+            if wide {
+                offsets.extend_from_slice(&u64::from(at).to_be_bytes());
+            } else {
+                offsets.extend_from_slice(&at.to_be_bytes());
+            }
+        }
+        // Two non-identical runs still use one sample per chunk. Their
+        // boundaries cross different cache pages in the other tables.
+        let runs = words(b"stsc", &[0, 2, 1, 1, 1, samples / 2, 1, 1]);
+        let tables = join(
+            b"stbl",
+            &[
+                description,
+                words(b"stsz", &sizes),
+                runs,
+                atom(if wide { b"co64" } else { b"stco" }, &offsets),
+            ],
+        );
+        let minf = join(b"minf", &[references, tables]);
+        let mdia = join(b"mdia", &[atom(b"hdlr", b"\0\0\0\0\0\0\0\0soun"), minf]);
+        let track = join(b"trak", &[mdia, atom(b"free", &vec![0; padding])]);
+        [ftyp, mdat, join(b"moov", &[track])].concat()
+    }
+
+    struct Measured<'a> {
+        file: std::io::Cursor<&'a [u8]>,
+        bytes: usize,
+        largest: usize,
+        calls: usize,
+        stop_at: Option<usize>,
+        stop: &'a AtomicBool,
+    }
+
+    impl Read for Measured<'_> {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            let at = self.file.position() as usize;
+            let n = self.file.read(out)?;
+            self.bytes += n;
+            self.largest = self.largest.max(n);
+            self.calls += 1;
+            if self.stop_at.is_some_and(|stop| at <= stop && stop < at + n) {
+                self.stop.store(true, std::sync::atomic::Ordering::Release);
+            }
+            Ok(n)
+        }
+    }
+
+    impl Seek for Measured<'_> {
+        fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+            self.file.seek(pos)
+        }
+    }
+
+    fn measured<'a>(raw: &'a [u8], stop: &'a AtomicBool) -> Measured<'a> {
+        Measured {
+            file: std::io::Cursor::new(raw),
+            bytes: 0,
+            largest: 0,
+            calls: 0,
+            stop_at: None,
+            stop,
+        }
+    }
+
+    #[test]
+    fn large_nested_metadata_and_table_pages_have_exact_admission_and_bounded_reads() {
+        let stop = AtomicBool::new(false);
+        for wide in [false, true] {
+            for fixed in [false, true] {
+                let raw = large_tables(100_000, wide, fixed, 8 * 1024 * 1024);
+                assert!(verify(&raw, false).is_ok());
+                let mut reader = measured(&raw, &stop);
+                verify_reader(&mut reader, raw.len() as u64, false, &stop).unwrap();
+                assert!(reader.largest <= 32 * 1024);
+                assert!(reader.calls < 256, "{}", reader.calls);
+                assert!(reader.bytes < 1_300_000, "{}", reader.bytes);
+                println!(
+                    "MP4_METADATA_READ wide={wide} fixed={fixed} source={} read={} calls={} max_read={}",
+                    raw.len(),
+                    reader.bytes,
+                    reader.calls,
+                    reader.largest
+                );
+                let mut bad = raw.clone();
+                let at = bad
+                    .windows(4)
+                    .position(|s| s == if wide { b"co64" } else { b"stco" })
+                    .unwrap();
+                let stride = if wide { 8 } else { 4 };
+                let last = at + 12 + 99_999 * stride;
+                bad[last..last + stride].fill(255);
+                assert!(verify(&bad, false).is_err());
+                let mut reader = measured(&bad, &stop);
+                assert!(verify_reader(&mut reader, bad.len() as u64, false, &stop).is_err());
+                if !fixed {
+                    let at = raw.windows(4).position(|s| s == b"stsz").unwrap();
+                    let mut reader = measured(&raw, &stop);
+                    reader.stop_at = Some(at + 16 + 60_000 * 4);
+                    let result = verify_reader(&mut reader, raw.len() as u64, false, &stop);
+                    assert!(result.unwrap_err().contains("отменена"));
+                    stop.store(false, std::sync::atomic::Ordering::Release);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn streamed_metadata_matches_slice_oracle_for_mutations_and_exact_length() {
+        let stop = AtomicBool::new(false);
+        for (raw, video) in [
+            (fixture(), false),
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a").to_vec(),
+                false,
+            ),
+            (
+                include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4").to_vec(),
+                true,
+            ),
+        ] {
+            let mut random = 0x5913ac7du32;
+            for i in 0..512 {
+                let mut candidate = raw.clone();
+                random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+                let at = random as usize % candidate.len();
+                candidate[at] ^= 1 << (i % 8);
+                let expected = verify(&candidate, video).is_ok();
+                let mut reader = measured(&candidate, &stop);
+                assert_eq!(
+                    verify_reader(&mut reader, candidate.len() as u64, video, &stop).is_ok(),
+                    expected,
+                    "mutation {i} at {at}"
+                );
+            }
+            for length in [raw.len() - 1, raw.len() + 1] {
+                let mut reader = measured(&raw, &stop);
+                assert!(verify_reader(&mut reader, length as u64, video, &stop).is_err());
+            }
+            let mut reader = measured(&raw, &stop);
+            assert!(
+                verify_reader_with_limit(&mut reader, raw.len() as u64, video, &stop, 1).is_err()
+            );
+            stop.store(true, std::sync::atomic::Ordering::Release);
+            assert!(verify_reader(&mut reader, raw.len() as u64, video, &stop).is_err());
+            stop.store(false, std::sync::atomic::Ordering::Release);
+        }
     }
 }

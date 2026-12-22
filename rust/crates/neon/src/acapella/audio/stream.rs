@@ -476,18 +476,19 @@ mod tests {
         assert_eq!(out, [0; 3]);
     }
 
-
     #[test]
     fn recent_seek_cache_replays_exact_pcm_without_reopening_and_cold_seek_still_validates() {
         let stop = AtomicBool::new(false);
-        let samples: Vec<i16> = (0..700_000)
-            .map(|i| (i * 31 % 65521) as i16)
-            .collect();
+        let samples: Vec<i16> = (0..700_000).map(|i| (i * 31 % 65521) as i16).collect();
         let opens = Cell::new(0);
         let mut source = ExactStream::prepare(
             |_: &AtomicBool| {
                 opens.set(opens.get() + 1);
-                Ok(Mock { samples: &samples, position: 0, chunk: 173 })
+                Ok(Mock {
+                    samples: &samples,
+                    position: 0,
+                    chunk: 173,
+                })
             },
             &stop,
         )
@@ -523,7 +524,8 @@ mod tests {
     fn rolling_history_matches_uncached_adapter_for_mixed_partitions_and_seeks() {
         let stop = AtomicBool::new(false);
         let samples: Vec<_> = (0..80_000).map(|i| (i * 71) as i16).collect();
-        let mut reference = ExactStream::prepare(|_: &AtomicBool| Ok(mock(&samples)), &stop).unwrap();
+        let mut reference =
+            ExactStream::prepare(|_: &AtomicBool| Ok(mock(&samples)), &stop).unwrap();
         let mut cached = ExactStream::prepare(|_: &AtomicBool| Ok(mock(&samples)), &stop)
             .unwrap()
             .with_recent_seek_cache()

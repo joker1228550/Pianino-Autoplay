@@ -101,7 +101,12 @@ mod tests {
                 let mut output = [-1; 19];
                 let count = history.copy(start, &mut output);
                 assert_eq!(count as u64, end - start);
-                assert!(output[..count].iter().enumerate().all(|(i, &v)| v == (start + i as u64) as i16));
+                assert!(
+                    output[..count]
+                        .iter()
+                        .enumerate()
+                        .all(|(i, &v)| v == (start + i as u64) as i16)
+                );
                 assert!(output[count..].iter().all(|&v| v == -1));
             }
             if first != 0 {
