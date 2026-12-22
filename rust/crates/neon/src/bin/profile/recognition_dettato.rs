@@ -137,7 +137,7 @@ impl Store {
 
     pub(super) fn validate_all(
         &mut self,
-        source: &mut audio::SourceBytes<'_>,
+        source: &mut audio::SourceReader<impl Read + Seek>,
         stop: &AtomicBool,
     ) -> Result<()> {
         let chunks = dettato::chunks_at_rate(source.frames(), source.rate() as usize)?;
@@ -230,7 +230,7 @@ impl Segments for Store {
 pub(super) fn cpu_resume_target(
     job: &Job,
     attempt: u32,
-    source: &mut audio::SourceBytes<'_>,
+    source: &mut audio::SourceReader<impl Read + Seek>,
     stop: &AtomicBool,
 ) -> Result<(&'static str, usize)> {
     let path = job.path.join(DIR);
@@ -274,9 +274,9 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
         println!("status=checkpoint-absent\nwrites=none\nactivation=none");
         return Ok(());
     }
-    let bytes = job.input()?;
+    let input = job.verified_input()?;
     let stop = AtomicBool::new(false);
-    let mut source = audio::SourceBytes::open(&bytes, &stop)?;
+    let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, &stop)?;
     let identity = identity(&job, &source)?;
     // Inspect the current attempt's preserved pending file as historical.
     // This path never writes, even at the 64-attempt limit.
@@ -293,7 +293,7 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     Ok(())
 }
 
-fn identity(job: &Job, source: &audio::SourceBytes<'_>) -> Result<Identity> {
+fn identity(job: &Job, source: &audio::SourceReader<impl Read + Seek>) -> Result<Identity> {
     Identity::new(
         job.hash,
         job.spec.input,
@@ -311,9 +311,9 @@ pub(super) fn run(
     checkpoint: Option<bool>,
 ) -> Result<()> {
     checked_path(model)?;
-    let phase = run_context(root, id, n, EngineKind::Dettato, |job, bytes, stop| {
+    let phase = run_verified_context(root, id, n, EngineKind::Dettato, |job, input, stop| {
         let work = || -> Result<Analysis> {
-            let mut source = audio::SourceBytes::open(bytes, stop)?;
+            let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, stop)?;
             let rate = source.rate();
             let samples = source.frames();
             // Verified pinned weights are mandatory even when all segments

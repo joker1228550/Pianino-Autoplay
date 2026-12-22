@@ -1,0 +1,90 @@
+name: Pianino verified streaming inference and original model queue proof
+on:
+  push:
+    branches: ['verification/recognition-streaming-inference-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-streaming-inference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+  native:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187
+      - name: Immutable reader, both decoders, actual queue and checkpoint state machine
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-neon --lib recognition
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue -- --test-threads=1
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Require actual verified-reader and digest test identities
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::verified_reader -- --test-threads=1 | tee "$RUNNER_TEMP/reader-tests.log"
+          grep -F '2 passed; 0 failed;' "$RUNNER_TEMP/reader-tests.log"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cargo test --release --frozen -p pianino-neon --bin pianino-profile actual_system_sha256_known_vectors_and_incremental_boundaries | tee "$RUNNER_TEMP/cng-tests.log"
+            grep -F '1 passed; 0 failed;' "$RUNNER_TEMP/cng-tests.log"
+          fi
+      - name: Pinned original Dettato weights and actual interrupted/resumed queue
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_queue_acceptance.py self-test
+          python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$RUNNER_TEMP/streaming-dettato"
+          python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$RUNNER_TEMP/streaming-dettato" --worker "rust/target/release/pianino-profile$suffix" --host "rust/target/release/pianino-recognize$suffix"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: streaming-inference-${{ matrix.os }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/reader-tests.log
+            ${{ runner.temp }}/cng-tests.log
+            ${{ runner.temp }}/streaming-dettato/evidence/**
+          retention-days: 14

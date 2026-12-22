@@ -11,6 +11,9 @@ use pianino_midi::project_file::{sha256, sha256_reader};
 #[path = "recognition_file_digest.rs"]
 mod file_digest;
 use file_digest::{FileDigest, digest_reader};
+#[path = "recognition_verified_reader.rs"]
+mod verified_reader;
+use verified_reader::VerifiedReader;
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::options::{BasicPitch, Options};
@@ -688,6 +691,31 @@ impl Job {
             },
         )?;
         Ok(())
+    }
+
+    /// Retain an open, read-only descriptor and an immutable block ledger
+    /// bound to the approved complete image. Even a later same-size write
+    /// cannot deliver unapproved bytes to either model.
+    fn verified_input(&self) -> Result<VerifiedReader<fs::File>> {
+        self.verify_input()?;
+        let stop = AtomicBool::new(false);
+        verify::with_stable_file(
+            &probe(self.path.join("input.wav"), "recognition-queue"),
+            MAX_WAV,
+            |file, size| {
+                if size != self.spec.bytes {
+                    return Err(BAD);
+                }
+                VerifiedReader::open(
+                    file.try_clone().map_err(|_| BAD)?,
+                    size,
+                    self.spec.input,
+                    &stop,
+                )
+                .map_err(|_| BAD)
+            },
+        )
+        .map_err(Into::into)
     }
 
     fn generations(&self) -> Result<u32> {
@@ -1836,12 +1864,20 @@ enum Analysis {
 
 #[cfg(test)]
 fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
-    infer_inner(model, bytes, stop, BasicPitch::default(), None)
+    infer_inner(
+        model,
+        &mut std::io::Cursor::new(bytes),
+        bytes.len() as u64,
+        stop,
+        BasicPitch::default(),
+        None,
+    )
 }
 
 fn infer_inner(
     model: &Path,
-    bytes: &[u8],
+    input: &mut (impl Read + Seek),
+    size: u64,
     stop: &AtomicBool,
     options: BasicPitch,
     checkpoints: Option<(&Job, u32, bool)>,
@@ -1851,7 +1887,7 @@ fn infer_inner(
             return Err(CANCELLED.into());
         }
         let model = Model::load(&read(model, 230_444)?)?;
-        let pcm = audio::read_compatible_wav_bytes(bytes, stop)?;
+        let pcm = audio::read_compatible_wav_reader(input, size, stop)?;
         let notes = if let Some((job, attempt, resume)) = checkpoints {
             use pianino_recognition::checkpoint::Identity;
             let identity = Identity::new(job.hash, job.spec.input, &pcm, stop)?;
@@ -1920,12 +1956,36 @@ fn run_with(
     })
 }
 
+#[cfg(test)]
 fn run_context(
     root: &Path,
     id: &str,
     n: u32,
     engine: EngineKind,
     work: impl FnOnce(&Job, &[u8], &AtomicBool) -> Analysis,
+) -> Result<Phase> {
+    run_context_with(root, id, n, engine, Job::input, |job, bytes, stop| {
+        work(job, bytes, stop)
+    })
+}
+
+fn run_verified_context(
+    root: &Path,
+    id: &str,
+    n: u32,
+    engine: EngineKind,
+    work: impl FnOnce(&Job, &mut VerifiedReader<fs::File>, &AtomicBool) -> Analysis,
+) -> Result<Phase> {
+    run_context_with(root, id, n, engine, Job::verified_input, work)
+}
+
+fn run_context_with<T>(
+    root: &Path,
+    id: &str,
+    n: u32,
+    engine: EngineKind,
+    load: impl FnOnce(&Job) -> Result<T>,
+    work: impl FnOnce(&Job, &mut T, &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
     let queue = Queue::open(root)?;
     if queue.engine != engine {
@@ -1936,7 +1996,7 @@ fn run_context(
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
-    let input = job.input()?;
+    let mut input = load(&job)?;
     {
         let _transition = attempt.lock()?;
         if attempt.status()? != Phase::Queued {
@@ -1970,7 +2030,7 @@ fn run_context(
                 }
             }
         });
-        let result = work(&job, &input, &stop);
+        let result = work(&job, &mut input, &stop);
         let _ = done.send(());
         result
     });
@@ -2064,13 +2124,13 @@ fn run_context(
 
 fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
     checked_path(model)?;
-    let phase = run_context(
+    let phase = run_verified_context(
         root,
         id,
         n,
         EngineKind::BasicPitch,
-        |job, bytes, stop| match job.spec.basic_options() {
-            Ok(options) => infer_inner(model, bytes, stop, options, None),
+        |job, input, stop| match job.spec.basic_options() {
+            Ok(options) => infer_inner(model, input, job.spec.bytes, stop, options, None),
             Err(_) => Analysis::Failed,
         },
     )?;
@@ -2080,13 +2140,20 @@ fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
 
 fn run_checkpoint(root: &Path, id: &str, n: u32, model: &Path, resume: bool) -> Result<()> {
     checked_path(model)?;
-    let phase = run_context(
+    let phase = run_verified_context(
         root,
         id,
         n,
         EngineKind::BasicPitch,
-        |job, bytes, stop| match job.spec.basic_options() {
-            Ok(options) => infer_inner(model, bytes, stop, options, Some((job, n, resume))),
+        |job, input, stop| match job.spec.basic_options() {
+            Ok(options) => infer_inner(
+                model,
+                input,
+                job.spec.bytes,
+                stop,
+                options,
+                Some((job, n, resume)),
+            ),
             Err(_) => Analysis::Failed,
         },
     )?;

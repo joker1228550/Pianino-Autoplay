@@ -1210,3 +1210,44 @@ fn single_pass_stage_and_previous_two_pass_stage_are_byte_identical() {
         plan.prepared.bytes
     );
 }
+
+#[test]
+fn verified_worker_uses_same_pcm_and_rejects_unapproved_input_before_start() {
+    let f = Fixture::with_samples(100_003);
+    let q = Queue::open(&f.queue).unwrap();
+    let job = q.job(ID).unwrap();
+    let stop = AtomicBool::new(false);
+    let original = job.input().unwrap();
+    let expected = audio::read_compatible_wav_bytes(&original, &stop).unwrap();
+    let phase = run_verified_context(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |job, input, stop| {
+            let got = audio::read_compatible_wav_reader(input, job.spec.bytes, stop).unwrap();
+            assert_eq!(got.len(), expected.len());
+            assert!(
+                got.iter()
+                    .zip(&expected)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+            Analysis::Empty { samples: got.len() }
+        },
+    )
+    .unwrap();
+    assert_eq!(phase, Phase::NoNotes);
+    retry(&f.queue, ID, 1).unwrap();
+    let path = job.path.join("input.wav");
+    let mut changed = original.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    fs::write(&path, &changed).unwrap();
+    assert!(
+        run_verified_context(&f.queue, ID, 2, EngineKind::BasicPitch, |_, _, _| {
+            panic!("tampered image reached analysis")
+        })
+        .is_err()
+    );
+    assert_eq!(f.phase(2), Phase::Queued);
+    fs::write(&path, &original).unwrap();
+}
