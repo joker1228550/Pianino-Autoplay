@@ -1000,3 +1000,42 @@ fn killed_source_add_has_only_unpublished_stage_or_complete_live_job() {
     }
     assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
 }
+
+#[test]
+fn expanded_basic_pitch_rate_keeps_original_range_and_checkpoint_identity_after_reopen() {
+    let f = Fixture::with_samples(4800);
+    let mut original = f.bytes.clone();
+    original[24..28].copy_from_slice(&48_000u32.to_le_bytes());
+    original[28..32].copy_from_slice(&96_000u32.to_le_bytes());
+    for (i, frame) in original[44..].chunks_exact_mut(2).enumerate() {
+        frame.copy_from_slice(&((i % 111) as i16 - 55).to_le_bytes());
+    }
+    fs::write(&f.wav, &original).unwrap();
+    let request = Selection {
+        start_us: 10_001,
+        end_us: Some(90_001),
+    };
+    let options = Options::for_engine("basic-pitch").unwrap();
+    let plan = range_plan_options(&Queue::open(&f.queue).unwrap(), &f.wav, request, Some(options)).unwrap();
+    let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false)).unwrap();
+    assert_eq!((assessment.rate, assessment.frames), (48000, 3840));
+    assert_eq!((plan.prepared.span.first, plan.prepared.span.end), (481, 4321));
+    assert!(assessment.signal > 0);
+    let expected = audio::read_compatible_wav_bytes(&plan.prepared.bytes, &AtomicBool::new(false)).unwrap();
+    assert_eq!(expected.len(), 1764);
+    let hash = hex(&plan.digest);
+    add_options(&f.queue, OTHER, &f.wav, &hash, request, Some(options)).unwrap();
+    fs::remove_file(&f.wav).unwrap();
+    let job = Queue::open(&f.queue).unwrap().job(OTHER).unwrap();
+    let retained = job.input().unwrap();
+    assert_eq!(retained, plan.prepared.bytes);
+    assert_eq!(fs::read(job.path.join("source.wav")).unwrap(), original);
+    let stop = AtomicBool::new(false);
+    let replay = audio::read_compatible_wav_bytes(&retained, &stop).unwrap();
+    assert!(replay.iter().map(|x| x.to_bits()).eq(expected.iter().map(|x| x.to_bits())));
+    let identity = || pianino_recognition::checkpoint::Identity::new(job.hash, job.spec.input, &replay, &stop).unwrap();
+    drop(recognition_checkpoint::Store::open(&job, 1, false, identity()).unwrap());
+    let restored = recognition_checkpoint::Store::open(&job, 2, true, identity()).unwrap();
+    assert_eq!(restored.completed(), 0);
+    assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
+}

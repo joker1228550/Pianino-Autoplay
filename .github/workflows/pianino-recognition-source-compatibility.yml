@@ -42,3 +42,52 @@ jobs:
       - name: Formatter
         if: always() && runner.os == 'Linux'
         run: cargo fmt --all --check
+
+  original-model:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore exact 3.18.7 source model and piano bank
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'source-rate3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned source unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+      - name: Build real recognition host, native worker, UI and renderer
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo build --release --frozen -p pianino-recognition -p pianino-neon -p pianino-preview --bins
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Actual original model and independent exact queue readback
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'source-rate3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          & "$bin/pianino-probe.exe" "$root/piano.bin" 'rust/fixtures/p06-dusk.mid' "$root/dusk.wav"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano render failed' }
+          python -B rust/baseline/tools/recognition_source_compatibility.py "$bin/pianino-profile.exe" "$bin/pianino-recognize.exe" "$bin/pianino-neon.exe" "$root/CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx" "$root/dusk.wav" 'rust/fixtures/p06-transcribed.mid' "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual model source rate acceptance failed' }
+      - name: Retain actual result receipts and native frame
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-source-rate-proof
+          path: |
+            ${{ runner.temp }}/source-rate3187/proof/check.json
+            ${{ runner.temp }}/source-rate3187/proof/source-preflight.png
+            ${{ runner.temp }}/source-rate3187/proof/*.mid
+          retention-days: 7
