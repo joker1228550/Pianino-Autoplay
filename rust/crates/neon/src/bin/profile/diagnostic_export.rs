@@ -113,13 +113,11 @@ fn runtime(profile: &Path) -> Result<String> {
     }
     let guard = destination::Directory::acquire(&directory)?;
     let mut names = BTreeMap::<String, Vec<(usize, std::path::PathBuf)>>::new();
-    let mut scanned = 0usize;
     let mut skipped = 0usize;
-    for entry in fs::read_dir(&directory).map_err(|_| BAD)? {
+    for (scanned, entry) in fs::read_dir(&directory).map_err(|_| BAD)?.enumerate() {
         if scanned >= MAX_FILES {
             return Err("Слишком много журналов; сохранённые журналы не урезаны.".into());
         }
-        scanned += 1;
         let entry = entry.map_err(|_| BAD)?;
         let name = entry.file_name();
         if let Some((identity, part)) = name.to_str().and_then(journal_part) {
