@@ -118,9 +118,7 @@ impl Routes {
                 }
                 42 + n
             } else {
-                if !(1..=2).contains(&number.len())
-                    || !number.bytes().all(|b| b.is_ascii_digit())
-                {
+                if !(1..=2).contains(&number.len()) || !number.bytes().all(|b| b.is_ascii_digit()) {
                     return Err("Неизвестный маршрут ТЗ.");
                 }
                 let n = number.parse::<usize>().map_err(|_| BAD)?;
@@ -718,9 +716,7 @@ mod writer {
         let mut comments: Option<File> = None;
         let mut comment_bytes = 0u64;
         for entry in receiver {
-            if progress.bytes.load(Ordering::Acquire) + (V2_PAYLOAD + HASH) as u64
-                > MAX_RAW_BYTES
-            {
+            if progress.bytes.load(Ordering::Acquire) + (V2_PAYLOAD + HASH) as u64 > MAX_RAW_BYTES {
                 return Err(io::Error::other("Diagnostic journal size limit"));
             }
             sequence += 1;
@@ -730,7 +726,9 @@ mod writer {
             if let Some(comment) = &entry.comment {
                 let line = format!(
                     "event={sequence};routes={};result={}\n{}\n\n",
-                    entry.routes.label(), entry.finding.label(), comment
+                    entry.routes.label(),
+                    entry.finding.label(),
+                    comment
                 );
                 if comment_bytes + line.len() as u64 > MAX_COMMENT_BYTES {
                     return Err(io::Error::other("Diagnostic comment size limit"));
@@ -754,8 +752,13 @@ mod writer {
             // Preserve already written events through an ordinary process
             // interruption; physical power-loss safety is not assumed.
             file.sync_data()?;
-            progress.bytes.fetch_add((V2_PAYLOAD + HASH) as u64, Ordering::Release);
-            if matches!(entry.event.kind, Kind::ManualStart | Kind::ManualStop | Kind::ManualMarker) {
+            progress
+                .bytes
+                .fetch_add((V2_PAYLOAD + HASH) as u64, Ordering::Release);
+            if matches!(
+                entry.event.kind,
+                Kind::ManualStart | Kind::ManualStop | Kind::ManualMarker
+            ) {
                 progress.boundaries.fetch_add(1, Ordering::Release);
             }
         }
@@ -806,7 +809,13 @@ mod writer {
             })
         }
 
-        fn envelope(&self, event: Event, routes: Routes, finding: Finding, comment: Option<String>) -> Entry {
+        fn envelope(
+            &self,
+            event: Event,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> Entry {
             Entry {
                 event,
                 elapsed_ms: self.started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
@@ -820,7 +829,13 @@ mod writer {
             self.send_entry(event, self.routes, Finding::None, None)
         }
 
-        fn send_entry(&mut self, event: Event, routes: Routes, finding: Finding, comment: Option<String>) -> bool {
+        fn send_entry(
+            &mut self,
+            event: Event,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
             let entry = self.envelope(event, routes, finding, comment);
             match self.sender.as_ref().map(|sender| sender.try_send(entry)) {
                 Some(Ok(())) => true,
@@ -866,21 +881,37 @@ mod writer {
 
         /// Queue an explicit, content-free marker even if the state has not changed.
         /// Success means queued, not yet synced by the background writer.
-        pub(crate) fn mark(&mut self, state: Snapshot, finding: Finding, comment: Option<String>) -> bool {
+        pub(crate) fn mark(
+            &mut self,
+            state: Snapshot,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
             if finding == Finding::None
                 || (!self.manual_open && (finding != Finding::Failure || comment.is_some()))
-                || comment.as_ref().is_some_and(|c| private_comment(c).ok().flatten().as_deref() != Some(c.as_str()))
+                || comment.as_ref().is_some_and(|c| {
+                    private_comment(c).ok().flatten().as_deref() != Some(c.as_str())
+                })
             {
                 return false;
             }
             self.explicit(Kind::ManualMarker, state, self.routes, finding, comment)
         }
 
-        pub(crate) fn manual_boundary(&mut self, start: bool, state: Snapshot, selected: Routes) -> bool {
+        pub(crate) fn manual_boundary(
+            &mut self,
+            start: bool,
+            state: Snapshot,
+            selected: Routes,
+        ) -> bool {
             if self.manual_open == start || (start && (selected.is_empty() || !selected.valid())) {
                 return false;
             }
-            let kind = if start { Kind::ManualStart } else { Kind::ManualStop };
+            let kind = if start {
+                Kind::ManualStart
+            } else {
+                Kind::ManualStop
+            };
             let routes = if start { selected } else { self.routes };
             if !self.explicit(kind, state, routes, Finding::None, None) {
                 return false;
@@ -915,17 +946,32 @@ mod writer {
             }
         }
 
-        fn explicit(&mut self, kind: Kind, state: Snapshot, routes: Routes, finding: Finding, comment: Option<String>) -> bool {
+        fn explicit(
+            &mut self,
+            kind: Kind,
+            state: Snapshot,
+            routes: Routes,
+            finding: Finding,
+            comment: Option<String>,
+        ) -> bool {
             self.observe(state);
-            if self.previous.is_none() || !state.valid() || self.progress.failed.load(Ordering::Acquire) {
+            if self.previous.is_none()
+                || !state.valid()
+                || self.progress.failed.load(Ordering::Acquire)
+            {
                 return false;
             }
-            let queued = self.send_entry(Event {
-                kind,
-                time_ms: clock(),
-                state,
-                lost: 0,
-            }, routes, finding, comment);
+            let queued = self.send_entry(
+                Event {
+                    kind,
+                    time_ms: clock(),
+                    state,
+                    lost: 0,
+                },
+                routes,
+                finding,
+                comment,
+            );
             if queued {
                 self.boundaries = self.boundaries.saturating_add(1);
             } else {
@@ -941,31 +987,46 @@ mod writer {
             if let Some(sender) = self.sender.take() {
                 if self.previous.is_none() && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(self.envelope(Event {
-                            kind: Kind::Started,
-                            time_ms: clock(),
-                            state,
-                            lost: 0,
-                        }, Routes::default(), Finding::None, None))
+                        .send(self.envelope(
+                            Event {
+                                kind: Kind::Started,
+                                time_ms: clock(),
+                                state,
+                                lost: 0,
+                            },
+                            Routes::default(),
+                            Finding::None,
+                            None,
+                        ))
                         .is_ok();
                 }
                 if self.lost != 0 && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(self.envelope(Event {
-                            kind: Kind::LostEvents,
-                            time_ms: clock(),
-                            state,
-                            lost: self.lost,
-                        }, self.routes, Finding::None, None))
+                        .send(self.envelope(
+                            Event {
+                                kind: Kind::LostEvents,
+                                time_ms: clock(),
+                                state,
+                                lost: self.lost,
+                            },
+                            self.routes,
+                            Finding::None,
+                            None,
+                        ))
                         .is_ok();
                 }
                 good &= sender
-                    .send(self.envelope(Event {
-                        kind,
-                        time_ms: clock(),
-                        state,
-                        lost: 0,
-                    }, self.routes, Finding::None, None))
+                    .send(self.envelope(
+                        Event {
+                            kind,
+                            time_ms: clock(),
+                            state,
+                            lost: 0,
+                        },
+                        self.routes,
+                        Finding::None,
+                        None,
+                    ))
                     .is_ok();
             } else {
                 good = false;
@@ -992,13 +1053,29 @@ mod tests {
 
     #[test]
     fn route_validation_and_private_comment_are_bounded() {
-        assert_eq!(Routes::parse("t43.46, T1; T18 T18").unwrap().label(), "T01,T18,T43.46");
-        for bad in ["", "T00", "T44", "T43.00", "T43.47", "T18.01", "T43.1", "other", "T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13"] {
+        assert_eq!(
+            Routes::parse("t43.46, T1; T18 T18").unwrap().label(),
+            "T01,T18,T43.46"
+        );
+        for bad in [
+            "",
+            "T00",
+            "T44",
+            "T43.00",
+            "T43.47",
+            "T18.01",
+            "T43.1",
+            "other",
+            "T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13",
+        ] {
             assert!(Routes::parse(bad).is_err(), "{bad}");
         }
         assert!(private_comment("a\nb").is_err());
         assert!(private_comment(&"x".repeat(257)).is_err());
-        assert_eq!(private_comment("  note  ").unwrap().as_deref(), Some("note"));
+        assert_eq!(
+            private_comment("  note  ").unwrap().as_deref(),
+            Some("note")
+        );
     }
 
     #[test]
@@ -1006,8 +1083,16 @@ mod tests {
         let a = Routes::parse("T18,T43.05").unwrap();
         let b = Routes::parse("T24").unwrap();
         let make = |kind, elapsed_ms, routes, finding| Entry {
-            event: Event { kind, time_ms: 100, state: Snapshot::default(), lost: 0 },
-            elapsed_ms, routes, finding, comment: None,
+            event: Event {
+                kind,
+                time_ms: 100,
+                state: Snapshot::default(),
+                lost: 0,
+            },
+            elapsed_ms,
+            routes,
+            finding,
+            comment: None,
         };
         let encode = |entries: &[Entry]| {
             let mut raw = header_with_magic(100, MAGIC_V2);
@@ -1020,15 +1105,57 @@ mod tests {
         let start = || make(Kind::ManualStart, 10, a, Finding::None);
         let end = || make(Kind::ManualStop, 30, a, Finding::None);
         let close = || make(Kind::Closed, 40, Routes::default(), Finding::None);
-        let good = encode(&[started(), start(), make(Kind::ManualMarker, 20, a, Finding::Blocked), end(), close()]);
+        let good = encode(&[
+            started(),
+            start(),
+            make(Kind::ManualMarker, 20, a, Finding::Blocked),
+            end(),
+            close(),
+        ]);
         let decoded = decode(&good).unwrap();
         assert!(!decoded.incomplete);
-        assert!(decoded.text.contains("routes=T18,T43.05;result=reported-blocked"));
-        assert!(decoded.text.contains("manual.route=T18;reported-failure=0;reported-pass=0;reported-blocked=1"));
-        assert!(decode(&encode(&[started(), start(), make(Kind::ManualMarker, 20, b, Finding::Passed)])).is_err());
-        assert!(decode(&encode(&[started(), start(), make(Kind::ManualMarker, 9, a, Finding::Failure)])).is_err());
-        assert!(decode(&encode(&[started(), make(Kind::Changed, 20, Routes::default(), Finding::Passed)])).is_err());
-        assert!(decode(&encode(&[started(), start(), make(Kind::Closed, 40, a, Finding::None)])).unwrap().incomplete);
+        assert!(
+            decoded
+                .text
+                .contains("routes=T18,T43.05;result=reported-blocked")
+        );
+        assert!(
+            decoded
+                .text
+                .contains("manual.route=T18;reported-failure=0;reported-pass=0;reported-blocked=1")
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::ManualMarker, 20, b, Finding::Passed)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::ManualMarker, 9, a, Finding::Failure)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                make(Kind::Changed, 20, Routes::default(), Finding::Passed)
+            ]))
+            .is_err()
+        );
+        assert!(
+            decode(&encode(&[
+                started(),
+                start(),
+                make(Kind::Closed, 40, a, Finding::None)
+            ]))
+            .unwrap()
+            .incomplete
+        );
         assert!(decode(&good[..good.len() - 1]).unwrap().incomplete);
     }
 
@@ -1150,7 +1277,14 @@ mod tests {
         let routes = Routes::parse("T18,T43.05").unwrap();
         assert!(first.manual_boundary(true, Snapshot::default(), routes));
         assert!(!first.manual_boundary(true, Snapshot::default(), routes));
-        assert!(first.mark(Snapshot { phase: 2, ..Snapshot::default() }, Finding::Failure, Some("PRIVATE_COMMENT_TEST".into())));
+        assert!(first.mark(
+            Snapshot {
+                phase: 2,
+                ..Snapshot::default()
+            },
+            Finding::Failure,
+            Some("PRIVATE_COMMENT_TEST".into())
+        ));
         assert!(first.mark(Snapshot::default(), Finding::Passed, None));
         assert!(first.manual_boundary(false, Snapshot::default(), Routes::default()));
         assert!(!first.manual_boundary(false, Snapshot::default(), Routes::default()));
@@ -1164,14 +1298,29 @@ mod tests {
             .map(|path| decode(&fs::read(path).unwrap()).unwrap())
             .collect();
         assert_eq!(logs.len(), 2);
-        assert!(logs.iter().all(|log| !log.text.contains("PRIVATE_COMMENT_TEST")));
-        assert!(logs.iter().any(|log| log.text.contains("manual.route=T18;reported-failure=1;reported-pass=1")
-            && log.text.contains("manual.route=T43.05;reported-failure=1;reported-pass=1")
-            && log.text.contains("comment=local-only")));
-        let notes = fs::read_dir(&dir).unwrap().map(|entry| entry.unwrap().path())
-            .filter(|path| path.to_string_lossy().ends_with(".pncomment.txt")).collect::<Vec<_>>();
+        assert!(
+            logs.iter()
+                .all(|log| !log.text.contains("PRIVATE_COMMENT_TEST"))
+        );
+        assert!(logs.iter().any(|log| {
+            log.text
+                .contains("manual.route=T18;reported-failure=1;reported-pass=1")
+                && log
+                    .text
+                    .contains("manual.route=T43.05;reported-failure=1;reported-pass=1")
+                && log.text.contains("comment=local-only")
+        }));
+        let notes = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.to_string_lossy().ends_with(".pncomment.txt"))
+            .collect::<Vec<_>>();
         assert_eq!(notes.len(), 1);
-        assert!(fs::read_to_string(&notes[0]).unwrap().contains("PRIVATE_COMMENT_TEST"));
+        assert!(
+            fs::read_to_string(&notes[0])
+                .unwrap()
+                .contains("PRIVATE_COMMENT_TEST")
+        );
         assert!(logs.iter().all(|log| !log.incomplete));
         assert!(logs.iter().any(|log| {
             log.text.contains("kind=manual-start;")

@@ -513,14 +513,22 @@ impl Panel {
                 };
                 match comment {
                     Err(error) => Err(error),
-                    Ok(comment) if super::mark_diagnostics(self.owner, finding, comment.clone()) => {
+                    Ok(comment)
+                        if super::mark_diagnostics(self.owner, finding, comment.clone()) =>
+                    {
                         put(self.hwnd, COMMENT, "");
                         self.invalidate();
-                        put(self.hwnd, STATUS,
-                            "Результат пользователя поставлен в очередь. Комментарий остаётся локально, в ZIP попадает только тип отметки.");
+                        put(
+                            self.hwnd,
+                            STATUS,
+                            "Результат пользователя поставлен в очередь. Комментарий остаётся локально, в ZIP попадает только тип отметки.",
+                        );
                         Ok(())
                     }
-                    Ok(_) => Err("Не удалось поставить отметку: журнал недоступен или очередь занята.".into()),
+                    Ok(_) => Err(
+                        "Не удалось поставить отметку: журнал недоступен или очередь занята."
+                            .into(),
+                    ),
                 }
             }
             PREVIEW => self.begin(Action::Preview),
@@ -573,13 +581,25 @@ fn controls() -> [Control; 29] {
         rect: [18, y, 724, 26],
     };
     [
-        label(201, "Профиль: версия, очередь, технические журналы, акапелла и объём данных", 8),
+        label(
+            201,
+            "Профиль: версия, очередь, технические журналы, акапелла и объём данных",
+            8,
+        ),
         edit(PROFILE, 30),
         button(PICK_PROFILE, "Выбрать…", 636, 28, 106, 30),
-        check(RECOGNITION_ON, "Добавить очередь распознавания — выбрать её корневую папку", 61),
+        check(
+            RECOGNITION_ON,
+            "Добавить очередь распознавания — выбрать её корневую папку",
+            61,
+        ),
         edit(RECOGNITION, 89),
         button(PICK_RECOGNITION, "Выбрать…", 636, 87, 106, 30),
-        check(ATTEMPT_ON, "Добавить состояние выбранной попытки переноса", 120),
+        check(
+            ATTEMPT_ON,
+            "Добавить состояние выбранной попытки переноса",
+            120,
+        ),
         edit(ATTEMPT, 148),
         button(PICK_ATTEMPT, "Выбрать…", 636, 146, 106, 30),
         label(202, "Новая папка для локального отчёта", 178),
@@ -590,25 +610,40 @@ fn controls() -> [Control; 29] {
         button(CANCEL, "Отмена", 506, 232, 113, 30),
         button(CLOSE, "Закрыть", 629, 232, 113, 30),
         Control {
-            id: ROUTE_LABEL, class: "STATIC", text: "Маршруты ТЗ (T18, T43.05)", style: 0,
+            id: ROUTE_LABEL,
+            class: "STATIC",
+            text: "Маршруты ТЗ (T18, T43.05)",
+            style: 0,
             rect: [18, 274, 246, 20],
         },
         Control {
-            id: ROUTES, class: "EDIT", text: "", style: 0x00810080,
+            id: ROUTES,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
             rect: [274, 269, 468, 26],
         },
         Control {
-            id: COMMENT_LABEL, class: "STATIC", text: "Комментарий · только локально", style: 0,
+            id: COMMENT_LABEL,
+            class: "STATIC",
+            text: "Комментарий · только локально",
+            style: 0,
             rect: [18, 304, 246, 20],
         },
         Control {
-            id: COMMENT, class: "EDIT", text: "", style: 0x00810080,
+            id: COMMENT,
+            class: "EDIT",
+            text: "",
+            style: 0x00810080,
             rect: [274, 299, 468, 26],
         },
         button(MANUAL_START, "Начать проверку", 18, 331, 177, 30),
         button(MANUAL_STOP, "Закончить проверку", 205, 331, 195, 30),
         Control {
-            id: MANUAL_STATUS, class: "STATIC", text: "", style: 0,
+            id: MANUAL_STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
             rect: [410, 329, 332, 36],
         },
         button(MARK, "Здесь сбой", 18, 369, 171, 29),
@@ -616,11 +651,17 @@ fn controls() -> [Control; 29] {
         button(BLOCKED, "Блокер", 380, 369, 171, 29),
         button(UNVERIFIED, "Не проверено", 561, 369, 181, 29),
         Control {
-            id: CONTENTS, class: "EDIT", text: "", style: 0x00a10844,
+            id: CONTENTS,
+            class: "EDIT",
+            text: "",
+            style: 0x00a10844,
             rect: [18, 405, 724, 99],
         },
         Control {
-            id: STATUS, class: "STATIC", text: "", style: 0,
+            id: STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
             rect: [18, 511, 724, 44],
         },
     ]

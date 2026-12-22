@@ -665,7 +665,11 @@ fn mark_diagnostics(
     })
 }
 
-fn manual_diagnostics_boundary(hwnd: Handle, start: bool, routes: crate::diagnostics::Routes) -> bool {
+fn manual_diagnostics_boundary(
+    hwnd: Handle,
+    start: bool,
+    routes: crate::diagnostics::Routes,
+) -> bool {
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
