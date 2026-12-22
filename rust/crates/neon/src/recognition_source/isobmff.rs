@@ -403,6 +403,22 @@ mod tests {
     }
 
     #[test]
+    fn actual_synthetic_aac_containers_and_wrong_extension_are_distinguished() {
+        let m4a = include_bytes!("../../../../fixtures/recognition/synthetic-aac.m4a");
+        let mp4 = include_bytes!("../../../../fixtures/recognition/synthetic-aac.mp4");
+        assert!(verify(m4a, false).is_ok());
+        assert!(verify(mp4, true).is_ok());
+        assert!(verify(mp4, false).is_err());
+        for raw in [&m4a[..], &mp4[..]] {
+            assert!(verify(&raw[..raw.len() - 1], true).is_err());
+            let mut protected = raw.to_vec();
+            let at = protected.windows(4).position(|x| x == b"mp4a").unwrap();
+            protected[at..at + 4].copy_from_slice(b"enca");
+            assert!(verify(&protected, true).is_err());
+        }
+    }
+
+    #[test]
     fn only_self_contained_unencrypted_single_track_sample_tables_are_admitted() {
         let bytes = fixture();
         assert!(verify(&bytes, false).is_ok());

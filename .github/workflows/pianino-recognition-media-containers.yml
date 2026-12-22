@@ -47,3 +47,46 @@ jobs:
       - name: Formatter
         if: always() && runner.os == 'Linux'
         run: cargo fmt --all --check
+
+  native-media:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build actual native application and worker
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo build --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Actual Windows AAC stream, HTTPS, range, picker and queue
+        working-directory: rust
+        shell: pwsh
+        run: |
+          python -B baseline/tools/recognition_media_containers.py target/debug/pianino-profile.exe target/debug/pianino-neon.exe "$env:RUNNER_TEMP/aac-proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native media proof failed' }
+      - name: Retain native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-aac-proof
+          path: |
+            ${{ runner.temp }}/aac-proof/check.json
+            ${{ runner.temp }}/aac-proof/aac-video-window.png
+          retention-days: 7
