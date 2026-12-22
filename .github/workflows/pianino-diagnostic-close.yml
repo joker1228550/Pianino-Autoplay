@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'qa/diagnostic-close-*'
+      - 'verification/manual-resource-*'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,12 @@ jobs:
           cat "$RUNNER_TEMP/rustfmt.patch"
           echo PN_RUSTFMT_PATCH_END
           git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Verify resource report and independent reader on Linux
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostics::resources::tests -- --test-threads=1
+          python -B baseline/tools/diagnostic_export_receipt.py --self-test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

@@ -1,0 +1,140 @@
+name: Pianino T34 repeated diagnostic close and resource screen
+
+on:
+  push:
+    branches:
+      - 'qa/diagnostic-cycles-*'
+      - 'verification/diagnostic-owner-lifecycle-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-diagnostic-cycles-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check exact formatting and retain only source patch
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/rustfmt.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
+          python -B Release3187/native.py prepare --root $diagnosticRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
+      - name: Build exact native Studio and companion
+        id: build
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Verify native close guard and all Windows Studio lint rules
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Studio lint failed' }
+      - name: Bind exact binaries and exercise fifty real UIA close/reopen cycles
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $diagnosticBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $diagnosticBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $diagnosticRoot $diagnosticBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic exact input binding failed' }
+          Copy-Item -LiteralPath "$diagnosticRoot/piano.bin" -Destination "$diagnosticRoot/proof/bin/piano.bin"
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$diagnosticBinary/pianino-neon.exe" "$diagnosticRoot/piano.bin" "$diagnosticRoot/proof/window" $env:GITHUB_SHA 1> "$diagnosticRoot/proof/logs/cycles.stdout.log" 2> "$diagnosticRoot/proof/logs/cycles.stderr.log"
+          $code = $LASTEXITCODE
+          Get-Content "$diagnosticRoot/proof/logs/cycles.stdout.log", "$diagnosticRoot/proof/logs/cycles.stderr.log"
+          if ($code -ne 0) {
+            $studioLog = "$diagnosticRoot/proof/window/diagnostic-export/studio.stderr.log"
+            if (Test-Path $studioLog) { Get-Content $studioLog -Tail 200 }
+            throw 'T34 repeated diagnostic close proof failed'
+          }
+      - name: Exercise real manual journal, preview, cancellation, export and close independently
+        if: always() && steps.build.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $binary = (Resolve-Path 'rust/target/release').Path
+          if (!(Test-Path "$root/piano.bin")) { throw 'Pinned piano unavailable' }
+          New-Item -ItemType Directory -Force "$root/proof/ordinary" | Out-Null
+          python -B rust/baseline/tools/diagnostic_export_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic independent controls failed' }
+          python -B rust/baseline/tools/diagnostic_export_window.py "$binary/pianino-neon.exe" "$root/piano.bin" "$root/proof/ordinary" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary diagnostic workflow failed' }
+      - name: Retain exact resource/owner proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-diagnostic-cycles-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycles.json
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/studio*.log
+            ${{ runner.temp }}/diag3187/proof/logs/cycles*.log
+            ${{ runner.temp }}/diag3187/proof/bin/**
+            ${{ runner.temp }}/diag3187/proof/ordinary/**
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-diagnostic-cycles-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently recompute transcript, PID and resource screen
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe
+          python -B rust/baseline/tools/diagnostic_export_receipt.py proof/ordinary/diagnostic-export proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe proof/bin/piano.bin "$GITHUB_SHA"

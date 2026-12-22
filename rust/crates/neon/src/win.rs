@@ -1249,10 +1249,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(result);
     }
     if msg == 0x10
-        && (!data::close_guard(hwnd, app)
+        && (!diagnostic_export::close_guard()
+            || !data::close_guard(hwnd, app)
             || !recognition::close_guard(hwnd)
             || !model_manager::close_guard()
-            || !diagnostic_export::close_guard()
             || !help::close_guard(hwnd)
             || !audio_diagnostics::close_guard(hwnd)
             || !browser_window::close_guard(hwnd))
@@ -2064,7 +2064,6 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     let mut deferred = None;
     let mut catalog_link = None;
     let mut accessible_frame = None;
-    let requested_close = msg == 0x10 && update_owner::closing();
     let mut close_routed = false;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
@@ -2106,9 +2105,10 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     });
     if msg == 0x10 {
         update_owner::close_result(hwnd, close_routed && reply.is_none());
-        if requested_close && !close_routed {
-            // A reentrant callback could not run the actual close guards.
-            // It must not fall through to DefWindowProc and approve closing.
+        if !close_routed {
+            // Ordinary and updater-requested closes must both pass all
+            // close guards. A reentrant callback that cannot borrow App
+            // cannot silently destroy the live main window.
             return 0;
         }
     }
