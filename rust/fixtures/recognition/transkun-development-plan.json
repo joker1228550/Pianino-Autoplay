@@ -1,0 +1,129 @@
+{
+  "schema": "pianino.transkun-comparison.plan.v1",
+  "purpose": "development-comparison-not-independent-holdout",
+  "source_revision": "c5cb8370e17b4a1650b5971ba87ee4b0d208e5b6",
+  "mirror_revision": "459f23609ce043ea9c5d53924823cda20123a9b0",
+  "selection": "frozen annotation-only nonoverlapping excerpts; nearest clean onset to 18% and 62% of annotated duration, closest clean end to 12 seconds, bounded 8–16 seconds",
+  "tracks": [
+    {
+      "id": "1759",
+      "class": "solo-piano",
+      "wav": [
+        34338874,
+        "4d9f959a28c24269e23cf196eb0af6e9672f3b5f"
+      ],
+      "csv": [
+        70952,
+        "4f272feffa4473622aba9889020513ea913c9056"
+      ],
+      "ranges": [
+        [
+          1470430,
+          2001886,
+          119
+        ],
+        [
+          5127134,
+          5657566,
+          94
+        ]
+      ]
+    },
+    {
+      "id": "2303",
+      "class": "solo-piano",
+      "wav": [
+        16344634,
+        "4096bc5d9c9450f48d116b85cdee2a489483fb26"
+      ],
+      "csv": [
+        29496,
+        "47c7d9b26f22c79f59abaa276275949f492450a7"
+      ],
+      "ranges": [
+        [
+          719326,
+          1245662,
+          108
+        ],
+        [
+          2470366,
+          3049438,
+          133
+        ]
+      ]
+    },
+    {
+      "id": "2556",
+      "class": "solo-piano",
+      "wav": [
+        26717242,
+        "7b7af0aee029021de5f85cd4b6142245b4f709e5"
+      ],
+      "csv": [
+        72560,
+        "b21c9c459cd79fd8a59b1fc8ee41ca3771d1fd42"
+      ],
+      "ranges": [
+        [
+          1243614,
+          1774046,
+          171
+        ],
+        [
+          4098014,
+          4626398,
+          98
+        ]
+      ]
+    },
+    {
+      "id": "2628",
+      "class": "piano-mixed",
+      "wav": [
+        21994042,
+        "17eae57ff7929b2e79e80f308a08aa867163c0b9"
+      ],
+      "csv": [
+        73570,
+        "56608f9eae0b0623e5cc601d36edaf4dc507f855"
+      ],
+      "ranges": [
+        [
+          973790,
+          1518557,
+          172
+        ],
+        [
+          3295198,
+          3823070,
+          122
+        ]
+      ]
+    },
+    {
+      "id": "2191",
+      "class": "non-piano",
+      "wav": [
+        18141754,
+        "a62d3d2ba8fbfa2fb7f818143b5e5f7b2a009702"
+      ],
+      "csv": [
+        27175,
+        "8fdb2e890a0eca72291ca7d9105e064c9f8ca964"
+      ],
+      "ranges": [
+        [
+          757726,
+          1287646,
+          68
+        ],
+        [
+          2611166,
+          3139550,
+          69
+        ]
+      ]
+    }
+  ]
+}
