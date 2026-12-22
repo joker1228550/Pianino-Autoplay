@@ -7,7 +7,7 @@ mod provider;
 mod scene;
 use super::*;
 use crate::accessibility::{
-    CaptureKind, CapturePolicy, EventDelta, Node, PollStamp, Published, Ticket,
+    CaptureKind, CapturePolicy, EventDelta, EventValue, PollStamp, Published, Ticket,
 };
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -100,11 +100,63 @@ impl Bridge {
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Arc<(Node, Node)>, i32),
+    Property(Ticket, i32, EventValue, EventValue),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
 }
+impl Event {
+    fn ticket(&self) -> Option<&Ticket> {
+        match self {
+            Self::Structure => None,
+            Self::Focus(ticket)
+            | Self::Property(ticket, ..)
+            | Self::Invoked(ticket)
+            | Self::Selected(ticket, _)
+            | Self::Text(ticket, _) => Some(ticket),
+        }
+    }
+}
+
+// Coalesce only consecutive property changes; text, selection, focus,
+// invocation and structural boundaries retain their independent order.
+fn queue_property(
+    events: &mut Vec<Event>,
+    ticket: Ticket,
+    id: i32,
+    before: EventValue,
+    after: EventValue,
+) {
+    if before == after {
+        return;
+    }
+    for index in (0..events.len()).rev() {
+        let Event::Property(old_ticket, old_id, first, last) = &mut events[index] else {
+            break;
+        };
+        if *old_ticket == ticket && *old_id == id && *last == before {
+            if *first == after {
+                events.remove(index);
+            } else {
+                *last = after;
+            }
+            return;
+        }
+    }
+    if events.len() < 128 {
+        events.push(Event::Property(ticket, id, before, after));
+    }
+}
+
+fn event_variant(value: EventValue) -> Result<ffi::Variant, ffi::Hr> {
+    Ok(match value {
+        EventValue::Text(value) => ffi::Variant::string(&value)?,
+        EventValue::Bool(value) => ffi::Variant::boolean(value),
+        EventValue::Int(value) => ffi::Variant::integer(value),
+        EventValue::Number(value) => ffi::Variant::number(value),
+    })
+}
+
 struct Request {
     ticket: Ticket,
     operation: actions::Operation,
@@ -261,6 +313,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
+        let previous_serial = state.serial_ceiling();
         let Some(old) = state.replace(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
@@ -273,7 +326,15 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         let next = &state.scene;
         let structural = !old.same_topology(next);
         if structural {
-            r.events.retain(|e| !matches!(e, Event::Structure));
+            // Pending actions and events from a replaced ancestor must not
+            // survive or cause another allocation when the outer pump flushes.
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
+            r.events.retain(|event| {
+                event
+                    .ticket()
+                    .is_some_and(|ticket| state.resolve(ticket).is_some())
+            });
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
@@ -281,11 +342,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if (previous_focus != next_focus
             || structural
                 && next_focus.is_some_and(|id| {
-                    old.context != next.context
-                        || old
-                            .node(id)
-                            .zip(next.node(id))
-                            .is_none_or(|(a, b)| !a.same_provider(b))
+                    state
+                        .ticket(id)
+                        .is_some_and(|ticket| ticket.serial > previous_serial)
                 }))
             && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
         {
@@ -319,7 +378,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             if delta.empty() {
                 continue;
             }
-            let Some(ticket) = state.ticket(&node.id) else {
+            let Some(ticket) = state
+                .ticket(&node.id)
+                .filter(|t| t.serial <= previous_serial)
+            else {
                 continue;
             };
             for event in delta.text.into_iter().flatten() {
@@ -327,12 +389,12 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     r.events.push(Event::Text(ticket.clone(), event));
                 }
             }
-            let mut pair = None;
             for property in delta.properties.into_iter().flatten() {
-                if r.events.len() < 128 {
-                    let pair = pair.get_or_insert_with(|| Arc::new((before.clone(), node.clone())));
-                    r.events
-                        .push(Event::Property(ticket.clone(), Arc::clone(pair), property));
+                if let (Some(a), Some(b)) = (
+                    EventValue::read(before, property),
+                    EventValue::read(node, property),
+                ) {
+                    queue_property(&mut r.events, ticket.clone(), property, a, b);
                 }
             }
             if let Some(selected) = delta.selection
@@ -345,18 +407,18 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.focus = None;
         }
         if structural {
-            let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
-            let stale: Vec<_> = r
-                .objects
-                .keys()
-                .copied()
-                .filter(|serial| !live_serials.contains(serial))
-                .collect();
-            for serial in stale {
-                if let Some(p) = r.objects.remove(&serial) {
-                    r.retired.push(p);
+            // Only inspect actually materialized providers. A 10,000-row
+            // scene may have a handful of COM objects; do not allocate a
+            // second tree of every semantic serial merely to retire them.
+            let retired = &mut r.retired;
+            r.objects.retain(|_, ptr| {
+                if provider::is_live(*ptr, &state) {
+                    true
+                } else {
+                    retired.push(*ptr);
+                    false
                 }
-            }
+            });
         }
         r.frame = frame;
     });
@@ -726,11 +788,7 @@ pub fn flush() {
     for event in events {
         let ticket = match &event {
             Event::Structure => bridge.lock().ticket("pianino.studio"),
-            Event::Focus(t)
-            | Event::Property(t, ..)
-            | Event::Invoked(t)
-            | Event::Selected(t, _) => Some(t.clone()),
-            Event::Text(t, _) => Some(t.clone()),
+            _ => event.ticket().cloned(),
         };
         let Some(ticket) = ticket else {
             continue;
@@ -758,9 +816,9 @@ pub fn flush() {
                 Event::Selected(_, yes) => {
                     ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
                 }
-                Event::Property(_, pair, id) => {
-                    if let Ok(mut a) = provider::property_value(&pair.0, id, bridge.hwnd) {
-                        if let Ok(mut b) = provider::property_value(&pair.1, id, bridge.hwnd) {
+                Event::Property(_, id, before, after) => {
+                    if let Ok(mut a) = event_variant(before) {
+                        if let Ok(mut b) = event_variant(after) {
                             ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
                             ffi::VariantClear(&mut b);
                         }
@@ -798,6 +856,81 @@ pub fn finish_shutdown() {
 #[cfg(test)]
 mod request_tests {
     use super::*;
+
+    #[test]
+    fn property_events_are_compact_and_coalesce_only_within_semantic_barriers() {
+        let ticket = Ticket {
+            id: "controls.find".into(),
+            serial: 4,
+        };
+        let other = Ticket {
+            id: ticket.id.clone(),
+            serial: 5,
+        };
+        let mut events = Vec::new();
+        for n in 0..1000 {
+            queue_property(
+                &mut events,
+                ticket.clone(),
+                30045,
+                EventValue::Number(f64::from(n)),
+                EventValue::Number(f64::from(n + 1)),
+            );
+        }
+        assert_eq!(events.len(), 1);
+        assert!(matches!(
+            &events[0],
+            Event::Property(t, 30045, EventValue::Number(a), EventValue::Number(b))
+            if *t == ticket && *a == 0. && *b == 1000.
+        ));
+        queue_property(
+            &mut events,
+            ticket.clone(),
+            30045,
+            EventValue::Number(1000.),
+            EventValue::Number(0.),
+        );
+        assert!(events.is_empty());
+        queue_property(
+            &mut events,
+            ticket.clone(),
+            30010,
+            EventValue::Bool(false),
+            EventValue::Bool(true),
+        );
+        events.push(Event::Invoked(ticket.clone()));
+        queue_property(
+            &mut events,
+            ticket.clone(),
+            30010,
+            EventValue::Bool(true),
+            EventValue::Bool(false),
+        );
+        queue_property(
+            &mut events,
+            other.clone(),
+            30010,
+            EventValue::Bool(false),
+            EventValue::Bool(true),
+        );
+        assert_eq!(events.len(), 4);
+        assert_eq!(events[1].ticket(), Some(&ticket));
+        assert_eq!(events[3].ticket(), Some(&other));
+        for n in 0..200 {
+            queue_property(
+                &mut events,
+                Ticket {
+                    id: format!("row.{n}"),
+                    serial: n + 100,
+                },
+                30010,
+                EventValue::Bool(false),
+                EventValue::Bool(true),
+            );
+        }
+        assert_eq!(events.len(), 128);
+        assert!(matches!(events[1], Event::Invoked(_)));
+    }
 
     fn invoke(serial: u32) -> Request {
         Request {

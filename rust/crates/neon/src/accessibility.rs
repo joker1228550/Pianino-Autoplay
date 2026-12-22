@@ -301,7 +301,7 @@ impl Node {
 #[cfg(any(windows, test))]
 pub(crate) struct EventDelta {
     pub text: [Option<i32>; 2],
-    pub properties: [Option<i32>; 12],
+    pub properties: [Option<i32>; 22],
     pub selection: Option<bool>,
 }
 
@@ -322,7 +322,10 @@ impl EventDelta {
             (30008, before.focused != node.focused),
             (30022, before.offscreen != node.offscreen),
             (30045, before.value != node.value),
-            (30047, before.range != node.range),
+            (
+                30047,
+                before.range.map(|r| r.value) != node.range.map(|r| r.value),
+            ),
             (30086, before.toggle != node.toggle),
             (30079, before.selected != node.selected),
             (30061, before.selection_required != node.selection_required),
@@ -338,6 +341,34 @@ impl EventDelta {
                 30058,
                 before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
             ),
+            (30007, before.shortcut != node.shortcut),
+            (30009, before.focusable != node.focusable),
+            (30013, before.help != node.help),
+            (
+                30046,
+                before.value.is_some() && before.read_only != node.read_only,
+            ),
+            (
+                30048,
+                before.range.is_some() && before.read_only != node.read_only,
+            ),
+            (
+                30049,
+                before.range.map(|r| r.min) != node.range.map(|r| r.min),
+            ),
+            (
+                30050,
+                before.range.map(|r| r.max) != node.range.map(|r| r.max),
+            ),
+            (
+                30051,
+                before.range.map(|r| r.step) != node.range.map(|r| r.step),
+            ),
+            (
+                30052,
+                before.range.map(|r| r.step) != node.range.map(|r| r.step),
+            ),
+            (30060, before.multiple != node.multiple),
         ]
         .map(|(id, changed)| changed.then_some(id));
         Self {
@@ -355,6 +386,47 @@ impl EventDelta {
         self.text.iter().all(Option::is_none)
             && self.properties.iter().all(Option::is_none)
             && self.selection.is_none()
+    }
+}
+
+#[cfg(any(windows, test))]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum EventValue {
+    Text(String),
+    Bool(bool),
+    Int(i32),
+    Number(f64),
+}
+
+#[cfg(any(windows, test))]
+impl EventValue {
+    /// Retain only the value transmitted in a UIA property event. No note
+    /// document, provider, full Node or unrelated text enters the queue.
+    pub(crate) fn read(node: &Node, property: i32) -> Option<Self> {
+        Some(match property {
+            30005 => Self::Text(node.name.clone()),
+            30007 => Self::Text(node.shortcut.clone()),
+            30008 => Self::Bool(node.focused),
+            30009 => Self::Bool(node.focusable),
+            30010 => Self::Bool(node.enabled),
+            30013 => Self::Text(node.help.clone()),
+            30022 => Self::Bool(node.offscreen),
+            30045 => Self::Text(node.value.clone()?),
+            30046 | 30048 => Self::Bool(node.read_only),
+            30047 => Self::Number(node.range?.value),
+            30049 => Self::Number(node.range?.min),
+            30050 => Self::Number(node.range?.max),
+            30051 => Self::Number(node.range?.step * 5.),
+            30052 => Self::Number(node.range?.step),
+            30055 => Self::Number(node.scroll?.percent()),
+            30056 => Self::Number(node.scroll?.view_size()),
+            30058 => Self::Bool(node.scroll?.scrollable()),
+            30060 => Self::Bool(node.multiple),
+            30061 => Self::Bool(node.selection_required),
+            30079 => Self::Bool(node.selected?),
+            30086 => Self::Int(i32::from(node.toggle?)),
+            _ => return None,
+        })
     }
 }
 
@@ -451,6 +523,7 @@ pub(crate) enum Direction {
 struct Entry {
     index: usize,
     serial: u32,
+    parent_serial: u32,
 }
 
 #[derive(Default)]
@@ -491,8 +564,16 @@ impl Published {
         #[cfg(any(windows, test))]
         let mut links = vec![Links::default(); next.nodes.len()];
         for (index, node) in next.nodes.iter().enumerate() {
+            // Parent-first validation also binds the authority of a child
+            // to the actual parent's generation, not merely its string ID.
+            let parent_serial = if index == 0 {
+                0
+            } else {
+                entries.get(&node.parent).expect("validated parent").serial
+            };
             let reuse = self.entries.get(&node.id).filter(|entry| {
                 (node.id == "pianino.studio" || same)
+                    && entry.parent_serial == parent_serial
                     && self
                         .scene
                         .nodes
@@ -521,7 +602,14 @@ impl Published {
                 }
                 links[parent].0[Direction::Last as usize] = index;
             }
-            entries.insert(node.id.clone(), Entry { index, serial });
+            entries.insert(
+                node.id.clone(),
+                Entry {
+                    index,
+                    serial,
+                    parent_serial,
+                },
+            );
         }
         self.entries = entries;
         #[cfg(any(windows, test))]
@@ -532,8 +620,14 @@ impl Published {
         Some(std::mem::replace(&mut self.scene, next))
     }
 
+    #[cfg(test)]
     pub(crate) fn live_serials(&self) -> impl Iterator<Item = u32> + '_ {
         self.entries.values().map(|entry| entry.serial)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn serial_ceiling(&self) -> u32 {
+        self.serial
     }
     pub fn ticket(&self, id: &str) -> Option<Ticket> {
         self.live.then_some(()).and_then(|()| {
@@ -1177,6 +1271,81 @@ mod tests {
         assert!(p.resolve(&next).is_none());
         assert!(p.resolve(&root).is_some());
         assert_eq!(p.live_serials().count(), 2);
+    }
+
+    #[test]
+    fn replacing_a_parent_revokes_every_descendant_but_not_other_branches() {
+        let mut p = Published::default();
+        let mut s = scene("same-context");
+        let mut parent = Node::new("list", "List", Role::List, Bounds::default());
+        parent.identity = "first generation".into();
+        let mut child = Node::button("child", "Child", Bounds::default());
+        child.parent = parent.id.clone();
+        let mut grandchild = Node::button("grandchild", "Grandchild", Bounds::default());
+        grandchild.parent = child.id.clone();
+        s.nodes.extend([parent, child, grandchild]);
+        assert!(p.publish(s.clone()));
+        let root = p.ticket("pianino.studio").unwrap();
+        let independent = p.ticket("source.action.save").unwrap();
+        let old = ["list", "child", "grandchild"].map(|id| p.ticket(id).unwrap());
+        let ceiling = p.serial_ceiling();
+        s.nodes[2].identity = "second generation".into();
+        assert!(p.publish(s.clone()));
+        for ticket in &old {
+            assert!(p.resolve(ticket).is_none());
+            assert!(p.ticket(&ticket.id).unwrap().serial > ceiling);
+        }
+        assert!(p.resolve(&root).is_some());
+        assert!(p.resolve(&independent).is_some());
+        let next = p.ticket("grandchild").unwrap();
+        s.nodes[2].name = "New display label".into();
+        s.nodes[3].enabled = false;
+        assert!(p.publish(s));
+        assert!(p.resolve(&next).is_some());
+        assert_eq!(p.ticket("grandchild").unwrap(), next);
+    }
+
+    #[test]
+    fn property_payloads_preserve_precise_values_and_report_changed_range_bounds() {
+        let mut before = scene("properties").nodes.remove(1);
+        before.value = Some("old".into());
+        before.range = Some(Range {
+            value: 12.,
+            min: 0.,
+            max: 100.,
+            step: 1.,
+        });
+        let mut after = before.clone();
+        after.name = "new label".into();
+        after.value = Some("new".into());
+        after.read_only = true;
+        after.shortcut = "F3".into();
+        after.range.as_mut().unwrap().max = 200.;
+        after.range.as_mut().unwrap().step = 2.;
+        let delta = EventDelta::between(&before, &after);
+        let ids = delta.properties.into_iter().flatten().collect::<Vec<_>>();
+        assert_eq!(
+            ids,
+            [30005, 30045, 30007, 30046, 30048, 30050, 30051, 30052]
+        );
+        assert_eq!(
+            EventValue::read(&after, 30045),
+            Some(EventValue::Text("new".into()))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30046),
+            Some(EventValue::Bool(true))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30050),
+            Some(EventValue::Number(200.))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30051),
+            Some(EventValue::Number(10.))
+        );
+        assert_eq!(EventValue::read(&after, 30086), None);
+        assert_eq!(EventValue::read(&after, 123), None);
     }
 
     #[test]
