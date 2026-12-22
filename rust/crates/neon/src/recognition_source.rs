@@ -502,9 +502,9 @@ impl<W: Read + Write + Seek> Collect<W> {
                 for (out, sample) in bytes[..count].chunks_exact_mut(4).zip(part) {
                     out.copy_from_slice(&sample.to_le_bytes());
                 }
-                self.pcm.write_all(&bytes[..count]).map_err(|_| {
-                    "Недостаточно памяти или места для подготовки выбранного участка."
-                })?;
+                self.pcm.write_all(&bytes[..count]).map_err(
+                    |_| "Недостаточно памяти или места для подготовки выбранного участка.",
+                )?;
             }
             self.bytes = total;
         }
