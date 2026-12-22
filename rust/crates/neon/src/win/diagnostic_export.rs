@@ -481,7 +481,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 21] {
+fn controls() -> [Control; 22] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
