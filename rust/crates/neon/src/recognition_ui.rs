@@ -448,10 +448,13 @@ pub enum TransferProgress {
 
 impl TransferProgress {
     pub fn observe(&mut self, line: &str) {
-        const LIMIT: u64 = 64 * 1024 * 1024;
+        self.observe_bounded(line, 64 * 1024 * 1024);
+    }
+
+    pub fn observe_bounded(&mut self, line: &str, limit: u64) {
         let number = |text: &str| -> Option<u64> {
             let n: u64 = text.parse().ok()?;
-            (n <= LIMIT && n.to_string() == text).then_some(n)
+            (n <= limit && n.to_string() == text).then_some(n)
         };
         let next = (|| {
             let line = line.strip_prefix("link-progress=")?;
@@ -495,6 +498,15 @@ impl TransferProgress {
             }
         })();
         *self = next.unwrap_or(Self::Invalid);
+    }
+
+    pub fn model_label(self) -> String {
+        match self {
+            Self::Connecting => "Пакет моделей · проверка предложения и соединение…".into(),
+            Self::Validating(_) => "Пакет получен · проверка подписи, файлов и SHA-256…".into(),
+            Self::Publishing(_) => "Пакет проверен · сохранение ZIP…".into(),
+            _ => self.label(),
+        }
     }
 
     pub fn label(self) -> String {
@@ -541,6 +553,24 @@ mod transfer_progress_tests {
         assert!(!p.label().contains('%'));
         p.observe("link-progress=validate;bytes=1000");
         assert_eq!(p, P::Validating(1000));
+    }
+
+    #[test]
+    fn model_transfer_bound_does_not_raise_audio_download_limit() {
+        let mut audio = P::default();
+        let mut models = P::default();
+        let limit = pianino_neon::model_package::ARCHIVE_LIMIT;
+        let start = format!("link-progress=receive;bytes=0;total={limit}");
+        audio.observe(&start);
+        assert_eq!(audio, P::Invalid);
+        models.observe_bounded(&start, limit);
+        models.observe_bounded(
+            &format!("link-progress=receive;bytes={limit};total={limit}"),
+            limit,
+        );
+        models.observe_bounded(&format!("link-progress=validate;bytes={limit}"), limit);
+        assert_eq!(models, P::Validating(limit));
+        assert!(models.model_label().contains("подписи"));
     }
 
     #[test]

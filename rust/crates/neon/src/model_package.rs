@@ -9,6 +9,8 @@ mod receipt;
 pub use receipt::Receipt;
 mod selection;
 pub use selection::{ModelChoice, ModelHistory};
+mod channel;
+pub use channel::{ChannelOffer, OfferRelation};
 mod archive;
 pub use archive::Archive;
 

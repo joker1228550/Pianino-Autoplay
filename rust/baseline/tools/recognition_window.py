@@ -344,7 +344,7 @@ class Window:
 
 class HostedWindow(Window):
     """Open the ordinary Home command in one real Studio process/profile."""
-    def __init__(self, exe, bank, profile, open_queue=True):
+    def __init__(self, exe, bank, profile, open_queue=True, model_channel_target=None):
         check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
         self.layout_dpi = None
         self.hwnd = None
@@ -364,6 +364,8 @@ class HostedWindow(Window):
                    PIANINO_LIBRARY_DIR=str(self.library), PIANINO_RECOVERY_DIR=str(self.history),
                    PIANINO_DIRECT_CLIENT_FRAME=str(self.direct_frame),
                    PIANINO_CLIENT_FRAME=str(self.submitted_frame))
+        if model_channel_target is not None:
+            env["PIANINO_MODEL_CHANNEL_TARGET"] = str(model_channel_target)
         self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
         try:
             self.wait(self.locate_main, "ordinary Studio home", 15)
