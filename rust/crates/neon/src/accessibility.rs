@@ -344,12 +344,30 @@ impl EventDelta {
             (30007, before.shortcut != node.shortcut),
             (30009, before.focusable != node.focusable),
             (30013, before.help != node.help),
-            (30046, before.value.is_some() && before.read_only != node.read_only),
-            (30048, before.range.is_some() && before.read_only != node.read_only),
-            (30049, before.range.map(|r| r.min) != node.range.map(|r| r.min)),
-            (30050, before.range.map(|r| r.max) != node.range.map(|r| r.max)),
-            (30051, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
-            (30052, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
+            (
+                30046,
+                before.value.is_some() && before.read_only != node.read_only,
+            ),
+            (
+                30048,
+                before.range.is_some() && before.read_only != node.read_only,
+            ),
+            (
+                30049,
+                before.range.map(|r| r.min) != node.range.map(|r| r.min),
+            ),
+            (
+                30050,
+                before.range.map(|r| r.max) != node.range.map(|r| r.max),
+            ),
+            (
+                30051,
+                before.range.map(|r| r.step) != node.range.map(|r| r.step),
+            ),
+            (
+                30052,
+                before.range.map(|r| r.step) != node.range.map(|r| r.step),
+            ),
             (30060, before.multiple != node.multiple),
         ]
         .map(|(id, changed)| changed.then_some(id));
@@ -370,7 +388,6 @@ impl EventDelta {
             && self.selection.is_none()
     }
 }
-
 
 #[cfg(any(windows, test))]
 #[derive(Clone, Debug, PartialEq)]
@@ -1307,11 +1324,26 @@ mod tests {
         after.range.as_mut().unwrap().step = 2.;
         let delta = EventDelta::between(&before, &after);
         let ids = delta.properties.into_iter().flatten().collect::<Vec<_>>();
-        assert_eq!(ids, [30005, 30045, 30007, 30046, 30048, 30050, 30051, 30052]);
-        assert_eq!(EventValue::read(&after, 30045), Some(EventValue::Text("new".into())));
-        assert_eq!(EventValue::read(&after, 30046), Some(EventValue::Bool(true)));
-        assert_eq!(EventValue::read(&after, 30050), Some(EventValue::Number(200.)));
-        assert_eq!(EventValue::read(&after, 30051), Some(EventValue::Number(10.)));
+        assert_eq!(
+            ids,
+            [30005, 30045, 30007, 30046, 30048, 30050, 30051, 30052]
+        );
+        assert_eq!(
+            EventValue::read(&after, 30045),
+            Some(EventValue::Text("new".into()))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30046),
+            Some(EventValue::Bool(true))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30050),
+            Some(EventValue::Number(200.))
+        );
+        assert_eq!(
+            EventValue::read(&after, 30051),
+            Some(EventValue::Number(10.))
+        );
         assert_eq!(EventValue::read(&after, 30086), None);
         assert_eq!(EventValue::read(&after, 123), None);
     }

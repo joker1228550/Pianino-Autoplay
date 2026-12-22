@@ -328,9 +328,12 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if structural {
             // Pending actions and events from a replaced ancestor must not
             // survive or cause another allocation when the outer pump flushes.
-            r.pending.retain(|request| state.resolve(&request.ticket).is_some());
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
             r.events.retain(|event| {
-                event.ticket().is_some_and(|ticket| state.resolve(ticket).is_some())
+                event
+                    .ticket()
+                    .is_some_and(|ticket| state.resolve(ticket).is_some())
             });
             r.events.push(Event::Structure);
         }
@@ -339,7 +342,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if (previous_focus != next_focus
             || structural
                 && next_focus.is_some_and(|id| {
-                    state.ticket(id).is_some_and(|ticket| ticket.serial > previous_serial)
+                    state
+                        .ticket(id)
+                        .is_some_and(|ticket| ticket.serial > previous_serial)
                 }))
             && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
         {
@@ -373,7 +378,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             if delta.empty() {
                 continue;
             }
-            let Some(ticket) = state.ticket(&node.id).filter(|t| t.serial <= previous_serial) else {
+            let Some(ticket) = state
+                .ticket(&node.id)
+                .filter(|t| t.serial <= previous_serial)
+            else {
                 continue;
             };
             for event in delta.text.into_iter().flatten() {
@@ -883,17 +891,38 @@ mod request_tests {
             EventValue::Number(0.),
         );
         assert!(events.is_empty());
-        queue_property(&mut events, ticket.clone(), 30010, EventValue::Bool(false), EventValue::Bool(true));
+        queue_property(
+            &mut events,
+            ticket.clone(),
+            30010,
+            EventValue::Bool(false),
+            EventValue::Bool(true),
+        );
         events.push(Event::Invoked(ticket.clone()));
-        queue_property(&mut events, ticket.clone(), 30010, EventValue::Bool(true), EventValue::Bool(false));
-        queue_property(&mut events, other.clone(), 30010, EventValue::Bool(false), EventValue::Bool(true));
+        queue_property(
+            &mut events,
+            ticket.clone(),
+            30010,
+            EventValue::Bool(true),
+            EventValue::Bool(false),
+        );
+        queue_property(
+            &mut events,
+            other.clone(),
+            30010,
+            EventValue::Bool(false),
+            EventValue::Bool(true),
+        );
         assert_eq!(events.len(), 4);
         assert_eq!(events[1].ticket(), Some(&ticket));
         assert_eq!(events[3].ticket(), Some(&other));
         for n in 0..200 {
             queue_property(
                 &mut events,
-                Ticket { id: format!("row.{n}"), serial: n + 100 },
+                Ticket {
+                    id: format!("row.{n}"),
+                    serial: n + 100,
+                },
                 30010,
                 EventValue::Bool(false),
                 EventValue::Bool(true),
