@@ -371,8 +371,8 @@ impl Builder<'_> {
                 let mut n = Node::button(format!("p09.{id}"), name, bounds);
                 n.enabled = p.button_enabled(key);
                 n.focused = p.focused() == Some(key);
-                if key == p09::ARM {
-                    n.help = p.readiness_hint().into();
+                if key == p09::ARM || key == p09::ARM_MIDI {
+                    n.help = if key == p09::ARM_MIDI { p.midi_readiness_hint() } else { p.readiness_hint() }.into();
                     n.identity = p.target_label();
                 }
                 self.add(
@@ -1357,7 +1357,8 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         SHOW_LIVE => ("live", "Подготовка выступления"),
         TARGET if p.page == Page::Live => return ("target", p.target_label()),
         TARGET => ("target", "Перейти к выбору игрового окна"),
-        ARM => ("arm", "Подготовить сеанс с подтверждением"),
+        ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
+        ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),
         LIVE_STOP => ("live-stop", "Остановить сеанс"),
         SHOW_CALIBRATION => ("calibration", "Калибровка"),
         CORRECTION_DOWN => ("correction-down", "Уменьшить поправку"),

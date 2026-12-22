@@ -8,6 +8,8 @@ use pianino_neon::acapella::{
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
+    midi_only,
+    midi_only_live as notes,
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
@@ -65,6 +67,7 @@ pub const TRACK_NEXT: usize = 0x94c;
 pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
+pub const ARM_MIDI: usize = 0x950;
 pub const BACK: usize = 27;
 const PENDING_HINT: &str =
     "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.";
@@ -101,7 +104,7 @@ const FOCUS: &[usize] = &[
     SHOW_LIVE,
     BACK,
 ];
-const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK, EXPORT_REPORT];
+const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
 const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
 const CALIBRATION_FOCUS: &[usize] = &[
     CABLE_TEST,
@@ -273,6 +276,8 @@ pub struct Panel {
     preview_cue: u64,
     pub page: Page,
     pub live_status: Option<Snapshot>,
+    pub midi_status: Option<notes::Snapshot>,
+    midi_job: Option<notes::Job>,
     target: Option<Selection>,
     review: Arc<pianino_assist::majestic::Review>,
     mapping: keys::Mapping,
@@ -338,6 +343,8 @@ impl Panel {
             preview_cue: 0,
             page: Page::Settings,
             live_status: None,
+            midi_status: None,
+            midi_job: None,
             target: None,
             review,
             mapping,
@@ -401,7 +408,7 @@ impl Panel {
     }
 
     pub fn busy(&self) -> bool {
-        self.job.is_some() || self.preview.is_some() || self.live_job.is_some()
+        self.job.is_some() || self.preview.is_some() || self.live_active()
     }
 
     fn controls(&self) -> Controls {
@@ -523,18 +530,19 @@ impl Panel {
     }
 
     pub fn live_active(&self) -> bool {
-        self.live_job.is_some()
+        self.live_job.is_some() || self.midi_job.is_some()
     }
 
     pub fn live_stopping(&self) -> bool {
         self.live_job.as_ref().is_some_and(live::Job::stopping)
+            || self.midi_job.as_ref().is_some_and(notes::Job::stopping)
     }
 
     pub fn mode_hint(&self) -> &'static str {
         use pianino_neon::acapella::profile::Mode;
         match self.profile.mode {
             Mode::Automatic => {
-                "Авто: Pianino играет MIDI. Для запуска в игре нужен включённый MP3."
+                "Авто: Pianino играет MIDI. В выступлении выберите с вокалом или только MIDI."
             }
             Mode::Continuous => "Вручную: играйте ноты сами, вокал звучит без остановок.",
             Mode::Chords => "По аккордам: вокал ждёт, пока вы сыграете нужные ноты.",
@@ -582,6 +590,35 @@ impl Panel {
         }
     }
 
+    pub(crate) fn midi_readiness(&self) -> Result<(), &'static str> {
+        if self.uncertain_cleanup {
+            return Err("Очистка прошлого сеанса не подтверждена.");
+        }
+        if self.target.is_none() {
+            return Err("Сначала выберите игровое окно.");
+        }
+        if self.saved_profile.as_ref().map_or(
+            self.profile != Profile::default(),
+            |saved| *saved != self.profile,
+        ) {
+            return Err("Сохраните изменённые клавиши и задержки в профиле.");
+        }
+        midi_only::validate_commands(self.profile.commands, &self.mapping.preparation())?;
+        Ok(())
+    }
+
+    pub(crate) fn midi_readiness_hint(&self) -> &'static str {
+        if self.live_active() {
+            "Завершите текущий сеанс."
+        } else if let Some(message) = self.recovery_state.message() {
+            message
+        } else {
+            self.midi_readiness().err().unwrap_or(
+                "Без MP3 и микрофона. Сядьте за пианино самостоятельно, затем нажмите клавишу старта.",
+            )
+        }
+    }
+
     pub fn target_label(&self) -> String {
         self.target
             .as_ref()
@@ -589,6 +626,11 @@ impl Panel {
     }
 
     pub(in crate::win) fn guard_close(&mut self) -> bool {
+        if let Some(job) = &self.midi_job {
+            job.stop();
+            self.notice("Останавливаем MIDI · ожидаем освобождения клавиш.", false);
+            return true;
+        }
         if let Some(job) = &self.live_job {
             job.stop();
             self.notice(
@@ -716,10 +758,51 @@ impl Panel {
         })?;
         live_controls.attach(job.ui_handle());
         self.live_status = Some(job.snapshot());
+        self.midi_status = None;
         self.scan_display = None;
         self.live_controls = Some(live_controls);
         self.live_job = Some(job);
         self.notice("Подготавливаем MIDI, вокал и выбранные устройства…", false);
+        Ok(())
+    }
+
+    fn arm_midi(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if ci || self.busy() || self.uncertain_cleanup {
+            return Err("Игровой MIDI-старт недоступен в тестовом или активном сеансе.".into());
+        }
+        self.require_recovered()?;
+        self.midi_readiness()?;
+        let target = self.target.clone().ok_or("Сначала выберите игровое окно.")?;
+        let prompt = format!(
+            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
+            target.label(),
+            pianino_neon::acapella::profile::command_label(self.profile.commands.start),
+        );
+        // SAFETY: explicit confirmation, default No; no activation here.
+        let approved = unsafe {
+            MessageBoxW(
+                hwnd,
+                wide(&prompt).as_ptr(),
+                wide("Игра · Только MIDI").as_ptr(),
+                0x124,
+            )
+        } == 6;
+        if !approved {
+            return Ok(());
+        }
+        let job = notes::Job::start(notes::Request {
+            diagnostic_root: self.diagnostic_root.clone(),
+            review: Arc::clone(&self.review),
+            layout: self.mapping.preparation(),
+            target,
+            commands: self.profile.commands,
+            max_late_ms: self.profile.max_late_ms,
+            authorized: approved,
+        })?;
+        self.live_status = None;
+        self.midi_status = Some(job.snapshot());
+        self.midi_job = Some(job);
+        self.notice("Готовим только MIDI, без микрофона и аудиоустройств.", false);
         Ok(())
     }
 
@@ -736,7 +819,7 @@ impl Panel {
             self.profile.vocal.as_deref(),
             self.profile.monitor.as_deref(),
             self.outputs.as_deref(),
-            self.live_status.as_ref().filter(|_| self.live_active()),
+            self.live_status.as_ref().filter(|_| self.live_job.is_some()),
         )
     }
 
@@ -814,6 +897,48 @@ impl Panel {
     }
 
     pub(super) fn poll(&mut self) -> bool {
+        if let Some(job) = &self.midi_job {
+            let finished = job.finished();
+            let snapshot = job.snapshot();
+            let changed = self.midi_status.as_ref() != Some(&snapshot);
+            self.midi_status = Some(snapshot.clone());
+            if finished {
+                let job = self.midi_job.take().expect("finished MIDI");
+                let final_state = job.snapshot();
+                let result = job.finish();
+                self.recovery_state = recovery::status(&self.diagnostic_root);
+                self.midi_status = Some(final_state.clone());
+                if !final_state.cleanup_confirmed {
+                    self.uncertain_cleanup = true;
+                    self.notice("Очистка MIDI не подтверждена. Проверьте клавиши и перезапустите приложение.", true);
+                } else {
+                    match result {
+                        Ok(()) => self.notice(
+                            if final_state.completed {
+                                "MIDI завершено. Все клавиши освобождены."
+                            } else {
+                                "MIDI остановлено. Клавиши освобождены."
+                            },
+                            false,
+                        ),
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+                return true;
+            }
+            if changed {
+                let text = match snapshot.phase {
+                    notes::Phase::Preparing => "Готовим музыкальную последовательность.",
+                    notes::Phase::AwaitingStart => "Сядьте за пианино вручную и нажмите назначенный Старт.",
+                    notes::Phase::Playing => "Воспроизведение MIDI · без микрофона.",
+                    notes::Phase::Paused => "MIDI на паузе.",
+                    notes::Phase::Cleaning => "Освобождаем клавиши.",
+                    notes::Phase::Closed => "MIDI завершается.",
+                };
+                self.notice(snapshot.error.as_deref().unwrap_or(text), snapshot.error.is_some());
+            }
+            return changed;
+        }
         if let Some(job) = &self.live_job {
             let snapshot = job.snapshot();
             if let Some(controls) = &mut self.live_controls
@@ -1187,7 +1312,7 @@ impl Panel {
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
                     self.recovery_state.message().unwrap_or(
-                        "Выберите окно игры и нажмите «Подготовить». Стартуйте уже в игре.",
+                        "Выберите окно игры, затем «С вокалом» или «Только MIDI».",
                     ),
                     self.recovery_state != RecoveryState::Ready,
                 );
@@ -1550,6 +1675,7 @@ impl Panel {
                 }
                 TARGET => self.select_target(ci),
                 ARM => self.recover_or_arm(hwnd, ci),
+                ARM_MIDI => self.arm_midi(hwnd, ci),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
                 _ => Ok(()),
             };
@@ -1726,6 +1852,7 @@ mod control_tests {
         c.saved_receipt = true;
         assert!(!c.enabled(EXPORT_REPORT));
         assert!(!c.enabled(ARM));
+        assert!(!c.enabled(ARM_MIDI));
         assert!(c.enabled(LIVE_STOP));
         c.mode = ControlMode::Locked;
         assert!(c.enabled(EXPORT_REPORT));
@@ -1735,6 +1862,7 @@ mod control_tests {
         assert!(!c.enabled(BACK));
         c.mode = ControlMode::Idle;
         assert!(c.enabled(EXPORT_REPORT));
+        assert!(c.enabled(ARM_MIDI));
         c.page = Page::Calibration;
         c.mode = ControlMode::CableTest;
         assert!(c.enabled(CABLE_TEST));

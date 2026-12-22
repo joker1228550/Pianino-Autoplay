@@ -88,7 +88,10 @@ impl Control {
     }
 
     fn read(&self) -> Snapshot {
-        self.snapshot.lock().unwrap_or_else(|err| err.into_inner()).clone()
+        self.snapshot
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .clone()
     }
 
     fn publish(&self, next: &Snapshot) {
@@ -117,7 +120,9 @@ impl Job {
         validate_commands(request.commands, &request.layout)?;
         static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
         let session = NEXT_SESSION
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| next.checked_add(1))
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+                next.checked_add(1)
+            })
             .map_err(|_| "Исчерпан счётчик сеансов MIDI.")?;
         let owner = Arc::new(Control {
             cancelled: AtomicBool::new(false),
@@ -129,7 +134,10 @@ impl Job {
             .name("midi-only-performance".into())
             .spawn(move || run_owned(request, session, &control))
             .map_err(|_| "Не удалось создать MIDI-поток.")?;
-        Ok(Self { owner, worker: Some(worker) })
+        Ok(Self {
+            owner,
+            worker: Some(worker),
+        })
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -141,6 +149,10 @@ impl Job {
         if let Some(worker) = &self.worker {
             worker.thread().unpark();
         }
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.owner.stopped()
     }
 
     pub fn finished(&self) -> bool {
@@ -186,7 +198,11 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
         }
     };
     let mut supervisor = match Supervisor::start_music_only(
-        &request.diagnostic_root, &request.target, &request.layout, session, request.authorized,
+        &request.diagnostic_root,
+        &request.target,
+        &request.layout,
+        session,
+        request.authorized,
     ) {
         Ok(supervisor) => supervisor,
         Err(error) => {
@@ -204,7 +220,14 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     };
     control.publish(&snapshot);
     let mut result = catch_unwind(AssertUnwindSafe(|| {
-        run(request, session, control, &mut snapshot, supervisor.backend(), driver)
+        run(
+            request,
+            session,
+            control,
+            &mut snapshot,
+            supervisor.backend(),
+            driver,
+        )
     }))
     .unwrap_or_else(|_| Err("Авария рабочего MIDI-потока.".into()));
 
@@ -226,7 +249,11 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
             result.as_ref().err().cloned()
         };
         control.publish(&snapshot);
-        thread::sleep(if since.elapsed() >= Duration::from_secs(2) { CLEANUP_RETRY } else { POLL });
+        thread::sleep(if since.elapsed() >= Duration::from_secs(2) {
+            CLEANUP_RETRY
+        } else {
+            POLL
+        });
     }
     let marker = if supervisor.keys_clean() {
         // This route never opens any audio device.
@@ -261,7 +288,9 @@ fn run(
     let origin = Instant::now();
     let mut controls = Controls::default();
     loop {
-        if control.stopped() { return Ok(()); }
+        if control.stopped() {
+            return Ok(());
+        }
         if !target.target_exists() || !target.helper_available() {
             return Err("Выбранное окно или помощник MIDI недоступны.".into());
         }
@@ -281,14 +310,18 @@ fn run(
     let mut transport = Transport::new(ledger, driver)?;
     // The fresh configured Start is the user's explicit confirmation that
     // the piano is seated. No E or PTT action is sent by this route.
-    if control.stopped() { return Ok(()); }
+    if control.stopped() {
+        return Ok(());
+    }
     transport.start(nanos(origin), request.authorized)?;
     snapshot.phase = Phase::Playing;
     control.publish(snapshot);
     let mut last_progress = Instant::now();
     let playback = (|| {
         loop {
-            if control.stopped() { return Ok(()); }
+            if control.stopped() {
+                return Ok(());
+            }
             if !target.target_current() {
                 return Err("Выбранное окно потеряло фокус; MIDI остановлено.".into());
             }
@@ -308,7 +341,9 @@ fn run(
                 }
                 _ => {}
             }
-            if control.stopped() { return Ok(()); }
+            if control.stopped() {
+                return Ok(());
+            }
             transport.tick(nanos(origin), || millis(origin))?;
             snapshot.frame = transport.frame();
             snapshot.timing = Some(transport.stats());

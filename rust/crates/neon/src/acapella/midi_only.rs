@@ -1,11 +1,11 @@
 //! Explicit reviewed MIDI-only transport. No audio route, vocal reader or
 //! automatic interaction. The caller owns the retained target/helper and
 //! asks for Start only after the musician has seated manually.
+use super::launch::{TRANSPORT_CHOICES, TransportKeys};
 use super::{
     input::{Edge, InputBackend, Ledger},
     scheduler::{Driver, TimingStats},
 };
-use super::launch::{TRANSPORT_CHOICES, TransportKeys};
 use pianino_assist::majestic::Layout;
 use pianino_preview::RATE;
 
@@ -20,7 +20,10 @@ pub fn validate_commands(keys: TransportKeys, layout: &Layout) -> Result<(), &'s
         let Some(key) = key else { continue };
         if !TRANSPORT_CHOICES.contains(&key.0)
             || commands[..index].contains(&Some(key))
-            || layout.iter().flatten().any(|note| u16::from(note.code) == key.0)
+            || layout
+                .iter()
+                .flatten()
+                .any(|note| u16::from(note.code) == key.0)
         {
             return Err("Команда MIDI конфликтует с нотой или другой клавишей.");
         }
@@ -250,17 +253,36 @@ mod tests {
         let mut layout: Layout = [None; 128];
         let start = Some(PhysicalKey(0x3c));
         let stop = Some(PhysicalKey(0x3e));
-        let valid = TransportKeys { start, pause: None, stop };
+        let valid = TransportKeys {
+            start,
+            pause: None,
+            stop,
+        };
         assert!(validate_commands(valid, &layout).is_ok());
         for bad in [
-            TransportKeys { start: None, ..valid },
-            TransportKeys { stop: None, ..valid },
-            TransportKeys { pause: start, ..valid },
-            TransportKeys { stop: Some(PhysicalKey(0x1e)), ..valid },
+            TransportKeys {
+                start: None,
+                ..valid
+            },
+            TransportKeys {
+                stop: None,
+                ..valid
+            },
+            TransportKeys {
+                pause: start,
+                ..valid
+            },
+            TransportKeys {
+                stop: Some(PhysicalKey(0x1e)),
+                ..valid
+            },
         ] {
             assert!(validate_commands(bad, &layout).is_err());
         }
-        layout[60] = Some(Key { code: 0x3c, shift: false });
+        layout[60] = Some(Key {
+            code: 0x3c,
+            shift: false,
+        });
         assert!(validate_commands(valid, &layout).is_err());
     }
 

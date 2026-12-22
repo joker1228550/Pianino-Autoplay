@@ -155,6 +155,12 @@ class Proof(Desktop):
             require(target["enabled"] and target["control_type"] == 50000, "game window selector inaccessible")
             arm = client.call("readiness", "node", id="p09.arm")["result"]
             require("окно" in arm["help"].lower(), "missing readiness reason for unset target")
+            notes = client.call("MIDI-only arm", "node", id="p09.arm-midi")["result"]
+            require(notes["control_type"] == 50000 and notes["enabled"], "MIDI-only button inaccessible")
+            require("окно" in notes["help"].lower(), "MIDI-only readiness hides missing target")
+            client.call("CI MIDI arm blocked", "invoke", id="p09.arm-midi", allow_error=True)
+            self.expect_performance(141, 0, "MIDI-only arm cannot activate input in CI")
+            self.expect_performance(153, 0, "MIDI-only arm cannot select an unapproved target")
             client.call("retain target", "keep", id="p09.target", key="old-target")
             client.call("return settings", "invoke", id="p09.back")
             self.expect_performance(129, 0, "UIA returns to P09 settings")
