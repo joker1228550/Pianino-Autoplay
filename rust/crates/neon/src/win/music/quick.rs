@@ -1031,6 +1031,15 @@ pub(in crate::win) fn metric(app: &App, key: usize, lp: isize) -> isize {
             .ok()
             .and_then(|i| p.item(i))
             .map_or(0, |s| s.id as isize),
+        // Read-only native acceptance barriers. Invoke is asynchronous;
+        // observe the completed owner transition, not just a posted wake.
+        795 => match p.edit_kind() {
+            None => 0,
+            Some(EditKind::Search) => 1,
+            Some(EditKind::Rename) => 2,
+        },
+        796 => isize::try_from(p.edit_revision()).unwrap_or(-1),
+        797 => isize::from(p.more),
         _ => -1,
     }
 }

@@ -123,6 +123,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Provider retirement or stale authority test failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::request_tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Asynchronous UIA admission rollback failed' }
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'MIDI/vocal transport ownership or sparse seek failed' }
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1

@@ -106,13 +106,42 @@ class Proof(Desktop):
         from accessibility_window import Client
         folder = self.output / "compact-uia"
         folder.mkdir()
-        evidence = {"commands": []}
+        evidence = {"schema": "pianino.compact-uia.owner-barriers.v1", "commands": [],
+                    "barriers": [], "pid": self.process.pid, "hwnd": int(self.hwnd),
+                    "selected_song": expected, "loaded_song": other}
         self.evidence["compact_uia"] = evidence
         client = Client(folder, evidence, startup_timeout=30)
+
+        def state():
+            return (self.metric(795), self.metric(796), self.metric(797),
+                    self.metric(792), self.metric(286))
+
+        def invoke_transition(label, ident, editor, menu, changes_epoch=False, selected=None):
+            # InvokePattern acknowledges queue admission, not a completed
+            # navigation. Wait on the real owner, then resolve the new UIA
+            # element exactly once. No action is repeated, no sleeps or
+            # broad exception retry, no stale provider is substituted.
+            before = state()
+            client.call(label, "invoke", id=ident)
+            def ready():
+                now = state()
+                return (now[0] == editor and now[2] == menu
+                        and now[1] == before[1] + int(changes_epoch)
+                        and (selected is None or now[3] == selected)
+                        and now[4] == other)
+            self.wait(ready, "UIA completed " + label)
+            after = state()
+            require(ready() and state() == after, "compact owner changed after barrier")
+            evidence["barriers"].append(dict(label=label, command=len(evidence["commands"]),
+                                            before=list(before), after=list(after)))
+            return after
+
         try:
             client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
             before = (work / "Music/music.pnlib").read_bytes()
             current = client.call("first title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            evidence["original_title"] = current
+            evidence["library_before_sha256"] = sha256(before).hexdigest()
             client.call("retain transport", "keep", id="studio.play", key="old-play")
             client.call("precise seek", "range", id="studio.seek", number=0.125)
             self.assert_position("UIA fractional seek", 5513, 0, tolerance=2)
@@ -121,38 +150,47 @@ class Proof(Desktop):
             self.assert_position("UIA exact end", self.metric(316) - 1, 0, tolerance=2)
             client.call("seek start", "range", id="studio.seek", number=0)
             self.assert_position("UIA zero", 0, 0)
-            client.call("menu", "invoke", id="studio.compact.more")
+            invoke_transition("menu", "studio.compact.more", 0, 1, selected=expected)
             refused = client.call("hidden transport", "retained-invoke", key="old-play", allow_error=True)
             require(refused["ok"] is False, "modal retained a hidden transport action")
-            client.call("search", "invoke", id="studio.compact.search")
+            invoke_transition("search", "studio.compact.search", 1, 0, True, expected)
             client.call("retain search", "keep", id="studio.compact.editor.value", key="old-search")
             invalid = client.call("bad search", "set-value", id="studio.compact.editor.value", text="x" * 97, allow_error=True)
             require(invalid["ok"] is False, "oversized compact search accepted")
             client.call("search B", "set-value", id="studio.compact.editor.value", text="B")
             self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == other, "UIA live filter")
-            client.call("apply", "invoke", id="studio.compact.editor.accept")
+            invoke_transition("apply", "studio.compact.editor.accept", 0, 0, True, other)
             self.key(27)
-            self.wait(lambda: self.metric(791) == 2, "UIA search cleared by Escape")
+            self.wait(lambda: self.metric(791) == 2 and self.metric(795) == 0,
+                      "UIA search cleared by Escape")
             client.call("choose A", "select", id=f"studio.compact.song.{expected}")
-            client.call("menu for rename", "invoke", id="studio.compact.more")
-            client.call("rename", "invoke", id="studio.compact.rename")
+            self.wait(lambda: self.metric(792) == expected, "UIA selection A committed")
+            invoke_transition("menu for rename", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("rename", "studio.compact.rename", 2, 0, True, expected)
             stale = client.call("retired search", "retained", key="old-search", allow_error=True)
             require(stale["ok"] is False, "retired search survived rename")
             client.call("new text", "set-value", id="studio.compact.editor.value", text="Временное имя 🎹")
-            client.call("cancel rename", "invoke", id="studio.compact.editor.cancel")
-            require((work / "Music/music.pnlib").read_bytes() == before, "cancelled rename changed library")
-            client.call("rename menu again", "invoke", id="studio.compact.more")
-            client.call("rename again", "invoke", id="studio.compact.rename")
+            invoke_transition("cancel rename", "studio.compact.editor.cancel", 0, 0, True, expected)
+            cancelled = (work / "Music/music.pnlib").read_bytes()
+            require(cancelled == before, "cancelled rename changed library")
+            evidence["library_after_cancel_sha256"] = sha256(cancelled).hexdigest()
+            invoke_transition("rename menu again", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("rename again", "studio.compact.rename", 2, 0, True, expected)
             client.call("Unicode title", "set-value", id="studio.compact.editor.value", text="Проверка A 🎹")
-            client.call("save", "invoke", id="studio.compact.editor.accept")
+            invoke_transition("save", "studio.compact.editor.accept", 0, 0, True, expected)
             name = client.call("saved title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
             require(name == "Проверка A 🎹", "UIA rename did not persist the complete title")
-            client.call("restore menu", "invoke", id="studio.compact.more")
-            client.call("restore original name", "invoke", id="studio.compact.rename")
+            evidence["saved_title"] = name
+            invoke_transition("restore menu", "studio.compact.more", 0, 1, selected=expected)
+            invoke_transition("restore original name", "studio.compact.rename", 2, 0, True, expected)
             client.call("original text", "set-value", id="studio.compact.editor.value", text=current)
-            client.call("restore", "invoke", id="studio.compact.editor.accept")
+            invoke_transition("restore", "studio.compact.editor.accept", 0, 0, True, expected)
+            restored = client.call("restored title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            require(restored == current, "original title not restored")
+            evidence["restored_title"] = restored
             require(self.metric(286) == other and self.metric(792) == expected and self.metric(0) == 0,
                     "text editing changed playback or selected identity")
+            evidence["final_state"] = list(state())
             client.finish()
         finally:
             if client.process is not None and client.process.poll() is None:

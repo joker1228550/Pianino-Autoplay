@@ -110,6 +110,26 @@ struct Request {
     operation: actions::Operation,
     announced: bool,
 }
+// PostMessageW is asynchronous and cannot re-enter this STA borrow.
+// If posting fails, undo precisely the appended request before returning
+// failure; a later wake must never execute an invocation that was refused.
+fn enqueue_request(
+    pending: &mut VecDeque<Request>,
+    request: Request,
+    wake: impl FnOnce() -> bool,
+) -> i32 {
+    if pending.len() >= 32 {
+        return ffi::REJECTED;
+    }
+    pending.push_back(request);
+    if wake() {
+        ffi::OK
+    } else {
+        pending.pop_back();
+        ffi::UNAVAILABLE
+    }
+}
+
 struct Runtime {
     bridge: Arc<Bridge>,
     frame: scene::Frame,
@@ -409,32 +429,25 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
         }
     }
     if matches!(operation, actions::Operation::Invoke) {
-        let posted = RUNTIME.with(|slot| {
+        return RUNTIME.with(|slot| {
             let Ok(mut owner) = slot.try_borrow_mut() else {
-                return false;
+                return ffi::REJECTED;
             };
             let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
-                return false;
+                return ffi::UNAVAILABLE;
             };
-            if r.pending.len() >= 32 {
-                return false;
-            }
-            r.pending.push_back(Request {
-                ticket,
-                operation,
-                announced: false,
-            });
-            true
+            enqueue_request(
+                &mut r.pending,
+                Request {
+                    ticket,
+                    operation,
+                    announced: false,
+                },
+                // No request pointer crosses the queue. Closing drains
+                // accepted work; a failed post rolls back this request.
+                || unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 },
+            )
         });
-        if !posted {
-            return ffi::REJECTED;
-        }
-        // SAFETY: no raw request pointer crosses the message queue. Closing
-        // drains the owned queue, and the message merely wakes its owner.
-        if unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) } == 0 {
-            return ffi::UNAVAILABLE;
-        }
-        return ffi::OK;
     }
     // Synchronous focus/value/selection calls are already marshaled to the
     // owner STA. Refuse a reentrant mutation during an App borrow, never block.
@@ -779,5 +792,55 @@ pub fn finish_shutdown() {
     // The owning STA and COM apartment remain alive here.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } == 0 {
         let _ = unsafe { ffi::UiaDisconnectAllProviders() };
+    }
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    fn invoke(serial: u32) -> Request {
+        Request {
+            ticket: Ticket {
+                id: "studio.compact.editor.accept".into(),
+                serial,
+            },
+            operation: actions::Operation::Invoke,
+            announced: false,
+        }
+    }
+
+    #[test]
+    fn rejected_wake_never_leaves_a_later_executable_request() {
+        let mut pending = VecDeque::new();
+        assert_eq!(enqueue_request(&mut pending, invoke(1), || true), ffi::OK);
+        assert_eq!(
+            enqueue_request(&mut pending, invoke(2), || false),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(enqueue_request(&mut pending, invoke(3), || true), ffi::OK);
+        assert_eq!(
+            pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(),
+            [1, 3]
+        );
+        assert!(pending.iter().all(|r| !r.announced));
+    }
+
+    #[test]
+    fn bounded_queue_refusal_does_not_post_or_drop_an_accepted_request() {
+        let mut pending = VecDeque::new();
+        for serial in 1..=32 {
+            assert_eq!(
+                enqueue_request(&mut pending, invoke(serial), || true),
+                ffi::OK
+            );
+        }
+        assert_eq!(
+            enqueue_request(&mut pending, invoke(33), || panic!("full queue posted")),
+            ffi::REJECTED
+        );
+        assert_eq!(pending.len(), 32);
+        assert_eq!(pending.front().unwrap().ticket.serial, 1);
+        assert_eq!(pending.back().unwrap().ticket.serial, 32);
     }
 }
