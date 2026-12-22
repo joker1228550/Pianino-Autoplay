@@ -483,7 +483,9 @@ mod writer {
         let (_guard, mut file) = new_file(&directory)?;
         file.write_all(&header(clock()))?;
         file.sync_all()?;
-        progress.bytes.store((HEADER + HASH) as u64, Ordering::Release);
+        progress
+            .bytes
+            .store((HEADER + HASH) as u64, Ordering::Release);
         let mut sequence = 0u64;
         for event in receiver {
             sequence += 1;

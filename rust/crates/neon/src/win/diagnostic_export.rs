@@ -37,7 +37,14 @@ const WIDTH: i32 = 760;
 const HEIGHT: i32 = 560;
 const PALETTE: theme::Style = theme::Style {
     primary: &[PREVIEW, EXPORT],
-    text: &[201, 202, MANUAL_STATUS, RECOGNITION_ON, ATTEMPT_ON, CONTENTS],
+    text: &[
+        201,
+        202,
+        MANUAL_STATUS,
+        RECOGNITION_ON,
+        ATTEMPT_ON,
+        CONTENTS,
+    ],
     status: STATUS,
     source: STATUS,
 };
@@ -285,10 +292,8 @@ impl Panel {
     }
 
     fn refresh_manual_status(&mut self) {
-        let label = super::manual_diagnostics_status().map_or_else(
-            || "Журнал недоступен".into(),
-            |status| status.label(),
-        );
+        let label = super::manual_diagnostics_status()
+            .map_or_else(|| "Журнал недоступен".into(), |status| status.label());
         if label != self.manual_status {
             put(self.hwnd, MANUAL_STATUS, &label);
             self.manual_status = label;
