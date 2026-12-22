@@ -13,6 +13,7 @@ pub(crate) enum Command {
     Import,
     Favorite,
     More,
+    Search,
     Rename,
     Remove,
     Undo,
@@ -32,6 +33,8 @@ pub struct State {
     pub message: String,
     pub error: bool,
     pub rename: Option<String>,
+    pub query: String,
+    pub searching: bool,
     surrogate: Option<u16>,
     remove: Option<Id>,
     pub(super) changed: Option<(Id, [u8; 32])>,
@@ -49,6 +52,8 @@ impl State {
             message: String::new(),
             error: false,
             rename: None,
+            query: String::new(),
+            searching: false,
             surrogate: None,
             remove: None,
             changed: None,
@@ -89,10 +94,20 @@ impl State {
         self.error = error;
     }
     fn rebuild(&mut self) {
-        self.rows = self
-            .library
-            .as_ref()
-            .map_or_else(Vec::new, |l| l.ordered_ids(None));
+        self.rows = self.library.as_ref().map_or_else(Vec::new, |l| {
+            let mut ids = l.ordered_ids(None);
+            if !self.query.trim().is_empty() {
+                let lowercase = self.query.to_lowercase();
+                let tokens: Vec<_> = lowercase.split_whitespace().collect();
+                ids.retain(|id| {
+                    l.live_song(*id).is_some_and(|song| {
+                        let title = song.title.to_lowercase();
+                        tokens.iter().all(|token| title.contains(token))
+                    })
+                });
+            }
+            ids
+        });
         self.selected = self
             .selected
             .filter(|id| self.rows.contains(id))
@@ -150,7 +165,11 @@ impl State {
         self.select(index, page);
     }
     fn edit_char(&mut self, unit: u16) {
-        let Some(text) = &mut self.rename else {
+        let text = if self.searching {
+            &mut self.query
+        } else if let Some(text) = &mut self.rename {
+            text
+        } else {
             return;
         };
         let prev = self.surrogate.take();
@@ -272,6 +291,14 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         app.quick_music.more ^= true;
         return Ok(());
     }
+    if cmd == Search {
+        let p = &mut app.quick_music;
+        p.searching = true;
+        p.more = false;
+        p.surrogate = None;
+        p.notice("", false);
+        return Ok(());
+    }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
         app.quick_music.more = false;
@@ -377,9 +404,13 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
     if let Some((id, started)) = app.quick_music.pending {
         if !visible(app) || started.elapsed() > Duration::from_secs(10) {
             app.quick_music.pending = None;
+            app.quick_music.query.clear();
+            app.quick_music.rebuild();
             app.quick_music.notice("Переключение отменено", true);
         } else if !app.player.read().0.busy() {
             app.quick_music.pending = None;
+            app.quick_music.query.clear();
+            app.quick_music.rebuild();
             refresh(hwnd, app);
             if let Err(error) = open_selected(hwnd, app, id) {
                 app.quick_music.notice(error, true);
@@ -411,6 +442,28 @@ pub(in crate::win) fn route(
     }
     let focused = app.focus == Some(FOCUS);
     let p = &mut app.quick_music;
+    if p.searching {
+        match msg {
+            0x100 if wp == 27 => {
+                p.query.clear();
+                p.searching = false;
+            }
+            0x100 if wp == 13 => p.searching = false,
+            0x100 | ime::START | ime::END | ime::UPDATE => return true,
+            0x102 | ime::CHARACTER => p.edit_char(wp as u16),
+            0x08 => {
+                p.searching = false;
+                p.surrogate = None;
+                return false;
+            }
+            0x201 | 0x203 => return true,
+            _ => return false,
+        }
+        p.first = 0;
+        p.rebuild();
+        invalidate(hwnd);
+        return true;
+    }
     if p.rename.is_some() {
         match msg {
             0x100 if wp == 27 => {
@@ -512,10 +565,13 @@ pub(in crate::win) fn route(
             if wp == 27
                 && (app.quick_music.more
                     || app.quick_music.pending.is_some()
-                    || app.quick_music.import.is_some()) =>
+                    || app.quick_music.import.is_some()
+                    || !app.quick_music.query.is_empty()) =>
         {
             app.quick_music.more = false;
             app.quick_music.pending = None;
+            app.quick_music.query.clear();
+            app.quick_music.rebuild();
             if let Some((cancel, _)) = &app.quick_music.import {
                 cancel.store(true, Ordering::Relaxed);
             }

@@ -67,6 +67,15 @@ class Proof(Desktop):
                   "double click opens a different fixture song")
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
         self.capture("compact-library")
+        self.click(w - 55, top + 42)
+        self.click(left + 50, top + 49)
+        self.ui.message(self.hwnd, 0x102, ord("B"), 1)
+        self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == 2,
+                  "compact music search filters matching titles")
+        self.key(13)
+        self.key(27)
+        self.wait(lambda: self.metric(791) == 2, "Escape restores unfiltered compact list")
+        require(self.metric(286) == other, "search switched the playing document")
         require((work / "Music/music.pnlib").is_file(), "compact list removed the library")
 
     def double_click(self, x, y):

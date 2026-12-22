@@ -8,7 +8,7 @@ const ROW: i32 = 26;
 struct Quick {
     panel: Rect,
     actions: [(Command, Rect); 4],
-    more: [(Command, Rect); 4],
+    more: [(Command, Rect); 5],
     rows_at: i32,
     rows_left: i32,
     rows_width: i32,
@@ -31,6 +31,7 @@ impl Quick {
             ],
             more: std::array::from_fn(|i| {
                 let action = [
+                    Command::Search,
                     Command::Rename,
                     Command::Remove,
                     Command::Undo,
@@ -115,7 +116,11 @@ impl Canvas<'_> {
         self.round_as(Role::Button, (x + 8, y + 8, 3, 14), 1, CYAN);
         self.label(
             (x + 17, y + 16, width - 52),
-            "Композиции",
+            if p.query.is_empty() {
+                "Композиции"
+            } else {
+                &p.query
+            },
             15,
             700,
             WHITE,
@@ -230,7 +235,11 @@ impl Canvas<'_> {
         if p.len() == 0 {
             self.label(
                 (x + 10, l.rows_at + 11, width - 20),
-                "Нажмите +, чтобы добавить MIDI",
+                if p.query.is_empty() {
+                    "Нажмите +, чтобы добавить MIDI"
+                } else {
+                    "Ничего не найдено"
+                },
                 12,
                 600,
                 MUTED,
@@ -265,9 +274,15 @@ impl Canvas<'_> {
         );
         if p.more {
             let box_top = l.more[0].1.y - 3;
-            self.round_as(Role::Surface, (x + 7, box_top, width - 14, 86), 8, 0x222942);
+            self.round_as(
+                Role::Surface,
+                (x + 7, box_top, width - 14, 106),
+                8,
+                0x222942,
+            );
             for (cmd, r) in l.more {
                 let words = match cmd {
+                    Command::Search => "Найти композицию",
                     Command::Rename => "Переименовать",
                     Command::Remove if p.wants_remove() => "Подтвердить",
                     Command::Remove => "Убрать из списка",
@@ -285,6 +300,21 @@ impl Canvas<'_> {
                     0,
                 );
             }
+        }
+        if p.searching {
+            self.round_as(Role::Surface, (x + 7, y + 28, width - 14, 28), 6, 0x222942);
+            self.label(
+                (x + 14, y + 42, width - 28),
+                if p.query.is_empty() {
+                    "Введите название"
+                } else {
+                    &p.query
+                },
+                12,
+                700,
+                WHITE,
+                0,
+            );
         }
         if let Some(name) = &p.rename {
             self.round_as(Role::Surface, (x + 7, y + 29, width - 14, 73), 8, 0x222942);
