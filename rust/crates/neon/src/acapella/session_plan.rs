@@ -9,9 +9,10 @@ use super::{
         output::VocalOutput,
     },
     binding::{Binding, SongIdentity},
+    continuous_cue::ContinuousCuePlan,
     input::{InputBackend, Ledger},
     launch::{Config, TransportKeys},
-    manual_sync::ManualPlan,
+    manual_sync::{ManualPlan, check_preparation},
     performance::{Clock, Performance},
     profile::{Mode, Profile},
     scheduler::{Driver, KeyPlan},
@@ -38,6 +39,7 @@ pub struct Plan {
     route: Route,
     timeline: Timeline,
     execution: Execution,
+    continuous_cue: Option<ContinuousCuePlan>,
     shortcuts: Vec<PhysicalKey>,
     volume: u8,
 }
@@ -55,6 +57,30 @@ impl Plan {
         vocal_frames: u64,
         occupied: &[PhysicalKey],
     ) -> Result<Self, &'static str> {
+        Self::prepare_cancellable(
+            expected,
+            binding,
+            profile,
+            review,
+            mapping,
+            vocal_frames,
+            occupied,
+            &AtomicBool::new(false),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare_cancellable(
+        expected: SongIdentity,
+        binding: &Binding,
+        profile: &Profile,
+        review: &Review,
+        mapping: Mapping,
+        vocal_frames: u64,
+        occupied: &[PhysicalKey],
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        check_preparation(stop)?;
         if binding.song() != expected || !binding.settings.enabled {
             return Err("Нет включённой привязки для текущей композиции.");
         }
@@ -68,7 +94,7 @@ impl Plan {
         let route = profile.route()?;
         let layout = mapping.preparation();
         let offset = binding.settings.offset_ms;
-        let (timeline, execution) = match profile.mode {
+        let (timeline, execution, continuous_cue) = match profile.mode {
             Mode::Automatic => {
                 let plan =
                     KeyPlan::prepare(review, &layout, vocal_frames, offset, profile.correction_ms)?;
@@ -76,6 +102,7 @@ impl Plan {
                 (
                     timeline,
                     Execution::Automatic(Box::new(plan.driver(profile.max_late_ms)?)),
+                    None,
                 )
             }
             Mode::Continuous | Mode::Chords => {
@@ -83,13 +110,28 @@ impl Plan {
                     .checked_sub(profile.correction_ms)
                     .ok_or("Слишком большое смещение вокала.")?;
                 let timeline = Timeline::from_midi(&review.song, vocal_frames, corrected)?;
-                let mode = if profile.mode == Mode::Chords {
-                    Execution::Chords(ManualPlan::prepare(&review.song, mapping, timeline)?)
+                if profile.mode == Mode::Chords {
+                    (
+                        timeline,
+                        Execution::Chords(ManualPlan::prepare_cancellable(
+                            &review.song,
+                            mapping,
+                            timeline,
+                            stop,
+                        )?),
+                        None,
+                    )
                 } else {
-                    ManualPlan::validate_continuous(&review.song, mapping, timeline)?;
-                    Execution::Continuous
-                };
-                (timeline, mode)
+                    // The guidance index is a prepared resource, not a
+                    // second post-arm job. Its validation runs exactly once.
+                    let cue = ContinuousCuePlan::prepare_cancellable(
+                        &review.song,
+                        mapping,
+                        timeline,
+                        stop,
+                    )?;
+                    (timeline, Execution::Continuous, Some(cue))
+                }
             }
         };
         // Reject a very large offset or malformed file rather than hold
@@ -98,6 +140,7 @@ impl Plan {
         if timeline.duration() > MAX_PERFORMANCE_FRAMES {
             return Err("Общая длительность выступления превышает 24 часа.");
         }
+        check_preparation(stop)?;
         let mut shortcuts = occupied.to_vec();
         shortcuts.extend(profile.commands.active());
         Ok(Self {
@@ -107,6 +150,7 @@ impl Plan {
             route,
             timeline,
             execution,
+            continuous_cue,
             shortcuts,
             volume: binding.settings.volume,
         })
@@ -169,6 +213,9 @@ impl Plan {
             .map(&mut open)
             .transpose()
             .inspect_err(|_| faults.record(Fault::MonitorOpen))?;
+        if !live() {
+            return Err("Подготовка отменена.".into());
+        }
         let mut output = VocalOutput::prepare_with_faults(
             reader,
             self.timeline,
@@ -207,6 +254,12 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
 
     pub fn session(&self) -> u64 {
         self.output.session()
+    }
+
+    /// Transfer the already prepared read-only guidance to the native
+    /// worker before it exposes the fresh Start command.
+    pub fn take_continuous_cue(&mut self) -> Option<ContinuousCuePlan> {
+        self.plan.continuous_cue.take()
     }
 
     pub fn check_health(&mut self) -> Result<(), String> {
@@ -295,6 +348,9 @@ pub fn arm_windows(
     if binding.song() != expected || !binding.settings.enabled {
         return Err("Нет включённой привязки для текущей композиции.".into());
     }
+    if binding.needs_relink() {
+        return Err("После переноса выберите соответствующий аудиофайл через «Найти».".into());
+    }
     profile.validate(&[])?;
     let route = profile.route()?;
     if review.report.speed != 100 || !gate.is_current(session) {
@@ -328,7 +384,7 @@ pub fn arm_windows(
     // The full PCM scan and initial read-ahead have succeeded. Do not
     // keep showing a stale scan while planning MIDI or opening devices.
     scan.clear();
-    let plan = Plan::prepare(
+    let plan = Plan::prepare_cancellable(
         expected,
         &binding,
         profile,
@@ -336,6 +392,7 @@ pub fn arm_windows(
         mapping,
         reader.frames(),
         &[],
+        &cancel,
     )?;
     plan.arm_with_faults(
         reader,
@@ -970,6 +1027,52 @@ mod tests {
     }
 
     #[test]
+    fn all_modes_refuse_cancelled_preparation_and_only_continuous_owns_guidance() {
+        let mut fixture = Fixture::new();
+        let stop = AtomicBool::new(false);
+        for mode in [Mode::Automatic, Mode::Continuous, Mode::Chords] {
+            fixture.profile.mode = mode;
+            stop.store(true, Ordering::Release);
+            assert!(matches!(
+                Plan::prepare_cancellable(
+                    fixture.binding.song(),
+                    &fixture.binding,
+                    &fixture.profile,
+                    &fixture.review,
+                    Mapping::Virtual,
+                    44_100,
+                    &[],
+                    &stop,
+                ),
+                Err("Подготовка музыкальной партии отменена.")
+            ));
+            stop.store(false, Ordering::Release);
+            let plan = fixture.plan().unwrap();
+            assert_eq!(plan.continuous_cue.is_some(), mode == Mode::Continuous);
+            if let Some(cue) = &plan.continuous_cue {
+                assert_eq!(cue.at(0).keys().collect::<Vec<_>>(), [60]);
+            }
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let mut armed = plan
+                .arm(
+                    Reader,
+                    gate,
+                    session,
+                    Arc::new(AtomicBool::new(false)),
+                    |_| Ok(Device::default()),
+                )
+                .unwrap();
+            assert_eq!(
+                armed.take_continuous_cue().is_some(),
+                mode == Mode::Continuous
+            );
+            assert!(armed.take_continuous_cue().is_none());
+            armed.stop().unwrap();
+        }
+    }
+
+    #[test]
     fn cancelled_arming_never_calls_device_factory() {
         let fixture = Fixture::new();
         let plan = fixture.plan().unwrap();
@@ -987,6 +1090,31 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(faults.snapshot().is_empty());
+    }
+
+    #[test]
+    fn cancellation_during_monitor_open_cannot_prepare_the_output_or_publish_an_owner() {
+        let fixture = Fixture::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut opened = Vec::new();
+        let result = fixture.plan().unwrap().arm(
+            Reader,
+            Arc::clone(&gate),
+            session,
+            Arc::clone(&cancel),
+            |id| {
+                opened.push(id.to_owned());
+                if id == "monitor" {
+                    cancel.store(true, Ordering::Release);
+                }
+                Ok(Device::default())
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(opened, ["cable", "monitor"]);
+        assert!(cancel.load(Ordering::Acquire));
     }
 
     #[test]

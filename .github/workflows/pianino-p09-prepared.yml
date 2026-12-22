@@ -1,0 +1,97 @@
+name: Pianino P09 exact preparation and real compressed seek
+on:
+  push:
+    branches: ['verification/p09-prepared-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check exact formatting and retain source patch
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  core:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: All P09 and shared manual paths, exact real OGG A/B
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          mkdir -p p09-prepared-evidence
+          git rev-parse HEAD > p09-prepared-evidence/commit.txt
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1 | tee p09-prepared-evidence/p09-core.log
+          cargo test --release --frozen -p pianino-neon --lib manual:: -- --test-threads=1 | tee p09-prepared-evidence/manual.log
+          cargo test --release --frozen -p pianino-neon --lib measured_exact_recent_ogg_seek -- --ignored --nocapture --test-threads=1 | tee p09-prepared-evidence/recent-seek.log
+          grep -q '^PN_P09_RECENT_SEEK_RESULT .*pcm_exact=true' p09-prepared-evidence/recent-seek.log
+          cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Recover pinned piano, fonts and exact native binaries
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Exact source changed' }
+          $root = Join-Path $env:RUNNER_TEMP 'p09-prepared'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned development assets unavailable' }
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$root/CandidateA/Tower Unite Instrument Autoplayer/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          } finally { Pop-Location }
+      - name: Real native vocal chooser, cancellation, relink, profile and readback
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'p09-prepared'
+          python -B rust/baseline/tools/webview2_loader.py rust/target/release
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          Copy-Item -Recurse "$root/CandidateA/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180" "rust/target/release/fonts"
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          ./rust/baseline/tools/check_window.ps1 -Exe (Resolve-Path 'rust/target/release/pianino-neon.exe').Path -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 proof failed' }
+          python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 readback failed' }
+          Copy-Item -Recurse "$root/proof" "rust/p09-prepared-evidence/native"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-prepared-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rust/p09-prepared-evidence/**
+          if-no-files-found: warn
+          retention-days: 14

@@ -34,13 +34,19 @@ impl Guide {
         song: &Song,
         mapping: Mapping,
         mut visit: impl FnMut(Step),
+        mut check: impl FnMut() -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
+        check()?;
         if song.notes.is_empty() {
             return Err("В партии нет нот для ручной игры");
         }
         for group in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+            check()?;
             let mut chord = 0u64;
-            for n in group {
+            for (i, n) in group.iter().enumerate() {
+                if i % 256 == 0 {
+                    check()?;
+                }
                 if mapping.label(n.pitch).is_none() {
                     return Err("Для ноты нет клавиши. Проверьте раскладку");
                 }
@@ -52,21 +58,43 @@ impl Guide {
                 .ok_or("Проверьте время начала аккорда")?;
             visit(Step { frame, chord });
         }
-        Ok(())
+        check()
     }
 
     /// Continuous play needs the same validation but never stores steps.
+    #[cfg(test)]
     pub(crate) fn validate(song: &Song, mapping: Mapping) -> Result<(), &'static str> {
-        Self::visit_steps(song, mapping, |_| {})
+        Self::validate_cancellable(song, mapping, || Ok(()))
+    }
+
+    pub(crate) fn validate_cancellable(
+        song: &Song,
+        mapping: Mapping,
+        check: impl FnMut() -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        Self::visit_steps(song, mapping, |_| {}, check)
     }
 
     pub fn new(song: &Song, mapping: Mapping) -> Result<Self, &'static str> {
+        Self::new_cancellable(song, mapping, || Ok(()))
+    }
+
+    pub(crate) fn new_cancellable(
+        song: &Song,
+        mapping: Mapping,
+        check: impl FnMut() -> Result<(), &'static str>,
+    ) -> Result<Self, &'static str> {
         let mut steps = Vec::new();
         let mut total = 0;
-        Self::visit_steps(song, mapping, |step| {
-            total += step.chord.count_ones() as usize;
-            steps.push(step);
-        })?;
+        Self::visit_steps(
+            song,
+            mapping,
+            |step| {
+                total += step.chord.count_ones() as usize;
+                steps.push(step);
+            },
+            check,
+        )?;
         Ok(Self {
             steps,
             total,
@@ -164,6 +192,35 @@ mod tests {
             .song()
             .clone()
     }
+    #[test]
+    fn cancellable_guide_never_returns_a_partially_prepared_score() {
+        use std::cell::Cell;
+
+        let song = plan();
+        let visits = Cell::new(0);
+        let check = || {
+            let n = visits.get() + 1;
+            visits.set(n);
+            if n >= 4 {
+                Err("cancelled fixture")
+            } else {
+                Ok(())
+            }
+        };
+        assert!(matches!(
+            Guide::new_cancellable(&song, Mapping::Virtual, check),
+            Err("cancelled fixture")
+        ));
+        assert_eq!(visits.get(), 4);
+        visits.set(0);
+        assert_eq!(
+            Guide::validate_cancellable(&song, Mapping::Virtual, check),
+            Err("cancelled fixture")
+        );
+        assert_eq!(visits.get(), 4);
+        assert!(Guide::new(&song, Mapping::Virtual).is_ok());
+    }
+
     #[test]
     fn validation_without_steps_accepts_and_rejects_the_same_scores() {
         let mut song = plan();

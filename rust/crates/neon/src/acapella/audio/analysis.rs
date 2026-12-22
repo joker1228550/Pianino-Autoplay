@@ -939,6 +939,60 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn system_compressed_mp3_flac_keep_full_scan_and_exact_pcm_across_recent_seeks() {
+        use crate::acapella::{
+            binding::{Settings, SongIdentity},
+            test_fs::TestDir,
+        };
+
+        let stop = AtomicBool::new(false);
+        let root = TestDir::new("system-recent-seek");
+        let song = SongIdentity {
+            id: 1,
+            digest: [9; 32],
+        };
+        for (name, bytes) in [
+            (
+                "voice.mp3",
+                include_bytes!("../../../../../fixtures/p09/synthetic.mp3").as_slice(),
+            ),
+            (
+                "voice.flac",
+                include_bytes!("../../../../../fixtures/p09/synthetic.flac").as_slice(),
+            ),
+        ] {
+            let path = root.file(name, bytes);
+            let (binding, mut reader) =
+                PreparedVocal::attach(song, path.clone(), Settings::default(), &stop).unwrap();
+            let ticket = reader.verified_report().unwrap();
+            assert_eq!(ticket.codec, Codec::System);
+            let mut expected = vec![0; reader.frames() as usize];
+            for (i, block) in expected.chunks_mut(BLOCK).enumerate() {
+                assert_eq!(
+                    reader.read_at((i * BLOCK) as u64, block, &stop).unwrap(),
+                    block.len()
+                );
+            }
+            drop(reader);
+            let mut source =
+                PreparedVocal::open_for_preview(binding, Some(&ticket), &stop).unwrap();
+            assert_eq!(source.report(), &ticket.report);
+            let mut random = 0x83da52b1u32;
+            for _ in 0..96 {
+                random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+                let at = random as usize % (expected.len() + 1);
+                let mut block = [99; 137];
+                let count = source.read_at(at as u64, &mut block, &stop).unwrap();
+                assert_eq!(count, (expected.len() - at).min(block.len()));
+                assert_eq!(&block[..count], &expected[at..at + count]);
+                assert!(block[count..].iter().all(|&sample| sample == 0));
+            }
+            assert_eq!(std::fs::read(path).unwrap(), bytes);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
     #[ignore = "short local preparation A/B without WASAPI or game input"]
     fn measured_verified_native_preview_reuse() {
         use crate::acapella::{

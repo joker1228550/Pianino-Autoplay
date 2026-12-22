@@ -1,0 +1,7 @@
+# P09/T43/T34 — подготовка режима до Ready, отмена и реальная проверка PCM
+
+Base cc78e431, PR #32. The full three-mode plan now owns the Continuous cue before opening an output, so the real live worker neither validates the same score twice nor publishes Start while the guidance index is unfinished. The existing all-format full PCM preflight, endpoint checks, original tempo and voice/interaction sequence remain unchanged. No cached-preview report bypasses live verification. Manual/chord and Continuous validation, guide construction and per-group/pitch work have cooperative cancellation; all three modes check cancellation at admission and before publishing the plan. The existing automatic key-deadline generator itself is still synchronous; cancellation is checked before/after that operation. No new worker or copy of the score.
+
+Added portable regressions: cancellation during guide visits, all three plans with/without cancellation, exactly one ownership transfer of Continuous cue. Added original real mono/stereo codec tests to the existing matrix: Windows MP3/FLAC 96 mixed exact seeks with a fresh full scan, actual OGG paired A/B (5 pairs, 48 queries per arm, measured decoder reopen count and time, exact raw PCM). No physical audio, game input or whole-program speed assertion.
+
+T34 original strict 50/1000 gates and T24 unchanged. PR #32 parent semantic core passed; native resource gates remain open. No intermediate EXE or release.
