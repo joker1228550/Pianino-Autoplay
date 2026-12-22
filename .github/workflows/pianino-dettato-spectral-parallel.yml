@@ -1,0 +1,93 @@
+name: Pianino exact Dettato spectral partitions and real inference A/B
+
+on:
+  push:
+    branches: ['verification/dettato-spectral-parallel-20261222']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pianino-dettato-spectral-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact partitions and existing recognition tests
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib dettato::frontend
+      - name: Component A/B with all feature bits compared
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib measured_hcqt_and_pcen_parallel -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-recognition --lib measured_drum_spectra_parallel -- --ignored --nocapture
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+      - name: Formatter
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+  original-model:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build original native four-graph inference host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Compare actual serial and parallel full model results
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_spectral_ab.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/spectral-proof"
+      - name: Retain measured evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-dettato-spectral-${{ matrix.os }}
+          path: ${{ runner.temp }}/spectral-proof/check.json
+          retention-days: 7

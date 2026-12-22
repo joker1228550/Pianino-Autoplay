@@ -4,7 +4,7 @@
 use super::{
     INVALID, RATE, check, drum_warning,
     half::{pack, unpack},
-    resample,
+    parallel, resample,
     spectral::{DrumFft, validate_pcm, validate_pcm_limit},
 };
 use std::sync::atomic::AtomicBool;
@@ -124,20 +124,25 @@ struct Reader {
 }
 
 impl Reader {
-    fn apply(&self, pcm: &[f32], features: &mut Features, stop: &AtomicBool) -> Result<(), String> {
-        let mut work = self.fft.scratch();
-        let mut power = vec![0.; self.fft.bins()];
-        for (t, frame) in features.data.chunks_exact_mut(BANDS).enumerate() {
-            check(stop)?;
-            self.fft
-                .power(pcm, t * self.hop, &mut work, &mut power, stop)?;
-            let output = &mut frame[self.offset..self.offset + self.bank.filters.len()];
-            for (dst, row) in output.iter_mut().zip(&self.bank.filters) {
-                let v = row.iter().map(|&(i, w)| power[i] * w).sum::<f32>();
-                *dst = pack((v + FLOOR).ln())?;
+    fn apply(
+        &self, pcm: &[f32], features: &mut Features, stop: &AtomicBool, workers: usize,
+    ) -> Result<(), String> {
+        // Preserve each bank's FFT, absolute frame centre, filter
+        // reduction order and f16 quantisation. No shared mutable scratch.
+        parallel::blocks(&mut features.data, BANDS, workers, |first, rows| {
+            let mut work = self.fft.scratch();
+            let mut power = vec![0.; self.fft.bins()];
+            for (i, frame) in rows.chunks_exact_mut(BANDS).enumerate() {
+                check(stop)?;
+                self.fft.power(pcm, (first + i) * self.hop, &mut work, &mut power, stop)?;
+                let output = &mut frame[self.offset..self.offset + self.bank.filters.len()];
+                for (dst, row) in output.iter_mut().zip(&self.bank.filters) {
+                    let v = row.iter().map(|&(i, w)| power[i] * w).sum::<f32>();
+                    *dst = pack((v + FLOOR).ln())?;
+                }
             }
-        }
-        check(stop)
+            check(stop)
+        })
     }
 }
 
@@ -172,6 +177,16 @@ impl Plan {
     }
 
     fn pair(&self, high: &[f32], low: &[f32], stop: &AtomicBool) -> Result<Features, String> {
+        let frames = low.len() / 160;
+        let workers = parallel::spectral_workers(
+            "drums", frames, frames.saturating_mul(BANDS).saturating_mul(256),
+        );
+        self.pair_workers(high, low, stop, workers)
+    }
+
+    fn pair_workers(
+        &self, high: &[f32], low: &[f32], stop: &AtomicBool, workers: usize,
+    ) -> Result<Features, String> {
         validate_pcm_limit(high, 1, 25 * RATE, stop)?;
         validate_pcm(low, 1, stop)?;
         // Odd high-band STFT has floor((L-1)/hop)+1 frames. Even
@@ -183,9 +198,10 @@ impl Plan {
         let mut features = Features {
             data: vec![0; frames * BANDS],
         };
-        self.lo.apply(low, &mut features, stop)?;
-        self.hi.apply(high, &mut features, stop)?;
-        self.cq.apply(low, &mut features, stop)?;
+        // Banks stay sequential; each bank uses only bounded frame workers.
+        self.lo.apply(low, &mut features, stop, workers)?;
+        self.hi.apply(high, &mut features, stop, workers)?;
+        self.cq.apply(low, &mut features, stop, workers)?;
         Ok(features)
     }
 
@@ -385,4 +401,60 @@ mod tests {
         stop.store(true, std::sync::atomic::Ordering::Release);
         assert!(plan.prepare(&[], None, &stop).is_err());
     }
+
+    #[test]
+    fn all_three_drum_banks_match_every_half_bit_across_frame_partitions() {
+        let stop = AtomicBool::new(false);
+        let plan = Plan::new(&stop).unwrap();
+        for frames in [1, 13, 207] {
+            let high: Vec<_> = (0..441 * frames + 19)
+                .map(|i| ((i * 37 % 251) as f32 - 125.) / 512.)
+                .collect();
+            let low: Vec<_> = (0..160 * frames + 17)
+                .map(|i| ((i * 19 % 193) as f32 - 96.) / 256.)
+                .collect();
+            let a = plan.pair_workers(&high, &low, &stop, 1).unwrap();
+            let b = plan.pair_workers(&high, &low, &stop, 4).unwrap();
+            assert_eq!(a.frames(), frames);
+            assert_eq!(a.half(), b.half());
+        }
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(plan.pair_workers(&[0.; 441], &[0.; 160], &stop, 4).is_err());
+    }
+
+    #[test]
+    #[ignore = "explicit release timing probe, not a speed assertion"]
+    fn measured_drum_spectra_parallel() {
+        use std::time::Instant;
+        let stop = AtomicBool::new(false);
+        let plan = Plan::new(&stop).unwrap();
+        let high: Vec<_> = (0..8 * RATE + 19)
+            .map(|i| ((i * 37 % 251) as f32 - 125.) / 512.)
+            .collect();
+        let low: Vec<_> = (0..8 * 16000 + 17)
+            .map(|i| ((i * 19 % 193) as f32 - 96.) / 256.)
+            .collect();
+        let count = parallel::worker_cap();
+        let mut times = [Vec::new(), Vec::new()];
+        let mut reference = None;
+        for trial in 0..3 {
+            for arm in [trial % 2, 1 - trial % 2] {
+                let t = Instant::now();
+                let result = plan.pair_workers(
+                    &high, &low, &stop, if arm == 0 { 1 } else { count },
+                ).unwrap();
+                times[arm].push(t.elapsed().as_nanos());
+                if let Some(expected) = &reference {
+                    assert_eq!(result.half(), expected);
+                } else {
+                    reference = Some(result.half().to_vec());
+                }
+            }
+        }
+        println!(
+            "PN_SPECTRAL_DRUMS workers={count} frames={} serial_ns={:?} parallel_ns={:?}",
+            low.len() / 160, times[0], times[1],
+        );
+    }
+
 }
