@@ -168,7 +168,10 @@ class Proof:
                          id=str(ident), **({"text": str(value)} if value is not None else {}))
 
     def launch(self):
-        self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile", open_queue=False)
+        self.journal_root = self.output / "owned-runtime"
+        self.journal_root.mkdir()
+        self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile",
+                                        open_queue=False, diagnostics_dir=self.journal_root)
         self.handle = self.ui.open_process(0x00101000, False, self.host.process.pid)
         require(self.handle, "diagnostics owned process handle absent")
         image, count = C.create_unicode_buffer(32768), W.DWORD(32768)
@@ -225,6 +228,17 @@ class Proof:
 
     def native(self):
         self.launch()
+        self.wait(lambda: "Ручная запись не идёт" in self.panel.text(203), "journal ready")
+        before = self.panel.text(203)
+        self.action("manual_start", 118)
+        self.wait(lambda: "Ручная запись идёт" in self.panel.text(203)
+                  and "00:00:00" not in self.panel.text(203), "durable manual start and monotonic duration")
+        active = self.panel.text(203)
+        self.action("manual_mark", 117)
+        self.action("manual_stop", 119)
+        self.wait(lambda: "Ручная запись не идёт" in self.panel.text(203), "durable manual stop")
+        after = self.panel.text(203)
+        self.evidence["journal_status"] = dict(before=before, active=active, after=after)
         self.action("profile", 101, self.profile)
         self.action("destination", 109, self.output / "ui-stale")
         self.observe("empty", 0)
@@ -266,6 +280,9 @@ class Proof:
         self.client.finish(); self.client = None
         self.host.close()
         self.evidence["process_exit"] = self.host.process.returncode
+        logs = list(self.journal_root.glob("*.pndiag"))
+        require(len(logs) == 1, "one exact owned diagnostics journal")
+        self.evidence["journal"] = self.file_row(logs[0])
 
     def run(self):
         try:

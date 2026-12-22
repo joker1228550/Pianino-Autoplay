@@ -112,8 +112,11 @@ class Proof(Desktop):
         w, h = self.size
         top = 199 if h < 680 else 220
         step = max(15, min(20, (h - 164 - top - 42) // 6))
+        chosen = self.metric(792)
+        require(chosen != self.metric(286), "test requires a selected song different from current")
         self.click(w - 55, top + 42)
         self.click(w - 140, top + 24 + 5 * step + step // 2)
+        self.wait(lambda: self.metric(286) == chosen, "direct P09 opens exactly the selected song")
         self.expect_performance(100, 1, "open direct game preparation")
         self.expect_performance(101, 1, "game preparation ready")
         self.expect_performance(129, 0, "open acapella settings from compact menu")

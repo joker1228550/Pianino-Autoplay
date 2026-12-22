@@ -51,6 +51,7 @@ pub struct State {
     remove: Option<Id>,
     pub(super) changed: Option<(Id, [u8; 32])>,
     pending: Option<(Id, Instant)>,
+    pub(super) performance_after_load: Option<Id>,
     import: Option<ImportTask>,
 }
 impl State {
@@ -71,12 +72,14 @@ impl State {
             remove: None,
             changed: None,
             pending: None,
+            performance_after_load: None,
             import: None,
         };
         panel.reload(ci);
         panel
     }
     pub(in crate::win) fn reload(&mut self, ci: bool) {
+        self.performance_after_load = None;
         self.library = match directory(ci)
             .ok_or_else(|| "Папка музыки недоступна".to_string())
             .and_then(Library::open)
@@ -171,7 +174,8 @@ impl State {
                 ready && self.selected_song().is_some()
             }
             Command::Import | Command::Undo => ready && self.library.is_some(),
-            Command::Library | Command::Performance => ready,
+            Command::Library => ready,
+            Command::Performance => ready && self.selected_song().is_some(),
             Command::Row(row) => ready && self.item(row).is_some(),
             _ => true,
         }
@@ -359,7 +363,20 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
     }
     if cmd == Performance {
         app.quick_music.dismiss_menu();
-        return game::open_direct(hwnd, app).map_err(str::to_owned);
+        let id = app.quick_music.selected.ok_or("Выберите композицию")?;
+        if app.music_link.is_some_and(|(current, _)| current == id)
+            && !app.quick_music.needs_update()
+        {
+            return game::open_direct(hwnd, app).map_err(str::to_owned);
+        }
+        // Only the successful publication of this selected song may
+        // consume the one-shot navigation intent. Never arm input here.
+        app.quick_music.performance_after_load = Some(id);
+        if let Err(error) = open(hwnd, app) {
+            app.quick_music.performance_after_load = None;
+            return Err(error);
+        }
+        return Ok(());
     }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
@@ -384,7 +401,10 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         app.quick_music.remove = None;
     }
     match cmd {
-        Open => open(hwnd, app),
+        Open => {
+            app.quick_music.performance_after_load = None;
+            open(hwnd, app)
+        }
         Import => start_import(hwnd, app),
         Favorite | Remove | Rename => {
             let p = &mut app.quick_music;
@@ -468,6 +488,7 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
     if let Some((id, started)) = app.quick_music.pending {
         if !visible(app) || started.elapsed() > Duration::from_secs(10) {
             app.quick_music.pending = None;
+            app.quick_music.performance_after_load = None;
             app.quick_music.query.clear();
             app.quick_music.rebuild();
             app.quick_music.notice("Переключение отменено", true);
@@ -477,6 +498,7 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
             app.quick_music.rebuild();
             refresh(hwnd, app);
             if let Err(error) = open_selected(hwnd, app, id) {
+                app.quick_music.performance_after_load = None;
                 app.quick_music.notice(error, true);
             }
         }
@@ -678,6 +700,7 @@ pub(in crate::win) fn route(
         {
             app.quick_music.dismiss_menu();
             app.quick_music.pending = None;
+            app.quick_music.performance_after_load = None;
             app.quick_music.query.clear();
             app.quick_music.rebuild();
             if let Some((cancel, _)) = &app.quick_music.import {

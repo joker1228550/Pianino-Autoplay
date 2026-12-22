@@ -105,7 +105,13 @@ function Test-P09Window {
     Wait-P09Metric 'P09 Tab skips unavailable track controls' 147 2378
     $window.ClickSync(180,197)
     Wait-P09Metric 'P09 disabled click preserves focus' 147 2378
-    $window.ClickSync(180,149)
+    $window.Click(180,149)
+    $evidence.p09.native_dialogs.Add((Invoke-PianinoLibraryDialog -Process $child -Owner $window.WindowHandle -Vocal -Cancel))
+    Wait-P09Metric 'P09 cancelled attachment remains empty' 130 0
+    Wait-P09Metric 'P09 cancelled attachment has no worker' 140 0
+    Wait-P09Metric 'P09 cancelled attachment stays clean' 138 0
+    $window.Click(180,149)
+    $evidence.p09.native_dialogs.Add((Invoke-PianinoLibraryDialog -Process $child -Owner $window.WindowHandle -Vocal -Paths @($vocal)))
     Wait-P09Metric 'P09 exact decoded PCM frames' 131 4410
     Wait-P09Metric 'P09 analysis worker joined' 140 0
     Wait-P09Metric 'P09 attachment remains disabled' 132 0
@@ -119,6 +125,7 @@ function Test-P09Window {
     Wait-P09Metric 'P09 track draft dirty' 138 1
     $window.ClickSync(230,389)
     Wait-P09Metric 'P09 track saved' 138 0
+    Wait-P09Metric 'P09 default voice Alt' 152 56
     Wait-P09Metric 'P09 default interaction' 143 18
     $window.ClickSync(647,293)
     Wait-P09Metric 'P09 interaction changed to R' 143 19
@@ -168,6 +175,12 @@ function Test-P09Window {
     Set-PianinoClientSize 880 520
     $window.Tap(27)
     Wait-P09Metric 'P09 calibration back' 129 0
+    $window.ClickSync(519,293)
+    Wait-P09Metric 'P09 voice changed to F1' 152 59
+    Wait-P09Metric 'P09 voice change preserves F5 start' 137 63
+    Wait-P09Metric 'P09 voice change dirties profile' 139 1
+    $window.ClickSync(647,405)
+    Wait-P09Metric 'P09 voice profile saved' 139 0
 
     $window.ClickSync(750,32)
     Wait-P09Metric 'P09 live page' 129 2
@@ -198,6 +211,7 @@ function Test-P09Window {
     Wait-P09Metric 'P09 persisted tolerance' 136 21
     Wait-P09Metric 'P09 persisted command' 137 63
     Wait-P09Metric 'P09 persisted interaction' 143 19
+    Wait-P09Metric 'P09 persisted voice F1' 152 59
     Wait-P09Metric 'P09 no implicit live worker after reopen' 141 0
     $window.Tap(27)
     Wait-P09Metric 'P09 settings closed after reload' 129 -1
@@ -213,16 +227,21 @@ function Test-P09Window {
 }
 
 function Test-P09Isolated {
+    . "$PSScriptRoot/library_dialog.ps1"
     $root=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'P09')).FullName
     $index=[IO.Directory]::CreateDirectory((Join-Path $root 'Music')).FullName
     $local=[IO.Directory]::CreateDirectory((Join-Path $root 'Profile')).FullName
     $score=Join-Path $root 'P09 score.mid'
-    $vocal=Join-Path $root 'P09 fixture.wav'
+    $vocal=Join-Path $root 'P09 вокал.wav'
+    $mp3=Join-Path $root 'P09 вокал MP3.mp3'
+    [IO.File]::Copy((Join-Path $fixtureDir 'p09/synthetic.mp3'),$mp3)
     $reportOutput=Join-Path $root 'P09 report.txt'
     [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$score)
     New-P09Fixture $vocal
     $proof=[ordered]@{
         checks=[Collections.Generic.List[object]]::new()
+        native_dialogs=[Collections.Generic.List[object]]::new()
+        mp3_sha256=(Get-FileHash -LiteralPath $mp3).Hash.ToLowerInvariant()
         midi_sha256=(Get-FileHash -LiteralPath $score).Hash.ToLowerInvariant()
         source_sha256=(Get-FileHash -LiteralPath $vocal).Hash.ToLowerInvariant()
         physical_game=$false;physical_audio=$false;passed=$false
@@ -235,7 +254,8 @@ function Test-P09Isolated {
     $launch.Environment['LOCALAPPDATA']=$local
     $launch.Environment['PIANINO_LIBRARY_DIR']=$index
     $launch.Environment['PIANINO_LIBRARY_INPUT']=$score
-    $launch.Environment['PIANINO_P09_VOCAL']=$vocal
+    $launch.Environment['PIANINO_P09_NATIVE']='1'
+    [void]$launch.Environment.Remove('PIANINO_P09_VOCAL')
     $launch.Environment['PIANINO_P09_REPORT_OUTPUT']=$reportOutput
     $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
     $child=[Diagnostics.Process]::Start($launch)
@@ -278,7 +298,6 @@ function Test-P09Isolated {
         $reportHash=(Get-FileHash -LiteralPath $reportSource).Hash.ToLowerInvariant()
         $moved=Join-Path $root 'P09 relocated.wav'
         [IO.File]::Move($vocal,$moved)
-        $launch.Environment['PIANINO_P09_VOCAL']=$moved
         $child=[Diagnostics.Process]::Start($launch)
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'P09 restart'
@@ -304,7 +323,14 @@ function Test-P09Isolated {
         Wait-P09Metric 'P09 restart saved tolerance' 136 21
         Wait-P09Metric 'P09 restart saved command' 137 63
         Wait-P09Metric 'P09 restart saved interaction' 143 19
-        $window.ClickSync(282,149)
+        Wait-P09Metric 'P09 restart saved voice F1' 152 59
+        $window.Click(282,149)
+        $proof.native_dialogs.Add((Invoke-PianinoLibraryDialog -Process $child -Owner $window.WindowHandle -Vocal -Cancel))
+        Wait-P09Metric 'P09 cancelled relocation keeps attachment' 130 1
+        Wait-P09Metric 'P09 cancelled relocation has no worker' 140 0
+        Wait-P09Metric 'P09 cancelled relocation stays clean' 138 0
+        $window.Click(282,149)
+        $proof.native_dialogs.Add((Invoke-PianinoLibraryDialog -Process $child -Owner $window.WindowHandle -Vocal -Paths @($moved)))
         Wait-P09Metric 'P09 relocated exact decoded frames' 131 4410
         Wait-P09Metric 'P09 relocated worker joined' 140 0
         Wait-P09Metric 'P09 relocated settings retained' 133 1
@@ -473,6 +499,31 @@ function Test-P09Isolated {
         }
         $window.Tap(27)
         Wait-P09Metric 'P09 shortcut performance back' 129 0
+        $window.Click(180,149)
+        $proof.native_dialogs.Add((Invoke-PianinoLibraryDialog -Process $child -Owner $window.WindowHandle -Vocal -Paths @($mp3)))
+        Wait-P09Metric 'P09 native MP3 decoded frames' 131 7536
+        Wait-P09Metric 'P09 native MP3 worker joined' 140 0
+        Wait-P09Metric 'P09 native MP3 draft dirty' 138 1
+        $window.ClickSync(230,389)
+        Wait-P09Metric 'P09 native MP3 saved' 138 0
+        $window.Tap(27)
+        Wait-P09Metric 'P09 native MP3 panel closed' 129 -1
+        $window.Tap(0x78)
+        Wait-P09Metric 'P09 native MP3 panel reopened' 129 0
+        Wait-P09Metric 'P09 native MP3 attachment retained' 130 1
+        Wait-P09Metric 'P09 native MP3 offset retained' 133 1
+        Wait-P09Metric 'P09 native MP3 voice retained' 152 59
+        Wait-P09Metric 'P09 native MP3 start retained' 137 63
+        $window.ClickSync(510,341)
+        Wait-P09Metric 'P09 native MP3 reopened decoded frames' 131 7536
+        Wait-P09Metric 'P09 native MP3 reopened worker joined' 140 0
+        Wait-P09Metric 'P09 native MP3 still no live worker' 141 0
+        if((Get-FileHash -LiteralPath $mp3).Hash.ToLowerInvariant() -ne $proof.mp3_sha256 -or
+           (Get-FileHash -LiteralPath $moved).Hash.ToLowerInvariant() -ne $proof.source_sha256 -or
+           (Get-FileHash -LiteralPath $score).Hash.ToLowerInvariant() -ne $proof.midi_sha256){
+            throw 'P09 native file chooser changed an original'
+        }
+        Save-PianinoFrame p09-native-mp3 Ready 880 520
         $window.Tap(27)
         Wait-P09Metric 'P09 shortcut settings closed' 129 -1
         $window.Tap(27)

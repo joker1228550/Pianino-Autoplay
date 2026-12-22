@@ -24,6 +24,9 @@ EXPECTED = (
     ("P09 empty track control disabled", 148, 0, False),
     ("P09 Tab skips unavailable track controls", 147, 2378, False),
     ("P09 disabled click preserves focus", 147, 2378, False),
+    ("P09 cancelled attachment remains empty", 130, 0, False),
+    ("P09 cancelled attachment has no worker", 140, 0, False),
+    ("P09 cancelled attachment stays clean", 138, 0, False),
     ("P09 exact decoded PCM frames", 131, 4410, False),
     ("P09 analysis worker joined", 140, 0, False),
     ("P09 attachment remains disabled", 132, 0, False),
@@ -32,6 +35,7 @@ EXPECTED = (
     ("P09 exact one millisecond offset", 133, 1, False),
     ("P09 track draft dirty", 138, 1, False),
     ("P09 track saved", 138, 0, False),
+    ("P09 default voice Alt", 152, 56, False),
     ("P09 default interaction", 143, 18, False),
     ("P09 interaction changed to R", 143, 19, False),
     ("P09 waveform cue at end", 146, 4410, False),
@@ -55,6 +59,10 @@ EXPECTED = (
     ("P09 compact calibration page", 129, 1, False),
     ("P09 compact correction retained", 134, 11, False),
     ("P09 calibration back", 129, 0, False),
+    ("P09 voice changed to F1", 152, 59, False),
+    ("P09 voice change preserves F5 start", 137, 63, False),
+    ("P09 voice change dirties profile", 139, 1, False),
+    ("P09 voice profile saved", 139, 0, False),
     ("P09 live page", 129, 2, False),
     ("P09 missing report keeps target focus", 147, 2359, False),
     ("P09 missing report opens no worker", 140, 0, False),
@@ -73,6 +81,7 @@ EXPECTED = (
     ("P09 persisted tolerance", 136, 21, False),
     ("P09 persisted command", 137, 63, False),
     ("P09 persisted interaction", 143, 19, False),
+    ("P09 persisted voice F1", 152, 59, False),
     ("P09 no implicit live worker after reopen", 141, 0, False),
     ("P09 settings closed after reload", 129, -1, False),
     ("P09 returned to ordinary player", 100, 0, False),
@@ -94,6 +103,10 @@ EXPECTED = (
     ("P09 restart saved tolerance", 136, 21, False),
     ("P09 restart saved command", 137, 63, False),
     ("P09 restart saved interaction", 143, 19, False),
+    ("P09 restart saved voice F1", 152, 59, False),
+    ("P09 cancelled relocation keeps attachment", 130, 1, False),
+    ("P09 cancelled relocation has no worker", 140, 0, False),
+    ("P09 cancelled relocation stays clean", 138, 0, False),
     ("P09 relocated exact decoded frames", 131, 4410, False),
     ("P09 relocated worker joined", 140, 0, False),
     ("P09 relocated settings retained", 133, 1, False),
@@ -163,6 +176,19 @@ EXPECTED += (
     ("P09 page shortcuts open no worker", 140, 0, False),
     ("P09 page shortcuts open no live worker", 141, 0, False),
     ("P09 shortcut performance back", 129, 0, False),
+    ("P09 native MP3 decoded frames", 131, 7536, False),
+    ("P09 native MP3 worker joined", 140, 0, False),
+    ("P09 native MP3 draft dirty", 138, 1, False),
+    ("P09 native MP3 saved", 138, 0, False),
+    ("P09 native MP3 panel closed", 129, -1, False),
+    ("P09 native MP3 panel reopened", 129, 0, False),
+    ("P09 native MP3 attachment retained", 130, 1, False),
+    ("P09 native MP3 offset retained", 133, 1, False),
+    ("P09 native MP3 voice retained", 152, 59, False),
+    ("P09 native MP3 start retained", 137, 63, False),
+    ("P09 native MP3 reopened decoded frames", 131, 7536, False),
+    ("P09 native MP3 reopened worker joined", 140, 0, False),
+    ("P09 native MP3 still no live worker", 141, 0, False),
     ("P09 shortcut settings closed", 129, -1, False),
     ("P09 shortcut preparation closed", 100, 0, False),
 )
@@ -181,6 +207,7 @@ FRAMES = {
     "p09-shortcuts-search.png": (864, 515),
     "p09-shortcuts-compact.png": (864, 515),
     "p09-shortcuts-route.png": (880, 520),
+    "p09-native-mp3.png": (880, 520),
 }
 PNG = b"\x89PNG\r\n\x1a\n"
 REPORT_FILE = "p09-report.txt"
@@ -257,19 +284,44 @@ def fixture_hashes():
     return digest(midi.read_bytes()), digest(wav)
 
 
-def verify_native_receipt(proof, frame_root):
+def mp3_fixture_hash():
+    path = Path(__file__).resolve().parents[2] / "fixtures" / "p09" / "synthetic.mp3"
+    return digest(path.read_bytes())
+
+
+def native_dialog_evidence():
+    return [
+        dict(system_dialog=True, owner_verified=True, folder=False,
+             command=2 if cancel else 1, cancelled=cancel,
+             file_count=0 if cancel else 1, names_verified=not cancel)
+        for cancel in (True, False, True, False, False)
+    ]
+
+
+def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     """Refuse missing, mismatched or overclaimed native evidence."""
     p09 = proof.get("p09", {})
     midi, vocal = fixture_hashes()
-    if (proof.get("schema") != "pianino.m1.window.v1"
+    if (proof.get("schema") != ("pianino.p09.window.v1" if allow_scoped else "pianino.m1.window.v1")
             or proof.get("passed") is not True
             or proof.get("closed_cleanly") is not True
             or p09.get("passed") is not True
             or p09.get("physical_game") is not False
             or p09.get("physical_audio") is not False
             or p09.get("midi_sha256") != midi
-            or p09.get("source_sha256") != vocal):
+            or p09.get("source_sha256") != vocal
+            or p09.get("mp3_sha256") != mp3_fixture_hash()):
         raise ValueError("missing exact P09 native fixture or receipt")
+    dialogs = p09.get("native_dialogs", [])
+    expected_dialogs = native_dialog_evidence()
+    if len(dialogs) != len(expected_dialogs):
+        raise ValueError("missing native P09 dialog evidence")
+    for actual, expected in zip(dialogs, expected_dialogs):
+        if (set(actual) != set(expected) | {"elapsed_ms"}
+                or any(type(actual[k]) is not type(v) or actual[k] != v
+                       for k, v in expected.items())
+                or type(actual["elapsed_ms"]) is not int or not 0 <= actual["elapsed_ms"] <= 21000):
+            raise ValueError("P09 owned chooser observation differs")
     checks = p09.get("checks", [])
     if len(checks) != len(EXPECTED):
         raise ValueError("incomplete P09 native checks")
@@ -315,6 +367,8 @@ def verify_native_receipt(proof, frame_root):
         "native_checks": len(EXPECTED),
         "typed_report_export_verified": True,
         "focused_shortcuts_verified": True,
+        "native_vocal_chooser_verified": True,
+        "scoped": allow_scoped,
         "physical_audio_verified": False,
         "physical_game_verified": False,
         "t43_accepted": False,
@@ -334,6 +388,8 @@ def self_test():
             "p09": {
                 "passed": True, "physical_audio": False, "physical_game": False,
                 "midi_sha256": midi, "source_sha256": vocal,
+                "mp3_sha256": mp3_fixture_hash(),
+                "native_dialogs": [dict(d, elapsed_ms=400) for d in native_dialog_evidence()],
                 "report": report_evidence(),
                 "shortcuts": shortcut_evidence(),
                 "checks": [
@@ -359,6 +415,10 @@ def self_test():
             lambda p: p.update(schema="pianino.p09.window.v1"),
             lambda p: p["p09"].update(physical_game=True),
             lambda p: p["p09"].update(source_sha256="0" * 64),
+            lambda p: p["p09"].update(mp3_sha256="0" * 64),
+            lambda p: p["p09"]["native_dialogs"].pop(),
+            lambda p: p["p09"]["native_dialogs"][1].update(names_verified=False),
+            lambda p: p["p09"]["native_dialogs"][0].update(command=1),
             lambda p: p["p09"]["checks"].pop(),
             lambda p: p["p09"]["checks"][1].update(value=999),
             lambda p: p["p09"]["checks"][0].update(library=False),

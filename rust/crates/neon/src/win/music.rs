@@ -655,6 +655,8 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
 }
 
 pub(super) fn load_notice(app: &mut App, text: impl Into<String>, error: bool) {
+    // Failed or cancelled loads cannot navigate a later document to P09.
+    app.quick_music.performance_after_load = None;
     if let Some(p) = &mut app.music {
         p.notice(text, error);
     } else {
@@ -722,6 +724,14 @@ pub(super) fn finish_loaded(
         close(hwnd, app);
     } else {
         app.quick_music.opened(s.id);
+        let performance = app.quick_music.performance_after_load.take();
+        if performance == Some(s.id) {
+            if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
+                app.quick_music.notice("Партия не готова к игровому исполнению.", true);
+            } else if let Err(error) = game::open_direct(hwnd, app) {
+                app.quick_music.notice(error, true);
+            }
+        }
     }
     Ok(())
 }

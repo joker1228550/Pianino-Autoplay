@@ -1,0 +1,59 @@
+name: Pianino P09 native vocal chooser and profile
+on:
+  push:
+    branches: ['verification/p09-native-picker-*']
+permissions:
+  contents: read
+concurrency:
+  group: pianino-p09-native-picker-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and recover pinned piano bank
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Checked-out source changed' }
+          $root = Join-Path $env:RUNNER_TEMP 'p09-native-picker'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned development assets unavailable' }
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$root/CandidateA/Tower Unite Instrument Autoplayer/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+      - name: Build native Studio
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Exercise owned native vocal chooser, cancel, relink and persisted profile
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'p09-native-picker'
+          python -B rust/baseline/tools/webview2_loader.py rust/target/release
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          Copy-Item -Recurse "$root/CandidateA/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180" "rust/target/release/fonts"
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          ./rust/baseline/tools/check_window.ps1 -Exe (Resolve-Path 'rust/target/release/pianino-neon.exe').Path -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'P09 native window proof failed' }
+          python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'P09 independent readback failed' }
+      - name: Retain development evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p09-native-picker-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p09-native-picker/proof/**
+          if-no-files-found: warn
+          retention-days: 7

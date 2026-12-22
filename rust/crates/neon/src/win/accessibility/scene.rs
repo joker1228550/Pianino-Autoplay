@@ -310,8 +310,8 @@ impl Builder<'_> {
             let mut n = Node::button(format!("studio.compact.{id}"), p.label(cmd), bounds);
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
-            if matches!(cmd, C::Open | C::Favorite | C::Rename | C::Remove) {
-                n.identity = format!("{:?}:{}", p.selected, p.label(cmd));
+            if matches!(cmd, C::Open | C::Favorite | C::Rename | C::Remove | C::Performance) {
+                n.identity = format!("{:?}:{}:{:?}", p.selected, p.label(cmd), p.selected_song().map(|s| s.digest));
             }
             n.focused = p.more && quick::MENU.get(p.menu_cursor) == Some(&cmd)
                 && self.app.focus == Some(quick::FOCUS);
