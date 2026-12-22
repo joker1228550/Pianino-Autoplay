@@ -8,3 +8,5 @@ WAV: новый bounded Read+Seek валидирует RIFF directory, including
 
 
 Дополнен отдельный versioned private receipt `PIANINO-DOWNLOADED-SOURCE-INFO-1`, привязанный к прежней квитанции original SHA/bytes. Старый CLI stdout неизменён. GUI получает фактические native rate/channels/frames, проверяет допустимость диапазона до создания полного PCM. Длинная запись сохраняется, показывает длительность и требует явный участок до 30 минут; очередь и inference не запускаются. Exact integer frame clock. Поздний успешный Plan после отмены/изменения источника, диапазона, очереди или настроек не восстанавливает предложение Add. Первый live-windows 51027802177 PASS для MP3/FLAC/OGG/M4A/MP4, GUI 38 controls/0 overlaps, original hashes exact; отдельный тестовый WAV fmt fixture был некорректным и исправлен. Новый info receipt и весь окончательный кандидат требуют повторной проверки. PR #9 уже merged `2558767d`, exact 51026314997/51026314971/51026315310 SUCCESS.
+
+Run 51028999218: Windows core/live SUCCESS, Linux tests/Clippy SUCCESS, only formatter failed; exact diff applied. Native geometry receipt and five prior HTTPS formats verified. Full final exact gates pending.

@@ -1497,7 +1497,8 @@ impl Panel {
                 ) => {
                     self.proposal = None;
                     let result = (|| {
-                        let (downloaded, geometry) = protocol::DownloadedSource::parse_with_info(&text, extension)?;
+                        let (downloaded, geometry) =
+                            protocol::DownloadedSource::parse_with_info(&text, extension)?;
                         if self.root.as_ref() != Some(&root)
                             || path(hwnd, ROOT).ok().as_ref() != Some(&root)
                             || field_text(hwnd, WAV)?.to_str() != Some(url.as_str())
@@ -1512,10 +1513,14 @@ impl Panel {
                         if cancel_requested {
                             notice(hwnd, "Исходник успел сохраниться. Проверка не запущена.");
                         } else if geometry.selection(selection).is_err() {
-                            notice(hwnd, &format!(
-                                "Исходник сохранён · длительность {} · {} Гц. Выберите непустой участок до 30 минут и нажмите «Проверить».",
-                                geometry.duration_label(), geometry.rate
-                            ));
+                            notice(
+                                hwnd,
+                                &format!(
+                                    "Исходник сохранён · длительность {} · {} Гц. Выберите непустой участок до 30 минут и нажмите «Проверить».",
+                                    geometry.duration_label(),
+                                    geometry.rate
+                                ),
+                            );
                         } else {
                             self.begin_plan(hwnd, target, selection, Some(downloaded))?;
                         }
@@ -1541,7 +1546,10 @@ impl Panel {
                         || self.options != options
                     {
                         self.proposal = None;
-                        notice(hwnd, "Проверка отменена или выбор изменился. Повторите проверку явно.");
+                        notice(
+                            hwnd,
+                            "Проверка отменена или выбор изменился. Повторите проверку явно.",
+                        );
                         self.update(hwnd);
                         return;
                     }

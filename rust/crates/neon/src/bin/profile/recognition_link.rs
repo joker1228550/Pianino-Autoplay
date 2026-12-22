@@ -25,7 +25,10 @@ use link_input::{BAD, Format, Link, VIDEO, parse};
 #[cfg(test)]
 use pianino_midi::project_file::sha256;
 use pianino_midi::project_file::{Sha256, sha256_reader};
-use pianino_neon::{recognition_selection::{SOURCE_LIMIT, SourceGeometry}, recognition_source};
+use pianino_neon::{
+    recognition_selection::{SOURCE_LIMIT, SourceGeometry},
+    recognition_source,
+};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 use std::{
@@ -46,7 +49,13 @@ const INCOMPLETE: &str = "Не удалось подтвердить полну�
 type Result<T> = std::result::Result<T, String>;
 
 impl Format {
-    fn validate(self, path: &Path, bytes: usize, digest: [u8; 32], stop: &AtomicBool) -> Result<SourceGeometry> {
+    fn validate(
+        self,
+        path: &Path,
+        bytes: usize,
+        digest: [u8; 32],
+        stop: &AtomicBool,
+    ) -> Result<SourceGeometry> {
         cancelled(stop)?;
         let geometry = match self {
             Self::Wav => {
@@ -58,8 +67,10 @@ impl Format {
                             return Err(INCOMPLETE);
                         }
                         let mut input = file;
-                        let layout = pianino_recognition::audio::validate_native_source(&mut input, size, stop)
-                            .map_err(|_| "WAV не прошёл полную проверку структуры или отсчётов.")?;
+                        let layout = pianino_recognition::audio::validate_native_source(
+                            &mut input, size, stop,
+                        )
+                        .map_err(|_| "WAV не прошёл полную проверку структуры или отсчётов.")?;
                         input.seek(SeekFrom::Start(0)).map_err(|_| INCOMPLETE)?;
                         Ok((layout, sha256_reader(input, stop).map_err(|_| INCOMPLETE)?))
                     },
@@ -341,7 +352,12 @@ fn download_stream(
     publication::move_new(&stage.file, &target)?;
     publication::sync_dir(parent)?;
     directory.check()?;
-    Ok(Receipt { format, bytes: count, digest, geometry })
+    Ok(Receipt {
+        format,
+        bytes: count,
+        digest,
+        geometry,
+    })
 }
 
 #[cfg(test)]
@@ -480,8 +496,11 @@ fn run_private(args: &[OsString], info: bool) -> Result<()> {
 fn source_info(receipt: &Receipt) -> String {
     format!(
         "PIANINO-DOWNLOADED-SOURCE-INFO-1\nsource.bytes={}\nsource.sha256={}\nsource.rate={}\nsource.channels={}\nsource.frames={}\nactivation=none\n",
-        receipt.bytes, hex(&receipt.digest), receipt.geometry.rate,
-        receipt.geometry.channels, receipt.geometry.frames
+        receipt.bytes,
+        hex(&receipt.digest),
+        receipt.geometry.rate,
+        receipt.geometry.channels,
+        receipt.geometry.frames
     )
 }
 

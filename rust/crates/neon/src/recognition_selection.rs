@@ -25,11 +25,20 @@ impl SourceGeometry {
         {
             return Err(BAD);
         }
-        Ok(Self { rate, channels, frames })
+        Ok(Self {
+            rate,
+            channels,
+            frames,
+        })
     }
 
     pub fn selection(self, request: Option<Selection>) -> Result<Range<u64>, &'static str> {
-        request.unwrap_or(Selection { start_us: 0, end_us: None }).frames(self.rate, self.frames)
+        request
+            .unwrap_or(Selection {
+                start_us: 0,
+                end_us: None,
+            })
+            .frames(self.rate, self.frames)
     }
 
     /// Display only; selection uses the exact integer source-frame clock.

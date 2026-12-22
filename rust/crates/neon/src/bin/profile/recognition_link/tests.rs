@@ -408,11 +408,19 @@ fn large_original_stream_and_long_source_are_not_a_full_analysis_request() {
     .unwrap();
     assert_eq!(result.bytes, total);
     assert_eq!(result.digest, expected.finish());
-    assert_eq!(result.geometry.frames, (pcm/2) as u64);
+    assert_eq!(result.geometry.frames, (pcm / 2) as u64);
     assert_eq!(result.geometry.channels, 1);
     assert!(result.geometry.selection(None).is_err());
-    assert!(result.geometry.selection(Some(pianino_neon::recognition_selection::Selection { start_us: 3600_000_000, end_us: Some(3601_000_000) })).is_ok());
-    assert!(source_info(&result).contains(&format!("source.frames={}\n", pcm/2)));
+    assert!(
+        result
+            .geometry
+            .selection(Some(pianino_neon::recognition_selection::Selection {
+                start_us: 3600_000_000,
+                end_us: Some(3601_000_000)
+            }))
+            .is_ok()
+    );
+    assert!(source_info(&result).contains(&format!("source.frames={}\n", pcm / 2)));
     assert_eq!(fs::metadata(&target).unwrap().len(), total as u64);
     let mut file = File::open(&target).unwrap();
     let layout =
