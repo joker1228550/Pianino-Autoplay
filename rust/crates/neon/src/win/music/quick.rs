@@ -317,6 +317,19 @@ impl State {
             _ => "",
         }
     }
+    // Paint and interaction labels have one explicit definition.
+    // The icon targets keep descriptive UIA names from label().
+    pub(crate) fn painted_label(&self, cmd: Command) -> &'static str {
+        match cmd {
+            Command::Import => "+",
+            Command::Favorite if self.selected_song().is_some_and(|s| s.favorite) => "★",
+            Command::Favorite => "☆",
+            Command::More => "···",
+            Command::Dismiss => "×",
+            _ => self.label(cmd),
+        }
+    }
+
     pub(crate) fn enabled(&self, cmd: Command, loading: bool) -> bool {
         let ready = self.can_open() && !loading && self.edit_kind().is_none();
         match cmd {

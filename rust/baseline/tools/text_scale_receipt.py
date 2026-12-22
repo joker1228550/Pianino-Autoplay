@@ -55,7 +55,10 @@ def fixture_bytes():
 
 def sources():
     return tuple(dict.fromkeys((*appearance_sources(),
-        "rust/baseline/tools/text_scale_window.py", "rust/baseline/tools/text_scale_receipt.py")))
+        "rust/baseline/tools/text_scale_window.py", "rust/baseline/tools/text_scale_receipt.py",
+        "rust/crates/neon/src/canvas/quick_music.rs",
+        "rust/crates/neon/src/win/music/quick.rs",
+        "rust/crates/neon/src/canvas/game.rs")))
 
 
 def font_files(exe):
@@ -124,6 +127,27 @@ def geometry(nodes, page, percent):
                     "text-scale source identity changed")
 
 
+def visible_action_label(key, node):
+    name = node["name"].split("  ")[0].strip()
+    # These are intentional icon-only actions. Their UIA names must
+    # describe the action, not merely pronounce its glyph. Still require
+    # exactly one real glyph inside the corresponding clickable rectangle.
+    symbols = {
+        "studio.compact.import": {"Добавить MIDI": "+"},
+        "studio.compact.favorite": {"В избранное": "☆", "Убрать из избранного": "★"},
+        "studio.compact.more": {"Действия с композицией": "···"},
+        "studio.compact.dismiss": {"Закрыть меню": "×"},
+    }
+    if key in symbols:
+        require(name in symbols[key], "text-scale compact semantic name differs: " + key)
+        return symbols[key][name]
+    if key == "studio.game":
+        require(name == "Игра и акапелла", "text-scale game semantic name differs")
+        # This proof's fixed 880px logical client uses the compact caption.
+        return "Игра / вокал"
+    return {"studio.source": "Ноты", "studio.new": "+ Новая партия"}.get(key, name)
+
+
 def glyph_contract(raw, nodes, page, percent):
     layout = parse_json(raw)
     require(layout.get("format") == "pianino-text-layout-1" and layout.get("client") == list(SIZE)
@@ -153,8 +177,7 @@ def glyph_contract(raw, nodes, page, percent):
         x, y = x-rx, y-ry
         if y <= 64 or not key.startswith(("home.", "studio.", "source.")):
             continue
-        name = {"studio.source": "Ноты", "studio.new": "+ Новая партия"}.get(key,
-                    node["name"].split("  ")[0].strip())
+        name = visible_action_label(key, node)
         matches = [row for row in labels if row["text"] == name
                    and x <= row["position"][0] and y <= row["position"][1] <= y+h
                    and row["position"][0] + row["position"][2] <= x+w+1]
@@ -170,6 +193,10 @@ def glyph_contract(raw, nodes, page, percent):
         require(all("studio." + key in actions for key in
                     ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new")),
                 "text-scale essential Studio action identity")
+        compact = {key for key in nodes if key.startswith("studio.compact.")}
+        if compact:
+            require(all("studio.compact." + key in actions for key in ("open", "import", "favorite", "more")),
+                    "text-scale compact visible controls missing")
         hud = nodes["studio.hud"]
         require(hud["control_type"] == 50002 and 10015 in hud["patterns"] and hud["toggle"] == 0,
                 "text-scale idle HUD toggle contract")

@@ -211,7 +211,14 @@ impl Canvas<'_> {
         if p.more {
             let r = l.dismiss();
             self.round_as(Role::Button, (r.x, r.y, r.width, r.height), 5, 0x1a2237);
-            self.label((r.x, r.center_y(), r.width), "×", 15, 700, WHITE, 1);
+            self.label(
+                (r.x, r.center_y(), r.width),
+                p.painted_label(Command::Dismiss),
+                15,
+                700,
+                WHITE,
+                1,
+            );
         } else {
             self.label(
                 (x + width - 56, y + 16, 46),
@@ -275,28 +282,46 @@ impl Canvas<'_> {
             );
             return;
         }
-        let open_label = if p.needs_update() {
-            "Обновить"
-        } else {
-            "Открыть"
-        };
+        if p.more {
+            self.round_as(
+                Role::Surface,
+                (x + 7, y + 22, width - 14, height - 40),
+                8,
+                0x222942,
+            );
+            for (index, (cmd, r)) in l.more.into_iter().enumerate() {
+                let enabled = p.enabled(cmd, app.loading.active());
+                if p.menu_cursor == index {
+                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
+                }
+                self.label(
+                    (r.x + 8, r.center_y(), r.width - 16),
+                    p.painted_label(cmd),
+                    (r.height - 4).min(13),
+                    600,
+                    if enabled { WHITE } else { MUTED },
+                    0,
+                );
+            }
+            // Do not draw hidden underlying list/actions. Apart from
+            // eliminating needless glyph work this keeps the paint receipt
+            // consistent with the modal UIA tree.
+            if !p.message.is_empty() {
+                self.label(
+                    (x + 9, y + height - 10, width - 18),
+                    &p.message,
+                    11,
+                    600,
+                    if p.error { 0xffa6ac } else { MUTED },
+                    0,
+                );
+            }
+            return;
+        }
         for (cmd, r) in l.actions {
             let enabled = p.enabled(cmd, app.loading.active());
-            let (label, main) = match cmd {
-                Command::Open => (open_label, true),
-                Command::Import => ("+  MIDI", false),
-                Command::Favorite => (
-                    if p.selected_song().is_some_and(|s| s.favorite) {
-                        "★"
-                    } else {
-                        "☆"
-                    },
-                    false,
-                ),
-                _ => ("···", false),
-            };
-            // The narrow import target uses a single +; the empty-list hint explains what it adds.
-            let label = if cmd == Command::Import { "+" } else { label };
+            let main = cmd == Command::Open;
+            let label = p.painted_label(cmd);
             self.round_as(
                 if main && enabled {
                     Role::Selection
@@ -413,28 +438,7 @@ impl Canvas<'_> {
             if p.error { 0xffa6ac } else { MUTED },
             0,
         );
-        if p.more {
-            self.round_as(
-                Role::Surface,
-                (x + 7, y + 22, width - 14, height - 40),
-                8,
-                0x222942,
-            );
-            for (index, (cmd, r)) in l.more.into_iter().enumerate() {
-                let enabled = p.enabled(cmd, app.loading.active());
-                if p.menu_cursor == index {
-                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
-                }
-                self.label(
-                    (r.x + 8, r.center_y(), r.width - 16),
-                    p.label(cmd),
-                    (r.height - 4).min(13),
-                    600,
-                    if enabled { WHITE } else { MUTED },
-                    0,
-                );
-            }
-        }
+
     }
 }
 
