@@ -874,6 +874,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             }
             0
         }
+        2 => {
+            // Release only the event map of this destroyed native dialog.
+            // The system owns its standard child providers.
+            accessibility::release_window_map(hwnd);
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
         0x82 => {
             unsafe {
                 KillTimer(hwnd, 1);

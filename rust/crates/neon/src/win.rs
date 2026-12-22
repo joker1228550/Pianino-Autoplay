@@ -1300,6 +1300,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
+            984..=989 => return Some(accessibility::ci_lifetime_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)

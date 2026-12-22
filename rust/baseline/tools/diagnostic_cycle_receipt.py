@@ -14,11 +14,32 @@ def require(condition, message):
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
+def validate_detail(row):
+    counters = row["providers"]
+    require(set(counters) == {"created","dropped","disconnected","disconnect_failed","registry","retired"}
+            and all(type(v) is int and 0 <= v <= 10_000_000 for v in counters.values())
+            and counters["dropped"] <= counters["created"]
+            and counters["disconnected"] + counters["disconnect_failed"] <= counters["created"]
+            and counters["registry"] + counters["retired"] <= counters["created"]-counters["dropped"],
+            "invalid owned provider lifetime counters")
+    types = row["handle_types"]
+    require(types["status"] in ("observed","unavailable","invalid-snapshot","bounded-refusal"),
+            "unknown handle query status")
+    if types["status"] == "observed":
+        require(set(types)=={"status","count","by_type"}
+                and 0 < types["count"] <= 16384
+                and all(k.isdecimal() and 0<int(k)<=65535 and type(v) is int and v>0
+                        for k,v in types["by_type"].items())
+                and sum(types["by_type"].values()) == types["count"],
+                "invalid bounded handle histogram")
+    return counters
+
+
 def verify(folder, commit, exe):
     root = Path(folder)
     e = json.loads((root / "cycles.json").read_text(encoding="utf-8"))
     require(re.fullmatch(r"[0-9a-f]{40}", commit) and e["commit"] == commit and
-            e["cycle_schema"] == "pianino.diagnostic-cycles.v1" and e["passed"] is True,
+            e["cycle_schema"] == "pianino.diagnostic-cycles.v2" and e["passed"] is True,
             "wrong commit, schema or failed proof")
     require(e["process_exit"] == 0 and e["studio_exit_before_cleanup"] == 0 and e["client_exit"] == 0,
             "unclean process exit")
@@ -45,6 +66,13 @@ def verify(folder, commit, exe):
     require(all(sum(c["label"].startswith("close_") for c in s["commands"]) == 25 for s in sessions),
             "exact close count per client missing")
     previous_cpu = e["baseline"]["cpu_100ns"]
+    previous = validate_detail(e["baseline"])
+    transitions = e["client_transition"]
+    require(set(transitions)=={"before_exit","after_exit","after_new_client",
+                              "before_final_exit","after_final_exit"},
+            "missing actual client-lifetime observations")
+    for row in transitions.values():
+        validate_detail(row)
     for index, cycle in enumerate(cycles, 1):
         session_index = 0 if index <= 25 else 1
         commands = sessions[session_index]["commands"]
@@ -63,6 +91,11 @@ def verify(folder, commit, exe):
                 and cycle["private_bytes"] > 0 and cycle["close_ms"] >= 0 and
                 cycle["cpu_100ns"] >= previous_cpu, f"invalid counters {index}")
         previous_cpu = cycle["cpu_100ns"]
+        counts = validate_detail(cycle)
+        require(all(counts[k]>=previous[k] for k in
+                    ("created","dropped","disconnected","disconnect_failed")),
+                "provider lifetime counter went backwards")
+        previous=counts
         if index > 1:
             prior = commands[cmd["ordinal"]-6:cmd["ordinal"]-1]
             require([c["label"] for c in prior] == [f"owner_bind_{index}", f"find_{index}", f"query_{index}", f"open_{index}", f"panel_bind_{index}"]
@@ -82,6 +115,8 @@ def verify(folder, commit, exe):
                 close_ms_max=max(c["close_ms"] for c in cycles), private_growth=growth,
                 handle_medians_before={k:before[k] for k in ("handles","gdi","user_objects")},
                 handle_medians_after={k:after[k] for k in ("handles","gdi","user_objects")},
+                provider_lifetime=cycles[-1]["providers"],
+                client_transition=transitions,
                 physical_acceptance=False, full_t34=False)
 
 if __name__ == "__main__":

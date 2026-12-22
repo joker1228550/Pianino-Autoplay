@@ -936,6 +936,32 @@ mod writer {
         )
     }
 
+    #[cfg(windows)]
+    fn receive_with_resources(
+        receiver: &mpsc::Receiver<Entry>,
+        sampler: &mut Option<resources::Sampler>,
+        progress: &Progress,
+        sequence: u64,
+    ) -> Option<Entry> {
+        loop {
+            // The existing disk writer owns sampling even while idle;
+            // sustained event traffic cannot starve the periodic timer.
+            if let Some(sampler) = sampler.as_mut()
+                && !sampler.poll(sequence)
+            {
+                progress.resource_failed.store(true, Ordering::Release);
+            }
+            match sampler.as_ref().and_then(resources::Sampler::wait) {
+                Some(wait) => match receiver.recv_timeout(wait) {
+                    Ok(entry) => return Some(entry),
+                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return None,
+                },
+                None => return receiver.recv().ok(),
+            }
+        }
+    }
+
     fn run_with_limits(
         directory: PathBuf,
         receiver: mpsc::Receiver<Entry>,
@@ -965,32 +991,16 @@ mod writer {
         });
         #[cfg(not(windows))]
         let _ = origin;
-        loop {
-            // The existing disk writer owns sampling. A quiet session still
-            // gets samples, and sustained UI events cannot starve the timer.
+        while let Some(entry) = {
             #[cfg(windows)]
-            if let Some(sampler) = &mut sampler {
-                if !sampler.poll(sequence) {
-                    progress.resource_failed.store(true, Ordering::Release);
-                }
+            {
+                receive_with_resources(&receiver, &mut sampler, progress, sequence)
             }
-            #[cfg(windows)]
-            let entry = match sampler.as_ref().and_then(resources::Sampler::wait) {
-                Some(wait) => match receiver.recv_timeout(wait) {
-                    Ok(entry) => entry,
-                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                },
-                None => match receiver.recv() {
-                    Ok(entry) => entry,
-                    Err(_) => break,
-                },
-            };
             #[cfg(not(windows))]
-            let entry = match receiver.recv() {
-                Ok(entry) => entry,
-                Err(_) => break,
-            };
+            {
+                receiver.recv().ok()
+            }
+        } {
             let next = sequence
                 .checked_add(1)
                 .ok_or_else(|| io::Error::other("Diagnostic sequence exhausted"))?;

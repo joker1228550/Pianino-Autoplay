@@ -11,6 +11,7 @@ from diagnostic_export_window import Proof, Panel, CLASS, IDS
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_cycle_receipt import verify
+from diagnostic_handle_types import OwnedHandleTypes
 
 class Cycles(Proof):
     def cycles(self):
@@ -20,21 +21,31 @@ class Cycles(Proof):
                 "owned resource handle unavailable")
         try:
             resources = Resources(resource_handle)
-            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v1"
+            handle_types = OwnedHandleTypes(resource_handle)
+            self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v2"
             self.evidence["cycles"] = []
-            self.evidence["baseline"] = resources.sample()
+            def detailed():
+                self.owned()
+                return dict(**resources.sample(), handle_types=handle_types.sample(),
+                    providers={key:self.host.metric(984+i) for i,key in enumerate(
+                        ("created","dropped","disconnected","disconnect_failed","registry","retired"))})
+            self.evidence["baseline"] = detailed()
+            self.evidence["client_transition"] = {}
             active_evidence = self.evidence
             for index in range(1, 51):
                 if index == 26:
                     # Preserve the client's 256-command bound without ever
                     # restarting the Studio process under measurement.
+                    self.evidence["client_transition"]["before_exit"] = detailed()
                     self.client.finish()
                     self.client = None
+                    self.evidence["client_transition"]["after_exit"] = detailed()
                     folder = self.output / "cycle-uia-2"
                     folder.mkdir()
                     active_evidence = dict(commands=[])
                     self.evidence["cycle_uia_second"] = active_evidence
                     self.client = Client(folder, active_evidence, startup_timeout=45)
+                    self.evidence["client_transition"]["after_new_client"] = detailed()
                 if index > 1:
                     self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
                     # Selecting a settings destination intentionally leaves
@@ -83,7 +94,7 @@ class Cycles(Proof):
                 # Sample always at the same settled no-panel state.
                 time.sleep(.15)
                 self.owned()
-                sample = resources.sample()
+                sample = detailed()
                 require(not self.ui.is_window(panel) and self.ui.enabled(self.host.main),
                         "owner/panel changed before measurement")
                 self.evidence["cycles"].append(dict(index=index, pid=self.host.process.pid,
@@ -92,14 +103,19 @@ class Cycles(Proof):
                     close_ms=duration_ms, session=1 if index <= 25 else 2,
                     command=len(active_evidence["commands"]), **sample))
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
-            require(self.evidence["resources"]["private_growth_within_10_percent"] and
-                    self.evidence["resources"]["handle_medians_not_increased"],
-                    "T34 short repeated-close resource screen exceeded limits")
+            self.evidence["client_transition"]["before_final_exit"] = detailed()
             self.client.finish()
             self.client = None
+            self.evidence["client_transition"]["after_final_exit"] = detailed()
+            # Always finish cleanly and retain measurements, even when the
+            # old strict resource threshold fails. Do not convert that
+            # failure into a pass or terminate before final observation.
             self.host.close()
             self.evidence["process_exit"] = self.host.process.returncode
             require(self.evidence["process_exit"] == 0, "Studio clean exit failed")
+            require(self.evidence["resources"]["private_growth_within_10_percent"] and
+                    self.evidence["resources"]["handle_medians_not_increased"],
+                    "T34 short repeated-close resource screen exceeded limits")
             self.evidence["passed"] = True
         finally:
             self.ui.close_handle(resource_handle)

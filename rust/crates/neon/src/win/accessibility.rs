@@ -19,6 +19,28 @@ struct Bridge {
     thread: u32,
     state: Mutex<Published>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
+    ci_lifetime: Option<Lifetime>,
+}
+
+#[derive(Default)]
+struct Lifetime {
+    created: std::sync::atomic::AtomicUsize,
+    dropped: std::sync::atomic::AtomicUsize,
+    disconnected: std::sync::atomic::AtomicUsize,
+    disconnect_failed: std::sync::atomic::AtomicUsize,
+}
+
+impl Lifetime {
+    fn count(&self, key: usize) -> isize {
+        use std::sync::atomic::Ordering::Relaxed;
+        match key {
+            984 => self.created.load(Relaxed) as isize,
+            985 => self.dropped.load(Relaxed) as isize,
+            986 => self.disconnected.load(Relaxed) as isize,
+            987 => self.disconnect_failed.load(Relaxed) as isize,
+            _ => -1,
+        }
+    }
 }
 #[derive(Default)]
 struct CallbackTrace {
@@ -100,6 +122,25 @@ pub struct Frame(Option<scene::Frame>);
 
 /// Read-only diagnostics for --ci. Counts actual live provider callbacks;
 /// normal application instances allocate no trace and expose no metric route.
+pub(super) fn ci_lifetime_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(r) = owner.as_ref() else {
+            return -1;
+        };
+        let Some(trace) = &r.bridge.ci_lifetime else {
+            return -1;
+        };
+        match key {
+            988 => r.objects.len() as isize,
+            989 => r.retired.len() as isize,
+            _ => trace.count(key),
+        }
+    })
+}
+
 pub(super) fn ci_callback_metric(key: usize) -> isize {
     RUNTIME.with(|slot| {
         let Ok(owner) = slot.try_borrow() else {
@@ -166,6 +207,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
+        ci_lifetime: frame.ci.then(Lifetime::default),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -612,6 +654,15 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     }
     None
 }
+/// Release only the destroyed window's event-routing map, as recommended
+/// by Win32 UiaReturnRawElementProvider. Never disconnect another live
+/// window or the process-wide UIA service.
+pub(super) fn release_window_map(hwnd: Handle) {
+    unsafe {
+        ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut());
+    }
+}
+
 pub fn closing(hwnd: Handle) {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
@@ -621,14 +672,16 @@ pub fn closing(hwnd: Handle) {
             r.focus = None;
         }
     });
+    release_window_map(hwnd);
 }
 fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
-        unsafe {
-            ffi::UiaDisconnectProvider(provider::interface(object, provider::SIMPLE_SLOT));
-        }
+        let result = unsafe {
+            ffi::UiaDisconnectProvider(provider::interface(object, provider::SIMPLE_SLOT))
+        };
+        provider::record_disconnect(object, result);
         provider::release_owner(object);
     }
 }
