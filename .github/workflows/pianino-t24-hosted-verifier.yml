@@ -4,6 +4,7 @@ on:
     branches: [verification/t24-hosted-six-hour-20261222]
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -18,3 +19,46 @@ jobs:
             Release3187Package
             Release3187Upgrade/Current
       - run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
+
+  runtime-smoke:
+    needs: verifier
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      SOURCE: 3dca4056faff5d7d35d27a416ecb2f217d16cd78
+      HASH: 9f5b7b51e68b56ecfa38e79197f13dc18fc59738aa518ea2ca6fcb3795468bc3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50835216205-1
+          run-id: 50835216205
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/known-portable
+      - name: Verify real app journal collection on older pinned proof (not candidate acceptance)
+        shell: pwsh
+        run: |
+          $z = @(Get-ChildItem "$env:RUNNER_TEMP/known-portable" -Recurse -File -Filter "Pianino_Studio_3.18.7_Rust_Portable.zip")
+          if ($z.Count -ne 1) { throw "Expected one known test build" }
+          $proof = Join-Path $env:RUNNER_TEMP 't24-journal-smoke'
+          python -B rust/baseline/tools/portable_mixed_soak.py $z[0].FullName $env:SOURCE $env:HASH $proof --seconds 60 --retain-runtime-journal
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retain native runtime journal' }
+          Push-Location rust/baseline/tools
+          try {
+            python -B -c "import json,sys; from pathlib import Path; from portable_soak_receipt import inspect_runtime_journal; p=Path(sys.argv[1]); j=json.loads((p/'result.json').read_text()); print(inspect_runtime_journal((p/'runtime.pndiag').read_bytes(),sys.argv[2],len(j['samples'])))" $proof $env:SOURCE
+            if ($LASTEXITCODE -ne 0) { throw 'Native runtime journal readback failed' }
+          } finally { Pop-Location }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t24-journal-smoke
+          path: ${{ runner.temp }}/t24-journal-smoke/
+          retention-days: 7
