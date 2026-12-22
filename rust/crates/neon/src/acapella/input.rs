@@ -151,7 +151,7 @@ impl<B: InputBackend> Ledger<B> {
             || !music.iter().any(|&key| key)
             || shortcuts
                 .iter()
-                .any(|key| !slot(*key).is_some_and(|i| !music[i]))
+                .any(|key| slot(*key).is_none_or(|i| music[i]))
             || !backend.target_current()
         {
             return Err("Недопустимая цель или конфликт музыкальных клавиш.".into());
