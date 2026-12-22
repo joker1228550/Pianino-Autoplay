@@ -8,6 +8,20 @@ on:
       - 'rust/baseline/tools/dettato_historical_expanded.py'
       - 'rust/baseline/tools/test_dettato_historical_expanded.py'
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed expanded audit workflow run ID
+        required: true
+        type: string
+      run_attempt:
+        description: Exact complete workflow attempt
+        required: true
+        type: string
+        default: '1'
+      expected_commit:
+        description: Exact 40-character commit SHA of the measured expanded audit
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -28,42 +42,49 @@ jobs:
       - name: Verify source-proof text encoding and negative musical oracles
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_historical_expanded.py'
-      - name: Reuse exact completed original-weight Linux inference, no model downloads
+      - name: Validate explicit artifact selection
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SOURCE_RUN: ${{ inputs.run_id }}
+          SOURCE_ATTEMPT: ${{ inputs.run_attempt }}
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: |
+          python - <<'PY'
+          import os, re
+          for key in ("SOURCE_RUN", "SOURCE_ATTEMPT"):
+              if not re.fullmatch(r"[1-9][0-9]{0,18}", os.environ[key]):
+                  raise SystemExit("Invalid " + key)
+          if not re.fullmatch(r"[0-9a-f]{40}", os.environ["EXPECTED_COMMIT"]):
+              raise SystemExit("Invalid measured commit")
+          PY
+      - name: Read exact Linux inference and separate old-commit reference
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49569134020
-          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          run-id: ${{ inputs.run_id }}
+          name: dettato-historical-expanded-ubuntu-24.04-${{ inputs.run_id }}-${{ inputs.run_attempt }}
           path: ${{ runner.temp }}/linux
-      - name: Reuse exact completed original-weight Windows inference, no Windows runner
+      - name: Read exact Windows inference and separate old-commit reference
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49569134020
-          name: dettato-historical-expanded-windows-2022-49569134020-1
+          run-id: ${{ inputs.run_id }}
+          name: dettato-historical-expanded-windows-2022-${{ inputs.run_id }}-${{ inputs.run_attempt }}
           path: ${{ runner.temp }}/windows
-      - name: Read older 2628 original-weight Linux controls
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49560459016
-          name: dettato-frontend-research-ubuntu-24.04-49560459016-1
-          path: ${{ runner.temp }}/prior-linux
-      - name: Read older 2628 original-weight Windows controls
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49560459016
-          name: dettato-frontend-research-windows-2022-49560459016-1
-          path: ${{ runner.temp }}/prior-windows
       - name: Review identical original WAV truth and model lock, not generated JSON newline bytes
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
         run: |
           python -B rust/baseline/tools/dettato_historical_expanded.py review \
             --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
-            --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" \
+            --prior-linux "$RUNNER_TEMP/linux/prior" --prior-windows "$RUNNER_TEMP/windows/prior" \
+            --commit "$EXPECTED_COMMIT" \
             --output "$RUNNER_TEMP/expanded-review.json"
       - name: Preserve exact acceptance, traces, timings and failed prior 2628 gate
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dettato-historical-expanded-readback-${{ github.run_id }}-${{ github.run_attempt }}

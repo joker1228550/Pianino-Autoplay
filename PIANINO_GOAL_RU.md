@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · T18 воспроизводимость оригинального аудита · 22 декабря 2026
+
+База 5a1abfc1: [Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373213) и [Windows M0](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373406) SUCCESS, [expanded](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51088373249) FAIL из-за удалённого source artifact. Восстановлен граф двухплатформенного исторического аудита через исходные pinned commits, раздельное измерение 2628 и проверку точной привязки readback. [Журнал](rust/progress/Studio-3187-20261222-HISTORICAL-AUDIT-RECOVERY.md). Новый CI OPEN. Отдельный global-probe сохраняет строгий GM FAIL; качество, T18, T43 и release не закрыты.
+
 ## Рабочая точка · §15.4 доверенный сетевой канал · 22 декабря 2026
 
 [PR #9](https://github.com/joker1228550/Pianino-Autoplay/pull/9) merged `2558767d`: exact [51026314997](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51026314997), [51026314971](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51026314971), [51026315310](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51026315310) SUCCESS. 82 focused Windows/Linux functional executions + real CNG/HTTPS signed Basic Pitch metadata + injected positive signed archive staging; 24 actual manager controls/0 overlaps. Separate engine checks, signed version/manifest, real progress, exact ZIP staging, separate Install/Use, old local model manager and bundle evidence passed. No production channel/key, no admitted different weights; real external ZIP positive proof remains OPEN (test endpoint intentionally invalid). [Журнал](rust/progress/Studio-3187-20261222-SIGNED-MODEL-CHANNEL.md). T18/15.4 partial, independent quality/Auto/YouTube remain OPEN. Separate full-size streaming source candidate not counted as merged.
