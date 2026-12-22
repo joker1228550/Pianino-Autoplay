@@ -1,7 +1,7 @@
 //! Compact Studio controls for the same live library as «Моя музыка».
 //! The background worker validates imports; the owner alone commits them.
 use super::*;
-use crate::library::Song;
+use crate::{collection::CompactTitleIndex, library::Song};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -55,16 +55,6 @@ impl EditAction {
     }
 }
 
-fn filtered_ids(index: &[(Id, String)], query: &str) -> Vec<Id> {
-    let lower = query.to_lowercase();
-    let tokens: Vec<_> = lower.split_whitespace().collect();
-    index
-        .iter()
-        .filter(|(_, title)| tokens.iter().all(|token| title.contains(token)))
-        .map(|(id, _)| *id)
-        .collect()
-}
-
 fn valid_edit(kind: EditKind, text: &str) -> bool {
     !text.chars().any(char::is_control)
         && match kind {
@@ -80,7 +70,7 @@ pub struct State {
     rows: Vec<Id>,
     // Cache normalized titles only when the live library changes. The
     // per-character filter never sorts or lowercases every song again.
-    titles: Vec<(Id, String)>,
+    titles: CompactTitleIndex,
     positions: HashMap<Id, usize>,
     pub selected: Option<Id>,
     pub first: usize,
@@ -108,7 +98,7 @@ impl State {
         let mut panel = Self {
             library: None,
             rows: Vec::new(),
-            titles: Vec::new(),
+            titles: CompactTitleIndex::default(),
             positions: HashMap::new(),
             selected: None,
             first: 0,
@@ -168,25 +158,25 @@ impl State {
         self.error = error;
     }
     fn rebuild(&mut self) {
-        self.titles = self.library.as_ref().map_or_else(Vec::new, |library| {
-            library
-                .ordered_ids(None)
-                .into_iter()
-                .filter_map(|id| {
-                    library
-                        .live_song(id)
-                        .map(|song| (id, song.title.to_lowercase()))
-                })
-                .collect()
-        });
+        let mut titles = Vec::new();
+        if let Some(library) = &self.library {
+            let songs = library.songs();
+            titles.reserve(songs.len());
+            library.for_each_ordered_row(None, |i| {
+                let song = &songs[i];
+                titles.push((song.id, song.title.to_lowercase()));
+            });
+        }
+        self.titles.reset(titles);
         self.filter_rows();
     }
 
     fn filter_rows(&mut self) {
-        self.rows = filtered_ids(&self.titles, &self.query);
-        self.positions.clear();
-        self.positions
-            .extend(self.rows.iter().enumerate().map(|(i, &id)| (id, i)));
+        if self.titles.filter(&self.query, &mut self.rows) {
+            self.positions.clear();
+            self.positions
+                .extend(self.rows.iter().enumerate().map(|(i, &id)| (id, i)));
+        }
         let previous = self.selected;
         self.selected = previous
             .filter(|id| self.positions.contains_key(id))
@@ -1067,15 +1057,19 @@ mod tests {
                 )
             })
             .collect();
-        assert_eq!(filtered_ids(&index, "").len(), 10_000);
-        assert_eq!(filtered_ids(&index, "АЛЬФА 🎹").len(), 1_000);
-        assert_eq!(filtered_ids(&index, "песня 00010"), vec![10]);
-        assert!(filtered_ids(&index, "нет такой").is_empty());
-        assert!(
-            filtered_ids(&index, "🎹")
-                .windows(2)
-                .all(|pair| pair[0] < pair[1])
-        );
+        let mut search = CompactTitleIndex::default();
+        search.reset(index);
+        let mut rows = Vec::new();
+        search.filter("", &mut rows);
+        assert_eq!(rows.len(), 10_000);
+        search.filter("АЛЬФА 🎹", &mut rows);
+        assert_eq!(rows.len(), 1_000);
+        search.filter("песня 00010", &mut rows);
+        assert_eq!(rows, [10]);
+        search.filter("нет такой", &mut rows);
+        assert!(rows.is_empty());
+        search.filter("🎹", &mut rows);
+        assert!(rows.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(valid_edit(EditKind::Rename, &"🎹".repeat(256)));
         assert!(!valid_edit(EditKind::Rename, &"🎹".repeat(257)));
         assert!(!valid_edit(EditKind::Search, &"a".repeat(97)));

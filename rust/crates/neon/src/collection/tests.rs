@@ -730,3 +730,123 @@ fn measured_indexed_search_10000() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+
+#[test]
+fn compact_title_index_refines_broadens_and_rebinds_exact_order() {
+    let titles = vec![
+        (9, "марш 🎹 альфа".into()),
+        (2, "мария бета".into()),
+        (7, "марш альфа".into()),
+        (3, "🎹 бета".into()),
+    ];
+    let mut index = CompactTitleIndex::default();
+    index.reset(titles);
+    let mut rows = Vec::new();
+    for (query, expected) in [
+        ("", vec![9, 2, 7, 3]),
+        ("МАР", vec![9, 2, 7]),
+        ("марш", vec![9, 7]),
+        ("марш альфа", vec![9, 7]),
+        ("🎹 марш альфа", vec![9]),
+        ("марш", vec![9, 7]),
+        ("БЕТА", vec![2, 3]),
+        ("нет", vec![]),
+        ("", vec![9, 2, 7, 3]),
+    ] {
+        assert!(index.filter(query, &mut rows));
+        assert_eq!(rows, expected);
+    }
+    assert!(index.filter("Альфа марш", &mut rows));
+    assert!(!index.filter("МАРШ альфа альфа", &mut rows));
+    assert_eq!(rows, [9, 7]);
+    // Same query after a real library change must never reuse old indices.
+    index.reset(vec![(7, "марш альфа".into()), (1, "альфа марш".into())]);
+    assert!(index.filter("марш альфа", &mut rows));
+    assert_eq!(rows, [7, 1]);
+    index.reset(Vec::new());
+    assert!(index.filter("марш альфа", &mut rows));
+    assert!(rows.is_empty());
+}
+
+#[test]
+#[ignore = "paired compact title search and exact full-scan oracle"]
+fn measured_compact_search_10000() {
+    use std::{hint::black_box, time::Instant};
+    let titles: Vec<_> = (1..=10_000)
+        .map(|id| (id, format!("композиция {id:05} 🎹")))
+        .collect();
+    let queries = [
+        "",
+        "к",
+        "ком",
+        "композиция 0",
+        "композиция 00",
+        "композиция 001",
+        "композиция 0012",
+        "0012 🎹",
+        "🎹 0012 0012",
+        "001",
+        "",
+        "нет",
+        "",
+    ];
+    let expected: Vec<Vec<Id>> = queries
+        .iter()
+        .map(|q| {
+            let lower = q.to_lowercase();
+            titles
+                .iter()
+                .filter(|(_, title)| lower.split_whitespace().all(|w| title.contains(w)))
+                .map(|(id, _)| *id)
+                .collect()
+        })
+        .collect();
+    let mut times = [Vec::new(), Vec::new()];
+    for pair in 0..5 {
+        for arm in [pair % 2, 1 - pair % 2] {
+            let mut index = CompactTitleIndex::default();
+            index.reset(titles.clone());
+            let mut rows = Vec::new();
+            let mut positions = std::collections::HashMap::new();
+            let start = Instant::now();
+            for _ in 0..100 {
+                for (query, expected) in queries.iter().zip(&expected) {
+                    let changed = if arm == 0 {
+                        let lower = query.to_lowercase();
+                        let terms: Vec<_> = lower.split_whitespace().collect();
+                        rows = titles
+                            .iter()
+                            .filter(|(_, title)| terms.iter().all(|w| title.contains(w)))
+                            .map(|(id, _)| *id)
+                            .collect();
+                        true
+                    } else {
+                        index.filter(query, &mut rows)
+                    };
+                    if changed {
+                        positions.clear();
+                        positions.extend(rows.iter().enumerate().map(|(i, &id)| (id, i)));
+                    }
+                    assert_eq!(&rows, expected);
+                    assert_eq!(positions.len(), expected.len());
+                    assert!(
+                        expected
+                            .iter()
+                            .enumerate()
+                            .all(|(i, id)| positions.get(id) == Some(&i))
+                    );
+                    black_box(&positions);
+                }
+            }
+            times[arm].push(start.elapsed().as_secs_f64() * 1000.);
+        }
+    }
+    for arm in &mut times {
+        arm.sort_by(f64::total_cmp);
+    }
+    println!(
+        "PN_COMPACT_SEARCH_AB songs=10000 queries=1300 pairs=5 old_ms={} new_ms={}",
+        times[0][2], times[1][2]
+    );
+}

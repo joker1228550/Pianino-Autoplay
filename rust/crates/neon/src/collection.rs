@@ -10,12 +10,88 @@ struct Scope {
     alphabetical: bool,
 }
 
+/// Exact case-insensitive AND substring matching for both library views.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SearchTerms(Vec<String>);
+
+impl SearchTerms {
+    fn new(query: &str) -> Self {
+        let mut terms: Vec<_> = query
+            .to_lowercase()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        terms.sort_unstable();
+        terms.dedup();
+        Self(terms)
+    }
+
+    fn matches(&self, normalized: &str) -> bool {
+        self.0.iter().all(|term| normalized.contains(term))
+    }
+
+    fn refines(&self, previous: &Self) -> bool {
+        // Every old substring must be implied by at least one new one.
+        // Backspacing or changing a term may broaden the search instead.
+        previous
+            .0
+            .iter()
+            .all(|old| self.0.iter().any(|new| new.contains(old)))
+    }
+}
+
+/// The compact studio has title-only search and its own manual order.
+/// Keep those semantics, but reuse the exact term/refinement policy of
+/// the full collection. The internal indices never escape the owner.
+#[cfg(any(windows, test))]
+#[derive(Default)]
+pub(crate) struct CompactTitleIndex {
+    titles: Vec<(Id, String)>,
+    matched: Vec<usize>,
+    previous: Option<SearchTerms>,
+}
+
+#[cfg(any(windows, test))]
+impl CompactTitleIndex {
+    pub(crate) fn reset(&mut self, titles: Vec<(Id, String)>) {
+        self.titles = titles;
+        self.matched.clear();
+        self.previous = None;
+    }
+
+    /// Return false for an equivalent query on the same library revision.
+    /// The caller can then retain both its row vector and reverse row map.
+    pub(crate) fn filter(&mut self, query: &str, rows: &mut Vec<Id>) -> bool {
+        let terms = SearchTerms::new(query);
+        if self.previous.as_ref() == Some(&terms) {
+            return false;
+        }
+        let titles = &self.titles;
+        if self.previous.as_ref().is_some_and(|old| terms.refines(old)) {
+            self.matched.retain(|&i| terms.matches(&titles[i].1));
+        } else {
+            self.matched.clear();
+            self.matched.extend(
+                titles
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (_, title))| terms.matches(title))
+                    .map(|(i, _)| i),
+            );
+        }
+        rows.clear();
+        rows.extend(self.matched.iter().map(|&i| titles[i].0));
+        self.previous = Some(terms);
+        true
+    }
+}
+
 #[derive(Clone, Debug)]
 struct FilterKey {
     scope: Scope,
     favorites: bool,
     unchecked: bool,
-    terms: Vec<String>,
+    terms: SearchTerms,
 }
 
 impl FilterKey {
@@ -23,13 +99,7 @@ impl FilterKey {
         self.scope == previous.scope
             && (!previous.favorites || self.favorites)
             && (!previous.unchecked || self.unchecked)
-            // For exact substring AND semantics, every old term must
-            // occur inside some new term. Unicode lowercasing happens
-            // before splitting. No assumed byte-prefix or fuzzy match.
-            && previous
-                .terms
-                .iter()
-                .all(|old| self.terms.iter().any(|new| new.contains(old)))
+            && self.terms.refines(&previous.terms)
     }
 }
 
@@ -108,10 +178,7 @@ impl SearchIndex {
             let (favorite, checked) = self.flags[i];
             (!key.favorites || favorite)
                 && (!key.unchecked || !checked)
-                && key
-                    .terms
-                    .iter()
-                    .all(|word| self.normalized[i].contains(word))
+                && key.terms.matches(&self.normalized[i])
         };
         if self.previous.as_ref().is_some_and(|old| key.refines(old)) {
             rows.retain(matches);
@@ -182,12 +249,7 @@ impl View {
             },
             favorites: self.favorites,
             unchecked: self.unchecked,
-            terms: self
-                .query
-                .to_lowercase()
-                .split_whitespace()
-                .map(str::to_owned)
-                .collect(),
+            terms: SearchTerms::new(&self.query),
         };
         self.search.filter(lib, key, &mut self.rows);
         let songs = lib.songs();

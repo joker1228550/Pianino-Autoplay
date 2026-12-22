@@ -6,7 +6,9 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{CaptureKind, CapturePolicy, Node, PollStamp, Published, Ticket};
+use crate::accessibility::{
+    CaptureKind, CapturePolicy, EventDelta, Node, PollStamp, Published, Ticket,
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
@@ -274,69 +276,46 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         // absent. Only semantic values used by an assistive client raise events.
         // Structural replacements have their own event. Do not create a
         // new COM object just to announce a value from an obsolete node.
-        let old_nodes: Option<BTreeMap<_, _>> =
-            structural.then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
-        for (index, node) in next.nodes.iter().enumerate() {
+        let same_context = old.context == next.context;
+        let old_nodes: Option<BTreeMap<_, _>> = (structural && same_context)
+            .then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
+        // A new context invalidates every non-root provider. Only the
+        // root can emit a value delta across that boundary. A stable
+        // scene needs no lookup or allocation for unchanged nodes.
+        let count = if same_context { next.nodes.len() } else { 1 };
+        for (index, node) in next.nodes.iter().take(count).enumerate() {
+            if r.events.len() >= 128 {
+                break;
+            }
             let before = if let Some(old_nodes) = &old_nodes {
                 old_nodes.get(node.id.as_str()).copied()
             } else {
                 old.nodes.get(index)
             };
-            let Some(before) = before.filter(|before| {
-                (node.id == "pianino.studio" || old.context == next.context)
-                    && before.same_provider(node)
-            }) else {
+            let Some(before) = before.filter(|before| before.same_provider(node)) else {
                 continue;
             };
+            let delta = EventDelta::between(before, node);
+            if delta.empty() {
+                continue;
+            }
             let Some(ticket) = state.ticket(&node.id) else {
                 continue;
             };
-            if let (Some(before), Some(after)) = (&before.text, &node.text) {
-                for (event, changed) in [
-                    (20015, !Arc::ptr_eq(&before.text, &after.text)),
-                    (
-                        20014,
-                        before.selection != after.selection || before.caret != after.caret,
-                    ),
-                ] {
-                    if changed && r.events.len() < 128 {
-                        r.events.push(Event::Text(ticket.clone(), event));
-                    }
+            for event in delta.text.into_iter().flatten() {
+                if r.events.len() < 128 {
+                    r.events.push(Event::Text(ticket.clone(), event));
                 }
             }
-            let changes = [
-                (30005, before.name != node.name),
-                (30010, before.enabled != node.enabled),
-                (30008, before.focused != node.focused),
-                (30022, before.offscreen != node.offscreen),
-                (30045, before.value != node.value),
-                (30047, before.range != node.range),
-                (30086, before.toggle != node.toggle),
-                (30079, before.selected != node.selected),
-                (30061, before.selection_required != node.selection_required),
-                (
-                    30055,
-                    before.scroll.map(|s| s.percent()) != node.scroll.map(|s| s.percent()),
-                ),
-                (
-                    30056,
-                    before.scroll.map(|s| s.view_size()) != node.scroll.map(|s| s.view_size()),
-                ),
-                (
-                    30058,
-                    before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
-                ),
-            ];
             let mut pair = None;
-            for (property, changed) in changes {
-                if changed && r.events.len() < 128 {
+            for property in delta.properties.into_iter().flatten() {
+                if r.events.len() < 128 {
                     let pair = pair.get_or_insert_with(|| Arc::new((before.clone(), node.clone())));
                     r.events
                         .push(Event::Property(ticket.clone(), Arc::clone(pair), property));
                 }
             }
-            if before.selected != node.selected
-                && let Some(selected) = node.selected
+            if let Some(selected) = delta.selection
                 && r.events.len() < 128
             {
                 r.events.push(Event::Selected(ticket, selected));

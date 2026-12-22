@@ -291,6 +291,67 @@ impl Node {
         n
     }
 }
+/// Compute only changes actually exposed by the existing UIA contract.
+#[cfg(any(windows, test))]
+pub(crate) struct EventDelta {
+    pub text: [Option<i32>; 2],
+    pub properties: [Option<i32>; 12],
+    pub selection: Option<bool>,
+}
+
+#[cfg(any(windows, test))]
+impl EventDelta {
+    pub(crate) fn between(before: &Node, node: &Node) -> Self {
+        let text = if let (Some(a), Some(b)) = (&before.text, &node.text) {
+            [
+                (!std::sync::Arc::ptr_eq(&a.text, &b.text)).then_some(20015),
+                (a.selection != b.selection || a.caret != b.caret).then_some(20014),
+            ]
+        } else {
+            [None, None]
+        };
+        let properties = [
+            (30005, before.name != node.name),
+            (30010, before.enabled != node.enabled),
+            (30008, before.focused != node.focused),
+            (30022, before.offscreen != node.offscreen),
+            (30045, before.value != node.value),
+            (30047, before.range != node.range),
+            (30086, before.toggle != node.toggle),
+            (30079, before.selected != node.selected),
+            (30061, before.selection_required != node.selection_required),
+            (
+                30055,
+                before.scroll.map(|s| s.percent()) != node.scroll.map(|s| s.percent()),
+            ),
+            (
+                30056,
+                before.scroll.map(|s| s.view_size()) != node.scroll.map(|s| s.view_size()),
+            ),
+            (
+                30058,
+                before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
+            ),
+        ]
+        .map(|(id, changed)| changed.then_some(id));
+        Self {
+            text,
+            properties,
+            selection: if before.selected != node.selected {
+                node.selected
+            } else {
+                None
+            },
+        }
+    }
+
+    pub(crate) fn empty(&self) -> bool {
+        self.text.iter().all(Option::is_none)
+            && self.properties.iter().all(Option::is_none)
+            && self.selection.is_none()
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scene {
     pub context: String,
@@ -310,8 +371,8 @@ impl Scene {
     pub fn node(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
     }
-    pub fn valid(&self) -> bool {
-        let mut ids = BTreeSet::new();
+    // Value checks remain mandatory even on already validated topology.
+    fn valid_values(&self) -> bool {
         self.nodes.len() <= 12_288
             && self.context.len() <= 32_768
             && self
@@ -319,9 +380,7 @@ impl Scene {
                 .first()
                 .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
             && self.nodes.iter().all(|n| {
-                (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
-                    && ids.insert(n.id.as_str())
-                    && !n.id.is_empty()
+                !n.id.is_empty()
                     && n.id.len() <= 256
                     && !n.name.is_empty()
                     && n.name.len() <= 16_384
@@ -335,6 +394,14 @@ impl Scene {
                     && n.scroll.is_none_or(|s| {
                         s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
                     })
+            })
+    }
+    pub fn valid(&self) -> bool {
+        let mut ids = BTreeSet::new();
+        self.valid_values()
+            && self.nodes.iter().all(|n| {
+                (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
+                    && ids.insert(n.id.as_str())
             })
     }
     pub fn focus(&self) -> Option<&str> {
@@ -367,11 +434,20 @@ impl Published {
     /// Move the new snapshot, returning the old one for event comparison.
     /// Stable topology needs no fresh indices, strings or ticket serials.
     pub(crate) fn replace(&mut self, next: Scene) -> Option<Scene> {
-        if !next.valid() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
+        let stable = self.live && self.scene.same_topology(&next);
+        // The previous live tree already proved parent order and unique
+        // IDs. same_topology compares every ID, parent and provider shape.
+        // Avoid rebuilding a BTreeSet on a value-only publication.
+        let valid = if stable {
+            next.valid_values()
+        } else {
+            next.valid()
+        };
+        if !valid || self.serial.checked_add(next.nodes.len() as u32).is_none() {
             self.close();
             return None;
         }
-        if self.live && self.scene.same_topology(&next) {
+        if stable {
             return Some(std::mem::replace(&mut self.scene, next));
         }
         let same = self.live && self.scene.context == next.context;
@@ -846,6 +922,58 @@ mod tests {
         assert!(!p.publish(s));
         assert!(p.resolve(&t).is_none());
     }
+    #[test]
+    fn stable_topology_fast_path_does_not_skip_dynamic_validation() {
+        for change in 0..6 {
+            let mut p = Published::default();
+            let mut s = scene("one");
+            s.nodes[1].scroll = Some(Scroll::new(0, 1, 5));
+            assert!(p.publish(s.clone()));
+            let ticket = p.ticket("source.action.save").unwrap();
+            match change {
+                0 => s.nodes[1].name.clear(),
+                1 => s.nodes[1].bounds.x = f64::NAN,
+                2 => s.nodes[1].bounds.width = -1.,
+                3 => s.nodes[1].help = "x".repeat(32_769),
+                4 => s.nodes[1].scroll.as_mut().unwrap().visible = 0,
+                5 => s.nodes[1].scroll.as_mut().unwrap().first = 5,
+                _ => unreachable!(),
+            }
+            assert!(p.scene.same_topology(&s));
+            assert!(!s.valid());
+            assert!(!p.publish(s));
+            assert!(p.resolve(&ticket).is_none());
+        }
+    }
+
+    #[test]
+    fn event_delta_retains_property_order_and_ignores_non_events() {
+        let mut before = scene("one").nodes.remove(1);
+        before.selected = Some(false);
+        before.toggle = Some(false);
+        before.scroll = Some(Scroll::new(0, 2, 10));
+        let mut after = before.clone();
+        assert!(EventDelta::between(&before, &after).empty());
+        after.bounds.x += 20.;
+        assert!(EventDelta::between(&before, &after).empty());
+        after.name = "Новое имя".into();
+        after.enabled = false;
+        after.focused = true;
+        after.offscreen = true;
+        after.toggle = Some(true);
+        after.selected = Some(true);
+        after.selection_required = true;
+        after.scroll = Some(Scroll::new(2, 3, 10));
+        let delta = EventDelta::between(&before, &after);
+        assert_eq!(
+            delta.properties.into_iter().flatten().collect::<Vec<_>>(),
+            [30005, 30010, 30008, 30022, 30086, 30079, 30061, 30055, 30056]
+        );
+        assert_eq!(delta.selection, Some(true));
+        assert!(!delta.empty());
+        assert!(EventDelta::between(&after, &after).empty());
+    }
+
     #[test]
     fn exact_range_validation_and_negative_monitor_coordinates() {
         let r = Range {

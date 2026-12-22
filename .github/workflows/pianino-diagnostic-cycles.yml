@@ -53,6 +53,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_stable_scene_publication -- --ignored --nocapture
           cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
   native:
     needs: [format, semantic-core]
     concurrency:
@@ -113,6 +114,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Library query or selection regression' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Library search comparison failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Compact title search comparison failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::diagnostic_export::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic close or layout test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider::tests -- --test-threads=1
