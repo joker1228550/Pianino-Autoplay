@@ -24,7 +24,10 @@ class Route(Proof):
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
-        self.command_limit = 1024
+        # Full UIA route has 303 commands including startup and Quit.
+        # Use the existing allowed large-probe budget; the reader requires
+        # the exact 303/203 transcript commands, not arbitrary extra calls.
+        self.command_limit = 8192
 
     def bounded(self):
         require(time.monotonic() - self.started < 240, "resource route deadline")
