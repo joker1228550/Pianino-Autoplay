@@ -411,6 +411,7 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
     let identity = sha256(header);
     let mut chain = identity;
     let mut sequence = 0u64;
+    let mut last_kind = 0u8;
     let mut raw = Vec::new();
     raw.try_reserve(segments.iter().map(|s| s.len()).sum())
         .map_err(|_| BAD)?;
@@ -422,6 +423,9 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
         let body = if index == 0 {
             &segment[HEADER + HASH..]
         } else {
+            if matches!(last_kind, 3..=5) {
+                return Err(BAD);
+            }
             let wanted = continuation_header(identity, chain, index, sequence);
             if segment.len() < wanted.len() {
                 if final_segment && wanted.starts_with(segment) {
@@ -447,6 +451,7 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
             }
             chain = next_chain(chain, record);
             sequence += 1;
+            last_kind = record[16];
         }
         raw.extend(body);
     }
@@ -1361,6 +1366,29 @@ mod tests {
                     .contains("manual.route=T18;reported-failure=1;reported-pass=1")
             );
             assert!(!result.text.contains("PRIVATE-FIXTURE"));
+            // Even a correctly chained empty continuation after a real
+            // terminal record is invalid, not another completed segment.
+            let identity = sha256(&refs[0][..HEADER + HASH]);
+            let mut chain = identity;
+            let mut count = 0;
+            for (index, bytes) in refs.iter().enumerate() {
+                let offset = if index == 0 {
+                    HEADER + HASH
+                } else {
+                    chain = sha256(&bytes[..CONTINUATION_HEADER]);
+                    CONTINUATION_HEADER
+                };
+                for record in bytes[offset..].chunks_exact(V2_PAYLOAD + HASH) {
+                    chain = next_chain(chain, record);
+                    count += 1;
+                }
+            }
+            let extra = continuation_header(identity, chain, refs.len(), count);
+            let mut invalid = refs.clone();
+            invalid.push(&extra);
+            assert!(decode_segments(&invalid).is_err());
+            *invalid.last_mut().unwrap() = &extra[..5];
+            assert!(decode_segments(&invalid).is_err());
             let private = fs::read_dir(&directory)
                 .unwrap()
                 .map(|entry| entry.unwrap().path())
