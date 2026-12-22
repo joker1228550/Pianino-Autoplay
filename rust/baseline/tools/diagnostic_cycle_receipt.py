@@ -24,24 +24,33 @@ def verify(folder, commit, exe):
             "unclean process exit")
     require(e["exe_sha256"] == digest(Path(exe).read_bytes()) == e["process"]["image_sha256"],
             "owned executable bytes differ")
-    commands, cycles = e["commands"], e["cycles"]
-    require(len(cycles) == 50 and len(commands) < 256, "cycle/command bound")
-    raw = (root / "accessibility-client-transcript.jsonl").read_bytes()
-    require(digest(raw) == e["transcript"]["sha256"] and len(raw) == e["transcript"]["bytes"],
-            "transcript digest differs")
-    lines = raw.splitlines(keepends=True)
-    require(len(lines) == len(commands)+1 and json.loads(lines[0])["ready"] is True,
-            "UIA transcript count/bootstrap")
-    for n, (command, line) in enumerate(zip(commands, lines[1:]), 1):
-        require(command["ordinal"] == n and command["response_bytes"] == len(line) and
-                command["response_sha256"] == digest(line) and json.loads(line).get("ok") is True,
-                f"UIA response mismatch {n}")
+    cycles = e["cycles"]
+    require(len(cycles) == 50, "cycle bound")
+    sessions = (e, e["cycle_uia_second"])
+    for session, directory in zip(sessions, (root, root / "cycle-uia-2")):
+        commands = session["commands"]
+        require(len(commands) < 256 and session["client_exit"] == 0, "UIA session bound or exit")
+        raw = (directory / "accessibility-client-transcript.jsonl").read_bytes()
+        require(digest(raw) == session["transcript"]["sha256"] and len(raw) == session["transcript"]["bytes"],
+                "transcript digest differs")
+        lines = raw.splitlines(keepends=True)
+        require(len(lines) == len(commands)+1 and json.loads(lines[0])["ready"] is True,
+                "UIA transcript count/bootstrap")
+        for n, (command, line) in enumerate(zip(commands, lines[1:]), 1):
+            require(command["ordinal"] == n and command["response_bytes"] == len(line) and
+                    command["response_sha256"] == digest(line) and json.loads(line).get("ok") is True,
+                    f"UIA response mismatch {n}")
     pid, owner = e["process"]["pid"], e["process"]["hwnd"]
     keys = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
-    closes = [c for c in commands if c["label"].startswith("close_")]
-    require(len(closes) == 50, "exact close count missing")
+    require(all(sum(c["label"].startswith("close_") for c in s["commands"]) == 25 for s in sessions),
+            "exact close count per client missing")
     previous_cpu = e["baseline"]["cpu_100ns"]
-    for index, (cycle, cmd) in enumerate(zip(cycles, closes), 1):
+    for index, cycle in enumerate(cycles, 1):
+        session_index = 0 if index <= 25 else 1
+        commands = sessions[session_index]["commands"]
+        require(cycle["session"] == session_index + 1 and 1 <= cycle["command"] <= len(commands),
+                "wrong transcript session or ordinal")
+        cmd = commands[cycle["command"]-1]
         require(cycle["index"] == index and cycle["pid"] == pid and cycle["owner"] == owner and
                 cycle["panel"] not in (0, owner) and cycle["owner_enabled"] is True and
                 cycle["panel_destroyed"] is True and cycle["command"] == cmd["ordinal"] and
@@ -53,9 +62,10 @@ def verify(folder, commit, exe):
                 cycle["cpu_100ns"] >= previous_cpu, f"invalid counters {index}")
         previous_cpu = cycle["cpu_100ns"]
         if index > 1:
-            prior = commands[cmd["ordinal"]-4:cmd["ordinal"]-1]
-            require([c["label"] for c in prior] == [f"owner_bind_{index}", f"open_{index}", f"panel_bind_{index}"]
-                    and prior[0]["request"]["hwnd"] == owner and prior[2]["request"]["hwnd"] == cycle["panel"],
+            prior = commands[cmd["ordinal"]-6:cmd["ordinal"]-1]
+            require([c["label"] for c in prior] == [f"owner_bind_{index}", f"find_{index}", f"query_{index}", f"open_{index}", f"panel_bind_{index}"]
+                    and prior[0]["request"]["hwnd"] == owner and prior[4]["request"]["hwnd"] == cycle["panel"]
+                    and prior[1]["request"]["id"] == "controls.find" and prior[2]["request"]["text"] == "диагностика отчёт",
                     f"reopen identity mismatch {index}")
     stable = cycles[3:]
     before = {k:statistics.median(c[k] for c in stable[:3]) for k in keys[:-1]}

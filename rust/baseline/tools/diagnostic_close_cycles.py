@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 
 from accessibility_receipt import require
+from accessibility_window import Client
 from diagnostic_export_window import Proof, Panel, CLASS, IDS
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
@@ -22,11 +23,28 @@ class Cycles(Proof):
             self.evidence["cycle_schema"] = "pianino.diagnostic-cycles.v1"
             self.evidence["cycles"] = []
             self.evidence["baseline"] = resources.sample()
+            active_evidence = self.evidence
             for index in range(1, 51):
+                if index == 26:
+                    # Preserve the client's 256-command bound without ever
+                    # restarting the Studio process under measurement.
+                    self.client.finish()
+                    self.client = None
+                    folder = self.output / "cycle-uia-2"
+                    folder.mkdir()
+                    active_evidence = dict(commands=[])
+                    self.evidence["cycle_uia_second"] = active_evidence
+                    self.client = Client(folder, active_evidence, startup_timeout=45)
                 if index > 1:
                     self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
-                    self.wait(lambda: self.host.metric(135) == 1 and self.host.metric(137) == 8,
-                              "original settings search retained")
+                    # Selecting a settings destination intentionally leaves
+                    # search focus; its previous result metric remains cached.
+                    # Re-enter the ordinary search, exactly as a user would.
+                    self.call(f"find_{index}", "invoke", id="controls.find")
+                    self.wait(lambda: self.host.metric(133) == 1, "ordinary search focused")
+                    self.call(f"query_{index}", "set-value", id="controls.find", text="диагностика отчёт")
+                    self.wait(lambda: self.host.metric(133) == 1 and self.host.metric(135) == 1 and self.host.metric(137) == 8,
+                              "unique diagnostics search result")
                     self.call(f"open_{index}", "invoke", id="controls.open-diagnostics")
                     def locate():
                         windows = self.ui.find(self.host.process, CLASS)
@@ -56,7 +74,8 @@ class Cycles(Proof):
                         "owner/panel changed before measurement")
                 self.evidence["cycles"].append(dict(index=index, pid=self.host.process.pid,
                     owner=int(self.host.main), panel=int(panel), owner_enabled=True, panel_destroyed=True,
-                    close_ms=duration_ms, command=len(self.evidence["commands"]), **sample))
+                    close_ms=duration_ms, session=1 if index <= 25 else 2,
+                    command=len(active_evidence["commands"]), **sample))
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
             require(self.evidence["resources"]["private_growth_within_10_percent"] and
                     self.evidence["resources"]["handle_medians_not_increased"],

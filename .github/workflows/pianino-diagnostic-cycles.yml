@@ -74,6 +74,7 @@ jobs:
           path: |
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycles.json
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl
             ${{ runner.temp }}/diag3187/proof/window/diagnostic-export/studio*.log
             ${{ runner.temp }}/diag3187/proof/logs/cycles*.log
             ${{ runner.temp }}/diag3187/proof/bin/pianino-neon.exe
