@@ -1016,12 +1016,22 @@ fn expanded_basic_pitch_rate_keeps_original_range_and_checkpoint_identity_after_
         end_us: Some(90_001),
     };
     let options = Options::for_engine("basic-pitch").unwrap();
-    let plan = range_plan_options(&Queue::open(&f.queue).unwrap(), &f.wav, request, Some(options)).unwrap();
+    let plan = range_plan_options(
+        &Queue::open(&f.queue).unwrap(),
+        &f.wav,
+        request,
+        Some(options),
+    )
+    .unwrap();
     let assessment = audio::assess(&plan.prepared.bytes, &AtomicBool::new(false)).unwrap();
     assert_eq!((assessment.rate, assessment.frames), (48000, 3840));
-    assert_eq!((plan.prepared.span.first, plan.prepared.span.end), (481, 4321));
+    assert_eq!(
+        (plan.prepared.span.first, plan.prepared.span.end),
+        (481, 4321)
+    );
     assert!(assessment.signal > 0);
-    let expected = audio::read_compatible_wav_bytes(&plan.prepared.bytes, &AtomicBool::new(false)).unwrap();
+    let expected =
+        audio::read_compatible_wav_bytes(&plan.prepared.bytes, &AtomicBool::new(false)).unwrap();
     assert_eq!(expected.len(), 1764);
     let hash = hex(&plan.digest);
     add_options(&f.queue, OTHER, &f.wav, &hash, request, Some(options)).unwrap();
@@ -1032,8 +1042,16 @@ fn expanded_basic_pitch_rate_keeps_original_range_and_checkpoint_identity_after_
     assert_eq!(fs::read(job.path.join("source.wav")).unwrap(), original);
     let stop = AtomicBool::new(false);
     let replay = audio::read_compatible_wav_bytes(&retained, &stop).unwrap();
-    assert!(replay.iter().map(|x| x.to_bits()).eq(expected.iter().map(|x| x.to_bits())));
-    let identity = || pianino_recognition::checkpoint::Identity::new(job.hash, job.spec.input, &replay, &stop).unwrap();
+    assert!(
+        replay
+            .iter()
+            .map(|x| x.to_bits())
+            .eq(expected.iter().map(|x| x.to_bits()))
+    );
+    let identity = || {
+        pianino_recognition::checkpoint::Identity::new(job.hash, job.spec.input, &replay, &stop)
+            .unwrap()
+    };
     drop(recognition_checkpoint::Store::open(&job, 1, false, identity()).unwrap());
     let restored = recognition_checkpoint::Store::open(&job, 2, true, identity()).unwrap();
     assert_eq!(restored.completed(), 0);
