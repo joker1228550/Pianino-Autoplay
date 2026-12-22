@@ -1,6 +1,6 @@
 //! Shared logical geometry for paint and real pointer targets.
 use super::*;
-use crate::win::music::quick::{self, Command};
+use crate::win::music::quick::{self, Command, EditAction, EditKind};
 use reflow::Rect;
 
 const ROW: i32 = 26;
@@ -42,6 +42,19 @@ impl Quick {
             rows_width: width - 21,
             row_count: ((bottom - rows_at - 20).max(0) / ROW) as usize,
         }
+    }
+    fn editor(&self) -> [(EditAction, Rect); 3] {
+        let Rect { x, y, width, .. } = self.panel;
+        let half = (width - 24) / 2;
+        [
+            (EditAction::Value, Rect::new(x + 9, y + 31, width - 18, 25)),
+            (EditAction::Accept, Rect::new(x + 9, y + 63, half, 26)),
+            (EditAction::Cancel, Rect::new(x + 15 + half, y + 63, width - 24 - half, 26)),
+        ]
+    }
+    fn dismiss(&self) -> Rect {
+        let r = self.panel;
+        Rect::new(r.right() - 33, r.y + 5, 24, 19)
     }
     fn row(&self, index: usize) -> Rect {
         Rect::new(
@@ -88,10 +101,27 @@ impl Layout {
         } else {
             &q.actions
         };
-        actions
+        let mut controls: Vec<_> = actions
             .iter()
             .map(|&(cmd, r)| (cmd, self.accessible_rect(r.x, r.y, r.width, r.height)))
-            .collect()
+            .collect();
+        if app.quick_music.more {
+            let r = q.dismiss();
+            controls.push((Command::Dismiss, self.accessible_rect(r.x, r.y, r.width, r.height)));
+        }
+        controls
+    }
+
+    pub(crate) fn accessible_compact_editor(&self) -> [(EditAction, crate::accessibility::Bounds); 3] {
+        Quick::new(self).editor().map(|(action, r)| {
+            (action, self.accessible_rect(r.x, r.y, r.width, r.height))
+        })
+    }
+
+    pub(crate) fn compact_edit_hit(&self, x: i32, y: i32) -> Option<EditAction> {
+        let (x, y) = self.logical_point(x, y);
+        Quick::new(self).editor().into_iter()
+            .find(|(_, rect)| rect.contains(x, y)).map(|(action, _)| action)
     }
 
     pub(crate) fn accessible_compact_row(
@@ -119,6 +149,9 @@ impl Layout {
         }
         let p = &app.quick_music;
         if p.more {
+            if l.dismiss().contains(x, y) {
+                return Some(Command::Dismiss);
+            }
             return Some(
                 l.more
                     .iter()
@@ -153,24 +186,61 @@ impl Canvas<'_> {
         self.round_as(Role::Button, (x + 8, y + 8, 3, 14), 1, CYAN);
         self.label(
             (x + 17, y + 16, width - 52),
-            if p.query.is_empty() {
-                "Композиции"
-            } else {
-                &p.query
+            match p.edit_kind() {
+                Some(EditKind::Search) => "Поиск",
+                Some(EditKind::Rename) => "Название",
+                None if p.query.is_empty() => "Композиции",
+                None => &p.query,
             },
             15,
             700,
             WHITE,
             0,
         );
-        self.label(
-            (x + width - 56, y + 16, 46),
-            &p.len().to_string(),
-            12,
-            600,
-            MUTED,
-            2,
-        );
+        if p.more {
+            let r = l.dismiss();
+            self.round_as(Role::Button, (r.x, r.y, r.width, r.height), 5, 0x1a2237);
+            self.label((r.x, r.center_y(), r.width), "×", 15, 700, WHITE, 1);
+        } else {
+            self.label(
+                (x + width - 56, y + 16, 46),
+                &p.len().to_string(), 12, 600, MUTED, 2,
+            );
+        }
+        if let Some(kind) = p.edit_kind() {
+            let value = p.edit_value().unwrap_or("");
+            for (action, r) in l.editor() {
+                let selected = p.edit_focus == action;
+                self.round_as(
+                    if action == EditAction::Value { Role::Background } else { Role::Button },
+                    (r.x, r.y, r.width, r.height), 5,
+                    if selected { 0x31445e } else { 0x222942 },
+                );
+                let label = match action {
+                    EditAction::Value if value.is_empty() => "Введите название",
+                    EditAction::Value => value,
+                    EditAction::Accept if kind == EditKind::Search => "Найти",
+                    EditAction::Accept => "Сохранить",
+                    EditAction::Cancel => "Отмена",
+                };
+                self.label((r.x + 6, r.center_y(), r.width - 12), label,
+                    12, 600, WHITE, if action == EditAction::Value { 0 } else { 1 });
+                if selected && app.focus == Some(quick::FOCUS) {
+                    let outline = self.rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+                    unsafe { DrawFocusRect(self.dc, &outline); }
+                }
+            }
+            let detail = if !p.message.is_empty() {
+                p.message.clone()
+            } else if kind == EditKind::Search {
+                format!("Найдено: {} · Enter — применить", p.len())
+            } else {
+                "Имя файла не меняется".into()
+            };
+            self.label((x + 9, y + 101, width - 18), &detail, 11, 600,
+                if p.error { 0xffa6ac } else { MUTED }, 0);
+            return;
+        }
         let open_label = if p.needs_update() {
             "Обновить"
         } else {
@@ -331,41 +401,7 @@ impl Canvas<'_> {
                 );
             }
         }
-        if p.searching {
-            self.round_as(Role::Surface, (x + 7, y + 28, width - 14, 28), 6, 0x222942);
-            self.label(
-                (x + 14, y + 42, width - 28),
-                if p.query.is_empty() {
-                    "Введите название"
-                } else {
-                    &p.query
-                },
-                12,
-                700,
-                WHITE,
-                0,
-            );
-        }
-        if let Some(name) = &p.rename {
-            self.round_as(Role::Surface, (x + 7, y + 29, width - 14, 73), 8, 0x222942);
-            self.label((x + 16, y + 43, width - 32), "Название", 12, 700, WHITE, 0);
-            self.round_as(
-                Role::Background,
-                (x + 13, y + 54, width - 26, 24),
-                5,
-                0x101729,
-            );
-            self.label((x + 18, y + 66, width - 36), name, 13, 600, WHITE, 0);
-            self.label(
-                (x + 16, y + 91, width - 32),
-                "Enter — сохранить · Esc — отменить",
-                11,
-                600,
-                MUTED,
-                0,
-            );
-        }
-    }
+     }
 }
 
 #[cfg(test)]
@@ -382,6 +418,15 @@ mod tests {
         ] {
             let l = Layout::new(w, h, dpi);
             let q = Quick::new(&l);
+            for (_, r) in q.editor() {
+                assert!(q.panel.contains(r.x, r.y));
+                assert!(q.panel.contains(r.right() - 1, r.y + r.height - 1));
+                assert!(r.y + r.height <= q.panel.y + q.panel.height - 18);
+            }
+            let edit = q.editor();
+            assert!(edit[0].1.y + edit[0].1.height <= edit[1].1.y);
+            assert!(edit[1].1.right() <= edit[2].1.x);
+            assert!(q.panel.contains(q.dismiss().right() - 1, q.dismiss().y));
             for (index, (_, r)) in q.more.iter().enumerate() {
                 assert!(q.panel.contains(r.x, r.y));
                 assert!(q.panel.contains(r.right() - 1, r.y + r.height - 1));

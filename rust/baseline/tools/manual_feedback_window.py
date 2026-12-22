@@ -100,6 +100,64 @@ class Proof(Desktop):
         require(self.metric(286) == other and self.metric(0) == 0,
                 "dismissal leaked a click to the transport")
         self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
+        self.confirm_compact_uia(work, expected, other)
+
+    def confirm_compact_uia(self, work, expected, other):
+        from accessibility_window import Client
+        folder = self.output / "compact-uia"
+        folder.mkdir()
+        evidence = {"commands": []}
+        self.evidence["compact_uia"] = evidence
+        client = Client(folder, evidence, startup_timeout=30)
+        try:
+            client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            before = (work / "Music/music.pnlib").read_bytes()
+            current = client.call("first title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            client.call("retain transport", "keep", id="studio.play", key="old-play")
+            client.call("precise seek", "range", id="studio.seek", number=0.125)
+            self.assert_position("UIA fractional seek", 5513, 0, tolerance=2)
+            endpoint = client.call("seek range", "node", id="studio.seek")["result"]["range"][2]
+            client.call("seek exact end", "range", id="studio.seek", number=endpoint)
+            self.assert_position("UIA exact end", self.metric(316) - 1, 0, tolerance=2)
+            client.call("seek start", "range", id="studio.seek", number=0)
+            self.assert_position("UIA zero", 0, 0)
+            client.call("menu", "invoke", id="studio.compact.more")
+            refused = client.call("hidden transport", "retained-invoke", key="old-play", allow_error=True)
+            require(refused["ok"] is False, "modal retained a hidden transport action")
+            client.call("search", "invoke", id="studio.compact.search")
+            client.call("retain search", "keep", id="studio.compact.editor.value", key="old-search")
+            invalid = client.call("bad search", "set-value", id="studio.compact.editor.value", text="x" * 97, allow_error=True)
+            require(invalid["ok"] is False, "oversized compact search accepted")
+            client.call("search B", "set-value", id="studio.compact.editor.value", text="B")
+            self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == other, "UIA live filter")
+            client.call("apply", "invoke", id="studio.compact.editor.accept")
+            self.key(27)
+            self.wait(lambda: self.metric(791) == 2, "UIA search cleared by Escape")
+            client.call("choose A", "select", id=f"studio.compact.song.{expected}")
+            client.call("menu for rename", "invoke", id="studio.compact.more")
+            client.call("rename", "invoke", id="studio.compact.rename")
+            stale = client.call("retired search", "retained", key="old-search", allow_error=True)
+            require(stale["ok"] is False, "retired search survived rename")
+            client.call("new text", "set-value", id="studio.compact.editor.value", text="Временное имя 🎹")
+            client.call("cancel rename", "invoke", id="studio.compact.editor.cancel")
+            require((work / "Music/music.pnlib").read_bytes() == before, "cancelled rename changed library")
+            client.call("rename menu again", "invoke", id="studio.compact.more")
+            client.call("rename again", "invoke", id="studio.compact.rename")
+            client.call("Unicode title", "set-value", id="studio.compact.editor.value", text="Проверка A 🎹")
+            client.call("save", "invoke", id="studio.compact.editor.accept")
+            name = client.call("saved title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
+            require(name == "Проверка A 🎹", "UIA rename did not persist the complete title")
+            client.call("restore menu", "invoke", id="studio.compact.more")
+            client.call("restore original name", "invoke", id="studio.compact.rename")
+            client.call("original text", "set-value", id="studio.compact.editor.value", text=current)
+            client.call("restore", "invoke", id="studio.compact.editor.accept")
+            require(self.metric(286) == other and self.metric(792) == expected and self.metric(0) == 0,
+                    "text editing changed playback or selected identity")
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
+        self.evidence["observations"].append(dict(step="compact real UIA text, precise seek and modal isolation"))
 
     def double_click(self, x, y):
         self.click(x, y)

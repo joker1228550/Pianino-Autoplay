@@ -186,11 +186,16 @@ impl Scroll {
     }
 }
 impl Range {
+    pub fn contains(self, value: f64) -> bool {
+        value.is_finite() && value >= self.min && value <= self.max
+    }
+
     pub fn accepts(self, value: f64) -> bool {
-        value.is_finite()
-            && value >= self.min
-            && value <= self.max
-            && ((value - self.min) / self.step).fract().abs() < 0.000001
+        if !self.contains(value) || !self.step.is_finite() || self.step <= 0. {
+            return false;
+        }
+        let steps = (value - self.min) / self.step;
+        (steps - steps.round()).abs() < 0.000001
     }
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -216,6 +221,9 @@ pub struct Node {
     pub value: Option<String>,
     pub read_only: bool,
     pub range: Option<Range>,
+    /// SmallChange is a navigation increment, not a quantization rule,
+    /// for a continuous timeline. Other discrete sliders remain snapped.
+    pub range_continuous: bool,
     pub scroll: Option<Scroll>,
     pub scroll_item: bool,
     pub selected: Option<bool>,
@@ -250,6 +258,7 @@ impl Node {
             value: None,
             read_only: false,
             range: None,
+            range_continuous: false,
             scroll: None,
             scroll_item: false,
             selected: None,
@@ -685,6 +694,12 @@ mod tests {
             assert!(!r.accepts(v));
         }
         assert!(r.accepts(55.));
+        assert!(r.contains(2.5));
+        assert!(!r.accepts(2.5));
+        let time = Range { value: 1.25, min: 0., max: 12.3125, step: 5. };
+        assert!(time.contains(1.25) && time.contains(time.max));
+        assert!(!time.contains(time.max + 0.00001));
+        assert!(!time.contains(f64::NAN));
         assert!(scene("x").nodes[1].bounds.contains(-10., 45.));
     }
 }
