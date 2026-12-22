@@ -625,7 +625,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     };
     // Home is also the default global HUD shortcut. The focused timeline
     // owns unmodified navigation before configurable global dispatch.
-    if !ctrl && !shift && view == sc::STUDIO
+    if !ctrl
+        && !shift
+        && view == sc::STUDIO
         && app.focus == Some(playback::SEEK_FOCUS)
         && playback::seek_visible(app)
         && matches!(wp, 0x23 | 0x24 | 0x25 | 0x27)

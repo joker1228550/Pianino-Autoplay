@@ -363,15 +363,24 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             game::open(hwnd, app);
         }
         (Command::P09Entry, Operation::Invoke) => {
-            if !app.game.open || app.game.loading() || app.game.confirm != 0
-                || app.game.inspecting || app.game.draft.is_none() || app.game.acapella.is_some()
+            if !app.game.open
+                || app.game.loading()
+                || app.game.confirm != 0
+                || app.game.inspecting
+                || app.game.draft.is_none()
+                || app.game.acapella.is_some()
             {
                 return ffi::UNAVAILABLE;
             }
             game::command(hwnd, app, game::acapella::ENTRY);
         }
         (Command::P09 { owner, page, key }, Operation::Invoke) => {
-            let Some(p) = app.game.acapella.as_ref().filter(|p| p.ui_owner == *owner && p.page == *page) else {
+            let Some(p) = app
+                .game
+                .acapella
+                .as_ref()
+                .filter(|p| p.ui_owner == *owner && p.page == *page)
+            else {
                 return ffi::UNAVAILABLE;
             };
             if !p.button_enabled(*key) {
@@ -719,7 +728,12 @@ fn focus(app: &mut App, command: &Command) -> i32 {
         }
         Command::P09Entry => app.game.acapella_focus = true,
         Command::P09 { owner, page, key } => {
-            let Some(p) = app.game.acapella.as_mut().filter(|p| p.ui_owner == *owner && p.page == *page) else {
+            let Some(p) = app
+                .game
+                .acapella
+                .as_mut()
+                .filter(|p| p.ui_owner == *owner && p.page == *page)
+            else {
                 return ffi::UNAVAILABLE;
             };
             if !p.button_enabled(*key) {

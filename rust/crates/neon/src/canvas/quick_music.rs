@@ -88,9 +88,10 @@ impl Layout {
         } else {
             &q.actions
         };
-        actions.iter().map(|&(cmd, r)| {
-            (cmd, self.accessible_rect(r.x, r.y, r.width, r.height))
-        }).collect()
+        actions
+            .iter()
+            .map(|&(cmd, r)| (cmd, self.accessible_rect(r.x, r.y, r.width, r.height)))
+            .collect()
     }
 
     pub(crate) fn accessible_compact_row(
@@ -119,7 +120,8 @@ impl Layout {
         let p = &app.quick_music;
         if p.more {
             return Some(
-                l.more.iter()
+                l.more
+                    .iter()
                     .find(|(_, r)| r.contains(x, y))
                     .map_or(Command::Dismiss, |(cmd, _)| *cmd),
             );
@@ -317,12 +319,7 @@ impl Canvas<'_> {
             for (index, (cmd, r)) in l.more.into_iter().enumerate() {
                 let enabled = p.enabled(cmd, app.loading.active());
                 if p.menu_cursor == index {
-                    self.round_as(
-                        Role::Selection,
-                        (r.x, r.y, r.width, r.height),
-                        4,
-                        0x31445e,
-                    );
+                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
                 }
                 self.label(
                     (r.x + 8, r.center_y(), r.width - 16),
@@ -377,7 +374,12 @@ mod tests {
 
     #[test]
     fn compact_menu_stays_inside_panel_at_supported_scales() {
-        for (w, h, dpi) in [(850, 500, 96), (880, 520, 96), (1063, 625, 120), (1600, 900, 144)] {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1063, 625, 120),
+            (1600, 900, 144),
+        ] {
             let l = Layout::new(w, h, dpi);
             let q = Quick::new(&l);
             for (index, (_, r)) in q.more.iter().enumerate() {

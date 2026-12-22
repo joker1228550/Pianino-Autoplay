@@ -727,7 +727,8 @@ pub(super) fn finish_loaded(
         let performance = app.quick_music.performance_after_load.take();
         if performance == Some(s.id) {
             if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
-                app.quick_music.notice("Партия не готова к игровому исполнению.", true);
+                app.quick_music
+                    .notice("Партия не готова к игровому исполнению.", true);
             } else if let Err(error) = game::open_direct(hwnd, app) {
                 app.quick_music.notice(error, true);
             }

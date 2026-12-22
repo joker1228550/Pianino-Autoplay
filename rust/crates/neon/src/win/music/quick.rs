@@ -643,7 +643,10 @@ pub(in crate::win) fn route(
             app.focus = Some(FOCUS);
             if msg == 0x203 {
                 if let Command::Row(row) = hit {
-                    if !app.quick_music.enabled(Command::Row(row), app.loading.active()) {
+                    if !app
+                        .quick_music
+                        .enabled(Command::Row(row), app.loading.active())
+                    {
                         return true;
                     }
                     app.quick_music.select(row, page);
@@ -741,15 +744,21 @@ pub(in crate::win) fn accessibility_action(
 }
 
 pub(in crate::win) fn accessibility_select(app: &mut App, id: Id, page: usize) -> bool {
-    if page == 0 || !visible(app) || app.quick_music.more
-        || app.quick_music.searching || app.quick_music.rename.is_some()
+    if page == 0
+        || !visible(app)
+        || app.quick_music.more
+        || app.quick_music.searching
+        || app.quick_music.rename.is_some()
     {
         return false;
     }
     let Some(row) = app.quick_music.row_index(id) else {
         return false;
     };
-    if !app.quick_music.enabled(Command::Row(row), app.loading.active()) {
+    if !app
+        .quick_music
+        .enabled(Command::Row(row), app.loading.active())
+    {
         return false;
     }
     app.focus = Some(FOCUS);

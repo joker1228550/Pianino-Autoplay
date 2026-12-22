@@ -83,7 +83,10 @@ impl Layout {
         self.accessible_rect(x, y, w, h)
     }
 
-    pub(crate) fn accessible_acapella_entry(&self, app: &App) -> Option<crate::accessibility::Bounds> {
+    pub(crate) fn accessible_acapella_entry(
+        &self,
+        app: &App,
+    ) -> Option<crate::accessibility::Bounds> {
         if app.game.confirm != 0 || app.game.inspecting || app.game.acapella.is_some() {
             return None;
         }

@@ -28,7 +28,11 @@ pub(super) enum Command {
     CompactScroll,
     GameEntry,
     P09Entry,
-    P09 { owner: u64, page: game::acapella::Page, key: usize },
+    P09 {
+        owner: u64,
+        page: game::acapella::Page,
+        key: usize,
+    },
     Tool(usize),
     Hud {
         key: usize,
@@ -243,7 +247,11 @@ impl Builder<'_> {
             }
         }
         if game::entry_available(self.app) {
-            let mut n = Node::button("studio.game", "Игра и акапелла", self.layout.accessible_game_entry(self.app));
+            let mut n = Node::button(
+                "studio.game",
+                "Игра и акапелла",
+                self.layout.accessible_game_entry(self.app),
+            );
             n.help = "Подготовка партии для Majestic, выбор режима исполнения и вокала".into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
@@ -310,10 +318,19 @@ impl Builder<'_> {
             let mut n = Node::button(format!("studio.compact.{id}"), p.label(cmd), bounds);
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
-            if matches!(cmd, C::Open | C::Favorite | C::Rename | C::Remove | C::Performance) {
-                n.identity = format!("{:?}:{}:{:?}", p.selected, p.label(cmd), p.selected_song().map(|s| s.digest));
+            if matches!(
+                cmd,
+                C::Open | C::Favorite | C::Rename | C::Remove | C::Performance
+            ) {
+                n.identity = format!(
+                    "{:?}:{}:{:?}",
+                    p.selected,
+                    p.label(cmd),
+                    p.selected_song().map(|s| s.digest)
+                );
             }
-            n.focused = p.more && quick::MENU.get(p.menu_cursor) == Some(&cmd)
+            n.focused = p.more
+                && quick::MENU.get(p.menu_cursor) == Some(&cmd)
                 && self.app.focus == Some(quick::FOCUS);
             self.add(n, Some(Command::Compact(cmd)));
         }
@@ -329,7 +346,11 @@ impl Builder<'_> {
                 continue;
             }
             let bounds = self.layout.accessible_compact_row(self.app, index);
-            let mut n = Node::button(format!("studio.compact.song.{}", song.id), song.title.clone(), bounds);
+            let mut n = Node::button(
+                format!("studio.compact.song.{}", song.id),
+                song.title.clone(),
+                bounds,
+            );
             n.parent = "studio.compact".into();
             n.role = Role::ListItem;
             n.selected = Some(selected);
@@ -354,7 +375,14 @@ impl Builder<'_> {
                     n.help = p.readiness_hint().into();
                     n.identity = p.target_label();
                 }
-                self.add(n, Some(Command::P09 { owner: p.ui_owner, page: p.page, key }));
+                self.add(
+                    n,
+                    Some(Command::P09 {
+                        owner: p.ui_owner,
+                        page: p.page,
+                        key,
+                    }),
+                );
             }
             let status = if p.page == p09::Page::Live && !p.live_active() {
                 format!("{} {}", p.readiness_hint(), p.status)
@@ -362,8 +390,15 @@ impl Builder<'_> {
                 p.status.clone()
             };
             if !status.is_empty() {
-                self.add(Node::new("screen.status", status, Role::Text,
-                    self.layout.accessible_acapella_status(p.page)), None);
+                self.add(
+                    Node::new(
+                        "screen.status",
+                        status,
+                        Role::Text,
+                        self.layout.accessible_acapella_status(p.page),
+                    ),
+                    None,
+                );
             }
         } else if let Some(bounds) = self.layout.accessible_acapella_entry(self.app) {
             let mut n = Node::button("game.acapella", "Настроить игру и акапеллу", bounds);
@@ -1223,32 +1258,99 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
     use pianino_neon::acapella::profile::{command_label, key_label};
     let binding = p.binding.as_ref();
     let (id, label) = match key {
-        ATTACH => ("attach", if binding.is_some() {"Заменить MP3 или WAV"} else {"Добавить MP3 или WAV"}),
+        ATTACH => (
+            "attach",
+            if binding.is_some() {
+                "Заменить MP3 или WAV"
+            } else {
+                "Добавить MP3 или WAV"
+            },
+        ),
         RELOCATE => ("relocate", "Найти исходный вокал"),
         REMOVE => ("remove", "Убрать привязку вокала"),
-        ENABLED => ("enabled", if binding.is_some_and(|b| b.settings.enabled) {"Акапелла включена"} else {"Акапелла выключена"}),
+        ENABLED => (
+            "enabled",
+            if binding.is_some_and(|b| b.settings.enabled) {
+                "Акапелла включена"
+            } else {
+                "Акапелла выключена"
+            },
+        ),
         VOLUME_DOWN => ("volume-down", "Уменьшить громкость вокала"),
         VOLUME_UP => ("volume-up", "Увеличить громкость вокала"),
         OFFSET_DOWN => ("offset-down", "Уменьшить смещение вокала"),
         OFFSET_UP => ("offset-up", "Увеличить смещение вокала"),
         OFFSET_STEP => ("offset-step", "Изменить шаг смещения"),
-        NORMALIZE => ("normalize", if binding.is_some_and(|b| b.settings.normalize) {"Нормализация включена"} else {"Нормализация выключена"}),
+        NORMALIZE => (
+            "normalize",
+            if binding.is_some_and(|b| b.settings.normalize) {
+                "Нормализация включена"
+            } else {
+                "Нормализация выключена"
+            },
+        ),
         SHOW_TRACKS => ("tracks", "Библиотека вокала"),
         TRACK_PREV => ("track-prev", "Предыдущая дорожка"),
         TRACK_NEXT => ("track-next", "Следующая дорожка"),
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
         MODE => return ("mode", format!("Режим: {}", p.profile.mode.label())),
-        VOCAL => return ("vocal", format!("Виртуальный выход: {}", p.endpoint_label(p.profile.vocal.as_deref(), false))),
-        MONITOR => return ("monitor", format!("Монитор: {}", p.endpoint_label(p.profile.monitor.as_deref(), true))),
+        VOCAL => {
+            return (
+                "vocal",
+                format!(
+                    "Виртуальный выход: {}",
+                    p.endpoint_label(p.profile.vocal.as_deref(), false)
+                ),
+            );
+        }
+        MONITOR => {
+            return (
+                "monitor",
+                format!(
+                    "Монитор: {}",
+                    p.endpoint_label(p.profile.monitor.as_deref(), true)
+                ),
+            );
+        }
         REFRESH => ("refresh", "Обновить аудиоустройства"),
-        VOICE => return ("voice", format!("Клавиша микрофона: {}", key_label(p.profile.config.voice.physical()))),
-        INTERACTION => return ("interaction", format!("Взаимодействие: {}", key_label(p.profile.config.interaction))),
-        AUTO_E => ("auto-seat", if p.profile.config.automatic_interaction {"Автоматическая посадка включена"} else {"Ручная посадка"}),
+        VOICE => {
+            return (
+                "voice",
+                format!(
+                    "Клавиша микрофона: {}",
+                    key_label(p.profile.config.voice.physical())
+                ),
+            );
+        }
+        INTERACTION => {
+            return (
+                "interaction",
+                format!(
+                    "Взаимодействие: {}",
+                    key_label(p.profile.config.interaction)
+                ),
+            );
+        }
+        AUTO_E => (
+            "auto-seat",
+            if p.profile.config.automatic_interaction {
+                "Автоматическая посадка включена"
+            } else {
+                "Ручная посадка"
+            },
+        ),
         SAVE_TRACK => ("save-track", "Сохранить привязку"),
         SAVE_PROFILE => ("save-profile", "Сохранить профиль"),
         ANALYZE => ("analyze", "Проверить вокал"),
-        PREVIEW => ("preview", if p.preview_active() && !p.preview_paused() {"Пауза прослушивания"} else {"Прослушать"}),
+        PREVIEW => (
+            "preview",
+            if p.preview_active() && !p.preview_paused() {
+                "Пауза прослушивания"
+            } else {
+                "Прослушать"
+            },
+        ),
         PREVIEW_STOP => ("preview-stop", "Остановить прослушивание"),
         SEEK_BACK => ("seek-back", "Назад на пять секунд"),
         SEEK_FORWARD => ("seek-forward", "Вперёд на пять секунд"),
@@ -1266,10 +1368,35 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         LATE_DOWN => ("late-down", "Уменьшить допустимое опоздание"),
         LATE_UP => ("late-up", "Увеличить допустимое опоздание"),
         RESET_TIMING => ("reset-timing", "Сбросить задержки"),
-        COMMAND_START => return ("start-key", format!("Клавиша старта: {}", command_label(p.profile.commands.start))),
-        COMMAND_PAUSE => return ("pause-key", format!("Клавиша паузы: {}", command_label(p.profile.commands.pause))),
-        COMMAND_STOP => return ("stop-key", format!("Клавиша стоп: {}", command_label(p.profile.commands.stop))),
-        CABLE_TEST => ("cable-test", if p.cable_test_active() {"Остановить тест выхода"} else {"Тест выхода"}),
+        COMMAND_START => {
+            return (
+                "start-key",
+                format!(
+                    "Клавиша старта: {}",
+                    command_label(p.profile.commands.start)
+                ),
+            );
+        }
+        COMMAND_PAUSE => {
+            return (
+                "pause-key",
+                format!("Клавиша паузы: {}", command_label(p.profile.commands.pause)),
+            );
+        }
+        COMMAND_STOP => {
+            return (
+                "stop-key",
+                format!("Клавиша стоп: {}", command_label(p.profile.commands.stop)),
+            );
+        }
+        CABLE_TEST => (
+            "cable-test",
+            if p.cable_test_active() {
+                "Остановить тест выхода"
+            } else {
+                "Тест выхода"
+            },
+        ),
         EXPORT_REPORT => ("report", "Сохранить отчёт"),
         BACK => ("back", "Назад или отмена"),
         _ => ("unknown", "Действие"),
