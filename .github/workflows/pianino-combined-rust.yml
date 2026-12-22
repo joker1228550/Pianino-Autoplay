@@ -149,7 +149,9 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'diag3187'
           if (!(Test-Path "$root/piano.bin")) { throw 'Pinned bank unavailable' }
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
-          ./rust/baseline/tools/check_window.ps1 -Exe (Resolve-Path 'rust/target/release/pianino-neon.exe').Path -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09-native" -P09Only
+          # Run the test script as its own native process so its actual exit
+          # code is available; invoking .ps1 in-process leaves LASTEXITCODE unset.
+          pwsh -NoProfile -File ./rust/baseline/tools/check_window.ps1 -Exe (Resolve-Path 'rust/target/release/pianino-neon.exe').Path -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09-native" -P09Only
           if ($LASTEXITCODE -ne 0) { throw 'Native vocal picker failed' }
           python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof/p09-native"
           if ($LASTEXITCODE -ne 0) { throw 'Native P09 independent readback failed' }

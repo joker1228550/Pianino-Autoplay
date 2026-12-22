@@ -21,6 +21,7 @@ SCHEMA = "pianino.diagnostic-export.native.v1"
 SUBDIR = "diagnostic-export"
 CLASS, CI, SIZE = "Pianino.Neon.Diagnostics", 0x8185, (760, 560)
 IDS = tuple(range(101, 125)) + (201, 202, 203, 204, 205)
+UIA_REQUIRED = (111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123, 124)
 BASE = {"report.txt", "system.txt", "queue.txt", "runtime.txt", "p09.txt", "storage.txt"}
 FLAGS = ("network", "inference", "physical_input", "physical_sound", "physical_game",
          "user_playlist", "production_acceptance", "profile_activated", "musical_acceptance")
@@ -156,7 +157,7 @@ def accessible_panel(result, controls, pid):
     nodes = result.get("nodes", [])
     require(isinstance(nodes, list) and 1 <= len(nodes) <= 512
             and all(isinstance(node, dict) for node in nodes), "diagnostics real UIA child inventory absent/large")
-    for ident in (111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123, 124):
+    for ident in UIA_REQUIRED:
         found = [n for n in nodes if n.get("automation_id") == str(ident)]
         require(len(found) == 1 and found[0].get("process_id") == pid
                 and found[0].get("enabled") is controls[str(ident)]["enabled"], "diagnostics real UIA/native state differs")
@@ -365,10 +366,13 @@ def self_test():
         except (ValueError, zipfile.BadZipFile): pass
         else: raise ValueError("diagnostics negative reader control accepted")
     # These are parser controls, not replacement evidence for native UIA.
-    controls = {str(i): dict(enabled=i != 113) for i in (111, 112, 113, 114, 115)}
+    # Include every required PNDIAG02 control in the parser fixture. Keep
+    # the document last for the existing exact document mutations below.
+    fixture_ids = tuple(i for i in UIA_REQUIRED if i != 115) + (115,)
+    controls = {str(i): dict(enabled=i != 113) for i in fixture_ids}
     controls["115"]["text"] = "Проверяемая сводка\r\n"
     snapshot = dict(process_id=7, nodes=[dict(automation_id=str(i), process_id=7, enabled=i != 113)
-                                       for i in (111, 112, 113, 114, 115)])
+                                       for i in fixture_ids])
     snapshot["nodes"][-1].update(control_type=50030, framework="Win32", patterns=[10004, 10014],
         document_readonly=True, document_text="Проверяемая сводка\n", document_complete=True)
     accessible_panel(snapshot, controls, 7)
@@ -378,6 +382,8 @@ def self_test():
         lambda s: s.update(process_id=8),
         lambda s: s["nodes"].pop(),
         lambda s: s["nodes"].append(dict(s["nodes"][0])),
+        lambda s: s.update(nodes=[n for n in s["nodes"] if n["automation_id"] != "117"]),
+        lambda s: next(n for n in s["nodes"] if n["automation_id"] == "124").update(enabled=False),
         lambda s: s["nodes"][0].update(process_id=8),
         lambda s: s["nodes"][1].update(enabled=False),
         lambda s: s["nodes"][1].update(enabled=1),
