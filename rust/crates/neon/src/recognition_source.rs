@@ -363,21 +363,50 @@ pub struct Prepared {
 /// The prepared WAV has this exact rate/channel layout, float samples and
 /// frame count. No inferred metadata or external source is needed on resume.
 pub fn validate_prepared(bytes: &[u8], channels: u16, span: Span) -> Result<(), String> {
-    if bytes.len() < 44
+    validate_prepared_reader(
+        &mut std::io::Cursor::new(bytes),
+        bytes.len() as u64,
+        channels,
+        span,
+        &AtomicBool::new(false),
+    )
+}
+
+/// Same canonical decoded-image checks on a stable descriptor, without
+/// materializing the complete PCM. No source codec is opened on readback.
+pub fn validate_prepared_reader(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    channels: u16,
+    span: Span,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    if size < 44
         || !(1..=2).contains(&channels)
         || span.first >= span.end
-        || u16::from_le_bytes(bytes[20..22].try_into().unwrap()) != 3
-        || u16::from_le_bytes(bytes[22..24].try_into().unwrap()) != channels
-        || u32::from_le_bytes(bytes[24..28].try_into().unwrap()) != span.rate
-        || u16::from_le_bytes(bytes[34..36].try_into().unwrap()) != 32
-        || bytes.len() as u64 != 44 + (span.end - span.first) * u64::from(channels) * 4
+        || span
+            .end
+            .checked_sub(span.first)
+            .and_then(|n| n.checked_mul(u64::from(channels) * 4))
+            .and_then(|n| n.checked_add(44))
+            != Some(size)
     {
         return Err(BAD.into());
     }
-    let stop = AtomicBool::new(false);
-    let mut source = pianino_recognition::audio::SourceBytes::open(bytes, &stop)?;
-    source.validate(&stop)?;
-    if source.frames() as u64 != span.end - span.first {
+    check(stop)?;
+    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+    let mut header = [0u8; 44];
+    input.read_exact(&mut header).map_err(|_| BAD)?;
+    if u16::from_le_bytes(header[20..22].try_into().unwrap()) != 3
+        || u16::from_le_bytes(header[22..24].try_into().unwrap()) != channels
+        || u32::from_le_bytes(header[24..28].try_into().unwrap()) != span.rate
+        || u16::from_le_bytes(header[34..36].try_into().unwrap()) != 32
+    {
+        return Err(BAD.into());
+    }
+    if pianino_recognition::audio::validate_selected_wav_reader(input, size, stop)? as u64
+        != span.end - span.first
+    {
         return Err(BAD.into());
     }
     Ok(())

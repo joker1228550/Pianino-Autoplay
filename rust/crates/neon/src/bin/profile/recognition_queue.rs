@@ -543,6 +543,7 @@ impl Job {
         Ok(())
     }
 
+    #[cfg(test)]
     fn input(&self) -> Result<Vec<u8>> {
         self.check()?;
         let bytes = read(&self.path.join("input.wav"), MAX_WAV)?;
@@ -594,17 +595,9 @@ impl Job {
 
     /// When the caller does not need to run a model, verify the retained
     /// input and original with bounded buffers rather than owning PCM.
-    /// Encoded-source jobs retain the exact previous decoder-independent
-    /// verification path, including their selected WAV geometry.
+    /// Encoded-source jobs verify their retained codec header, complete
+    /// original digest and exact decoded WAV geometry without re-decoding.
     fn verify_input(&self) -> Result<()> {
-        if self
-            .spec
-            .source
-            .as_ref()
-            .is_some_and(|s| s.compressed.is_some())
-        {
-            return self.input().map(|_| ());
-        }
         self.check()?;
         let stop = AtomicBool::new(false);
         verify::with_stable_file(
@@ -615,6 +608,47 @@ impl Job {
                     return Err("Сохранённый WAV изменён; анализ не запущен.");
                 }
                 if let Some(source) = &self.spec.source {
+                    if let Some(format) = source.compressed {
+                        verify::with_stable_file(
+                            &probe(
+                                self.path.join(format.codec.filename()),
+                                "recognition-queue-original",
+                            ),
+                            MAX_WAV,
+                            |mut original, original_size| {
+                                if original_size != source.bytes {
+                                    return Err(BAD);
+                                }
+                                format
+                                    .codec
+                                    .verify_reader(&mut original, original_size, &stop)
+                                    .map_err(|_| BAD)?;
+                                original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                                if digest_reader(original, original_size, &stop)
+                                    .map_err(|_| BAD)?
+                                    != source.hash
+                                {
+                                    return Err(
+                                        "Сохранённый исходник фрагмента изменён; анализ не запущен.",
+                                    );
+                                }
+                                Ok(())
+                            },
+                        )?;
+                        compressed::validate_prepared_reader(
+                            &mut input,
+                            size,
+                            format.channels,
+                            source.span,
+                            &stop,
+                        )
+                        .map_err(|_| BAD)?;
+                        input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                        if digest_reader(input, size, &stop).map_err(|_| BAD)? != self.spec.input {
+                            return Err("Сохранённый WAV изменён; анализ не запущен.");
+                        }
+                        return Ok(());
+                    }
                     verify::with_stable_file(
                         &probe(self.path.join("source.wav"), "recognition-queue-original"),
                         MAX_WAV,
@@ -1882,7 +1916,7 @@ fn infer_inner(
     options: BasicPitch,
     checkpoints: Option<(&Job, u32, bool)>,
 ) -> Analysis {
-    let run = || -> Result<Analysis> {
+    let mut run = || -> Result<Analysis> {
         if stop.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }

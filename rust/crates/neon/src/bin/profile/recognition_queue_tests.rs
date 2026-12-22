@@ -827,6 +827,12 @@ fn compressed_jobs_preserve_original_and_reopen_without_decoder_or_external_sour
     let q = Queue::open(&root).unwrap();
     let job = q.job(OTHER).unwrap();
     assert_eq!(job.input().unwrap(), input);
+    job.verify_input().unwrap();
+    let mut verified = job.verified_input().unwrap();
+    let mut readback = Vec::new();
+    verified.read_to_end(&mut readback).unwrap();
+    assert_eq!(readback, input);
+    drop(verified);
     assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
     assert_eq!(fs::read(job.path.join("source.ogg")).unwrap(), original);
     assert!(
@@ -849,13 +855,18 @@ fn compressed_jobs_preserve_original_and_reopen_without_decoder_or_external_sour
     wrong[100] ^= 1;
     fs::write(job.path.join("source.ogg"), wrong).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verify_input().is_err());
+    assert!(job.verified_input().is_err());
     fs::write(job.path.join("source.ogg"), original).unwrap();
     let mut wrong = input.clone();
     wrong[44] ^= 1;
     fs::write(job.path.join("input.wav"), wrong).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verify_input().is_err());
+    assert!(job.verified_input().is_err());
     fs::write(job.path.join("input.wav"), input).unwrap();
     assert!(job.input().is_ok());
+    job.verify_input().unwrap();
     assert!(!root.join(format!(".pending-audio-{OTHER}-0001")).exists());
     assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
 }

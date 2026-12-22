@@ -26,23 +26,18 @@ pub(super) fn analyze(
         end_us: None,
     };
     let options = Options::for_engine(engine)?;
-    let plan = {
+    let (_, digest, preview) = {
         let queue = Queue::open(&queue)?;
-        range_plan_options(&queue, &wav, selection, Some(options))?
+        read_only_range_plan(&queue, &wav, selection, Some(options), false)?
     };
-    if plan
-        .spec
-        .source
-        .as_ref()
-        .is_none_or(|s| s.hash != capture.receipt().wav)
-    {
+    if preview.source.hash != capture.receipt().wav {
         return Err(BAD.into());
     }
     add_options(
         &queue,
         run_id,
         &wav,
-        &hex(&plan.digest),
+        &hex(&digest),
         selection,
         Some(options),
     )?;
@@ -57,7 +52,7 @@ pub(super) fn analyze(
         let job = queue.job(run_id)?;
         let attempt = job.current(1)?;
         let outcome = attempt.ready()?;
-        job.input()?;
+        job.verify_input()?;
         (
             hex(&outcome.result),
             hex(&sha256(&outcome.encode(job.hash, 1))),
