@@ -649,7 +649,7 @@ impl Canvas<'_> {
                 }
                 TAILS => "Повторы в паузах",
                 INSPECT => "Что изменилось",
-                p09::ENTRY => "Акапелла",
+                p09::ENTRY => "Акапелла и запуск",
                 ENTRY => "По шагам",
                 0x53 => "Сохранить MIDI",
                 0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",

@@ -642,6 +642,9 @@ mod tests {
         assert_eq!(editor.visible_groups(), 0..10);
         for (query, command) in [
             ("акапелла микрофон", P09_SETTINGS),
+            ("дорожка mp3", P09_SETTINGS),
+            ("автоматический режим", P09_PERFORMANCE),
+            ("окно процесс", P09_PERFORMANCE),
             ("акапелла отстаю", P09_CALIBRATION),
             ("акапелла исполнение", P09_PERFORMANCE),
         ] {

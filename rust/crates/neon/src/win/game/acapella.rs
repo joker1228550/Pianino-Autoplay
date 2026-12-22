@@ -87,6 +87,8 @@ const FOCUS: &[usize] = &[
     VOICE,
     INTERACTION,
     AUTO_E,
+    COMMAND_START,
+    TARGET,
     SAVE_TRACK,
     SAVE_PROFILE,
     PREVIEW,
@@ -311,7 +313,7 @@ impl Panel {
                 .unwrap_or(if needs_relink {
                     PENDING_HINT
                 } else {
-                    "Выберите дорожку, сохраните настройки и откройте «Выступление»."
+                    "Добавьте MP3, настройте голос и сохраните привязку и профиль."
                 })
                 .into(),
             error: recovery_state != RecoveryState::Ready,
@@ -388,6 +390,8 @@ impl Panel {
             147 => self.focused().map_or(-1, |key| key as isize),
             148 => self.button_enabled(ENABLED) as isize,
             149 => self.button_enabled(TRACK_NEXT) as isize,
+            152 => self.profile.config.voice.physical().0 as isize,
+            153 => self.target.is_some() as isize,
             _ => -1,
         }
     }
@@ -520,6 +524,17 @@ impl Panel {
 
     pub fn live_stopping(&self) -> bool {
         self.live_job.as_ref().is_some_and(live::Job::stopping)
+    }
+
+    pub fn mode_hint(&self) -> &'static str {
+        use pianino_neon::acapella::profile::Mode;
+        match self.profile.mode {
+            Mode::Automatic => {
+                "Авто: Pianino играет MIDI. Для запуска в игре нужен включённый MP3."
+            }
+            Mode::Continuous => "Вручную: играйте ноты сами, вокал звучит без остановок.",
+            Mode::Chords => "По аккордам: вокал ждёт, пока вы сыграете нужные ноты.",
+        }
     }
 
     pub fn target_label(&self) -> String {
@@ -1140,12 +1155,13 @@ impl Panel {
                 self.saved_receipt = receipt::load_summary(&self.diagnostic_root).is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
-                    self.recovery_state
-                        .message()
-                        .unwrap_or("Выберите окно, затем подготовьте выступление."),
+                    self.recovery_state.message().unwrap_or(
+                        "Выберите окно игры и нажмите «Подготовить». Стартуйте уже в игре.",
+                    ),
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
+            TARGET => self.action(hwnd, ci, SHOW_LIVE)?,
             CABLE_TEST => {
                 if ci {
                     return Err("Физический тест выхода заблокирован в CI.".into());
@@ -1345,7 +1361,7 @@ impl Panel {
                     _ => TransportAction::Stop,
                 };
                 self.profile.cycle_command(action, &[])?;
-                self.notice("Назначение изменено. Вариант «Нет» отключает клавишу; панель мышью остаётся. Сохраните профиль.", false);
+                self.notice("Повторное нажатие меняет клавишу. «Нет» оставляет только кнопку на панели. Сохраните профиль.", false);
             }
             RESET_TIMING => {
                 let defaults = Profile::default();
@@ -1364,7 +1380,10 @@ impl Panel {
                 let settings = self.settings()?;
                 settings.normalize = !settings.normalize;
             }
-            MODE => self.profile.mode = self.profile.mode.next(),
+            MODE => {
+                self.profile.mode = self.profile.mode.next();
+                self.notice(self.mode_hint(), false);
+            }
             VOCAL => self.cycle_output(false)?,
             MONITOR => self.cycle_output(true)?,
             REFRESH => {
@@ -1377,7 +1396,13 @@ impl Panel {
                     ))
                 })?;
             }
-            VOICE => self.cycle_voice()?,
+            VOICE => {
+                self.cycle_voice()?;
+                self.notice(
+                    "Повторное нажатие меняет клавишу. Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                    false,
+                );
+            }
             INTERACTION => {
                 self.profile.cycle_interaction(&[])?;
                 self.notice(
@@ -1630,6 +1655,9 @@ mod control_tests {
         assert_eq!(c.next(ATTACH, true), Some(BACK));
         assert!(!c.enabled(ENABLED));
         assert!(!c.enabled(PREVIEW));
+        assert!(c.enabled(VOICE));
+        assert!(c.enabled(COMMAND_START));
+        assert!(c.enabled(TARGET));
         c.track = true;
         c.cue = true;
         assert_eq!(c.next(ATTACH, false), Some(RELOCATE));
@@ -1644,6 +1672,9 @@ mod control_tests {
         assert!(c.enabled(PREVIEW_STOP));
         assert!(c.enabled(SEEK_BACK));
         assert!(!c.enabled(SAVE_TRACK));
+        assert!(!c.enabled(VOICE));
+        assert!(!c.enabled(COMMAND_START));
+        assert!(!c.enabled(TARGET));
         c.mode = ControlMode::PreviewStopping;
         assert!(!c.enabled(PREVIEW));
         assert!(!c.enabled(SEEK_BACK));

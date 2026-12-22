@@ -45,7 +45,7 @@ enum Slot {
     TrackHeading,
     RouteHeading,
     Volume,
-    Commands,
+    ModeHint,
     WaveDuration,
     WaveEmpty,
     SettingsStatus,
@@ -64,6 +64,7 @@ enum Slot {
     TracksCheck,
     TracksHint,
     TargetHeading,
+    TargetHint,
     Phase,
     Stats,
     CellLabel(i32),
@@ -88,7 +89,7 @@ impl Layout {
             TrackHeading => (46, 118, col - 24, 13),
             RouteHeading => (62 + col, 118, col - 24, 13),
             Volume => (104, 245, col - 140, 15),
-            Commands => (62 + col, 370, col - 24, 12),
+            ModeHint => (34, 62, w - 68, 12),
             WaveDuration => (2 * col - 26, 341, 58, 11),
             WaveEmpty => (174 + col + 3, 341, col - 142, 12),
             SettingsStatus => (34, h - 67, w - 68, 13),
@@ -107,6 +108,7 @@ impl Layout {
             TracksCheck => (48, 292, w - 96, 13),
             TracksHint => (34, 350, w - 68, 13),
             TargetHeading => (48, 124, w - 96, 14),
+            TargetHint => (48, 195, w - 96, 12),
             Phase => (48, 236, (w - 96) / 2 - 8, 18),
             Stats => (w / 2, 236, w / 2 - 48, 13),
             CellLabel(i) => (48 + i * cell, 262, cell - 10, 13),
@@ -169,7 +171,7 @@ impl Layout {
 }
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 28] {
+    fn acapella_buttons(&self) -> [Button; 30] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -204,7 +206,15 @@ impl Layout {
             ),
             Button(p09::ANALYZE, r + 12, 324, 100, 34),
             Button(p09::SAVE_TRACK, l + 12, 382, inner, 34),
-            Button(p09::SAVE_PROFILE, r + 12, 382, inner, 34),
+            Button(p09::COMMAND_START, r + 12, 364, (inner - 12) / 2, 20),
+            Button(
+                p09::TARGET,
+                r + 24 + (inner - 12) / 2,
+                364,
+                inner - 12 - (inner - 12) / 2,
+                20,
+            ),
+            Button(p09::SAVE_PROFILE, r + 12, 390, inner, 30),
             Button(p09::BACK, 34, h - 54, 130, 36),
             Button(p09::PREVIEW, 176, h - 54, 144, 36),
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
@@ -328,30 +338,25 @@ impl Canvas<'_> {
         }
         let w = self.layout.w;
         let col = (w - 84) / 2;
-        self.p09_label(Slot::SettingsTitle, "Акапелла · P09", 700, WHITE, 0);
+        self.p09_label(Slot::SettingsTitle, "Акапелла", 700, WHITE, 0);
+        self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, col, 318, 12, 0x171932);
         self.round(50 + col, 104, col, 318, 12, 0x171932);
-        self.p09_label(Slot::TrackHeading, "Вокальная дорожка", 700, CYAN, 0);
-        self.p09_label(Slot::RouteHeading, "Маршрут и исполнение", 700, CYAN, 0);
+        self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
+        self.p09_label(Slot::RouteHeading, "2. Режим и клавиши", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
         let track = p
             .binding
             .as_ref()
             .and_then(|b| b.path().file_name())
             .map_or_else(
-                || "Выбрать аудиофайл".into(),
-                |name| name.to_string_lossy().into_owned(),
+                || "+ Добавить MP3 / WAV".into(),
+                |name| format!("Заменить · {}", name.to_string_lossy()),
             );
         let vocal = p.endpoint_label(p.profile.vocal.as_deref(), false);
         let monitor = p.endpoint_label(p.profile.monitor.as_deref(), true);
         let voice = key_label(p.profile.config.voice.physical());
-        let commands = format!(
-            "Старт {}   ·   Пауза {}   ·   Stop {}",
-            command_label(p.profile.commands.start),
-            command_label(p.profile.commands.pause),
-            command_label(p.profile.commands.stop),
-        );
         self.p09_label(
             Slot::Volume,
             &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)),
@@ -359,7 +364,6 @@ impl Canvas<'_> {
             WHITE,
             1,
         );
-        self.p09_label(Slot::Commands, &commands, 600, MUTED, 0);
         let wx = 174 + col;
         let ww = col - 136;
         self.round(wx, 324, ww, 34, 8, 0x20233e);
@@ -423,18 +427,22 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::ANALYZE => "Анализ".into(),
-                p09::MODE => p.profile.mode.label().into(),
+                p09::MODE => format!("Режим: {}", p.profile.mode.label()),
                 p09::VOCAL => format!("Кабель: {vocal}"),
                 p09::MONITOR => format!("Монитор: {monitor}"),
                 p09::REFRESH => "Обновить".into(),
-                p09::VOICE => voice.clone(),
+                p09::VOICE => format!("Микр.: {voice}"),
                 p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
                 p09::AUTO_E => if p.profile.config.automatic_interaction {
-                    "✓ Авто"
+                    "Автопосадка ✓"
                 } else {
-                    "Вручную"
+                    "Посадка вручную"
                 }
                 .into(),
+                p09::COMMAND_START => {
+                    format!("Старт: {}", command_label(p.profile.commands.start))
+                }
+                p09::TARGET => "3. Окно игры →".into(),
                 p09::SAVE_TRACK => if p.track_changed() {
                     "Сохранить привязку *"
                 } else {
@@ -467,7 +475,7 @@ impl Canvas<'_> {
                 p09::SEEK_BACK => "−5 с".into(),
                 p09::SEEK_FORWARD => "+5 с".into(),
                 p09::SHOW_CALIBRATION => "Калибровка".into(),
-                p09::SHOW_LIVE => "Выступление".into(),
+                p09::SHOW_LIVE => "Подготовка запуска".into(),
                 _ => String::new(),
             };
             self.p09_button(
@@ -665,11 +673,12 @@ impl Canvas<'_> {
         self.p09_label(Slot::Title, "Акапелла · Выступление", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
+        self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
         self.p09_label(
-            Slot::TargetHeading,
-            "Игровое окно · выберите вручную",
-            700,
-            CYAN,
+            Slot::TargetHint,
+            "Клик по окну меняет выбор. Затем «Подготовить» → «Старт» в игре.",
+            600,
+            MUTED,
             0,
         );
         self.round(34, 214, w - 68, 138, 12, 0x171932);
@@ -932,7 +941,7 @@ impl Canvas<'_> {
                 {
                     "Проверить доступность"
                 } else {
-                    "Подготовить выступление"
+                    "Подготовить"
                 }
                 .into(),
                 p09::LIVE_STOP => "Стоп".into(),
@@ -1016,7 +1025,7 @@ mod tests {
                             TrackHeading,
                             RouteHeading,
                             Volume,
-                            Commands,
+                            ModeHint,
                             WaveDuration,
                             SettingsStatus,
                             LocalStatus,
@@ -1032,7 +1041,7 @@ mod tests {
                             TrackHeading,
                             RouteHeading,
                             Volume,
-                            Commands,
+                            ModeHint,
                             WaveEmpty,
                             SettingsStatus,
                             LocalStatus,
@@ -1081,6 +1090,7 @@ mod tests {
                             Title,
                             Song,
                             TargetHeading,
+                            TargetHint,
                             Phase,
                             Stats,
                             CellLabel(0),

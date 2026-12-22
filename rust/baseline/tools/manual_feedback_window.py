@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Manual-feedback acceptance on the exact extracted Windows Portable.
+
+Only fixture files, the application's owned window, and clocked local output.
+The resulting frames are not proof of physical display DPI or in-game input.
+"""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
+import time
+import zipfile
+
+from browser_receipt import require
+from browser_window import MAIN_CLASS, Win32
+from desktop_settings_window import Proof as Desktop
+from playback_repeat_receipt import library_files, midi
+
+
+LONG_MIDI = midi(
+    (0, 144, 60, 90, 100, 128, 60, 0)
+    + (100, 144, 64, 85, 100, 128, 64, 0) * 24
+)
+
+
+class Proof(Desktop):
+    def __init__(self, exe, bank, score, output, commit, archive_digest):
+        self.exe, self.bank, self.midi = exe, bank, score
+        self.output = output
+        self.ui, self.process, self.hwnd = Win32(), None, None
+        self.started = time.monotonic()
+        self.waiting_for, self.expected = "initialization", {}
+        self.evidence = dict(
+            schema="pianino.manual-feedback.native.v1", passed=False, commit=commit,
+            portable_sha256=archive_digest, exe_sha256=sha256(exe.read_bytes()).hexdigest(),
+            physical_audio=False, physical_game=False, physical_input=False,
+            captures=[], files=[], observations=[], clean_exits=0,
+        )
+
+    def performance_metric(self, key):
+        return self.ui.message(self.hwnd, 0x8153, key)
+
+    def expect_performance(self, key, value, label):
+        self.wait(lambda: self.performance_metric(key) == value, label)
+
+    def confirm_compact_library(self, work):
+        w, h = self.size
+        left = w - 32 - (210 if w < 1050 else 242)
+        top = 199 if h < 680 else 220
+        x, y = left + 36, top + 72
+        require(self.metric(790) == 1 and self.metric(791) == 2,
+                "compact library not visible with two fixture songs")
+        expected = self.metric(794, 0)
+        other = self.metric(794, 1)
+        require({expected, other} == {1, 2}, "right-side list does not match fixture")
+        self.click(x, y)
+        require(self.metric(286) == 0, "single click unexpectedly switched the composition")
+        self.key(0x71)
+        self.wait(lambda: self.metric(979) == 2, "original MIDI playing before switch")
+        self.double_click(x, y)
+        self.wait(lambda: self.metric(286) == expected and not self.metric(690),
+                  "double click stops and switches the current composition")
+        require(self.metric(979) == 0, "switch implicitly started the selected MIDI")
+        self.double_click(x, y + 26)
+        self.wait(lambda: self.metric(286) == other and not self.metric(690),
+                  "double click opens a different fixture song")
+        self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
+        self.capture("compact-library")
+        require((work / "Music/music.pnlib").is_file(), "compact list removed the library")
+
+    def double_click(self, x, y):
+        self.click(x, y)
+        point = x | (y << 16)
+        self.ui.message(self.hwnd, 0x203, 1, point)
+        self.ui.message(self.hwnd, 0x202, 0, point)
+
+    def drag(self, x1, x2, y):
+        self.ui.message(self.hwnd, 0x201, 1, x1 | (y << 16))
+        self.ui.message(self.hwnd, 0x200, 1, x2 | (y << 16))
+        self.ui.message(self.hwnd, 0x202, 0, x2 | (y << 16))
+
+    def confirm_acapella(self):
+        self.key(0x78)
+        self.expect_performance(100, 1, "open game preparation")
+        self.expect_performance(101, 1, "game preparation ready")
+        self.resize(880, 520)
+        self.click(370, 32)
+        self.expect_performance(129, 0, "open acapella settings")
+        self.click(100, 149)
+        self.expect_performance(130, 1, "attach synthetic MP3 via visible button")
+        self.expect_performance(140, 0, "synthetic MP3 scan complete")
+        require(self.performance_metric(131) > 0, "MP3 returned no decoded frames")
+        before_voice, before_start = (self.performance_metric(k) for k in (152, 137))
+        self.click(510, 293)
+        self.wait(lambda: self.performance_metric(152) > 0 and
+                  self.performance_metric(152) != before_voice, "assign a permitted microphone key")
+        self.click(550, 374)
+        self.wait(lambda: self.performance_metric(137) > 0 and
+                  self.performance_metric(137) != before_start, "assign start key directly in Settings")
+        voice, start = (self.performance_metric(k) for k in (152, 137))
+        require(voice != start, "start and microphone share a physical key")
+        self.click(200, 398)
+        self.expect_performance(138, 0, "save MP3 binding")
+        self.click(610, 405)
+        self.expect_performance(139, 0, "save changed start and voice profile")
+        self.capture("acapella-settings")
+        self.click(740, 374)
+        self.expect_performance(129, 2, "open game-window selection from Settings")
+        self.expect_performance(153, 0, "no unapproved default game window")
+        self.expect_performance(141, 0, "no input worker started by opening the page")
+        self.capture("acapella-window")
+        self.evidence["observations"].append(dict(step="mp3 start voice and target", voice=voice, start=start))
+
+    def assert_position(self, label, frame, phase, tolerance=1500):
+        self.wait(lambda: self.metric(979) == phase and
+                  abs(self.metric(0) - frame) <= tolerance, label)
+        cursor = self.metric(0)
+        self.evidence["observations"].append(dict(step=label, frame=cursor, phase=phase))
+        return cursor
+
+    def run(self, work):
+        for relative, raw in library_files().items():
+            dest = work / "Music" / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(raw)
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.extra_environment = {
+            "PIANINO_P09_VOCAL": str(Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"),
+        }
+        self.launch(work, profile)
+        self.ui.foreground(self.hwnd)
+        self.ui.message(self.hwnd, 0x07)
+        w, h = self.size
+        duration = self.metric(316)
+        require(duration > 441000, "fixture is too short for controlled playback")
+        self.click(w // 2, h - 117)
+        self.assert_position("ready seek", duration // 2, 0)
+        self.key(0x27)
+        self.assert_position("keyboard seek", duration // 2 + 5 * 44100, 0)
+        self.key(0x25)
+        self.assert_position("keyboard seek back", duration // 2, 0)
+        self.capture("ready-seek")
+        self.key(0x71)
+        self.wait(lambda: self.metric(979) == 2 and self.metric(0) > duration // 2 + 3000,
+                  "play advances from cue")
+        self.key(0x72)
+        self.wait(lambda: self.metric(979) == 3, "paused before seek")
+        self.drag(w // 2, 100 + (w - 200) // 4, h - 117)
+        cursor = self.assert_position("paused seek", duration // 4, 3)
+        time.sleep(0.35)
+        require(self.metric(979) == 3 and self.metric(0) == cursor,
+                "seek started a paused composition")
+        self.key(0x72)
+        self.wait(lambda: self.metric(979) == 2 and self.metric(0) > cursor + 3000,
+                  "resume advances from the paused cue")
+        self.click(100 + (w - 200) // 8, h - 117)
+        self.wait(lambda: self.metric(979) == 2 and duration // 9 < self.metric(0) < duration // 6,
+                  "playing seek replaces the old position")
+        self.key(0x73)
+        self.wait(lambda: self.metric(979) == 4 and self.metric(0) == 0, "stop clears the cursor")
+        self.confirm_compact_library(work)
+        self.confirm_acapella()
+        self.key(27)
+        self.key(27)
+        self.close()
+        self.evidence["passed"] = True
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("archive", type=Path)
+    ap.add_argument("output", type=Path)
+    ap.add_argument("commit")
+    ap.add_argument("--development-bank", type=Path, help="check a pre-package CI binary; never distribution evidence")
+    args = ap.parse_args()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix="pn-manual-") as temp:
+        work = Path(temp)
+        if args.development_bank is not None:
+            exe, bank = args.archive.resolve(strict=True), args.development_bank.resolve(strict=True)
+            archive_digest = None
+        else:
+            archive_digest = sha256(args.archive.read_bytes()).hexdigest()
+            app = work / "app"
+            with zipfile.ZipFile(args.archive) as z:
+                names = z.namelist()
+                require(all(not Path(name).is_absolute() and "\\" not in name and ":" not in name
+                            and ".." not in Path(name).parts for name in names), "unexpected archive path")
+                z.extractall(app)
+            meta = json.loads((app / "build.json").read_text(encoding="utf-8"))
+            require(meta.get("commit") == args.commit, "archive commit differs from CI")
+            exe, bank = app / "Pianino_Studio.exe", app / "bank.bin"
+            require(sha256(exe.read_bytes()).hexdigest() == meta.get("exe_sha256"), "archive EXE changed")
+        music = work / "manual-seek.mid"
+        music.write_bytes(LONG_MIDI)
+        proof = Proof(exe, bank, music, output, args.commit, archive_digest)
+        try:
+            proof.run(work)
+        finally:
+            if proof.process is not None:
+                proof.evidence["last_step"] = proof.waiting_for
+                if proof.process.poll() is None and proof.ui.find(proof.process, MAIN_CLASS):
+                    proof.process.terminate()
+                    proof.process.wait(timeout=10)
+            (output / "check.json").write_text(
+                json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+    print("MANUAL_FEEDBACK_WINDOWS_PASS", archive_digest or "pre-package-only")
+
+
+if __name__ == "__main__":
+    main()

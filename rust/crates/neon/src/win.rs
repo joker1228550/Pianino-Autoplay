@@ -28,7 +28,7 @@ mod native_checkboxes;
 mod notice_bridge;
 pub(crate) mod notifications;
 pub(crate) mod piano_edit;
-mod playback;
+pub(crate) mod playback;
 mod playback_settings;
 pub(crate) mod playlist;
 mod preparation_settings;
@@ -232,7 +232,8 @@ pub struct App {
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
     pub music: Option<music::Panel>,
-    music_link: Option<(crate::library::Id, [u8; 32])>,
+    pub quick_music: music::quick::State,
+    pub(crate) music_link: Option<(crate::library::Id, [u8; 32])>,
     last_import: Option<crate::bundle::Summary>,
     pub keyboard: keys::Mapping,
     shifts: u8,
@@ -247,6 +248,7 @@ pub struct App {
     pub focus: Option<usize>,
     pub state: Phase,
     pub frame: u64,
+    pub scrub_frame: Option<u64>,
     diagnostic: Option<crate::diagnostics::Logger>,
     pub pressed: Option<usize>,
 }
@@ -540,6 +542,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             binding_error,
             history: versions::History::new(ci),
             music: None,
+            quick_music: music::quick::State::new(ci),
             music_link: None,
             last_import: None,
             keyboard,
@@ -553,6 +556,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             hover: None,
             focus: None,
             pressed: None,
+            scrub_frame: None,
             state: Phase::Ready,
             frame: 0,
             diagnostic: diagnostic_logger(ci),
@@ -1223,6 +1227,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     let layout = app_layout(hwnd, app);
+    if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
+        return Some(0);
+    }
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
     }
@@ -1311,6 +1318,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci && (210..=229).contains(&wp) {
         return Some(playlist::metric(app, wp));
+    }
+    if msg == 0x113 && wp == music::quick::TIMER {
+        music::quick::tick(hwnd, app);
+        return Some(0);
+    }
+    if msg == 0x8152 && app.ci && (790..=794).contains(&wp) {
+        return Some(music::quick::metric(app, wp, lp));
     }
     if msg == 0x113 && wp == playlist::TIMER {
         playlist::tick(hwnd, app);
@@ -1428,6 +1442,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         }
         return Some(0);
     }
+    if music::quick::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0) {
         return shortcuts::key(hwnd, app, wp, lp);
     }
@@ -1517,6 +1534,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             _ => {}
         }
+    }
+    if playback::scrub(hwnd, app, &layout, msg, lp) {
+        return Some(0);
     }
     match msg {
         0x8153 if app.ci => return Some(app.midi.metric(wp)),
@@ -2175,7 +2195,7 @@ pub fn launch() -> Result<(), String> {
         let module = GetModuleHandleW(null());
         let class = Class {
             size: size_of::<Class>() as u32,
-            style: 3,
+            style: 3 | 8, // CS_DBLCLKS delivers WM_LBUTTONDBLCLK for rows.
             proc: window_proc,
             cls: 0,
             extra: 0,

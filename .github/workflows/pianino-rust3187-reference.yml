@@ -9,6 +9,7 @@ on:
       - ".github/scripts/portable_practice.py"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/manual_feedback_window.py"
       - "rust/baseline/tools/t08_source_contract.py"
       - "rust/baseline/tools/document_loading_window.ps1"
       - "rust/baseline/tools/document_loading_receipt.py"
@@ -701,6 +702,13 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B .github/scripts/portable_ranked.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/ranked"
+      - name: Check manual feedback on the exact extracted Portable
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/manual_feedback_window.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/manual-feedback" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Manual feedback Windows acceptance failed' }
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -719,6 +727,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.zip
             ${{ runner.temp }}/reference3187/proof/resources/current-bundle/**
             ${{ runner.temp }}/reference3187/proof/portable-zip/**
+            ${{ runner.temp }}/reference3187/proof/manual-feedback/**
             ${{ runner.temp }}/reference3187/proof/catalog-sequence-*.sequence
             ${{ runner.temp }}/reference3187/proof/catalog-virtual-oracle-cases.tsv
             ${{ runner.temp }}/reference3187/proof/recognition-*.png

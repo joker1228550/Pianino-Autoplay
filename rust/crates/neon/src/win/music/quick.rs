@@ -1,0 +1,553 @@
+//! Compact Studio controls for the same live library as «Моя музыка».
+//! The background worker validates imports; the owner alone commits them.
+use super::*;
+use crate::library::Song;
+use std::time::{Duration, Instant};
+
+pub(crate) const FOCUS: usize = 12;
+pub(in crate::win) const TIMER: usize = 60;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Command {
+    Open,
+    Import,
+    Favorite,
+    More,
+    Rename,
+    Remove,
+    Undo,
+    Library,
+    Row(usize),
+    Scroll,
+}
+
+type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
+
+pub struct State {
+    library: Option<Library>,
+    rows: Vec<Id>,
+    pub selected: Option<Id>,
+    pub first: usize,
+    pub more: bool,
+    pub message: String,
+    pub error: bool,
+    pub rename: Option<String>,
+    surrogate: Option<u16>,
+    remove: Option<Id>,
+    pub(super) changed: Option<(Id, [u8; 32])>,
+    pending: Option<(Id, Instant)>,
+    import: Option<ImportTask>,
+}
+impl State {
+    pub(in crate::win) fn new(ci: bool) -> Self {
+        let mut panel = Self {
+            library: None,
+            rows: Vec::new(),
+            selected: None,
+            first: 0,
+            more: false,
+            message: String::new(),
+            error: false,
+            rename: None,
+            surrogate: None,
+            remove: None,
+            changed: None,
+            pending: None,
+            import: None,
+        };
+        panel.reload(ci);
+        panel
+    }
+    pub(in crate::win) fn reload(&mut self, ci: bool) {
+        self.library = match directory(ci)
+            .ok_or_else(|| "Папка музыки недоступна".to_string())
+            .and_then(Library::open)
+        {
+            Ok(library) => Some(library),
+            Err(error) => {
+                self.notice(error, true);
+                None
+            }
+        };
+        self.rebuild();
+    }
+    pub(super) fn library(&self) -> Option<&Library> {
+        self.library.as_ref()
+    }
+    pub(super) fn library_mut(&mut self) -> Result<&mut Library, String> {
+        self.library
+            .as_mut()
+            .ok_or_else(|| "Библиотека недоступна".into())
+    }
+    pub(super) fn opened(&mut self, id: Id) {
+        self.changed = None;
+        self.selected = Some(id);
+        self.notice("", false);
+    }
+    pub(super) fn notice(&mut self, text: impl Into<String>, error: bool) {
+        self.message = text.into();
+        self.error = error;
+    }
+    fn rebuild(&mut self) {
+        self.rows = self
+            .library
+            .as_ref()
+            .map_or_else(Vec::new, |l| l.ordered_ids(None));
+        self.selected = self
+            .selected
+            .filter(|id| self.rows.contains(id))
+            .or(self.rows.first().copied());
+        self.first = self.first.min(self.rows.len().saturating_sub(1));
+    }
+    pub fn item(&self, row: usize) -> Option<&Song> {
+        self.library()?.live_song(*self.rows.get(row)?)
+    }
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+    pub fn selected_song(&self) -> Option<&Song> {
+        self.library()?.live_song(self.selected?)
+    }
+    pub fn wants_remove(&self) -> bool {
+        self.selected.is_some() && self.selected == self.remove
+    }
+    pub fn needs_update(&self) -> bool {
+        self.changed
+            .is_some_and(|(id, _)| Some(id) == self.selected)
+    }
+    pub fn can_open(&self) -> bool {
+        self.pending.is_none() && self.import.is_none()
+    }
+    pub fn page_start(&self, page: usize) -> usize {
+        self.first.min(self.rows.len().saturating_sub(page))
+    }
+    fn select(&mut self, row: usize, page: usize) {
+        if let Some(id) = self.rows.get(row).copied() {
+            if self.selected != Some(id) {
+                self.changed = None;
+                self.remove = None;
+                self.notice("", false);
+            }
+            self.selected = Some(id);
+            let first = self.page_start(page);
+            self.first = if row < first {
+                row
+            } else if row >= first + page {
+                row - page.saturating_sub(1)
+            } else {
+                first
+            };
+        }
+    }
+    fn move_row(&mut self, delta: isize, page: usize) {
+        let at = self
+            .selected
+            .and_then(|id| self.rows.iter().position(|row| *row == id))
+            .unwrap_or(0);
+        let index = at
+            .saturating_add_signed(delta)
+            .min(self.rows.len().saturating_sub(1));
+        self.select(index, page);
+    }
+    fn edit_char(&mut self, unit: u16) {
+        let Some(text) = &mut self.rename else {
+            return;
+        };
+        let prev = self.surrogate.take();
+        if unit == 8 {
+            text.pop();
+            return;
+        }
+        let scalar = match unit {
+            0xd800..=0xdbff => {
+                self.surrogate = Some(unit);
+                return;
+            }
+            0xdc00..=0xdfff => prev.and_then(|hi| char::decode_utf16([hi, unit]).next()?.ok()),
+            _ => char::from_u32(u32::from(unit)),
+        };
+        if text.chars().count() < 96
+            && let Some(ch) = scalar.filter(|c| !c.is_control())
+        {
+            text.push(ch);
+        }
+    }
+}
+
+impl Drop for State {
+    fn drop(&mut self) {
+        if let Some((cancel, _)) = &self.import {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+pub(crate) fn visible(app: &App) -> bool {
+    !app.book.is_home()
+        && !app.book.open
+        && app.book.text.is_none()
+        && app.manual.is_none()
+        && app.practice.is_none()
+        && !app.game.open
+        && !app.sound.open
+        && app.midi.step == 0
+        && !app.calibration.active()
+        && !app.placement.editing()
+        && app.catalog.is_none()
+        && app.music.is_none()
+        && app.data.is_none()
+        && app.history.panel.is_none()
+        && app.preferences.is_none()
+        && app.appearance.panel.is_none()
+        && app.piano_edit.is_none()
+        && app.import.is_none()
+}
+
+fn run_watch(hwnd: Handle) -> Result<(), String> {
+    // Owned HWND and independent timer, no callback pointers.
+    (unsafe { SetTimer(hwnd, TIMER, 45, 0) } != 0)
+        .then_some(())
+        .ok_or_else(|| "Нет таймера списка".into())
+}
+
+fn open_selected(hwnd: Handle, app: &mut App, id: Id) -> Result<(), String> {
+    let p = &app.quick_music;
+    let song = p
+        .library()
+        .and_then(|library| library.live_song(id))
+        .ok_or("Композиция больше не в списке")?
+        .clone();
+    let accepted = p
+        .changed
+        .filter(|(row, _)| *row == id)
+        .map(|(_, digest)| digest);
+    document::open_library(hwnd, app, song, accepted)
+}
+
+fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    let id = app.quick_music.selected.ok_or("Выберите композицию")?;
+    if app.music_link.is_some_and(|(current, _)| current == id) && !app.quick_music.needs_update() {
+        return Ok(());
+    }
+    if app.book.dirty() {
+        return Err("Сначала сохраните правки текущей композиции".into());
+    }
+    if app.loading.active() || app.quick_music.import.is_some() {
+        return Err("Дождитесь текущей операции".into());
+    }
+    if app.player.read().0.busy() || app.state.busy() {
+        run_watch(hwnd)?;
+        app.quick_music.pending = Some((id, Instant::now()));
+        super::super::action(hwnd, app, 2);
+        app.quick_music.notice("Переключаем композицию…", false);
+        return Ok(());
+    }
+    open_selected(hwnd, app, id)
+}
+
+fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if app.quick_music.library.is_none() {
+        return Err("Библиотека недоступна".into());
+    }
+    let paths = document::pick_music(hwnd, app.ci)?;
+    if paths.is_empty() {
+        return Ok(());
+    }
+    run_watch(hwnd)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    let child = cancel.clone();
+    let task = std::thread::Builder::new()
+        .name("quick-music-import".into())
+        .spawn(move || prepare(paths, &child, |_, _| {}))
+        .map_err(|_| "Не удалось запустить проверку файлов")?;
+    app.quick_music.import = Some((cancel, task));
+    app.quick_music
+        .notice("Проверяем файлы…  Esc — отменить", false);
+    Ok(())
+}
+
+fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(), String> {
+    use self::Command::*;
+    if cmd == More {
+        app.quick_music.more ^= true;
+        return Ok(());
+    }
+    if cmd == Library {
+        // Reuse the full manager for batches, folders, sets and export.
+        app.quick_music.more = false;
+        super::open(hwnd, app);
+        return if app.music.is_some() {
+            Ok(())
+        } else {
+            Err("Остановите воспроизведение, чтобы открыть библиотеку".into())
+        };
+    }
+    if let Row(index) = cmd {
+        app.quick_music.more = false;
+        app.quick_music.select(index, page);
+        return Ok(());
+    }
+    if app.quick_music.pending.is_some() || app.quick_music.import.is_some() || app.loading.active()
+    {
+        return Err("Дождитесь текущей операции".into());
+    }
+    if cmd != Remove {
+        app.quick_music.remove = None;
+    }
+    match cmd {
+        Open => open(hwnd, app),
+        Import => start_import(hwnd, app),
+        Favorite | Remove | Rename => {
+            let p = &mut app.quick_music;
+            let id = p.selected.ok_or("Выберите композицию")?;
+            match cmd {
+                Favorite => {
+                    let yes = !p.selected_song().ok_or("Композиция не найдена")?.favorite;
+                    p.library_mut()?.favorite(&[id], yes)?;
+                    p.notice(
+                        if yes {
+                            "В избранном"
+                        } else {
+                            "Убрано из избранного"
+                        },
+                        false,
+                    );
+                }
+                Remove if p.remove == Some(id) => {
+                    p.library_mut()?.remove(&[id])?;
+                    p.remove = None;
+                    p.more = false;
+                    p.rebuild();
+                    p.notice("Убрано из списка; файл сохранён", false);
+                }
+                Remove => {
+                    p.remove = Some(id);
+                    p.notice("Нажмите «Подтвердить»; файл сохранится", false);
+                }
+                Rename => {
+                    p.rename = Some(
+                        p.selected_song()
+                            .ok_or("Композиция не найдена")?
+                            .title
+                            .clone(),
+                    );
+                    p.notice("", false);
+                    p.more = false;
+                }
+                _ => unreachable!(),
+            }
+            Ok(())
+        }
+        Undo => {
+            let p = &mut app.quick_music;
+            p.library_mut()?.undo()?;
+            p.rebuild();
+            p.more = false;
+            p.notice("Последнее удаление отменено", false);
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
+    let p = &mut app.quick_music;
+    if p.import
+        .as_ref()
+        .is_some_and(|(_, task)| task.is_finished())
+    {
+        let (cancel, task) = p.import.take().unwrap();
+        if cancel.load(Ordering::Relaxed) {
+            p.notice("Добавление отменено", false);
+        } else {
+            let result = task
+                .join()
+                .map_err(|_| "Не удалось проверить файлы".to_string())
+                .and_then(|r| r)
+                .and_then(|files| p.library_mut()?.add(files));
+            match result {
+                Ok(n) => {
+                    p.rebuild();
+                    p.notice(format!("Добавлено: {n}"), false);
+                }
+                Err(error) => p.notice(error, true),
+            }
+        }
+    }
+    if let Some((id, started)) = app.quick_music.pending {
+        if !visible(app) || started.elapsed() > Duration::from_secs(10) {
+            app.quick_music.pending = None;
+            app.quick_music.notice("Переключение отменено", true);
+        } else if !app.player.read().0.busy() {
+            app.quick_music.pending = None;
+            refresh(hwnd, app);
+            if let Err(error) = open_selected(hwnd, app, id) {
+                app.quick_music.notice(error, true);
+            }
+        }
+    }
+    if app.quick_music.pending.is_none() && app.quick_music.import.is_none() {
+        unsafe {
+            KillTimer(hwnd, TIMER);
+        }
+    }
+    invalidate(hwnd);
+}
+
+pub(in crate::win) fn route(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    if !visible(app) {
+        return false;
+    }
+    let page = layout.quick_count(app);
+    if page == 0 {
+        return false;
+    }
+    let focused = app.focus == Some(FOCUS);
+    let p = &mut app.quick_music;
+    if p.rename.is_some() {
+        match msg {
+            0x100 if wp == 27 => {
+                p.rename = None;
+                p.surrogate = None;
+            }
+            0x100 if wp == 13 => {
+                let text = p.rename.as_ref().unwrap().trim().to_owned();
+                let result = p
+                    .selected
+                    .ok_or_else(|| "Композиция не найдена".to_string())
+                    .and_then(|id| p.library_mut()?.rename(id, &text));
+                match result {
+                    Ok(()) => {
+                        if let Some(song) = p.selected_song()
+                            && app.music_link.is_some_and(|(id, _)| id == song.id)
+                        {
+                            app.title = song.title.clone();
+                            caption(hwnd, app);
+                        }
+                        app.quick_music.rename = None;
+                        app.quick_music
+                            .notice("Название изменено; файл не переименован", false);
+                    }
+                    Err(error) => p.notice(error, true),
+                }
+            }
+            0x100 => return true,
+            0x102 | ime::CHARACTER => p.edit_char(wp as u16),
+            0x08 => {
+                p.rename = None;
+                p.surrogate = None;
+                return false;
+            }
+            _ => return false,
+        }
+        invalidate(hwnd);
+        return true;
+    }
+    let hit = || {
+        let mut pt = [lp as i16 as i32, (lp >> 16) as i16 as i32];
+        if msg == 0x20a {
+            // WM_MOUSEWHEEL coordinates are screen-relative.
+            unsafe {
+                ScreenToClient(hwnd, pt.as_mut_ptr());
+            }
+        }
+        layout.compact_music_hit(app, pt[0], pt[1])
+    };
+    let cmd = match msg {
+        0x201 | 0x203 if app.scrub_frame.is_none() && app.pressed.is_none() => {
+            let Some(hit) = hit() else {
+                if app.quick_music.more {
+                    app.quick_music.more = false;
+                    invalidate(hwnd);
+                }
+                return false;
+            };
+            accessibility::product_focus();
+            app.focus = Some(FOCUS);
+            if msg == 0x203 {
+                if let Command::Row(row) = hit {
+                    app.quick_music.select(row, page);
+                    Some(Command::Open)
+                } else {
+                    return true;
+                }
+            } else {
+                Some(hit)
+            }
+        }
+        0x20a if hit().is_some() => {
+            let delta = ((wp >> 16) as i16 / 120).clamp(-6, 6);
+            app.quick_music.first = app
+                .quick_music
+                .page_start(page)
+                .saturating_add_signed(-isize::from(delta) * 2)
+                .min(app.quick_music.len().saturating_sub(page));
+            None
+        }
+        0x100 if focused && matches!(wp, 0x26 | 0x28 | 0x21 | 0x22) => {
+            let distance = if matches!(wp, 0x21 | 0x22) {
+                page as isize
+            } else {
+                1
+            };
+            app.quick_music.move_row(
+                if matches!(wp, 0x26 | 0x21) {
+                    -distance
+                } else {
+                    distance
+                },
+                page,
+            );
+            None
+        }
+        0x100 if focused && wp == 13 => Some(Command::Open),
+        0x100
+            if wp == 27
+                && (app.quick_music.more
+                    || app.quick_music.pending.is_some()
+                    || app.quick_music.import.is_some()) =>
+        {
+            app.quick_music.more = false;
+            app.quick_music.pending = None;
+            if let Some((cancel, _)) = &app.quick_music.import {
+                cancel.store(true, Ordering::Relaxed);
+            }
+            None
+        }
+        _ => return false,
+    };
+    if let Some(cmd) = cmd
+        && let Err(error) = command(hwnd, app, cmd, page)
+    {
+        app.quick_music.notice(error, true);
+    }
+    invalidate(hwnd);
+    true
+}
+
+pub(in crate::win) fn metric(app: &App, key: usize, lp: isize) -> isize {
+    let p = &app.quick_music;
+    match key {
+        790 => isize::from(visible(app)),
+        791 => p.len() as isize,
+        792 => p.selected.unwrap_or(0) as isize,
+        793 => isize::from(p.pending.is_some() || p.import.is_some()),
+        794 => usize::try_from(lp)
+            .ok()
+            .and_then(|i| p.item(i))
+            .map_or(0, |s| s.id as isize),
+        _ => -1,
+    }
+}
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn ScreenToClient(hwnd: Handle, pt: *mut i32) -> i32;
+}

@@ -19,6 +19,7 @@ mod audit;
 pub(crate) mod codec;
 pub(crate) mod covers;
 pub(crate) mod legacy;
+pub(crate) mod quick;
 mod resume;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
@@ -637,6 +638,7 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
     app.focus = None;
     app.hover = None;
     app.shifts = 0;
+    app.quick_music.reload(app.ci);
     sync_layer(hwnd, app);
 }
 fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<(), String> {
@@ -655,6 +657,8 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
 pub(super) fn load_notice(app: &mut App, text: impl Into<String>, error: bool) {
     if let Some(p) = &mut app.music {
         p.notice(text, error);
+    } else {
+        app.quick_music.notice(text, error);
     }
 }
 
@@ -666,14 +670,29 @@ pub(super) fn finish_loaded(
     prepared: Option<source::PreparedDocument>,
     accepted: Option<[u8; 32]>,
 ) -> Result<(), String> {
-    let p = app.music.as_mut().ok_or("Панель библиотеки закрыта.")?;
-    if !p.lib.songs().iter().any(|current| current == &s) {
+    let lib = if let Some(p) = &app.music {
+        &p.lib
+    } else {
+        app.quick_music
+            .library()
+            .ok_or("Панель библиотеки закрыта.")?
+    };
+    if lib
+        .songs()
+        .binary_search_by_key(&s.id, |row| row.id)
+        .ok()
+        .is_none_or(|i| lib.songs()[i] != s)
+    {
         return Err("Запись библиотеки изменилась. Откройте композицию ещё раз.".into());
     }
-    p.lib.verify_current()?;
+    lib.verify_current()?;
     let crate::notes::loading::Loaded { input, digest } = loaded;
     if digest != s.digest && accepted != Some(digest) {
-        p.confirm = Some(Confirm::Changed(s.id, digest));
+        if let Some(p) = &mut app.music {
+            p.confirm = Some(Confirm::Changed(s.id, digest));
+        } else {
+            app.quick_music.changed = Some((s.id, digest));
+        }
         return Err(
             "Файл изменён. Нажмите «Обновить и открыть», чтобы принять новую версию.".into(),
         );
@@ -681,7 +700,11 @@ pub(super) fn finish_loaded(
     let take = prepared.map(|p| p.finish(app)).transpose()?;
     versions::protect(app, crate::recovery::Reason::Switch)?;
     if digest != s.digest {
-        app.music.as_mut().unwrap().lib.refresh(s.id, digest)?;
+        if let Some(p) = &mut app.music {
+            p.lib.refresh(s.id, digest)?;
+        } else {
+            app.quick_music.library_mut()?.refresh(s.id, digest)?;
+        }
     }
     match (input, take) {
         (Input::Score(book), Some(t)) => {
@@ -695,7 +718,11 @@ pub(super) fn finish_loaded(
         }
         _ => unreachable!(),
     }
-    close(hwnd, app);
+    if app.music.is_some() {
+        close(hwnd, app);
+    } else {
+        app.quick_music.opened(s.id);
+    }
     Ok(())
 }
 
@@ -1223,6 +1250,19 @@ pub(super) fn route(
             (lp >> 16) as i16 as i32,
         ),
         0x201 => l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32),
+        0x203 if p.picker.is_none() && p.card.is_none() && p.name.is_none() => {
+            if let Some(Row(i)) = l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32) {
+                // The first click already selected the same row. Preserve any
+                // digest-change confirmation attached to exactly that row.
+                if p.view.current != i || p.view.marked.len() != 1 {
+                    p.confirm = None;
+                    p.focus_row(i, false, false);
+                }
+                Some(Open)
+            } else {
+                None
+            }
+        }
         0x20a if p.name.is_none() => key(
             p,
             if (wp >> 16) as i16 > 0 { 0x26 } else { 0x28 },

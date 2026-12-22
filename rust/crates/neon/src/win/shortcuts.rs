@@ -774,6 +774,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     slots.extend([7, 8, 9]);
                 }
                 slots.push(10);
+                if playback::seek_visible(app) {
+                    slots.push(playback::SEEK_FOCUS);
+                }
+                if music::quick::visible(app) {
+                    slots.push(music::quick::FOCUS);
+                }
                 let focused = app.focus.or_else(|| {
                     app.practice
                         .as_ref()
@@ -818,6 +824,18 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         _ => action(hwnd, app, i),
                     }
                 }
+            }
+            0x25 | 0x27
+                if app.focus == Some(playback::SEEK_FOCUS) && playback::seek_visible(app) =>
+            {
+                let delta = 5 * u64::from(pianino_preview::RATE);
+                let at = app.player.read().1;
+                let next = if command == 0x25 {
+                    at.saturating_sub(delta)
+                } else {
+                    at.saturating_add(delta).min(app.duration.saturating_sub(1))
+                };
+                playback::seek_to(hwnd, app, next);
             }
             0x25..=0x28 if app.focus == Some(3) => {
                 let v = app.player.volume();

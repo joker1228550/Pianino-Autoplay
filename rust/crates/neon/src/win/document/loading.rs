@@ -353,7 +353,7 @@ fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, err
     let text = text.into();
     if kind == 6 && app.import.is_some() {
         import::recovery_notice(app, text, error);
-    } else if matches!(kind, 2 | 5) && app.music.is_some() {
+    } else if kind == 2 || (kind == 5 && app.music.is_some()) {
         music::load_notice(app, text, error);
     } else if kind == 4 && app.catalog.is_some() {
         app.catalog.as_mut().unwrap().material.message(text, error);

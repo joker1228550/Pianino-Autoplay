@@ -38,3 +38,81 @@ pub(super) fn metric(app: &App, key: usize, selector: isize) -> isize {
         _ => -1,
     }
 }
+
+pub(crate) const SEEK_FOCUS: usize = 11;
+
+pub(crate) fn seek_visible(app: &App) -> bool {
+    super::music::quick::visible(app)
+        && app.audition.is_none()
+        && !app.loading.active()
+        && !app.staged()
+        && app.player.can_seek()
+}
+
+pub(super) fn seek_to(hwnd: Handle, app: &mut App, frame: u64) {
+    if let Err(error) = app.player.seek(frame) {
+        app.hud_error = Some(error.into());
+    }
+    refresh(hwnd, app);
+    invalidate(hwnd);
+}
+
+pub(super) fn scrub(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    msg: u32,
+    lp: isize,
+) -> bool {
+    if matches!(msg, 0x08 | 0x215) {
+        if app.scrub_frame.take().is_some() {
+            invalidate(hwnd);
+        }
+        return false;
+    }
+    if !matches!(msg, 0x200..=0x202) {
+        return false;
+    }
+    let drag = app.scrub_frame.is_some();
+    if !seek_visible(app) || app.pressed.is_some() {
+        if drag {
+            app.scrub_frame = None;
+            unsafe {
+                ReleaseCapture();
+            }
+            invalidate(hwnd);
+        }
+        return drag;
+    }
+    if !drag && msg != 0x201 {
+        return false;
+    }
+    let Some(frame) = layout.scrub_at(
+        lp as i16 as i32,
+        (lp >> 16) as i16 as i32,
+        app.duration,
+        drag,
+    ) else {
+        return false;
+    };
+    match msg {
+        0x201 => {
+            app.scrub_frame = Some(frame);
+            app.focus = Some(SEEK_FOCUS);
+            // Owned HWND, temporary capture until release/cancellation.
+            unsafe {
+                SetCapture(hwnd);
+            }
+        }
+        0x202 => {
+            app.scrub_frame = None;
+            unsafe {
+                ReleaseCapture();
+            }
+            seek_to(hwnd, app, frame);
+        }
+        _ => app.scrub_frame = Some(frame),
+    }
+    invalidate(hwnd);
+    true
+}

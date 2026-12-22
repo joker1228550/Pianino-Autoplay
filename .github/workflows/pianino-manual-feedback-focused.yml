@@ -1,0 +1,56 @@
+name: Pianino manual feedback native check
+on:
+  push:
+    branches: ['verification/manual-feedback-*']
+permissions:
+  contents: read
+concurrency:
+  group: pianino-manual-feedback-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and recover pinned piano bank
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Checked-out source changed' }
+          $root = Join-Path $env:RUNNER_TEMP 'manual-feedback'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned development assets unavailable' }
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$root/CandidateA/Tower Unite Instrument Autoplayer/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+      - name: Build native Studio
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Exercise owned Studio and game-settings windows
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'manual-feedback'
+          python -B rust/baseline/tools/webview2_loader.py rust/target/release
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          Copy-Item -Recurse "$root/CandidateA/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180" "rust/target/release/fonts"
+          python -B rust/baseline/tools/manual_feedback_window.py rust/target/release/pianino-neon.exe "$root/proof" $env:GITHUB_SHA --development-bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows manual-feedback proof failed' }
+      - name: Retain development evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manual-feedback-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/manual-feedback/proof/**
+          if-no-files-found: warn
+          retention-days: 7

@@ -22,6 +22,7 @@ pub mod overlay;
 pub(crate) mod p09_controls;
 mod piano_edit;
 mod playlist;
+mod quick_music;
 mod rehearsal;
 mod resume;
 mod sets;
@@ -240,6 +241,17 @@ impl Layout {
                 (g.slider.x, g.slider.right())
             })
     }
+    pub(crate) fn scrub_at(&self, x: i32, y: i32, duration: u64, drag: bool) -> Option<u64> {
+        let (x, y) = self.logical_point(x, y);
+        if duration == 0
+            || (!drag && ((y - (self.h - 117)).abs() > 14 || !(92..=self.w - 92).contains(&x)))
+        {
+            return None;
+        }
+        let width = (self.w - 200).max(1);
+        let offset = (x - 100).clamp(0, width);
+        Some(((u128::from(duration - 1) * offset as u128) / width as u128) as u64)
+    }
     pub fn volume_at(&self, x: i32) -> u8 {
         let (l, r) = self.slider();
         let x = x as f32 / self.scale;
@@ -299,7 +311,7 @@ impl Roll {
         let (start, stop) = keys::studio_window(app.frame, app.duration);
         Self {
             x0: 99,
-            x1: layout.w - 55,
+            x1: layout.quick_score_right(app) - 55,
             y0,
             y1,
             low,
@@ -923,6 +935,7 @@ impl Canvas<'_> {
         }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
         self.transport(app);
+        self.quick_music(app);
         if hud_toolbar_visible(app) {
             self.hud_controls(app);
         }
@@ -1132,7 +1145,7 @@ impl Canvas<'_> {
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
         self.circle(xplay, y0, 2, WHITE);
-        let keys = studio_keys(app, w);
+        let keys = studio_keys(app, self.layout.quick_score_right(app));
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
         if app.practice.is_some() {
@@ -1180,7 +1193,11 @@ impl Canvas<'_> {
         }
     }
 
-    fn keyboard(&self, keys: Keyboard, lit: &[u32; 128], y: i32, bottom: i32) {
+    fn keyboard(&mut self, keys: Keyboard, lit: &[u32; 128], y: i32, bottom: i32) {
+        if self.palette.decoration() {
+            self.smooth_studio_keys(keys, lit, y, bottom);
+            return;
+        }
         let h = bottom - y;
         // Black keys overlap their two neighbours. Paint them last.
         for black in [false, true] {
@@ -1243,7 +1260,7 @@ impl Canvas<'_> {
         let w = self.layout.w;
         let h = self.layout.h;
         let y = h - 57;
-        let frame = app.frame.min(app.duration);
+        let frame = app.scrub_frame.unwrap_or(app.frame).min(app.duration);
         self.label((35, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
         self.label(
             (w - 100, h - 117, 64),
@@ -1253,7 +1270,20 @@ impl Canvas<'_> {
             MUTED,
             2,
         );
-        let xend = 100 + (((w - 200) as u64 * frame) / app.duration) as i32;
+        let xend = 100 + (((w - 200) as u64 * frame) / app.duration.max(1)) as i32;
+        if crate::win::playback::seek_visible(app) {
+            if app.focus == Some(crate::win::playback::SEEK_FOCUS) {
+                self.round_as(Role::Selection, (94, h - 125, w - 188, 17), 6, 0x353653);
+            }
+            self.label(
+                (100, h - 100, w - 200),
+                "Перемотка · щелчок или перетаскивание",
+                12,
+                600,
+                MUTED,
+                1,
+            );
+        }
         self.round(100, h - 119, w - 200, 5, 2, 0x272b47);
         self.round(100, h - 119, xend - 100, 5, 2, CYAN);
         self.led(xend, h - 117, 6, CYAN);

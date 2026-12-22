@@ -628,6 +628,43 @@ impl Player {
         Ok(())
     }
 
+    pub(crate) fn can_seek(&self) -> bool {
+        self.duration != 0
+            && self.assigned.is_none()
+            && !self.manual
+            && !self.queue
+            && self.range.is_none()
+            && self.sound.anchor == 0
+            && self.speed == 100
+            && self.audition_output.is_none()
+            && !matches!(self.read().0, Phase::Stopping | Phase::Error)
+    }
+
+    /// The owner worker flushes the old generation before taking the new one.
+    pub(crate) fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
+        if !self.can_seek() || frame >= self.duration {
+            return Err("Перемотка недоступна в этом режиме или позиции");
+        }
+        let phase = self.read().0;
+        self.studio_cue = frame;
+        match phase {
+            Phase::Opening | Phase::Playing | Phase::Paused => {
+                let paused = self
+                    .run
+                    .as_ref()
+                    .is_some_and(|r| r.toggles.load(Acquire) & 1 != 0);
+                self.enqueue_with_pause(paused);
+                self.wake();
+            }
+            Phase::CountIn | Phase::CountPaused => {}
+            _ => {
+                self.run = None;
+                self.idle = Phase::Ready;
+            }
+        }
+        Ok(())
+    }
+
     /// Configure a fresh, full-song player. Both position and duration are
     /// original 44.1 kHz frames. Playback starts only on a later action(0).
     pub fn queue_start(&mut self, speed: u8, position: u64) -> Result<(), &'static str> {
@@ -802,12 +839,17 @@ impl Player {
     }
 
     fn enqueue(&mut self) {
+        self.enqueue_with_pause(false);
+    }
+
+    fn enqueue_with_pause(&mut self, paused: bool) {
         if let Some(run) = &self.run {
             run.disarm();
         }
         let bounds = self.repeat_bounds();
         let cue = std::mem::take(&mut self.studio_cue);
         let mut run = Run::new(self.gate.request(), cue);
+        run.toggles.store(u64::from(paused), Release);
         run.repeat = self.repeat;
         run.bounds = bounds;
         let mut sound = self.sound;
@@ -1229,6 +1271,37 @@ mod tests {
         assert_eq!(preview.mailbox.take().unwrap().route, Route::default());
         assert_eq!(selected_route(), later);
         select_route(Route::default());
+    }
+
+    #[test]
+    fn studio_seek_replaces_pending_work_without_unpausing_or_starting_idle() {
+        let mut p = fixture();
+        let (first, later, last) = (1_000, 5_000, 10_000);
+        p.seek(first).unwrap();
+        assert_eq!(p.read(), (Phase::Ready, first));
+        assert!(p.mailbox.take().is_none());
+        p.action(0);
+        let original = p.mailbox.take().unwrap();
+        original.run.publish(Phase::Playing, 10);
+        p.action(1); // The pending pause must survive even before the next worker poll.
+        p.seek(later).unwrap();
+        let paused = p.mailbox.take().unwrap();
+        assert_eq!(paused.sound.anchor, later);
+        assert_eq!(paused.run.toggles.load(Acquire), 1);
+        assert!(!p.gate.is_current(original.run.id));
+        paused.run.publish(Phase::Paused, 0);
+        assert_eq!(p.read(), (Phase::Paused, later));
+        p.action(1); // The opposite race: a resume has been requested but not painted.
+        p.seek(last).unwrap();
+        let playing = p.mailbox.take().unwrap();
+        assert_eq!(playing.sound.anchor, last);
+        assert_eq!(playing.run.toggles.load(Acquire), 0);
+        assert!(!p.gate.is_current(paused.run.id));
+        assert!(p.seek(p.duration).is_err());
+        playing.run.publish(Phase::Finished, p.duration - last);
+        p.seek(0).unwrap();
+        assert_eq!(p.read(), (Phase::Ready, 0));
+        assert!(p.mailbox.take().is_none());
     }
 
     #[test]
