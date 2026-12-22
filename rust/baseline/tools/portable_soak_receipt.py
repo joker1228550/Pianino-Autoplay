@@ -97,6 +97,34 @@ def binding(hour, eight_hours, source_commit, portable_sha256, github_long=False
     return (HOUR_SOURCE,HOUR_SHA,HOUR_SECONDS) if hour else (SOURCE,SHA,SECONDS)
 
 
+def inspect_runtime_journal(raw,source,cycles):
+    # The actual Neon writer stores a SHA-bound header and fixed-sized
+    # records. Recheck it independently; do not infer physical audio from it.
+    header_size,record_size=73,70
+    require(len(raw)>header_size and (len(raw)-header_size)%record_size==0
+            and raw[:8]==b"PNDIAG01" and raw[8:28].hex()==source
+            and raw[28:31]==bytes((3,18,7)) and raw[32]==1
+            and hashlib.sha256(raw[:41]).digest()==raw[41:73],"Wrong runtime journal header")
+    transitions={2:0,3:0,4:0}
+    previous=None
+    records=(len(raw)-header_size)//record_size
+    for i in range(records):
+        at=header_size+i*record_size
+        data=raw[at:at+38]
+        kind,phase=data[16:18]
+        wanted=(1,) if i==0 else (3,) if i+1==records else (2,)
+        require(kind in wanted and phase<=9 and data[34:38]==b"\x00"*4
+                and int.from_bytes(data[:8],"little")==i+1
+                and hashlib.sha256(data).digest()==raw[at+38:at+70],"Missing, corrupt or dropped runtime event")
+        if phase!=previous and phase in transitions:
+            transitions[phase]+=1
+        previous=phase
+    require(transitions[2]>=cycles*2 and transitions[3]>=cycles and transitions[4]>=cycles,
+            "Runtime journal does not cover every observed transport cycle")
+    return dict(records=records,playing_transitions=transitions[2],
+                paused_transitions=transitions[3],stopped_transitions=transitions[4])
+
+
 def verify(archive,evidence,*,hour=False,eight_hours=False,github_long=False,
            source_commit=None,portable_sha256=None):
     source,sha,seconds=binding(hour,eight_hours,source_commit,portable_sha256,github_long)
@@ -147,7 +175,12 @@ def verify(archive,evidence,*,hour=False,eight_hours=False,github_long=False,
         result.update(profile="eight-hour-software",continuous_eight_hour_screen_passed=True,
                       timing_and_resource_observations=hour_diagnostics(rows))
     if github_long:
+        runtime=read_file(evidence/"runtime.pndiag",16*1024*1024)
+        require(report.get("runtime_journal")==dict(name="runtime.pndiag",bytes=len(runtime),
+                                                   sha256=digest(runtime)),"Runtime journal receipt differs")
+        runtime_stats=inspect_runtime_journal(runtime,source,len(rows))
         result.update(profile="github-hosted-5h50-software",continuous_github_long_screen_passed=True,
+                      runtime_journal_sha256=digest(runtime),runtime_journal=runtime_stats,
                       job_budget_seconds=21600,minimum_workload_seconds=GITHUB_LONG_SECONDS,
                       timing_and_resource_observations=hour_diagnostics(rows))
     return result

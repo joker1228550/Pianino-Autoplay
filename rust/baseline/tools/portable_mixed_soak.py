@@ -134,7 +134,7 @@ class Soak(NativeProof):
             out.write(json.dumps(row,allow_nan=False)+"\n")
         return row
 
-    def run(self,private,seconds):
+    def run(self,private,seconds,*,retain_runtime_journal=False):
         bundle,work=private/"bundle",private/"profile"
         bundle.mkdir();work.mkdir()
         for name in payload.payload_order(self.portable.files,self.portable.schema):
@@ -152,6 +152,9 @@ class Soak(NativeProof):
             (work/folder).mkdir()
         self.extra_environment=dict(APPDATA=str(work/"Roaming"),TEMP=str(work/"Temp"),TMP=str(work/"Temp"),
                                     PIANINO_RECOVERY_DIR=str(work/"Versions"))
+        runtime_dir=work/"runtime-journal"
+        if retain_runtime_journal:
+            self.extra_environment["PIANINO_DIAGNOSTICS_DIR"]=str(runtime_dir)
         self.launch(work,self.profile)
         self.ui.foreground(self.hwnd)
         self.handle=self.ui.open_process(0x00101410,False,self.process.pid)
@@ -182,6 +185,15 @@ class Soak(NativeProof):
         self.capture("soak-final.png")
         self.close()
         require(self.ui.wait_process(self.handle,0)==0,"Retained process handle not signalled")
+        if retain_runtime_journal:
+            logs=list(runtime_dir.glob("*.pndiag"))
+            require(len(logs)==1 and logs[0].is_file() and not logs[0].is_symlink()
+                    and 0<logs[0].stat().st_size<=16*MIB,"Expected one bounded runtime journal")
+            raw=logs[0].read_bytes()
+            with (self.output/"runtime.pndiag").open("xb") as journal_out:
+                journal_out.write(raw)
+            self.evidence["runtime_journal"]=dict(name="runtime.pndiag",bytes=len(raw),
+                                                   sha256=hashlib.sha256(raw).hexdigest())
         after=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
         self.evidence["inventory_after"]=after
         require(after==before and self.midi.read_bytes()==fixture_bytes(),"Portable or source changed")
@@ -199,12 +211,13 @@ def main():
     p.add_argument("sha256")
     p.add_argument("output",type=Path)
     p.add_argument("--seconds",type=int,default=60)
+    p.add_argument("--retain-runtime-journal",action="store_true")
     a=p.parse_args()
     require(60<=a.seconds<=28800,"Use a bounded 60–28800 second fixture run")
     proof=Soak(a.archive,a.commit,a.sha256,a.output)
     with tempfile.TemporaryDirectory(prefix="pianino-soak-") as temp:
         try:
-            proof.run(Path(temp).resolve(strict=True),a.seconds)
+            proof.run(Path(temp).resolve(strict=True),a.seconds,retain_runtime_journal=a.retain_runtime_journal)
         except BaseException as error:
             proof.evidence["failure"]=f"{type(error).__name__}: {error}"
             raise

@@ -82,7 +82,7 @@ jobs:
         run: |
           $zips = @(Get-ChildItem "$env:RUNNER_TEMP/t24-portable" -Recurse -File -Filter "Pianino_Studio_3.18.7_Rust_Portable.zip")
           if ($zips.Count -ne 1) { throw "Expected one exact Portable" }
-          python -B rust/baseline/tools/portable_mixed_soak.py $zips[0].FullName $env:CANDIDATE_SOURCE $env:CANDIDATE_HASH "$env:RUNNER_TEMP/t24-soak" --seconds 21000
+          python -B rust/baseline/tools/portable_mixed_soak.py $zips[0].FullName $env:CANDIDATE_SOURCE $env:CANDIDATE_HASH "$env:RUNNER_TEMP/t24-soak" --seconds 21000 --retain-runtime-journal
           if ($LASTEXITCODE -ne 0) { throw "Hosted extended software screen failed" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
