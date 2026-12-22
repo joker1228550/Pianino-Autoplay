@@ -1,5 +1,10 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · T18/T34 полный ограниченный вход распознавания · 22 декабря 2026
+
+[Интеграция](rust/progress/Studio-3187-20261222-STREAMING-PIPELINE-INTEGRATION.md): PR #26 `9a823280` [51169141051](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51169141051) все 3 jobs SUCCESS, обе ОС, оригинальный Dettato interruption/resume с историческим MIDI SHA f6d3dc58… exact; Windows оригинальный Basic Pitch 3/3 исторических MIDI, 5 actual inference, 48/96 kHz 51/53 ноты. PR #27 `f57e8fc0` [51170347438](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51170347438) все 3 jobs SUCCESS, Windows 91/Linux 89 обычных исполнений, реальные MP3/FLAC/OGG/M4A/MP4 codec fixtures и forced spill, точные selected bytes, очередь, Clippy. В development объединены исходные проверенные blobs; новый full matrix/M0 ещё обязателен. Последний spool SHA не является повтором original-weight inference. Память compressed scratch ограничена 8 MiB до spill, не измеренный RSS всей программы. T18 полная независимая музыкальная приёмка/T24/T34/T43/physical/release OPEN.
+
+
 ## Рабочая точка · T18/T34, потоковое сохранение WAV и CPU · 22 декабря 2026
 
 [Интеграция](rust/progress/Studio-3187-20261222-STREAMING-RECOGNITION-INTEGRATION.md): исходник `fc251d17` [51161514936](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51161514936) все 3 jobs SUCCESS, Windows 93 / Linux 91 обычных функциональных исполнений (включая реальный CNG-тест в Windows recognition_queue), Clippy/formatter PASS; 88 измеренных plan/Add-процессов, точные квитанции и все файлы. Windows 600s/96kHz range Add peak 237256704→7688192 bytes (−96.76%), CPU 8.4375→2.046875s (−75.74%), wall 9.0880192→2.8312605s (−68.85%). Linux range Add CPU +8.63%; это целевой Windows выигрыш, не ускорение всей inference. Проверенный блок PR #25 включён в development, не релиз. Полная общая матрица после объединения ещё нужна. Следующий verified streaming inference остаётся отдельным кандидатом. T18 historical quality/T24/T34/T43/physical и final release OPEN.

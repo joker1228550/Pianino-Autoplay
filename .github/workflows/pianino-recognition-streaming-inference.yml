@@ -1,0 +1,128 @@
+name: Pianino verified streaming inference and original model queue proof
+on:
+  push:
+    branches: ['verification/recognition-streaming-inference-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-streaming-inference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+  native:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: runner.os == 'Windows'
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: runner.os == 'Linux'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Immutable reader, both decoders, actual queue and checkpoint state machine
+        id: core
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-neon --lib recognition
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue -- --test-threads=1
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Require actual verified-reader and digest test identities
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::verified_reader -- --test-threads=1 | tee "$RUNNER_TEMP/reader-tests.log"
+          grep -F '3 passed; 0 failed;' "$RUNNER_TEMP/reader-tests.log"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cargo test --release --frozen -p pianino-neon --bin pianino-profile actual_system_sha256_known_vectors_and_incremental_boundaries | tee "$RUNNER_TEMP/cng-tests.log"
+            grep -F '1 passed; 0 failed;' "$RUNNER_TEMP/cng-tests.log"
+          fi
+      - name: Restore pinned original Basic Pitch and stock piano
+        id: basic_assets
+        if: runner.os == 'Windows' && steps.core.outcome == 'success'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'streaming-basic-pitch'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned original source unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned piano unavailable' }
+      - name: Actual Basic Pitch legacy and expanded source-rate queue plus native preflight
+        if: runner.os == 'Windows' && steps.basic_assets.outcome == 'success'
+        shell: pwsh
+        run: |
+          Push-Location rust
+          try {
+            cargo build --release --frozen -p pianino-neon -p pianino-preview --bins
+            if ($LASTEXITCODE -ne 0) { throw 'Actual Studio/renderer build failed' }
+          } finally { Pop-Location }
+          $root = Join-Path $env:RUNNER_TEMP 'streaming-basic-pitch'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          & "$bin/pianino-probe.exe" "$root/piano.bin" 'rust/fixtures/p06-dusk.mid' "$root/dusk.wav"
+          if ($LASTEXITCODE -ne 0) { throw 'Original stock piano render failed' }
+          python -B rust/baseline/tools/recognition_source_compatibility.py "$bin/pianino-profile.exe" "$bin/pianino-recognize.exe" "$bin/pianino-neon.exe" "$root/CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx" "$root/dusk.wav" 'rust/fixtures/p06-transcribed.mid' "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Basic Pitch queue or legacy identity failed' }
+          python -B -c "import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')); assert d['legacy_exact'] and d['inference_runs']==5; assert [x['result_sha256'] for x in d['cases']]==['632a6cf878356d150f4162407de76473b642b1d019fdc264799b34036a9b5c8d','87328b426fd81720f12f928973305c5913dc3a379267e6dfb99f2e6fd4479a66']; print('EXACT_PREVIOUS_MODEL_RESULTS 3/3')" "$root/proof/check.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Previously verified MIDI differs' }
+      - name: Pinned original Dettato weights and actual interrupted/resumed queue
+        if: always() && !cancelled() && steps.core.outcome == 'success'
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_queue_acceptance.py self-test
+          python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$RUNNER_TEMP/streaming-dettato"
+          python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$RUNNER_TEMP/streaming-dettato" --worker "rust/target/release/pianino-profile$suffix" --host "rust/target/release/pianino-recognize$suffix"
+          python -B -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["passed"] and d["previous_exact_midi_match"] and d["restored_segments"]==1 and d["computed_after_resume"]==1 and d["exported_exact"] and not d["release_accepted"]; print("EXACT_HISTORICAL_QUEUE_MIDI_PASS")' "$RUNNER_TEMP/streaming-dettato/evidence/queue-acceptance.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: streaming-inference-${{ matrix.os }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/reader-tests.log
+            ${{ runner.temp }}/cng-tests.log
+            ${{ runner.temp }}/streaming-dettato/evidence/**
+            ${{ runner.temp }}/streaming-basic-pitch/proof/check.json
+            ${{ runner.temp }}/streaming-basic-pitch/proof/source-preflight.png
+            ${{ runner.temp }}/streaming-basic-pitch/proof/*.mid
+          retention-days: 14

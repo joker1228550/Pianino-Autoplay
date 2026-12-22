@@ -827,6 +827,12 @@ fn compressed_jobs_preserve_original_and_reopen_without_decoder_or_external_sour
     let q = Queue::open(&root).unwrap();
     let job = q.job(OTHER).unwrap();
     assert_eq!(job.input().unwrap(), input);
+    job.verify_input().unwrap();
+    let mut verified = job.verified_input().unwrap();
+    let mut readback = Vec::new();
+    verified.read_to_end(&mut readback).unwrap();
+    assert_eq!(readback, input);
+    drop(verified);
     assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
     assert_eq!(fs::read(job.path.join("source.ogg")).unwrap(), original);
     assert!(
@@ -849,13 +855,18 @@ fn compressed_jobs_preserve_original_and_reopen_without_decoder_or_external_sour
     wrong[100] ^= 1;
     fs::write(job.path.join("source.ogg"), wrong).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verify_input().is_err());
+    assert!(job.verified_input().is_err());
     fs::write(job.path.join("source.ogg"), original).unwrap();
     let mut wrong = input.clone();
     wrong[44] ^= 1;
     fs::write(job.path.join("input.wav"), wrong).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verify_input().is_err());
+    assert!(job.verified_input().is_err());
     fs::write(job.path.join("input.wav"), input).unwrap();
     assert!(job.input().is_ok());
+    job.verify_input().unwrap();
     assert!(!root.join(format!(".pending-audio-{OTHER}-0001")).exists());
     assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
 }
@@ -1208,5 +1219,72 @@ fn single_pass_stage_and_previous_two_pass_stage_are_byte_identical() {
     assert_eq!(
         fs::read(new.join("input.wav")).unwrap(),
         plan.prepared.bytes
+    );
+}
+
+#[test]
+fn verified_worker_uses_same_pcm_and_rejects_unapproved_input_before_start() {
+    let f = Fixture::with_samples(100_003);
+    let q = Queue::open(&f.queue).unwrap();
+    let job = q.job(ID).unwrap();
+    let stop = AtomicBool::new(false);
+    let original = job.input().unwrap();
+    let expected = audio::read_compatible_wav_bytes(&original, &stop).unwrap();
+    let phase = run_verified_context(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |job, input, stop| {
+            let got = audio::read_compatible_wav_reader(input, job.spec.bytes, stop).unwrap();
+            assert_eq!(got.len(), expected.len());
+            assert!(
+                got.iter()
+                    .zip(&expected)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+            Analysis::Empty { samples: got.len() }
+        },
+    )
+    .unwrap();
+    assert_eq!(phase, Phase::NoNotes);
+    retry(&f.queue, ID, 1).unwrap();
+    let path = job.path.join("input.wav");
+    let mut changed = original.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    fs::write(&path, &changed).unwrap();
+    assert!(
+        run_verified_context(&f.queue, ID, 2, EngineKind::BasicPitch, |_, _, _| {
+            panic!("tampered image reached analysis")
+        })
+        .is_err()
+    );
+    assert_eq!(f.phase(2), Phase::Queued);
+    fs::write(&path, &original).unwrap();
+}
+
+#[test]
+fn compressed_spooled_preflight_and_publication_keep_exact_old_receipts() {
+    let f = Fixture::new();
+    let (root, source, selected) = compressed_case(&f, "Spooled");
+    let queue = Queue::open(&root).unwrap();
+    let before = range_plan(&queue, &source, selected).unwrap();
+    let (receipt, digest, preview) =
+        read_only_range_plan(&queue, &source, selected, None, true).unwrap();
+    assert_eq!(receipt, before.receipt);
+    assert_eq!(digest, before.digest);
+    assert_eq!(preview.input, before.spec.input);
+    assert_eq!(
+        preview.assessment.unwrap(),
+        audio::assess(&before.prepared.bytes, &AtomicBool::new(false)).unwrap()
+    );
+    assert!(queue.ids().unwrap().is_empty());
+    add_range(&root, OTHER, &source, &hex(&digest), selected).unwrap();
+    let job = queue.job(OTHER).unwrap();
+    job.verify_input().unwrap();
+    assert_eq!(job.input().unwrap(), before.prepared.bytes);
+    assert_eq!(
+        fs::read(job.path.join("source.ogg")).unwrap(),
+        fs::read(&source).unwrap()
     );
 }
