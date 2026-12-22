@@ -624,8 +624,7 @@ impl Job {
                                     .verify_reader(&mut original, original_size, &stop)
                                     .map_err(|_| BAD)?;
                                 original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                                if digest_reader(original, original_size, &stop)
-                                    .map_err(|_| BAD)?
+                                if digest_reader(original, original_size, &stop).map_err(|_| BAD)?
                                     != source.hash
                                 {
                                     return Err(
