@@ -214,7 +214,10 @@ fn beats(notes: &[Local], workers: usize, stop: &AtomicBool) -> Result<[Beat; 2]
                     im += s;
                 }
             }
-            *pair = [(re * re + im * im).sqrt() / notes.len() as f32, im.atan2(re)];
+            *pair = [
+                (re * re + im * im).sqrt() / notes.len() as f32,
+                im.atan2(re),
+            ];
         }
         Ok(())
     })?;
@@ -243,8 +246,10 @@ fn beats(notes: &[Local], workers: usize, stop: &AtomicBool) -> Result<[Beat; 2]
 }
 
 pub(super) fn continuous(notes: &[Local], stop: &AtomicBool) -> Result<Vec<[f32; CONT]>, String> {
-    let beat_workers = parallel::postprocess_workers("repair-beats", 72, notes.len().saturating_mul(72));
-    let row_workers = parallel::postprocess_workers("repair-rows", notes.len(), notes.len().saturating_mul(CONT));
+    let beat_workers =
+        parallel::postprocess_workers("repair-beats", 72, notes.len().saturating_mul(72));
+    let row_workers =
+        parallel::postprocess_workers("repair-rows", notes.len(), notes.len().saturating_mul(CONT));
     super::network::timed("repair_continuous_features", || {
         continuous_mode(notes, beat_workers, row_workers, stop)
     })
@@ -420,21 +425,30 @@ mod tests {
     #[test]
     fn parallel_repair_features_keep_all_bits_and_cancel() {
         let stop = AtomicBool::new(false);
-        for count in [1,7,128,1023,4096] {
-            let notes = (0..count).map(|i| sample(
-                (i / 3) as f32 / count as f32 * 7.9,
-                21 + (i * 13 % 88) as u8,
-                0.01 + (i * 29 % 220) as f32 / 100.
-            )).collect::<Vec<_>>();
+        for count in [1, 7, 128, 1023, 4096] {
+            let notes = (0..count)
+                .map(|i| {
+                    sample(
+                        (i / 3) as f32 / count as f32 * 7.9,
+                        21 + (i * 13 % 88) as u8,
+                        0.01 + (i * 29 % 220) as f32 / 100.,
+                    )
+                })
+                .collect::<Vec<_>>();
             let expected = continuous_mode(&notes, 1, 1, &stop).unwrap();
-            for workers in [2,4] {
+            for workers in [2, 4] {
                 let actual = continuous_mode(&notes, workers, workers, &stop).unwrap();
                 assert_eq!(expected.len(), actual.len());
-                assert!(expected.iter().zip(&actual).all(|(a,b)| a.map(f32::to_bits) == b.map(f32::to_bits)));
+                assert!(
+                    expected
+                        .iter()
+                        .zip(&actual)
+                        .all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits))
+                );
             }
         }
         stop.store(true, std::sync::atomic::Ordering::Release);
-        assert!(continuous_mode(&[sample(0.,60,0.1)], 4, 4, &stop).is_err());
+        assert!(continuous_mode(&[sample(0., 60, 0.1)], 4, 4, &stop).is_err());
     }
 
     #[test]
@@ -444,24 +458,39 @@ mod tests {
         let stop = AtomicBool::new(false);
         let workers = parallel::worker_cap();
         for count in [128, 4096] {
-            let notes = (0..count).map(|i| sample(
-                i as f32 / count as f32 * 7.9,
-                21 + (i * 13 % 88) as u8, 0.01 + (i * 29 % 220) as f32 / 100.
-            )).collect::<Vec<_>>();
+            let notes = (0..count)
+                .map(|i| {
+                    sample(
+                        i as f32 / count as f32 * 7.9,
+                        21 + (i * 13 % 88) as u8,
+                        0.01 + (i * 29 % 220) as f32 / 100.,
+                    )
+                })
+                .collect::<Vec<_>>();
             let mut times = [Vec::new(), Vec::new()];
             for trial in 0..5 {
                 let mut results = [Vec::new(), Vec::new()];
-                for mode in if trial % 2 == 0 { [0,1] } else { [1,0] } {
+                for mode in if trial % 2 == 0 { [0, 1] } else { [1, 0] } {
                     let start = Instant::now();
                     let n = if mode == 0 { 1 } else { workers };
                     results[mode] = continuous_mode(black_box(&notes), n, n, &stop).unwrap();
                     times[mode].push(start.elapsed().as_nanos());
                 }
-                assert!(results[0].iter().zip(&results[1]).all(|(a,b)| a.map(f32::to_bits) == b.map(f32::to_bits)));
+                assert!(
+                    results[0]
+                        .iter()
+                        .zip(&results[1])
+                        .all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits))
+                );
                 black_box(results);
             }
-            for values in &mut times { values.sort_unstable(); }
-            println!("M1_REPAIR_POSTPROCESS notes={count} workers={workers} serial_ns={} candidate_ns={} exact=true", times[0][2], times[1][2]);
+            for values in &mut times {
+                values.sort_unstable();
+            }
+            println!(
+                "M1_REPAIR_POSTPROCESS notes={count} workers={workers} serial_ns={} candidate_ns={} exact=true",
+                times[0][2], times[1][2]
+            );
         }
     }
 

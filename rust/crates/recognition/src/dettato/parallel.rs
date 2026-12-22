@@ -68,7 +68,9 @@ pub(super) fn postprocess_workers(stage: &str, groups: usize, operations: usize)
         1
     };
     static REPORT: OnceLock<bool> = OnceLock::new();
-    if *REPORT.get_or_init(|| std::env::var("PIANINO_DETTATO_POSTPROCESS_REPORT").as_deref() == Ok("1")) {
+    if *REPORT
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_POSTPROCESS_REPORT").as_deref() == Ok("1"))
+    {
         eprintln!(
             r#"{{"postprocess_stage":"{stage}","candidate":{candidate},"workers":{count},"units":{groups},"worker_cap":{}}}"#,
             worker_cap()

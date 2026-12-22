@@ -185,8 +185,16 @@ struct Endpoint {
 fn endpoints(locations: &[Bounds]) -> Vec<Endpoint> {
     let mut events = Vec::with_capacity(locations.len() * 2);
     for (note, loc) in locations.iter().enumerate() {
-        events.push(Endpoint { time: loc.on, note, release: false });
-        events.push(Endpoint { time: loc.off, note, release: true });
+        events.push(Endpoint {
+            time: loc.on,
+            note,
+            release: false,
+        });
+        events.push(Endpoint {
+            time: loc.off,
+            note,
+            release: true,
+        });
     }
     // Each note has on < off. Independent same-frame observations do not
     // change the moments; original note identities are retained.
@@ -272,7 +280,8 @@ impl ProfileCache {
         // Log a route receipt even for the old path. The original
         // full-prefix reference remains available when stream=false.
         let workers = parallel::postprocess_workers(
-            "profile-endpoints", f.channels,
+            "profile-endpoints",
+            f.channels,
             f.frames.saturating_mul(f.channels).saturating_mul(176),
         );
         if stream && parallel::postprocess_enabled() {
