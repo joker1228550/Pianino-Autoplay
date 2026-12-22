@@ -196,8 +196,67 @@ jobs:
           path: |
             rust/evidence/
             rust/crates/**/*.rs
+  # The historical source is immutable, but the seven-day artifact is not.
+  # Re-run the exact two bounded probes in parallel with the main matrix.
+  # This preserves the required old-commit numeric comparison without a
+  # dependency on deleted CI artifacts or substituting the current source.
+  historical-controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      GIT_CONFIG_KEY_2: core.eol
+      GIT_CONFIG_VALUE_2: lf
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        working-directory: historical/rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6bbb35728df06cb145679a40c0d90bfcfb214ebe
+          path: historical
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build immutable historical native probe
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -Vv > evidence/rustc.txt
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Reproduce historical frontend and numeric controls on this OS
+        run: |
+          set -euo pipefail
+          host=target/release/pianino-recognize
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B baseline/tools/dettato_cross_platform.py synthetic --host "$host" --output evidence/dettato-frontend-synthetic.json
+          cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee "$RUNNER_TEMP/historical-numeric.log"
+          python -B baseline/tools/dettato_numeric_review.py collect --log "$RUNNER_TEMP/historical-numeric.log" --output evidence/dettato-numeric-components.json
+          test "$(git rev-parse HEAD)" = "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+          git diff --exit-code -- .
+      - name: Retain only newly reproduced historical evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-historical-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: historical/rust/evidence/
   numeric-review:
-    needs: rust
+    needs: [rust, historical-controls]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -222,20 +281,16 @@ jobs:
       - name: Compare deterministic arithmetic candidates across both OS
         run: |
           python -B rust/baseline/tools/dettato_frontend_math_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-math-review.json"
-      - name: Reuse the previous exact Linux numeric controls
+      - name: Read reproduced Linux historical numeric controls
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          github-token: ${{ github.token }}
-          run-id: 49536104053
-          name: pianino-rust-ubuntu-24.04-49536104053-1
-          path: ${{ runner.temp }}/tuning-prior-linux
-      - name: Reuse the previous exact Windows numeric controls
+          name: pianino-historical-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tuning-prior-linux/evidence
+      - name: Read reproduced Windows historical numeric controls
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          github-token: ${{ github.token }}
-          run-id: 49536104053
-          name: pianino-rust-windows-2022-49536104053-1
-          path: ${{ runner.temp }}/tuning-prior-windows
+          name: pianino-historical-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tuning-prior-windows/evidence
       - name: Verify historical native numeric controls and review active retuning
         run: |
           python -B rust/baseline/tools/dettato_tuning_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --prior-linux "$RUNNER_TEMP/tuning-prior-linux/evidence" --prior-windows "$RUNNER_TEMP/tuning-prior-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-review.json"
