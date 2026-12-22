@@ -117,6 +117,7 @@ enum Task {
         extension: &'static str,
         selection: Option<Selection>,
         options: Options,
+        progress: Arc<Mutex<protocol::TransferProgress>>,
     },
     Verify(Job),
     Checkpoints(Job),
@@ -811,6 +812,20 @@ impl Panel {
             |job: &Job| row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt);
         let progress = if !bound {
             Progress::default().label(false)
+        } else if let Some(Pending {
+            task: Task::Download { progress, .. },
+            cancel,
+            ..
+        }) = self.pending.as_ref()
+        {
+            if cancel.as_ref().is_some_and(|c| c.requested()) {
+                "Отмена получения исходника…".into()
+            } else {
+                progress.lock().map_or_else(
+                    |_| "Прогресс получения не подтверждён".into(),
+                    |state| state.label(),
+                )
+            }
         } else if let Some(w) = self.worker.as_ref().filter(|w| same_attempt(&w.job)) {
             w.progress
                 .lock()
@@ -898,7 +913,7 @@ impl Panel {
             root.as_os_str().to_owned(),
             target.as_os_str().to_owned(),
         ];
-        let (work, cancel) =
+        let (work, cancel, progress) =
             command::spawn_link(self.exe.clone(), a, packet, Duration::from_secs(240))?;
         self.pending = Some(Pending {
             task: Task::Download {
@@ -908,6 +923,7 @@ impl Panel {
                 extension,
                 selection,
                 options: self.options,
+                progress,
             },
             work,
             cancel: Some(cancel),
@@ -1381,6 +1397,7 @@ impl Panel {
                         extension,
                         selection,
                         options,
+                        ..
                     },
                     Ok(text),
                 ) => {

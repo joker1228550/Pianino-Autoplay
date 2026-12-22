@@ -73,6 +73,9 @@ fn connect(addr: &Address, deadline: Instant, cancel: &AtomicBool) -> Result<Tcp
     }
     Err(FAIL.into())
 }
+// This module is also compiled into the companion executable. Each consumer
+// uses one of these two body routes, with the same DNS/TLS policy.
+#[allow(dead_code)]
 pub(super) fn get(
     url: &Address,
     deadline: Instant,
@@ -81,6 +84,34 @@ pub(super) fn get(
     limit: usize,
     user_agent: &str,
 ) -> Result<http::Reply> {
+    exchange(url, deadline, flag, accept, user_agent, |stream| {
+        http::read(stream, limit).map_err(str::to_owned)
+    })
+}
+
+#[allow(dead_code)]
+pub(super) fn get_into(
+    url: &Address,
+    deadline: Instant,
+    flag: &AtomicBool,
+    accept: &str,
+    limit: usize,
+    user_agent: &str,
+    sink: http::Sink<'_>,
+) -> Result<(http::Reply, usize)> {
+    exchange(url, deadline, flag, accept, user_agent, |stream| {
+        http::read_into(stream, limit, sink).map_err(str::to_owned)
+    })
+}
+
+fn exchange<T>(
+    url: &Address,
+    deadline: Instant,
+    flag: &AtomicBool,
+    accept: &str,
+    user_agent: &str,
+    receive: impl FnOnce(tls::Tls<'_>) -> Result<T>,
+) -> Result<T> {
     let socket = connect(url, deadline, flag)?;
     let cancelled = || flag.load(Ordering::Acquire);
     let mut stream = tls::connect(socket, &url.host, deadline, &cancelled).map_err(|_| TLS)?;
@@ -90,7 +121,7 @@ pub(super) fn get(
     );
     check(deadline, flag)?;
     stream.write_all(request.as_bytes()).map_err(|_| FAIL)?;
-    let reply = http::read(stream, limit);
+    let reply = receive(stream);
     check(deadline, flag)?;
-    reply.map_err(str::to_owned)
+    reply
 }

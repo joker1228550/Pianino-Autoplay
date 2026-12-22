@@ -1,0 +1,90 @@
+name: Pianino streaming source and actual byte progress
+
+on:
+  push:
+    branches: ['verification/recognition-streaming-progress-20261222']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Native companion intake and existing HTTP policies
+        run: |
+          cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo test --frozen -p pianino-neon --bin pianino-neon network::
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::command::tests
+      - name: Clippy
+        run: cargo clippy --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon -- -D warnings
+      - name: Check formatting
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+
+  live-windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build actual native executable and adjacent worker
+        run: |
+          cargo build --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Direct public HTTPS and owned Win32 window
+        run: |
+          python -B baseline/tools/recognition_link_live.py target/debug/pianino-profile.exe target/debug/pianino-neon.exe "$env:RUNNER_TEMP/link-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Direct source and queue proof failed' }
+          python -B baseline/tools/recognition_media_containers.py target/debug/pianino-profile.exe target/debug/pianino-neon.exe "$env:RUNNER_TEMP/aac-proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native AAC source proof failed' }
+          python -B baseline/tools/recognition_streaming_progress.py target/debug/pianino-profile.exe "$env:RUNNER_TEMP/streaming-proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual byte progress proof failed' }
+      - name: Retain exact evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-link-proof
+          path: |
+            ${{ runner.temp }}/link-proof
+            ${{ runner.temp }}/aac-proof/check.json
+            ${{ runner.temp }}/aac-proof/aac-video-window.png
+            ${{ runner.temp }}/streaming-proof/check.json
+          retention-days: 7

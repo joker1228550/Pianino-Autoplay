@@ -431,6 +431,146 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+/// Actual byte counts from the private worker, never a guessed time or
+/// a percentage for a response without Content-Length.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TransferProgress {
+    #[default]
+    Connecting,
+    Receiving {
+        bytes: u64,
+        total: Option<u64>,
+    },
+    Validating(u64),
+    Publishing(u64),
+    Invalid,
+}
+
+impl TransferProgress {
+    pub fn observe(&mut self, line: &str) {
+        const LIMIT: u64 = 64 * 1024 * 1024;
+        let number = |text: &str| -> Option<u64> {
+            let n: u64 = text.parse().ok()?;
+            (n <= LIMIT && n.to_string() == text).then_some(n)
+        };
+        let next = (|| {
+            let line = line.strip_prefix("link-progress=")?;
+            let (phase, rest) = line.split_once(";bytes=")?;
+            if phase == "receive" {
+                let (bytes, total) = rest.split_once(";total=")?;
+                let bytes = number(bytes)?;
+                let total = if total == "unknown" {
+                    None
+                } else {
+                    Some(number(total)?)
+                };
+                if total.is_some_and(|n| bytes > n) {
+                    return None;
+                }
+                match *self {
+                    Self::Connecting if bytes == 0 => {}
+                    Self::Receiving {
+                        bytes: old,
+                        total: old_total,
+                    } if bytes > old && total == old_total => {}
+                    _ => return None,
+                }
+                Some(Self::Receiving { bytes, total })
+            } else {
+                let bytes = number(rest)?;
+                if bytes == 0 {
+                    return None;
+                }
+                match (*self, phase) {
+                    (Self::Receiving { bytes: done, total }, "validate")
+                        if done == bytes && total.is_none_or(|n| n == bytes) =>
+                    {
+                        Some(Self::Validating(bytes))
+                    }
+                    (Self::Validating(done), "publish") if done == bytes => {
+                        Some(Self::Publishing(bytes))
+                    }
+                    _ => None,
+                }
+            }
+        })();
+        *self = next.unwrap_or(Self::Invalid);
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Self::Connecting => "Получение исходника · соединение…".into(),
+            Self::Receiving {
+                bytes,
+                total: Some(total),
+            } if total != 0 => format!(
+                "Получено {:.2}/{:.2} МиБ · {}%",
+                bytes as f64 / 1048576.,
+                total as f64 / 1048576.,
+                bytes * 100 / total
+            ),
+            Self::Receiving { bytes, .. } => format!(
+                "Получено {:.2} МиБ · общий размер неизвестен",
+                bytes as f64 / 1048576.
+            ),
+            Self::Validating(_) => "Исходник получен · проверка аудио и SHA-256…".into(),
+            Self::Publishing(_) => "Исходник проверен · сохранение…".into(),
+            Self::Invalid => "Прогресс получения не подтверждён".into(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod transfer_progress_tests {
+    use super::TransferProgress as P;
+
+    #[test]
+    fn known_and_unknown_totals_and_distinct_validation_publication() {
+        let mut p = P::default();
+        p.observe("link-progress=receive;bytes=0;total=1000");
+        p.observe("link-progress=receive;bytes=500;total=1000");
+        assert!(p.label().contains("50%"));
+        p.observe("link-progress=receive;bytes=1000;total=1000");
+        p.observe("link-progress=validate;bytes=1000");
+        assert_eq!(p, P::Validating(1000));
+        p.observe("link-progress=publish;bytes=1000");
+        assert_eq!(p, P::Publishing(1000));
+        let mut p = P::default();
+        p.observe("link-progress=receive;bytes=0;total=unknown");
+        p.observe("link-progress=receive;bytes=1000;total=unknown");
+        assert!(!p.label().contains('%'));
+        p.observe("link-progress=validate;bytes=1000");
+        assert_eq!(p, P::Validating(1000));
+    }
+
+    #[test]
+    fn progress_rejects_invented_counts_regressions_and_phase_skips() {
+        for bad in [
+            "link-progress=receive;bytes=9;total=1000",
+            "link-progress=receive;bytes=0;total=67108865",
+            "link-progress=publish;bytes=1000",
+            "link-progress=receive;bytes=00;total=unknown",
+        ] {
+            let mut p = P::default();
+            p.observe(bad);
+            assert_eq!(p, P::Invalid);
+        }
+        for bad in [
+            "link-progress=receive;bytes=0;total=1000",
+            "link-progress=receive;bytes=600;total=unknown",
+            "link-progress=receive;bytes=1001;total=1000",
+            "link-progress=validate;bytes=500",
+            "link-progress=publish;bytes=500",
+        ] {
+            let mut p = P::default();
+            p.observe("link-progress=receive;bytes=0;total=1000");
+            p.observe("link-progress=receive;bytes=500;total=1000");
+            p.observe(bad);
+            assert_eq!(p, P::Invalid);
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadedSource {
     pub bytes: u64,
