@@ -7,6 +7,8 @@ pub(crate) mod catalog;
 mod checked_transport;
 mod http;
 mod page;
+#[cfg(windows)]
+mod recognition_link_input;
 #[cfg(test)]
 mod tests;
 #[cfg(windows)]
@@ -306,4 +308,13 @@ fn fixture(path: &std::path::Path, url: &Address, kind: Kind) -> Result<Reply> {
         .and_then(|f| f.take(MAX_IMAGE as u64 + 1).read_to_end(&mut bytes))
         .map_err(|_| OFFLINE)?;
     Ok(http::response(200, bytes))
+}
+
+#[cfg(windows)]
+pub(crate) fn recognition_link_request(raw: &str) -> Result<(&'static str, Vec<u8>)> {
+    use recognition_link_input::{Link, VIDEO, packet, parse};
+    match parse(raw)? {
+        Link::Direct { format, .. } => Ok((format.extension(), packet(raw)?)),
+        Link::Youtube(_) => Err(VIDEO.into()),
+    }
 }

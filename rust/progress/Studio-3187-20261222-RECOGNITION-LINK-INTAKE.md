@@ -18,3 +18,7 @@ Checks: candidate tests cover direct formats, invalid addresses, single video id
 - First run 50948833235: module paths failed; fixed in 2ccd21f6.
 - Run 50949007344 at 2ccd21f6: Windows 16 companion + 18 network tests passed (2 ignored); Ubuntu 14 companion + 16 network tests passed. Clippy passed on both. Ubuntu rustfmt failed on two new files; this revision applies its exact formatting diff.
 - Final rerun, live-provider testing and full GUI integration remain unverified at this checkpoint.
+
+## Follow-up: Windows recognition panel and private request transport
+
+Exact previous run [50949538284](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50949538284) at 114f412c2595a90a81be681a53d668385ab47978 completed SUCCESS on Windows and Ubuntu. New block keeps local file handling and engine defaults, extends the existing source field and Verify action to a direct HTTPS URL, and adds a native save picker. The URL (including query) is sent via a bounded private stdin frame, not child arguments. The original file receipt is bound to the subsequent range/engine/options plan. Add and inference require their original explicit actions. Cancel after atomic publication keeps the file without launching a plan. YouTube single-video recognition remains a clear refusal to acquire, not a working downloader. New compressed-format and receipt tests added; current candidate still requires verification. No release, model promotion or change to Dot's Studio fixes.

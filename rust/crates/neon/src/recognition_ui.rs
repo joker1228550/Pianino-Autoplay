@@ -431,6 +431,87 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DownloadedSource {
+    pub bytes: u64,
+    pub digest: String,
+}
+
+impl DownloadedSource {
+    pub fn parse(text: &str, extension: &str) -> Result<Self, &'static str> {
+        let lines: Vec<_> = text.lines().collect();
+        let [status, format, bytes, digest, readback, activation] = lines.as_slice() else {
+            return Err(BAD);
+        };
+        let size = bytes.strip_prefix("bytes=").ok_or(BAD)?;
+        let count: u64 = size.parse().map_err(|_| BAD)?;
+        let value = digest.strip_prefix("sha256=").ok_or(BAD)?;
+        if *status != "status=downloaded"
+            || !matches!(extension, "wav" | "mp3" | "flac" | "ogg")
+            || format.strip_prefix("format=") != Some(extension)
+            || count == 0
+            || count > 64 * 1024 * 1024
+            || count.to_string() != size
+            || !hex(value, 64)
+            || *readback != "readback=verified"
+            || *activation != "activation=none"
+            || !text.ends_with('\n')
+        {
+            return Err(BAD);
+        }
+        Ok(Self {
+            bytes: count,
+            digest: value.into(),
+        })
+    }
+
+    pub fn matches_plan(&self, text: &str) -> bool {
+        let expected = format!("source.bytes={}", self.bytes);
+        let mut sizes = text.lines().filter(|line| line.starts_with("source.bytes="));
+        sizes.next() == Some(expected.as_str())
+            && sizes.next().is_none()
+            && hash(text, "source.sha256").ok().as_ref() == Some(&self.digest)
+    }
+}
+
+#[cfg(test)]
+mod link_receipt_tests {
+    use super::*;
+
+    #[test]
+    fn downloaded_source_binds_original_not_selected_pcm_and_rejects_bad_receipts() {
+        let digest = "1".repeat(64);
+        let text = format!(
+            "status=downloaded\nformat=ogg\nbytes=1024\nsha256={digest}\nreadback=verified\nactivation=none\n"
+        );
+        let source = DownloadedSource::parse(&text, "ogg").unwrap();
+        let plan = format!(
+            "source.bytes=1024\nsource.sha256={digest}\ninput.sha256={}\n",
+            "2".repeat(64)
+        );
+        assert!(source.matches_plan(&plan));
+        for bad in [
+            plan.replace("source.bytes=1024", "source.bytes=1025"),
+            plan.replace(&digest, &"3".repeat(64)),
+            format!("{plan}source.bytes=1024\n"),
+            format!("{plan}source.sha256={digest}\n"),
+        ] {
+            assert!(!source.matches_plan(&bad));
+        }
+        for bad in [
+            text.replace("1024", "01024"),
+            text.replace("1024", "67108865"),
+            text.replace("activation=none", "activation=run"),
+            text.replace("readback=verified", "readback=unknown"),
+            format!("{text}extra=field\n"),
+        ] {
+            assert!(DownloadedSource::parse(&bad, "ogg").is_err());
+        }
+        assert!(DownloadedSource::parse(&text, "mp3").is_err());
+    }
+}
+
 #[cfg(test)]
 pub fn input_plan(
     text: &str,

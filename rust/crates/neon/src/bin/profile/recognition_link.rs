@@ -4,6 +4,8 @@
 #[path = "../../network/address.rs"]
 #[allow(dead_code)]
 mod address;
+#[path = "../../network/recognition_link_input.rs"]
+mod link_input;
 #[cfg(windows)]
 #[path = "../../network/checked_transport.rs"]
 mod checked_transport;
@@ -17,10 +19,11 @@ mod tls;
 use super::{destination::Directory, hex, probe, publication};
 use crate::{State, checked_path, state, verify};
 use address::Address;
+use link_input::{BAD, Format, Link, VIDEO, parse};
 use pianino_midi::project_file::sha256;
 use pianino_neon::{
     recognition_selection::Selection,
-    recognition_source::{self, Codec},
+    recognition_source,
 };
 #[cfg(windows)]
 use std::time::{Duration, Instant};
@@ -36,39 +39,12 @@ use std::{
 };
 
 const LIMIT: usize = 64 * 1024 * 1024;
-const BAD: &str = "Укажите прямую HTTPS-ссылку на WAV, MP3, FLAC или OGG либо один ролик YouTube.";
-const VIDEO: &str = "Ссылка YouTube распознана, но получение аудио пока не поддерживается. Выберите разрешённый локальный аудиофайл.";
 const CANCEL: &str = "Получение исходника отменено до публикации.";
 const OUTPUT: &str = "Выберите новый локальный файл с расширением исходной записи.";
 const INCOMPLETE: &str = "Не удалось подтвердить полную запись исходника.";
 type Result<T> = std::result::Result<T, String>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Format {
-    Wav,
-    Compressed(Codec),
-}
-
 impl Format {
-    fn extension(self) -> &'static str {
-        match self {
-            Self::Wav => "wav",
-            Self::Compressed(Codec::Mp3) => "mp3",
-            Self::Compressed(Codec::Flac) => "flac",
-            Self::Compressed(Codec::Vorbis) => "ogg",
-        }
-    }
-
-    fn from_extension(extension: &str) -> Option<Self> {
-        Some(match extension.to_ascii_lowercase().as_str() {
-            "wav" => Self::Wav,
-            "mp3" => Self::Compressed(Codec::Mp3),
-            "flac" => Self::Compressed(Codec::Flac),
-            "ogg" => Self::Compressed(Codec::Vorbis),
-            _ => return None,
-        })
-    }
-
     fn validate(self, path: &Path, bytes: &[u8], stop: &AtomicBool) -> Result<()> {
         cancelled(stop)?;
         match self {
@@ -97,64 +73,6 @@ impl Format {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum Link {
-    Direct { address: Address, format: Format },
-    Youtube(String),
-}
-
-fn valid_id(id: &str) -> bool {
-    id.len() == 11
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-}
-
-fn parse(raw: &str) -> Result<Link> {
-    let address = Address::new(raw).map_err(|_| BAD)?;
-    let (path, query) = address.path.split_once('?').unwrap_or((&address.path, ""));
-    let youtube = matches!(
-        address.host.as_str(),
-        "youtube.com" | "www.youtube.com" | "m.youtube.com" | "music.youtube.com" | "youtu.be"
-    );
-    if youtube {
-        let mut v = None;
-        for pair in query.split('&').filter(|part| !part.is_empty()) {
-            let (name, value) = pair.split_once('=').ok_or(BAD)?;
-            if name.is_empty()
-                || !name
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-                || name.eq_ignore_ascii_case("list")
-                || name.eq_ignore_ascii_case("index")
-            {
-                return Err(BAD.into());
-            }
-            if name == "v" && v.replace(value).is_some() {
-                return Err(BAD.into());
-            }
-        }
-        let id = if address.host == "youtu.be" {
-            if v.is_some() {
-                return Err(BAD.into());
-            }
-            path.strip_prefix('/')
-        } else if path == "/watch" {
-            v
-        } else if v.is_none() {
-            path.strip_prefix("/shorts/")
-        } else {
-            None
-        }
-        .filter(|id| valid_id(id))
-        .ok_or(BAD)?;
-        return Ok(Link::Youtube(id.into()));
-    }
-    let filename = path.rsplit('/').next().ok_or(BAD)?;
-    let (_, extension) = filename.rsplit_once('.').ok_or(BAD)?;
-    let format = Format::from_extension(extension).ok_or(BAD)?;
-    Ok(Link::Direct { address, format })
-}
 
 fn cancelled(stop: &AtomicBool) -> Result<()> {
     if stop.load(Ordering::Acquire) {
@@ -386,6 +304,11 @@ fn run(args: &[OsString], inspect: bool, cooperative: bool) -> Result<()> {
             .map_err(|_| CANCEL)?;
     }
     let receipt = download(raw, Path::new(&args[2]), &stop, fetch)?;
+    print_receipt(&receipt);
+    Ok(())
+}
+
+fn print_receipt(receipt: &Receipt) {
     // Never print a URL, query token, local filename or audio contents.
     println!(
         "status=downloaded\nformat={}\nbytes={}\nsha256={}\nreadback=verified\nactivation=none",
@@ -393,12 +316,28 @@ fn run(args: &[OsString], inspect: bool, cooperative: bool) -> Result<()> {
         receipt.bytes,
         hex(&receipt.digest)
     );
+}
+
+fn run_private(args: &[OsString]) -> Result<()> {
+    if args.len() != 2 {
+        return Err("Неверное число аргументов получения аудио.".into());
+    }
+    let raw = link_input::read_packet(std::io::stdin())?;
+    let stop = Arc::new(AtomicBool::new(false));
+    let observed = Arc::clone(&stop);
+    std::thread::Builder::new()
+        .name("recognition-link-private-cancel".into())
+        .spawn(move || watch_cancel(std::io::stdin(), &observed))
+        .map_err(|_| CANCEL)?;
+    let receipt = download(&raw, Path::new(&args[1]), &stop, fetch)?;
+    print_receipt(&receipt);
     Ok(())
 }
 
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     match args.first()?.to_str()? {
         "--recognition-link-inspect" => Some(run(args, true, false)),
+        "--recognition-link-download-stdin" => Some(run_private(args)),
         "--recognition-link-download" => Some(run(args, false, false)),
         "--recognition-link-download-cancellable" => Some(run(args, false, true)),
         _ => None,

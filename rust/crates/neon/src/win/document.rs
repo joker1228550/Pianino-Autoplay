@@ -71,6 +71,7 @@ enum Dialog {
     LegacyHud,
     ModelZip,
     RecognitionModel,
+    RecognitionAudio(&'static str),
     ImportZip,
     ExportZip,
     Report,
@@ -119,6 +120,27 @@ pub(super) fn pick_model_zip(hwnd: Handle) -> Result<Option<PathBuf>, String> {
 
 pub(super) fn pick_recognition_model(hwnd: Handle) -> Result<Option<PathBuf>, String> {
     pick(hwnd, Dialog::RecognitionModel)
+}
+
+pub(super) fn pick_recognition_audio(
+    hwnd: Handle,
+    ci: bool,
+    extension: &'static str,
+) -> Result<Option<PathBuf>, String> {
+    if !matches!(extension, "wav" | "mp3" | "flac" | "ogg") {
+        return Err("Неподдерживаемое расширение исходника.".into());
+    }
+    let chosen = if ci {
+        std::env::var_os("PIANINO_RECOGNITION_LINK_OUTPUT").map(PathBuf::from)
+    } else {
+        pick(hwnd, Dialog::RecognitionAudio(extension))?
+    };
+    chosen
+        .map(|path| {
+            let units = wide(path.to_str().ok_or(BAD_PATH)?);
+            music_path(&units[..units.len() - 1]).map_err(str::to_owned)
+        })
+        .transpose()
 }
 
 pub(super) fn pick_catalog_original(
@@ -229,6 +251,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Модель Basic Pitch ONNX\0*.onnx\0"),
             wide("Выберите закреплённую модель Basic Pitch"),
         ),
+        Dialog::RecognitionAudio(extension) => (
+            wide(&format!("Аудио ({extension})\0*.{extension}\0")),
+            wide("Сохранить разрешённый аудиоисточник · новое имя"),
+        ),
         Dialog::ImportZip => (
             wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
             wide("Импортировать библиотеку"),
@@ -272,6 +298,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         Dialog::Sequence => "sequence",
         Dialog::Html => "html",
         Dialog::RecognitionModel => "onnx",
+        Dialog::RecognitionAudio(extension) => extension,
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -311,7 +338,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::Report
         | Dialog::P09Report
         | Dialog::Sequence
-        | Dialog::Html => {
+        | Dialog::Html
+        | Dialog::RecognitionAudio(_) => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.

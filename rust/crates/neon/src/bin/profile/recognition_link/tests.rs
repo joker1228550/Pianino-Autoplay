@@ -1,4 +1,5 @@
 use super::*;
+use pianino_neon::recognition_source::Codec;
 
 const URL: &str = "https://media.example.org/score.wav?token=hidden";
 const VIDEO_ID: &str = "aB_cD-efG12";
@@ -199,4 +200,61 @@ fn private_pipe_requires_explicit_start_and_any_later_input_revokes_it() {
         watch_cancel(input, &stop);
         assert!(stop.load(Ordering::Acquire));
     }
+}
+
+#[test]
+fn private_request_is_bounded_and_keeps_cancel_byte_for_the_monitor() {
+    let mut packet = link_input::packet(URL).unwrap();
+    packet.push(b'C');
+    let mut reader = std::io::Cursor::new(packet.clone());
+    assert_eq!(link_input::read_packet(&mut reader).unwrap(), URL);
+    let mut marker = [0];
+    reader.read_exact(&mut marker).unwrap();
+    assert_eq!(marker, [b'C']);
+    for invalid in [
+        vec![b'S'],
+        vec![b'S', 0, 0],
+        vec![b'S', 1, 32],
+        vec![b'X', 1, 0, b'a'],
+        packet[..packet.len() - 2].to_vec(),
+    ] {
+        assert!(link_input::read_packet(&invalid[..]).is_err());
+    }
+    assert!(link_input::packet("https://youtu.be/aB_cD-efG12").is_err());
+}
+
+#[test]
+fn downloaded_ogg_and_native_compressed_inputs_keep_exact_encoded_bytes() {
+    let temp = Temp::new();
+    let stop = AtomicBool::new(false);
+    let mut cases: Vec<(&str, &[u8])> = vec![(
+        "ogg",
+        include_bytes!("../../../../../../fixtures/p09/stereo-22050.ogg"),
+    )];
+    if cfg!(windows) {
+        cases.extend([
+            ("mp3", &include_bytes!("../../../../../../fixtures/p09/synthetic.mp3")[..]),
+            ("flac", &include_bytes!("../../../../../../fixtures/p09/synthetic.flac")[..]),
+        ]);
+    }
+    for (extension, bytes) in cases {
+        let target = temp.0.join(format!("score.{extension}"));
+        let url = format!("https://media.example.org/score.{extension}");
+        let receipt = download(&url, &target, &stop, |_, _| {
+            Ok(http::response(200, bytes.to_vec()))
+        })
+        .unwrap();
+        assert_eq!(receipt.bytes, bytes.len());
+        assert_eq!(receipt.digest, sha256(bytes));
+        assert_eq!(fs::read(&target).unwrap(), bytes);
+    }
+    let bad = temp.0.join("truncated.ogg");
+    let bytes = include_bytes!("../../../../../../fixtures/p09/stereo-22050.ogg");
+    assert!(
+        download("https://media.example.org/truncated.ogg", &bad, &stop, |_, _| {
+            Ok(http::response(200, bytes[..bytes.len() - 1].to_vec()))
+        })
+        .is_err()
+    );
+    assert!(!bad.exists());
 }

@@ -243,7 +243,7 @@ fn stdin_cancel_pipe() -> io::Result<(OwnedHandle, File)> {
     let (mut read, mut write) = (null_mut(), null_mut());
     // SAFETY: both newly created handles start non-inheritable. Only the
     // child's read end is put in the existing explicit handle allowlist.
-    checked(unsafe { CreatePipe(&mut read, &mut write, null(), 0) })?;
+    checked(unsafe { CreatePipe(&mut read, &mut write, null(), 16 * 1024) })?;
     let (read, write) = unsafe { (owned(read)?, owned(write)?) };
     checked(unsafe { SetHandleInformation(read.as_raw_handle(), 1, 1) })?;
     Ok((read, File::from(write)))
@@ -450,11 +450,18 @@ impl Process {
     }
 
     pub(in crate::win) fn authorize_cancellable(&mut self) -> io::Result<()> {
+        self.authorize_cancellable_packet(b"S")
+    }
+
+    pub(in crate::win) fn authorize_cancellable_packet(&mut self, packet: &[u8]) -> io::Result<()> {
         use std::io::Write;
+        if packet.is_empty() || packet.len() > 8195 {
+            return Err(io::Error::other("Invalid private request length"));
+        }
         self.cancel_input
             .as_mut()
             .ok_or_else(|| io::Error::other("Missing private cancellation pipe"))?
-            .write_all(b"S")
+            .write_all(packet)
     }
 
     pub(in crate::win) fn request_cooperative_cancel(&mut self) {

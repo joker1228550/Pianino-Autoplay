@@ -10,6 +10,11 @@ on:
       - 'rust/crates/neon/src/bin/profile/recognition_link*'
       - 'rust/crates/neon/src/bin/profile/recognition_link/**'
       - 'rust/crates/neon/src/bin/profile/plan.rs'
+      - 'rust/crates/neon/src/win/recognition*'
+      - 'rust/crates/neon/src/win/recognition/**'
+      - 'rust/crates/neon/src/win/document.rs'
+      - 'rust/crates/neon/src/win/data/process.rs'
+      - 'rust/crates/neon/src/recognition_ui.rs'
       - '.github/workflows/pianino-recognition-link-intake.yml'
   workflow_dispatch:
 
@@ -44,6 +49,8 @@ jobs:
         run: |
           cargo test --frozen -p pianino-neon --bin pianino-profile recognition_link
           cargo test --frozen -p pianino-neon --bin pianino-neon network::
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::link_receipt_tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::command::tests
       - name: Clippy
         run: cargo clippy --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon -- -D warnings
       - name: Check formatting

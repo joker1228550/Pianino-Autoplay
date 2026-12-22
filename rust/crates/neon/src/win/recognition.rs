@@ -104,7 +104,15 @@ enum Task {
     List,
     Change,
     SourceAdd,
-    Plan(PathBuf, Option<Selection>, Options),
+    Plan(PathBuf, Option<Selection>, Options, Option<protocol::DownloadedSource>),
+    Download {
+        url: String,
+        path: PathBuf,
+        root: PathBuf,
+        extension: &'static str,
+        selection: Option<Selection>,
+        options: Options,
+    },
     Verify(Job),
     Checkpoints(Job),
     Export,
@@ -415,7 +423,7 @@ fn put(hwnd: Handle, id: usize, value: &str) {
     }
 }
 
-fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
+fn field_text(hwnd: Handle, id: usize) -> Result<OsString> {
     let child = item(hwnd, id);
     // SAFETY: a local buffer with room for the trailing UTF-16 NUL.
     let n = unsafe { GetWindowTextLengthW(child) };
@@ -427,9 +435,13 @@ fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
     if read != n {
         return Err("Путь изменился. Повторите действие.".into());
     }
-    let p = PathBuf::from(OsString::from_wide(&buf[..read as usize]));
+    Ok(OsString::from_wide(&buf[..read as usize]))
+}
+
+fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
+    let p = PathBuf::from(field_text(hwnd, id)?);
     if !p.is_absolute() {
-        return Err("Нужен абсолютный путь, не URL и не относительное имя.".into());
+        return Err("Укажите полный локальный путь.".into());
     }
     Ok(p)
 }
@@ -782,6 +794,81 @@ impl Panel {
         Ok(())
     }
 
+    fn begin_plan(
+        &mut self,
+        hwnd: Handle,
+        wav: PathBuf,
+        selection: Option<Selection>,
+        downloaded: Option<protocol::DownloadedSource>,
+    ) -> Result<()> {
+        let mut a = args("--recognition-options-plan", self.root()?);
+        a.push(wav.as_os_str().to_owned());
+        a.extend(
+            selection
+                .unwrap_or(Selection {
+                    start_us: 0,
+                    end_us: None,
+                })
+                .arguments()
+                .into_iter()
+                .map(Into::into),
+        );
+        a.push(self.options.encode().into());
+        self.proposal = None;
+        self.submit(Task::Plan(wav, selection, self.options, downloaded), a)?;
+        notice(
+            hwnd,
+            "Проверяются исходник и выбранный фрагмент записи… Можно отменить.",
+        );
+        Ok(())
+    }
+
+    fn begin_link(
+        &mut self,
+        hwnd: Handle,
+        url: String,
+        root: PathBuf,
+        selection: Option<Selection>,
+    ) -> Result<()> {
+        self.proposal = None;
+        let (extension, packet) = crate::network::recognition_link_request(&url)?;
+        let Some(target) = document::pick_recognition_audio(hwnd, self.ci, extension)? else {
+            notice(hwnd, "Получение аудио не запущено.");
+            return Ok(());
+        };
+        if self.root.as_ref() != Some(&root)
+            || path(hwnd, ROOT).ok().as_ref() != Some(&root)
+            || field_text(hwnd, WAV)?.to_str() != Some(url.as_str())
+            || selected_range(hwnd)? != selection
+        {
+            return Err("Выбор изменился. Повторите проверку.".into());
+        }
+        if target.starts_with(&root) {
+            return Err("Сохраните исходник вне служебной папки очереди.".into());
+        }
+        let a = vec!["--recognition-link-download-stdin".into(), target.as_os_str().to_owned()];
+        let (work, cancel) = command::spawn_link(
+            self.exe.clone(),
+            a,
+            packet,
+            Duration::from_secs(240),
+        )?;
+        self.pending = Some(Pending {
+            task: Task::Download {
+                url,
+                path: target,
+                root,
+                extension,
+                selection,
+                options: self.options,
+            },
+            work,
+            cancel: Some(cancel),
+        });
+        notice(hwnd, "Получение и проверка аудио по HTTPS… Можно отменить.");
+        Ok(())
+    }
+
     fn refresh(&mut self) -> Result<()> {
         let a = args("--recognition-list", self.root()?);
         self.checked_cache = None;
@@ -938,27 +1025,13 @@ impl Panel {
             }
             match id {
                 PLAN => {
-                    let wav = path(hwnd, WAV)?;
                     let selection = selected_range(hwnd)?;
-                    let mut a = args("--recognition-options-plan", &root);
-                    a.push(wav.as_os_str().to_owned());
-                    a.extend(
-                        selection
-                            .unwrap_or(Selection {
-                                start_us: 0,
-                                end_us: None,
-                            })
-                            .arguments()
-                            .into_iter()
-                            .map(Into::into),
-                    );
-                    a.push(self.options.encode().into());
-                    self.proposal = None;
-                    self.submit(Task::Plan(wav, selection, self.options), a)?;
-                    notice(
-                        hwnd,
-                        "Проверяются исходник и выбранный фрагмент записи… Можно отменить.",
-                    );
+                    let raw = field_text(hwnd, WAV)?;
+                    if let Some(url) = raw.to_str().filter(|text| text.contains("://")) {
+                        self.begin_link(hwnd, url.to_owned(), root, selection)?;
+                    } else {
+                        self.begin_plan(hwnd, path(hwnd, WAV)?, selection, None)?;
+                    }
                 }
                 ADD => {
                     let wav = path(hwnd, WAV)?;
@@ -1206,6 +1279,7 @@ impl Panel {
         }
         if self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             let pending = self.pending.take().expect("finished");
+            let cancel_requested = pending.cancel.as_ref().is_some_and(|c| c.requested());
             let result = pending
                 .work
                 .join()
@@ -1239,7 +1313,55 @@ impl Panel {
                     self.fresh = false;
                     notice(hwnd, &err);
                 }
-                (Task::Plan(path, selection, options), Ok(text)) => {
+                (
+                    Task::Download {
+                        url,
+                        path: target,
+                        root,
+                        extension,
+                        selection,
+                        options,
+                    },
+                    Ok(text),
+                ) => {
+                    self.proposal = None;
+                    let result = (|| {
+                        let downloaded = protocol::DownloadedSource::parse(&text, extension)?;
+                        if self.root.as_ref() != Some(&root)
+                            || path(hwnd, ROOT).ok().as_ref() != Some(&root)
+                            || field_text(hwnd, WAV)?.to_str() != Some(url.as_str())
+                            || selected_range(hwnd)? != selection
+                            || self.options != options
+                        {
+                            return Err("Исходник сохранён, но выбор изменился. Откройте файл явно.".into());
+                        }
+                        put(hwnd, WAV, target.to_str().ok_or("Путь не подтверждён.")?);
+                        if cancel_requested {
+                            notice(hwnd, "Исходник успел сохраниться. Проверка не запущена.");
+                        } else {
+                            self.begin_plan(hwnd, target, selection, Some(downloaded))?;
+                        }
+                        Ok::<(), String>(())
+                    })();
+                    if let Err(error) = result {
+                        notice(hwnd, &error);
+                    }
+                }
+                (Task::Download { .. }, Err(error)) => {
+                    self.proposal = None;
+                    notice(hwnd, &error);
+                }
+                (Task::Plan(_, _, _, _), Err(error)) => {
+                    self.proposal = None;
+                    notice(hwnd, &error);
+                }
+                (Task::Plan(path, selection, options, downloaded), Ok(text)) => {
+                    if downloaded.as_ref().is_some_and(|source| !source.matches_plan(&text)) {
+                        self.proposal = None;
+                        notice(hwnd, "Полученный файл изменился. Повторите проверку явно.");
+                        self.update(hwnd);
+                        return;
+                    }
                     match self.engine.and_then(|engine| {
                         protocol::input_plan_options(
                             &text,
@@ -1507,7 +1629,7 @@ fn controls() -> [Control; 38] {
         c(
             204,
             "STATIC",
-            "Локальная запись (WAV, MP3, FLAC, OGG/Vorbis):",
+            "Аудио: файл или прямая HTTPS-ссылка (WAV/MP3/FLAC/OGG):",
             0,
             [16, 144, 732, 23],
         ),
@@ -1842,6 +1964,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x10 => {
+            if PANEL.with(|slot| slot.try_borrow().is_err()) {
+                return 0;
+            }
             if !model_manager::close_guard() {
                 notice(hwnd, "Дождитесь завершения операции с моделями.");
                 return 0;
