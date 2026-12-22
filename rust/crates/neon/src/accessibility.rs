@@ -267,6 +267,23 @@ impl Node {
             text: None,
         }
     }
+    /// A COM object caches its interface slots. Reuse only the same
+    /// semantic identity, parent and interface shape; not obsolete authority.
+    pub(crate) fn same_provider(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.parent == other.parent
+            && self.identity == other.identity
+            && self.role == other.role
+            && self.invoke == other.invoke
+            && self.toggle.is_some() == other.toggle.is_some()
+            && self.value.is_some() == other.value.is_some()
+            && self.range.is_some() == other.range.is_some()
+            && self.scroll.is_some() == other.scroll.is_some()
+            && self.selected.is_some() == other.selected.is_some()
+            && self.scroll_item == other.scroll_item
+            && self.text.is_some() == other.text.is_some()
+    }
+
     pub fn button(id: impl Into<String>, name: impl Into<String>, bounds: Bounds) -> Self {
         let mut n = Self::new(id, name, Role::Button, bounds);
         n.focusable = true;
@@ -280,6 +297,12 @@ pub struct Scene {
     pub nodes: Vec<Node>,
 }
 impl Scene {
+    pub(crate) fn same_topology(&self, other: &Self) -> bool {
+        self.context == other.context
+            && self.nodes.len() == other.nodes.len()
+            && self.nodes.iter().zip(&other.nodes).all(|(a, b)| a.same_provider(b))
+    }
+
     pub fn node(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
     }
@@ -334,42 +357,46 @@ pub struct Published {
 }
 impl Published {
     pub fn publish(&mut self, next: Scene) -> bool {
+        self.replace(next).is_some()
+    }
+
+    /// Move the new snapshot, returning the old one for event comparison.
+    /// Stable topology needs no fresh indices, strings or ticket serials.
+    pub(crate) fn replace(&mut self, next: Scene) -> Option<Scene> {
         if !next.valid() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
             self.close();
-            return false;
+            return None;
+        }
+        if self.live && self.scene.same_topology(&next) {
+            return Some(std::mem::replace(&mut self.scene, next));
         }
         let same = self.live && self.scene.context == next.context;
-        let old: BTreeMap<_, _> = self
-            .scene
-            .nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
         let mut tickets = BTreeMap::new();
-        for node in &next.nodes {
+        let mut indices = BTreeMap::new();
+        for (index, node) in next.nodes.iter().enumerate() {
             let reuse = self.tickets.get(&node.id).copied().filter(|_| {
-                node.id == "pianino.studio"
-                    || same
-                        && old.get(node.id.as_str()).is_some_and(|old| {
-                            old.identity == node.identity && old.role == node.role
-                        })
+                (node.id == "pianino.studio" || same)
+                    && self
+                        .indices
+                        .get(&node.id)
+                        .and_then(|i| self.scene.nodes.get(*i))
+                        .is_some_and(|old| old.same_provider(node))
             });
             let serial = reuse.unwrap_or_else(|| {
                 self.serial += 1;
                 self.serial
             });
             tickets.insert(node.id.clone(), serial);
+            indices.insert(node.id.clone(), index);
         }
-        self.indices = next
-            .nodes
-            .iter()
-            .enumerate()
-            .map(|(i, n)| (n.id.clone(), i))
-            .collect();
-        self.scene = next;
+        self.indices = indices;
         self.tickets = tickets;
         self.live = true;
-        true
+        Some(std::mem::replace(&mut self.scene, next))
+    }
+
+    pub(crate) fn live_serials(&self) -> impl Iterator<Item = u32> + '_ {
+        self.tickets.values().copied()
     }
     pub fn ticket(&self, id: &str) -> Option<Ticket> {
         self.live.then_some(()).and_then(|()| {
@@ -666,6 +693,59 @@ mod tests {
         s.nodes[1].id = "pianino.studio".into();
         assert!(!s.valid());
     }
+    #[test]
+    fn moved_scene_reuses_indices_and_retires_changed_capabilities() {
+        let mut p = Published::default();
+        let mut s = scene("one");
+        assert!(p.publish(s.clone()));
+        let root = p.ticket("pianino.studio").unwrap();
+        let action = p.ticket("source.action.save").unwrap();
+        for n in 0..1000 {
+            s.nodes[1].bounds.x = f64::from(n);
+            s.nodes[1].enabled = n % 2 == 0;
+            s.nodes[1].name = format!("Сохранить {n}");
+            let old = p.replace(s.clone()).unwrap();
+            assert_eq!(old.nodes[1].id, s.nodes[1].id);
+            assert_eq!(p.ticket(&action.id).unwrap(), action);
+            assert_eq!(p.resolve(&action).unwrap().bounds.x, f64::from(n));
+            assert_eq!(p.serial, 2);
+        }
+        s.nodes[1].invoke = false;
+        s.nodes[1].toggle = Some(false);
+        assert!(p.publish(s.clone()));
+        assert!(p.resolve(&action).is_none());
+        let next = p.ticket(&action.id).unwrap();
+        s.nodes[1].toggle = Some(true);
+        assert!(p.publish(s.clone()));
+        assert_eq!(p.ticket(&action.id).unwrap(), next);
+        s.context = "two".into();
+        assert!(p.publish(s));
+        assert!(p.resolve(&next).is_none());
+        assert!(p.resolve(&root).is_some());
+        assert_eq!(p.live_serials().count(), 2);
+    }
+
+    #[test]
+    fn moved_scene_reorders_without_resurrecting_removed_elements() {
+        let mut p = Published::default();
+        let mut s = scene("list");
+        s.nodes.push(Node::button("other", "Другая", Bounds::default()));
+        assert!(p.publish(s.clone()));
+        let first = p.ticket("source.action.save").unwrap();
+        let second = p.ticket("other").unwrap();
+        s.nodes.swap(1, 2);
+        assert!(p.publish(s.clone()));
+        assert_eq!(p.resolve(&first).unwrap().name, "Сохранить");
+        assert_eq!(p.resolve(&second).unwrap().name, "Другая");
+        s.nodes.remove(1);
+        assert!(p.publish(s.clone()));
+        assert!(p.resolve(&second).is_none());
+        s.nodes.push(Node::button("other", "Другая", Bounds::default()));
+        assert!(p.publish(s));
+        assert!(p.resolve(&second).is_none());
+        assert!(p.resolve(&first).is_some());
+    }
+
     #[test]
     fn exhausted_or_invalid_publication_closes_every_previous_reference() {
         let mut p = Published::default();

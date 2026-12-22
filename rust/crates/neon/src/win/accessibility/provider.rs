@@ -53,12 +53,17 @@ fn identity(p: *mut Interface) -> Result<&'static Object, Hr> {
     }
 }
 
-fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
+fn on_owner_thread(p: *mut Interface) -> Result<&'static Object, Hr> {
     let o = object(p).ok_or(POINTER)?;
     // SAFETY: a scalar thread query has no ownership side effects.
     if unsafe { ffi::GetCurrentThreadId() } != o.bridge.thread {
         return Err(WRONG_THREAD);
     }
+    Ok(o)
+}
+
+fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
+    let o = on_owner_thread(p)?;
     let mut node = o
         .bridge
         .lock()
@@ -370,11 +375,36 @@ extern "system" fn property(p: *mut Interface, id: i32, out: *mut Variant) -> Hr
                 }),
             );
         }
-        let (o, node) = match live(p) {
-            Ok(v) => v,
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
-        match property_value(&node, id, o.bridge.hwnd) {
+        let state = o.bridge.lock();
+        let Some(node) = state.resolve(&o.ticket) else {
+            return UNAVAILABLE;
+        };
+        // Read only the requested property, rather than cloning all text,
+        // help, ranges and document data on every UIA query.
+        let value = if o.bridge.hwnd == 0 {
+            property_value(node, id, o.bridge.hwnd)
+        } else {
+            let hwnd = o.bridge.hwnd;
+            match id {
+                30008 => Ok(Variant::boolean(
+                    node.focused
+                        && unsafe { ffi::GetFocus() == hwnd && ffi::GetForegroundWindow() == hwnd },
+                )),
+                30010 => Ok(Variant::boolean(
+                    node.enabled && unsafe { ffi::IsWindowEnabled(hwnd) != 0 },
+                )),
+                30022 => Ok(Variant::boolean(
+                    node.offscreen
+                        || unsafe { ffi::IsIconic(hwnd) != 0 || ffi::IsWindowVisible(hwnd) == 0 },
+                )),
+                _ => property_value(node, id, hwnd),
+            }
+        };
+        match value {
             Ok(v) => write(out, v),
             Err(e) => e,
         }

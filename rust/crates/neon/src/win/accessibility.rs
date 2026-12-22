@@ -98,7 +98,7 @@ impl Bridge {
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Box<(Node, Node)>, i32),
+    Property(Ticket, Arc<(Node, Node)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
@@ -191,7 +191,7 @@ pub fn capture(hwnd: Handle, app: &App) -> Frame {
     Frame(capture.then(|| scene::build(hwnd, app)))
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     let (mut kind, mut qualifier) = (0, 0);
@@ -201,7 +201,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         return;
     }
     let mut state = Published::default();
-    if !state.publish(frame.scene.clone()) {
+    if !state.publish(std::mem::take(&mut frame.scene)) {
         return;
     }
     let bridge = Arc::new(Bridge {
@@ -225,7 +225,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
     });
 }
 pub fn publish(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     RUNTIME.with(|slot| {
@@ -239,27 +239,28 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
-        let old = std::mem::take(&mut r.frame.scene);
-        if !state.publish(frame.scene.clone()) {
+        let Some(old) = state.replace(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
+            r.retired.extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
             return;
-        }
+        };
         let next = &state.scene;
-        let structural = old.context != next.context
-            || old.nodes.len() != next.nodes.len()
-            || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
-                a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
-            });
+        let structural = !old.same_topology(next);
         if structural {
             r.events.retain(|e| !matches!(e, Event::Structure));
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
+        if (previous_focus != next_focus
+            || structural
+                && next_focus.is_some_and(|id| {
+                    old.context != next.context
+                        || old.node(id).zip(next.node(id)).is_none_or(|(a, b)| !a.same_provider(b))
+                }))
             && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
@@ -267,9 +268,20 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         // Animation positions, playhead frames, and hover are intentionally
         // absent. Only semantic values used by an assistive client raise events.
-        let old_nodes: BTreeMap<_, _> = old.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-        for node in &next.nodes {
-            let Some(&before) = old_nodes.get(node.id.as_str()) else {
+        // Structural replacements have their own event. Do not create a
+        // new COM object just to announce a value from an obsolete node.
+        let old_nodes: Option<BTreeMap<_, _>> = structural
+            .then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
+        for (index, node) in next.nodes.iter().enumerate() {
+            let before = if let Some(old_nodes) = &old_nodes {
+                old_nodes.get(node.id.as_str()).copied()
+            } else {
+                old.nodes.get(index)
+            };
+            let Some(before) = before.filter(|before| {
+                (node.id == "pianino.studio" || old.context == next.context)
+                    && before.same_provider(node)
+            }) else {
                 continue;
             };
             let Some(ticket) = state.ticket(&node.id) else {
@@ -311,13 +323,11 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
                 ),
             ];
+            let mut pair = None;
             for (property, changed) in changes {
                 if changed && r.events.len() < 128 {
-                    r.events.push(Event::Property(
-                        ticket.clone(),
-                        Box::new((before.clone(), node.clone())),
-                        property,
-                    ));
+                    let pair = pair.get_or_insert_with(|| Arc::new((before.clone(), node.clone())));
+                    r.events.push(Event::Property(ticket.clone(), Arc::clone(pair), property));
                 }
             }
             if before.selected != node.selected
@@ -330,20 +340,18 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        let live_serials: std::collections::BTreeSet<_> = next
-            .nodes
-            .iter()
-            .filter_map(|n| state.ticket(&n.id).map(|t| t.serial))
-            .collect();
-        let stale: Vec<_> = r
-            .objects
-            .keys()
-            .copied()
-            .filter(|serial| !live_serials.contains(serial))
-            .collect();
-        for serial in stale {
-            if let Some(p) = r.objects.remove(&serial) {
-                r.retired.push(p);
+        if structural {
+            let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
+            let stale: Vec<_> = r
+                .objects
+                .keys()
+                .copied()
+                .filter(|serial| !live_serials.contains(serial))
+                .collect();
+            for serial in stale {
+                if let Some(p) = r.objects.remove(&serial) {
+                    r.retired.push(p);
+                }
             }
         }
         r.frame = frame;
@@ -375,9 +383,6 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     Some(result)
 }
 fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::Interface {
-    let Some(node) = bridge.lock().resolve(ticket).cloned() else {
-        return null_mut();
-    };
     RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return null_mut();
@@ -385,10 +390,14 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
         let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
             return null_mut();
         };
+        let state = bridge.lock();
+        let Some(node) = state.resolve(ticket) else {
+            return null_mut();
+        };
         let ptr = *r
             .objects
             .entry(ticket.serial)
-            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), &node));
+            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), node));
         provider::retain(ptr, kind)
     })
 }
