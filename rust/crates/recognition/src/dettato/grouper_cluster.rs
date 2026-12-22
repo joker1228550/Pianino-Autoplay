@@ -306,9 +306,8 @@ fn linkage_active(
         }
         let i = *chain.last().ok_or(INVALID)?;
         let previous = chain.len().checked_sub(2).map(|k| chain[k]);
-        let mut nearest = previous.unwrap_or_else(|| {
-            if active[0] == i { active[1] } else { active[0] }
-        });
+        let mut nearest =
+            previous.unwrap_or_else(|| if active[0] == i { active[1] } else { active[0] });
         let mut best = distances.get(i, nearest);
         for &j in &active {
             if j != i {

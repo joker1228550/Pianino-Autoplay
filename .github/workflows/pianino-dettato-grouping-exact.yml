@@ -34,7 +34,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Exact legacy and candidate partitions and real route rejection controls
         run: |
           cargo test --release --frozen -p pianino-recognition --lib
@@ -42,7 +44,9 @@ jobs:
           PIANINO_DETTATO_GROUPING_OPT=1 cargo test --release --frozen -p pianino-recognition --features frontend-research --lib
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_grouping_ab.py' -v
       - name: Actual five-pair dense grouping benchmark
-        run: cargo test --release --frozen -p pianino-recognition --lib measured_exact_grouping -- --ignored --nocapture
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_grouping -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_refinement -- --ignored --nocapture
       - name: Strict lint
         run: cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
       - name: Exact format
@@ -71,7 +75,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Build actual native model host
         working-directory: rust
         run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
