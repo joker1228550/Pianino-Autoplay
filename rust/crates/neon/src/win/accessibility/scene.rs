@@ -26,6 +26,11 @@ pub(super) enum Command {
     Compact(music::quick::Command),
     CompactSong(crate::library::Id),
     CompactScroll,
+    CompactEdit {
+        kind: music::quick::EditKind,
+        revision: u64,
+        action: music::quick::EditAction,
+    },
     GameEntry,
     P09Entry,
     P09 {
@@ -156,6 +161,14 @@ impl Builder<'_> {
         );
     }
     fn studio(&mut self) {
+        if self.layout.quick_count(self.app) != 0
+            && (self.app.quick_music.more || self.app.quick_music.edit_kind().is_some())
+        {
+            // The visible modal replaces the underlying interaction tree.
+            // Retained transport and list commands must not leak through.
+            self.compact();
+            return;
+        }
         let mut sound = Node::button(
             "studio.sound",
             "Звучание",
@@ -220,6 +233,7 @@ impl Builder<'_> {
             );
             let rate = f64::from(pianino_preview::RATE);
             let end = self.app.duration.saturating_sub(1);
+            n.range_continuous = true;
             n.range = Some(Range {
                 value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
                 min: 0.,
@@ -287,18 +301,67 @@ impl Builder<'_> {
             return;
         }
         let p = &self.app.quick_music;
-        if p.searching || p.rename.is_some() {
+        if let Some(kind) = p.edit_kind() {
+            use quick::{EditAction as E, EditKind as K};
+            let revision = p.edit_revision();
+            let mut parent = Node::new(
+                "studio.compact",
+                "Редактор композиции",
+                Role::Pane,
+                self.layout.accessible_compact_panel(),
+            );
+            parent.help = if p.message.is_empty() {
+                format!("Найдено: {}", p.len())
+            } else {
+                p.message.clone()
+            };
+            self.add(parent, None);
+            for (action, bounds) in self.layout.accessible_compact_editor() {
+                let (id, label) = match action {
+                    E::Value if kind == K::Search => ("value", "Поиск по названию"),
+                    E::Value => ("value", "Новое название"),
+                    E::Accept if kind == K::Search => ("accept", "Применить поиск"),
+                    E::Accept => ("accept", "Сохранить название"),
+                    E::Cancel => ("cancel", "Отменить редактирование"),
+                };
+                let mut n = if action == E::Value {
+                    let mut n = Node::new(
+                        format!("studio.compact.editor.{id}"),
+                        label,
+                        Role::Edit,
+                        bounds,
+                    );
+                    n.value = Some(p.edit_value().unwrap_or("").into());
+                    n.focusable = true;
+                    n
+                } else {
+                    Node::button(format!("studio.compact.editor.{id}"), label, bounds)
+                };
+                n.parent = "studio.compact".into();
+                n.identity = format!("{kind:?}:{revision}");
+                n.enabled = p.can_open();
+                n.focused = self.app.focus == Some(quick::FOCUS) && p.edit_focus == action;
+                self.add(
+                    n,
+                    Some(Command::CompactEdit {
+                        kind,
+                        revision,
+                        action,
+                    }),
+                );
+            }
             return;
         }
         let mut list = Node::new(
             "studio.compact",
             "Компактный список композиций",
-            Role::List,
+            if p.more { Role::Pane } else { Role::List },
             self.layout.accessible_compact_panel(),
         );
         let first = p.page_start(count);
         if !p.more {
             list.scroll = Some(Scroll::new(first, count, p.len()));
+            list.selection_required = p.len() != 0;
         }
         self.add(list, (!p.more).then_some(Command::CompactScroll));
         for (cmd, bounds) in self.layout.accessible_compact_actions(self.app) {
@@ -313,9 +376,18 @@ impl Builder<'_> {
                 C::Undo => "undo",
                 C::Library => "library",
                 C::Performance => "performance",
+                C::Dismiss => "dismiss",
                 _ => continue,
             };
-            let mut n = Node::button(format!("studio.compact.{id}"), p.label(cmd), bounds);
+            let mut n = Node::button(
+                format!("studio.compact.{id}"),
+                if cmd == C::Dismiss {
+                    "Закрыть меню"
+                } else {
+                    p.label(cmd)
+                },
+                bounds,
+            );
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
             if matches!(
@@ -337,14 +409,11 @@ impl Builder<'_> {
         if p.more {
             return;
         }
-        for index in 0..p.len() {
+        for index in p.viewport_indices(count) {
             let Some(song) = p.item(index) else {
                 continue;
             };
             let selected = p.selected == Some(song.id);
-            if !(first..first + count).contains(&index) && !selected {
-                continue;
-            }
             let bounds = self.layout.accessible_compact_row(self.app, index);
             let mut n = Node::button(
                 format!("studio.compact.song.{}", song.id),
@@ -1161,6 +1230,16 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
+    if context == "studio" && layout.quick_count(app) != 0 {
+        if let Some(kind) = app.quick_music.edit_kind() {
+            identity.push_str(&format!(
+                ":compact-edit:{kind:?}:{}",
+                app.quick_music.edit_revision()
+            ));
+        } else if app.quick_music.more {
+            identity.push_str(":compact-menu");
+        }
+    }
     if context == "game"
         && let Some(panel) = &app.game.acapella
     {
