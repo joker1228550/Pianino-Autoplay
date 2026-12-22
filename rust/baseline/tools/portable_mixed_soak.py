@@ -98,32 +98,58 @@ class Soak(NativeProof):
                            samples=[],captures=[],clean_exits=0,physical_audio=False,physical_game=False,
                            full_T24_accepted=False,clean_os_install_verified=False)
 
+    # The base historical soak remains unchanged. The explicit T24
+    # subclass adds a real manual-recording session around this workload.
+    def configure(self, work):
+        pass
+
+    def begin_workload(self):
+        pass
+
+    def end_workload(self):
+        pass
+
+    def finish_workload(self):
+        pass
+
+    def observe_phase(self,index,phase,origin,resources):
+        # The ordinary acceptance workload never takes extra samples.
+        # An isolated diagnostic subclass may localize a resource failure.
+        pass
+
     def cycle(self,index,origin,resources):
         started=time.monotonic()
+        self.observe_phase(index,"before-start",origin,resources)
         self.key(113) # F2, actual local keyboard command in the owned window
         self.wait(lambda:self.metric(740)==2,"local transport running")
         generation=self.metric(741)
         require(generation>0,"No active run identity")
+        self.observe_phase(index,"playing",origin,resources)
         time.sleep(.2)
         self.key(114)
         self.wait(lambda:self.metric(740)==3,"local transport paused")
         require(self.metric(741)==generation,"Pause changed run identity")
+        self.observe_phase(index,"paused",origin,resources)
         time.sleep(.15)
         self.key(114)
         self.wait(lambda:self.metric(740)==2,"local transport resumed")
         require(self.metric(741)==generation,"Resume changed run identity")
+        self.observe_phase(index,"resumed",origin,resources)
         time.sleep(.2)
         self.key(115)
         self.wait(lambda:self.metric(740)==4 and self.metric(744)==0
                   and self.ui.text(self.hwnd)=="Pianino Studio | M1 | Stopped","local transport fully stopped")
+        self.observe_phase(index,"stopped",origin,resources)
         self.key(0x24) # Home opens HUD settings as in desktop_settings_window.py
         self.wait(lambda:self.metric(710)==1,"HUD draft opened")
+        self.observe_phase(index,"hud-open",origin,resources)
         self.key(0x27)
         self.key(27)
         self.wait(lambda:self.metric(710)==0 and self.metric(740)==4,"HUD draft cancelled")
         require(not self.profile.exists(),"Cancelled HUD draft wrote profile")
         require(self.midi.read_bytes()==fixture_bytes(),"Fixture MIDI changed")
         require(self.metric(43)==0 and self.sound(80)==0,"Unexpected preview or audio panel")
+        self.observe_phase(index,"hud-cancelled",origin,resources)
         row=resources.sample()
         row.update(cycle=index,elapsed_ms=round((time.monotonic()-origin)*1000),
                    action_ms=round((time.monotonic()-started)*1000),run_id=generation,
@@ -145,6 +171,15 @@ class Soak(NativeProof):
         before=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
         self.evidence["inventory_before"]=before
         self.exe,self.bank=bundle/"Pianino_Studio.exe",bundle/"bank.bin"
+        self.run_workload(private,work,seconds)
+        after=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
+        self.evidence["inventory_after"]=after
+        require(after==before,"Portable changed")
+        self.evidence["passed"]=True
+
+    def run_workload(self,private,work,seconds):
+        # Shared actual workload. Only the caller may certify package
+        # provenance; development smoke cannot stand in for Portable.
         self.midi=private/"fixture.mid"
         self.midi.write_bytes(fixture_bytes())
         self.profile=work/"desktop-settings.v1"
@@ -152,6 +187,7 @@ class Soak(NativeProof):
             (work/folder).mkdir()
         self.extra_environment=dict(APPDATA=str(work/"Roaming"),TEMP=str(work/"Temp"),TMP=str(work/"Temp"),
                                     PIANINO_RECOVERY_DIR=str(work/"Versions"))
+        self.configure(work)
         self.launch(work,self.profile)
         self.ui.foreground(self.hwnd)
         self.handle=self.ui.open_process(0x00101410,False,self.process.pid)
@@ -165,6 +201,7 @@ class Soak(NativeProof):
                 "Fixture or initial transport differs")
         self.evidence.update(pid=self.process.pid,hwnd=int(self.hwnd),requested_seconds=seconds,
                              exe_sha256=hashlib.sha256(self.exe.read_bytes()).hexdigest())
+        self.begin_workload()
         origin=time.monotonic()
         resources=Resources(self.handle)
         index=0
@@ -179,17 +216,38 @@ class Soak(NativeProof):
                 time.sleep(remaining)
         self.evidence["elapsed_ms"]=round((time.monotonic()-origin)*1000)
         require(self.evidence["elapsed_ms"]>=seconds*1000-1,"Soak ended early")
+        self.end_workload()
         self.capture("soak-final.png")
         self.close()
         require(self.ui.wait_process(self.handle,0)==0,"Retained process handle not signalled")
-        after=inventory(payload.retained_files(bundle,self.portable.files,self.portable.schema))
-        self.evidence["inventory_after"]=after
-        require(after==before and self.midi.read_bytes()==fixture_bytes(),"Portable or source changed")
+        require(self.midi.read_bytes()==fixture_bytes(),"Source MIDI changed")
+        self.finish_workload()
         summary=resource_summary(self.evidence["samples"])
         self.evidence["resources"]=summary
         require(summary["private_growth_within_10_percent"] and summary["handle_medians_not_increased"],
                 "Short resource screen exceeded limits; retain raw evidence")
-        self.evidence["passed"]=True
+
+
+def execute(proof, seconds):
+    require(60 <= seconds <= 28800, "Use a bounded 60–28800 second fixture run")
+    with tempfile.TemporaryDirectory(prefix="pianino-soak-") as temp:
+        try:
+            proof.run(Path(temp).resolve(strict=True), seconds)
+        except BaseException as error:
+            proof.evidence["failure"] = f"{type(error).__name__}: {error}"
+            raise
+        finally:
+            if proof.process is not None and proof.process.poll() is None:
+                proof.process.kill()
+                proof.process.wait(timeout=10)
+            if proof.handle is not None:
+                proof.ui.close_handle(proof.handle)
+            (proof.output/"result.json").write_text(
+                json.dumps(proof.evidence, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    print("MIXED_SOAK_PASS", json.dumps({
+        "cycles": len(proof.evidence["samples"]),
+        "elapsed_ms": proof.evidence["elapsed_ms"],
+        "resources": proof.evidence["resources"]}), flush=True)
 
 
 def main():
@@ -202,22 +260,7 @@ def main():
     a=p.parse_args()
     require(60<=a.seconds<=28800,"Use a bounded 60–28800 second fixture run")
     proof=Soak(a.archive,a.commit,a.sha256,a.output)
-    with tempfile.TemporaryDirectory(prefix="pianino-soak-") as temp:
-        try:
-            proof.run(Path(temp).resolve(strict=True),a.seconds)
-        except BaseException as error:
-            proof.evidence["failure"]=f"{type(error).__name__}: {error}"
-            raise
-        finally:
-            if proof.process is not None and proof.process.poll() is None:
-                proof.process.kill()
-                proof.process.wait(timeout=10)
-            if proof.handle is not None:
-                proof.ui.close_handle(proof.handle)
-            (proof.output/"result.json").write_text(json.dumps(proof.evidence,indent=2,allow_nan=False)+"\n",
-                                                   encoding="utf-8")
-    print("MIXED_SOAK_PASS",json.dumps({"cycles":len(proof.evidence["samples"]),
-          "elapsed_ms":proof.evidence["elapsed_ms"],"resources":proof.evidence["resources"]}),flush=True)
+    execute(proof, a.seconds)
 
 
 if __name__=="__main__":

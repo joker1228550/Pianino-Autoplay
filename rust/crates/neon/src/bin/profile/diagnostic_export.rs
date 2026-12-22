@@ -65,21 +65,42 @@ fn queue(profile: &Path) -> String {
     text
 }
 
-fn journal_name(name: &str) -> bool {
-    let Some(value) = name
-        .strip_prefix("session-")
-        .and_then(|s| s.strip_suffix(".pndiag"))
-    else {
-        return false;
-    };
+fn journal_part(name: &str) -> Option<(String, usize)> {
+    let value = name.strip_prefix("session-")?.strip_suffix(".pndiag")?;
     let parts: Vec<_> = value.split('-').collect();
-    parts.len() == 3
-        && parts.iter().zip([32, 8, 2]).all(|(part, len)| {
+    if !matches!(parts.len(), 3 | 4)
+        || !parts.iter().take(3).zip([32, 8, 2]).all(|(part, len)| {
             part.len() == len
                 && part
                     .bytes()
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         })
+    {
+        return None;
+    }
+    let segment = if parts.len() == 4 {
+        let suffix = parts[3].strip_prefix('s')?;
+        if suffix.len() != 2
+            || !suffix
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return None;
+        }
+        let index = usize::from(u8::from_str_radix(suffix, 16).ok()?);
+        if index == 0 || index >= diagnostics::MAX_SEGMENTS {
+            return None;
+        }
+        index
+    } else {
+        0
+    };
+    Some((parts[..3].join("-"), segment))
+}
+
+#[cfg(test)]
+fn journal_name(name: &str) -> bool {
+    journal_part(name).is_some()
 }
 
 fn runtime(profile: &Path) -> Result<String> {
@@ -91,43 +112,96 @@ fn runtime(profile: &Path) -> Result<String> {
         return Ok(text);
     }
     let guard = destination::Directory::acquire(&directory)?;
-    let mut names = Vec::new();
+    let mut names = BTreeMap::<String, Vec<(usize, std::path::PathBuf)>>::new();
+    let mut resources = BTreeMap::<String, std::path::PathBuf>::new();
     let mut skipped = 0usize;
-    for entry in fs::read_dir(&directory).map_err(|_| BAD)? {
-        if names.len() + skipped >= MAX_FILES {
+    for (scanned, entry) in fs::read_dir(&directory).map_err(|_| BAD)?.enumerate() {
+        if scanned >= MAX_FILES {
             return Err("Слишком много журналов; сохранённые журналы не урезаны.".into());
         }
         let entry = entry.map_err(|_| BAD)?;
         let name = entry.file_name();
-        if name.to_str().is_some_and(journal_name) {
-            names.push(entry.path());
+        if let Some((identity, part)) = name.to_str().and_then(journal_part) {
+            names
+                .entry(identity)
+                .or_default()
+                .push((part, entry.path()));
+        } else if let Some((identity, 0)) = name
+            .to_str()
+            .and_then(|name| name.strip_suffix(".pnresource"))
+            .and_then(|stem| journal_part(&format!("{stem}.pndiag")))
+        {
+            resources.insert(identity, entry.path());
         } else {
             skipped += 1;
         }
     }
-    names.sort_unstable();
     let mut seen = BTreeSet::new();
     let mut included = 0usize;
     let mut duplicate = 0usize;
     let mut incomplete = 0usize;
     let mut unavailable = 0usize;
     let mut records = 0usize;
-    for path in names {
+    for (identity, mut parts) in names {
+        parts.sort_unstable_by_key(|(part, _)| *part);
+        if parts.len() > diagnostics::MAX_SEGMENTS
+            || parts
+                .iter()
+                .enumerate()
+                .any(|(index, (part, _))| index != *part)
+        {
+            unavailable += 1;
+            continue;
+        }
         guard.check()?;
-        let Ok(bytes) = read(&path, diagnostics::MAX_EXPORT as u64) else {
+        let limit = if parts.len() == 1 {
+            diagnostics::MAX_EXPORT as u64
+        } else {
+            diagnostics::MAX_RAW_BYTES
+        };
+        let files = parts
+            .iter()
+            .map(|(_, path)| read(path, limit))
+            .collect::<Result<Vec<_>>>();
+        let Ok(files) = files else {
             unavailable += 1;
             continue;
         };
-        let digest = sha256(&bytes);
+        // Dedupe an exact whole chain, never individual segments. Comments
+        // use a different extension and cannot enter this read path.
+        let digest = if files.len() == 1 {
+            sha256(&files[0])
+        } else {
+            let hashes = files
+                .iter()
+                .flat_map(|bytes| sha256(bytes))
+                .collect::<Vec<_>>();
+            sha256(&hashes)
+        };
         if !seen.insert(digest) {
             duplicate += 1;
             continue;
         }
-        let Ok(log) = diagnostics::decode(&bytes) else {
+        let segments = files.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        let Ok(log) = diagnostics::decode_segments(&segments) else {
             unavailable += 1;
             continue;
         };
-        if text.len().saturating_add(log.text.len()) > diagnostics::MAX_EXPORT - 8192 {
+        // Only the exact sidecar paired to this already verified chain is
+        // opened; the reader binds its header and events to these bytes.
+        let resource = match resources.remove(&identity) {
+            None => "resource.status=not-recorded\n".into(),
+            Some(path) => read(&path, diagnostics::resources::LIMIT)
+                .ok()
+                .and_then(|bytes| diagnostics::resources::report(&bytes, &segments).ok())
+                .unwrap_or_else(|| "resource.status=needs-review\nraw-resource=excluded\n".into()),
+        };
+        if text
+            .len()
+            .saturating_add(log.text.len())
+            .saturating_add(resource.len())
+            > diagnostics::MAX_EXPORT - 8192
+        {
             return Err(
                 "Все выбранные журналы не помещаются; исходники сохранены, экспорт не урезан."
                     .into(),
@@ -138,8 +212,10 @@ fn runtime(profile: &Path) -> Result<String> {
         records += log.records;
         writeln!(text, "journal={included}").unwrap();
         text.push_str(&log.text);
+        text.push_str(&resource);
     }
     guard.check()?;
+    writeln!(text, "resource.unmatched={}", resources.len()).unwrap();
     writeln!(text,
         "journals={included}\nrecords={records}\nduplicate={duplicate}\nincomplete={incomplete}\nunavailable={unavailable}\nunknown-excluded={skipped}\nactive-or-interrupted=not-distinguished-without-live-process\nraw-legacy-logs=excluded"
     ).unwrap();
@@ -701,6 +777,85 @@ mod tests {
     }
 
     #[test]
+    fn maximum_legal_rotated_journal_fits_complete_diagnostic_zip_without_private_text() {
+        let fixture = Fixture::new();
+        let directory = fixture.0.join("Diagnostics/runtime");
+        let count = diagnostics::maximum_rotation_test_artifact(&directory).unwrap();
+        assert!(count > 340_000);
+        let inventory = || {
+            let mut values = fs::read_dir(&directory)
+                .unwrap()
+                .map(|entry| {
+                    let path = entry.unwrap().path();
+                    (
+                        path.file_name().unwrap().to_owned(),
+                        sha256(&fs::read(path).unwrap()),
+                    )
+                })
+                .collect::<Vec<_>>();
+            values.sort_unstable();
+            values
+        };
+        let before = inventory();
+        let proposed = Plan::build(&fixture.0, "system,queue,runtime,p09,storage", None).unwrap();
+        assert!(proposed.archive.len() as u64 <= MAX_ARCHIVE);
+        let files = bundle::zip::read_diagnostics(&proposed.archive).unwrap();
+        let text = std::str::from_utf8(&files["runtime.txt"]).unwrap();
+        assert!(text.contains("event-record-format=typed-base64-v1"));
+        let rows = text
+            .lines()
+            .filter(|line| line.starts_with('@'))
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len() as u64, count);
+        assert!(rows.iter().all(|line| line.len() == 77));
+        assert!(text.contains(&format!("records={count};terminal=true;partial-tail=false")));
+        assert!(text.contains("segments=8;continuation-partial=false"));
+        assert!(text.contains("reported-failure=1;reported-pass=1"));
+        assert!(!text.contains("PRIVATE-MAX-VOLUME-COMMENT"));
+        assert_eq!(inventory(), before);
+        // Only this synthetic CI fixture may expose its already-sanitized
+        // runtime to the independent Python decoder.
+        if let Some(directory) = std::env::var_os("PIANINO_COMPACT_PROOF_DIR") {
+            let directory = std::path::PathBuf::from(directory);
+            fs::create_dir_all(&directory).unwrap();
+            let mut output = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(directory.join("runtime.txt"))
+                .unwrap();
+            std::io::Write::write_all(&mut output, text.as_bytes()).unwrap();
+        }
+    }
+
+    #[test]
+    fn rotated_runtime_export_groups_one_session_and_refuses_missing_middle() {
+        let fixture = Fixture::new();
+        let directory = fixture.0.join("Diagnostics/runtime");
+        diagnostics::rotation_test_artifact(directory.clone()).unwrap();
+        let text = runtime(&fixture.0).unwrap();
+        assert!(text.contains("journals=1\nrecords=5"));
+        assert!(text.contains("segments=3"));
+        assert!(text.contains("reported-failure=1"));
+        assert!(!text.contains("PRIVATE-ROTATION-COMMENT"));
+        let middle = fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| {
+                path.file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .ends_with("-s01.pndiag")
+            })
+            .unwrap();
+        fs::remove_file(middle).unwrap();
+        let broken = runtime(&fixture.0).unwrap();
+        assert!(broken.contains("journals=0\nrecords=0"));
+        assert!(broken.contains("unavailable=1"));
+        assert!(!broken.contains("PRIVATE-ROTATION-COMMENT"));
+    }
+
+    #[test]
     fn empty_invalid_and_duplicate_sections_are_refused() {
         for selection in [
             "",
@@ -718,5 +873,10 @@ mod tests {
             "session-00000000000000000000000000000000-00000001-00.pndiag"
         ));
         assert!(!journal_name("password.pndiag"));
+        let base = "session-00000000000000000000000000000000-00000001-00";
+        assert_eq!(journal_part(&format!("{base}-s01.pndiag")).unwrap().1, 1);
+        for bad in ["s00", "s08", "sff", "s1", "s01.pncomment"] {
+            assert!(!journal_name(&format!("{base}-{bad}.pndiag")), "{bad}");
+        }
     }
 }

@@ -65,6 +65,21 @@ impl Timeline {
         })
     }
 
+    /// Explicit clock for a reviewed MIDI-only performance. There is no
+    /// silent substitute clip, audio endpoint or vocal synchronization.
+    pub fn midi_only(midi_frames: u64) -> Result<Self, &'static str> {
+        if midi_frames == 0 || midi_frames > MAX_PERFORMANCE_FRAMES {
+            return Err("Некорректная длительность MIDI.");
+        }
+        Ok(Self {
+            midi_start: 0,
+            midi_frames,
+            vocal_start: 0,
+            vocal_frames: 0,
+            duration: midi_frames,
+        })
+    }
+
     /// MIDI's existing tempo map converts ticks directly to absolute frames;
     /// do not round through floating-point seconds or microseconds first.
     pub fn from_midi(

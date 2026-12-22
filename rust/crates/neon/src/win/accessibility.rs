@@ -6,7 +6,9 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{CaptureKind, CapturePolicy, Node, PollStamp, Published, Ticket};
+use crate::accessibility::{
+    CaptureKind, CapturePolicy, EventDelta, Node, PollStamp, Published, Ticket,
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
@@ -19,6 +21,30 @@ struct Bridge {
     thread: u32,
     state: Mutex<Published>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
+    ci_lifetime: Option<Lifetime>,
+}
+
+#[derive(Default)]
+struct Lifetime {
+    created: std::sync::atomic::AtomicUsize,
+    dropped: std::sync::atomic::AtomicUsize,
+    disconnected: std::sync::atomic::AtomicUsize,
+    disconnect_failed: std::sync::atomic::AtomicUsize,
+    last_disconnect_error: std::sync::atomic::AtomicI32,
+}
+
+impl Lifetime {
+    fn count(&self, key: usize) -> isize {
+        use std::sync::atomic::Ordering::Relaxed;
+        match key {
+            984 => self.created.load(Relaxed) as isize,
+            985 => self.dropped.load(Relaxed) as isize,
+            986 => self.disconnected.load(Relaxed) as isize,
+            987 => self.disconnect_failed.load(Relaxed) as isize,
+            990 => self.last_disconnect_error.load(Relaxed) as isize,
+            _ => -1,
+        }
+    }
 }
 #[derive(Default)]
 struct CallbackTrace {
@@ -74,7 +100,7 @@ impl Bridge {
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Box<(Node, Node)>, i32),
+    Property(Ticket, Arc<(Node, Node)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
@@ -84,6 +110,26 @@ struct Request {
     operation: actions::Operation,
     announced: bool,
 }
+// PostMessageW is asynchronous and cannot re-enter this STA borrow.
+// If posting fails, undo precisely the appended request before returning
+// failure; a later wake must never execute an invocation that was refused.
+fn enqueue_request(
+    pending: &mut VecDeque<Request>,
+    request: Request,
+    wake: impl FnOnce() -> bool,
+) -> i32 {
+    if pending.len() >= 32 {
+        return ffi::REJECTED;
+    }
+    pending.push_back(request);
+    if wake() {
+        ffi::OK
+    } else {
+        pending.pop_back();
+        ffi::UNAVAILABLE
+    }
+}
+
 struct Runtime {
     bridge: Arc<Bridge>,
     frame: scene::Frame,
@@ -100,6 +146,25 @@ pub struct Frame(Option<scene::Frame>);
 
 /// Read-only diagnostics for --ci. Counts actual live provider callbacks;
 /// normal application instances allocate no trace and expose no metric route.
+pub(super) fn ci_lifetime_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(r) = owner.as_ref() else {
+            return -1;
+        };
+        let Some(trace) = &r.bridge.ci_lifetime else {
+            return -1;
+        };
+        match key {
+            988 => r.objects.len() as isize,
+            989 => r.retired.len() as isize,
+            _ => trace.count(key),
+        }
+    })
+}
+
 pub(super) fn ci_callback_metric(key: usize) -> isize {
     RUNTIME.with(|slot| {
         let Ok(owner) = slot.try_borrow() else {
@@ -148,7 +213,7 @@ pub fn capture(hwnd: Handle, app: &App) -> Frame {
     Frame(capture.then(|| scene::build(hwnd, app)))
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     let (mut kind, mut qualifier) = (0, 0);
@@ -158,7 +223,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         return;
     }
     let mut state = Published::default();
-    if !state.publish(frame.scene.clone()) {
+    if !state.publish(std::mem::take(&mut frame.scene)) {
         return;
     }
     let bridge = Arc::new(Bridge {
@@ -166,6 +231,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
+        ci_lifetime: frame.ci.then(Lifetime::default),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -181,7 +247,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
     });
 }
 pub fn publish(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     RUNTIME.with(|slot| {
@@ -195,27 +261,32 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
-        let old = std::mem::take(&mut r.frame.scene);
-        if !state.publish(frame.scene.clone()) {
+        let Some(old) = state.replace(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
+            r.retired
+                .extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
             return;
-        }
+        };
         let next = &state.scene;
-        let structural = old.context != next.context
-            || old.nodes.len() != next.nodes.len()
-            || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
-                a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
-            });
+        let structural = !old.same_topology(next);
         if structural {
             r.events.retain(|e| !matches!(e, Event::Structure));
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
+        if (previous_focus != next_focus
+            || structural
+                && next_focus.is_some_and(|id| {
+                    old.context != next.context
+                        || old
+                            .node(id)
+                            .zip(next.node(id))
+                            .is_none_or(|(a, b)| !a.same_provider(b))
+                }))
             && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
@@ -223,61 +294,48 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         // Animation positions, playhead frames, and hover are intentionally
         // absent. Only semantic values used by an assistive client raise events.
-        let old_nodes: BTreeMap<_, _> = old.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-        for node in &next.nodes {
-            let Some(&before) = old_nodes.get(node.id.as_str()) else {
+        // Structural replacements have their own event. Do not create a
+        // new COM object just to announce a value from an obsolete node.
+        let same_context = old.context == next.context;
+        let old_nodes: Option<BTreeMap<_, _>> = (structural && same_context)
+            .then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
+        // A new context invalidates every non-root provider. Only the
+        // root can emit a value delta across that boundary. A stable
+        // scene needs no lookup or allocation for unchanged nodes.
+        let count = if same_context { next.nodes.len() } else { 1 };
+        for (index, node) in next.nodes.iter().take(count).enumerate() {
+            if r.events.len() >= 128 {
+                break;
+            }
+            let before = if let Some(old_nodes) = &old_nodes {
+                old_nodes.get(node.id.as_str()).copied()
+            } else {
+                old.nodes.get(index)
+            };
+            let Some(before) = before.filter(|before| before.same_provider(node)) else {
                 continue;
             };
+            let delta = EventDelta::between(before, node);
+            if delta.empty() {
+                continue;
+            }
             let Some(ticket) = state.ticket(&node.id) else {
                 continue;
             };
-            if let (Some(before), Some(after)) = (&before.text, &node.text) {
-                for (event, changed) in [
-                    (20015, !Arc::ptr_eq(&before.text, &after.text)),
-                    (
-                        20014,
-                        before.selection != after.selection || before.caret != after.caret,
-                    ),
-                ] {
-                    if changed && r.events.len() < 128 {
-                        r.events.push(Event::Text(ticket.clone(), event));
-                    }
+            for event in delta.text.into_iter().flatten() {
+                if r.events.len() < 128 {
+                    r.events.push(Event::Text(ticket.clone(), event));
                 }
             }
-            let changes = [
-                (30005, before.name != node.name),
-                (30010, before.enabled != node.enabled),
-                (30008, before.focused != node.focused),
-                (30022, before.offscreen != node.offscreen),
-                (30045, before.value != node.value),
-                (30047, before.range != node.range),
-                (30086, before.toggle != node.toggle),
-                (30079, before.selected != node.selected),
-                (30061, before.selection_required != node.selection_required),
-                (
-                    30055,
-                    before.scroll.map(|s| s.percent()) != node.scroll.map(|s| s.percent()),
-                ),
-                (
-                    30056,
-                    before.scroll.map(|s| s.view_size()) != node.scroll.map(|s| s.view_size()),
-                ),
-                (
-                    30058,
-                    before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
-                ),
-            ];
-            for (property, changed) in changes {
-                if changed && r.events.len() < 128 {
-                    r.events.push(Event::Property(
-                        ticket.clone(),
-                        Box::new((before.clone(), node.clone())),
-                        property,
-                    ));
+            let mut pair = None;
+            for property in delta.properties.into_iter().flatten() {
+                if r.events.len() < 128 {
+                    let pair = pair.get_or_insert_with(|| Arc::new((before.clone(), node.clone())));
+                    r.events
+                        .push(Event::Property(ticket.clone(), Arc::clone(pair), property));
                 }
             }
-            if before.selected != node.selected
-                && let Some(selected) = node.selected
+            if let Some(selected) = delta.selection
                 && r.events.len() < 128
             {
                 r.events.push(Event::Selected(ticket, selected));
@@ -286,20 +344,18 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        let live_serials: std::collections::BTreeSet<_> = next
-            .nodes
-            .iter()
-            .filter_map(|n| state.ticket(&n.id).map(|t| t.serial))
-            .collect();
-        let stale: Vec<_> = r
-            .objects
-            .keys()
-            .copied()
-            .filter(|serial| !live_serials.contains(serial))
-            .collect();
-        for serial in stale {
-            if let Some(p) = r.objects.remove(&serial) {
-                r.retired.push(p);
+        if structural {
+            let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
+            let stale: Vec<_> = r
+                .objects
+                .keys()
+                .copied()
+                .filter(|serial| !live_serials.contains(serial))
+                .collect();
+            for serial in stale {
+                if let Some(p) = r.objects.remove(&serial) {
+                    r.retired.push(p);
+                }
             }
         }
         r.frame = frame;
@@ -331,9 +387,6 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     Some(result)
 }
 fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::Interface {
-    let Some(node) = bridge.lock().resolve(ticket).cloned() else {
-        return null_mut();
-    };
     RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return null_mut();
@@ -341,10 +394,14 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
         let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
             return null_mut();
         };
+        let state = bridge.lock();
+        let Some(node) = state.resolve(ticket) else {
+            return null_mut();
+        };
         let ptr = *r
             .objects
             .entry(ticket.serial)
-            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), &node));
+            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), node));
         provider::retain(ptr, kind)
     })
 }
@@ -372,32 +429,25 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
         }
     }
     if matches!(operation, actions::Operation::Invoke) {
-        let posted = RUNTIME.with(|slot| {
+        return RUNTIME.with(|slot| {
             let Ok(mut owner) = slot.try_borrow_mut() else {
-                return false;
+                return ffi::REJECTED;
             };
             let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
-                return false;
+                return ffi::UNAVAILABLE;
             };
-            if r.pending.len() >= 32 {
-                return false;
-            }
-            r.pending.push_back(Request {
-                ticket,
-                operation,
-                announced: false,
-            });
-            true
+            enqueue_request(
+                &mut r.pending,
+                Request {
+                    ticket,
+                    operation,
+                    announced: false,
+                },
+                // No request pointer crosses the queue. Closing drains
+                // accepted work; a failed post rolls back this request.
+                || unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 },
+            )
         });
-        if !posted {
-            return ffi::REJECTED;
-        }
-        // SAFETY: no raw request pointer crosses the message queue. Closing
-        // drains the owned queue, and the message merely wakes its owner.
-        if unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) } == 0 {
-            return ffi::UNAVAILABLE;
-        }
-        return ffi::OK;
     }
     // Synchronous focus/value/selection calls are already marshaled to the
     // owner STA. Refuse a reentrant mutation during an App borrow, never block.
@@ -612,6 +662,15 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     }
     None
 }
+/// Release only the destroyed window's event-routing map, as recommended
+/// by Win32 UiaReturnRawElementProvider. Never disconnect another live
+/// window or the process-wide UIA service.
+pub(super) fn release_window_map(hwnd: Handle) {
+    unsafe {
+        ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut());
+    }
+}
+
 pub fn closing(hwnd: Handle) {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
@@ -621,15 +680,13 @@ pub fn closing(hwnd: Handle) {
             r.focus = None;
         }
     });
+    release_window_map(hwnd);
 }
 fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
-        unsafe {
-            ffi::UiaDisconnectProvider(provider::interface(object, provider::SIMPLE_SLOT));
-        }
-        provider::release_owner(object);
+        provider::disconnect_owner(object);
     }
 }
 pub fn flush() {
@@ -726,4 +783,64 @@ pub fn shutdown() {
     r.retired.extend(r.objects.into_values());
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
+}
+
+pub fn finish_shutdown() {
+    // All custom providers have already been revoked and all native
+    // dialogs destroyed. Microsoft recommends releasing process UIA
+    // resources at shutdown, never while the active UI is still serving.
+    // The owning STA and COM apartment remain alive here.
+    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } == 0 {
+        let _ = unsafe { ffi::UiaDisconnectAllProviders() };
+    }
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    fn invoke(serial: u32) -> Request {
+        Request {
+            ticket: Ticket {
+                id: "studio.compact.editor.accept".into(),
+                serial,
+            },
+            operation: actions::Operation::Invoke,
+            announced: false,
+        }
+    }
+
+    #[test]
+    fn rejected_wake_never_leaves_a_later_executable_request() {
+        let mut pending = VecDeque::new();
+        assert_eq!(enqueue_request(&mut pending, invoke(1), || true), ffi::OK);
+        assert_eq!(
+            enqueue_request(&mut pending, invoke(2), || false),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(enqueue_request(&mut pending, invoke(3), || true), ffi::OK);
+        assert_eq!(
+            pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(),
+            [1, 3]
+        );
+        assert!(pending.iter().all(|r| !r.announced));
+    }
+
+    #[test]
+    fn bounded_queue_refusal_does_not_post_or_drop_an_accepted_request() {
+        let mut pending = VecDeque::new();
+        for serial in 1..=32 {
+            assert_eq!(
+                enqueue_request(&mut pending, invoke(serial), || true),
+                ffi::OK
+            );
+        }
+        assert_eq!(
+            enqueue_request(&mut pending, invoke(33), || panic!("full queue posted")),
+            ffi::REJECTED
+        );
+        assert_eq!(pending.len(), 32);
+        assert_eq!(pending.front().unwrap().ticket.serial, 1);
+        assert_eq!(pending.back().unwrap().ticket.serial, 32);
+    }
 }
