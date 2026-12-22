@@ -243,7 +243,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
-            r.retired.extend(std::mem::take(&mut r.objects).into_values());
+            r.retired
+                .extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
             return;
         };
@@ -259,7 +260,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             || structural
                 && next_focus.is_some_and(|id| {
                     old.context != next.context
-                        || old.node(id).zip(next.node(id)).is_none_or(|(a, b)| !a.same_provider(b))
+                        || old
+                            .node(id)
+                            .zip(next.node(id))
+                            .is_none_or(|(a, b)| !a.same_provider(b))
                 }))
             && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
         {
@@ -270,8 +274,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         // absent. Only semantic values used by an assistive client raise events.
         // Structural replacements have their own event. Do not create a
         // new COM object just to announce a value from an obsolete node.
-        let old_nodes: Option<BTreeMap<_, _>> = structural
-            .then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
+        let old_nodes: Option<BTreeMap<_, _>> =
+            structural.then(|| old.nodes.iter().map(|n| (n.id.as_str(), n)).collect());
         for (index, node) in next.nodes.iter().enumerate() {
             let before = if let Some(old_nodes) = &old_nodes {
                 old_nodes.get(node.id.as_str()).copied()
@@ -327,7 +331,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             for (property, changed) in changes {
                 if changed && r.events.len() < 128 {
                     let pair = pair.get_or_insert_with(|| Arc::new((before.clone(), node.clone())));
-                    r.events.push(Event::Property(ticket.clone(), Arc::clone(pair), property));
+                    r.events
+                        .push(Event::Property(ticket.clone(), Arc::clone(pair), property));
                 }
             }
             if before.selected != node.selected

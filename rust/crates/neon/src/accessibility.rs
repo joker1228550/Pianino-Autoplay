@@ -300,7 +300,11 @@ impl Scene {
     pub(crate) fn same_topology(&self, other: &Self) -> bool {
         self.context == other.context
             && self.nodes.len() == other.nodes.len()
-            && self.nodes.iter().zip(&other.nodes).all(|(a, b)| a.same_provider(b))
+            && self
+                .nodes
+                .iter()
+                .zip(&other.nodes)
+                .all(|(a, b)| a.same_provider(b))
     }
 
     pub fn node(&self, id: &str) -> Option<&Node> {
@@ -702,14 +706,15 @@ mod tests {
         // build the previous-node map and rebuild both identity maps.
         fn old(p: &mut Published, next: Scene) {
             assert!(next.valid());
-            let before: BTreeMap<_, _> =
-                p.scene.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+            let before: BTreeMap<_, _> = p.scene.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
             let mut tickets = BTreeMap::new();
             for n in &next.nodes {
                 let serial = p.tickets.get(&n.id).copied().filter(|_| {
                     n.id == "pianino.studio"
                         || p.scene.context == next.context
-                            && before.get(n.id.as_str()).is_some_and(|b| b.same_provider(n))
+                            && before
+                                .get(n.id.as_str())
+                                .is_some_and(|b| b.same_provider(n))
                 });
                 let serial = serial.unwrap_or_else(|| {
                     p.serial += 1;
@@ -806,7 +811,8 @@ mod tests {
     fn moved_scene_reorders_without_resurrecting_removed_elements() {
         let mut p = Published::default();
         let mut s = scene("list");
-        s.nodes.push(Node::button("other", "Другая", Bounds::default()));
+        s.nodes
+            .push(Node::button("other", "Другая", Bounds::default()));
         assert!(p.publish(s.clone()));
         let first = p.ticket("source.action.save").unwrap();
         let second = p.ticket("other").unwrap();
@@ -817,7 +823,8 @@ mod tests {
         s.nodes.remove(1);
         assert!(p.publish(s.clone()));
         assert!(p.resolve(&second).is_none());
-        s.nodes.push(Node::button("other", "Другая", Bounds::default()));
+        s.nodes
+            .push(Node::button("other", "Другая", Bounds::default()));
         assert!(p.publish(s));
         assert!(p.resolve(&second).is_none());
         assert!(p.resolve(&first).is_some());
