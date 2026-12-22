@@ -166,6 +166,14 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
 }
 pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Operation) -> i32 {
     if let Operation::Focus = op {
+        if let Command::CompactSong(id) = command {
+            let count = client_layout(hwnd).quick_count(app);
+            return if music::quick::accessibility_select(app, *id, count) {
+                ffi::OK
+            } else {
+                ffi::UNAVAILABLE
+            };
+        }
         return focus(app, command);
     }
     // Product invocations use the same checkpoint boundary as keyboard/mouse
@@ -348,6 +356,97 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
+        (Command::GameEntry, Operation::Invoke) => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            game::open(hwnd, app);
+        }
+        (Command::P09Entry, Operation::Invoke) => {
+            if !app.game.open
+                || app.game.loading()
+                || app.game.confirm != 0
+                || app.game.inspecting
+                || app.game.draft.is_none()
+                || app.game.acapella.is_some()
+            {
+                return ffi::UNAVAILABLE;
+            }
+            game::command(hwnd, app, game::acapella::ENTRY);
+        }
+        (Command::P09 { owner, page, key }, Operation::Invoke) => {
+            let Some(p) = app
+                .game
+                .acapella
+                .as_ref()
+                .filter(|p| p.ui_owner == *owner && p.page == *page)
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            if !p.button_enabled(*key) {
+                return ffi::NOT_ENABLED;
+            }
+            // Uses the same explicit selection, confirmation, and CI guards
+            // as pointer/keyboard input; no game input is issued by UIA.
+            game::command(hwnd, app, *key);
+        }
+        (Command::Seek, Operation::Range(value)) => {
+            if !playback::seek_visible(app) {
+                return ffi::UNAVAILABLE;
+            }
+            let rate = f64::from(pianino_preview::RATE);
+            let frame = ((*value * rate).round() as u64).min(app.duration.saturating_sub(1));
+            if !playback::seek_to(hwnd, app, frame) {
+                return ffi::INVALID_OPERATION;
+            }
+        }
+        (Command::Compact(cmd), Operation::Invoke) => {
+            if music::quick::accessibility_action(hwnd, app, *cmd).is_err() {
+                return ffi::INVALID_OPERATION;
+            }
+        }
+        (Command::CompactSong(id), Operation::Select(mode)) => {
+            if *mode != 0 && !(*mode == 1 && app.quick_music.selected == Some(*id)) {
+                return ffi::INVALID_OPERATION;
+            }
+            let count = client_layout(hwnd).quick_count(app);
+            if !music::quick::accessibility_select(app, *id, count) {
+                return ffi::UNAVAILABLE;
+            }
+        }
+        (Command::CompactSong(id), Operation::Invoke) => {
+            let count = client_layout(hwnd).quick_count(app);
+            if !music::quick::accessibility_select(app, *id, count) {
+                return ffi::UNAVAILABLE;
+            }
+            if music::quick::accessibility_action(hwnd, app, music::quick::Command::Open).is_err() {
+                return ffi::INVALID_OPERATION;
+            }
+        }
+        (Command::CompactScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            let count = client_layout(hwnd).quick_count(app);
+            if count == 0 || app.quick_music.more {
+                return ffi::UNAVAILABLE;
+            }
+            let p = &mut app.quick_music;
+            let scroll = crate::accessibility::Scroll::new(p.page_start(count), count, p.len());
+            p.first = match scroll_target(scroll, op) {
+                Ok(first) => first,
+                Err(error) => return error,
+            };
+        }
+        (Command::CompactSong(id), Operation::ScrollIntoView) => {
+            let count = client_layout(hwnd).quick_count(app);
+            if count == 0 || app.quick_music.more {
+                return ffi::UNAVAILABLE;
+            }
+            let p = &mut app.quick_music;
+            let Some(index) = p.row_index(*id) else {
+                return ffi::UNAVAILABLE;
+            };
+            let scroll = crate::accessibility::Scroll::new(p.page_start(count), count, p.len());
+            p.first = scroll.reveal(index);
+        }
         (Command::Hud { key, revision }, Operation::Invoke | Operation::Toggle) => {
             if !desktop_settings::hud_allowed(app, *key, *revision) {
                 return ffi::UNAVAILABLE;
@@ -620,6 +719,38 @@ fn focus(app: &mut App, command: &Command) -> i32 {
         Command::Home(index) => app.focus = Some(*index),
         Command::Transport(index) => app.focus = Some(*index),
         Command::Volume => app.focus = Some(3),
+        Command::Seek => app.focus = Some(playback::SEEK_FOCUS),
+        Command::GameEntry => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(game::ENTRY_FOCUS);
+        }
+        Command::P09Entry => app.game.acapella_focus = true,
+        Command::P09 { owner, page, key } => {
+            let Some(p) = app
+                .game
+                .acapella
+                .as_mut()
+                .filter(|p| p.ui_owner == *owner && p.page == *page)
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            if !p.button_enabled(*key) {
+                return ffi::NOT_ENABLED;
+            }
+            p.focus = *key;
+        }
+        Command::Compact(cmd) => {
+            if !music::quick::visible(app) {
+                return ffi::UNAVAILABLE;
+            }
+            app.focus = Some(music::quick::FOCUS);
+            if let Some(index) = music::quick::MENU.iter().position(|item| item == cmd) {
+                app.quick_music.menu_cursor = index;
+            }
+        }
+        Command::CompactSong(_) | Command::CompactScroll => return ffi::NOT_SUPPORTED,
         Command::Hud { key, revision } => {
             if !desktop_settings::hud_allowed(app, *key, *revision) {
                 return ffi::UNAVAILABLE;
