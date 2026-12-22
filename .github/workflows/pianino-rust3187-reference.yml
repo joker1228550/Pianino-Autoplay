@@ -107,7 +107,7 @@ permissions:
 
 concurrency:
   group: pianino-rust3187-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:

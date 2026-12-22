@@ -856,6 +856,7 @@ mod tests {
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
                 ci_callbacks: None,
+                ci_lifetime: None,
             }),
             ticket,
             node,
