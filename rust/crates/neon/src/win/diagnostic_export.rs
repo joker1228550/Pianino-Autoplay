@@ -39,6 +39,9 @@ const MANUAL_STATUS: usize = 203;
 const ROUTE_LABEL: usize = 204;
 const COMMENT_LABEL: usize = 205;
 const CI_METRIC: u32 = 0x8185;
+// Deferred close runs only after the originating Win32 control callback
+// has unwound. A serial prevents a stale message targeting a reused HWND.
+const DESTROY_LATER: u32 = 0x80f2;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const WIDTH: i32 = 760;
@@ -69,6 +72,7 @@ unsafe extern "system" {
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn DestroyWindow(hwnd: Handle) -> i32;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn SetForegroundWindow(hwnd: Handle) -> i32;
     fn SetFocus(hwnd: Handle) -> Handle;
     fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
@@ -118,6 +122,8 @@ struct Pending {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
+    destroy_queued: bool,
     font: Handle,
     exe: PathBuf,
     ci: bool,
@@ -147,6 +153,11 @@ impl Drop for Panel {
 thread_local! {
     static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
     static REGISTERED:Cell<bool>=const{Cell::new(false)};
+    static NEXT_SERIAL:Cell<usize>=const{Cell::new(0)};
+    // Keep the owner protected through both EnableWindow and focus
+    // restoration, which can synchronously dispatch messages.
+    static MODAL_OWNER:Cell<Handle>=const{Cell::new(0)};
+    static DRAINING:Cell<bool>=const{Cell::new(false)};
 }
 
 fn child(hwnd: Handle, id: usize) -> Handle {
@@ -235,9 +246,13 @@ impl Panel {
             (MANUAL_STOP, idle && ready && active),
             (EXPORT, idle && self.review.available()),
             (CANCEL, self.pending.is_some() && !self.closing),
+            (CLOSE, !self.destroy_queued),
         ] {
+            let window = child(self.hwnd, id);
             unsafe {
-                EnableWindow(child(self.hwnd, id), i32::from(enabled));
+                if (IsWindowEnabled(window) != 0) != enabled {
+                    EnableWindow(window, i32::from(enabled));
+                }
             }
         }
     }
@@ -340,6 +355,9 @@ impl Panel {
 
     fn poll(&mut self) -> bool {
         self.refresh_manual_status();
+        if self.pending.is_none() {
+            return self.closing && !self.destroy_queued;
+        }
         if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             return false;
         }
@@ -418,12 +436,16 @@ impl Panel {
             return false;
         }
         if id == CLOSE {
+            self.closing = true;
             if self.pending.is_some() {
-                self.closing = true;
                 self.cancel();
                 return false;
             }
-            return true;
+            self.update();
+            return !self.destroy_queued;
+        }
+        if self.closing {
+            return false;
         }
         if id == CANCEL {
             self.cancel();
@@ -729,6 +751,76 @@ fn layout(hwnd: Handle) {
     }
 }
 
+fn queue_destroy(hwnd: Handle) {
+    PANEL.with(|slot| {
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return;
+        };
+        let Some(p) = slot.as_mut().filter(|p| {
+            p.hwnd == hwnd && p.closing && p.pending.is_none() && !p.destroy_queued
+        }) else {
+            return;
+        };
+        // PostMessage is asynchronous. No destruction, focus changes or
+        // nested owner close occurs while a native BUTTON is dispatching.
+        p.destroy_queued = unsafe { PostMessageW(hwnd, DESTROY_LATER, p.serial, 0) } != 0;
+        if !p.destroy_queued {
+            put(hwnd, STATUS, "Не удалось закрыть окно. Повторите закрытие.");
+        }
+        p.update();
+    });
+}
+
+fn matches_close(p: &Panel, hwnd: Handle, serial: usize) -> bool {
+    p.hwnd == hwnd
+        && p.serial == serial
+        && p.closing
+        && p.destroy_queued
+        && p.pending.is_none()
+}
+
+fn destroy_queued(hwnd: Handle, serial: usize) {
+    let owner = PANEL.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        slot.as_ref().filter(|p| matches_close(p, hwnd, serial)).map(|p| p.owner)
+    });
+    let Some(owner) = owner else {
+        return;
+    };
+    if MODAL_OWNER.get() != owner || DRAINING.replace(true) {
+        return;
+    }
+    // Re-enable the exact owner BEFORE destroying the modal, so default
+    // Win32 activation cannot select another top-level window. The owner
+    // remains logically guarded during these reentrant messages.
+    unsafe {
+        if IsWindow(owner) != 0 {
+            EnableWindow(owner, 1);
+        }
+        if DestroyWindow(hwnd) != 0 {
+            if IsWindow(owner) != 0 {
+                SetForegroundWindow(owner);
+                SetFocus(owner);
+            }
+            MODAL_OWNER.set(0);
+        } else {
+            if IsWindow(owner) != 0 {
+                EnableWindow(owner, 0);
+            }
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(p) = slot.as_mut().filter(|p| matches_close(p, hwnd, serial))
+                {
+                    p.destroy_queued = false;
+                    put(hwnd, STATUS, "Не удалось закрыть окно. Повторите закрытие.");
+                    p.update();
+                }
+            });
+        }
+    }
+    DRAINING.set(false);
+}
+
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     if let Some(value) = theme::message(hwnd, msg, wp, lp, PALETTE) {
         return value;
@@ -738,7 +830,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             s.try_borrow()
                 .ok()
                 .and_then(|s| {
-                    s.as_ref().filter(|p| p.ci).map(|p| match wp {
+                    s.as_ref().filter(|p| p.ci && p.hwnd == hwnd).map(|p| match wp {
                         1 => p.stage,
                         2 => isize::from(p.pending.is_some()),
                         3 => isize::from(p.review.available()),
@@ -748,12 +840,23 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 })
                 .unwrap_or(-1)
         }),
+        DESTROY_LATER => {
+            if lp == 0 {
+                destroy_queued(hwnd, wp);
+            }
+            0
+        }
         0x111 | 0x113 | 0x10 => {
+            if msg == 0x111 && (lp == 0 || child(hwnd, wp & 0xffff) != lp as Handle)
+                || msg == 0x113 && wp != 1
+            {
+                return 0;
+            }
             let close = PANEL.with(|s| {
                 let Ok(mut s) = s.try_borrow_mut() else {
                     return false;
                 };
-                let Some(p) = s.as_mut() else {
+                let Some(p) = s.as_mut().filter(|p| p.hwnd == hwnd) else {
                     return false;
                 };
                 if msg == 0x113 {
@@ -766,9 +869,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 }
             });
             if close {
-                unsafe {
-                    DestroyWindow(hwnd);
-                }
+                queue_destroy(hwnd);
             }
             0
         }
@@ -776,17 +877,29 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe {
                 KillTimer(hwnd, 1);
             }
-            let panel = PANEL.with(|s| s.borrow_mut().take());
+            let panel = PANEL.with(|slot| {
+                let mut slot = slot.try_borrow_mut().ok()?;
+                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
+                    slot.take()
+                } else {
+                    None
+                }
+            });
             let owner = panel.as_ref().map(|p| p.owner);
             drop(panel);
-            if let Some(owner) = owner {
+            // Normal teardown has already enabled its owner, and restores
+            // focus only after DestroyWindow returns. Forced destruction
+            // must release our modal lock but never activate a dying owner.
+            if let Some(owner) = owner
+                && !DRAINING.get()
+                && MODAL_OWNER.get() == owner
+            {
                 unsafe {
                     if IsWindow(owner) != 0 {
                         EnableWindow(owner, 1);
-                        SetForegroundWindow(owner);
-                        SetFocus(owner);
                     }
                 }
+                MODAL_OWNER.set(0);
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -799,6 +912,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
+    if DRAINING.get() {
+        return Err("Дождитесь закрытия диагностики.".into());
+    }
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             SetForegroundWindow(hwnd);
@@ -808,6 +924,11 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно настроек.".into());
     }
+    let serial = NEXT_SERIAL.with(|next| {
+        let value = next.get().checked_add(1).ok_or("Исчерпан идентификатор окна.")?;
+        next.set(value);
+        Ok::<_, &str>(value)
+    })?;
     let exe = recognition::companion()?;
     let name = wide("Pianino.Neon.Diagnostics");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -854,6 +975,8 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         s.replace(Some(Panel {
             hwnd,
             owner,
+            serial,
+            destroy_queued: false,
             font: 0,
             exe,
             ci,
@@ -925,32 +1048,31 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         panel.refresh_manual_status();
     });
     unsafe {
+        if SetTimer(hwnd, 1, 80, 0) == 0 {
+            DestroyWindow(hwnd);
+            return Err("Не удалось запустить таймер диагностики.".into());
+        }
+        MODAL_OWNER.set(owner);
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
         SetFocus(child(hwnd, PROFILE));
-        SetTimer(hwnd, 1, 80, 0);
     }
     Ok(())
 }
 
 pub(super) fn busy() -> bool {
-    PANEL.with(|s| s.borrow().as_ref().is_some_and(|p| p.pending.is_some()))
+    PANEL.with(|s| {
+        s.try_borrow()
+            .map_or(true, |s| s.as_ref().is_some_and(|p| p.pending.is_some()))
+    })
 }
 pub(super) fn close_guard() -> bool {
-    PANEL.with(|s| {
-        let mut s = s.borrow_mut();
-        let Some(p) = s.as_mut() else {
-            return true;
-        };
-        if p.pending.is_none() {
-            true
-        } else {
-            p.closing = true;
-            p.cancel();
-            false
-        }
-    })
+    // The disabled owner cannot be an independent exit command. Finish
+    // or explicitly cancel/close the diagnostic dialog first. In
+    // particular, a late or reentrant WM_CLOSE must not close Studio.
+    MODAL_OWNER.get() == 0 && !DRAINING.get()
+        && PANEL.with(|s| s.try_borrow().is_ok_and(|s| s.is_none()))
 }
 pub(super) fn close_all() {
     // Called after the main pump unwinds. Drop owns the final cancel+join,
@@ -980,6 +1102,22 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn diagnostic_close_guard_refuses_owner_until_modal_teardown_finishes() {
+        assert!(close_guard());
+        MODAL_OWNER.set(42);
+        assert!(!close_guard());
+        DRAINING.set(true);
+        MODAL_OWNER.set(0);
+        assert!(!close_guard());
+        DRAINING.set(false);
+        assert!(close_guard());
+        PANEL.with(|slot| {
+            let _borrow = slot.borrow_mut();
+            assert!(!close_guard());
+        });
+    }
+
     #[test]
     fn diagnostics_native_controls_fit_without_overlap() {
         let controls = controls();
