@@ -1,5 +1,5 @@
 //! Bounded HTTP/1.1 framing over a single authenticated connection.
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub(super) const INVALID: &str = "Сервер вернул некорректный ответ.";
@@ -98,20 +98,47 @@ fn retry(value: &str) -> Option<Duration> {
     })?;
     Some(Duration::from_secs(seconds))
 }
+// Both bounded in-memory responses and direct-to-disk audio use the same
+// parser. Never resize a buffer to a server-supplied chunk size.
+const BODY_BLOCK: usize = 64 * 1024;
+const WRITE: &str = "Не удалось записать полученные данные.";
+
 fn append(
     r: &mut impl Read,
-    out: &mut Vec<u8>,
+    out: &mut dyn Write,
     len: usize,
-    max: usize,
+    remaining: &mut usize,
+    mut progress: impl FnMut(usize),
 ) -> Result<(), &'static str> {
-    if len > max - out.len() {
+    if len > *remaining {
         return Err(BIG);
     }
-    let start = out.len();
-    out.resize(start + len, 0);
-    r.read_exact(&mut out[start..]).map_err(|_| LOST)
+    let mut buffer = [0; BODY_BLOCK];
+    let mut left = len;
+    while left != 0 {
+        let n = left.min(buffer.len());
+        r.read_exact(&mut buffer[..n]).map_err(|_| LOST)?;
+        out.write_all(&buffer[..n]).map_err(|_| WRITE)?;
+        left -= n;
+        *remaining -= n;
+        progress(n);
+    }
+    Ok(())
 }
+
 pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
+    let mut body = Vec::new();
+    let (mut reply, _) = read_stream(r, max, &mut body, &mut |_, _| {})?;
+    reply.body = body;
+    Ok(reply)
+}
+
+pub(super) fn read_stream(
+    r: impl Read,
+    max: usize,
+    sink: &mut dyn Write,
+    progress: &mut dyn FnMut(usize, Option<usize>),
+) -> Result<(Reply, usize), &'static str> {
     let mut r = BufReader::new(r);
     let mut left = HEADER;
     let status = line(&mut r, &mut left)?;
@@ -159,16 +186,22 @@ pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
         }
     }
     if status != 200 {
-        return Ok(result);
+        return Ok((result, 0));
     }
+    let mut remaining = max;
+    let mut received = 0;
+    progress(0, length);
     if let Some(size) = length {
-        append(&mut r, &mut result.body, size, max)?;
+        append(&mut r, sink, size, &mut remaining, |n| {
+            received += n;
+            progress(received, length);
+        })?;
     } else if chunked {
         let mut wire = 128 * 1024;
         loop {
             let size = line(&mut r, &mut wire)?;
             let digits = size.split(';').next().ok_or(INVALID)?;
-            if !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+            if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err(INVALID);
             }
             let n = usize::from_str_radix(digits, 16).map_err(|_| INVALID)?;
@@ -176,21 +209,38 @@ pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
                 while !line(&mut r, &mut left)?.is_empty() {}
                 break;
             }
-            append(&mut r, &mut result.body, n, max)?;
+            append(&mut r, sink, n, &mut remaining, |n| {
+                received += n;
+                progress(received, None);
+            })?;
             if !line(&mut r, &mut wire)?.is_empty() {
                 return Err(INVALID);
             }
         }
     } else {
-        r.take(max as u64 + 1)
-            .read_to_end(&mut result.body)
-            .map_err(|_| LOST)?;
-        if result.body.len() > max {
-            return Err(BIG);
+        let mut buffer = [0; BODY_BLOCK];
+        loop {
+            // A one-byte lookahead distinguishes exact-limit EOF from a
+            // longer body without buffering or publishing the extra byte.
+            let want = buffer.len().min(remaining.saturating_add(1));
+            let n = match r.read(&mut buffer[..want]) {
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return Err(LOST),
+            };
+            if n > remaining {
+                return Err(BIG);
+            }
+            sink.write_all(&buffer[..n]).map_err(|_| WRITE)?;
+            remaining -= n;
+            received += n;
+            progress(received, None);
         }
     }
-    Ok(result)
+    Ok((result, received))
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -254,5 +304,73 @@ mod tests {
                 .as_deref(),
             Some("/ok")
         );
+    }
+}
+
+#[cfg(test)]
+mod streaming_tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct Counter {
+        bytes: usize,
+        largest: usize,
+    }
+
+    impl Write for Counter {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.bytes += bytes.len();
+            self.largest = self.largest.max(bytes.len());
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn fixed_and_chunked_large_bodies_are_bounded_without_body_allocation() {
+        let bytes = 16 * 1024 * 1024;
+        for chunked in [false, true] {
+            let header = if chunked {
+                format!("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n{bytes:x}\r\n")
+            } else {
+                format!("HTTP/1.1 200 OK\r\nContent-Length: {bytes}\r\n\r\n")
+            };
+            let stream = header.as_bytes().chain(std::io::repeat(7).take(bytes as u64))
+                .chain(if chunked { &b"\r\n0\r\n\r\n"[..] } else { &b""[..] });
+            let mut sink = Counter::default();
+            let mut last = 0;
+            let (reply, received) = read_stream(stream, bytes, &mut sink, &mut |done, total| {
+                assert!(done >= last && done <= bytes);
+                assert_eq!(total, if chunked { None } else { Some(bytes) });
+                last = done;
+            }).unwrap();
+            assert!(reply.body.is_empty());
+            assert_eq!(received, bytes);
+            assert_eq!(last, bytes);
+            assert_eq!(sink.bytes, bytes);
+            assert!(sink.largest <= BODY_BLOCK);
+        }
+    }
+
+    #[test]
+    fn eof_limit_and_sink_failure_do_not_return_a_complete_receipt() {
+        let mut sink = Counter::default();
+        let head = b"HTTP/1.0 200 OK\r\n\r\n";
+        assert_eq!(read_stream(&head[..], 0, &mut sink, &mut |_, _| {}).unwrap().1, 0);
+        let stream = head.as_slice().chain(&b"12345"[..]);
+        assert!(read_stream(stream, 4, &mut sink, &mut |_, _| {}).is_err());
+        struct Broken;
+        impl Write for Broken {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk full"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        assert!(read_stream(&b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"[..],
+            10, &mut Broken, &mut |_, _| {}).is_err());
     }
 }

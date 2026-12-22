@@ -20,14 +20,14 @@ use super::{destination::Directory, hex, probe, publication};
 use crate::{State, checked_path, state, verify};
 use address::Address;
 use link_input::{BAD, Format, Link, VIDEO, parse};
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256, sha256_reader};
 use pianino_neon::{recognition_selection::Selection, recognition_source};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
 use std::{
     ffi::OsString,
-    fs::{self, OpenOptions},
-    io::{Read, Write},
+    fs::{self, File, OpenOptions},
+    io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -42,15 +42,19 @@ const INCOMPLETE: &str = "Не удалось подтвердить полну�
 type Result<T> = std::result::Result<T, String>;
 
 impl Format {
-    fn validate(self, path: &Path, bytes: &[u8], stop: &AtomicBool) -> Result<()> {
+    fn validate(self, path: &Path, receipt: &Receipt, stop: &AtomicBool) -> Result<()> {
         cancelled(stop)?;
         match self {
             Self::Wav => {
-                let mut source = pianino_recognition::audio::SourceBytes::open(bytes, stop)?;
-                source.validate(stop)?;
+                let mut source = pianino_recognition::audio::SourceWav::open(path, stop)?;
+                let mut pcm = [0.; 4096];
+                let mut scratch = [0u8; 4096 * 8];
+                for first in (0..source.frames()).step_by(pcm.len()) {
+                    let count = (source.frames() - first).min(pcm.len());
+                    source.read_block_into(first, &mut pcm[..count], &mut scratch, stop)?;
+                }
             }
             Self::Compressed(codec) => {
-                codec.verify_header(bytes)?;
                 // Scan the complete native stream but retain only the first
                 // frame of decoded PCM. No whole-song conversion or inference.
                 let prepared = recognition_source::prepare(
@@ -61,7 +65,10 @@ impl Format {
                     },
                     stop,
                 )?;
-                if prepared.original != bytes || prepared.codec != codec {
+                if prepared.original.len() != receipt.bytes
+                    || sha256(&prepared.original) != receipt.digest
+                    || prepared.codec != codec
+                {
                     return Err(INCOMPLETE.into());
                 }
             }
@@ -87,28 +94,36 @@ fn check(deadline: Instant, stop: &AtomicBool) -> Result<()> {
     Ok(())
 }
 
-fn fetch(address: &Address, stop: &AtomicBool) -> Result<http::Reply> {
+type BodyProgress<'a> = dyn FnMut(usize, Option<usize>) + 'a;
+
+fn fetch(
+    address: &Address,
+    stop: &AtomicBool,
+    sink: &mut dyn Write,
+    progress: &mut BodyProgress<'_>,
+) -> Result<(http::Reply, usize)> {
     #[cfg(windows)]
     {
-        checked_transport::get(
+        checked_transport::get_with(
             address,
             Instant::now() + Duration::from_secs(120),
             stop,
             "audio/wav, audio/mpeg, audio/flac, audio/ogg, application/ogg, application/octet-stream",
             LIMIT,
             "PianinoStudio/3.18.7 (explicit audio import)",
+            |stream, limit| http::read_stream(stream, limit, sink, progress),
         )
     }
     #[cfg(not(windows))]
     {
-        let _ = (address, stop);
+        let _ = (address, stop, sink, progress);
         Err("Нативное сетевое получение исходника доступно только в Windows.".into())
     }
 }
 
-fn body(reply: http::Reply) -> Result<Vec<u8>> {
+fn status(reply: &http::Reply, bytes: usize) -> Result<()> {
     match reply.status {
-        200 if !reply.body.is_empty() && reply.body.len() <= LIMIT => Ok(reply.body),
+        200 if bytes != 0 && bytes <= LIMIT => Ok(()),
         200 => Err("Пустой исходник или размер больше 64 МиБ.".into()),
         301 | 302 | 303 | 307 | 308 => {
             Err("Перенаправление запрещено. Укажите прямой адрес аудиофайла.".into())
@@ -119,6 +134,12 @@ fn body(reply: http::Reply) -> Result<Vec<u8>> {
         429 | 503 => Err("Сервис временно ограничил запросы. Повторите позже.".into()),
         _ => Err("Сервис не вернул полную запись.".into()),
     }
+}
+
+#[cfg(test)]
+fn body(reply: http::Reply) -> Result<Vec<u8>> {
+    status(&reply, reply.body.len())?;
+    Ok(reply.body)
 }
 
 fn destination(target: &Path, format: Format) -> Result<PathBuf> {
@@ -195,11 +216,64 @@ struct Receipt {
     digest: [u8; 32],
 }
 
-fn download(
+// Bind the exact network stream to disk as it is received. This does not
+// trust Content-Length alone and cannot grow past the public download limit.
+struct HashWriter<'a> {
+    file: File,
+    hash: Sha256,
+    bytes: usize,
+    stop: &'a AtomicBool,
+}
+
+impl Write for HashWriter<'_> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        if self.stop.load(Ordering::Acquire) {
+            return Err(io::Error::other(CANCEL));
+        }
+        if data.len() > LIMIT.saturating_sub(self.bytes) {
+            return Err(io::Error::other(http::BIG));
+        }
+        let n = self.file.write(data)?;
+        self.hash.update(&data[..n])?;
+        self.bytes += n;
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
+}
+
+fn readback(stage: &Stage, receipt: &Receipt, stop: &AtomicBool) -> Result<()> {
+    stage.check()?;
+    let observed = verify::with_stable_file(
+        &probe(stage.file.clone(), "recognition-link-source"),
+        receipt.bytes as u64,
+        |file, size| {
+            if size != receipt.bytes as u64 {
+                return Err(INCOMPLETE);
+            }
+            sha256_reader(file, stop).map_err(|_| INCOMPLETE)
+        },
+    );
+    cancelled(stop)?;
+    if observed? != receipt.digest {
+        return Err(INCOMPLETE.into());
+    }
+    Ok(())
+}
+
+fn download_stream(
     raw: &str,
     target: &Path,
     stop: &AtomicBool,
-    receive: impl FnOnce(&Address, &AtomicBool) -> Result<http::Reply>,
+    report_progress: bool,
+    receive: impl FnOnce(
+        &Address,
+        &AtomicBool,
+        &mut dyn Write,
+        &mut BodyProgress<'_>,
+    ) -> Result<(http::Reply, usize)>,
 ) -> Result<Receipt> {
     cancelled(stop)?;
     let Link::Direct { address, format } = parse(raw)? else {
@@ -208,10 +282,6 @@ fn download(
     let target = destination(target, format)?;
     let parent = target.parent().ok_or(OUTPUT)?;
     let directory = Directory::acquire(parent)?;
-    let bytes = body(receive(&address, stop)?)?;
-    cancelled(stop)?;
-    directory.check()?;
-    destination(&target, format)?;
     let stage = Stage::new(parent, format)?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
@@ -220,35 +290,72 @@ fn download(
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(&stage.file).map_err(|_| INCOMPLETE)?;
-    for block in bytes.chunks(64 * 1024) {
-        cancelled(stop)?;
-        file.write_all(block).map_err(|_| INCOMPLETE)?;
-    }
-    file.sync_all().map_err(|_| INCOMPLETE)?;
-    drop(file);
-    stage.check()?;
-    format.validate(&stage.file, &bytes, stop)?;
-    let readback = verify::read_stable_limited(
-        &probe(stage.file.clone(), "recognition-link-source"),
-        bytes.len() as u64,
-    )?;
-    if readback != bytes {
+    let mut writer = HashWriter {
+        file: options.open(&stage.file).map_err(|_| INCOMPLETE)?,
+        hash: Sha256::new(),
+        bytes: 0,
+        stop,
+    };
+    let mut last = 0;
+    let mut progress = |done: usize, total: Option<usize>| {
+        if report_progress && (done == 0 || done.saturating_sub(last) >= 256 * 1024) {
+            let total = total.map_or_else(|| "unknown".into(), |n| n.to_string());
+            println!("link.progress=receive,{done},{total}");
+            let _ = io::stdout().flush();
+            last = done;
+        }
+    };
+    let response = receive(&address, stop, &mut writer, &mut progress);
+    cancelled(stop)?;
+    let (reply, received) = response?;
+    status(&reply, received)?;
+    if received != writer.bytes {
         return Err(INCOMPLETE.into());
     }
+    writer.file.sync_all().map_err(|_| INCOMPLETE)?;
     let receipt = Receipt {
         format,
-        bytes: bytes.len(),
-        digest: sha256(&bytes),
+        bytes: writer.bytes,
+        digest: writer.hash.finish(),
     };
+    drop(writer.file);
+    directory.check()?;
+    destination(&target, format)?;
+    if report_progress {
+        println!("link.progress=verify,{received},{received}");
+        let _ = io::stdout().flush();
+    }
+    readback(&stage, &receipt, stop)?;
+    format.validate(&stage.file, &receipt, stop)?;
+    readback(&stage, &receipt, stop)?;
     directory.check()?;
     stage.check()?;
     cancelled(stop)?;
-    // The commit point is a same-volume atomic, no-replacement move.
     publication::move_new(&stage.file, &target)?;
     publication::sync_dir(parent)?;
     directory.check()?;
     Ok(receipt)
+}
+
+// Existing injected-response tests exercise the exact production staging
+// and validation; the new wire tests also exercise the streaming parser.
+#[cfg(test)]
+fn download(
+    raw: &str,
+    target: &Path,
+    stop: &AtomicBool,
+    receive: impl FnOnce(&Address, &AtomicBool) -> Result<http::Reply>,
+) -> Result<Receipt> {
+    download_stream(raw, target, stop, false, |a, s, sink, progress| {
+        let reply = receive(a, s)?;
+        let size = reply.body.len();
+        if reply.status == 200 {
+            progress(0, Some(size));
+            sink.write_all(&reply.body).map_err(|_| INCOMPLETE)?;
+            progress(size, Some(size));
+        }
+        Ok((reply, size))
+    })
 }
 
 fn authorize(mut input: impl Read) -> Result<()> {
@@ -299,7 +406,7 @@ fn run(args: &[OsString], inspect: bool, cooperative: bool) -> Result<()> {
             .spawn(move || watch_cancel(std::io::stdin(), &observed))
             .map_err(|_| CANCEL)?;
     }
-    let receipt = download(raw, Path::new(&args[2]), &stop, fetch)?;
+    let receipt = download_stream(raw, Path::new(&args[2]), &stop, false, fetch)?;
     print_receipt(&receipt);
     Ok(())
 }
@@ -327,7 +434,7 @@ fn outside_queue(root: &Path, target: &Path) -> Result<()> {
     Ok(())
 }
 
-fn run_private(args: &[OsString]) -> Result<()> {
+fn run_private(args: &[OsString], report_progress: bool) -> Result<()> {
     if args.len() != 3 {
         return Err("Неверное число аргументов получения аудио.".into());
     }
@@ -343,7 +450,7 @@ fn run_private(args: &[OsString]) -> Result<()> {
         .spawn(move || watch_cancel(std::io::stdin(), &observed))
         .map_err(|_| CANCEL)?;
     guard.check()?;
-    let receipt = download(&raw, target, &stop, fetch)?;
+    let receipt = download_stream(&raw, target, &stop, report_progress, fetch)?;
     guard.check()?;
     print_receipt(&receipt);
     Ok(())
@@ -352,7 +459,8 @@ fn run_private(args: &[OsString]) -> Result<()> {
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     match args.first()?.to_str()? {
         "--recognition-link-inspect" => Some(run(args, true, false)),
-        "--recognition-link-download-stdin" => Some(run_private(args)),
+        "--recognition-link-download-stdin" => Some(run_private(args, false)),
+        "--recognition-link-download-stdin-progress" => Some(run_private(args, true)),
         "--recognition-link-download" => Some(run(args, false, false)),
         "--recognition-link-download-cancellable" => Some(run(args, false, true)),
         _ => None,

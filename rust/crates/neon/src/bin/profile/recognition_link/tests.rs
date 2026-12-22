@@ -279,3 +279,56 @@ fn private_target_must_be_outside_the_actual_queue_directory() {
     assert!(outside_queue(&root, &temp.0.join("queue").join("score.wav")).is_err());
     assert!(outside_queue(&root, &temp.0.join("score.wav")).is_ok());
 }
+
+#[test]
+fn streamed_wire_failures_never_publish_a_partial_or_changed_source() {
+    let temp = Temp::new();
+    let target = temp.0.join("stream.wav");
+    let source = wav();
+    let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", source.len());
+    let wire = [head.as_bytes(), &source].concat();
+    let stop = AtomicBool::new(false);
+    for truncated in [&wire[..wire.len() - 1], &wire[..head.len() - 1]] {
+        assert!(
+            download_stream(URL, &target, &stop, false, |_, _, sink, progress| {
+                http::read_stream(truncated, LIMIT, sink, progress).map_err(str::to_owned)
+            })
+            .is_err()
+        );
+        assert!(!target.exists());
+        assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
+    }
+    assert!(
+        download_stream(URL, &target, &stop, false, |_, _, sink, _| {
+            sink.write_all(&source).unwrap();
+            Ok((http::response(200, Vec::new()), source.len() - 1))
+        })
+        .is_err()
+    );
+    assert!(!target.exists());
+    let receipt = download_stream(URL, &target, &stop, false, |_, _, sink, progress| {
+        http::read_stream(&wire[..], LIMIT, sink, progress).map_err(str::to_owned)
+    })
+    .unwrap();
+    assert_eq!(receipt.digest, sha256(&source));
+    assert_eq!(fs::read(&target).unwrap(), source);
+    only_target(&temp);
+}
+
+#[test]
+fn cancel_mid_stream_preserves_no_destination_and_retires_owned_stage() {
+    let temp = Temp::new();
+    let target = temp.0.join("stream.wav");
+    let stop = AtomicBool::new(false);
+    assert!(
+        download_stream(URL, &target, &stop, false, |_, stop, sink, _| {
+            sink.write_all(b"partial").unwrap();
+            stop.store(true, Ordering::Release);
+            assert!(sink.write_all(b"more").is_err());
+            Err("cancelled transport".into())
+        })
+        .is_err()
+    );
+    assert!(!target.exists());
+    assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
+}

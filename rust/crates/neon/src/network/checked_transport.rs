@@ -73,6 +73,7 @@ fn connect(addr: &Address, deadline: Instant, cancel: &AtomicBool) -> Result<Tcp
     }
     Err(FAIL.into())
 }
+#[allow(dead_code)] // Buffered users and the streaming companion share this module.
 pub(super) fn get(
     url: &Address,
     deadline: Instant,
@@ -81,6 +82,18 @@ pub(super) fn get(
     limit: usize,
     user_agent: &str,
 ) -> Result<http::Reply> {
+    get_with(url, deadline, flag, accept, limit, user_agent, http::read)
+}
+
+pub(super) fn get_with<T>(
+    url: &Address,
+    deadline: Instant,
+    flag: &AtomicBool,
+    accept: &str,
+    limit: usize,
+    user_agent: &str,
+    consume: impl FnOnce(tls::Tls<'_>, usize) -> std::result::Result<T, &'static str>,
+) -> Result<T> {
     let socket = connect(url, deadline, flag)?;
     let cancelled = || flag.load(Ordering::Acquire);
     let mut stream = tls::connect(socket, &url.host, deadline, &cancelled).map_err(|_| TLS)?;
@@ -90,7 +103,7 @@ pub(super) fn get(
     );
     check(deadline, flag)?;
     stream.write_all(request.as_bytes()).map_err(|_| FAIL)?;
-    let reply = http::read(stream, limit);
+    let reply = consume(stream, limit);
     check(deadline, flag)?;
     reply.map_err(str::to_owned)
 }
