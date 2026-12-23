@@ -369,9 +369,11 @@ pub(crate) struct Decoded {
 /// Chain identity binds a continuation to all complete preceding records.
 /// Per-record hashes and PNDIAG01/02 single-file formats remain unchanged.
 fn next_chain(previous: [u8; HASH], record: &[u8]) -> [u8; HASH] {
-    let mut bytes = Vec::with_capacity(HASH + record.len());
-    bytes.extend(previous);
-    bytes.extend(record);
+    // Every chain record has the fixed v2 wire width. Avoid a heap
+    // temporary for every event in a multi-hour journal.
+    let mut bytes = [0u8; HASH + V2_PAYLOAD + HASH];
+    bytes[..HASH].copy_from_slice(&previous);
+    bytes[HASH..].copy_from_slice(record);
     sha256(&bytes)
 }
 
@@ -393,8 +395,8 @@ fn continuation_header(
 }
 
 /// Ordered segments of ONE journal, first PNDIAG02 and remaining files
-/// exact chained prefixes. Concatenation is bounded and only used in the
-/// offline diagnostics reader, never in playback or the writer.
+/// exact chained prefixes. Borrow the verified segment bodies directly,
+/// without a second full-size concatenated journal.
 pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static str> {
     if segments.len() == 1 {
         return decode(segments[0]);
@@ -415,10 +417,7 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
     let mut chain = identity;
     let mut sequence = 0u64;
     let mut last_kind = 0u8;
-    let mut raw = Vec::new();
-    raw.try_reserve(segments.iter().map(|s| s.len()).sum())
-        .map_err(|_| BAD)?;
-    raw.extend(header);
+    let mut bodies = Vec::with_capacity(segments.len());
     let mut partial_header = false;
     let size = V2_PAYLOAD + HASH;
     for (index, segment) in segments.iter().enumerate() {
@@ -447,26 +446,15 @@ pub(crate) fn decode_segments(segments: &[&[u8]]) -> Result<Decoded, &'static st
             return Err(BAD);
         }
         for record in body.chunks_exact(size) {
-            if sha256(&record[..V2_PAYLOAD]) != record[V2_PAYLOAD..]
-                || sequence.checked_add(1) != Some(number64(record, 0))
-            {
-                return Err(BAD);
-            }
+            // The shared typed decoder checks all payload hashes and
+            // sequence numbers before returning any text.
             chain = next_chain(chain, record);
             sequence += 1;
             last_kind = record[16];
         }
-        raw.extend(body);
+        bodies.push(body);
     }
-    let mut result = decode(&raw)?;
-    if partial_header {
-        // Preserve the validated prefix, but never present a torn
-        // continuation as a completed journal.
-        result.incomplete = true;
-        result.text = result
-            .text
-            .replace("partial-tail=false", "partial-tail=true");
-    }
+    let mut result = decode_bodies(header, &bodies, partial_header)?;
     writeln!(
         result.text,
         "segments={};continuation-partial={partial_header}",
@@ -534,7 +522,18 @@ fn compact_record(
 /// is reported explicitly. An invalid full record refuses the whole log.
 /// Never export the original bytes or arbitrary strings from a journal.
 pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
-    let (h, body) = bytes.split_at_checked(HEADER + HASH).ok_or(BAD)?;
+    let (header, body) = bytes.split_at_checked(HEADER + HASH).ok_or(BAD)?;
+    decode_bodies(header, &[body], false)
+}
+
+/// Shared single/rotated record reader. Non-final segment alignment and
+/// chain headers are checked by decode_segments. No output escapes a
+/// failed decode.
+fn decode_bodies(
+    h: &[u8],
+    bodies: &[&[u8]],
+    partial_header: bool,
+) -> Result<Decoded, &'static str> {
     let v2 = &h[..8] == MAGIC_V2;
     if (!v2 && &h[..8] != MAGIC)
         || h[28..31] != [3, 18, 7]
@@ -553,18 +552,23 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         number64(h, 33)
     );
     let payload = if v2 { V2_PAYLOAD } else { V1_PAYLOAD };
-    let compact = v2 && body.len() / (payload + HASH) > COMPACT_THRESHOLD;
+    let width = payload + HASH;
+    let record_count = bodies.iter().try_fold(0usize, |total, body| {
+        total.checked_add(body.len() / width).ok_or(BAD)
+    })?;
+    let partial_tail = partial_header || bodies.iter().any(|body| body.len() % width != 0);
+    let compact = v2 && record_count > COMPACT_THRESHOLD;
     if compact {
         text.push_str(COMPACT_SCHEMA);
     }
-    let mut chunks = body.chunks_exact(payload + HASH);
+    let chunks = bodies.iter().flat_map(|body| body.chunks_exact(width));
     let mut count = 0usize;
     let mut last = 0u8;
     let mut manual_open = false;
     let mut routes = Routes::default();
     let mut last_elapsed = 0u64;
     let mut findings = [[0u32; 4]; ROUTE_COUNT];
-    for entry in &mut chunks {
+    for entry in chunks {
         if sha256(&entry[..payload]) != entry[payload..]
             || number64(entry, 0) != count as u64 + 1
             || matches!(last, 3..=5)
@@ -706,7 +710,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         }
         text.push_str("manual.results=user-reported-not-independent-acceptance\n");
     }
-    let incomplete = manual_open || !chunks.remainder().is_empty() || !matches!(last, 3..=5);
+    let incomplete = manual_open || partial_tail || !matches!(last, 3..=5);
     if manual_open {
         writeln!(text, "manual-verification=interrupted").unwrap();
     }
@@ -714,7 +718,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         text,
         "records={count};terminal={};partial-tail={}",
         matches!(last, 3..=5),
-        !chunks.remainder().is_empty()
+        partial_tail
     )
     .unwrap();
     Ok(Decoded {
@@ -1647,6 +1651,67 @@ mod tests {
             assert!(decode_segments(&torn).is_err());
         }
         fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn borrowed_segments_match_flat_wire_and_reject_corrupt_records() {
+        let header = header_with_magic(100, MAGIC_V2);
+        let identity = sha256(&header);
+        let mut records = Vec::new();
+        for n in 0..129 {
+            let kind = match n {
+                0 => Kind::Started,
+                128 => Kind::Closed,
+                _ => Kind::Changed,
+            };
+            records.push(record_v2(
+                n + 1,
+                &Entry {
+                    event: Event {
+                        kind,
+                        time_ms: 100 + n,
+                        state: Snapshot::default(),
+                        lost: 0,
+                    },
+                    elapsed_ms: n,
+                    routes: Routes::default(),
+                    finding: Finding::None,
+                    comment: None,
+                },
+            ));
+        }
+        let mut flat = header.clone();
+        for row in &records {
+            flat.extend(row);
+        }
+        let oracle = decode(&flat).unwrap();
+        for split in [1, 17, 63, 128] {
+            let mut first = header.clone();
+            let mut chain = identity;
+            for row in &records[..split] {
+                first.extend(row);
+                chain = next_chain(chain, row);
+            }
+            let prefix = continuation_header(identity, chain, 1, split as u64);
+            let mut second = prefix.clone();
+            for row in &records[split..] {
+                second.extend(row);
+            }
+            let proof = decode_segments(&[&first, &second]).unwrap();
+            assert_eq!(proof.records, oracle.records);
+            assert_eq!(proof.incomplete, oracle.incomplete);
+            assert_eq!(
+                proof.text,
+                format!("{}segments=2;continuation-partial=false\n", oracle.text)
+            );
+            let partial = decode_segments(&[&first, &prefix[..prefix.len() - 1]]).unwrap();
+            assert_eq!(partial.records, split);
+            assert!(partial.incomplete);
+            assert!(partial.text.contains("partial-tail=true"));
+            let last = second.len() - 1;
+            second[last] ^= 1;
+            assert!(decode_segments(&[&first, &second]).is_err());
+        }
     }
 
     #[test]

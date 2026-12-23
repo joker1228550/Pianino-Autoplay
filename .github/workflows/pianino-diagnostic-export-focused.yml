@@ -39,7 +39,32 @@ jobs:
           name: manual-route-format-${{ github.run_id }}
           path: ${{ runner.temp }}/rustfmt.patch
           retention-days: 7
+  linux:
+    needs: format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: All bounded typed journal, privacy and rotation tests
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
+        working-directory: rust
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostic -- --test-threads=1
+      - name: Independent complete maximum-volume receipt
+        run: |
+          python -B rust/baseline/tools/diagnostic_compact_receipt.py "$RUNNER_TEMP/pianino-compact-proof/runtime.txt" --expected-records 349512
+          python -B rust/baseline/tools/diagnostic_export_receipt.py --self-test
+      - name: Linux strict native-code lint
+        working-directory: rust
+        run: cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
   native:
+    needs: format
     runs-on: windows-2022
     timeout-minutes: 30
     env:
@@ -70,6 +95,8 @@ jobs:
         timeout-minutes: 8
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
       - name: Verify diagnostic authority, limits and owned cancellation
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
         working-directory: rust
         shell: pwsh
         timeout-minutes: 5
@@ -84,6 +111,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Manual journal status test failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::recognition::command::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Owned cancellation/timeout tests failed' }
+      - name: Windows independent maximum-volume receipt and strict lint
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/diagnostic_compact_receipt.py "$env:RUNNER_TEMP/pianino-compact-proof/runtime.txt" --expected-records 349512
+          if ($LASTEXITCODE -ne 0) { throw 'Maximum-volume receipt differs' }
+          Push-Location rust
+          try {
+            cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+            if ($LASTEXITCODE -ne 0) { throw 'Windows strict lint failed' }
+          } finally { Pop-Location }
       - name: Bind binaries and exercise ordinary diagnostic UIA export
         shell: pwsh
         timeout-minutes: 5

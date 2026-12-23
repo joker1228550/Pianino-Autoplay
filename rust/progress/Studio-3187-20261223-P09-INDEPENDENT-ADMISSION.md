@@ -1,0 +1,3 @@
+# Independent P09 admission route — 23 December 2026
+
+Development base `41b00c065a8a77fa0314cb5c979e3c059b4359eb`; exact 11 P09 product/journal blobs from aggregate `49db387d0a11db400be23f13788a4c0a5616f6e3`. Do not pull the still-failing resource/interface candidate into development. This separation avoids blocking the P09 pre-armed planning, cancellable guide construction and bounded exact compressed seek on unrelated T34 UIA handle growth. The full native PCM scan before live admission remains mandatory. No new format, weights or quality change. The component A/B and actual Windows picker/readback are consolidated in one two-OS workflow, one Windows build. No partial acceptance claimed before exact CI. M0, physical game/audio, T24/T34, release remain open.

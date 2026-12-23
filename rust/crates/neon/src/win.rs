@@ -2109,8 +2109,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         update_owner::close_result(hwnd, close_routed && reply.is_none());
         if !close_routed {
             // Ordinary and updater-requested closes must both pass all
-            // close guards. A reentrant callback that cannot borrow App
-            // cannot silently destroy the live main window.
+            // close guards, including a reentrant native dialog callback.
             return 0;
         }
     }
