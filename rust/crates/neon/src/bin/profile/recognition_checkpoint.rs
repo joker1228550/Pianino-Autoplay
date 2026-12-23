@@ -156,6 +156,10 @@ impl Store {
 }
 
 impl Windows for Store {
+    fn reusable_prefix(&self) -> Option<usize> {
+        Some(self.complete)
+    }
+
     fn read(&mut self, index: usize) -> Result<Option<Activations>> {
         self.check()?;
         if index >= self.identity.windows() {
