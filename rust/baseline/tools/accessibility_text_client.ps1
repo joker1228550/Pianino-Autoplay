@@ -1,4 +1,5 @@
 # Isolated MTA proof client, not application payload.
+param([ValidateSet(256)][int]$MaxCommands = 256)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -16,7 +17,7 @@ $count = 0
 try {
     while ($null -ne ($line = [Console]::In.ReadLine())) {
         $count++
-        if ($line.Length -gt 4096 -or $count -gt 256) { throw 'Text UIA channel bound.' }
+        if ($line.Length -gt 4096 -or $count -gt $MaxCommands) { throw 'Text UIA channel bound.' }
         $timer = [System.Diagnostics.Stopwatch]::StartNew()
         $r = $null
         try {

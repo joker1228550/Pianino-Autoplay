@@ -30,10 +30,16 @@ from rust_candidate_receipt import PROFILE, fixture_files  # noqa: E402
 
 
 class Client:
+    # Subclasses select the actual transport and its fixed command bound.
+    # All use this constructor so no proof can omit a required channel field.
+    script = "accessibility_client.ps1"
+    ready_message = dict(ready=True, apartment="MTA", api="System.Windows.Automation")
+    supported_limits = (256, 8192)
+
     def __init__(self, output, evidence, *, startup_timeout=12, command_limit=256):
         require(type(startup_timeout) is int and 1 <= startup_timeout <= 60,
                 "UIA bootstrap timeout must be bounded")
-        require(type(command_limit) is int and command_limit in (256,8192),
+        require(type(command_limit) is int and command_limit in self.supported_limits,
                 "UIA command budget must be explicit and bounded")
         self.command_limit = command_limit
         self.evidence = evidence
@@ -49,7 +55,7 @@ class Client:
         try:
             self.process = subprocess.Popen(
                 ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
-                 "-File", str(Path(__file__).with_name("accessibility_client.ps1")),
+                 "-File", str(Path(__file__).with_name(self.script)),
                  "-MaxCommands", str(command_limit)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
             startup["pid"] = self.process.pid
@@ -63,7 +69,7 @@ class Client:
             startup["startup_ms"] = int((time.monotonic() - started) * 1000)
             startup["exit_code"] = self.process.poll()
             require(startup["startup_ms"] <= startup["timeout_ms"], "UIA bootstrap exceeded its deadline")
-            require(ready == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
+            require(ready == self.ready_message,
                     "real MTA UIA client did not initialize")
             self.evidence["client"] = ready
             startup["ready"] = True

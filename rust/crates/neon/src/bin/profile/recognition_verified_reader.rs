@@ -2,8 +2,7 @@
 //! File metadata is not a content guarantee. Hash every block before
 //! returning any of its bytes, against a ledger derived in the same pass
 //! as the full approved input SHA-256. Never return unverified bytes.
-use super::FileDigest;
-use pianino_midi::project_file::sha256;
+use super::{FileDigest, file_digest::BlockDigest};
 use std::{
     io::{self, Read, Seek, SeekFrom},
     sync::atomic::{AtomicBool, Ordering},
@@ -19,14 +18,25 @@ pub(super) struct VerifiedReader<R> {
     ledger: Vec<[u8; 32]>,
     cache: Vec<u8>,
     cached: Option<usize>,
+    block_digest: BlockDigest,
 }
 
 impl<R: Read + Seek> VerifiedReader<R> {
     pub(super) fn open(
+        source: R,
+        length: u64,
+        expected: [u8; 32],
+        stop: &AtomicBool,
+    ) -> io::Result<Self> {
+        Self::open_with_digest(source, length, expected, stop, BlockDigest::new(length))
+    }
+
+    fn open_with_digest(
         mut source: R,
         length: u64,
         expected: [u8; 32],
         stop: &AtomicBool,
+        mut block_digest: BlockDigest,
     ) -> io::Result<Self> {
         if length == 0 || length > MAX_BYTES {
             return Err(io::ErrorKind::InvalidData.into());
@@ -47,7 +57,7 @@ impl<R: Read + Seek> VerifiedReader<R> {
             let bytes = &mut cache[..count];
             source.read_exact(bytes)?;
             whole.update(bytes)?;
-            ledger.push(sha256(bytes));
+            ledger.push(block_digest.digest(bytes)?);
             left -= count as u64;
         }
         if source.read(&mut cache[..1])? != 0 || whole.finish()? != expected {
@@ -63,6 +73,7 @@ impl<R: Read + Seek> VerifiedReader<R> {
             ledger,
             cache,
             cached: None,
+            block_digest,
         })
     }
 
@@ -80,7 +91,7 @@ impl<R: Read + Seek> VerifiedReader<R> {
             return Err(io::ErrorKind::InvalidData.into());
         }
         self.source.read_exact(&mut self.cache[..count])?;
-        if &sha256(&self.cache[..count]) != expected {
+        if &self.block_digest.digest(&self.cache[..count])? != expected {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "recognition input block changed",
@@ -121,6 +132,7 @@ impl<R: Read + Seek> Seek for VerifiedReader<R> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pianino_midi::project_file::sha256;
     use std::io::Cursor;
 
     #[test]
@@ -223,6 +235,112 @@ mod tests {
                 quiet_tail::keep(onsets.into_iter(), &mut old, &stop, true).unwrap()
             );
         }
+    }
+
+    #[test]
+    fn large_native_block_ledger_rejects_mutation_after_admission() {
+        let data: Vec<u8> = (0..BLOCK * 33 + 17).map(|i| (i % 251) as u8).collect();
+        let stop = AtomicBool::new(false);
+        let mut r = VerifiedReader::open(
+            Cursor::new(data.clone()),
+            data.len() as u64,
+            sha256(&data),
+            &stop,
+        )
+        .unwrap();
+        #[cfg(windows)]
+        assert!(r.block_digest.uses_system());
+        let mut out = [0x5a; 19];
+        let at = BLOCK * 27 + 9;
+        r.source.get_mut()[at] ^= 1;
+        r.seek(SeekFrom::Start(at as u64)).unwrap();
+        assert!(r.read(&mut out).is_err());
+        assert_eq!(out, [0x5a; 19]);
+        r.source.get_mut()[at] ^= 1;
+        r.read_exact(&mut out).unwrap();
+        assert_eq!(out, data[at..at + 19]);
+        for (i, part) in data.chunks(BLOCK).enumerate() {
+            assert_eq!(r.ledger[i], sha256(part));
+        }
+    }
+
+    #[test]
+    #[ignore = "paired exact 32 MiB admission/read benchmark; not full inference"]
+    fn measured_verified_reader_single_admission() {
+        use std::{hint::black_box, time::Instant};
+        struct Counted {
+            inner: Cursor<Vec<u8>>,
+            read: u64,
+        }
+        impl Read for Counted {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                let n = self.inner.read(out)?;
+                self.read += n as u64;
+                Ok(n)
+            }
+        }
+        impl Seek for Counted {
+            fn seek(&mut self, from: SeekFrom) -> io::Result<u64> {
+                self.inner.seek(from)
+            }
+        }
+        let data: Vec<u8> = (0..32 * 1024 * 1024 + 13)
+            .map(|i| (i % 251) as u8)
+            .collect();
+        let expected = sha256(&data);
+        let size = data.len() as u64;
+        let stop = AtomicBool::new(false);
+        let mut elapsed = [Vec::new(), Vec::new()];
+        for trial in 0..5 {
+            for arm in [trial % 2, 1 - trial % 2] {
+                let mut source = Counted {
+                    inner: Cursor::new(data.clone()),
+                    read: 0,
+                };
+                let start = Instant::now();
+                let digest = if arm == 0 {
+                    BlockDigest::portable()
+                } else {
+                    BlockDigest::new(size)
+                };
+                #[cfg(windows)]
+                if arm == 1 {
+                    assert!(digest.uses_system());
+                }
+                if arm == 0 {
+                    assert_eq!(
+                        super::super::digest_reader(&mut source, size, &stop).unwrap(),
+                        expected
+                    );
+                }
+                let mut reader =
+                    VerifiedReader::open_with_digest(source, size, expected, &stop, digest)
+                        .unwrap();
+                let mut scratch = [0u8; BLOCK];
+                for part in data.chunks(BLOCK) {
+                    reader.read_exact(&mut scratch[..part.len()]).unwrap();
+                    assert_eq!(&scratch[..part.len()], part);
+                    black_box(&scratch[..part.len()]);
+                }
+                let ns = start.elapsed().as_nanos();
+                assert_eq!(reader.source.read, size * if arm == 0 { 3 } else { 2 });
+                elapsed[arm].push(ns);
+                println!(
+                    "PN_VERIFIED_ADMISSION trial={trial} arm={arm} bytes={} elapsed_ns={ns} exact=true",
+                    reader.source.read
+                );
+            }
+        }
+        for values in &mut elapsed {
+            values.sort_unstable();
+        }
+        println!(
+            "PN_VERIFIED_ADMISSION_RESULT pairs=5 baseline_ns={} candidate_ns={} baseline_bytes={} candidate_bytes={} exact=true",
+            elapsed[0][2],
+            elapsed[1][2],
+            size * 3,
+            size * 2
+        );
     }
 
     #[test]
