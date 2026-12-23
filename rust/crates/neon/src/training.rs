@@ -408,7 +408,7 @@ impl Training {
                 self.score_event = Some((frame, points));
             }
             if m.attack_id.is_some()
-                && let Some(hit) = self.session.events().last()
+                && let Some(hit) = self.session.last_review_event()
             {
                 self.matched[usize::from(note)] = hit.expected_frame;
             }

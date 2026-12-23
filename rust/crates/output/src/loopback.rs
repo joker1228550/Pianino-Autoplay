@@ -131,6 +131,15 @@ impl Take {
         }
         let next = position.checked_add(frames as u64);
         let uncertain = flags & 4 != 0 || next.is_none();
+        // Refuse an impossible position jump before changing ANY accepted
+        // packet counters or data. Even its timestamp must not be counted.
+        if !uncertain
+            && self
+                .expected
+                .is_some_and(|prev| position.abs_diff(prev) > self.limit as u64)
+        {
+            return Err("Разрыв позиции больше допустимой длительности.");
+        }
         if uncertain
             || qpc == 0
             || self
@@ -147,9 +156,6 @@ impl Take {
             if let Some(prev) = self.expected {
                 let room = self.limit - self.frames();
                 let gap = position.saturating_sub(prev).min(room as u64) as usize;
-                if position.abs_diff(prev) > self.limit as u64 {
-                    return Err("Разрыв позиции больше допустимой длительности.");
-                }
                 self.gap += gap;
                 self.data.resize(self.data.len() + 4 * gap, 0);
                 skip = prev.saturating_sub(position).min(frames as u64) as usize;
@@ -312,6 +318,26 @@ mod tests {
         assert_eq!((t.frames(), t.bad_time), (3, 1));
         assert!(t.push(u64::MAX - 1, 0, 1, SILENT, &[]).is_err());
         assert!(t.finish(ID, "", false, true).unwrap().partial);
+    }
+
+    #[test]
+    fn rejected_packet_cannot_change_accepted_pcm_or_timestamp_accounting() {
+        let mut t = Take::new(1).unwrap();
+        t.push(100, 1000, 10, SILENT, &[]).unwrap();
+        let before = t.data.clone();
+        let packets = t.packets.clone();
+        assert!(t.push(100000, 0, 1, SILENT, &[]).is_err());
+        assert_eq!(t.data, before);
+        assert_eq!(t.packets, packets);
+        assert_eq!((t.bad_time, t.gap, t.overlap, t.jumps), (0, 0, 0, 0));
+        assert_eq!(t.expected, Some(110));
+        t.push(110, 2000, 1, SILENT, &[]).unwrap();
+        let r = t.finish(ID, "fixture", false, true).unwrap();
+        assert_eq!(
+            (r.facts.frames, r.facts.packets, r.facts.timestamp_errors),
+            (11, 2, 0)
+        );
+        assert!(r.partial);
     }
 
     #[test]

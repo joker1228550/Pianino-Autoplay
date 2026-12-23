@@ -40,15 +40,71 @@ pub struct Problem {
     pub events: Vec<ReviewEvent>,
 }
 
-pub(super) struct Journal(Vec<ReviewEvent>);
+/// Score accounting and the live hit indicator must not depend on the
+/// optional detailed archive fitting its existing storage limit.
+pub(super) struct Journal {
+    events: Vec<ReviewEvent>,
+    last: Option<ReviewEvent>,
+    limit: usize,
+    complete: bool,
+}
 
 impl Journal {
     pub(super) fn new(total: usize) -> Self {
-        Self(Vec::with_capacity(total))
+        Self::with_limit(total, super::MAX_REVIEW_EVENTS)
+    }
+
+    pub(super) fn with_limit(total: usize, limit: usize) -> Self {
+        let mut journal = Self {
+            events: Vec::new(),
+            last: None,
+            limit: limit.min(super::MAX_REVIEW_EVENTS),
+            complete: true,
+        };
+        // Grow on demand rather than reserving millions of entries up front.
+        if journal
+            .events
+            .try_reserve_exact(total.min(journal.limit).min(16_384))
+            .is_err()
+        {
+            journal.abandon_details();
+        }
+        journal
+    }
+
+    fn abandon_details(&mut self) {
+        self.complete = false;
+        // A prefix cannot be presented as the complete review.
+        self.events = Vec::new();
+    }
+
+    pub(super) fn complete(&self) -> bool {
+        self.complete
     }
 
     pub(super) fn clear(&mut self) {
-        self.0.clear();
+        self.events.clear();
+        self.last = None;
+        self.complete = true;
+    }
+
+    fn push(&mut self, event: ReviewEvent) {
+        self.last = Some(event);
+        if !self.complete {
+            return;
+        }
+        if self.events.len() >= self.limit {
+            self.abandon_details();
+            return;
+        }
+        if self.events.len() == self.events.capacity() {
+            let additional = self.events.len().max(1).min(self.limit - self.events.len());
+            if self.events.try_reserve_exact(additional).is_err() {
+                self.abandon_details();
+                return;
+            }
+        }
+        self.events.push(event);
     }
 
     pub(super) fn miss(&mut self, source: &Source, speed: u8, attack: Attack) {
@@ -77,8 +133,8 @@ impl Journal {
                 scaled_frame(source.frames[i] - origin, speed),
             )
         });
-        self.0.push(ReviewEvent {
-            id: self.0.len() as u64 + 1,
+        self.push(ReviewEvent {
+            id: self.last.map_or(1, |event| event.id + 1),
             attack_id: hit.attack_id,
             expected_pitch: expected.map(|n| n.0),
             expected_frame: expected.map(|n| n.1),
@@ -91,14 +147,22 @@ impl Journal {
 }
 
 impl Session {
+    /// Complete retained detail only. An exhausted journal deliberately
+    /// exposes no partial prefix as a complete set of events.
     pub fn events(&self) -> &[ReviewEvent] {
-        &self.take.journal.0
+        &self.take.journal.events
+    }
+
+    /// Latest resolved musical event, independent of detail retention.
+    pub fn last_review_event(&self) -> Option<ReviewEvent> {
+        self.take.journal.last
     }
 
     /// Resolve only completed, full performances. A clip has its own
     /// journal but must never replace a user's original review.
     pub fn review(&self, song: &Song) -> Vec<Problem> {
         if !self.take.closed
+            || !self.take.journal.complete()
             || self.source.fixed.is_some()
             || self.events().is_empty()
             || song.notes.len() != self.source.mapping.len()

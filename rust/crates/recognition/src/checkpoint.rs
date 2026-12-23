@@ -105,22 +105,26 @@ impl Identity {
     pub fn encode(&self, index: usize, map: &Activations) -> Result<Vec<u8>, String> {
         let frames = self.frames(index)?;
         validate(map, frames)?;
-        let mut payload = Vec::with_capacity(frames * 88 * 2 * 4);
-        for matrix in [&map.notes, &map.onsets] {
-            for row in matrix {
-                for &value in row {
-                    payload.extend_from_slice(&value.to_bits().to_le_bytes());
-                }
-            }
-        }
-        let mut out = Vec::with_capacity(HEADER + payload.len());
+        // Keep one exact-size output allocation; fill its checksum after the
+        // payload has been written. The PNBPCHK1 wire format is unchanged.
+        let size = self.encoded_size(index)?;
+        let mut out = Vec::with_capacity(size);
         out.extend_from_slice(MAGIC);
         out.extend_from_slice(&self.digest);
         out.extend_from_slice(&(index as u32).to_le_bytes());
         out.extend_from_slice(&(frames as u32).to_le_bytes());
-        out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-        out.extend_from_slice(&sha256(&payload));
-        out.extend_from_slice(&payload);
+        out.extend_from_slice(&((size - HEADER) as u32).to_le_bytes());
+        out.extend_from_slice(&[0; 32]);
+        for matrix in [&map.notes, &map.onsets] {
+            for row in matrix {
+                for &value in row {
+                    out.extend_from_slice(&value.to_bits().to_le_bytes());
+                }
+            }
+        }
+        debug_assert_eq!(out.len(), size);
+        let digest = sha256(&out[HEADER..]);
+        out[52..HEADER].copy_from_slice(&digest);
         Ok(out)
     }
 
@@ -274,6 +278,38 @@ mod tests {
         invalid.notes[0][0] = f32::NAN;
         assert!(id.encode(1, &invalid).is_err());
         assert!((MAX_WINDOWS * (HEADER + KEPT * 88 * 2 * 4)) as u64 <= MAX_TOTAL);
+    }
+
+    #[test]
+    fn single_buffer_writer_preserves_legacy_window_bytes_and_signed_zero() {
+        let stop = AtomicBool::new(false);
+        let pcm = vec![0.; HOP + 1];
+        let id = Identity::new([1; 32], [2; 32], &pcm, &stop).unwrap();
+        for index in 0..id.windows() {
+            let frames = id.frames(index).unwrap();
+            let mut map = fake(index, frames);
+            map.notes[0][0] = -0.;
+            map.onsets[0][0] = 1.;
+            let payload: Vec<u8> = map
+                .notes
+                .iter()
+                .chain(&map.onsets)
+                .flatten()
+                .flat_map(|value| value.to_le_bytes())
+                .collect();
+            let mut previous = MAGIC.to_vec();
+            previous.extend(id.digest);
+            previous.extend((index as u32).to_le_bytes());
+            previous.extend((frames as u32).to_le_bytes());
+            previous.extend((payload.len() as u32).to_le_bytes());
+            previous.extend(sha256(&payload));
+            previous.extend(payload);
+            let encoded = id.encode(index, &map).unwrap();
+            assert_eq!(encoded, previous);
+            let decoded = id.decode(index, &previous).unwrap();
+            assert_eq!(decoded.notes[0][0].to_bits(), (-0.0f32).to_bits());
+            assert_eq!(id.encode(index, &decoded).unwrap(), previous);
+        }
     }
 
     #[derive(Default)]

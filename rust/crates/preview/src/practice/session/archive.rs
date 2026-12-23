@@ -444,6 +444,9 @@ impl Session {
         {
             return Err(BAD);
         }
+        if !self.take.journal.complete() {
+            return Err("Полный журнал разбора недоступен: превышен лимит событий или памяти.");
+        }
         if self.events().is_empty() || self.events().len() > MAX_REVIEW_EVENTS {
             return Err(LIMIT);
         }
