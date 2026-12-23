@@ -104,6 +104,13 @@ pub(super) fn spectral_workers(stage: &str, groups: usize, operations: usize) ->
     count
 }
 
+/// Explicit comparison route. The caller owns one exclusive partition
+/// instead of waiting while every partition creates a new OS thread.
+pub(super) fn owner_partition() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_OWNER_PARTITION").as_deref() == Ok("1"))
+}
+
 /// Split only complete logical units. Each worker receives an exclusive
 /// contiguous block and the absolute index of its first unit. Preserve the
 /// serial arithmetic order inside a unit and join all workers on any error.
@@ -111,6 +118,16 @@ pub(super) fn blocks<T: Send>(
     data: &mut [T],
     stride: usize,
     count: usize,
+    work: impl Fn(usize, &mut [T]) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    blocks_mode(data, stride, count, owner_partition(), work)
+}
+
+fn blocks_mode<T: Send>(
+    data: &mut [T],
+    stride: usize,
+    count: usize,
+    owner: bool,
     work: impl Fn(usize, &mut [T]) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
     if stride == 0
@@ -128,7 +145,9 @@ pub(super) fn blocks<T: Send>(
     thread::scope(|scope| {
         let mut jobs = Vec::with_capacity(count);
         let mut result = Ok(());
-        for (index, block) in data.chunks_mut(chunk * stride).enumerate() {
+        let mut parts = data.chunks_mut(chunk * stride).enumerate();
+        let local = if owner { parts.next() } else { None };
+        for (index, block) in parts {
             let work = &work;
             match thread::Builder::new().spawn_scoped(scope, move || work(index * chunk, block)) {
                 Ok(job) => jobs.push(job),
@@ -137,6 +156,16 @@ pub(super) fn blocks<T: Send>(
                     break;
                 }
             }
+        }
+        if result.is_ok()
+            && let Some((index, block)) = local
+        {
+            // Match the spawned-worker panic boundary. No task returns
+            // until all already-started exclusive partitions have joined.
+            result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                work(index * chunk, block)
+            }))
+            .unwrap_or_else(|_| Err("Вычислительный поток Dettato завершился с ошибкой".into()));
         }
         for job in jobs {
             let done = job.join().unwrap_or_else(|_| {
@@ -174,6 +203,45 @@ mod tests {
         for invalid in [0, 9] {
             assert!(limited(invalid, || Ok(())).is_err());
         }
+    }
+
+    #[test]
+    fn owner_partition_preserves_exact_geometry_and_joins_on_failure() {
+        let caller = thread::current().id();
+        for units in 1..=17 {
+            for count in 1..=4 {
+                let mut reference = vec![0usize; units * 3];
+                let mut candidate = reference.clone();
+                let calculate = |first: usize, rows: &mut [usize]| {
+                    for (i, row) in rows.chunks_exact_mut(3).enumerate() {
+                        row.copy_from_slice(&[first + i, (first + i) * 7, 19]);
+                    }
+                    Ok(())
+                };
+                blocks_mode(&mut reference, 3, count, false, calculate).unwrap();
+                blocks_mode(&mut candidate, 3, count, true, |first, rows| {
+                    if first == 0 {
+                        assert_eq!(thread::current().id(), caller);
+                    } else {
+                        assert_ne!(thread::current().id(), caller);
+                    }
+                    calculate(first, rows)
+                })
+                .unwrap();
+                assert_eq!(candidate, reference);
+            }
+        }
+        let mut values = [0; 12];
+        let visited = AtomicUsize::new(0);
+        let failure = blocks_mode(&mut values, 1, 4, true, |first, _| {
+            visited.fetch_add(1, Ordering::AcqRel);
+            if first == 0 {
+                panic!("owned partition panic");
+            }
+            Err("secondary failure".into())
+        });
+        assert!(failure.unwrap_err().contains("Вычислительный поток"));
+        assert_eq!(visited.load(Ordering::Acquire), 4);
     }
 
     #[test]

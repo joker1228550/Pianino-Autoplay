@@ -17,6 +17,9 @@ const MAX: usize = 25 * RATE;
 pub type Frame = [[f32; 88]; 6];
 const ZERO: Frame = [[0.; 88]; 6];
 
+#[path = "transcriber/paired.rs"]
+pub(super) mod paired;
+
 pub struct Maps {
     pub all: Vec<Frame>,
     pub alternate: Vec<Frame>,
@@ -83,6 +86,14 @@ pub(super) fn alternate_window(start: usize) -> bool {
     start % (2 * STEP) == 0
 }
 
+/// The same absolute padded input for both reference and paired evaluation.
+fn window_input(pcm: &[f32], start: usize, dst: &mut [f32]) {
+    dst.fill(0.);
+    let offset = PAD.saturating_sub(start);
+    let source = &pcm[start.saturating_sub(PAD)..(start + PAD).min(pcm.len())];
+    dst[offset..offset + source.len()].copy_from_slice(source);
+}
+
 /// Input must already be retuned mono at 16 kHz. For every start on
 /// the padded timeline, supply six sigmoid maps of 400 x 88 values.
 /// No second evaluation is needed for the grouper's 4 s stride.
@@ -106,10 +117,7 @@ pub fn average(
     let weights = weights();
     for start in starts(pcm.len()) {
         check(cancel)?;
-        x.fill(0.);
-        let offset = PAD.saturating_sub(start);
-        let src = &pcm[start.saturating_sub(PAD)..(start + PAD).min(pcm.len())];
-        x[offset..offset + src.len()].copy_from_slice(src);
+        window_input(pcm, start, &mut x);
         output.fill([[f32::NAN; 88]; 6]);
         evaluate(start, &x, &mut output)?;
         check(cancel)?;
