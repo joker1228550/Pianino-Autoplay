@@ -252,13 +252,32 @@ impl Builder {
         song: &Song,
         frame: impl Fn(u64) -> Result<u64, &'static str>,
     ) -> Result<Self, &'static str> {
+        Self::prepare_with(song, frame, true)
+    }
+
+    /// Keep the very same pedal/controller state machine and validate every
+    /// timestamp, but omit render-only gain, pan and bend curve allocation.
+    pub(super) fn prepare_timing(
+        song: &Song,
+        frame: impl Fn(u64) -> Result<u64, &'static str>,
+    ) -> Result<Self, &'static str> {
+        Self::prepare_with(song, frame, false)
+    }
+
+    fn prepare_with(
+        song: &Song,
+        frame: impl Fn(u64) -> Result<u64, &'static str>,
+        render: bool,
+    ) -> Result<Self, &'static str> {
         let mut channels = BTreeMap::new();
         // Route zero is shared by notes without automation.
-        let mut curves = vec![Curve::default()];
+        let mut curves = if render { vec![Curve::default()] } else { Vec::new() };
         for (order, c) in song.controls().iter().enumerate() {
             let ch = channels.entry((c.port, c.channel)).or_insert_with(|| {
-                curves.push(Curve::default());
-                Channel::new(curves.len() - 1)
+                if render {
+                    curves.push(Curve::default());
+                }
+                Channel::new(curves.len().saturating_sub(1))
             });
             ch.apply(
                 Edge {
@@ -269,7 +288,10 @@ impl Builder {
                 },
                 c.message,
             );
-            curves[ch.index].update(frame(c.tick)?, ch);
+            let at = frame(c.tick)?;
+            if render {
+                curves[ch.index].update(at, ch);
+            }
         }
         Ok(Self {
             channels,

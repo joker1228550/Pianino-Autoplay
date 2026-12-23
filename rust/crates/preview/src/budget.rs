@@ -28,41 +28,96 @@ impl Event<'_> {
     }
 }
 
+/// Geometry shared by rendering and the read-only queue timing preflight.
+#[derive(Clone, Copy)]
+pub(super) struct Span {
+    pub start: u64,
+    pub off: u64,
+    pub end: u64,
+    pub pitch: u8,
+    pub route: u16,
+    pub pedalled: bool,
+}
+
+pub(super) trait BudgetVoice {
+    fn span(&self) -> Span;
+    fn cut(&mut self, end: u64);
+}
+
+impl BudgetVoice for Span {
+    fn span(&self) -> Span {
+        *self
+    }
+
+    fn cut(&mut self, end: u64) {
+        self.end = end;
+    }
+}
+
+impl BudgetVoice for Event<'_> {
+    fn span(&self) -> Span {
+        Span {
+            start: self.start,
+            off: self.off,
+            end: self.end,
+            pitch: self.pitch,
+            route: self.route,
+            pedalled: self.pedalled,
+        }
+    }
+
+    fn cut(&mut self, end: u64) {
+        self.end = end;
+    }
+}
+
 /// Work on complete chords so an incoming re-strike can occur anywhere
 /// within the chord. Equal-time unisons never displace each other.
 pub(super) fn fit(
     plan: &mut [Event<'_>],
     held: &[usize],
+    first: usize,
+    until: u64,
+) -> Result<(usize, usize), &'static str> {
+    fit_with(plan, held, first, until, || Ok(()))
+}
+
+pub(super) fn fit_with<T: BudgetVoice>(
+    plan: &mut [T],
+    held: &[usize],
     mut first: usize,
     until: u64,
+    check: impl Fn() -> Result<(), &'static str>,
 ) -> Result<(usize, usize), &'static str> {
     let mut counts = (0, 0);
     let mut active = Vec::with_capacity(MAX_VOICES);
     active.extend_from_slice(held);
-    while first < plan.len() && plan[first].start < until {
-        let at = plan[first].start;
+    while first < plan.len() && plan[first].span().start < until {
+        check()?;
+        let at = plan[first].span().start;
         let mut next = first + 1;
-        while next < plan.len() && plan[next].start == at {
+        while next < plan.len() && plan[next].span().start == at {
             next += 1;
+            if next - first > MAX_VOICES {
+                return Err(OVERFULL);
+            }
         }
         let incoming = next - first;
         if incoming > MAX_VOICES {
             return Err(OVERFULL);
         }
-        active.retain(|&i| plan[i].end > at);
+        active.retain(|&i| plan[i].span().end > at);
         let excess = (active.len() + incoming).saturating_sub(MAX_VOICES);
         if excess > 0 {
             let mut latest = BTreeMap::<_, u64>::new();
             for i in active.iter().copied().chain(first..next) {
-                let e = &plan[i];
+                let e = plan[i].span();
                 let last = latest.entry((e.route, e.pitch)).or_default();
                 *last = e.start.max(*last);
             }
-            // Oldest released first. Only when no releases remain may a
-            // strictly later strike replace a previous layer of its key.
-            // A pedal extension is an explicit hold, never an idle tail.
+            // Preserve the renderer's exact released/overlap ordering.
             active.sort_unstable_by_key(|&i| {
-                let e = &plan[i];
+                let e = plan[i].span();
                 if e.off <= at {
                     (0, e.off, i)
                 } else if !e.pedalled && e.start < latest[&(e.route, e.pitch)] {
@@ -72,7 +127,7 @@ pub(super) fn fit(
                 }
             });
             for &i in &active[..excess] {
-                let e = &mut plan[i];
+                let e = plan[i].span();
                 if e.off <= at {
                     counts.0 += 1;
                 } else if !e.pedalled && e.start < latest[&(e.route, e.pitch)] {
@@ -80,13 +135,14 @@ pub(super) fn fit(
                 } else {
                     return Err(OVERFULL);
                 }
-                e.end = at;
+                plan[i].cut(at);
             }
             active.drain(..excess);
         }
         active.extend(first..next);
         first = next;
     }
+    check()?;
     Ok(counts)
 }
 

@@ -1,0 +1,63 @@
+name: Pianino T12 exact lightweight queue timing
+on:
+  push:
+    branches: ['verification/queue-timing-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/timing-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/timing-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: All renderer regressions, dual tempo exactness and paired performance
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-preview --lib | tee "$RUNNER_TEMP/timing-tests.log"
+          grep -F 'exact_queue_timing_for_every_speed_tone_family_and_percussion ... ok' "$RUNNER_TEMP/timing-tests.log"
+          grep -F 'cancellation_checks_controls_notes_and_voice_budget_before_publication ... ok' "$RUNNER_TEMP/timing-tests.log"
+          cargo test --release --frozen -p pianino-preview --lib measured_queue_timing_150000_notes -- --ignored --nocapture | tee "$RUNNER_TEMP/timing-pairs.log"
+          grep -F 'PN_QUEUE_TIMING_RESULT pairs=5 notes=150000' "$RUNNER_TEMP/timing-pairs.log"
+          cargo test --release --frozen -p pianino-neon --lib queue_work::
+          cargo build --release --frozen -p pianino-neon --bin pianino-neon
+          cargo clippy --frozen -p pianino-preview -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: queue-timing-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/timing-format.patch
+            ${{ runner.temp }}/timing-tests.log
+            ${{ runner.temp }}/timing-pairs.log
+          retention-days: 14

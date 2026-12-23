@@ -2,7 +2,7 @@
 //! A stale scan cannot commit a transport request after stop, switch or close.
 use super::*;
 use crate::notes::writing::Input;
-use pianino_preview::{Tone, scaled_frame};
+use pianino_preview::{Tone, queue_timing};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -47,33 +47,15 @@ impl Sources {
             Input::Score(book) => book.project.song().clone(),
             Input::Draft(mut editor) => editor.check()?.song().clone(),
         };
-        let duration = |rate| {
-            Preview::prepare_queue(&song, &self.bank, rate, self.tone)
-                .ok()
-                .map(|p| p.status().duration)
-        };
-        if cancel.load(Ordering::Acquire) {
-            return None;
-        }
-        let frames = duration(100)?;
-        if cancel.load(Ordering::Acquire) {
-            return None;
-        }
-        let length = if *speed == 100 {
-            frames
-        } else {
-            let mut preview = Preview::prepare_queue(&song, &self.bank, *speed, self.tone).ok()?;
-            preview.pad_to(scaled_frame(frames, *speed)).ok()?;
-            preview.status().duration
-        };
+        let timing = queue_timing(&song, &self.bank, *speed, self.tone, cancel).ok()?;
         if cancel.load(Ordering::Acquire) {
             return None;
         }
         Some(Track {
             id,
             speed: *speed,
-            frames,
-            length,
+            frames: timing.source_frames,
+            length: timing.playback_frames,
             song,
             skipped: 0,
         })
