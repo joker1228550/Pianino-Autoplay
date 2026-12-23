@@ -31,6 +31,7 @@ from draft_profile_native_receipt import (FLAGS, FRAMES, METRICS, NAMED_VERSION,
                                           ROOT, SCHEMA, SUBDIR, inventory, resized_geometry,
                                           sources, verify, wide_render_extent)
 from draft_transfer_window import Proof as DraftProof
+from import_ui_barrier import after_invoke, expected_state, transient_snapshot
 
 
 class Child:
@@ -169,7 +170,13 @@ class Proof(DraftProof):
                       step, 25, expected)
         self.owned()
         for attempt in range(20):
-            response = self.call(step + "_snapshot" + ("" if attempt == 0 else f"_{attempt}"), "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and transient_snapshot(response),
+                        "unexpected profile snapshot error: " + step)
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             if check is None or check(nodes):
                 break
@@ -328,9 +335,10 @@ class Proof(DraftProof):
             command=len(self.evidence["commands"]), values=values))
 
     def add_archive(self, label):
-        self.invoke(label + "_choose", "import.batch.choose_archive")
+        after_invoke(self, label + "_choose", "import.batch.choose_archive",
+                     "opens-field", "import.batch.source")
         self.wait(lambda: self.metric(881) == 1, "archive selection pane")
-        self.invoke(label + "_source", "import.batch.source")
+        after_invoke(self, label + "_source", "import.batch.source", "folder", label)
         self.invoke(label + "_inspect", "import.batch.inspect")
         self.observe(label + "_inspected", {886: 0, 887: 0},
             lambda nodes: nodes.get("import.batch.primary.editor", {}).get("enabled", False))
@@ -353,10 +361,15 @@ class Proof(DraftProof):
         self.parent_snapshot("before")
         self.invoke("open_import", "home.import")
         self.call("batch_mode", "toggle", id="import.batch_mode")
-        self.invoke("pick_base", "import.batch.base")
+        after_invoke(self, "pick_base", "import.batch.base", "folder", fixture["base"].name)
         self.call("destination_focus", "focus", id="import.batch.destination")
+        before = self.metric(857)
         self.owned_key("destination_keyboard_enter", 13)
-        self.observe("basket_paths", {880: 1, 882: 0})
+        self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                  "profile keyboard destination revision", 25)
+        self.observe("basket_paths", {880: 1, 882: 0},
+                     lambda nodes: expected_state(nodes, "import.batch.base", "folder", fixture["base"].name)
+                     and expected_state(nodes, "import.batch.destination", "folder", self.destination.name))
         self.add_archive("first")
         self.add_archive("second")
         self.invoke("plan", "import.batch.proceed")
@@ -423,7 +436,13 @@ class Proof(DraftProof):
         self.retain(restored, "saved.pianino")
         self.evidence["saved_file"] = self.evidence["files"][-1]
         self.invoke("name_versions", "source.text.versions")
+        self.observe("name_versions_ready", {180: 1, 183: 0},
+                     lambda nodes: nodes.get("versions.action.name", {}).get("enabled") is True
+                     and 10000 in nodes["versions.action.name"].get("patterns", []))
         self.invoke("new_name", "versions.action.name")
+        self.observe("name_edit_ready", {180: 1, 183: 1},
+                     lambda nodes: nodes.get("versions.name", {}).get("enabled") is True
+                     and 10002 in nodes["versions.name"].get("patterns", []))
         self.call("type_name", "set-value", id="versions.name", text=NAMED_VERSION)
         self.invoke("save_name", "versions.action.save")
         self.observe("child_named", {180: 1}, lambda nodes:

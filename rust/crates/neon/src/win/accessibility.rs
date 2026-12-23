@@ -682,10 +682,7 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
-        unsafe {
-            ffi::UiaDisconnectProvider(provider::interface(object, provider::SIMPLE_SLOT));
-        }
-        provider::release_owner(object);
+        provider::disconnect_owner(object);
     }
 }
 pub fn flush() {

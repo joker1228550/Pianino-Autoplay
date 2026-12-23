@@ -15,6 +15,7 @@ import tempfile
 import time
 
 from accessibility_receipt import require, tree
+from import_ui_barrier import transient_snapshot
 from accessibility_versions_fixture import decode_version
 from draft_profile_fixture import command, create_inputs
 from draft_profile_receipt import inspect_package, parse_plan
@@ -34,7 +35,13 @@ class Proof(ProfileProof):
             self.wait(lambda: all(self.metric(k) == v for k, v in expected.items()), step, 25, expected)
         self.owned()
         for attempt in range(20):
-            response = self.call(step + "_snapshot" + ("" if not attempt else "_" + str(attempt)), "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and transient_snapshot(response),
+                        "unexpected pending recovery snapshot error: " + step)
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             if check is None or check(nodes):
                 break
