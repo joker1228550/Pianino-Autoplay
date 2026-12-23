@@ -62,7 +62,10 @@ mod tests {
     fn one_token_for_many_requests_and_no_replay_after_nested_consumption() {
         let mut gate = Wake::default();
         let mut token = 0;
-        assert!(gate.ensure(|id| { token = id; true }));
+        assert!(gate.ensure(|id| {
+            token = id;
+            true
+        }));
         for _ in 0..10_000 {
             assert!(gate.ensure(|_| panic!("duplicate OS wake")));
         }
@@ -70,7 +73,10 @@ mod tests {
         assert!(gate.receive(token));
         assert!(!gate.receive(token));
         let old = token;
-        assert!(gate.ensure(|id| { token = id; true }));
+        assert!(gate.ensure(|id| {
+            token = id;
+            true
+        }));
         assert_ne!(old, token);
         assert!(!gate.receive(old));
         assert_eq!(gate.metric(1001), 1);
@@ -85,11 +91,17 @@ mod tests {
     fn failed_post_and_exhausted_generation_never_authorize_a_message() {
         let mut gate = Wake::default();
         let mut token = 0;
-        assert!(!gate.ensure(|id| { token = id; false }));
+        assert!(!gate.ensure(|id| {
+            token = id;
+            false
+        }));
         assert!(!gate.receive(token));
         assert_eq!(gate.metric(997), 0);
         assert_eq!(gate.metric(1000), 1);
-        assert!(gate.ensure(|id| { token = id; true }));
+        assert!(gate.ensure(|id| {
+            token = id;
+            true
+        }));
         assert!(gate.receive(token));
         gate.next = usize::MAX;
         assert!(!gate.ensure(|_| panic!("wrapped generation")));

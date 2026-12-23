@@ -238,14 +238,17 @@ pub(super) fn admit_message(hwnd: Handle, msg: u32, token: usize, lp: isize) -> 
     }
     RUNTIME.with(|slot| {
         slot.try_borrow_mut().ok().is_some_and(|mut owner| {
-            owner.as_mut().is_some_and(|r| r.bridge.hwnd == hwnd && r.wake.receive(token))
+            owner
+                .as_mut()
+                .is_some_and(|r| r.bridge.hwnd == hwnd && r.wake.receive(token))
         })
     })
 }
 
 fn schedule(r: &mut Runtime) -> bool {
     let hwnd = r.bridge.hwnd;
-    r.wake.ensure(|token| unsafe { ffi::PostMessageW(hwnd, WAKE, token, 0) != 0 })
+    r.wake
+        .ensure(|token| unsafe { ffi::PostMessageW(hwnd, WAKE, token, 0) != 0 })
 }
 
 fn needs_wake(r: &Runtime) -> bool {
@@ -721,8 +724,13 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                 // The second phase still revalidates against the live App.
                 RUNTIME.with(|slot| {
                     let mut owner = slot.borrow_mut();
-                    let Some(r) = owner.as_mut() else { return; };
-                    let allowed = r.bridge.lock().resolve(&request.ticket)
+                    let Some(r) = owner.as_mut() else {
+                        return;
+                    };
+                    let allowed = r
+                        .bridge
+                        .lock()
+                        .resolve(&request.ticket)
                         .is_some_and(|node| actions::allowed(node, &request.operation) >= 0);
                     if allowed && unsafe { ffi::IsWindowEnabled(hwnd) } != 0 {
                         request.announced = true;
@@ -1042,11 +1050,25 @@ mod request_tests {
     fn rejected_wake_never_leaves_a_later_executable_request() {
         let mut pending = VecDeque::new();
         let mut gate = wake::Wake::default();
-        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(1), |_| false), ffi::UNAVAILABLE);
+        assert_eq!(
+            enqueue_request(&mut pending, &mut gate, invoke(1), |_| false),
+            ffi::UNAVAILABLE
+        );
         assert!(pending.is_empty());
-        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(2), |_| true), ffi::OK);
-        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(3), |_| panic!("duplicate wake")), ffi::OK);
-        assert_eq!(pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(), [2, 3]);
+        assert_eq!(
+            enqueue_request(&mut pending, &mut gate, invoke(2), |_| true),
+            ffi::OK
+        );
+        assert_eq!(
+            enqueue_request(&mut pending, &mut gate, invoke(3), |_| panic!(
+                "duplicate wake"
+            )),
+            ffi::OK
+        );
+        assert_eq!(
+            pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(),
+            [2, 3]
+        );
         assert!(pending.iter().all(|r| !r.announced));
         assert_eq!(gate.metric(997), 1);
     }
@@ -1058,13 +1080,18 @@ mod request_tests {
         let mut posts = 0;
         for serial in 1..=32 {
             assert_eq!(
-                enqueue_request(&mut pending, &mut gate, invoke(serial), |_| { posts += 1; true }),
+                enqueue_request(&mut pending, &mut gate, invoke(serial), |_| {
+                    posts += 1;
+                    true
+                }),
                 ffi::OK
             );
         }
         assert_eq!(posts, 1);
         assert_eq!(
-            enqueue_request(&mut pending, &mut gate, invoke(33), |_| panic!("full queue posted")),
+            enqueue_request(&mut pending, &mut gate, invoke(33), |_| panic!(
+                "full queue posted"
+            )),
             ffi::REJECTED
         );
         assert_eq!(pending.len(), 32);

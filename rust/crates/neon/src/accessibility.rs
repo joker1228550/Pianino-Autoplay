@@ -677,10 +677,14 @@ impl Published {
         }
         let nodes = &self.scene.nodes;
         let next = if reverse {
-            nodes[..current].iter().rfind(|n| eligible(n))
+            nodes[..current]
+                .iter()
+                .rfind(|n| eligible(n))
                 .or_else(|| nodes.iter().rfind(|n| eligible(n)))
         } else {
-            nodes[current + 1..].iter().find(|n| eligible(n))
+            nodes[current + 1..]
+                .iter()
+                .find(|n| eligible(n))
                 .or_else(|| nodes.iter().find(|n| eligible(n)))
         }?;
         self.ticket(&next.id)
@@ -725,11 +729,21 @@ mod tests {
         }
         let mut p = Published::default();
         p.publish(s.clone());
-        let order: Vec<_> = s.nodes.iter().filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen).collect();
+        let order: Vec<_> = s
+            .nodes
+            .iter()
+            .filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen)
+            .collect();
         for (i, node) in order.iter().enumerate() {
             let ticket = p.ticket(&node.id).unwrap();
-            assert_eq!(p.tab_neighbor(&ticket, false).unwrap().id, order[(i+1)%order.len()].id);
-            assert_eq!(p.tab_neighbor(&ticket, true).unwrap().id, order[(i+order.len()-1)%order.len()].id);
+            assert_eq!(
+                p.tab_neighbor(&ticket, false).unwrap().id,
+                order[(i + 1) % order.len()].id
+            );
+            assert_eq!(
+                p.tab_neighbor(&ticket, true).unwrap().id,
+                order[(i + order.len() - 1) % order.len()].id
+            );
         }
         assert!(p.tab_neighbor(&p.ticket("tab.0").unwrap(), false).is_none());
         let old = p.ticket(&order[0].id).unwrap();

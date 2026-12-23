@@ -668,7 +668,8 @@ fn operation(p: *mut Interface, op: actions::Operation) -> Hr {
             let hwnd = o.bridge.hwnd;
             if hwnd != 0 && unsafe { ffi::IsWindowEnabled(hwnd) } == 0 {
                 NOT_ENABLED
-            } else if hwnd != 0 && matches!(op, actions::Operation::Focus)
+            } else if hwnd != 0
+                && matches!(op, actions::Operation::Focus)
                 && unsafe { ffi::IsIconic(hwnd) != 0 || ffi::IsWindowVisible(hwnd) == 0 }
             {
                 NOT_SUPPORTED
