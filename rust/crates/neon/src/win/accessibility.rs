@@ -243,6 +243,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
+        let previous_serial = state.serial_ceiling();
         let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
@@ -256,16 +257,31 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
-                a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
+                a.id != b.id
+                    || a.parent != b.parent
+                    || a.identity != b.identity
+                    || a.role != b.role
+                    || a.provider_mask() != b.provider_mask()
             });
         if structural {
-            r.events.retain(|e| !matches!(e, Event::Structure));
+            r.events.retain(|event| {
+                let ticket = match event {
+                    Event::Structure => return false,
+                    Event::Focus(ticket)
+                    | Event::Property(ticket, ..)
+                    | Event::Invoked(ticket)
+                    | Event::Selected(ticket, _)
+                    | Event::Text(ticket, _) => ticket,
+                };
+                state.resolve(ticket).is_some()
+            });
+            r.pending.retain(|request| state.resolve(&request.ticket).is_some());
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
-            && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+        if let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+            && (previous_focus != next_focus || ticket.serial > previous_serial)
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
             r.events.push(Event::Focus(ticket));
@@ -289,6 +305,11 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             let Some(serial) = state.serial_for(&node.id) else {
                 continue;
             };
+            // A replacement generation has no earlier property values.
+            // Its structure event introduces it to the client.
+            if serial > previous_serial {
+                continue;
+            }
             let ticket = || Ticket {
                 id: node.id.clone(),
                 serial,
@@ -622,8 +643,21 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         });
         if let Some(mut request) = request {
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
-                // Announce outside App's borrow in the next outer flush,
-                // before an action can replace its screen or open a dialog.
+                // Validate again before announcing a delayed invocation;
+                // another modal action can revoke it while it waits.
+                let allowed = RUNTIME.with(|slot| {
+                    let owner = slot.borrow();
+                    owner.as_ref().is_some_and(|r| {
+                        let state = r.bridge.lock();
+                        state.resolve(&request.ticket).is_some_and(|node| {
+                            actions::allowed(node, &request.operation) >= 0
+                        })
+                    })
+                });
+                if !allowed {
+                    return Some(0);
+                }
+                // Announce outside App's borrow in the next outer flush.
                 request.announced = true;
                 RUNTIME.with(|slot| {
                     if let Some(r) = slot.borrow_mut().as_mut() {

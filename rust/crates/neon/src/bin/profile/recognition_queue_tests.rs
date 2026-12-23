@@ -211,7 +211,7 @@ fn queued_cancel_interrupts_preparation_and_stale_attempt_never_loads() {
             }
             Err::<(), String>("cancelled preparation".into())
         },
-        |_, _, _| panic!("a cancelled preparation reached inference"),
+        |_, _, _, _| panic!("a cancelled preparation reached inference"),
     );
     assert!(matches!(result, Ok(Phase::Cancelled)));
     assert_eq!(f.phase(1), Phase::Cancelled);
@@ -224,7 +224,7 @@ fn queued_cancel_interrupts_preparation_and_stale_attempt_never_loads() {
             1,
             EngineKind::BasicPitch,
             |_, _| panic!("stale attempt read its source"),
-            |_, _: &mut (), _| panic!("stale attempt started"),
+            |_, _: &mut (), _, _| panic!("stale attempt started"),
         )
         .is_err()
     );
