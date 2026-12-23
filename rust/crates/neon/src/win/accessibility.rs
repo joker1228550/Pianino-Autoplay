@@ -94,9 +94,15 @@ impl EventValue {
             30086 => node.toggle.map_or(Self::Empty, |v| Self::Int(i32::from(v))),
             30079 => node.selected.map_or(Self::Empty, Self::Bool),
             30061 => Self::Bool(node.selection_required),
-            30055 => node.scroll.map_or(Self::Empty, |s| Self::Number(s.percent())),
-            30056 => node.scroll.map_or(Self::Empty, |s| Self::Number(s.view_size())),
-            30058 => node.scroll.map_or(Self::Empty, |s| Self::Bool(s.scrollable())),
+            30055 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.percent())),
+            30056 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.view_size())),
+            30058 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Bool(s.scrollable())),
             _ => Self::Empty,
         }
     }
@@ -916,8 +922,7 @@ mod compact_events_tests {
         let mut node = Node::new("fixture", "Имя 🎹", Role::Pane, Bounds::default());
         node.help = "unrelated".repeat(10_000);
         let ids = [
-            30005, 30010, 30008, 30022, 30045, 30047, 30086, 30079, 30061, 30055,
-            30056, 30058,
+            30005, 30010, 30008, 30022, 30045, 30047, 30086, 30079, 30061, 30055, 30056, 30058,
         ];
         for id in ids {
             equivalent(&node, id);
@@ -940,10 +945,15 @@ mod compact_events_tests {
             equivalent(&node, id);
         }
         let before = EventValue::read(&node, 30010);
-        node.value.as_mut().unwrap().push_str("new large editor value");
+        node.value
+            .as_mut()
+            .unwrap()
+            .push_str("new large editor value");
         node.help.clear();
         assert_eq!(before, EventValue::read(&node, 30010));
         assert_eq!(before, EventValue::Bool(false));
-        assert!(std::mem::size_of::<(EventValue, EventValue)>() < std::mem::size_of::<(Node, Node)>());
+        assert!(
+            std::mem::size_of::<(EventValue, EventValue)>() < std::mem::size_of::<(Node, Node)>()
+        );
     }
 }
