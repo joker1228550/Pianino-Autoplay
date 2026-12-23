@@ -159,3 +159,140 @@ fn invalid_shapes_cancellation_padding_and_note_cap() {
     assert_eq!(add(&mut events, 2, 22, 34).unwrap_err(), TOO_MANY);
     assert_eq!(events.len(), MAX_NOTES);
 }
+
+// Old production path: reuse the onset allocation as a full mutable
+// copy, then seed the heap one column at a time. Only tests instantiate it.
+fn dense_extract(
+    frames: &[Row],
+    mut onsets: Vec<Row>,
+    peaks: &[u128],
+    cancel: &AtomicBool,
+    options: BasicPitch,
+) -> Result<Vec<Event>, String> {
+    onsets.copy_from_slice(frames);
+    extract_events(&mut energy::DenseEnergy(onsets), peaks, cancel, options)
+}
+
+fn compare_dense(f: Vec<Row>, o: Vec<Row>, pcm: &[f32], options: BasicPitch) {
+    let cancel = AtomicBool::new(false);
+    let old = with_options_inner(f.clone(), o.clone(), pcm, &cancel, options, dense_extract);
+    let new = with_options(f, o, pcm, &cancel, options);
+    assert_eq!(new, old);
+}
+
+#[test]
+fn masked_decoder_matches_dense_across_options_and_block_boundaries() {
+    use crate::options::{Milliseconds, Probability};
+    for seed in 0..16 {
+        let n = 500 + seed * 31;
+        let mut f = vec![[0.; 88]; n];
+        let mut o = f.clone();
+        // Include ties, the f32/f64 0.3 edge, silence, signed zero,
+        // clipped final windows, sparse attacks and neighboring voices.
+        let values = [0., 0.3, 0.5, 0.75, 0.9, 0.3f32.next_down(), -0., -0.1];
+        for attack in 0..120 {
+            let a = (seed * 37 + attack * 113) % (n - 50);
+            let b = a + 4 + (attack * 23 % 46);
+            let p = (seed * 11 + attack * 7) % 88;
+            for row in &mut f[a..b] {
+                row[p] = values[(attack + seed) % values.len()];
+            }
+            o[a][p] = values[(attack + 3) % values.len()];
+            if attack % 5 == 0 && p < 87 {
+                f[a..b].iter_mut().for_each(|row| row[p + 1] = 0.75);
+                o[a][p + 1] = 0.75;
+            }
+        }
+        let mut pcm = vec![0.25; frame_sample(n - seed % 7)];
+        if seed % 2 == 0 {
+            let tail = pcm.len() * 3 / 4;
+            pcm[tail..].fill(0.);
+        }
+        for flags in 0..8 {
+            let options = BasicPitch {
+                infer_onsets: flags & 1 != 0,
+                melodia: flags & 2 != 0,
+                suppress_quiet_tail: flags & 4 != 0,
+                onset: Probability::new(if seed % 2 == 0 { 0.5 } else { 0.3 }).unwrap(),
+                frame: Probability::new(0.3).unwrap(),
+                minimum_ms: Milliseconds::new(if seed % 2 == 0 { 80. } else { 20. }).unwrap(),
+                midi_min: if seed % 3 == 0 { 30 } else { 21 },
+                midi_max: if seed % 3 == 0 { 96 } else { 108 },
+                ..BasicPitch::default()
+            };
+            compare_dense(f.clone(), o.clone(), &pcm, options);
+        }
+    }
+}
+
+#[test]
+#[ignore = "paired release measurement on a maximum-duration activation timeline"]
+fn measured_masked_energy_decoder() {
+    use std::{hint::black_box, time::Instant};
+    let n = crate::frames_for(MAX_SAMPLES);
+    assert_eq!(n, 155845);
+    let mut frames = vec![[0.; 88]; n];
+    let mut peaks = vec![0u128; n];
+    for (i, start) in (20..n - 120).step_by(79).enumerate() {
+        for p in [i % 88, (i + 27) % 88, (i + 54) % 88] {
+            let end = start + 12 + (i * 13 % 94);
+            for row in &mut frames[start..end] {
+                row[p] = if i % 11 == 0 { 0.3 } else { 0.75 };
+            }
+            if i % 3 == 0 {
+                peaks[start] |= 1u128 << p;
+            }
+        }
+    }
+    let cancel = AtomicBool::new(false);
+    let options = BasicPitch::default();
+    let mut baseline_ms = Vec::new();
+    let mut masked_ms = Vec::new();
+    let mut expected = None;
+    for pair in 0..5 {
+        // Before the timer the old path already owns its onset buffer,
+        // just as it did in the production decoder. Both paths consume
+        // the same immutable activations and exact peak masks.
+        let dense = || {
+            let onsets = vec![[0.; 88]; n];
+            let t = Instant::now();
+            let events = dense_extract(&frames, onsets, &peaks, &cancel, options).unwrap();
+            (black_box(events), t.elapsed().as_secs_f64() * 1000.)
+        };
+        let masked = || {
+            let onsets = vec![[0.; 88]; n];
+            let t = Instant::now();
+            let events = masked_extract(&frames, onsets, &peaks, &cancel, options).unwrap();
+            (black_box(events), t.elapsed().as_secs_f64() * 1000.)
+        };
+        let ((old, old_ms), (new, new_ms)) = if pair % 2 == 0 {
+            let old = dense();
+            let new = masked();
+            (old, new)
+        } else {
+            let new = masked();
+            let old = dense();
+            (old, new)
+        };
+        assert_eq!(old, new);
+        assert!(!new.is_empty());
+        if let Some(count) = expected {
+            assert_eq!(count, new.len());
+        } else {
+            expected = Some(new.len());
+        }
+        baseline_ms.push(old_ms);
+        masked_ms.push(new_ms);
+        println!("PN_MASKED_PAIR pair={pair} dense_ms={old_ms:.6} masked_ms={new_ms:.6}");
+    }
+    baseline_ms.sort_by(f64::total_cmp);
+    masked_ms.sort_by(f64::total_cmp);
+    println!(
+        "PN_MASKED_ENERGY_RESULT pairs=5 rows={n} events={} dense_bytes={} masked_bytes={} dense_median_ms={:.6} masked_median_ms={:.6}",
+        expected.unwrap(),
+        n * size_of::<Row>(),
+        n * size_of::<u128>(),
+        baseline_ms[2],
+        masked_ms[2],
+    );
+}
