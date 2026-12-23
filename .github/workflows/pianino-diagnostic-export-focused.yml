@@ -44,7 +44,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
       PYTHONUTF8: '1'
       CARGO_INCREMENTAL: '0'
     steps:
@@ -53,6 +52,8 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: All bounded typed journal, privacy and rotation tests
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
         working-directory: rust
         run: cargo test --frozen --release -p pianino-neon --bin pianino-profile diagnostic -- --test-threads=1
       - name: Independent complete maximum-volume receipt
@@ -77,7 +78,6 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
       CARGO_INCREMENTAL: '0'
-      PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -95,6 +95,8 @@ jobs:
         timeout-minutes: 8
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
       - name: Verify diagnostic authority, limits and owned cancellation
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
         working-directory: rust
         shell: pwsh
         timeout-minutes: 5
