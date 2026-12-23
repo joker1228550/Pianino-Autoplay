@@ -3,6 +3,7 @@
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
 mod ffi;
+mod host_cache;
 mod provider;
 mod scene;
 mod subscriptions;
@@ -39,6 +40,10 @@ struct Lifetime {
     wake_only_flushes: std::sync::atomic::AtomicUsize,
     batch_flushes: std::sync::atomic::AtomicUsize,
     listener_queries: std::sync::atomic::AtomicUsize,
+    host_calls: std::sync::atomic::AtomicUsize,
+    host_factories: std::sync::atomic::AtomicUsize,
+    host_hits: std::sync::atomic::AtomicUsize,
+    host_installs: std::sync::atomic::AtomicUsize,
 }
 
 impl Lifetime {
@@ -55,6 +60,10 @@ impl Lifetime {
             1006 => self.wake_only_flushes.load(Relaxed) as isize,
             1007 => self.batch_flushes.load(Relaxed) as isize,
             1008 => self.listener_queries.load(Relaxed) as isize,
+            1010 => self.host_calls.load(Relaxed) as isize,
+            1011 => self.host_factories.load(Relaxed) as isize,
+            1012 => self.host_hits.load(Relaxed) as isize,
+            1013 => self.host_installs.load(Relaxed) as isize,
             _ => -1,
         }
     }
@@ -233,6 +242,8 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
         match key {
             988 => r.objects.len() as isize,
             989 => r.retired.len() as isize,
+            1009 => isize::from(host_cache::enabled(&r.bridge)),
+            1014 => host_cache::entries() as isize,
             _ => trace.count(key),
         }
     })
@@ -837,6 +848,7 @@ pub fn closing(hwnd: Handle) {
             r.focus = None;
         }
     });
+    host_cache::clear_window(hwnd);
     release_window_map(hwnd);
 }
 fn disconnect(objects: impl IntoIterator<Item = *mut provider::Object>) {
@@ -1027,6 +1039,7 @@ fn emit_events(bridge: &Arc<Bridge>, events: &mut Vec<Event>) {
 }
 pub fn shutdown() {
     let owned = RUNTIME.with(|slot| slot.borrow_mut().take());
+    host_cache::clear();
     let Some(mut r) = owned else {
         return;
     };

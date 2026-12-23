@@ -14,9 +14,10 @@ from diagnostic_cycle_receipt import verify
 from diagnostic_handle_types import OwnedHandleTypes
 
 class Cycles(Proof):
-    def __init__(self, *args, steady=False):
+    def __init__(self, *args, steady=False, host_cache=False):
         super().__init__(*args)
         self.steady = steady
+        self.uia_host_cache = host_cache
         self.command_limit = 8192 if steady else 256
         self.count = 1000 if steady else 50
 
@@ -45,6 +46,9 @@ class Cycles(Proof):
                 return {key:self.host.metric(1004+i) for i,key in enumerate(
                     ("idle", "deferred", "wake_only", "batch", "listener"))}
             self.evidence["baseline"] = detailed()
+            if self.uia_host_cache:
+                from diagnostic_host_cache import sample_host
+                self.evidence["host_cache"] = dict(requested=True, before=sample_host(self.host))
             self.evidence["flush_work"] = {"before": flush_work()}
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence
@@ -126,6 +130,8 @@ class Cycles(Proof):
                 with (self.output / "cycle-progress.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps(self.evidence["cycles"][-1], allow_nan=False)+"\n")
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
+            if self.uia_host_cache:
+                self.evidence["host_cache"]["after"] = sample_host(self.host)
             self.evidence["flush_work"]["after"] = flush_work()
             self.evidence["client_transition"]["before_final_exit"] = detailed()
             self.client.finish()
@@ -167,6 +173,7 @@ if __name__ == "__main__":
     for name in ("exe", "bank", "output", "commit"):
         p.add_argument(name)
     p.add_argument("--steady", action="store_true", help="1000 real cycles, one Studio and one UIA client")
+    p.add_argument('--host-cache', action='store_true')
     args = p.parse_args()
     print(json.dumps(Cycles(args.exe, args.bank, args.output, args.commit,
-                            steady=args.steady).run_cycles(), sort_keys=True))
+                            steady=args.steady, host_cache=args.host_cache).run_cycles(), sort_keys=True))

@@ -177,7 +177,8 @@ class Proof:
         self.journal_root = self.output / "owned-runtime"
         self.journal_root.mkdir()
         self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile",
-                                        open_queue=False, diagnostics_dir=self.journal_root)
+                                        open_queue=False, diagnostics_dir=self.journal_root,
+                                        uia_host_cache=getattr(self, 'uia_host_cache', False))
         self.handle = self.ui.open_process(0x00101000, False, self.host.process.pid)
         require(self.handle, "diagnostics owned process handle absent")
         image, count = C.create_unicode_buffer(32768), W.DWORD(32768)
