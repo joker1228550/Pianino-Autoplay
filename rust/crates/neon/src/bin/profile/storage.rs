@@ -6,6 +6,13 @@ use crate::{State, checked_path, redirected, state};
 use pianino_midi::project_file::sha256;
 use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path};
 
+#[cfg(any(windows, test))]
+#[path = "storage/entries.rs"]
+mod entries;
+#[cfg(windows)]
+#[path = "storage/windows.rs"]
+mod windows;
+
 const MAX_ENTRIES: usize = 100_000;
 const MAX_DEPTH: usize = 32;
 const BAD: &str = "Не удалось обследовать выбранное хранилище.";
@@ -185,9 +192,19 @@ pub(super) fn report_text(root: &Path, mode: &str) -> Result<String, String> {
     let mode = Mode::parse(mode)?;
     let guard = destination::Directory::acquire(root).map_err(|_| BAD)?;
     let scope = portable_scope();
+    #[cfg(windows)]
+    if let Some(scan) = windows::scan(root, &guard, mode, &scope)? {
+        guard.check()?;
+        return Ok(format_report(scan));
+    }
+    // Other filesystems or platforms retain the original guarded scanner.
     let mut scan = Scan::default();
     scan.visit(root, root, mode, &scope, 0);
     guard.check()?;
+    Ok(format_report(scan))
+}
+
+fn format_report(scan: Scan) -> String {
     let mut report = String::from("PIANINO-STORAGE-USAGE-1\n");
     let mut total = Usage::default();
     for (name, value) in scan.groups {
@@ -206,7 +223,7 @@ pub(super) fn report_text(root: &Path, mode: &str) -> Result<String, String> {
         total.files, total.bytes, scan.links, scan.unavailable, scan.limited,
         !scan.limited && scan.unavailable == 0 && scan.links == 0
     ).unwrap();
-    Ok(report)
+    report
 }
 
 pub(super) fn report(root: &Path, mode: &str) -> Result<(), String> {
@@ -266,6 +283,127 @@ mod tests {
         assert_eq!(scan.links, 1);
         assert_eq!(scan.unavailable, 0);
         assert!(!scan.limited);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(windows)]
+    fn compare_handle_scan(root: &Path, mode: Mode) -> (String, String) {
+        let guard = destination::Directory::acquire(root).unwrap();
+        let scope = portable_scope();
+        let mut reference = Scan::default();
+        reference.visit(root, root, mode, &scope, 0);
+        guard.check().unwrap();
+        let actual = windows::scan(root, &guard, mode, &scope)
+            .unwrap()
+            .expect("native test volume must support handle enumeration");
+        guard.check().unwrap();
+        (format_report(reference), format_report(actual))
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn native_handle_scan_matches_original_with_unicode_and_hard_links() {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "pn-storage-handle-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        let music = root.join("UserData/playlist/Перенос 🎹");
+        fs::create_dir_all(&music).unwrap();
+        fs::create_dir(music.join("empty")).unwrap();
+        let first = music.join("Романс.mid");
+        fs::write(&first, b"sentinel").unwrap();
+        fs::hard_link(&first, music.join("alias.mid")).unwrap();
+        fs::write(root.join("private.unknown"), b"opaque").unwrap();
+        // Junction creation needs no developer-mode symlink privilege.
+        // The target is inside the owned test tree, but must not be visited.
+        let junction = root.join("redirected");
+        let status = std::process::Command::new("cmd.exe")
+            .args(["/D", "/C", "mklink", "/J"])
+            .arg(&junction)
+            .arg(&music)
+            .output()
+            .unwrap();
+        assert!(status.status.success(), "junction: {:?}", status.stderr);
+        for mode in [Mode::Native, Mode::Legacy] {
+            let (before, after) = compare_handle_scan(&root, mode);
+            assert_eq!(before, after);
+            assert!(after.contains("total.files=3\ntotal.logical-bytes=22\n"));
+            assert!(after.contains("skipped.links=1\n"));
+        }
+        assert_eq!(fs::read(first).unwrap(), b"sentinel");
+        fs::remove_dir(junction).unwrap();
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "paired actual Windows 10000-file metadata inventory"]
+    fn measured_handle_inventory_10000() {
+        use std::time::Instant;
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "pn-storage-handle-measure-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        for group in 0..100 {
+            let folder = root.join(format!("UserData/playlist/group-{group:03}"));
+            fs::create_dir_all(&folder).unwrap();
+            for i in 0..100 {
+                fs::write(folder.join(format!("{i:03}.mid")), b"protected fixture").unwrap();
+            }
+        }
+        let guard = destination::Directory::acquire(&root).unwrap();
+        let scope = portable_scope();
+        let serial = || {
+            let start = Instant::now();
+            let mut scan = Scan::default();
+            scan.visit(&root, &root, Mode::Legacy, &scope, 0);
+            guard.check().unwrap();
+            (format_report(scan), start.elapsed().as_secs_f64() * 1000.)
+        };
+        let native = || {
+            let start = Instant::now();
+            let scan = windows::scan(&root, &guard, Mode::Legacy, &scope)
+                .unwrap()
+                .expect("native test volume must support handle enumeration");
+            guard.check().unwrap();
+            (format_report(scan), start.elapsed().as_secs_f64() * 1000.)
+        };
+        let (reference, _) = serial();
+        assert!(reference.contains("total.files=10000\n"));
+        assert!(reference.contains("complete=true\n"));
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        for pair in 0..5 {
+            let ((old, old_ms), (new, new_ms)) = if pair % 2 == 0 {
+                let old = serial();
+                let new = native();
+                (old, new)
+            } else {
+                let new = native();
+                let old = serial();
+                (old, new)
+            };
+            assert_eq!(old, reference);
+            assert_eq!(new, reference);
+            a.push(old_ms);
+            b.push(new_ms);
+            println!(
+                "PN_STORAGE_HANDLE_PAIR pair={pair} serial_ms={old_ms:.6} native_ms={new_ms:.6}"
+            );
+        }
+        a.sort_by(f64::total_cmp);
+        b.sort_by(f64::total_cmp);
+        println!(
+            "PN_STORAGE_HANDLE_RESULT pairs=5 files=10000 serial_median_ms={:.6} native_median_ms={:.6}",
+            a[2], b[2]
+        );
+        drop(guard);
         fs::remove_dir_all(root).unwrap();
     }
 
