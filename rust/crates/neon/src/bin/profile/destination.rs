@@ -58,6 +58,13 @@ impl Directory {
         Ok(guard)
     }
 
+    /// Read-only directory metadata enumeration on the already verified
+    /// handle. The caller retains this guard and checks identity around I/O.
+    #[cfg(windows)]
+    pub(super) fn held_file(&self) -> &File {
+        &self.handle
+    }
+
     pub(super) fn owns(&self, path: &Path) -> bool {
         self.path == path
     }
