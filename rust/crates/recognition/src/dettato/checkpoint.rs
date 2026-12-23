@@ -459,12 +459,7 @@ mod cpu_tests {
     }
 
     // Independent copy of the historical byte layout for valid fixtures.
-    fn legacy_bytes(
-        id: &Identity,
-        pcm: [u8; 32],
-        tracks: &[Track],
-        info: &SegmentInfo,
-    ) -> Vec<u8> {
+    fn legacy_bytes(id: &Identity, pcm: [u8; 32], tracks: &[Track], info: &SegmentInfo) -> Vec<u8> {
         let mut payload = info.tuning_cents.to_le_bytes().to_vec();
         for n in [
             info.transcribed,
