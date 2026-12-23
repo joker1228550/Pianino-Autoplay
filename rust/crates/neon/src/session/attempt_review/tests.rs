@@ -486,3 +486,30 @@ fn symlink_roots_ancestors_files_and_stages_are_refused_without_touching_the_tar
     assert!(store.save(&value).is_err());
     assert_eq!(fs::read(keep).unwrap(), raw);
 }
+
+#[test]
+fn cancelled_read_and_actual_byte_budget_leave_all_review_archives_unchanged() {
+    let temp = Temp::new();
+    let store = temp.store();
+    let first = detail();
+    let a = store.save(&first).unwrap();
+    let mut second = first.clone();
+    second.id += 1;
+    let b = store.save(&second).unwrap();
+    let first_path = store.path(a.id).unwrap();
+    let second_path = store.path(b.id).unwrap();
+    let before = fs::read(&first_path).unwrap();
+    let after = fs::read(&second_path).unwrap();
+    let stop = AtomicBool::new(true);
+    assert_eq!(store.list_cancellable(&stop), Err(CANCELLED));
+    assert_eq!(store.load_cancellable(&a, &stop), Err(CANCELLED));
+    assert_eq!(read_file_cancellable(&first_path, &stop), Err(CANCELLED));
+    stop.store(false, Ordering::Release);
+    let total = a.bytes + b.bytes;
+    assert_eq!(store.list_with_budget(&stop, total - 1), Err(LIMIT));
+    assert_eq!(store.list_with_budget(&stop, total).unwrap().len(), 2);
+    assert_eq!(store.load_cancellable(&a, &stop).unwrap(), first);
+    assert_eq!(store.load_cancellable(&b, &stop).unwrap(), second);
+    assert_eq!(fs::read(first_path).unwrap(), before);
+    assert_eq!(fs::read(second_path).unwrap(), after);
+}

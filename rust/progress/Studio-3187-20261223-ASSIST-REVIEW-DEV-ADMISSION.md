@@ -1,0 +1,9 @@
+# Consolidated development source: exact indexed Assist and owned saved review
+
+Base 85b0ac561ebf4c27d3a7455cff6337d59003c98a. Both independent candidates on this exact parent now fully passed. 1c0b9c11 five workflows SUCCESS: native saved review 51409625694, manual 51409625617, storage 51409626562, transfer 51409625713 and full Rust 51409625612. 648d05af three workflows SUCCESS: dual-OS Assist/preview 51411309298, native review 51411309065, manual 51411309217. Six nonconflicting exact Rust/journal paths transferred, plus one read-only workflow with development path triggers. No isolated trigger overwrite. Combined source must be checked again.
+
+85b0ac56 all 9 workflows PASS including full Rust and exact native Portable 51408863269. Earlier combined ad8b4744 M0 + 100 real lesson starts/stops + 600-second independent resource screen 51404346916 all four jobs PASS (actual 600.016s, 120 cycles, private 48,300,032→48,254,976 bytes, handles 210→203, GDI 69→69, USER12→12). Not strict diagnostic-cycle acceptance or physical eight-hour proof.
+
+T18 original source-owner lossless 51406340612: all eight controls/core/measure jobs passed; strict final gate FAIL. 15/15 archive candidates preserve exact interval identity, ordinary MIDI identity 8/15, strict 0/15. No ordinary writer change or quality promotion. 960-second repeated recovery 51409988112 active. T34 strict actual failure remains. Physical, musical, actual signing/publisher and real user profiles remain open. No intermediate release or signing changes.
+
+Indexed component timing only: 128 validation queries on 250000 notes, six pairs Windows median 139.280→0.018ms, Linux 142.873→0.018829ms. Additional preparation and full session CPU not measured. Existing scoring, timing, note ownership, persistence and protections unchanged.

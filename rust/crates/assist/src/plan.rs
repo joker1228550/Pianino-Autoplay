@@ -66,6 +66,19 @@ impl PartCounts {
     pub fn playable(self) -> bool {
         self.human > 0 && self.piano > 0 && self.unavailable == 0 && self.peak_piano <= 96
     }
+
+    // Only combine complete ranges separated by split()'s safe rest.
+    // All held notes end, and all rolling density/chord windows reset.
+    fn combine(self, other: Self) -> Self {
+        Self {
+            human: self.human + other.human,
+            piano: self.piano + other.piano,
+            unavailable: self.unavailable + other.unavailable,
+            peak_piano: self.peak_piano.max(other.peak_piano),
+            peak_density: self.peak_density.max(other.peak_density),
+            peak_chord: self.peak_chord.max(other.peak_chord),
+        }
+    }
 }
 
 fn count(notes: &[PartNote], owners: &[Owner]) -> PartCounts {
@@ -227,6 +240,52 @@ fn variant(
     owners
 }
 
+// The index is immutable for a prepared take. At most 256 phrases,
+// five levels, and one suffix entry per phrase. No note arrays are copied
+// while considering a transition. The full count() remains the oracle.
+struct PhraseIndex {
+    end: Vec<u64>,
+    counts: [Vec<PartCounts>; 5],
+    suffix: [Vec<PartCounts>; 5],
+}
+
+impl PhraseIndex {
+    fn new(notes: &[PartNote], parts: &[Range<usize>], fixed: &[Vec<Owner>; 5]) -> Self {
+        let end = parts
+            .iter()
+            .map(|part| notes[part.clone()].iter().map(|n| n.end_us).max().unwrap())
+            .collect();
+        let counts = std::array::from_fn(|level| {
+            parts
+                .iter()
+                .map(|part| count(&notes[part.clone()], &fixed[level][part.clone()]))
+                .collect::<Vec<_>>()
+        });
+        let suffix = std::array::from_fn(|level| {
+            let mut rows = vec![PartCounts::default(); parts.len() + 1];
+            for i in (0..parts.len()).rev() {
+                rows[i] = counts[level][i].combine(rows[i + 1]);
+            }
+            rows
+        });
+        Self {
+            end,
+            counts,
+            suffix,
+        }
+    }
+
+    fn proposed(&self, levels: &[Level], from: usize, level: Level) -> PartCounts {
+        let before = levels[..from]
+            .iter()
+            .enumerate()
+            .fold(PartCounts::default(), |total, (index, &level)| {
+                total.combine(self.counts[level as usize][index])
+            });
+        before.combine(self.suffix[level as usize][from])
+    }
+}
+
 /// Five variants prepared together. Lower levels can only remove player
 /// attacks from the immediately higher plan. No timing is edited at runtime.
 pub struct LocalPlan {
@@ -235,6 +294,8 @@ pub struct LocalPlan {
     parts: Vec<Range<usize>>,
     levels: Vec<Level>,
     owners: Vec<Owner>,
+    index: PhraseIndex,
+    current_counts: PartCounts,
     control: Adaptive,
     visible_us: u64,
     paused: bool,
@@ -302,12 +363,16 @@ impl LocalPlan {
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();
+        let index = PhraseIndex::new(&notes, &parts, &fixed);
+        let current_counts = index.suffix[initial as usize][0];
         Ok(Self {
             notes,
             owners: fixed[initial as usize].clone(),
             fixed,
             levels: vec![initial; parts.len()],
             parts,
+            index,
+            current_counts,
             control: Adaptive::new(initial),
             visible_us: 0,
             paused: false,
@@ -336,7 +401,7 @@ impl LocalPlan {
     }
 
     pub fn counts(&self) -> PartCounts {
-        count(&self.notes, &self.owners)
+        self.current_counts
     }
 
     pub fn set_paused(&mut self, paused: bool) {
@@ -359,15 +424,11 @@ impl LocalPlan {
         if index != self.reviewed || index >= self.parts.len() {
             return Err(Error::InvalidOrder);
         }
-        let part = self.parts[index].clone();
-        let n = self.owners[part.clone()]
-            .iter()
-            .filter(|&&o| o == Owner::Human)
-            .count();
+        let n = self.index.counts[self.levels[index] as usize][index].human;
         if !interrupted && results.expected() != n as u64 {
             return Err(Error::InvalidNote);
         }
-        let end = self.notes[part].iter().map(|n| n.end_us).max().unwrap();
+        let end = self.index.end[index];
         if now_us <= end + 380_000 {
             return Ok(Review::Waiting);
         }
@@ -412,8 +473,8 @@ impl LocalPlan {
                 blocked = Transition::SamePlan;
                 continue;
             }
-            let before = count(&self.notes[range.clone()], &self.owners[range.clone()]);
-            let after = count(&self.notes[range.clone()], &proposed[range]);
+            let before = self.index.counts[self.levels[index] as usize][index];
+            let after = self.index.counts[next as usize][index];
             if next > self.control.current()
                 && after.peak_density > before.peak_density
                 && after.peak_chord > before.peak_chord
@@ -422,13 +483,13 @@ impl LocalPlan {
                 continue;
             }
             let from = part.start;
-            let mut candidate = self.owners.clone();
-            candidate[from..].copy_from_slice(&proposed[from..]);
-            if !count(&self.notes, &candidate).playable() {
+            let counts = self.index.proposed(&self.levels, index, next);
+            if !counts.playable() {
                 return Transition::Unsafe;
             }
             self.levels[index..].fill(self.control.commit(Transition::Safe));
-            self.owners = candidate;
+            self.owners[from..].copy_from_slice(&self.fixed[next as usize][from..]);
+            self.current_counts = counts;
             return Transition::Safe;
         }
         blocked
@@ -443,7 +504,7 @@ impl LocalPlan {
                 let next = self.fixed(level);
                 transition = if next == self.fixed(self.control.ceiling()) {
                     Transition::SamePlan
-                } else if count(&self.notes, next).playable() {
+                } else if self.index.suffix[level as usize][0].playable() {
                     Transition::Safe
                 } else {
                     Transition::Unsafe
@@ -455,5 +516,182 @@ impl LocalPlan {
 
     pub fn finish(&mut self, outcome: Outcome) -> Option<Level> {
         self.control.finish(outcome, self.next_transition())
+    }
+}
+
+#[cfg(test)]
+mod phrase_index_tests {
+    use super::*;
+
+    fn source(phrases: usize, per_phrase: usize, rest: u64) -> Vec<PartNote> {
+        (0..phrases * per_phrase)
+            .map(|i| {
+                let pitch = [60, 64, 67, 65, 62][i % 5];
+                let start = (i / per_phrase) as u64 * (per_phrase as u64 * 40_000 + rest)
+                    + (i % per_phrase) as u64 * 40_000;
+                PartNote {
+                    id: i as u64,
+                    pitch,
+                    start_us: start,
+                    end_us: start + 20_000,
+                    input: Some(Fingering {
+                        key: pitch,
+                        shift: false,
+                    }),
+                    melody: true,
+                    piano_supported: true,
+                }
+            })
+            .collect()
+    }
+
+    fn profile() -> PartProfile {
+        PartProfile {
+            notes_per_second: 12.,
+            held_keys: 4,
+            repeat_ms: 90.,
+            lowest: 36,
+            highest: 96,
+            travel_us: 0,
+            shift_us: 0,
+            chords: vec![u128::MAX],
+        }
+    }
+
+    fn verify_index(plan: &LocalPlan) {
+        assert_eq!(plan.counts(), count(&plan.notes, &plan.owners));
+        for level in Level::ALL {
+            assert_eq!(
+                plan.index.suffix[level as usize][0],
+                count(&plan.notes, plan.fixed(level))
+            );
+            for (i, range) in plan.parts.iter().enumerate() {
+                assert_eq!(
+                    plan.index.counts[level as usize][i],
+                    count(
+                        &plan.notes[range.clone()],
+                        &plan.fixed(level)[range.clone()]
+                    )
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn indexed_phrase_counts_match_full_scan_at_all_safe_rest_boundaries() {
+        for (phrases, per_phrase, rest) in [(8, 150, 0), (8, 150, 1_180_000), (8, 150, 8_000_000)] {
+            for speed in [50, 70, 85, 100] {
+                let mut plan = LocalPlan::prepare(
+                    &source(phrases, per_phrase, rest),
+                    &profile(),
+                    speed,
+                    Some(Level::Expert),
+                )
+                .unwrap();
+                verify_index(&plan);
+                let original = plan.notes().to_vec();
+                for i in 0..plan.parts.len() {
+                    let n = plan.index.counts[plan.levels[i] as usize][i].human as u32;
+                    let now = plan.index.end[i] + 381_000;
+                    let result = if i % 6 < 2 {
+                        Results::new(0, 0, 0, n, 0)
+                    } else {
+                        Results::new(n, 0, 0, 0, 0)
+                    };
+                    plan.review(i, result, false, now).unwrap();
+                    let old = plan.owners.clone();
+                    let decision = plan.adapt(now, now);
+                    let fixed = plan
+                        .notes
+                        .partition_point(|n| n.start_us <= plan.visible_us);
+                    assert_eq!(&old[..fixed], &plan.owners[..fixed]);
+                    if decision != Transition::Safe {
+                        assert_eq!(old, plan.owners);
+                    }
+                    assert_eq!(plan.counts(), count(&plan.notes, &plan.owners));
+                    assert_eq!(plan.notes, original);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn indexed_maximum_note_count_and_capped_phrase_suffix_match_oracle() {
+        let notes = source(500, 500, 1_200_000);
+        let plan = LocalPlan::prepare(&notes, &profile(), 100, Some(Level::Expert)).unwrap();
+        assert_eq!(plan.notes.len(), 250_000);
+        assert_eq!(plan.parts.len(), 256);
+        verify_index(&plan);
+        let mut levels = plan.levels.clone();
+        for (i, level) in levels.iter_mut().enumerate() {
+            *level = Level::ALL[i % 5];
+        }
+        let mut expected = plan.owners.clone();
+        for (i, range) in plan.parts.iter().enumerate() {
+            expected[range.clone()].copy_from_slice(&plan.fixed(levels[i])[range.clone()]);
+        }
+        for boundary in [0, 1, 128, 255, 256] {
+            for level in Level::ALL {
+                let mut candidate = expected.clone();
+                if let Some(part) = plan.parts.get(boundary) {
+                    candidate[part.start..].copy_from_slice(&plan.fixed(level)[part.start..]);
+                }
+                assert_eq!(
+                    plan.index.proposed(&levels, boundary, level),
+                    count(&plan.notes, &candidate)
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "explicit long-plan component timing"]
+    fn measured_indexed_phrase_budgets_250000() {
+        use std::{hint::black_box, time::Instant};
+        let raw = source(500, 500, 1_200_000);
+        let start = Instant::now();
+        let plan = LocalPlan::prepare(&raw, &profile(), 100, Some(Level::Expert)).unwrap();
+        let prepare_ns = start.elapsed().as_nanos();
+        let mut reference_ns = Vec::new();
+        let mut indexed_ns = Vec::new();
+        for trial in 0..6 {
+            let mut expected = None;
+            let order = if trial % 2 == 0 {
+                [false, true]
+            } else {
+                [true, false]
+            };
+            for indexed in order {
+                let start = Instant::now();
+                let mut values = Vec::new();
+                for i in 0..128 {
+                    let boundary = i % plan.parts.len();
+                    let level = Level::ALL[i % 5];
+                    let value = if indexed {
+                        plan.index.proposed(&plan.levels, boundary, level)
+                    } else {
+                        let from = plan.parts[boundary].start;
+                        let mut candidate = plan.owners.clone();
+                        candidate[from..].copy_from_slice(&plan.fixed(level)[from..]);
+                        count(&plan.notes, &candidate)
+                    };
+                    values.push(black_box(value));
+                }
+                let elapsed = start.elapsed().as_nanos();
+                if indexed {
+                    indexed_ns.push(elapsed);
+                } else {
+                    reference_ns.push(elapsed);
+                }
+                if let Some(reference) = expected.take() {
+                    assert_eq!(reference, values);
+                } else {
+                    expected = Some(values);
+                }
+            }
+        }
+        println!(
+            "PN_ASSIST_INDEXED_RESULT notes=250000 phrases=256 comparisons=128 prepare_ns={prepare_ns} reference_ns={reference_ns:?} indexed_ns={indexed_ns:?}"
+        );
     }
 }
