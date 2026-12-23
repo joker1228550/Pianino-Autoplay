@@ -314,7 +314,8 @@ mod tests {
                     );
                 }
                 let mut reader =
-                    VerifiedReader::open_with_digest(source, size, expected, &stop, digest).unwrap();
+                    VerifiedReader::open_with_digest(source, size, expected, &stop, digest)
+                        .unwrap();
                 let mut scratch = [0u8; BLOCK];
                 for part in data.chunks(BLOCK) {
                     reader.read_exact(&mut scratch[..part.len()]).unwrap();
@@ -335,7 +336,10 @@ mod tests {
         }
         println!(
             "PN_VERIFIED_ADMISSION_RESULT pairs=5 baseline_ns={} candidate_ns={} baseline_bytes={} candidate_bytes={} exact=true",
-            elapsed[0][2], elapsed[1][2], size * 3, size * 2
+            elapsed[0][2],
+            elapsed[1][2],
+            size * 3,
+            size * 2
         );
     }
 

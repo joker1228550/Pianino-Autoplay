@@ -652,13 +652,21 @@ impl Job {
                         if digest_reader(original, original_size, stop).map_err(|_| BAD)?
                             != source.hash
                         {
-                            return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.");
+                            return Err(
+                                "Сохранённый исходник фрагмента изменён; анализ не запущен.",
+                            );
                         }
                         Ok(())
                     },
                 )?;
-                compressed::validate_prepared_reader(input, size, format.channels, source.span, stop)
-                    .map_err(|_| BAD)?;
+                compressed::validate_prepared_reader(
+                    input,
+                    size,
+                    format.channels,
+                    source.span,
+                    stop,
+                )
+                .map_err(|_| BAD)?;
                 if !verified {
                     input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
                     if digest_reader(input, size, stop).map_err(|_| BAD)? != self.spec.input {
@@ -2091,9 +2099,14 @@ fn run_context(
     engine: EngineKind,
     work: impl FnOnce(&Job, &[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
-    run_context_with(root, id, n, engine, |job, _| job.input(), |job, bytes, stop| {
-        work(job, bytes, stop)
-    })
+    run_context_with(
+        root,
+        id,
+        n,
+        engine,
+        |job, _| job.input(),
+        |job, bytes, stop| work(job, bytes, stop),
+    )
 }
 
 fn run_verified_context(

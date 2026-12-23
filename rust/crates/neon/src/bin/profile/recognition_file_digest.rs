@@ -103,9 +103,7 @@ impl BlockDigest {
                 return Err(io::ErrorKind::InvalidData.into());
             }
             if let Some(native) = &mut self.native {
-                let result = native
-                    .update(bytes)
-                    .and_then(|()| native.finish_in_place());
+                let result = native.update(bytes).and_then(|()| native.finish_in_place());
                 self.failed = result.is_err();
                 return result;
             }
@@ -298,7 +296,10 @@ mod tests {
     fn reusable_block_digest_is_independent_across_lengths_and_content() {
         let mut candidate = BlockDigest::new(16 * 1024 * 1024);
         #[cfg(windows)]
-        assert!(candidate.uses_system(), "native reusable CNG required on Windows CI");
+        assert!(
+            candidate.uses_system(),
+            "native reusable CNG required on Windows CI"
+        );
         let mut portable = BlockDigest::portable();
         let mut data = vec![0u8; 65_537];
         let mut state = 0x3b27a139u32;

@@ -203,7 +203,10 @@ fn queued_cancel_interrupts_preparation_and_stale_attempt_never_loads() {
             cancel(&f.queue, ID, 1)?;
             let deadline = Instant::now() + Duration::from_secs(2);
             while !stop.load(Ordering::Acquire) {
-                assert!(Instant::now() < deadline, "preparation stop was not observed");
+                assert!(
+                    Instant::now() < deadline,
+                    "preparation stop was not observed"
+                );
                 thread::sleep(Duration::from_millis(1));
             }
             Err::<(), String>("cancelled preparation".into())
