@@ -90,18 +90,34 @@ impl Review {
     /// P09 keeps the encoded tempo at 100%; automatic slowing without
     /// time-stretching the vocal would invalidate musical synchronization.
     pub fn key_deadlines(&self, layout: &Layout) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.key_deadlines_cancellable(layout, &std::sync::atomic::AtomicBool::new(false))
+    }
+
+    pub fn key_deadlines_cancellable(
+        &self,
+        layout: &Layout,
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<Vec<KeyDeadline>, &'static str> {
         self.midi()?;
         if self.report.speed != 100 {
             return Err("Акапелла требует исходного темпа. Автозамедление отключено.");
         }
-        timing::key_deadlines(&self.song.notes, layout, self.report.after)
+        timing::key_deadlines(&self.song.notes, layout, self.report.after, stop)
     }
 
     /// Explicit MIDI-only route retains the reviewed encoded tempo. P09
     /// keeps its separate 100-percent guard for vocal synchronization.
     pub fn midi_only_deadlines(&self, layout: &Layout) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.midi_only_deadlines_cancellable(layout, &std::sync::atomic::AtomicBool::new(false))
+    }
+
+    pub fn midi_only_deadlines_cancellable(
+        &self,
+        layout: &Layout,
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<Vec<KeyDeadline>, &'static str> {
         self.midi()?;
-        timing::key_deadlines(&self.song.notes, layout, self.report.after)
+        timing::key_deadlines(&self.song.notes, layout, self.report.after, stop)
     }
 
     pub fn save(&self, path: &std::path::Path) -> Result<(), &'static str> {

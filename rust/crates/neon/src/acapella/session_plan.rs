@@ -96,8 +96,14 @@ impl Plan {
         let offset = binding.settings.offset_ms;
         let (timeline, execution, continuous_cue) = match profile.mode {
             Mode::Automatic => {
-                let plan =
-                    KeyPlan::prepare(review, &layout, vocal_frames, offset, profile.correction_ms)?;
+                let plan = KeyPlan::prepare_cancellable(
+                    review,
+                    &layout,
+                    vocal_frames,
+                    offset,
+                    profile.correction_ms,
+                    stop,
+                )?;
                 let timeline = plan.timeline();
                 (
                     timeline,
