@@ -6,10 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) fn await_close(
-    gate: &AtomicU64,
-    stopped: impl Fn() -> bool,
-) -> Result<(), String> {
+pub(super) fn await_close(gate: &AtomicU64, stopped: impl Fn() -> bool) -> Result<(), String> {
     gate.store(1, Ordering::Release);
     let deadline = Instant::now() + Duration::from_secs(30);
     while !stopped() {
