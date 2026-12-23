@@ -430,8 +430,7 @@ fn dettato_task_mode(
                 let after = diagnostic_midi_hex(Some(&candidate), stop)?;
                 eprintln!(
                     r#"{{"lossless_lineage":"fixed-owner-archive-v1","status":"candidate","reason":null,"notes":{},"changed_notes":{},"baseline_hex":"{before}","candidate_hex":"{after}"}}"#,
-                    archive.notes,
-                    archive.changed_notes
+                    archive.notes, archive.changed_notes
                 );
             } else {
                 let reason = archive.reason.unwrap_or("missing-candidate");
