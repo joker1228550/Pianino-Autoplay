@@ -653,12 +653,29 @@ extern "system" fn get_focus(p: *mut Interface, out: *mut *mut Interface) -> Hr 
 }
 fn operation(p: *mut Interface, op: actions::Operation) -> Hr {
     protect(|| {
-        let (o, node) = match live(p) {
+        let o = match on_owner_thread(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
-        o.bridge.record_callback(&o.ticket, &op);
-        let hr = actions::allowed(&node, &op);
+        let hr = {
+            let state = o.bridge.lock();
+            let Some(node) = state.resolve(&o.ticket) else {
+                return UNAVAILABLE;
+            };
+            o.bridge.record_callback(&o.ticket, &op);
+            // Preserve the same actual-window constraints as live().
+            // No whole text document or UIA snapshot clone for an action.
+            let hwnd = o.bridge.hwnd;
+            if hwnd != 0 && unsafe { ffi::IsWindowEnabled(hwnd) } == 0 {
+                NOT_ENABLED
+            } else if hwnd != 0 && matches!(op, actions::Operation::Focus)
+                && unsafe { ffi::IsIconic(hwnd) != 0 || ffi::IsWindowVisible(hwnd) == 0 }
+            {
+                NOT_SUPPORTED
+            } else {
+                actions::allowed(node, &op)
+            }
+        };
         if hr < 0 {
             return hr;
         }

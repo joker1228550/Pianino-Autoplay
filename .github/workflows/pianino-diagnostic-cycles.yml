@@ -138,6 +138,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'UIA subscription balance or conservative fallback failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::request_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Asynchronous UIA admission rollback failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::wake::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Single outstanding owner wake contract failed' }
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Combined audio and MIDI ownership core failed' }
           cargo test --release --frozen -p pianino-neon --lib measured_exact_recent_ogg_seek -- --ignored --nocapture

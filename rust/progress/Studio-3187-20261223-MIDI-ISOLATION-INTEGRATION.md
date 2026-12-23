@@ -1,0 +1,3 @@
+# Verified MIDI-only isolation integrated
+
+Exact PR #38 72854ab249b86a857e974c145a56bbc8cd3eed58 [51267528943](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51267528943) all three jobs SUCCESS. Full P09 core on both OS, exact seek, actual native no-link and corrupt-vocal isolation, unchanged optional files, linked picker and ordinary selected-song regression. Migration [51267528854](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51267528854) SUCCESS. Verified disjoint files copied from exact tested tree on development 9cfeb710b47a0b2b40d972d9d2188dfab72dac31; no physical activation or release. Full combined acceptance still required. Native-only and resource/quality gates remain open.

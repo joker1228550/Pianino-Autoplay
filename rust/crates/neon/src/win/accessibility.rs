@@ -6,6 +6,7 @@ mod ffi;
 mod provider;
 mod scene;
 mod subscriptions;
+mod wake;
 use super::*;
 use crate::accessibility::{
     CaptureKind, CapturePolicy, EventDelta, EventValue, PollStamp, Published, Ticket,
@@ -174,14 +175,15 @@ struct Request {
 // failure; a later wake must never execute an invocation that was refused.
 fn enqueue_request(
     pending: &mut VecDeque<Request>,
+    gate: &mut wake::Wake,
     request: Request,
-    wake: impl FnOnce() -> bool,
+    post: impl FnOnce(usize) -> bool,
 ) -> i32 {
     if pending.len() >= 32 {
         return ffi::REJECTED;
     }
     pending.push_back(request);
-    if wake() {
+    if gate.ensure(post) {
         ffi::OK
     } else {
         pending.pop_back();
@@ -195,6 +197,8 @@ struct Runtime {
     objects: BTreeMap<u32, *mut provider::Object>,
     retired: Vec<*mut provider::Object>,
     pending: VecDeque<Request>,
+    wake: wake::Wake,
+    flushing: bool,
     events: Vec<Event>,
     focus: Option<Ticket>,
     capture: CapturePolicy,
@@ -220,6 +224,46 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
             988 => r.objects.len() as isize,
             989 => r.retired.len() as isize,
             _ => trace.count(key),
+        }
+    })
+}
+
+/// Called before the mutable App borrow, even in a nested modal pump.
+pub(super) fn admit_message(hwnd: Handle, msg: u32, token: usize, lp: isize) -> bool {
+    if msg != WAKE {
+        return true;
+    }
+    if lp != 0 {
+        return false;
+    }
+    RUNTIME.with(|slot| {
+        slot.try_borrow_mut().ok().is_some_and(|mut owner| {
+            owner.as_mut().is_some_and(|r| r.bridge.hwnd == hwnd && r.wake.receive(token))
+        })
+    })
+}
+
+fn schedule(r: &mut Runtime) -> bool {
+    let hwnd = r.bridge.hwnd;
+    r.wake.ensure(|token| unsafe { ffi::PostMessageW(hwnd, WAKE, token, 0) != 0 })
+}
+
+fn needs_wake(r: &Runtime) -> bool {
+    !r.pending.is_empty() || !r.events.is_empty() || !r.retired.is_empty()
+}
+
+pub(super) fn ci_wake_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(r) = owner.as_ref().filter(|r| r.bridge.ci_lifetime.is_some()) else {
+            return -1;
+        };
+        match key {
+            1002 => r.pending.len() as isize,
+            1003 => isize::from(r.flushing),
+            _ => r.wake.metric(key),
         }
     })
 }
@@ -312,6 +356,8 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             objects: BTreeMap::new(),
             retired: vec![],
             pending: VecDeque::new(),
+            wake: wake::Wake::default(),
+            flushing: false,
             events: vec![],
             focus: None,
             capture: CapturePolicy::default(),
@@ -520,6 +566,7 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
             };
             enqueue_request(
                 &mut r.pending,
+                &mut r.wake,
                 Request {
                     ticket,
                     operation,
@@ -527,7 +574,7 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
                 },
                 // No request pointer crosses the queue. Closing drains
                 // accepted work; a failed post rolls back this request.
-                || unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 },
+                |token| unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, token, 0) != 0 },
             )
         });
     }
@@ -550,10 +597,16 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
             },
         )
     });
-    // Ensure events can flush even when COM dispatched during GetMessage.
-    unsafe {
-        ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
-    }
+    // COM can dispatch while GetMessage is blocked. Coalesce this
+    // synchronous action's flush with an already posted owner wake.
+    RUNTIME.with(|slot| {
+        if let Ok(mut owner) = slot.try_borrow_mut()
+            && let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge))
+            && needs_wake(r)
+        {
+            let _ = schedule(r);
+        }
+    });
     result
 }
 fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
@@ -567,13 +620,14 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
     let data = RUNTIME.with(|slot| {
         let r = slot.try_borrow().ok()?;
         let r = r.as_ref()?;
-        let node = r.bridge.lock().resolve(&request.ticket)?.clone();
-        Some((node, r.frame.commands.get(&request.ticket.id)?.clone()))
+        let state = r.bridge.lock();
+        let node = state.resolve(&request.ticket)?;
+        let valid = actions::allowed(node, &request.operation);
+        Some((valid, r.frame.commands.get(&request.ticket.id)?.clone()))
     });
-    let Some((node, command)) = data else {
+    let Some((valid, command)) = data else {
         return ffi::UNAVAILABLE;
     };
-    let valid = actions::allowed(&node, &request.operation);
     if valid < 0 {
         return valid;
     }
@@ -592,6 +646,11 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
         invalidate(hwnd);
     }
     publish(hwnd, Frame(Some(scene::build(hwnd, app))));
+    RUNTIME.with(|slot| {
+        if let Some(r) = slot.borrow_mut().as_mut() {
+            r.capture.reset_poll();
+        }
+    });
     result
 }
 fn focused_id() -> Option<String> {
@@ -633,7 +692,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         if let Some(r) = slot.borrow_mut().as_mut() {
             let kind = if matches!(
                 msg,
-                0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
+                WAKE | 0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
             ) {
                 CaptureKind::Transient
             } else if msg == 0x113 && wp == 1 {
@@ -649,24 +708,30 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     });
     if msg == WAKE {
         let request = RUNTIME.with(|slot| {
-            slot.borrow_mut()
-                .as_mut()
-                .and_then(|r| r.pending.pop_front())
+            let mut owner = slot.borrow_mut();
+            let r = owner.as_mut()?;
+            if r.flushing {
+                return None;
+            }
+            r.pending.pop_front()
         });
         if let Some(mut request) = request {
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
-                // Announce outside App's borrow in the next outer flush,
-                // before an action can replace its screen or open a dialog.
-                request.announced = true;
+                // Before announcing, reject a revoked or disabled element.
+                // The second phase still revalidates against the live App.
                 RUNTIME.with(|slot| {
-                    if let Some(r) = slot.borrow_mut().as_mut() {
+                    let mut owner = slot.borrow_mut();
+                    let Some(r) = owner.as_mut() else { return; };
+                    let allowed = r.bridge.lock().resolve(&request.ticket)
+                        .is_some_and(|node| actions::allowed(node, &request.operation) >= 0);
+                    if allowed && unsafe { ffi::IsWindowEnabled(hwnd) } != 0 {
+                        request.announced = true;
                         r.events.push(Event::Invoked(request.ticket.clone()));
                         r.pending.push_front(request);
                     }
                 });
-                unsafe {
-                    ffi::PostMessageW(hwnd, WAKE, 0, 0);
-                }
+                // The outer flush emits the event before scheduling the
+                // continuation. Never post a second wake here.
                 return Some(0);
             }
             execute_request(hwnd, app, request);
@@ -698,16 +763,8 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     let owner = slot.borrow();
                     let r = owner.as_ref()?;
                     let state = r.bridge.lock();
-                    let list: Vec<_> = state
-                        .scene
-                        .nodes
-                        .iter()
-                        .filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen)
-                        .collect();
-                    let index = list.iter().position(|n| n.id == ticket.id)?;
                     let back = unsafe { GetKeyState(16) < 0 };
-                    let at = (index + if back { list.len() - 1 } else { 1 }) % list.len();
-                    state.ticket(&list[at].id)
+                    state.tab_neighbor(&ticket, back)
                 });
                 if let Some(ticket) = next {
                     execute_request(
@@ -780,6 +837,10 @@ pub fn flush() {
     let work = RUNTIME.with(|slot| {
         let mut owner = slot.borrow_mut();
         let r = owner.as_mut()?;
+        if r.flushing {
+            return None;
+        }
+        r.flushing = true;
         Some((
             r.bridge.clone(),
             std::mem::take(&mut r.events),
@@ -790,18 +851,22 @@ pub fn flush() {
         return;
     };
     disconnect(retired);
-    let pending = RUNTIME.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .is_some_and(|r| !r.pending.is_empty())
-    });
-    if pending {
-        // A nested modal loop may have consumed a wake while App was borrowed.
-        // The outer pump retries the owned queue only after that borrow ends.
-        unsafe {
-            ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
+    emit_events(&bridge, events);
+    RUNTIME.with(|slot| {
+        let mut owner = slot.borrow_mut();
+        if let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, &bridge)) {
+            r.flushing = false;
+            if needs_wake(r) && !schedule(r) {
+                // The continuation could not be delivered. Never leave
+                // a refused asynchronous invocation executable by a
+                // later unrelated message. Future input may reissue it.
+                r.pending.clear();
+            }
         }
-    }
+    });
+}
+
+fn emit_events(bridge: &Arc<Bridge>, events: Vec<Event>) {
     if unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
     }
@@ -821,7 +886,7 @@ pub fn flush() {
         let Some(ticket) = ticket else {
             continue;
         };
-        let ptr = reference(&bridge, &ticket, provider::SIMPLE_SLOT);
+        let ptr = reference(bridge, &ticket, provider::SIMPLE_SLOT);
         if ptr.is_null() {
             continue;
         }
@@ -976,30 +1041,30 @@ mod request_tests {
     #[test]
     fn rejected_wake_never_leaves_a_later_executable_request() {
         let mut pending = VecDeque::new();
-        assert_eq!(enqueue_request(&mut pending, invoke(1), || true), ffi::OK);
-        assert_eq!(
-            enqueue_request(&mut pending, invoke(2), || false),
-            ffi::UNAVAILABLE
-        );
-        assert_eq!(enqueue_request(&mut pending, invoke(3), || true), ffi::OK);
-        assert_eq!(
-            pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(),
-            [1, 3]
-        );
+        let mut gate = wake::Wake::default();
+        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(1), |_| false), ffi::UNAVAILABLE);
+        assert!(pending.is_empty());
+        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(2), |_| true), ffi::OK);
+        assert_eq!(enqueue_request(&mut pending, &mut gate, invoke(3), |_| panic!("duplicate wake")), ffi::OK);
+        assert_eq!(pending.iter().map(|r| r.ticket.serial).collect::<Vec<_>>(), [2, 3]);
         assert!(pending.iter().all(|r| !r.announced));
+        assert_eq!(gate.metric(997), 1);
     }
 
     #[test]
     fn bounded_queue_refusal_does_not_post_or_drop_an_accepted_request() {
         let mut pending = VecDeque::new();
+        let mut gate = wake::Wake::default();
+        let mut posts = 0;
         for serial in 1..=32 {
             assert_eq!(
-                enqueue_request(&mut pending, invoke(serial), || true),
+                enqueue_request(&mut pending, &mut gate, invoke(serial), |_| { posts += 1; true }),
                 ffi::OK
             );
         }
+        assert_eq!(posts, 1);
         assert_eq!(
-            enqueue_request(&mut pending, invoke(33), || panic!("full queue posted")),
+            enqueue_request(&mut pending, &mut gate, invoke(33), |_| panic!("full queue posted")),
             ffi::REJECTED
         );
         assert_eq!(pending.len(), 32);

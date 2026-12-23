@@ -41,6 +41,13 @@ impl CapturePolicy {
     pub fn begin(&mut self, kind: CaptureKind) {
         self.kind = kind;
     }
+    /// A synchronous UIA action already published the fresh scene.
+    /// Never compare a subsequent timer with the pre-action stamp.
+    #[cfg(any(windows, test))]
+    pub(crate) fn reset_poll(&mut self) {
+        self.poll_stamp = None;
+    }
+
     pub fn after_dispatch(&mut self, stamp: impl FnOnce() -> PollStamp) -> bool {
         match self.kind {
             CaptureKind::Transient => false,
@@ -659,6 +666,26 @@ impl Published {
         )
     }
 
+    /// Same cyclic tab order as the previous collected list, without
+    /// allocating a Vec of every focusable row for each key press.
+    #[cfg(any(windows, test))]
+    pub(crate) fn tab_neighbor(&self, ticket: &Ticket, reverse: bool) -> Option<Ticket> {
+        let current = self.index(ticket)?;
+        let eligible = |n: &Node| n.focusable && n.tab_stop && n.enabled && !n.offscreen;
+        if !eligible(self.scene.nodes.get(current)?) {
+            return None;
+        }
+        let nodes = &self.scene.nodes;
+        let next = if reverse {
+            nodes[..current].iter().rfind(|n| eligible(n))
+                .or_else(|| nodes.iter().rfind(|n| eligible(n)))
+        } else {
+            nodes[current + 1..].iter().find(|n| eligible(n))
+                .or_else(|| nodes.iter().find(|n| eligible(n)))
+        }?;
+        self.ticket(&next.id)
+    }
+
     /// Selection belongs to immediate children in original display order.
     /// Reused links never cache selected values or extend retired authority.
     #[cfg(any(windows, test))]
@@ -686,6 +713,44 @@ impl Published {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tab_neighbor_preserves_cyclic_order_without_renewing_stale_authority() {
+        let mut s = scene("tab");
+        for index in 0..1000 {
+            let mut node = Node::button(format!("tab.{index}"), "Нота", Bounds::default());
+            node.enabled = index % 3 != 0;
+            node.offscreen = index % 7 == 0;
+            node.tab_stop = index % 11 != 0;
+            s.nodes.push(node);
+        }
+        let mut p = Published::default();
+        p.publish(s.clone());
+        let order: Vec<_> = s.nodes.iter().filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen).collect();
+        for (i, node) in order.iter().enumerate() {
+            let ticket = p.ticket(&node.id).unwrap();
+            assert_eq!(p.tab_neighbor(&ticket, false).unwrap().id, order[(i+1)%order.len()].id);
+            assert_eq!(p.tab_neighbor(&ticket, true).unwrap().id, order[(i+order.len()-1)%order.len()].id);
+        }
+        assert!(p.tab_neighbor(&p.ticket("tab.0").unwrap(), false).is_none());
+        let old = p.ticket(&order[0].id).unwrap();
+        s.context = "replacement".into();
+        p.publish(s);
+        assert!(p.tab_neighbor(&old, false).is_none());
+    }
+
+    #[test]
+    fn explicit_publication_invalidates_the_old_transport_stamp() {
+        let mut capture = CapturePolicy::default();
+        capture.begin(CaptureKind::TransportPoll);
+        assert!(capture.after_dispatch(PollStamp::default));
+        assert!(!capture.after_dispatch(PollStamp::default));
+        capture.reset_poll();
+        capture.begin(CaptureKind::Transient);
+        assert!(!capture.after_dispatch(|| panic!("transient capture")));
+        capture.begin(CaptureKind::TransportPoll);
+        assert!(capture.after_dispatch(PollStamp::default));
+    }
+
     #[test]
     fn scroll_percent_amount_and_reveal_agree_at_both_edges() {
         let start = Scroll::new(0, 8, 100_000);
