@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · проверенное завершение P09 и точный JOB-4 · 24 декабря 2026
+
+[Журнал текущей интеграции](Studio-3187-20261224-TERMINAL-AND-JOB4-DEV-ADMISSION.md). Предыдущий exact 8a33e441: полный M0 [51441256735](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51441256735) SUCCESS, Rust [51441256726](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51441256726) 6/6 SUCCESS. P09 [51443511171](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51443511171) 8/8 actual WM_CLOSE with synthetic workers; admitted only tested production terminal logic. Dettato [51443875101](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51443875101) actual original JOB-4 exact old/new MIDI, four notes, quiet-tail removed 0. T34 [51445633620](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51445633620) strict FAIL, handles 262→277; 294 duplicate posts prevented, zero failed posts. Candidate not admitted. Long 960s resume PASS, fresh and T24 pending. No full acceptance or release.
+
 ## Рабочая точка · 28/28 программных комплексов, интеграция оптимизации и параллельные контексты · 23 декабря 2026
 
 [Подробный журнал](Studio-3187-20261223-INTEGRATED-OWNED-AND-LONG-PARTITIONS.md) — обе группы 16+12 SUCCESS; exact owned UIA integration aa7ef06b, 3.58x Windows/3.32x Linux measured component, strict T34 not closed. c49469ee full/focused/Portable PASS; current combined 53810941 five checks running. Original maximum-duration Dettato 51306759934 fresh/resume deadline FAIL; new shared exact evaluator and eight actual full-source context jobs [51380179852](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51380179852) dual-OS controls PASS, all eight started, 113 contexts plus exact short A/B required. No uninterrupted/queue/music/physical acceptance substitution. No release.
