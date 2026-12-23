@@ -2,8 +2,9 @@ name: Pianino Dettato original-weight frontend arithmetic A/B
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/frontend-rebuild-history-*']
     paths:
+      - '.github/workflows/pianino-dettato-frontend-research.yml'
       # The research-only CLI host and this workflow's maintenance are
       # verified in the dedicated threshold matrix and combined Rust CI.
       # Expensive historical original-weight A/B remains explicitly dispatchable
@@ -32,7 +33,75 @@ permissions:
   actions: read
 
 jobs:
+  historical-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0be664f707d70a8850ac9dd8a5e27d01c58f9b0d
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reproduce the original MusicNet source receipt from its exact producer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0be664f707d70a8850ac9dd8a5e27d01c58f9b0d"
+          python -m venv "$RUNNER_TEMP/source-venv"
+          py="$RUNNER_TEMP/source-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/historical-source" --work "$RUNNER_TEMP/historical-work"
+          mkdir -p "$RUNNER_TEMP/reconstructed-source"
+          cp "$RUNNER_TEMP/historical-work/evidence/musicnet-mirror-proof.json" "$RUNNER_TEMP/reconstructed-source/"
+          git rev-parse HEAD > "$RUNNER_TEMP/reconstructed-source/commit.txt"
+          git diff --exit-code -- .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstructed-frontend-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reconstructed-source/
+          retention-days: 14
+          if-no-files-found: error
+  historical-arithmetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: never
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 54964209eb442d4aff402214699509300645443f
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Re-execute exact historical arithmetic producer instead of an expired artifact
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "54964209eb442d4aff402214699509300645443f"
+          mkdir -p "$RUNNER_TEMP/reconstructed-arithmetic/evidence"
+          out="$RUNNER_TEMP/reconstructed-arithmetic/evidence"
+          rustc -Vv > "$out/rustc.txt"
+          git rev-parse HEAD > "$out/commit.txt"
+          cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_and_plan_reuse -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-study.log"
+          python -B baseline/tools/dettato_tuning_review.py collect --log "$RUNNER_TEMP/tuning-study.log" --output "$out/dettato-tuning-study.json"
+          cargo test --release --frozen -p pianino-recognition --lib measured_historical_log_compatibility -- --ignored --nocapture | tee "$RUNNER_TEMP/log-compat.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_boundaries -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-boundaries.log"
+          python -B baseline/tools/dettato_arithmetic_review.py collect --log "$RUNNER_TEMP/log-compat.log" --tuning "$RUNNER_TEMP/tuning-boundaries.log" --study "$out/dettato-tuning-study.json" --output "$out/dettato-arithmetic-boundaries.json"
+          git diff --exit-code -- .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reconstructed-frontend-arithmetic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reconstructed-arithmetic/
+          retention-days: 14
+          if-no-files-found: error
   original-weight-ab:
+    needs: [historical-source, historical-arithmetic]
     strategy:
       fail-fast: false
       matrix:
@@ -78,13 +147,11 @@ jobs:
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib measured_frontend_math_candidates -- --ignored --nocapture | tee "$RUNNER_TEMP/frontend-math.log"
           python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output "$RUNNER_TEMP/frontend-research/math.json"
-      - name: Reuse the verified historical Linux arithmetic controls
+      - name: Read the freshly reconstructed exact historical Linux arithmetic controls
         if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          github-token: ${{ github.token }}
-          run-id: 49553123443
-          name: pianino-rust-ubuntu-24.04-49553123443-1
+          name: reconstructed-frontend-arithmetic-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/prior-log
       - name: Require actual feature-enabled table-split to reproduce the pinned Linux log
         if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
@@ -101,12 +168,10 @@ jobs:
           run-id: 49531367558
           name: dettato-frontend-research-${{ matrix.os }}-49531367558-1
           path: ${{ runner.temp }}/prior-control
-      - name: Download the already measured source proof
+      - name: Read the freshly reconstructed immutable historical source proof
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          github-token: ${{ github.token }}
-          run-id: 49506896850
-          name: dettato-musicnet-mirror-49506896850-1
+          name: reconstructed-frontend-source-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/prior-musicnet
       - name: Reproduce pinned source and acquire the eight verified model files once
         run: |
