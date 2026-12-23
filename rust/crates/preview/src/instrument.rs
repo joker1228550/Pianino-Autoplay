@@ -135,7 +135,8 @@ impl Builder {
             return Ok(VoiceTiming::Percussion(Drum::frames_for(note.pitch)));
         }
         if setup.program / 8 == 0 {
-            bank.voice(note.pitch, note.velocity).ok_or("invalid piano note")?;
+            bank.voice(note.pitch, note.velocity)
+                .ok_or("invalid piano note")?;
             Ok(VoiceTiming::Release(RELEASE))
         } else {
             Ok(VoiceTiming::Release(SYNTH_RELEASE))

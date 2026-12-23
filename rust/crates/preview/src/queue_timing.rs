@@ -2,8 +2,8 @@
 //! samples or waveform tables just to list song lengths. Source notes,
 //! controller order, bank refusal and voice budget match the real renderer.
 use crate::{
-    Bank, MAX_TAIL, RATE, SONG_LIMIT, Song, Tone, budget, checked_scaled_frame,
-    expression, instrument, scaled_frame, valid_queue_speed, validate_edges, validate_voice,
+    Bank, MAX_TAIL, RATE, SONG_LIMIT, Song, Tone, budget, checked_scaled_frame, expression,
+    instrument, scaled_frame, valid_queue_speed, validate_edges, validate_voice,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -79,9 +79,7 @@ fn timing_with(
         for i in 0..=usize::from(dual) {
             validate_edges(n, start[i], key_up[i], previous[i], song.duration_ticks)?;
         }
-        let release = automation
-            .as_ref()
-            .map_or(n.end_tick, |a| a.resolve(n).1);
+        let release = automation.as_ref().map_or(n.end_tick, |a| a.resolve(n).1);
         let off = if release == n.end_tick || n.channel == 9 {
             key_up
         } else {
@@ -132,7 +130,9 @@ mod tests {
     use std::cell::Cell;
 
     fn old(song: &Song, bank: &Bank, speed: u8, tone: Tone) -> Result<QueueTiming, &'static str> {
-        let source = Preview::prepare_queue(song, bank, 100, tone)?.status().duration;
+        let source = Preview::prepare_queue(song, bank, 100, tone)?
+            .status()
+            .duration;
         let playback = if speed == 100 {
             source
         } else {
@@ -185,7 +185,8 @@ mod tests {
     fn exact_queue_timing_for_every_speed_tone_family_and_percussion() {
         let bank = test_bank();
         let stop = AtomicBool::new(false);
-        let mut fixtures = vec![pianino_midi::parse(include_bytes!("../../../fixtures/dettato.mid")).unwrap()];
+        let mut fixtures =
+            vec![pianino_midi::parse(include_bytes!("../../../fixtures/dettato.mid")).unwrap()];
         for family_id in 0..16 {
             fixtures.push(family(family_id * 8, 0, 69));
         }
@@ -195,7 +196,10 @@ mod tests {
         for song in &fixtures {
             for tone in [Tone::Classic, Tone::Expressive] {
                 for speed in (50..=150).step_by(5) {
-                    assert_eq!(queue_timing(song, &bank, speed, tone, &stop), old(song, &bank, speed, tone));
+                    assert_eq!(
+                        queue_timing(song, &bank, speed, tone, &stop),
+                        old(song, &bank, speed, tone)
+                    );
                 }
             }
         }
@@ -205,7 +209,15 @@ mod tests {
     fn timing_refuses_missing_bank_subframe_overload_and_limits_like_renderer() {
         let bank = test_bank();
         let stop = AtomicBool::new(false);
-        let unavailable = score(&[(0, &[176, 0, 1]), (0, &[192, 0]), (0, &[144, 60, 80]), (10, &[128, 60, 0])], 10);
+        let unavailable = score(
+            &[
+                (0, &[176, 0, 1]),
+                (0, &[192, 0]),
+                (0, &[144, 60, 80]),
+                (10, &[128, 60, 0]),
+            ],
+            10,
+        );
         let mut dense = family(0, 0, 60);
         dense.notes = vec![dense.notes[0].clone(); crate::MAX_VOICES + 1];
         let mut short = family(0, 0, 60);
@@ -216,7 +228,10 @@ mod tests {
         for song in [&unavailable, &dense, &short, &invalid] {
             for tone in [Tone::Classic, Tone::Expressive] {
                 for speed in (50..=150).step_by(5) {
-                    assert_eq!(queue_timing(song, &bank, speed, tone, &stop).is_ok(), old(song, &bank, speed, tone).is_ok());
+                    assert_eq!(
+                        queue_timing(song, &bank, speed, tone, &stop).is_ok(),
+                        old(song, &bank, speed, tone).is_ok()
+                    );
                 }
             }
         }
@@ -240,7 +255,11 @@ mod tests {
             let count = Cell::new(0);
             let result = timing_with(&song, &bank, 125, Tone::Expressive, || {
                 count.set(count.get() + 1);
-                if count.get() == limit { Err(CANCELLED) } else { Ok(()) }
+                if count.get() == limit {
+                    Err(CANCELLED)
+                } else {
+                    Ok(())
+                }
             });
             assert_eq!(result, Err(CANCELLED));
         }
@@ -293,7 +312,9 @@ mod tests {
             assert_eq!(new, reference);
             a.push(old_ms);
             b.push(new_ms);
-            println!("PN_QUEUE_TIMING_PAIR pair={pair} render_ms={old_ms:.6} timing_ms={new_ms:.6}");
+            println!(
+                "PN_QUEUE_TIMING_PAIR pair={pair} render_ms={old_ms:.6} timing_ms={new_ms:.6}"
+            );
         }
         a.sort_by(f64::total_cmp);
         b.sort_by(f64::total_cmp);

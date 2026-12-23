@@ -271,7 +271,11 @@ impl Builder {
     ) -> Result<Self, &'static str> {
         let mut channels = BTreeMap::new();
         // Route zero is shared by notes without automation.
-        let mut curves = if render { vec![Curve::default()] } else { Vec::new() };
+        let mut curves = if render {
+            vec![Curve::default()]
+        } else {
+            Vec::new()
+        };
         for (order, c) in song.controls().iter().enumerate() {
             let ch = channels.entry((c.port, c.channel)).or_insert_with(|| {
                 if render {
