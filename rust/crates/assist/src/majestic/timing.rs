@@ -492,7 +492,14 @@ pub(super) fn key_deadlines(
     calculated.shifts = 0;
     calculated.peak_index = 0;
     let mut streams = DeadlineStreams::new(notes.len());
-    build_checked(notes, &keys, 100, &mut calculated, |edge| streams.push(edge), check)?;
+    build_checked(
+        notes,
+        &keys,
+        100,
+        &mut calculated,
+        |edge| streams.push(edge),
+        check,
+    )?;
     if calculated.late_us > 90_000 {
         return Err("Текущая раскладка не выдерживает исходный темп.");
     }
@@ -630,7 +637,8 @@ impl DeadlineStreams {
         }
         let count = self.streams.iter().map(Vec::len).sum::<usize>();
         let mut result = Vec::new();
-        result.try_reserve_exact(count + usize::from(self.shifted))
+        result
+            .try_reserve_exact(count + usize::from(self.shifted))
             .map_err(|_| "Недостаточно памяти для музыкального плана.")?;
         let mut streams = self.streams.map(|stream| stream.into_iter().peekable());
         for i in 0..count {
@@ -651,7 +659,11 @@ impl DeadlineStreams {
         }
         if self.shifted {
             let last = result.last().ok_or("Пустой план.")?.at_us;
-            result.push(KeyDeadline { at_us: last, code: 0x2a, down: false });
+            result.push(KeyDeadline {
+                at_us: last,
+                code: 0x2a,
+                down: false,
+            });
         }
         check()?;
         Ok(result)
@@ -666,8 +678,14 @@ mod deadline_tests {
     fn fixture(chords: usize, mixed: bool) -> (Vec<Note>, Layout) {
         let mut layout = [None; 128];
         for pitch in 0..12 {
-            layout[60 + pitch] = Some(super::super::Key { code: 30 + pitch as u8, shift: false });
-            layout[72 + pitch] = Some(super::super::Key { code: 30 + pitch as u8, shift: true });
+            layout[60 + pitch] = Some(super::super::Key {
+                code: 30 + pitch as u8,
+                shift: false,
+            });
+            layout[72 + pitch] = Some(super::super::Key {
+                code: 30 + pitch as u8,
+                shift: true,
+            });
         }
         let mut notes = Vec::new();
         let mut rng = 0x5ab19e31u32;
@@ -680,12 +698,20 @@ mod deadline_tests {
                 let pitch = 60 + k as u8 + if mixed && (k + chord) % 3 == 0 { 12 } else { 0 };
                 let i = notes.len() as u32;
                 notes.push(Note {
-                    pitch, velocity: 80, release_velocity: 0,
-                    attack_order: i, attack_event_order: i*2,
-                    release_order: i, release_event_order: i*2+1,
-                    channel: 0, track: 0, port: 0,
-                    start_tick: at, end_tick: at+40000,
-                    start_us: at, end_us: at+40000,
+                    pitch,
+                    velocity: 80,
+                    release_velocity: 0,
+                    attack_order: i,
+                    attack_event_order: i * 2,
+                    release_order: i,
+                    release_event_order: i * 2 + 1,
+                    channel: 0,
+                    track: 0,
+                    port: 0,
+                    start_tick: at,
+                    end_tick: at + 40000,
+                    start_us: at,
+                    end_us: at + 40000,
                 });
             }
         }
@@ -693,7 +719,11 @@ mod deadline_tests {
     }
 
     // Exact previous stable-sort exporter, not another musical planner.
-    fn old(notes: &[Note], layout: &Layout, timing: Timing) -> Result<Vec<KeyDeadline>, &'static str> {
+    fn old(
+        notes: &[Note],
+        layout: &Layout,
+        timing: Timing,
+    ) -> Result<Vec<KeyDeadline>, &'static str> {
         let keys = validated_keys(notes, layout, timing, || Ok(()))?;
         let mut calculated = timing;
         calculated.late_us = 0;
@@ -704,23 +734,39 @@ mod deadline_tests {
         if calculated.late_us > 90_000 {
             return Err("Текущая раскладка не выдерживает исходный темп.");
         }
-        plan.sort_by_key(|d| (d.at, match d.edge {
-            Edge::Release(_) => 0,
-            Edge::Modifier => 1,
-            Edge::Press { .. } => 2,
-        }));
-        let mut result = Vec::new();
+        plan.sort_by_key(|d| {
+            (
+                d.at,
+                match d.edge {
+                    Edge::Release(_) => 0,
+                    Edge::Modifier => 1,
+                    Edge::Press { .. } => 2,
+                },
+            )
+        });
+        let mut result = Vec::with_capacity(plan.len() + 1);
         let mut shifted = false;
         for d in plan {
             let (code, down) = match d.edge {
                 Edge::Release(key) => (key, false),
                 Edge::Press { key, .. } => (key, true),
-                Edge::Modifier => { shifted = !shifted; (0x2a, shifted) }
+                Edge::Modifier => {
+                    shifted = !shifted;
+                    (0x2a, shifted)
+                }
             };
-            result.push(KeyDeadline { at_us: d.at, code, down });
+            result.push(KeyDeadline {
+                at_us: d.at,
+                code,
+                down,
+            });
         }
         if shifted {
-            result.push(KeyDeadline { at_us: result.last().unwrap().at_us, code: 0x2a, down: false });
+            result.push(KeyDeadline {
+                at_us: result.last().unwrap().at_us,
+                code: 0x2a,
+                down: false,
+            });
         }
         Ok(result)
     }
@@ -736,7 +782,10 @@ mod deadline_tests {
                         timing.max_notes_per_burst = burst;
                         let a = old(&notes, &layout, timing);
                         let b = key_deadlines(&notes, &layout, timing, &AtomicBool::new(false));
-                        assert_eq!(a, b, "chords={chords} mixed={mixed} mode={mode:?} burst={burst}");
+                        assert_eq!(
+                            a, b,
+                            "chords={chords} mixed={mixed} mode={mode:?} burst={burst}"
+                        );
                     }
                 }
             }
@@ -754,17 +803,74 @@ mod deadline_tests {
         let check = || {
             let count = calls.get() + 1;
             calls.set(count);
-            if count == 11 { Err("cancelled") } else { Ok(()) }
+            if count == 11 {
+                Err("cancelled")
+            } else {
+                Ok(())
+            }
         };
-        assert_eq!(validated_keys(&notes, &layout, timing, check).unwrap_err(), "cancelled");
+        assert_eq!(
+            validated_keys(&notes, &layout, timing, check).unwrap_err(),
+            "cancelled"
+        );
         calls.set(0);
         let mut calculated = timing;
         let mut streams = DeadlineStreams::new(notes.len());
-        assert_eq!(build_checked(&notes, &keys, 100, &mut calculated, |d| streams.push(d), check), Err("cancelled"));
+        assert_eq!(
+            build_checked(
+                &notes,
+                &keys,
+                100,
+                &mut calculated,
+                |d| streams.push(d),
+                check
+            ),
+            Err("cancelled")
+        );
         let mut streams = DeadlineStreams::new(notes.len());
-        build_checked(&notes, &keys, 100, &mut calculated, |d| streams.push(d), || Ok(())).unwrap();
+        build_checked(
+            &notes,
+            &keys,
+            100,
+            &mut calculated,
+            |d| streams.push(d),
+            || Ok(()),
+        )
+        .unwrap();
         calls.set(0);
         assert_eq!(streams.finish(check).unwrap_err(), "cancelled");
+        // The monotonicity pass itself can be interrupted; after it has
+        // completed, cancellation also stops a partially merged result.
+        let mut streams = DeadlineStreams::new(notes.len());
+        build_checked(
+            &notes,
+            &keys,
+            100,
+            &mut calculated,
+            |d| streams.push(d),
+            || Ok(()),
+        )
+        .unwrap();
+        let validation_calls = 1 + streams
+            .streams
+            .iter()
+            .map(|s| s.len().saturating_sub(1).div_ceil(256))
+            .sum::<usize>();
+        calls.set(0);
+        assert_eq!(
+            streams
+                .finish(|| {
+                    let n = calls.get() + 1;
+                    calls.set(n);
+                    if n == validation_calls + 3 {
+                        Err("cancelled during merge")
+                    } else {
+                        Ok(())
+                    }
+                })
+                .unwrap_err(),
+            "cancelled during merge"
+        );
     }
 
     #[test]
@@ -776,7 +882,7 @@ mod deadline_tests {
         let expected = old(&notes, &layout, timing).unwrap();
         let mut times = [Vec::new(), Vec::new()];
         for pair in 0..5 {
-            for arm in [pair%2, 1-pair%2] {
+            for arm in [pair % 2, 1 - pair % 2] {
                 let begin = Instant::now();
                 let result = if arm == 0 {
                     old(&notes, &layout, timing).unwrap()
@@ -788,7 +894,15 @@ mod deadline_tests {
                 times[arm].push(ns);
             }
         }
-        for arm in &mut times { arm.sort_unstable(); }
-        println!("PN_DEADLINE_STREAM_RESULT pairs=5 notes={} edges={} baseline_ns={} candidate_ns={} exact=true", notes.len(), expected.len(), times[0][2], times[1][2]);
+        for arm in &mut times {
+            arm.sort_unstable();
+        }
+        println!(
+            "PN_DEADLINE_STREAM_RESULT pairs=5 notes={} edges={} baseline_ns={} candidate_ns={} exact=true",
+            notes.len(),
+            expected.len(),
+            times[0][2],
+            times[1][2]
+        );
     }
 }

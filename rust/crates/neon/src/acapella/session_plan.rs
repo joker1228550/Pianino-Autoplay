@@ -97,7 +97,12 @@ impl Plan {
         let (timeline, execution, continuous_cue) = match profile.mode {
             Mode::Automatic => {
                 let plan = KeyPlan::prepare_cancellable(
-                    review, &layout, vocal_frames, offset, profile.correction_ms, stop,
+                    review,
+                    &layout,
+                    vocal_frames,
+                    offset,
+                    profile.correction_ms,
+                    stop,
                 )?;
                 let timeline = plan.timeline();
                 (

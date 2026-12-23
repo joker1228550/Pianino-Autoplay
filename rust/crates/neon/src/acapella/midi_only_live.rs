@@ -270,7 +270,10 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
             // A user cancellation during the new cancellable plan is a
             // clean stop. Preserve independently reported owner failures.
             let result = if control.stopped() {
-                control.failure.lock().unwrap_or_else(|err| err.into_inner())
+                control
+                    .failure
+                    .lock()
+                    .unwrap_or_else(|err| err.into_inner())
                     .map_or(Ok(()), |reason| Err(reason.into()))
             } else {
                 Err(error)

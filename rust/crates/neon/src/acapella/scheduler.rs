@@ -57,7 +57,12 @@ impl KeyPlan {
         midi_correction_ms: i64,
     ) -> Result<Self, &'static str> {
         Self::prepare_cancellable(
-            review, layout, vocal_frames, offset_ms, midi_correction_ms, &AtomicBool::new(false),
+            review,
+            layout,
+            vocal_frames,
+            offset_ms,
+            midi_correction_ms,
+            &AtomicBool::new(false),
         )
     }
 
@@ -76,9 +81,13 @@ impl KeyPlan {
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
         let effective_offset = offset_ms.checked_sub(midi_correction_ms).ok_or(INVALID)?;
-        Self::from_deadlines_checked(&deadlines, duration, review.report.after, |frames| {
-            Timeline::new(frames, vocal_frames, effective_offset)
-        }, stop)
+        Self::from_deadlines_checked(
+            &deadlines,
+            duration,
+            review.report.after,
+            |frames| Timeline::new(frames, vocal_frames, effective_offset),
+            stop,
+        )
     }
 
     pub fn prepare_midi_only(review: &Review, layout: &Layout) -> Result<Self, &'static str> {
@@ -97,7 +106,11 @@ impl KeyPlan {
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
         Self::from_deadlines_checked(
-            &deadlines, duration, review.report.after, Timeline::midi_only, stop,
+            &deadlines,
+            duration,
+            review.report.after,
+            Timeline::midi_only,
+            stop,
         )
     }
 
@@ -123,7 +136,13 @@ impl KeyPlan {
         timing: Timing,
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
-        Self::from_deadlines_checked(deadlines, midi_frames, timing, timeline, &AtomicBool::new(false))
+        Self::from_deadlines_checked(
+            deadlines,
+            midi_frames,
+            timing,
+            timeline,
+            &AtomicBool::new(false),
+        )
     }
 
     fn from_deadlines_checked(
