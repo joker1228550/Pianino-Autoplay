@@ -1,0 +1,145 @@
+name: Pianino T18 T22 T23 T34 T43 integrated closure candidate
+on:
+  push:
+    branches: ['verification/major-boundary-p09-t34-20261223']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact pinned formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  recognition:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Whole recognition library, exact previous-owner selection, dense bounds and old checkpoint layout
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/recognition.log"
+          grep -F 'dense_lookup_matches_reverse_scan_across_ties_and_extensions ... ok' "$RUNNER_TEMP/recognition.log"
+          grep -F 'sparse_queries_do_not_build_dense_index ... ok' "$RUNNER_TEMP/recognition.log"
+          grep -F 'dense_stitch_boundary_near_misses_and_duplicate_owners_are_exact ... ok' "$RUNNER_TEMP/recognition.log"
+          grep -F 'dense_checkpoint_keeps_exact_legacy_bytes_and_metadata ... ok' "$RUNNER_TEMP/recognition.log"
+          grep -F 'worker_reference_midi_with_sustain_reattack_duplicate_instruments_and_drums ... ok' "$RUNNER_TEMP/recognition.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_dense_boundary_lookup -- --ignored --nocapture | tee "$RUNNER_TEMP/boundary-pairs.log"
+          test "$(grep -c PN_BOUNDARY_INDEX_PAIR "$RUNNER_TEMP/boundary-pairs.log")" -eq 5
+          cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: boundary-core-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/recognition.log
+            ${{ runner.temp }}/boundary-pairs.log
+          retention-days: 14
+  p09:
+    needs: format
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Actual P09 owner and native combined close regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=4 | tee terminal-owner.log
+          grep -F 'vocal_join_requires_actual_terminal_owner_even_after_optimistic_snapshot ... ok' terminal-owner.log
+          grep -F 'midi_join_cannot_inherit_false_completion_after_worker_panic ... ok' terminal-owner.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella:: -- --test-threads=1 | tee terminal-ui.log
+          grep -F 'ordinary_window_close_waits_for_join_and_continues_exactly_once ... ok' terminal-ui.log
+          grep -F 'updater_close_never_becomes_ordinary_exit_and_uncertain_cleanup_blocks_it ... ok' terminal-ui.log
+          grep -F 'preview_join_and_durable_marker_must_both_confirm_cleanup ... ok' terminal-ui.log
+          grep -F 'preview_outer_unwind_revokes_even_an_optimistic_clean_flag ... ok' terminal-ui.log
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-integrated-owner-tests
+          path: rust/terminal-*.log
+          retention-days: 14
+  original-dettato:
+    needs: recognition
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Actual original four-graph interrupted and fresh MIDI equivalence at the context seam
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/dettato_queue_acceptance.py self-test
+          (cd rust && cargo build --release --frozen -p pianino-neon --bin pianino-profile -p pianino-recognition --bin pianino-recognize)
+          python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$RUNNER_TEMP/dettato-boundary"
+          python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$RUNNER_TEMP/dettato-boundary" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
+          python -B -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["passed"] and d["previous_exact_midi_match"] and d["restored_segments"]==1 and d["computed_after_resume"]==1; print("EXACT_HISTORICAL_DETTATO_QUEUE_PASS")' "$RUNNER_TEMP/dettato-boundary/evidence/queue-acceptance.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: original-boundary-proof
+          path: ${{ runner.temp }}/dettato-boundary/evidence/
+          retention-days: 14
