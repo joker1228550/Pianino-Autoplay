@@ -63,6 +63,13 @@ jobs:
           python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
           Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - name: Verify real scoped provider retirement before original workload
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon retirement_identity_is_scoped_and_never_authorizes_actions -- --test-threads=1 | tee retirement-test.log
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' retirement-test.log
       - name: Original exact workload and strict screen
         shell: pwsh
         timeout-minutes: 20
