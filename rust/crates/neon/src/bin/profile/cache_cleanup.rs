@@ -851,7 +851,9 @@ mod tests {
             assert_eq!(new, reference);
             a.push(old_ms);
             b.push(new_ms);
-            println!("PN_STORAGE_REVIEW_PAIR pair={pair} serial_ms={old_ms:.6} combined_ms={new_ms:.6}");
+            println!(
+                "PN_STORAGE_REVIEW_PAIR pair={pair} serial_ms={old_ms:.6} combined_ms={new_ms:.6}"
+            );
         }
         a.sort_by(f64::total_cmp);
         b.sort_by(f64::total_cmp);

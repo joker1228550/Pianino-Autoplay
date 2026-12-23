@@ -489,7 +489,10 @@ fn combined_storage_review_requires_both_complete_canonical_reports() {
     let selection = Selection::PagesAndCovers;
     let wire = StorageReview::frame(selection, LEGACY_USAGE, PLAN).unwrap();
     let review = StorageReview::parse(selection, &wire).unwrap();
-    assert_eq!(review.usage, Usage::parse(Mode::LegacyPortable, LEGACY_USAGE).unwrap());
+    assert_eq!(
+        review.usage,
+        Usage::parse(Mode::LegacyPortable, LEGACY_USAGE).unwrap()
+    );
     assert_eq!(review.plan, plan());
     assert!(StorageReview::parse(Selection::Pages, &wire).is_err());
     assert!(StorageReview::frame(selection, NATIVE_USAGE, PLAN).is_err());
@@ -510,7 +513,10 @@ fn combined_storage_review_requires_both_complete_canonical_reports() {
         wire.replace("complete=false", "complete=true"),
         wire.replace("category=catalog-cache", "category=private-name"),
     ] {
-        assert!(StorageReview::parse(selection, &bad).is_err(), "accepted {bad}");
+        assert!(
+            StorageReview::parse(selection, &bad).is_err(),
+            "accepted {bad}"
+        );
     }
     assert_eq!(
         StorageReview::parse(selection, &"x".repeat(REPORT_LIMIT + 1)),
