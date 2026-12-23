@@ -1,0 +1,61 @@
+name: Pianino exact public source cache admission
+on:
+  push:
+    branches: ['verification/pinned-source-cache-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: Release3180
+      - name: Exact source cache synthetic controls
+        run: python -B -m unittest discover -s Release3180 -p test_pinned_source_cache.py -v
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare full verified legacy predecessor
+        uses: ./.github/actions/pinned-public-source
+        with:
+          root: ${{ runner.temp }}/source-cache-native
+      - name: Recover a separate exact source copy without another source download
+        shell: pwsh
+        env:
+          PIANINO_PUBLIC_SOURCE_CACHE: ${{ runner.temp }}/pianino-public-source-v1
+        run: |
+          $env:PN_CACHE_PROOF = Join-Path $env:RUNNER_TEMP 'source-cache-native'
+          python -B -c "import sys,os,json,hashlib,pathlib; sys.path.insert(0,'Release3180'); from pinned_source_cache import PinnedSourceCache; root=pathlib.Path(os.environ['PN_CACHE_PROOF']); pin=json.loads(pathlib.Path('Release3180/inputs3180.json').read_text())['source']; target=root/'source-copy.zip'; cache=PinnedSourceCache.from_environment(pin); assert cache.restore(target); actual=hashlib.sha256(target.read_bytes()).hexdigest(); assert actual==pin['sha256'] and not os.path.samefile(target,root/'source.zip') and not os.path.samefile(target,cache.entry); receipt=json.loads((root/'Evidence/source-identity.json').read_text()); print(json.dumps(dict(cache_hit=True,source_bytes=target.stat().st_size,source_sha256=actual,candidate_tree_sha256=receipt['candidate_tree_sha256'],candidate_file_count=receipt['candidate_file_count'])))"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact public source readback failed' }
+      - name: Retain public input status only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pinned-source-status
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/source-cache-native/Evidence/download-source.log
+            ${{ runner.temp }}/source-cache-native/Evidence/download-playlist.log

@@ -1,0 +1,34 @@
+name: Recover exact public legacy source
+description: Reuse only SHA-256-pinned public source bytes; no playlist or private cache
+inputs:
+  root:
+    description: Fresh absolute validation root
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Exact-cache negative controls
+      shell: pwsh
+      run: |
+        python -B -m unittest discover -s Release3180 -p test_pinned_source_cache.py -v
+        if ($LASTEXITCODE -ne 0) { throw 'Pinned source cache controls failed' }
+    - name: Restore exact public source archive cache
+      id: source
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: ${{ runner.temp }}/pianino-public-source-v1
+        key: pianino-public-source-v1-${{ runner.os }}-${{ hashFiles('Release3180/inputs3180.json') }}
+    - name: Recover pinned source and independently verify full predecessor chain
+      shell: pwsh
+      env:
+        PIANINO_PUBLIC_SOURCE_CACHE: ${{ runner.temp }}/pianino-public-source-v1
+        PIANINO_VALIDATION_ROOT: ${{ inputs.root }}
+      run: |
+        python -B Release3187/native.py prepare --root $env:PIANINO_VALIDATION_ROOT
+        if ($LASTEXITCODE -ne 0) { throw 'Exact legacy source recovery failed' }
+    - name: Save only verified public source archive
+      if: steps.source.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: ${{ runner.temp }}/pianino-public-source-v1
+        key: ${{ steps.source.outputs.cache-primary-key }}
