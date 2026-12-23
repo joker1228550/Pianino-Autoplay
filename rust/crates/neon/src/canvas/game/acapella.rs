@@ -855,14 +855,23 @@ impl Canvas<'_> {
             |(n, total)| format!("Аккорды {n} / {total}"),
         );
         self.p09_label(Slot::Chord, &chord, 600, MUTED, 2);
-        let hints = format!(
-            "Панель мышью · клавиши: старт {} · пауза {} · стоп {}",
-            command_label(p.profile.commands.start),
-            command_label(p.profile.commands.pause),
-            command_label(p.profile.commands.stop)
-        );
+        let hints = if p.live_active() {
+            format!(
+                "Панель мышью · клавиши: старт {} · пауза {} · стоп {}",
+                command_label(p.profile.commands.start),
+                command_label(p.profile.commands.pause),
+                command_label(p.profile.commands.stop)
+            )
+        } else {
+            format!(
+                "Только MIDI: старт {} · пауза {} · стоп {}",
+                p.midi_commands.label(0), p.midi_commands.label(1), p.midi_commands.label(2)
+            )
+        };
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        if s.is_some_and(|s| s.seeking) {
+        if !p.live_active() {
+            self.p09_label(Slot::LiveHint, p.midi_readiness_hint(), 600, MUTED, 0);
+        } else if s.is_some_and(|s| s.seeking) {
             self.p09_label(Slot::LiveHint, "Готовим новую позицию MIDI и вокала. Стоп доступен; продолжение — после перемотки.", 600, CYAN, 0);
         } else if let Some((state, chord)) = s.and_then(|s| s.chord_keys.map(|keys| (s, keys))) {
             let prefix = if state.waiting {
