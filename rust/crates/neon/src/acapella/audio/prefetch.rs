@@ -486,12 +486,7 @@ mod tests {
             fn frames(&self) -> u64 {
                 self.0
             }
-            fn read_at(
-                &mut self,
-                _: u64,
-                _: &mut [i16],
-                _: &AtomicBool,
-            ) -> Result<usize, String> {
+            fn read_at(&mut self, _: u64, _: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
                 panic!("invalid duration must never decode PCM")
             }
         }

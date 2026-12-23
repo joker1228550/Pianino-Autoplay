@@ -1082,8 +1082,8 @@ mod tests {
         let midi = 30 * 60 * u64::from(RATE);
         let vocal = midi + 3 * u64::from(RATE);
         for offset in [-5000, 5000] {
-            let prepared = KeyPlan::from_deadlines(&edges, midi, timing(), vocal, offset, 0)
-                .unwrap();
+            let prepared =
+                KeyPlan::from_deadlines(&edges, midi, timing(), vocal, offset, 0).unwrap();
             let timeline = prepared.timeline();
             let expected = prepared.events().to_vec();
             let mut driver = prepared.driver(20).unwrap();
@@ -1106,9 +1106,11 @@ mod tests {
                     .unwrap();
             }
             driver
-                .advance(timeline.duration(), || 1_900_000, |_, _| {
-                    panic!("unexpected input after drain")
-                })
+                .advance(
+                    timeline.duration(),
+                    || 1_900_000,
+                    |_, _| panic!("unexpected input after drain"),
+                )
                 .unwrap();
             assert_eq!(observed.len(), expected.len());
             for ((key, edge), expected) in observed.into_iter().zip(&expected) {
