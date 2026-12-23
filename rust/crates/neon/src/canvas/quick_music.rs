@@ -1,6 +1,6 @@
 //! Shared logical geometry for paint and real pointer targets.
 use super::*;
-use crate::win::music::quick::{self, Command};
+use crate::win::music::quick::{self, Command, EditAction, EditKind};
 use reflow::Rect;
 
 const ROW: i32 = 26;
@@ -8,7 +8,7 @@ const ROW: i32 = 26;
 struct Quick {
     panel: Rect,
     actions: [(Command, Rect); 4],
-    more: [(Command, Rect); 5],
+    more: [(Command, Rect); 6],
     rows_at: i32,
     rows_left: i32,
     rows_width: i32,
@@ -21,6 +21,7 @@ impl Quick {
         let y = if l.h < 680 { 199 } else { 220 };
         let bottom = l.h - 164;
         let rows_at = y + 60;
+        let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
             panel: Rect::new(x, y, width, bottom - y),
             actions: [
@@ -30,16 +31,10 @@ impl Quick {
                 (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
             ],
             more: std::array::from_fn(|i| {
-                let action = [
-                    Command::Search,
-                    Command::Rename,
-                    Command::Remove,
-                    Command::Undo,
-                    Command::Library,
-                ][i];
+                let action = quick::MENU[i];
                 (
                     action,
-                    Rect::new(x + 9, y + 39 + i as i32 * 20, width - 18, 20),
+                    Rect::new(x + 9, y + 24 + i as i32 * menu_step, width - 18, menu_step),
                 )
             }),
             rows_at,
@@ -47,6 +42,22 @@ impl Quick {
             rows_width: width - 21,
             row_count: ((bottom - rows_at - 20).max(0) / ROW) as usize,
         }
+    }
+    fn editor(&self) -> [(EditAction, Rect); 3] {
+        let Rect { x, y, width, .. } = self.panel;
+        let half = (width - 24) / 2;
+        [
+            (EditAction::Value, Rect::new(x + 9, y + 31, width - 18, 25)),
+            (EditAction::Accept, Rect::new(x + 9, y + 63, half, 26)),
+            (
+                EditAction::Cancel,
+                Rect::new(x + 15 + half, y + 63, width - 24 - half, 26),
+            ),
+        ]
+    }
+    fn dismiss(&self) -> Rect {
+        let r = self.panel;
+        Rect::new(r.right() - 33, r.y + 5, 24, 19)
     }
     fn row(&self, index: usize) -> Rect {
         Rect::new(
@@ -74,6 +85,70 @@ impl Layout {
         }
     }
 
+    pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(92, self.h - 131, self.w - 184, 29)
+    }
+
+    pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {
+        let r = Quick::new(self).panel;
+        self.accessible_rect(r.x, r.y, r.width, r.height)
+    }
+
+    pub(crate) fn accessible_compact_actions(
+        &self,
+        app: &App,
+    ) -> Vec<(Command, crate::accessibility::Bounds)> {
+        let q = Quick::new(self);
+        let actions: &[(Command, Rect)] = if app.quick_music.more {
+            &q.more
+        } else {
+            &q.actions
+        };
+        let mut controls: Vec<_> = actions
+            .iter()
+            .map(|&(cmd, r)| (cmd, self.accessible_rect(r.x, r.y, r.width, r.height)))
+            .collect();
+        if app.quick_music.more {
+            let r = q.dismiss();
+            controls.push((
+                Command::Dismiss,
+                self.accessible_rect(r.x, r.y, r.width, r.height),
+            ));
+        }
+        controls
+    }
+
+    pub(crate) fn accessible_compact_editor(
+        &self,
+    ) -> [(EditAction, crate::accessibility::Bounds); 3] {
+        Quick::new(self)
+            .editor()
+            .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
+    }
+
+    pub(crate) fn compact_edit_hit(&self, x: i32, y: i32) -> Option<EditAction> {
+        let (x, y) = self.logical_point(x, y);
+        Quick::new(self)
+            .editor()
+            .into_iter()
+            .find(|(_, rect)| rect.contains(x, y))
+            .map(|(action, _)| action)
+    }
+
+    pub(crate) fn accessible_compact_row(
+        &self,
+        app: &App,
+        index: usize,
+    ) -> crate::accessibility::Bounds {
+        let q = Quick::new(self);
+        let first = app.quick_music.page_start(q.row_count);
+        if !(first..first + q.row_count).contains(&index) {
+            return self.accessible_rect(0, 0, 0, 0);
+        }
+        let r = q.row(index - first);
+        self.accessible_rect(r.x, r.y, r.width, r.height)
+    }
+
     pub(crate) fn compact_music_hit(&self, app: &App, x: i32, y: i32) -> Option<Command> {
         if !quick::visible(app) {
             return None;
@@ -84,10 +159,16 @@ impl Layout {
             return None;
         }
         let p = &app.quick_music;
-        if p.more
-            && let Some((cmd, _)) = l.more.iter().find(|(_, r)| r.contains(x, y))
-        {
-            return Some(*cmd);
+        if p.more {
+            if l.dismiss().contains(x, y) {
+                return Some(Command::Dismiss);
+            }
+            return Some(
+                l.more
+                    .iter()
+                    .find(|(_, r)| r.contains(x, y))
+                    .map_or(Command::Dismiss, |(cmd, _)| *cmd),
+            );
         }
         if let Some((cmd, _)) = l.actions.iter().find(|(_, r)| r.contains(x, y)) {
             return Some(*cmd);
@@ -116,46 +197,131 @@ impl Canvas<'_> {
         self.round_as(Role::Button, (x + 8, y + 8, 3, 14), 1, CYAN);
         self.label(
             (x + 17, y + 16, width - 52),
-            if p.query.is_empty() {
-                "Композиции"
-            } else {
-                &p.query
+            match p.edit_kind() {
+                Some(EditKind::Search) => "Поиск",
+                Some(EditKind::Rename) => "Название",
+                None if p.query.is_empty() => "Композиции",
+                None => &p.query,
             },
             15,
             700,
             WHITE,
             0,
         );
-        self.label(
-            (x + width - 56, y + 16, 46),
-            &p.len().to_string(),
-            12,
-            600,
-            MUTED,
-            2,
-        );
-        let open_label = if p.needs_update() {
-            "Обновить"
+        if p.more {
+            let r = l.dismiss();
+            self.round_as(Role::Button, (r.x, r.y, r.width, r.height), 5, 0x1a2237);
+            self.label(
+                (r.x, r.center_y(), r.width),
+                p.painted_label(Command::Dismiss),
+                15,
+                700,
+                WHITE,
+                1,
+            );
         } else {
-            "Открыть"
-        };
-        for (cmd, r) in l.actions {
-            let (label, main, enabled) = match cmd {
-                Command::Open => (open_label, true, p.selected.is_some() && p.can_open()),
-                Command::Import => ("+  MIDI", false, p.can_open()),
-                Command::Favorite => (
-                    if p.selected_song().is_some_and(|s| s.favorite) {
-                        "★"
+            self.label(
+                (x + width - 56, y + 16, 46),
+                &p.len().to_string(),
+                12,
+                600,
+                MUTED,
+                2,
+            );
+        }
+        if let Some(kind) = p.edit_kind() {
+            let value = p.edit_value().unwrap_or("");
+            for (action, r) in l.editor() {
+                let selected = p.edit_focus == action;
+                self.round_as(
+                    if action == EditAction::Value {
+                        Role::Background
                     } else {
-                        "☆"
+                        Role::Button
                     },
-                    false,
-                    p.selected.is_some() && p.can_open(),
-                ),
-                _ => ("···", false, true),
+                    (r.x, r.y, r.width, r.height),
+                    5,
+                    if selected { 0x31445e } else { 0x222942 },
+                );
+                let label = match action {
+                    EditAction::Value if value.is_empty() => "Введите название",
+                    EditAction::Value => value,
+                    EditAction::Accept if kind == EditKind::Search => "Найти",
+                    EditAction::Accept => "Сохранить",
+                    EditAction::Cancel => "Отмена",
+                };
+                self.label(
+                    (r.x + 6, r.center_y(), r.width - 12),
+                    label,
+                    12,
+                    600,
+                    WHITE,
+                    if action == EditAction::Value { 0 } else { 1 },
+                );
+                if selected && app.focus == Some(quick::FOCUS) {
+                    let outline = self.rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+                    unsafe {
+                        DrawFocusRect(self.dc, &outline);
+                    }
+                }
+            }
+            let detail = if !p.message.is_empty() {
+                p.message.clone()
+            } else if kind == EditKind::Search {
+                format!("Найдено: {} · Enter — применить", p.len())
+            } else {
+                "Имя файла не меняется".into()
             };
-            // The narrow import target uses a single +; the empty-list hint explains what it adds.
-            let label = if cmd == Command::Import { "+" } else { label };
+            self.label(
+                (x + 9, y + 101, width - 18),
+                &detail,
+                11,
+                600,
+                if p.error { 0xffa6ac } else { MUTED },
+                0,
+            );
+            return;
+        }
+        if p.more {
+            self.round_as(
+                Role::Surface,
+                (x + 7, y + 22, width - 14, height - 40),
+                8,
+                0x222942,
+            );
+            for (index, (cmd, r)) in l.more.into_iter().enumerate() {
+                let enabled = p.enabled(cmd, app.loading.active());
+                if p.menu_cursor == index {
+                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
+                }
+                self.label(
+                    (r.x + 8, r.center_y(), r.width - 16),
+                    p.painted_label(cmd),
+                    (r.height - 4).min(13),
+                    600,
+                    if enabled { WHITE } else { MUTED },
+                    0,
+                );
+            }
+            // Do not draw hidden underlying list/actions. Apart from
+            // eliminating needless glyph work this keeps the paint receipt
+            // consistent with the modal UIA tree.
+            if !p.message.is_empty() {
+                self.label(
+                    (x + 9, y + height - 10, width - 18),
+                    &p.message,
+                    11,
+                    600,
+                    if p.error { 0xffa6ac } else { MUTED },
+                    0,
+                );
+            }
+            return;
+        }
+        for (cmd, r) in l.actions {
+            let enabled = p.enabled(cmd, app.loading.active());
+            let main = cmd == Command::Open;
+            let label = p.painted_label(cmd);
             self.round_as(
                 if main && enabled {
                     Role::Selection
@@ -257,7 +423,7 @@ impl Canvas<'_> {
         let fallback = if app.loading.active() {
             "Открываем…"
         } else {
-            "Двойной щелчок · открыть"
+            "Двойной щелчок · меню: клавиша ≡"
         };
         let text = if p.message.is_empty() {
             fallback
@@ -272,68 +438,41 @@ impl Canvas<'_> {
             if p.error { 0xffa6ac } else { MUTED },
             0,
         );
-        if p.more {
-            let box_top = l.more[0].1.y - 3;
-            self.round_as(
-                Role::Surface,
-                (x + 7, box_top, width - 14, 106),
-                8,
-                0x222942,
-            );
-            for (cmd, r) in l.more {
-                let words = match cmd {
-                    Command::Search => "Найти композицию",
-                    Command::Rename => "Переименовать",
-                    Command::Remove if p.wants_remove() => "Подтвердить",
-                    Command::Remove => "Убрать из списка",
-                    Command::Undo => "Вернуть удалённое",
-                    _ => "Вся библиотека",
-                };
-                let enabled =
-                    !matches!(cmd, Command::Rename | Command::Remove) || p.selected.is_some();
-                self.label(
-                    (r.x + 8, r.center_y(), r.width - 16),
-                    words,
-                    13,
-                    600,
-                    if enabled { WHITE } else { MUTED },
-                    0,
-                );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_menu_stays_inside_panel_at_supported_scales() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1063, 625, 120),
+            (1600, 900, 144),
+        ] {
+            let l = Layout::new(w, h, dpi);
+            let q = Quick::new(&l);
+            for (_, r) in q.editor() {
+                assert!(q.panel.contains(r.x, r.y));
+                assert!(q.panel.contains(r.right() - 1, r.y + r.height - 1));
+                assert!(r.y + r.height <= q.panel.y + q.panel.height - 18);
             }
-        }
-        if p.searching {
-            self.round_as(Role::Surface, (x + 7, y + 28, width - 14, 28), 6, 0x222942);
-            self.label(
-                (x + 14, y + 42, width - 28),
-                if p.query.is_empty() {
-                    "Введите название"
-                } else {
-                    &p.query
-                },
-                12,
-                700,
-                WHITE,
-                0,
-            );
-        }
-        if let Some(name) = &p.rename {
-            self.round_as(Role::Surface, (x + 7, y + 29, width - 14, 73), 8, 0x222942);
-            self.label((x + 16, y + 43, width - 32), "Название", 12, 700, WHITE, 0);
-            self.round_as(
-                Role::Background,
-                (x + 13, y + 54, width - 26, 24),
-                5,
-                0x101729,
-            );
-            self.label((x + 18, y + 66, width - 36), name, 13, 600, WHITE, 0);
-            self.label(
-                (x + 16, y + 91, width - 32),
-                "Enter — сохранить · Esc — отменить",
-                11,
-                600,
-                MUTED,
-                0,
-            );
+            let edit = q.editor();
+            assert!(edit[0].1.y + edit[0].1.height <= edit[1].1.y);
+            assert!(edit[1].1.right() <= edit[2].1.x);
+            assert!(q.panel.contains(q.dismiss().right() - 1, q.dismiss().y));
+            for (index, (_, r)) in q.more.iter().enumerate() {
+                assert!(q.panel.contains(r.x, r.y));
+                assert!(q.panel.contains(r.right() - 1, r.y + r.height - 1));
+                assert!(r.y + r.height <= q.panel.y + q.panel.height - 18);
+                if index > 0 {
+                    let previous = q.more[index - 1].1;
+                    assert!(previous.y + previous.height <= r.y);
+                }
+            }
         }
     }
 }

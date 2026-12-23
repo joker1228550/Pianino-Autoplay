@@ -10,7 +10,7 @@ from pathlib import Path
 import unittest
 
 from accessibility_receipt import tree
-from text_scale_receipt import geometry, glyph_contract
+from text_scale_receipt import geometry, glyph_contract, visible_action_label
 
 
 class StudioGlyphTests(unittest.TestCase):
@@ -75,6 +75,43 @@ class StudioGlyphTests(unittest.TestCase):
                 nodes["studio.hud"].update(mutation)
                 with self.assertRaisesRegex(ValueError, "idle HUD toggle contract"):
                     self.contract(nodes=nodes)
+
+    def test_compact_icon_semantics_are_independent_of_visible_glyphs(self):
+        pairs = [("import","Добавить MIDI","+"), ("favorite","В избранное","☆"),
+                 ("favorite","Убрать из избранного","★"),
+                 ("more","Действия с композицией","···"), ("dismiss","Закрыть меню","×")]
+        for key,name,glyph in pairs:
+            with self.subTest(key=key,name=name):
+                self.assertEqual(visible_action_label("studio.compact."+key,dict(name=name)),glyph)
+                with self.assertRaises(ValueError):
+                    visible_action_label("studio.compact."+key,dict(name=glyph))
+        self.assertEqual(visible_action_label("studio.game",dict(name="Игра и акапелла")),
+                         "Игра / вокал")
+
+    def test_compact_icons_must_have_unique_fitting_glyphs(self):
+        nodes, layout = copy.deepcopy(self.observed), copy.deepcopy(self.layout)
+        root = nodes["pianino.studio"]["bounds"]
+        # Synthetic additions only for reader controls. The actual Windows
+        # proof separately checks the current real layout and font advances.
+        for i,(key,name,glyph) in enumerate((("open","Открыть","Открыть"),
+                    ("import","Добавить MIDI","+"),("favorite","В избранное","☆"),
+                    ("more","Действия с композицией","···"))):
+            x,y=500+i*80,250
+            nodes["studio.compact."+key]=dict(control_type=50000,offscreen=False,
+                bounds=[root[0]+x,root[1]+y,76,25],name=name)
+            layout["labels"].append(dict(text=glyph,position=[x+2,y+12,72],
+                                         font=[17,700],natural=[20,17]))
+        result=self.contract(nodes=nodes,layout=layout)
+        self.assertEqual(result["actions"]["studio.compact.import"]["text"],"+")
+        for mutation in ("missing","duplicate","clipped","wrong-glyph"):
+            broken=copy.deepcopy(layout)
+            target=next(r for r in broken["labels"] if r["text"]=="+" and r["position"][0]==582)
+            if mutation=="missing": broken["labels"].remove(target)
+            elif mutation=="duplicate": broken["labels"].append(copy.deepcopy(target))
+            elif mutation=="clipped": target["natural"][0]=73
+            else: target["text"]="Добавить MIDI"
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                self.contract(nodes=nodes,layout=broken)
 
     def test_duplicate_hud_draw_is_rejected(self):
         layout = copy.deepcopy(self.layout)

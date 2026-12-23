@@ -79,7 +79,7 @@ pub(super) struct Accepted<B: InputBackend> {
     backend: B,
     allowed: [bool; 256],
     held: [bool; 256],
-    voice: PhysicalKey,
+    voice: Option<PhysicalKey>,
     stopped: bool,
     session: u64,
     sequence: u64,
@@ -120,7 +120,38 @@ impl<B: InputBackend> Accepted<B> {
             backend,
             allowed,
             held: [false; 256],
-            voice,
+            voice: Some(voice),
+            stopped: false,
+            session,
+            sequence: 0,
+            delivered_qpc: None,
+        })
+    }
+
+    /// Explicitly scoped music-only owner. This never authorizes a
+    /// voice key or an interaction key outside the actual piano layout.
+    pub fn new_music_only(backend: B, session: u64, music: [u64; 4]) -> Option<Self> {
+        if session == 0 {
+            return None;
+        }
+        let mut allowed = [false; 256];
+        for (i, value) in allowed.iter_mut().enumerate() {
+            if music[i / 64] & (1u64 << (i % 64)) != 0 {
+                let code = from_slot(i).0;
+                if !matches!(code, 2..=13 | 16..=27 | 30..=54) {
+                    return None;
+                }
+                *value = true;
+            }
+        }
+        if !allowed.iter().any(|&key| key) {
+            return None;
+        }
+        Some(Self {
+            backend,
+            allowed,
+            held: [false; 256],
+            voice: None,
             stopped: false,
             session,
             sequence: 0,
@@ -150,7 +181,7 @@ impl<B: InputBackend> Accepted<B> {
         for phase in 0..3 {
             for i in 0..self.held.len() {
                 let key = from_slot(i);
-                let order = if key == self.voice {
+                let order = if self.voice == Some(key) {
                     2
                 } else if shift(key) {
                     1
@@ -299,6 +330,33 @@ mod tests {
             value: 0,
             qpc: 0,
         }
+    }
+
+    #[test]
+    fn music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout() {
+        let state = Rc::new(RefCell::new(State::default()));
+        let music = [(1 << 0x1e) | (1 << 0x2a), 0, 0, 0];
+        for key in [0x38, 0x12, 0x3b] {
+            let mut owner = Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
+            let request = down(key, 1);
+            assert!(owner.accept_sequence(request));
+            assert!(!owner.edge(request));
+            assert!(owner.stopped());
+        }
+        assert!(state.borrow().edges.is_empty());
+        let mut owner = Accepted::new_music_only(Backend(Rc::clone(&state)), 1, music).unwrap();
+        let request = down(0x1e, 1);
+        assert!(owner.accept_sequence(request));
+        assert!(owner.edge(request));
+        assert!(owner.stop());
+        assert_eq!(
+            state.borrow().edges,
+            vec![
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Up)
+            ]
+        );
+        assert!(Accepted::new_music_only(Backend(state), 1, [1 << 0x38, 0, 0, 0]).is_none());
     }
 
     #[test]
