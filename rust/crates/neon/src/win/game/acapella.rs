@@ -179,8 +179,8 @@ impl Controls {
     fn navigation(self, command: usize) -> Option<Page> {
         (self.mode == ControlMode::Idle
             && (command != SHOW_CALIBRATION || self.access.profile_available()))
-            .then(|| Page::from_command(command))
-            .flatten()
+        .then(|| Page::from_command(command))
+        .flatten()
     }
 
     fn enabled(self, key: usize) -> bool {
@@ -202,13 +202,19 @@ impl Controls {
                 ARM_MIDI => true,
                 SHOW_CALIBRATION | MODE | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
                 | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
-                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP
-                | SEATING_DOWN | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
-                    if !self.access.profile_available() => false,
-                ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP
-                | OFFSET_DOWN | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS
-                | TRACK_PREV | TRACK_NEXT | TRACK_USE | TRACK_REFRESH | ANALYZE
-                | SAVE_TRACK if !self.access.binding_available() => false,
+                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
+                | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
+                    if !self.access.profile_available() =>
+                {
+                    false
+                }
+                ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
+                | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS | TRACK_PREV | TRACK_NEXT
+                | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
+                    if !self.access.binding_available() =>
+                {
+                    false
+                }
                 PREVIEW if self.access.vocal_issue().is_some() => false,
                 RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN | OFFSET_UP
                 | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
@@ -346,7 +352,9 @@ impl Panel {
                 })
                 .into(),
             error: recovery_state != RecoveryState::Ready
-                || vocal_access.vocal_issue().is_some_and(|issue| issue != configuration::NO_LINK),
+                || vocal_access
+                    .vocal_issue()
+                    .is_some_and(|issue| issue != configuration::NO_LINK),
             focus: if needs_relink { RELOCATE } else { ATTACH },
             offset_step: OffsetStep::default(),
             correction_step: OffsetStep::Fine,
@@ -1955,8 +1963,20 @@ mod control_tests {
             },
             recovery_attention: false,
         };
-        for key in [ATTACH, SHOW_TRACKS, SAVE_TRACK, SAVE_PROFILE, MODE, VOICE, PREVIEW, SHOW_CALIBRATION] {
-            assert!(!controls.enabled(key), "unexpected vocal authority for {key}");
+        for key in [
+            ATTACH,
+            SHOW_TRACKS,
+            SAVE_TRACK,
+            SAVE_PROFILE,
+            MODE,
+            VOICE,
+            PREVIEW,
+            SHOW_CALIBRATION,
+        ] {
+            assert!(
+                !controls.enabled(key),
+                "unexpected vocal authority for {key}"
+            );
         }
         assert!(controls.enabled(SHOW_LIVE));
         assert!(controls.enabled(TARGET));

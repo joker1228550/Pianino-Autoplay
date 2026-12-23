@@ -41,7 +41,9 @@ pub struct SavedVocal {
 impl SavedVocal {
     pub fn load(root: &Path, song: Option<SongIdentity>) -> Self {
         let profile = Profiles::new(root).load();
-        let binding = song.ok_or(NO_LINK).and_then(|song| Bindings::new(root).load(song));
+        let binding = song
+            .ok_or(NO_LINK)
+            .and_then(|song| Bindings::new(root).load(song));
         Self {
             song,
             access: Access {
@@ -68,7 +70,10 @@ mod tests {
     use std::{fs, sync::atomic::AtomicBool};
 
     fn song() -> SongIdentity {
-        SongIdentity { id: 7, digest: [0x51; 32] }
+        SongIdentity {
+            id: 7,
+            digest: [0x51; 32],
+        }
     }
 
     #[test]
@@ -88,12 +93,14 @@ mod tests {
     fn corrupt_optional_records_are_never_rewritten_or_admitted_for_vocal() {
         let root = TestDir::new("vocal-admission");
         let path = root.file("voice.mp3", b"fixture source");
-        let binding = Binding::attach(
-            song(), path, Settings::default(), &AtomicBool::new(false),
-        ).unwrap();
+        let binding =
+            Binding::attach(song(), path, Settings::default(), &AtomicBool::new(false)).unwrap();
         let bindings = Bindings::new(&root.0);
         bindings.save(&binding, None).unwrap();
-        let profile = Profile { max_late_ms: 37, ..Profile::default() };
+        let profile = Profile {
+            max_late_ms: 37,
+            ..Profile::default()
+        };
         let profiles = Profiles::new(&root.0);
         profiles.save(&profile, None).unwrap();
         let good = SavedVocal::load(&root.0, Some(song()));
@@ -101,7 +108,12 @@ mod tests {
         assert_eq!(good.binding.as_ref(), Some(&binding));
         assert_eq!(midi_lateness(good.profile.as_ref()), 37);
 
-        let record = fs::read_dir(root.0.join("vocals.v1")).unwrap().next().unwrap().unwrap().path();
+        let record = fs::read_dir(root.0.join("vocals.v1"))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
         let profile_path = root.0.join("acapella.v1");
         let original_binding = fs::read(&record).unwrap();
         let original_profile = fs::read(&profile_path).unwrap();

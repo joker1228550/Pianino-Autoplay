@@ -865,7 +865,9 @@ impl Canvas<'_> {
         } else {
             format!(
                 "Только MIDI: старт {} · пауза {} · стоп {}",
-                p.midi_commands.label(0), p.midi_commands.label(1), p.midi_commands.label(2)
+                p.midi_commands.label(0),
+                p.midi_commands.label(1),
+                p.midi_commands.label(2)
             )
         };
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);

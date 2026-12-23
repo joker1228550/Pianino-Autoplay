@@ -461,7 +461,9 @@ impl Builder<'_> {
             let status = if p.page == p09::Page::Live && !p.live_active() {
                 format!(
                     "С вокалом: {} Только MIDI: {} {}",
-                    p.readiness_hint(), p.midi_readiness_hint(), p.status
+                    p.readiness_hint(),
+                    p.midi_readiness_hint(),
+                    p.status
                 )
             } else {
                 p.status.clone()
