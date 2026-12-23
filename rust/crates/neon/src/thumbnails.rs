@@ -371,8 +371,14 @@ mod refresh_delay_tests {
         assert_eq!(refresh_delay(true, None), 25);
         assert_eq!(refresh_delay(true, Some(Duration::from_secs(1200))), 25);
         assert_eq!(refresh_delay(false, Some(Duration::ZERO)), 25);
-        assert_eq!(refresh_delay(false, Some(Duration::from_micros(25_001))), 26);
+        assert_eq!(
+            refresh_delay(false, Some(Duration::from_micros(25_001))),
+            26
+        );
         assert_eq!(refresh_delay(false, Some(Duration::from_secs(9))), 9000);
-        assert_eq!(refresh_delay(false, Some(Duration::from_secs(1200))), 60_000);
+        assert_eq!(
+            refresh_delay(false, Some(Duration::from_secs(1200))),
+            60_000
+        );
     }
 }
