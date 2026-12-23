@@ -726,7 +726,11 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || app.pressed.is_some()
         || app.calibration.active()
         || app.game.loading()
-        || app.game.acapella.as_ref().is_some_and(|panel| panel.busy())
+        || app
+            .game
+            .acapella
+            .as_ref()
+            .is_some_and(|panel| panel.blocks_update())
         || app.sound.exporting
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
@@ -1201,6 +1205,16 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    // Stop the performance before any unrelated modal/editor close guard
+    // can consume the window close. Update-owner refusal must never be
+    // converted into an ordinary deferred application exit.
+    if msg == 0x10
+        && let Some(panel) = &mut app.game.acapella
+        && panel.request_window_close(!update_owner::closing())
+    {
+        invalidate(hwnd);
+        return Some(0);
+    }
     if msg == 0x8169 {
         return Some(if app.ci && lp >= 0 {
             app.player.midi_probe(wp, lp as usize)
@@ -1436,13 +1450,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && app.preferences.is_none()
         && home::route(hwnd, app, &layout, msg, wp, lp)
     {
-        return Some(0);
-    }
-    if msg == 0x10
-        && let Some(panel) = &mut app.game.acapella
-        && panel.guard_close()
-    {
-        invalidate(hwnd);
         return Some(0);
     }
     if app.game.acapella.is_some() && matches!(msg, 0x100 | 0x104) {
@@ -2135,6 +2142,23 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         // Never pass a synthetic test request to the operating system's
         // IME handler. A failed borrow or unconsumed character is rejected.
         return reply.unwrap_or(0);
+    }
+    // The timer has polled and joined completed P09 work. Resume an
+    // ordinary user's close exactly once, outside every App/COM borrow.
+    // Run the entire WM_CLOSE route again (including dirty-save and
+    // modal guards); never bypass it or reuse an updater permit.
+    if msg == 0x113 && wp == game::TIMER && !update_owner::closing() {
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut().ok().is_some_and(|mut owner| {
+                owner
+                    .as_mut()
+                    .and_then(|app| app.game.acapella.as_mut())
+                    .is_some_and(game::acapella::Panel::take_window_close)
+            })
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
     }
     reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }

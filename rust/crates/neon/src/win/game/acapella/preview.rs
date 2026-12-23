@@ -30,6 +30,45 @@ fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String>
         .unwrap_or_else(|_| Err("Авария рабочего потока аудио P09.".into()))
 }
 
+// An unwind outside the guarded playback/reset region cannot inherit a
+// previously clean flag. A durable marker failure also revokes cleanup.
+fn owned_result(
+    confirmed: &AtomicBool,
+    operation: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    catch_unwind(AssertUnwindSafe(operation)).unwrap_or_else(|_| {
+        confirmed.store(false, Ordering::Release);
+        Err("Авария владельца аудио P09.".into())
+    })
+}
+
+fn finish_marker(
+    confirmed: &AtomicBool,
+    result: Result<(), String>,
+    finish: impl FnOnce(bool) -> Result<(), &'static str>,
+) -> Result<(), String> {
+    if let Err(error) = finish(confirmed.load(Ordering::Acquire)) {
+        confirmed.store(false, Ordering::Release);
+        return match result {
+            Ok(()) => Err(error.into()),
+            Err(primary) => Err(format!("{primary} · {error}")),
+        };
+    }
+    result
+}
+
+fn final_join(
+    confirmed: bool,
+    joined: thread::Result<Result<(), String>>,
+) -> (bool, Result<(), String>) {
+    match joined {
+        Ok(result) if confirmed => (true, result),
+        Ok(Err(error)) => (false, Err(error)),
+        Ok(Ok(())) => (false, Err("Очистка аудиовыхода P09 не подтверждена.".into())),
+        Err(_) => (false, Err("Предпрослушивание прервалось.".into())),
+    }
+}
+
 /// Keep the owned endpoint on this worker until cleanup is confirmed.
 /// Retry only within a bounded count; an unresolved result blocks the
 /// next live session rather than pretending the route was flushed.
@@ -244,9 +283,10 @@ impl Job {
             .name("p09-local-preview".into())
             .spawn(move || {
                 let mut lease = Lease::begin(&root)?;
-                let result = guarded(|| run(&worker));
-                let marker = lease.finish(worker.cleanup_confirmed.load(Ordering::Acquire));
-                result.and_then(|()| marker.map_err(str::to_owned))
+                let result = owned_result(&worker.cleanup_confirmed, || run(&worker));
+                finish_marker(&worker.cleanup_confirmed, result, |confirmed| {
+                    lease.finish(confirmed)
+                })
             })
             .map_err(|_| "Не удалось создать поток предпрослушивания.")?;
         Ok(Self {
@@ -258,10 +298,6 @@ impl Job {
 
     pub(super) fn is_test(&self) -> bool {
         self.test_signal
-    }
-
-    pub(super) fn cleanup_confirmed(&self) -> bool {
-        self.control.cleanup_confirmed.load(Ordering::Acquire)
     }
 
     pub(super) fn scan_display(&self) -> Option<ScanDisplay> {
@@ -334,12 +370,13 @@ impl Job {
         self.thread.as_ref().is_some_and(JoinHandle::is_finished)
     }
 
-    pub(super) fn finish(mut self) -> Result<(), String> {
-        self.thread
-            .take()
-            .expect("finished preview")
-            .join()
-            .unwrap_or_else(|_| Err("Предпрослушивание прервалось.".into()))
+    pub(super) fn finish_with_cleanup(mut self) -> (bool, Result<(), String>) {
+        if !self.finished() {
+            self.stop();
+            return (false, Err("Предпрослушивание ещё завершает работу.".into()));
+        }
+        let joined = self.thread.take().expect("finished preview").join();
+        final_join(self.control.cleanup_confirmed.load(Ordering::Acquire), joined)
     }
 }
 
@@ -463,6 +500,40 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preview_join_and_durable_marker_must_both_confirm_cleanup() {
+        let flag = AtomicBool::new(true);
+        let failure = finish_marker(&flag, Err("primary".into()), |clean| {
+            assert!(clean);
+            Err("marker")
+        })
+        .unwrap_err();
+        assert!(failure.contains("primary") && failure.contains("marker"));
+        assert!(!flag.load(Ordering::Acquire));
+        assert!(!final_join(false, Ok(Ok(()))).0);
+        assert!(final_join(false, Ok(Ok(()))).1.is_err());
+        assert!(!final_join(true, Err(Box::new("panic"))).0);
+        assert!(final_join(true, Ok(Err("clean failure".into()))).0);
+        assert!(final_join(true, Ok(Ok(()))).0);
+        flag.store(true, Ordering::Release);
+        assert!(finish_marker(&flag, Ok(()), |_| Ok(())).is_ok());
+        assert!(flag.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn preview_outer_unwind_revokes_even_an_optimistic_clean_flag() {
+        let flag = AtomicBool::new(true);
+        assert!(owned_result(&flag, || Err("before opening".into())).is_err());
+        assert!(flag.load(Ordering::Acquire));
+        assert!(owned_result(&flag, || panic!("outside reset")).is_err());
+        assert!(!flag.load(Ordering::Acquire));
+        assert!(finish_marker(&flag, Ok(()), |clean| {
+            assert!(!clean);
+            Err("uncertain")
+        })
+        .is_err());
+    }
 
     #[test]
     fn verified_waveform_is_delivered_once_and_enables_seek_during_preparation() {

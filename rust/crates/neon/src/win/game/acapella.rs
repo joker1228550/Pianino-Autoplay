@@ -160,6 +160,7 @@ enum ControlMode {
     PreviewStopping,
     CableTest,
     Live,
+    Closing,
     Locked,
 }
 
@@ -188,6 +189,7 @@ impl Controls {
             return false;
         }
         match self.mode {
+            ControlMode::Closing => false,
             ControlMode::Locked => key == EXPORT_REPORT && self.saved_receipt,
             ControlMode::Checking => key == BACK,
             ControlMode::PreviewStopping => matches!(key, BACK | PREVIEW_STOP),
@@ -273,6 +275,26 @@ impl Drop for Job {
     }
 }
 
+/// Only an ordinary window close may continue after an owned worker joins.
+#[derive(Default)]
+struct WindowClose {
+    waiting: bool,
+}
+
+impl WindowClose {
+    fn request(&mut self, work: bool, ordinary: bool, uncertain: bool) -> bool {
+        self.waiting = ordinary && work;
+        work || (!ordinary && uncertain)
+    }
+
+    fn ready(&mut self, work: bool, uncertain: bool) -> bool {
+        if work {
+            return false;
+        }
+        std::mem::take(&mut self.waiting) && !uncertain
+    }
+}
+
 pub struct Panel {
     pub(crate) ui_owner: u64,
     pub title: String,
@@ -308,6 +330,7 @@ pub struct Panel {
     live_job: Option<live::Job>,
     live_controls: Option<controls::Strip>,
     uncertain_cleanup: bool,
+    window_close: WindowClose,
     saved_receipt: bool,
     pub recovery_state: RecoveryState,
     pub catalog: Catalog,
@@ -382,6 +405,7 @@ impl Panel {
             live_job: None,
             live_controls: None,
             uncertain_cleanup: false,
+            window_close: WindowClose::default(),
             saved_receipt,
             recovery_state,
             catalog: Catalog::default(),
@@ -438,12 +462,22 @@ impl Panel {
         }
     }
 
-    pub fn busy(&self) -> bool {
+    fn has_work(&self) -> bool {
         self.job.is_some() || self.preview.is_some() || self.live_active()
     }
 
+    pub fn busy(&self) -> bool {
+        self.has_work() || self.window_close.waiting
+    }
+
+    pub(in crate::win) fn blocks_update(&self) -> bool {
+        self.busy() || self.uncertain_cleanup
+    }
+
     fn controls(&self) -> Controls {
-        let mode = if self.uncertain_cleanup {
+        let mode = if self.window_close.waiting {
+            ControlMode::Closing
+        } else if self.uncertain_cleanup {
             ControlMode::Locked
         } else if self.live_active() {
             ControlMode::Live
@@ -515,6 +549,7 @@ impl Panel {
     /// touch the MIDI transport or send any game input.
     pub(super) fn seek_vocal(&mut self, frame: u64) {
         if self.page != Page::Settings
+            || self.window_close.waiting
             || self.uncertain_cleanup
             || self.job.is_some()
             || self.live_active()
@@ -586,6 +621,9 @@ impl Panel {
     /// probes. Arm still refreshes recovery state and the live worker
     /// verifies the selected target, source bytes and audio endpoints.
     pub(crate) fn readiness(&self) -> Result<(), &'static str> {
+        if self.window_close.waiting {
+            return Err("Ожидаем завершения сеанса перед закрытием.");
+        }
         if self.uncertain_cleanup {
             return Err("Очистка прошлого сеанса не подтверждена.");
         }
@@ -615,7 +653,9 @@ impl Panel {
     }
 
     pub(crate) fn readiness_hint(&self) -> &'static str {
-        if self.live_active() {
+        if self.window_close.waiting {
+            "Ожидаем завершения сеанса перед закрытием."
+        } else if self.live_active() {
             "Сеанс активен. Управляйте им в выбранном игровом окне."
         } else if let Some(message) = self.recovery_state.message() {
             message
@@ -627,6 +667,9 @@ impl Panel {
     }
 
     pub(crate) fn midi_readiness(&self) -> Result<(), &'static str> {
+        if self.window_close.waiting {
+            return Err("Ожидаем завершения сеанса перед закрытием.");
+        }
         if self.uncertain_cleanup {
             return Err("Очистка прошлого сеанса не подтверждена.");
         }
@@ -639,7 +682,9 @@ impl Panel {
     }
 
     pub(crate) fn midi_readiness_hint(&self) -> &'static str {
-        if self.live_active() {
+        if self.window_close.waiting {
+            "Ожидаем завершения сеанса перед закрытием."
+        } else if self.live_active() {
             "Завершите текущий сеанс."
         } else if let Some(message) = self.recovery_state.message() {
             message
@@ -658,6 +703,27 @@ impl Panel {
         self.target
             .as_ref()
             .map_or_else(|| "Выбрать игровое окно".into(), Selection::label)
+    }
+
+    pub(in crate::win) fn request_window_close(&mut self, ordinary: bool) -> bool {
+        let work = self.has_work();
+        let defer = self
+            .window_close
+            .request(work, ordinary, self.uncertain_cleanup);
+        if work {
+            self.guard_close();
+        } else if defer {
+            self.notice(
+                "Очистка P09 не подтверждена. Обновление заблокировано; проверьте клавиши и звук.",
+                true,
+            );
+        }
+        defer
+    }
+
+    pub(in crate::win) fn take_window_close(&mut self) -> bool {
+        let work = self.has_work();
+        self.window_close.ready(work, self.uncertain_cleanup)
     }
 
     pub(in crate::win) fn guard_close(&mut self) -> bool {
@@ -1129,9 +1195,8 @@ impl Panel {
                 self.scan_display = None;
                 let job = self.preview.take().expect("finished preview");
                 let test = job.is_test();
-                let cleaned = job.cleanup_confirmed();
                 let complete = status.is_some_and(|s| s.state == pianino_output::State::Finished);
-                let result = job.finish();
+                let (cleaned, result) = job.finish_with_cleanup();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 if !cleaned {
                     self.uncertain_cleanup = true;
@@ -1671,6 +1736,11 @@ impl Panel {
 
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
+        // While a real window close owns cancellation, no late UIA,
+        // mouse or keyboard command may start or replace another job.
+        if self.window_close.waiting {
+            return false;
+        }
         if self.cable_test_active() {
             if matches!(command, BACK | CABLE_TEST) || command == 13 && self.focus == CABLE_TEST {
                 self.guard_close();
@@ -1836,6 +1906,43 @@ mod control_tests {
     use super::*;
 
     #[test]
+    fn ordinary_window_close_waits_for_join_and_continues_exactly_once() {
+        let mut close = WindowClose::default();
+        assert!(!close.ready(false, false));
+        assert!(!close.request(false, true, false));
+        assert!(close.request(true, true, false));
+        assert!(close.waiting);
+        for _ in 0..3 {
+            assert!(!close.ready(true, false));
+            assert!(close.request(true, true, false));
+        }
+        // A stopped worker is still owned until the UI joins it.
+        assert!(!close.ready(true, true));
+        assert!(close.ready(false, false));
+        assert!(!close.ready(false, false));
+        assert!(!close.waiting);
+    }
+
+    #[test]
+    fn updater_close_never_becomes_ordinary_exit_and_uncertain_cleanup_blocks_it() {
+        let mut close = WindowClose::default();
+        assert!(close.request(true, false, false));
+        assert!(!close.waiting);
+        assert!(!close.ready(false, false));
+        assert!(close.request(true, true, false));
+        assert!(close.request(true, false, false));
+        assert!(!close.ready(false, false));
+        assert!(close.request(true, true, false));
+        assert!(!close.ready(false, true));
+        assert!(!close.waiting);
+        assert!(close.request(false, false, true));
+        assert!(!close.ready(false, true));
+        // Explicit ordinary restart remains possible after the user has
+        // seen the terminal failure; do not silently restart or apply.
+        assert!(!close.request(false, true, true));
+    }
+
+    #[test]
     fn audio_indicator_distinguishes_enumeration_from_owned_output() {
         use live::Phase;
         use pianino_output::State;
@@ -1912,6 +2019,11 @@ mod control_tests {
         c.mode = ControlMode::PreviewStopping;
         assert!(!c.enabled(PREVIEW));
         assert!(!c.enabled(SEEK_BACK));
+        c.mode = ControlMode::Closing;
+        for key in FOCUS {
+            assert!(!c.enabled(*key));
+        }
+        assert_eq!(c.focus(BACK), None);
         c.mode = ControlMode::Locked;
         assert_eq!(c.focus(BACK), None);
         c.mode = ControlMode::Idle;
@@ -2018,6 +2130,7 @@ mod control_tests {
                     ControlMode::PreviewStopping,
                     ControlMode::CableTest,
                     ControlMode::Live,
+                    ControlMode::Closing,
                     ControlMode::Locked,
                 ] {
                     controls.mode = mode;
