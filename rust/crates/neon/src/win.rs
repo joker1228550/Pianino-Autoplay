@@ -1306,6 +1306,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
             984..=990 | 1004..=1008 => return Some(accessibility::ci_lifetime_metric(wp)),
+            997..=1003 => return Some(accessibility::ci_wake_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)
@@ -1995,7 +1996,7 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
-    if msg == modal_owner::WAKE {
+    if msg == modal_owner::WAKE || !accessibility::admit_message(hwnd, msg, wp, lp) {
         return 0;
     }
     // UIA queries read the published immutable scene, never an APP borrow.

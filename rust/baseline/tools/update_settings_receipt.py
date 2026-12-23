@@ -27,6 +27,17 @@ CURRENT, HELP, CHANNEL, OWNER, STATUS = range(1011, 1016)
 CONTROL_IDS = (*range(201, 205), *range(1001, 1008), *range(1011, 1016))
 
 
+def startup_contract(startup):
+    require(isinstance(startup, dict)
+            and set(startup) == {"phase", "timeout_ms", "startup_ms", "pid", "exit_code", "ready"}
+            and startup["phase"] == "client-bootstrap"
+            and startup["timeout_ms"] == 45000
+            and type(startup["startup_ms"]) is int and 0 <= startup["startup_ms"] <= 45000
+            and type(startup["pid"]) is int and startup["pid"] > 0
+            and startup["exit_code"] is None and startup["ready"] is True,
+            "update actual bounded UIA bootstrap")
+
+
 def logfont_face(raw):
     """Read only LOGFONTW's bounded, NUL-terminated WCHAR face name.
 
@@ -253,6 +264,7 @@ def transcript(root, report, processes):
     lines = raw.splitlines(keepends=True)
     replies = [parse_json(line) for line in lines]
     commands = report.get("commands")
+    startup_contract(report.get("client_startup"))
     ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation")
     require(isinstance(commands, list) and 1 <= len(commands) <= 256
             and len(replies) == len(commands) + 1 and replies[0] == ready
@@ -487,6 +499,9 @@ def negative_controls(path, exe, bank, commit):
         "capture_wrong_window": lambda r: r["captures"][0].update(hwnd=1),
         "missing_restart": lambda r: r["processes"].pop(),
         "network_claim": lambda r: r.update(network_check_exercised=True),
+        "missing_bootstrap": lambda r: r.pop("client_startup"),
+        "overdue_bootstrap": lambda r: r["client_startup"].update(startup_ms=45001),
+        "unready_bootstrap": lambda r: r["client_startup"].update(ready=False),
     }
     for name, mutate in mutations.items():
         value = copy.deepcopy(original)
@@ -498,6 +513,15 @@ def negative_controls(path, exe, bank, commit):
 def self_test():
     """Parser contracts only; synthetic records never count as native evidence."""
     tests = []
+    bootstrap = dict(phase="client-bootstrap", timeout_ms=45000, startup_ms=1234,
+                     pid=123, exit_code=None, ready=True)
+    startup_contract(bootstrap)
+    tests.append("bootstrap_positive")
+    for label, update in (("deadline", {"startup_ms": 45001}),
+                          ("ready", {"ready": False}), ("pid", {"pid": 0}),
+                          ("exit", {"exit_code": 1}), ("timeout", {"timeout_ms": 12000})):
+        rejected(lambda: startup_contract({**bootstrap, **update}), "bootstrap_" + label)
+        tests.append("reject_bootstrap_" + label)
     for name in ("Manrope", "Шрифт", "Face \U0001d11e", "A" * 31, ""):
         field = name.encode("utf-16le") + b"\0\0"
         # An unpaired surrogate deliberately follows the string terminator.
