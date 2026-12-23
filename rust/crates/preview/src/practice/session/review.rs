@@ -98,11 +98,7 @@ impl Journal {
             return;
         }
         if self.events.len() == self.events.capacity() {
-            let additional = self
-                .events
-                .len()
-                .max(1)
-                .min(self.limit - self.events.len());
+            let additional = self.events.len().max(1).min(self.limit - self.events.len());
             if self.events.try_reserve_exact(additional).is_err() {
                 self.abandon_details();
                 return;
