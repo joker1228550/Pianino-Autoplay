@@ -2,7 +2,10 @@
 //! Never restitch or replace the ordinary temporal events.
 use super::{MAX_NOTES, MAX_SECONDS, ReplayContext, Stitched, Track, check};
 use crate::dettato::instrument_scope::{StitchTrace, midi_pairing_preserved};
-use std::{collections::BTreeMap, sync::{Arc, atomic::AtomicBool}};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 pub struct LineageResult {
     pub song: Option<Stitched>,
@@ -50,7 +53,11 @@ impl<'a> OwnerIndex<'a> {
             }
             for row in &track.notes {
                 check(stop).map_err(|_| "cancelled")?;
-                result.candidate.entry(raw_key(row)).and_modify(|v| *v = None).or_insert(Some(track));
+                result
+                    .candidate
+                    .entry(raw_key(row))
+                    .and_modify(|v| *v = None)
+                    .or_insert(Some(track));
             }
         }
         Ok(result)
@@ -61,7 +68,10 @@ impl<'a> OwnerIndex<'a> {
         if self.original.get(&key) != Some(&1) {
             return Err("ambiguous-original-owner");
         }
-        self.candidate.get(&key).ok_or("unmatched-raw-owner")?.ok_or("ambiguous-candidate-owner")
+        self.candidate
+            .get(&key)
+            .ok_or("unmatched-raw-owner")?
+            .ok_or("ambiguous-candidate-owner")
     }
 }
 
@@ -87,13 +97,20 @@ fn project(
     if !midi_pairing_preserved(baseline, stop)? {
         return Err("baseline-midi-pairing-ambiguity");
     }
-    let indexes = contexts.iter().map(|context| OwnerIndex::new(context, stop)).collect::<Result<Vec<_>, _>>()?;
+    let indexes = contexts
+        .iter()
+        .map(|context| OwnerIndex::new(context, stop))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut candidate = baseline.clone();
     let mut changed = 0;
     for (event, origin) in candidate.notes.iter_mut().zip(owners) {
         check(stop).map_err(|_| "cancelled")?;
         let context = contexts.get(origin.segment).ok_or("invalid-owner")?;
-        let track = context.baseline.as_ref().and_then(|tracks| tracks.get(origin.track)).ok_or("invalid-owner")?;
+        let track = context
+            .baseline
+            .as_ref()
+            .and_then(|tracks| tracks.get(origin.track))
+            .ok_or("invalid-owner")?;
         let row = track.notes.get(origin.row).ok_or("invalid-owner")?;
         let onset = (context.chunk.context.start as f64 / rate as f64 + row[0]).max(0.);
         if event.note.start.to_bits() != onset.to_bits()
@@ -112,7 +129,10 @@ fn project(
         }
         if event.program != label.program {
             event.program = label.program;
-            event.name = label.name.as_ref().map(|name| Arc::<str>::from(name.chars().take(160).collect::<String>()));
+            event.name = label
+                .name
+                .as_ref()
+                .map(|name| Arc::<str>::from(name.chars().take(160).collect::<String>()));
             changed += 1;
         }
     }
@@ -152,7 +172,12 @@ mod tests {
     use crate::dettato::{chunks_at_rate, stitch_at_rate_observed};
 
     fn track(program: u8, drum: bool, row: [f64; 4]) -> Track {
-        Track { program, drum, name: None, notes: vec![row] }
+        Track {
+            program,
+            drum,
+            name: None,
+            notes: vec![row],
+        }
     }
 
     fn fixture() -> (Stitched, Vec<ReplayContext>, StitchTrace) {
@@ -160,7 +185,11 @@ mod tests {
         let rate = 16_000;
         let frames = 17 * rate;
         let mut contexts = Vec::new();
-        for (segment, chunk) in chunks_at_rate(frames, rate).unwrap().into_iter().enumerate() {
+        for (segment, chunk) in chunks_at_rate(frames, rate)
+            .unwrap()
+            .into_iter()
+            .enumerate()
+        {
             let left = chunk.context.start as f64 / rate as f64;
             let end = if segment == 0 { 16.1 } else { 16.8 };
             let row = [15.9 - left, end - left, 60., 90.];
@@ -170,7 +199,9 @@ mod tests {
             }
             contexts.push(ReplayContext {
                 chunk,
-                variants: std::array::from_fn(|_| vec![track(if segment == 0 { 42 } else { 40 }, false, row)]),
+                variants: std::array::from_fn(|_| {
+                    vec![track(if segment == 0 { 42 } else { 40 }, false, row)]
+                }),
                 baseline: Some(baseline),
             });
         }
@@ -180,9 +211,20 @@ mod tests {
             frames,
             rate,
             &stop,
-            |_| Ok(pending.next().unwrap().baseline.as_ref().unwrap().iter().map(copy_track).collect()),
+            |_| {
+                Ok(pending
+                    .next()
+                    .unwrap()
+                    .baseline
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .map(copy_track)
+                    .collect())
+            },
             Some(&mut trace),
-        ).unwrap();
+        )
+        .unwrap();
         (song, contexts, trace)
     }
 

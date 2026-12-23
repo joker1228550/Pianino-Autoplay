@@ -865,7 +865,10 @@ fn pairing_witness(a: PairingInterval, b: PairingInterval) -> String {
     )
 }
 
-pub(super) fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'static str> {
+pub(super) fn midi_pairing_preserved(
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<bool, &'static str> {
     Ok(midi_pairing_check(song, stop)? == PairingCheck::Preserved)
 }
 
