@@ -165,9 +165,7 @@ fn blocks_mode<T: Send>(
             result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 work(index * chunk, block)
             }))
-            .unwrap_or_else(|_| {
-                Err("Вычислительный поток Dettato завершился с ошибкой".into())
-            });
+            .unwrap_or_else(|_| Err("Вычислительный поток Dettato завершился с ошибкой".into()));
         }
         for job in jobs {
             let done = job.join().unwrap_or_else(|_| {

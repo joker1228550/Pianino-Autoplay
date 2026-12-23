@@ -1,6 +1,9 @@
 //! Independent bit identity for the explicit original-model comparison.
 //! No raw tensor is serialized, and no hashing is added to normal playback.
-use super::super::{INVALID, check, parallel, taps, transcriber::{Frame, Maps, paired::Stats}};
+use super::super::{
+    INVALID, check, parallel, taps,
+    transcriber::{Frame, Maps, paired::Stats},
+};
 use pianino_midi::project_file::Sha256;
 use std::sync::{OnceLock, atomic::AtomicBool};
 
@@ -50,7 +53,9 @@ pub(super) fn report(
     stop: &AtomicBool,
 ) -> Result<(), String> {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    if !*ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_WINDOW_REPORT").as_deref() == Ok("1")) {
+    if !*ENABLED
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_WINDOW_REPORT").as_deref() == Ok("1"))
+    {
         return Ok(());
     }
     let all = maps_digest(&maps.all, stop)?;
@@ -60,7 +65,10 @@ pub(super) fn report(
     let stem = tap_digest(&taps.alternate_stem, stop)?;
     eprintln!(
         r#"{{"window_workers":true,"windows":{},"pairs":{},"inner_cap":{},"worker_cap":{cap},"owner_partition":{},"maps":["{all}","{alternate}"],"taps":["{hidden}","{alt_hidden}","{stem}"]}}"#,
-        stats.windows, stats.pairs, stats.inner_cap, parallel::owner_partition()
+        stats.windows,
+        stats.pairs,
+        stats.inner_cap,
+        parallel::owner_partition()
     );
     check(stop)
 }

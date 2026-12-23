@@ -58,9 +58,7 @@ pub(in crate::dettato) fn run<T: Send>(
                         })
                         .map_err(|_| FAILED.to_owned())?;
                     let first = catch_unwind(AssertUnwindSafe(|| {
-                        parallel::limited(usize::from(budget), || {
-                            evaluate(start, input, stop)
-                        })
+                        parallel::limited(usize::from(budget), || evaluate(start, input, stop))
                     }))
                     .unwrap_or_else(|_| Err(FAILED.into()));
                     let second = job.join().unwrap_or_else(|_| Err(FAILED.into()));
@@ -97,8 +95,7 @@ mod tests {
                 let v = input[frame * 320] + input[frame * 320 + 319];
                 std::array::from_fn(|head| {
                     std::array::from_fn(|key| {
-                        ((v.to_bits() as usize + start + head * 3 + key * 5) % 127) as f32
-                            / 127.
+                        ((v.to_bits() as usize + start + head * 3 + key * 5) % 127) as f32 / 127.
                     })
                 })
             })
@@ -144,8 +141,13 @@ mod tests {
                     (expected.alternate.as_slice(), actual.alternate.as_slice()),
                 ] {
                     assert_eq!(a.len(), b.len());
-                    assert!(a.iter().flatten().flatten().zip(b.iter().flatten().flatten())
-                        .all(|(a, b)| a.to_bits() == b.to_bits()));
+                    assert!(
+                        a.iter()
+                            .flatten()
+                            .flatten()
+                            .zip(b.iter().flatten().flatten())
+                            .all(|(a, b)| a.to_bits() == b.to_bits())
+                    );
                 }
             }
         }
