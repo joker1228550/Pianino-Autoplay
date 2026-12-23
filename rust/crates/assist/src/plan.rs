@@ -568,7 +568,10 @@ mod phrase_index_tests {
             for (i, range) in plan.parts.iter().enumerate() {
                 assert_eq!(
                     plan.index.counts[level as usize][i],
-                    count(&plan.notes[range.clone()], &plan.fixed(level)[range.clone()])
+                    count(
+                        &plan.notes[range.clone()],
+                        &plan.fixed(level)[range.clone()]
+                    )
                 );
             }
         }
@@ -598,7 +601,9 @@ mod phrase_index_tests {
                     plan.review(i, result, false, now).unwrap();
                     let old = plan.owners.clone();
                     let decision = plan.adapt(now, now);
-                    let fixed = plan.notes.partition_point(|n| n.start_us <= plan.visible_us);
+                    let fixed = plan
+                        .notes
+                        .partition_point(|n| n.start_us <= plan.visible_us);
                     assert_eq!(&old[..fixed], &plan.owners[..fixed]);
                     if decision != Transition::Safe {
                         assert_eq!(old, plan.owners);
@@ -685,6 +690,8 @@ mod phrase_index_tests {
                 }
             }
         }
-        println!("PN_ASSIST_INDEXED_RESULT notes=250000 phrases=256 comparisons=128 prepare_ns={prepare_ns} reference_ns={reference_ns:?} indexed_ns={indexed_ns:?}");
+        println!(
+            "PN_ASSIST_INDEXED_RESULT notes=250000 phrases=256 comparisons=128 prepare_ns={prepare_ns} reference_ns={reference_ns:?} indexed_ns={indexed_ns:?}"
+        );
     }
 }
