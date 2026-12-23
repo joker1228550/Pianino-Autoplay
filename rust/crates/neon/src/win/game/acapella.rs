@@ -969,8 +969,7 @@ impl Panel {
             if finished {
                 self.live_controls = None;
                 let job = self.midi_job.take().expect("finished MIDI");
-                let final_state = job.snapshot();
-                let result = job.finish();
+                let (final_state, result) = job.finish_with_snapshot();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.midi_status = Some(final_state.clone());
                 if !final_state.cleanup_confirmed {
@@ -1028,10 +1027,9 @@ impl Panel {
                 self.live_controls = None;
                 self.scan_display = None;
                 let job = self.live_job.take().expect("finished performance");
-                let snapshot = job.snapshot();
+                let (snapshot, result) = job.finish_with_snapshot();
                 self.saved_receipt = snapshot.receipt_saved == Some(true);
                 self.live_status = Some(snapshot.clone());
-                let result = job.finish();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 if !snapshot.cleanup_confirmed {
                     self.uncertain_cleanup = true;

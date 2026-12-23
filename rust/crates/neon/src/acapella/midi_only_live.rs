@@ -241,16 +241,57 @@ impl Job {
         self.worker.as_ref().is_some_and(JoinHandle::is_finished)
     }
 
-    pub fn finish(mut self) -> Result<(), String> {
-        if !self.finished() {
-            return Err("MIDI-сеанс ещё выполняется или освобождает клавиши.".into());
-        }
-        self.worker
-            .take()
-            .expect("finished MIDI worker")
-            .join()
-            .unwrap_or_else(|_| Err("Рабочий MIDI-поток аварийно завершён.".into()))
+    pub fn finish(self) -> Result<(), String> {
+        self.finish_with_snapshot().1
     }
+
+    pub fn finish_with_snapshot(mut self) -> (Snapshot, Result<(), String>) {
+        if !self.finished() {
+            self.stop();
+            let mut snapshot = self.owner.read();
+            snapshot.cleanup_confirmed = false;
+            snapshot.completed = false;
+            let error = "MIDI-сеанс ещё выполняется или освобождает клавиши.".to_owned();
+            snapshot.error = Some(error.clone());
+            return (snapshot, Err(error));
+        }
+        let joined = self.worker.take().expect("finished MIDI worker").join();
+        let (snapshot, result) = final_join(self.owner.read(), joined);
+        self.owner.stop();
+        self.owner.publish(&snapshot);
+        (snapshot, result)
+    }
+}
+
+fn final_join(
+    mut snapshot: Snapshot,
+    joined: std::thread::Result<Result<(), String>>,
+) -> (Snapshot, Result<(), String>) {
+    let result = match joined {
+        Ok(result) if snapshot.phase == Phase::Closed => result,
+        other => {
+            let error = match other {
+                Ok(Err(error)) => error,
+                Ok(Ok(())) => "Владелец MIDI не опубликовал завершение.".into(),
+                Err(_) => "Рабочий MIDI-поток аварийно завершён.".into(),
+            };
+            snapshot.phase = Phase::Closed;
+            snapshot.cleanup_confirmed = false;
+            snapshot.completed = false;
+            snapshot.error = Some(error.clone());
+            Err(error)
+        }
+    };
+    snapshot.completed &= snapshot.cleanup_confirmed && result.is_ok();
+    if !snapshot.cleanup_confirmed && result.is_ok() {
+        let error = "Очистка MIDI не подтверждена.".to_owned();
+        snapshot.error = Some(error.clone());
+        return (snapshot, Err(error));
+    }
+    if let Err(error) = &result {
+        snapshot.error.get_or_insert_with(|| error.clone());
+    }
+    (snapshot, result)
 }
 
 impl Drop for Job {
@@ -510,6 +551,39 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn midi_join_cannot_inherit_false_completion_after_worker_panic() {
+        let closed = Snapshot {
+            phase: Phase::Closed,
+            completed: true,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        };
+        for phase in [Phase::Preparing, Phase::Playing, Phase::Closed] {
+            let state = Snapshot {
+                phase,
+                ..closed.clone()
+            };
+            let child = thread::spawn(|| -> Result<(), String> {
+                panic!("fixture MIDI owner outside guarded transport")
+            });
+            let (final_state, result) = final_join(state, child.join());
+            assert!(result.is_err());
+            assert_eq!(final_state.phase, Phase::Closed);
+            assert!(!final_state.cleanup_confirmed);
+            assert!(!final_state.completed);
+        }
+        let (state, result) = final_join(Snapshot::default(), Ok(Ok(())));
+        assert!(result.is_err());
+        assert!(!state.cleanup_confirmed);
+        let (state, result) = final_join(closed.clone(), Ok(Err("fixture MIDI error".into())));
+        assert!(state.cleanup_confirmed);
+        assert!(!state.completed);
+        assert!(result.is_err());
+        let (state, result) = final_join(closed, Ok(Ok(())));
+        assert!(state.cleanup_confirmed && state.completed && result.is_ok());
+    }
 
     #[test]
     fn cancelled_midi_preparation_preserves_independent_ui_failure() {

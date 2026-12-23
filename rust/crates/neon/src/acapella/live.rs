@@ -527,13 +527,65 @@ impl Job {
     /// The UI calls this only after finished(). Cleanup failure in the
     /// active loop keeps its owner alive for retry instead of permitting
     /// another performance with a possibly held voice.
-    pub fn finish(mut self) -> Result<(), String> {
-        self.thread
-            .take()
-            .expect("finished session")
-            .join()
-            .unwrap_or_else(|_| Err("Рабочий поток выступления прерван.".into()))
+    pub fn finish(self) -> Result<(), String> {
+        self.finish_with_snapshot().1
     }
+
+    /// Read the final state only after joining the actual worker. A panic
+    /// outside the guarded transport (including startup/finalization)
+    /// cannot inherit a previously optimistic cleanup snapshot.
+    pub fn finish_with_snapshot(mut self) -> (Snapshot, Result<(), String>) {
+        if !self.finished() {
+            self.stop();
+            let mut snapshot = self.control.read();
+            snapshot.cleanup_confirmed = false;
+            snapshot.error = Some("Сеанс ещё освобождает ресурсы.".into());
+            let error = snapshot.error.clone().expect("finish refusal");
+            return (snapshot, Err(error));
+        }
+        let joined = self.thread.take().expect("finished session").join();
+        let (snapshot, result) = final_join(self.control.read(), joined);
+        self.control.stop();
+        self.control.publish(snapshot.clone());
+        (snapshot, result)
+    }
+}
+
+fn final_join(
+    mut snapshot: Snapshot,
+    joined: std::thread::Result<Result<(), String>>,
+) -> (Snapshot, Result<(), String>) {
+    let result = match joined {
+        Ok(result) if snapshot.phase == Phase::Closed => result,
+        other => {
+            // Neither a normal-looking old snapshot nor a returned Ok
+            // proves final cleanup if the worker skipped its close phase.
+            let error = match other {
+                Ok(Err(error)) => error,
+                Ok(Ok(())) => "Владелец P09 не опубликовал завершение.".into(),
+                Err(_) => "Рабочий поток выступления аварийно завершён.".into(),
+            };
+            snapshot.cleanup_confirmed = false;
+            snapshot.phase = Phase::Closed;
+            snapshot.waiting = false;
+            snapshot.seeking = false;
+            snapshot.chord_keys = None;
+            snapshot.continuous_cue = None;
+            snapshot.signal_peak = 0;
+            snapshot.audio = State::Failed;
+            snapshot.error = Some(error.clone());
+            Err(error)
+        }
+    };
+    if !snapshot.cleanup_confirmed && result.is_ok() {
+        let error = "Очистка P09 не подтверждена.".to_owned();
+        snapshot.error = Some(error.clone());
+        return (snapshot, Err(error));
+    }
+    if let Err(error) = &result {
+        snapshot.error.get_or_insert_with(|| error.clone());
+    }
+    (snapshot, result)
 }
 
 impl Drop for Job {
@@ -1215,6 +1267,39 @@ mod tests {
         current = previous.clone();
         current.error = Some("fixture failure".into());
         assert!(current.publish_due(&previous, Duration::ZERO));
+    }
+
+    #[test]
+    fn vocal_join_requires_actual_terminal_owner_even_after_optimistic_snapshot() {
+        let closed = Snapshot {
+            phase: Phase::Closed,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        };
+        for phase in [Phase::Preparing, Phase::AwaitingStart, Phase::Closed] {
+            let state = Snapshot {
+                phase,
+                ..closed.clone()
+            };
+            let child = thread::spawn(|| -> Result<(), String> {
+                panic!("fixture worker outside guarded transport")
+            });
+            let (final_state, result) = final_join(state, child.join());
+            assert!(result.is_err());
+            assert_eq!(final_state.phase, Phase::Closed);
+            assert!(!final_state.cleanup_confirmed);
+            assert_eq!(final_state.audio, State::Failed);
+            assert_eq!(final_state.signal_peak, 0);
+        }
+        let (state, result) = final_join(Snapshot::default(), Ok(Ok(())));
+        assert!(result.is_err());
+        assert!(!state.cleanup_confirmed);
+        let (state, result) = final_join(closed.clone(), Ok(Err("fixture route failed".into())));
+        assert!(state.cleanup_confirmed);
+        assert!(result.is_err());
+        assert_eq!(state.error.as_deref(), Some("fixture route failed"));
+        let (state, result) = final_join(closed, Ok(Ok(())));
+        assert!(state.cleanup_confirmed && result.is_ok());
     }
 
     #[test]

@@ -1,0 +1,49 @@
+name: Pianino T43 joined owner cleanup and MIDI-only independence
+on:
+  push:
+    branches: ['verification/p09-terminal-owner-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact Rust formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Actual native P09 and MIDI-only owner, handshake, transport and UI tests
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=4 | tee terminal-owner.log
+          grep -F 'vocal_join_requires_actual_terminal_owner_even_after_optimistic_snapshot ... ok' terminal-owner.log
+          grep -F 'midi_join_cannot_inherit_false_completion_after_worker_panic ... ok' terminal-owner.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella:: -- --test-threads=1 | tee terminal-ui.log
+          grep -E 'test result: ok\. [1-9][0-9]* passed;' terminal-ui.log
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-terminal-owner-tests
+          path: rust/terminal-*.log
+          retention-days: 14
