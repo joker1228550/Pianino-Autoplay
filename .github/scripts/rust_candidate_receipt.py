@@ -59,6 +59,8 @@ FRAME_NAMES = (
     "rust-candidate-rollback-library.png",
 )
 MAX_SMALL = 2 * 1024 * 1024
+ORDINARY_WIDTHS = {b"PNDIAG01": 70, b"PNDIAG02": 96}
+MAX_ORDINARY_JOURNAL = 73 + 256 * max(ORDINARY_WIDTHS.values())
 SOURCE_FILES = (
     ".github/scripts/rust_candidate_receipt.py", ".github/scripts/rust_candidate_trial.py",
     ".github/scripts/rust_candidate_capture.py",
@@ -186,14 +188,17 @@ def ordinary_diagnostic(name, raw, process):
                          r"/Diagnostics/runtime/session-([0-9a-f]{32})-([0-9a-f]{8})-00\.pndiag", name)
     require(match is not None and int(match[1], 16) > 0 and int(match[2], 16) == process,
             "ordinary journal path is not bound to the actual child PID")
-    require(213 <= len(raw) <= 73 + 256 * 70 and raw[8:28] == bytes.fromhex(APP_PINS["B"]["commit"])
+    width = ORDINARY_WIDTHS.get(raw[:8])
+    require(width is not None and 73 + 2 * width <= len(raw) <= 73 + 256 * width
+            and (len(raw) - 73) % width == 0
+            and raw[8:28] == bytes.fromhex(APP_PINS["B"]["commit"])
             and raw[28:33] == bytes([3, 18, 7, 1, 1]) and int.from_bytes(raw[33:41], "little") > 0,
             "ordinary journal source, version or Windows x64 header differs")
     events, tail = records(raw)
     require(not tail and len(events) >= 2 and events[0][0] == 1 and events[-1][0] == 3
             and all(e[0] == 2 for e in events[1:-1]), "ordinary journal did not close fully")
-    for at in range(73, len(raw), 70):
-        frame = raw[at:at + 70]
+    for at in range(73, len(raw), width):
+        frame = raw[at:at + width]
         phase, mode, dpi, backend, buffer = struct.unpack_from("<BBHBI", frame, 17)
         volume, midi, queue_phase, queue_items, flags, speed, lost = struct.unpack_from("<BBBHHBI", frame, 26)
         require(phase <= 9 and mode <= 4 and (dpi == 0 or 48 <= dpi <= 768)
@@ -202,6 +207,10 @@ def ordinary_diagnostic(name, raw, process):
                 and (queue_items <= 10_000 or queue_items == 65535)
                 and flags & ~0x01ff == 0 and (speed == 0 or 25 <= speed <= 200) and lost == 0,
                 "ordinary journal state is not in its documented finite domain")
+        if width == 96:
+            # The typed V2 parser has verified clock and hashes. Ordinary
+            # startup must not contain any manual route/finding/comment.
+            require(frame[46:64] == bytes(18), "manual detail in ordinary startup journal")
     return dict(pid=process, source_commit=APP_PINS["B"]["commit"], records=len(events),
                 first_kind=1, last_kind=3)
 
@@ -823,7 +832,7 @@ def verify(path, packages, commit):
     ordinary = document["ordinary_diagnostic"]
     require(ordinary["file"] == "profiles/ordinary-full/" + ordinary["path"],
             "ordinary journal was not exported from its first completed startup")
-    ordinary_raw = load_file(folder, ordinary, 73 + 256 * 70)
+    ordinary_raw = load_file(folder, ordinary, MAX_ORDINARY_JOURNAL)
     ordinary_pid = document["trials"][0]["pid"]
     exact({key: ordinary[key] for key in ("pid", "source_commit", "records", "first_kind", "last_kind")},
           ordinary_diagnostic(ordinary["path"], ordinary_raw, ordinary_pid), "observed ordinary diagnostic journal")
@@ -1046,22 +1055,35 @@ def self_test():
         raw = fixture[name]
         require(sha256(raw[:-32]).digest() == raw[-32:], "synthetic profile checksum differs")
     diagnostic_name = PROFILE + f"/Diagnostics/runtime/session-{'1' * 32}-{process:08x}-00.pndiag"
-    header = b"PNDIAG01" + bytes.fromhex(APP_PINS["B"]["commit"]) + bytes([3, 18, 7, 1, 1]) + struct.pack("<Q", 1)
+    for magic, width in ORDINARY_WIDTHS.items():
+        header = magic + bytes.fromhex(APP_PINS["B"]["commit"]) + bytes([3, 18, 7, 1, 1]) + struct.pack("<Q", 1)
 
-    def diagnostic_event(number, kind, volume=50):
-        body = struct.pack("<QQBBBHBIBBBHHBI", number, 1, kind, 0, 0, 96, 0, 0,
-                           volume, 0, 255, 65535, 2, 100, 0)
-        return body + sha256(body).digest()
+        def diagnostic_event(number, kind, volume=50, *, clock=None, routes=0):
+            body = struct.pack("<QQBBBHBIBBBHHBI", number, 1, kind, 0, 0, 96, 0, 0,
+                               volume, 0, 255, 65535, 2, 100, 0)
+            if magic == b"PNDIAG02":
+                body += struct.pack("<Q", number if clock is None else clock) + routes.to_bytes(16, "little") + bytes(2)
+            return body + sha256(body).digest()
 
-    closed = header + sha256(header).digest() + diagnostic_event(1, 1) + diagnostic_event(2, 3)
-    exact(ordinary_diagnostic(diagnostic_name, closed, process)["records"], 2, "complete typed startup journal")
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed, process + 1))
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1], process))
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1] + bytes([closed[-1] ^ 1]), process))
-    wrong_header = header[:8] + bytes(20) + header[28:]
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, wrong_header + sha256(wrong_header).digest() + closed[73:], process))
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 2), process))
-    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 3, 101), process))
+        prefix = header + sha256(header).digest()
+        first = diagnostic_event(1, 1)
+        closed = prefix + first + diagnostic_event(2, 3)
+        exact(ordinary_diagnostic(diagnostic_name, closed, process)["records"], 2, "complete typed startup journal")
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, closed, process + 1))
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1], process))
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1] + bytes([closed[-1] ^ 1]), process))
+        wrong_header = header[:8] + bytes(20) + header[28:]
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, wrong_header + sha256(wrong_header).digest() + closed[73:], process))
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, prefix + first + diagnostic_event(2, 2), process))
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, prefix + first + diagnostic_event(2, 3, 101), process))
+        # Exact 256-record bound, not a free-form added-file allowance.
+        full = prefix + first + b"".join(diagnostic_event(i, 2) for i in range(2, 256)) + diagnostic_event(256, 3)
+        exact(ordinary_diagnostic(diagnostic_name, full, process)["records"], 256, "bounded full journal")
+        rejects(lambda: ordinary_diagnostic(diagnostic_name, prefix + first + b"".join(
+            diagnostic_event(i, 2) for i in range(2, 257)) + diagnostic_event(257, 3), process))
+        if magic == b"PNDIAG02":
+            rejects(lambda: ordinary_diagnostic(diagnostic_name, prefix + first + diagnostic_event(2, 3, clock=0), process))
+            rejects(lambda: ordinary_diagnostic(diagnostic_name, prefix + first + diagnostic_event(2, 3, routes=1), process))
     for schema, count in ((LEGACY_SCHEMA, 75), (CURRENT_SCHEMA, 82)):
         labels = command_labels(schema)
         require(len(labels) == len(set(labels)) == count and len(STATE_STAGES) == 37,
