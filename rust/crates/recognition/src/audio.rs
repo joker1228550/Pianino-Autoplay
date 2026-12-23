@@ -773,6 +773,19 @@ impl SourceWav {
         self.frames
     }
 
+    /// Diagnostic partitions bind to the same opened file used for all
+    /// range reads, not a second pathname that could have been replaced.
+    pub fn source_sha256(&mut self, stop: &AtomicBool) -> Result<[u8; 32], String> {
+        check(stop)?;
+        self.unchanged()?;
+        self.input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
+        let hash = pianino_midi::project_file::sha256_reader(&mut self.input, stop)
+            .map_err(|_| READ)?;
+        self.unchanged()?;
+        check(stop)?;
+        Ok(hash)
+    }
+
     fn unchanged(&self) -> Result<(), String> {
         let info = self.input.metadata().map_err(|_| READ)?;
         if info.len() != self.size || info.modified().map_err(|_| READ)? != self.modified {

@@ -1,6 +1,7 @@
 //! Explicit Basic Pitch validation host. Does not change the default engine
 //! for new jobs. Never opens the output path before a complete MIDI exists.
 #![forbid(unsafe_code)]
+mod context_proof;
 mod frontend_proof;
 use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, dettato, writer};
 use std::{
@@ -635,6 +636,9 @@ fn dettato_task_mode(
 
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let Some(result) = context_proof::dispatch(&args) {
+        return result;
+    }
     if args
         .first()
         .is_some_and(|arg| arg == "--dettato-frontend-proof")

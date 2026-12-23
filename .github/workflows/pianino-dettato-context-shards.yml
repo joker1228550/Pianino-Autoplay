@@ -1,0 +1,119 @@
+name: Pianino T18 all 113 actual native full-source context partitions
+on:
+  push:
+    branches: ['verification/dettato-context-shards-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatting and full engine context controls
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen --release -p pianino-recognition --lib dettato::engine:: -- --test-threads=1 | tee context-tests.log
+          grep -F 'independent_context_slices_keep_full_geometry_and_refuse_missing_or_cancelled_work ... ok' context-tests.log
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+  short:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 135
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+        working-directory: rust
+      - name: Exact ordinary versus separately computed actual original-graph short source
+        run: python -B rust/baseline/tools/dettato_context_shards.py short rust/target/release/pianino-recognize.exe "$env:RUNNER_TEMP/short-work" "$env:RUNNER_TEMP/short-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: context-short-control
+          path: ${{ runner.temp }}/short-proof
+          retention-days: 14
+  shard:
+    needs: controls
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        group: [0,1,2,3,4,5,6,7]
+    runs-on: windows-2022
+    timeout-minutes: 225
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+        working-directory: rust
+      - name: Actual original four graphs on disjoint complete native context geometry
+        run: python -B rust/baseline/tools/dettato_context_shards.py shard rust/target/release/pianino-recognize.exe "$env:RUNNER_TEMP/context-work" "$env:RUNNER_TEMP/context-proof" --group ${{ matrix.group }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: context-shard-${{ matrix.group }}
+          path: ${{ runner.temp }}/context-proof
+          retention-days: 14
+  assemble:
+    needs: [short,shard]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: context-shard-*
+          path: ${{ runner.temp }}/shards
+      - run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+        working-directory: rust
+      - name: Independent complete-context inventory, exact PCM-bound stitch and MIDI readback
+        run: python -B rust/baseline/tools/dettato_context_shards.py join rust/target/release/pianino-recognize.exe "$env:RUNNER_TEMP/join-work" "$env:RUNNER_TEMP/join-proof" --shards "$env:RUNNER_TEMP/shards"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: context-1800s-assembled
+          path: ${{ runner.temp }}/join-proof
+          retention-days: 14

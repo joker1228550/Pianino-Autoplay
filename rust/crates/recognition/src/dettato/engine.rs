@@ -122,6 +122,13 @@ fn frontend_research_policy_keeps_the_two_branches_independent() {
     }
 }
 
+type ContextEvaluator<'a> = dyn FnMut(
+        &Chunk,
+        &[f32],
+        &mut dyn FnMut(Stage),
+    ) -> Result<(Vec<Track>, SegmentInfo), String>
+    + 'a;
+
 pub struct Engine {
     pitched: Pitched,
     drums: drum_model::Model,
@@ -399,26 +406,53 @@ impl Engine {
         read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
         progress: impl FnMut(Progress),
         cache: Option<&mut dyn Segments>,
+        trace: Option<&mut Vec<diagnostics::Batch>>,
+        drum_branches: Option<&mut Option<drums::BranchStudy>>,
+        instrument_contexts: Option<&mut instrument_study::StudyCapture>,
+        scope: Option<&mut instrument_scope::Capture>,
+        stitch_trace: Option<&mut instrument_scope::StitchTrace>,
+    ) -> Result<ResultSong, String> {
+        self.with_context_evaluator(
+            rate,
+            original_rate,
+            stop,
+            trace,
+            drum_branches,
+            instrument_contexts,
+            scope,
+            |evaluate| {
+                process_cached_observed(
+                    samples,
+                    rate,
+                    original_rate,
+                    stop,
+                    read,
+                    progress,
+                    cache,
+                    evaluate,
+                    stitch_trace,
+                )
+            },
+        )
+    }
+
+    // The ordinary stitcher and explicit proof partitions share this
+    // exact evaluator, rate caches and original four-graph path.
+    #[allow(clippy::too_many_arguments)]
+    fn with_context_evaluator<T>(
+        &self,
+        rate: u32,
+        original_rate: Option<u32>,
+        stop: &AtomicBool,
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
         mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
         mut instrument_contexts: Option<&mut instrument_study::StudyCapture>,
         mut scope: Option<&mut instrument_scope::Capture>,
-        stitch_trace: Option<&mut instrument_scope::StitchTrace>,
-    ) -> Result<ResultSong, String> {
-        // Only build source-rate tables if an uncached segment actually
-        // needs inference. The two immutable rate pairs are reused within
-        // this composition and released when the job ends.
+        run: impl FnOnce(&mut ContextEvaluator<'_>) -> Result<T, String>,
+    ) -> Result<T, String> {
         let mut pitched_rate = resample::RateCache::default();
         let mut drum_rate = resample::RateCache::default();
-        process_cached_observed(
-            samples,
-            rate,
-            original_rate,
-            stop,
-            read,
-            progress,
-            cache,
-            |chunk, pcm, emit| {
+        run(&mut |chunk, pcm, emit| {
                 let notify = |stage| {
                     let stage = match stage {
                         pitched::Stage::Transcriber => Stage::Transcriber,
@@ -506,10 +540,115 @@ impl Engine {
                 }
                 check(stop)?;
                 Ok((tracks, info))
+        })
+    }
+
+    /// Explicit read-only inference partition. Indices are zero-based
+    /// positions in the FULL original source, never re-segmented excerpts.
+    /// The caller owns an isolated result store, not a production queue.
+    pub fn run_wav_context_slice(
+        &self,
+        source: &mut SourceWav,
+        range: Range<usize>,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+        save: impl FnMut(usize, [u8; 32], &[Track], &SegmentInfo) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let rate = source.rate();
+        let samples = source.frames();
+        self.with_context_evaluator(
+            rate,
+            Some(rate),
+            stop,
+            None,
+            None,
+            None,
+            None,
+            |evaluate| {
+                process_context_slice(
+                    samples,
+                    rate,
+                    range,
+                    stop,
+                    |window| source.read_range(window, stop),
+                    progress,
+                    save,
+                    evaluate,
+                )
             },
-            stitch_trace,
         )
     }
+}
+
+/// Assemble a complete previously computed context set using the exact
+/// ordinary stitcher. Missing or changed blocks cannot invoke inference
+/// or produce a partial result in this explicit offline proof path.
+pub fn stitch_wav_contexts(
+    source: &mut SourceWav,
+    stop: &AtomicBool,
+    cache: &mut dyn Segments,
+) -> Result<ResultSong, String> {
+    let rate = source.rate();
+    process_cached_observed(
+        source.frames(),
+        rate,
+        Some(rate),
+        stop,
+        |range| source.read_range(range, stop),
+        |_| {},
+        Some(cache),
+        |_, _, _| Err("Неполный набор исходных контекстов Dettato.".into()),
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_context_slice(
+    samples: usize,
+    rate: u32,
+    range: Range<usize>,
+    stop: &AtomicBool,
+    mut read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
+    mut progress: impl FnMut(Progress),
+    mut save: impl FnMut(usize, [u8; 32], &[Track], &SegmentInfo) -> Result<(), String>,
+    evaluate: &mut ContextEvaluator<'_>,
+) -> Result<(), String> {
+    check(stop)?;
+    let chunks = chunks_at_rate(samples, rate as usize)?;
+    let total = chunks.len();
+    if range.start >= range.end || range.end > total {
+        return Err(INVALID.into());
+    }
+    for index in range {
+        check(stop)?;
+        let chunk = &chunks[index];
+        let mut emit = |stage| {
+            progress(Progress {
+                segment: index + 1,
+                total,
+                stage,
+            });
+        };
+        emit(Stage::Read);
+        let pcm = read(chunk.context.clone())?;
+        if pcm.len() != chunk.context.len() {
+            return Err(INVALID.into());
+        }
+        super::spectral::validate_pcm_limit(&pcm, 1, 25 * rate as usize, stop)?;
+        let digest = checkpoint::pcm_digest(&pcm, stop)?;
+        let (tracks, info) = evaluate(chunk, &pcm, &mut emit)?;
+        check(stop)?;
+        if info.core != chunk.core
+            || info.context != chunk.context
+            || !info.tuning_cents.is_finite()
+        {
+            return Err(INVALID.into());
+        }
+        save(index, digest, &tracks, &info)?;
+        check(stop)?;
+        emit(Stage::ChunkComplete);
+    }
+    Ok(())
 }
 
 fn source_drum_warning(rate: u32, original_rate: Option<u32>) -> Option<&'static str> {
@@ -683,6 +822,73 @@ mod tests {
             drum_model: None,
             router: None,
         }
+    }
+
+    #[test]
+    fn independent_context_slices_keep_full_geometry_and_refuse_missing_or_cancelled_work() {
+        use super::checkpoint::Identity;
+        use std::collections::BTreeMap;
+        let stop = AtomicBool::new(false);
+        let rate = 8000u32;
+        let samples = 35 * rate as usize;
+        let identity = Identity::new([1; 32], [2; 32], samples, rate, Some(rate)).unwrap();
+        let mut blocks = BTreeMap::new();
+        let mut actual = Vec::new();
+        let read = |range: Range<usize>| Ok(vec![0.25f32; range.len()]);
+        let mut evaluate = |chunk: &Chunk, pcm: &[f32], _: &mut dyn FnMut(Stage)| {
+            assert_eq!(pcm.len(), chunk.context.len());
+            Ok((Vec::new(), receipt(chunk)))
+        };
+        for range in [2..3, 0..2] {
+            process_context_slice(
+                samples,
+                rate,
+                range,
+                &stop,
+                read,
+                |p| {
+                    if p.stage == Stage::ChunkComplete {
+                        actual.push(p.segment);
+                    }
+                },
+                |index, digest, tracks, info| {
+                    let bytes = identity.encode(index, digest, tracks, info)?;
+                    assert!(blocks.insert(index, bytes).is_none());
+                    Ok(())
+                },
+                &mut evaluate,
+            )
+            .unwrap();
+        }
+        assert_eq!(actual, [3, 1, 2]);
+        let chunks = chunks_at_rate(samples, rate as usize).unwrap();
+        for (index, chunk) in chunks.iter().enumerate() {
+            let pcm = read(chunk.context.clone()).unwrap();
+            let digest = checkpoint::pcm_digest(&pcm, &stop).unwrap();
+            let (_, info) = identity.decode(index, digest, &blocks[&index]).unwrap();
+            assert_eq!(info.core, chunk.core);
+            assert_eq!(info.context, chunk.context);
+            assert!(identity.decode(index, [0; 32], &blocks[&index]).is_err());
+        }
+        for range in [0..0, 3..4] {
+            assert!(
+                process_context_slice(
+                    samples, rate, range, &stop, read, |_| {},
+                    |_, _, _, _| panic!("invalid range may not publish"),
+                    &mut evaluate,
+                )
+                .is_err()
+            );
+        }
+        stop.store(true, Ordering::Release);
+        assert!(
+            process_context_slice(
+                samples, rate, 0..1, &stop, read, |_| {},
+                |_, _, _, _| panic!("cancelled partition may not publish"),
+                &mut evaluate,
+            )
+            .is_err()
+        );
     }
 
     #[test]
