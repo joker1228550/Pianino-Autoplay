@@ -1,0 +1,229 @@
+//! Playback queue publication and crash recovery. The authoritative V1
+//! queue remains unchanged until the atomic publish. Old regular-file
+//! stages are never reclaimed: only this version's directory protocol is
+//! recoverable under the OS-owned cooperating writer lease.
+use super::{IO, MAX_BYTES, read};
+use std::{
+    fs::{self, File, Metadata, OpenOptions},
+    io::{ErrorKind, Write},
+    path::{Path, PathBuf},
+};
+
+const BUSY: &str = "Очередь сохраняется в другом процессе. Повторите действие.";
+const OLD: &str = "Найдена незавершённая запись прежней версии очереди. Она сохранена; требуется проверка.";
+const UNKNOWN: &str = "Незавершённая запись очереди имеет неизвестный состав. Файлы сохранены.";
+const FULL: &str = "Достигнут предел сохранённых незавершённых записей очереди. Проверьте папку восстановления.";
+const CANDIDATE: &str = "candidate.pnq";
+const MAX_RECOVERIES: usize = 64;
+const RECOVERY_PREFIX: &str = "queue.pnq.recovery-";
+
+fn redirected(meta: &Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return true;
+        }
+    }
+    meta.file_type().is_symlink()
+}
+
+fn ordinary_dir(path: &Path) -> Result<(), &'static str> {
+    let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
+    if !meta.is_dir() || redirected(&meta) {
+        return Err(IO);
+    }
+    Ok(())
+}
+
+fn ordinary_file(meta: &Metadata) -> bool {
+    meta.is_file() && !redirected(meta)
+}
+
+pub(super) struct Lease {
+    _file: File,
+}
+
+impl Lease {
+    pub(super) fn acquire(parent: &Path) -> Result<Self, &'static str> {
+        ordinary_dir(parent)?;
+        let path = parent.join("queue.pnq.lease");
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if ordinary_file(&meta) && meta.len() == 0 => {}
+            Ok(_) => return Err(UNKNOWN),
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(_) => return Err(IO),
+        }
+        let mut options = OpenOptions::new();
+        options.read(true).write(true).create(true).truncate(false);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // No other reader/writer/deleter can open this lease until
+            // the process exits, including a forced termination.
+            options.share_mode(0).custom_flags(0x00200000);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+            #[cfg(target_os = "linux")]
+            options.custom_flags(0x20000);
+        }
+        let file = options.open(&path).map_err(|_| BUSY)?;
+        let meta = file.metadata().map_err(|_| IO)?;
+        if !ordinary_file(&meta) || meta.len() != 0 {
+            return Err(UNKNOWN);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::fd::AsRawFd;
+            unsafe extern "C" {
+                fn flock(fd: std::ffi::c_int, operation: std::ffi::c_int) -> std::ffi::c_int;
+            }
+            // SAFETY: a live owned descriptor; LOCK_EX | LOCK_NB.
+            // The descriptor remains in the guard until the write ends.
+            if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
+                return Err(BUSY);
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
+        return Err(IO);
+        #[cfg(any(unix, windows))]
+        Ok(Self { _file: file })
+    }
+}
+
+pub(super) fn notice(stage: &Path) -> Option<&'static str> {
+    match fs::symlink_metadata(stage) {
+        Ok(meta) if meta.is_dir() && !redirected(&meta) => Some(
+            "Сохранённая очередь открыта. Незавершённая запись будет сохранена отдельно при следующем изменении.",
+        ),
+        Ok(meta) if meta.is_file() && !redirected(&meta) => Some(OLD),
+        Ok(_) => Some(UNKNOWN),
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(_) => Some(IO),
+    }
+}
+
+// At most one bounded ordinary file, including a partial/zero-byte
+// candidate. Its contents are not interpreted as a new authoritative
+// queue. Unknown files, links and old regular stages remain untouched.
+fn inspect_stage(stage: &Path) -> Result<bool, &'static str> {
+    match fs::symlink_metadata(stage) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
+        Err(_) => return Err(IO),
+        Ok(meta) if redirected(&meta) => return Err(UNKNOWN),
+        Ok(meta) if meta.is_file() => return Err(OLD),
+        Ok(meta) if !meta.is_dir() => return Err(UNKNOWN),
+        Ok(_) => {}
+    }
+    for entry in fs::read_dir(stage).map_err(|_| IO)? {
+        let entry = entry.map_err(|_| IO)?;
+        let meta = fs::symlink_metadata(entry.path()).map_err(|_| IO)?;
+        if entry.file_name() != CANDIDATE || !ordinary_file(&meta) || meta.len() > MAX_BYTES as u64 {
+            return Err(UNKNOWN);
+        }
+    }
+    Ok(true)
+}
+
+pub(super) fn preserve_interrupted(parent: &Path, stage: &Path) -> Result<(), &'static str> {
+    if !inspect_stage(stage)? {
+        return Ok(());
+    }
+    // New recovery directory is exclusively reserved; the rename cannot
+    // overwrite an earlier recovered attempt. No recursive delete, no
+    // promotion of a partial queue. Empty reserved dirs also consume a
+    // slot after a crash, so this is bounded even across repeated failures.
+    for index in 0..MAX_RECOVERIES {
+        let archive = parent.join(format!("{RECOVERY_PREFIX}{index:02}"));
+        match fs::create_dir(&archive) {
+            Ok(()) => {
+                let result = fs::rename(stage, archive.join("interrupted")).map_err(|_| IO);
+                if result.is_err() {
+                    let _ = fs::remove_dir(&archive);
+                }
+                return result;
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+            Err(_) => return Err(IO),
+        }
+    }
+    Err(FULL)
+}
+
+pub(super) struct Pending {
+    stage: PathBuf,
+    file: PathBuf,
+}
+
+impl Pending {
+    pub(super) fn create(stage: &Path) -> Result<Self, &'static str> {
+        fs::create_dir(stage).map_err(|e| {
+            if e.kind() == ErrorKind::AlreadyExists {
+                BUSY
+            } else {
+                IO
+            }
+        })?;
+        Ok(Self {
+            stage: stage.to_owned(),
+            file: stage.join(CANDIDATE),
+        })
+    }
+
+    pub(super) fn write(&self, bytes: &[u8]) -> Result<(), &'static str> {
+        if bytes.len() > MAX_BYTES {
+            return Err(IO);
+        }
+        let mut options = OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&self.file).map_err(|_| IO)?;
+        file.write_all(bytes)
+            .and_then(|_| file.sync_all())
+            .map_err(|_| IO)?;
+        drop(file);
+        if read(&self.file)?.as_deref() != Some(bytes) {
+            return Err(IO);
+        }
+        sync_directory(&self.stage)
+    }
+
+    pub(super) fn publish(&self, target: &Path, initial: bool) -> Result<(), &'static str> {
+        if initial {
+            fs::hard_link(&self.file, target).map_err(|_| IO)?;
+        } else {
+            fs::rename(&self.file, target).map_err(|_| IO)?;
+        }
+        // Publication has already happened. Do not report the old revision
+        // as current because a subsequent directory sync is unsupported.
+        let _ = sync_directory(target.parent().ok_or(IO)?);
+        Ok(())
+    }
+
+    pub(super) fn retire(self) {
+        // Only our private newly created candidate and empty directory.
+        // A surprise additional member is never recursively removed.
+        let _ = fs::remove_file(&self.file);
+        let _ = fs::remove_dir(&self.stage);
+    }
+}
+
+#[cfg(unix)]
+fn sync_directory(path: &Path) -> Result<(), &'static str> {
+    File::open(path)
+        .and_then(|dir| dir.sync_all())
+        .map_err(|_| IO)
+}
+
+#[cfg(not(unix))]
+fn sync_directory(_: &Path) -> Result<(), &'static str> {
+    // File data is synced above. Windows directory flush is not claimed.
+    Ok(())
+}

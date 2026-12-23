@@ -1,0 +1,61 @@
+name: Pianino T12 playback queue transaction recovery
+on:
+  push:
+    branches: ['verification/playback-queue-recovery-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting and retained patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/queue-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/queue-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Actual forced process exit, protected queue, old writer and migration regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon queue::tests:: -- --test-threads=1 | tee "$RUNNER_TEMP/playback-queue-tests.log"
+          grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' "$RUNNER_TEMP/playback-queue-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile queue::tests:: -- --test-threads=1 | tee "$RUNNER_TEMP/profile-queue-tests.log"
+          grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' "$RUNNER_TEMP/profile-queue-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile plan::music_transfer -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: playback-queue-recovery-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/queue-format.patch
+            ${{ runner.temp }}/playback-queue-tests.log
+            ${{ runner.temp }}/profile-queue-tests.log
+          retention-days: 14

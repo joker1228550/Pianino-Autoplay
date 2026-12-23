@@ -6,13 +6,16 @@ use pianino_midi::project_file::sha256;
 use std::{
     collections::{HashMap, HashSet},
     fs::{self, File},
-    io::{self, Read, Write},
+    io::{self, Read},
     path::{Path, PathBuf},
 };
 
 #[cfg(test)]
 #[path = "queue/tests.rs"]
 mod tests;
+
+#[path = "queue/transaction.rs"]
+mod transaction;
 
 const LIMIT: usize = 10_000;
 const MAGIC: &[u8; 8] = b"PNQUEUE1";
@@ -384,6 +387,12 @@ impl Store {
         Ok((Self { path, previous }, queue))
     }
 
+    /// Read-only notice. Do not acquire a writer lease, move an interrupted
+    /// attempt or change the restored queue just by opening the panel.
+    pub fn interrupted_notice(&self) -> Option<&'static str> {
+        transaction::notice(&self.path.with_extension("pnq.writing"))
+    }
+
     pub fn save(&mut self, q: &Queue) -> Result<(), String> {
         let bytes = q.encode()?;
         let verify = || {
@@ -396,45 +405,33 @@ impl Store {
         if self.previous.as_ref() == Some(&bytes) {
             return verify().map_err(Into::into);
         }
-        fs::create_dir_all(self.path.parent().ok_or(IO)?).map_err(|_| IO)?;
-        // Cooperating writers own this stage exclusively through the revision
-        // check and the atomic publish. Do not clean someone else's stage.
+        let parent = self.path.parent().ok_or(IO)?;
+        fs::create_dir_all(parent).map_err(|_| IO)?;
+        let _lease = transaction::Lease::acquire(parent)?;
+        verify()?;
         let stage = self.path.with_extension("pnq.writing");
-        let mut opts = File::options();
-        opts.create_new(true).write(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut file = opts.open(&stage).map_err(|err| match err.kind() {
-            io::ErrorKind::AlreadyExists => {
-                "В папке есть незавершённая запись queue.pnq.writing. Очередь не изменена."
-            }
-            _ => IO,
-        })?;
+        // The old protocol used a regular file. New versions reserve the
+        // same name with a directory, so old writers still refuse to race.
+        // Preserve an interrupted new directory before a new explicit write.
+        transaction::preserve_interrupted(parent, &stage)?;
+        let pending = transaction::Pending::create(&stage)?;
         let result = (|| {
-            file.write_all(&bytes)
-                .and_then(|_| file.sync_all())
-                .map_err(|_| IO)?;
-            drop(file);
+            pending.write(&bytes)?;
             verify()?;
-            if self.previous.is_none() {
-                fs::hard_link(&stage, &self.path).map_err(|_| IO)
-            } else {
-                if fs::metadata(&self.path)
+            if self.previous.is_some()
+                && fs::metadata(&self.path)
                     .map_err(|_| IO)?
                     .permissions()
                     .readonly()
-                {
-                    return Err(IO);
-                }
-                fs::rename(&stage, &self.path).map_err(|_| IO)
+            {
+                return Err(IO);
             }
+            pending.publish(&self.path, self.previous.is_none())
         })();
-        if result.is_err() || self.previous.is_none() {
-            let _ = fs::remove_file(stage);
-        }
+        // Cleanup is limited to our new directory. A hard process exit
+        // retains it for the next explicit save. Publication is authoritative
+        // even if retiring an empty stage fails.
+        pending.retire();
         result?;
         self.previous = Some(bytes);
         Ok(())
