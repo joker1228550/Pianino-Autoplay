@@ -1,0 +1,5 @@
+# Current integrated complementary regression · 23 December 2026
+
+Exact product source: `59aee78d33b05853f456739dd46616697cb48ed8` (journal-only successor of `27fdf34d`). This isolated branch changes only triggers and this record; workflow jobs, proof thresholds, source files and release configuration remain unchanged.
+
+Eight independent suites: `pianino-current-bundle-focused`, `pianino-p09-terminal-owner`, `pianino-p09-native-pcm`, `pianino-p09-native-picker`, `pianino-p09-prepared`, `pianino-output-cleanup`, `pianino-queue-recovery`, `pianino-storage-review`. The current-bundle copy regression is specifically required because run 51383101711 failed at native UIA select_destination (Unsupported Pattern), with 15 wrapper tests and 10 independent controls already passing. The currently active full Rust, M0, T18 partitions, continuous 21000-second soak, T34 generation and library cover jobs must not be interrupted. No replacement of strict musical, resource or physical gates; no release, signing, main/stable changes. Earlier suites are not counted as this current regression's success.

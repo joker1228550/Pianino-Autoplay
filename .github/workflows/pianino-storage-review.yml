@@ -1,8 +1,9 @@
 name: Pianino T22 combined guarded storage review
 on:
   push:
-    branches: ['verification/storage-review-*']
+    branches: ['verification/all-open-tz-integrated-regression-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
