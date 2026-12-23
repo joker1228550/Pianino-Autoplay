@@ -121,13 +121,26 @@ impl EventValue {
     fn read(node: &Node, property: i32) -> Self {
         match property {
             30005 => Self::Text(node.name.clone()),
+            30007 => Self::Text(node.shortcut.clone()),
+            30009 => Self::Bool(node.focusable),
+            30013 => Self::Text(node.help.clone()),
             30010 => Self::Bool(node.enabled),
             30008 => Self::Bool(node.focused),
             30022 => Self::Bool(node.offscreen),
             30045 => node.value.clone().map_or(Self::Empty, Self::Text),
-            30047 => node.range.map_or(Self::Empty, |r| Self::Number(r.value)),
+            30046 | 30048 => Self::Bool(node.read_only),
+            30047 | 30049..=30052 => node.range.map_or(Self::Empty, |r| {
+                Self::Number(match property {
+                    30047 => r.value,
+                    30049 => r.min,
+                    30050 => r.max,
+                    30051 => r.step * 5.,
+                    _ => r.step,
+                })
+            }),
             30086 => node.toggle.map_or(Self::Empty, |v| Self::Int(i32::from(v))),
             30079 => node.selected.map_or(Self::Empty, Self::Bool),
+            30060 => Self::Bool(node.multiple),
             30061 => Self::Bool(node.selection_required),
             30055 => node
                 .scroll
@@ -386,13 +399,38 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             }
             let changes = [
                 (30005, before.name != node.name),
+                (30007, before.shortcut != node.shortcut),
+                (30009, before.focusable != node.focusable),
+                (30013, before.help != node.help),
                 (30010, before.enabled != node.enabled),
                 (30008, before.focused != node.focused),
                 (30022, before.offscreen != node.offscreen),
                 (30045, before.value != node.value),
-                (30047, before.range != node.range),
+                (30046, before.read_only != node.read_only),
+                (30048, before.read_only != node.read_only),
+                (
+                    30047,
+                    before.range.map(|r| r.value) != node.range.map(|r| r.value),
+                ),
+                (
+                    30049,
+                    before.range.map(|r| r.min) != node.range.map(|r| r.min),
+                ),
+                (
+                    30050,
+                    before.range.map(|r| r.max) != node.range.map(|r| r.max),
+                ),
+                (
+                    30051,
+                    before.range.map(|r| r.step * 5.) != node.range.map(|r| r.step * 5.),
+                ),
+                (
+                    30052,
+                    before.range.map(|r| r.step) != node.range.map(|r| r.step),
+                ),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
+                (30060, before.multiple != node.multiple),
                 (30061, before.selection_required != node.selection_required),
                 (
                     30055,
@@ -1037,7 +1075,8 @@ mod compact_events_tests {
         let mut node = Node::new("fixture", "Имя 🎹", Role::Pane, Bounds::default());
         node.help = "unrelated".repeat(10_000);
         let ids = [
-            30005, 30010, 30008, 30022, 30045, 30047, 30086, 30079, 30061, 30055, 30056, 30058,
+            30005, 30007, 30009, 30013, 30010, 30008, 30022, 30045, 30046, 30047, 30048, 30049,
+            30050, 30051, 30052, 30086, 30079, 30060, 30061, 30055, 30056, 30058,
         ];
         for id in ids {
             equivalent(&node, id);
@@ -1052,6 +1091,10 @@ mod compact_events_tests {
         node.toggle = Some(true);
         node.selected = Some(false);
         node.selection_required = true;
+        node.multiple = true;
+        node.focusable = true;
+        node.read_only = true;
+        node.shortcut = "Ctrl+S".into();
         node.scroll = Some(Scroll::new(2, 3, 17));
         node.enabled = false;
         node.focused = true;

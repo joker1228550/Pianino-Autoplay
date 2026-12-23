@@ -10,7 +10,7 @@ from collections import Counter
 from contextlib import contextmanager
 import copy
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import sys
@@ -129,6 +129,21 @@ def geometry(nodes):
             if parent == other_parent:
                 require(x+w <= a or a+c <= x or y+h <= b or b+d <= y,
                         "current bundle actionable controls overlap: " + key + "/" + other)
+
+
+def selection_contract(nodes, source, destination):
+    require(nodes["import.stock.current"]["help"].startswith("Выбранный комплект.")
+            and nodes["import.stock.historical"]["help"].startswith("Выбрать этот вид комплекта."),
+            "current stock mode not published")
+    for identity, expected in (("import.source", source), ("import.destination", destination)):
+        node = nodes[identity]
+        require(node["enabled"] and 10000 in node["patterns"], "folder selector lacks Invoke")
+        help_text = node["help"]
+        if expected is None:
+            require(help_text == "Папка не выбрана", "unexpected retained folder")
+        else:
+            require(isinstance(help_text, str) and PureWindowsPath(help_text) == PureWindowsPath(expected),
+                    "selected folder was not published: " + identity)
 
 
 def state_contract(nodes, step, summary):
@@ -253,6 +268,29 @@ def verify(path, exe, bank, commit):
     require(actions == list(ACTIONS) and labels.get("retain_copy_action", 0) < labels.get("cancel_preview", 0)
             < labels.get("cancelled_action_is_stale", 0) < labels.get("choose_historical", 0),
             "current bundle ordered explicit product actions")
+    # Bind the post-Invoke state to an actual snapshot before the next command,
+    # and validate the folder choices against the real CLI input paths.
+    source_folder = PureWindowsPath(cli[1]["argv"][3]).parent.parent
+    destination_folder = source_folder.parent / "Destination"
+    expected_barriers = (
+        ("choose_current", None, None),
+        ("select_source", source_folder, None),
+        ("select_destination", source_folder, destination_folder),
+        ("choose_current_again", None, destination_folder),
+        ("reselect_source", source_folder, destination_folder),
+    )
+    barriers = report.get("selection_barriers", [])
+    require(len(barriers) == len(expected_barriers), "current bundle selection barriers missing")
+    for barrier, (label, source, destination) in zip(barriers, expected_barriers):
+        index = barrier.get("command")
+        before, after = barrier.get("before"), barrier.get("after")
+        next_action = ACTIONS[[action[0] for action in ACTIONS].index(label) + 1][0]
+        require(barrier.get("action") == label and type(before) is int and type(after) is int
+                and before > 0 and after == before + 1 and type(index) is int
+                and labels[label] < index < labels[next_action] and index in snapshots
+                and commands[index-1]["label"].startswith(label + "_barrier_"),
+                "current bundle actual selection boundary")
+        selection_contract(snapshots[index], source, destination)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "current bundle complete UI state sequence")
     previous = 0
@@ -318,7 +356,10 @@ def negative_controls(path, exe, bank, commit):
         lambda value: value["observations"][4]["values"].update({"853": 1}),
         lambda value: value["observations"][7].update(command=value["observations"][8]["command"]),
         lambda value: value["observations"][8]["values"].update({"0": 1}),
-        lambda value: value["observations"][11].update(destination={})]
+        lambda value: value["observations"][11].update(destination={}),
+        lambda value: value["selection_barriers"].pop(),
+        lambda value: value["selection_barriers"][0].update(after=0),
+        lambda value: value["selection_barriers"][1].update(command=value["selection_barriers"][0]["command"])]
     with tempfile.TemporaryDirectory(prefix="pianino-current-reader-") as directory:
         clone = Path(directory) / "proof"
         shutil.copytree(path, clone)

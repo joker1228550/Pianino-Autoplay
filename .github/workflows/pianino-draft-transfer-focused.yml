@@ -2,41 +2,7 @@ name: Pianino draft archives and independent profile focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/current-retirement-transfer-combined-*']
-    paths:
-      - .github/workflows/pianino-draft-transfer-focused.yml
-      - rust/baseline/tools/draft_transfer_*.py
-      - rust/baseline/tools/history_transfer_*.py
-      - rust/baseline/tools/saved_draft_*.py
-      - rust/baseline/tools/draft_profile_*.py
-      - rust/baseline/tools/test_draft_profile_snapshots.py
-      - rust/baseline/tools/pending_recovery_*.py
-      - rust/crates/neon/src/notes/pending*
-      - rust/crates/neon/src/notes/pending/**
-      - rust/crates/neon/src/win/versions.rs
-      - rust/crates/midi/src/project_file/pending*
-      - rust/crates/midi/src/project_file/pending/**
-      - rust/baseline/tools/accessibility_client.cs
-      - rust/baseline/tools/accessibility_client.ps1
-      - rust/baseline/tools/portable_stock.py
-      - rust/crates/neon/src/draft_transfer*
-      - rust/crates/neon/src/draft_transfer/**
-      - rust/crates/neon/src/history_transfer*.rs
-      - rust/crates/neon/src/saved_draft*.rs
-      - rust/crates/neon/src/draft_profile*.rs
-      - rust/crates/neon/src/bin/profile/draft_profile*.rs
-      - rust/crates/neon/src/history_plan_tests.rs
-      - rust/crates/neon/src/bin/profile/draft_archive*.rs
-      - rust/crates/neon/src/bin/profile/saved_archive_tests.rs
-      - rust/crates/neon/src/bin/profile/plan.rs
-      - rust/crates/neon/src/win/import.rs
-      - rust/crates/neon/src/win/import/**
-      - rust/crates/neon/src/canvas/import.rs
-      - rust/crates/neon/src/win/accessibility/import.rs
-      - rust/crates/neon/src/notes/loading/selection.rs
-      - rust/crates/neon/src/win/document/loading.rs
-      - rust/baseline/tools/package_portable.py
-      - .github/workflows/pianino-rust3187-reference.yml
+    branches: ['verification/integrated-import-authority-events-20261223']
   workflow_dispatch:
 
 permissions:

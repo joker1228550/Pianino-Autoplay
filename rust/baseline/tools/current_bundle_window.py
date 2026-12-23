@@ -26,7 +26,7 @@ from draft_transfer_inputs import inventory as font_inventory
 from current_bundle_receipt import (ROOT, SCHEMA, SUBDIR, FLAGS, METRICS, FRAMES, STEPS,
     PROFILE, delivery, contract, software_fixture, controlled_package_pins,
     resource_fixture, expected_resources, profile_files, expected_profile, inventory,
-    digest, sources, receipt, state_contract, verify, negative_controls)
+    digest, sources, receipt, state_contract, selection_contract, verify, negative_controls)
 from Release3187Package import rust_candidate
 
 
@@ -43,7 +43,8 @@ class Proof(NativeProof):
             main_window_bound=False, origin="focused-inputs", cleanup_errors=[],
             controlled_package_fixture=True, exe_sha256=digest(self.exe.read_bytes()),
             worker_sha256=digest(self.worker.read_bytes()), bank_sha256=digest(self.bank.read_bytes()),
-            commands=[], observations=[], captures=[], source_files=[], cli=[], **dict.fromkeys(FLAGS, False))
+            commands=[], observations=[], captures=[], source_files=[], cli=[], selection_barriers=[],
+            **dict.fromkeys(FLAGS, False))
         raw = (parent.parent / "inputs.json").read_bytes(); inputs = parse_json(raw)
         self.retain(raw, "focused-inputs.json")
         self.evidence["focused_inputs"] = self.file_row("focused-inputs.json")
@@ -77,6 +78,28 @@ class Proof(NativeProof):
 
     def invoke(self, label, identity):
         self.call(label, "invoke", id=identity)
+
+    def select_and_observe(self, label, identity, source, destination):
+        # UIA Invoke posts work to the STA; an OK response is not completion.
+        # Wait for the real product epoch before finding the next provider.
+        # Never retry a mutating Invoke, or bypass UIA with a synthetic click.
+        before = self.metric(857)
+        self.invoke(label, identity)
+        self.wait(lambda: self.metric(857) != before, "import revision after " + label, 10)
+        after = self.metric(857)
+        require(after == before + 1 and self.metric(852) == 0, "unexpected selection transition")
+        for attempt in range(20):
+            response = self.call(f"{label}_barrier_{attempt}", "snapshot")
+            nodes = tree(response["result"], self.process.pid)
+            try:
+                selection_contract(nodes, source, destination)
+                break
+            except ValueError:
+                if attempt == 19: raise
+                time.sleep(.025)
+        require(self.metric(857) == after, "selection changed during UIA observation")
+        self.evidence["selection_barriers"].append(dict(action=label, before=before,
+            after=after, command=len(self.evidence["commands"])))
 
     def owned(self):
         require(self.process is not None and self.process.poll() is None and self.hwnd, "current bundle Studio exited")
@@ -225,8 +248,9 @@ class Proof(NativeProof):
         self.invoke("open_import", "home.import")
         self.wait(lambda: self.metric(850) == 1, "current bundle import page")
         self.invoke("choose_stock", "import.stock"); self.observe("historical_default")
-        self.invoke("choose_current", "import.stock.current")
-        self.invoke("select_source", "import.source"); self.invoke("select_destination", "import.destination")
+        self.select_and_observe("choose_current", "import.stock.current", None, None)
+        self.select_and_observe("select_source", "import.source", self.source, None)
+        self.select_and_observe("select_destination", "import.destination", self.source, self.destination)
         self.observe("current_selected")
         self.invoke("preview_to_cancel", "import.proceed"); self.observe("preview_cancel")
         self.call("retain_copy_action", "keep", id="import.proceed", key="copy-action")
@@ -235,8 +259,9 @@ class Proof(NativeProof):
         require(response.get("ok") is False and response.get("error") == "System.Windows.Automation.ElementNotAvailableException",
                 "current bundle cancelled action remained valid")
         self.invoke("choose_historical", "import.stock.historical"); self.observe("historical_reset")
-        self.invoke("choose_current_again", "import.stock.current")
-        self.invoke("reselect_source", "import.source"); self.observe("current_reselected")
+        self.select_and_observe("choose_current_again", "import.stock.current", None, self.destination)
+        self.select_and_observe("reselect_source", "import.source", self.source, self.destination)
+        self.observe("current_reselected")
         self.invoke("preview_to_copy", "import.proceed"); self.observe("preview_copy")
         self.invoke("create_copy", "import.proceed"); self.observe("copied")
         copied = inventory(self.destination)
