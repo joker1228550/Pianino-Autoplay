@@ -56,12 +56,16 @@ impl Timeline {
         let vocal_end = vocal_start
             .checked_add(vocal_frames)
             .ok_or("Слишком длинное выступление.")?;
+        let duration = midi_end.max(vocal_end);
+        if duration > MAX_PERFORMANCE_FRAMES {
+            return Err("Общая длительность выступления превышает 24 часа.");
+        }
         Ok(Self {
             midi_start,
             midi_frames,
             vocal_start,
             vocal_frames,
-            duration: midi_end.max(vocal_end),
+            duration,
         })
     }
 
@@ -486,6 +490,26 @@ mod tests {
         assert!(Timeline::new(0, 1, 0).is_err());
         assert!(Timeline::new(1, u64::MAX, 1).is_err());
         assert!(Timeline::new(1, 1, i64::MIN).is_err());
+    }
+
+    #[test]
+    fn all_timeline_constructors_enforce_the_exact_session_bound() {
+        let limit = MAX_PERFORMANCE_FRAMES;
+        let second = u64::from(RATE);
+        assert_eq!(Timeline::new(limit, limit, 0).unwrap().duration(), limit);
+        for offset in [-1000, 1000] {
+            assert_eq!(
+                Timeline::new(limit - second, limit - second, offset)
+                    .unwrap()
+                    .duration(),
+                limit
+            );
+            assert!(Timeline::new(limit, limit, offset).is_err());
+        }
+        assert!(Timeline::new(limit + 1, 1, 0).is_err());
+        assert!(Timeline::new(1, limit + 1, 0).is_err());
+        assert_eq!(Timeline::midi_only(limit).unwrap().duration(), limit);
+        assert!(Timeline::midi_only(limit + 1).is_err());
     }
 
     #[test]

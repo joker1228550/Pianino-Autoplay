@@ -1,0 +1,7 @@
+# Exact integration of verified P09, import/update checks and scoped CPU limits
+
+Base 43561305855b6aee7e9494ab26b73b44366fbe83. Eleven disjoint source/journal paths copied from three verified children of the same base: 4aeebf88, cf9a1664 and 64f1b806. P09 all 13 workflows SUCCESS, including actual native PCM, compressed seek, MIDI-only, terminal owner, output cleanup, storage, library and recognition media; both native transfer/update settings workflows SUCCESS; both scoped CPU/queue jobs SUCCESS. Four Rust files plus four already-passing independent proof files, and three source journals. No unverified UIA-wake or content-attention candidate included.
+
+Keep existing M0 51398034563 and original-model CPU 51398034606 running on development; advancing its branch now would cancel the existing M0 via concurrency group. Separate exact integration branch with full Rust, full M0 native Portable, P09 and current transfer gates. M0 binds its actual output hash to 100-case T35 lesson matrix and continuous 600-second software resource screen with independent Linux readback (not a substitute for 21000-second or 8-hour physical proof). No old binary, threshold change, publisher key change or release. Strict T34 50/1000 remains failed; original musical quality and physical acceptance remain open. Combined admission pending.
+
+Component source: 4aeebf888f580165bc22cccf38165c7bdb9e98a3; cf9a1664870b944074178531f23897f2c36a7dfc; 64f1b806f8b334598d90a29726f5d0038a4e68f8.
