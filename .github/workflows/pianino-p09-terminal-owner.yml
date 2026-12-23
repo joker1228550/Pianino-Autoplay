@@ -1,7 +1,7 @@
 name: Pianino T43 joined owner cleanup and MIDI-only independence
 on:
   push:
-    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223', 'verification/p09-window-close-current-20261223']
   workflow_dispatch:
 
 permissions:
@@ -40,6 +40,10 @@ jobs:
           grep -F 'vocal_join_requires_actual_terminal_owner_even_after_optimistic_snapshot ... ok' terminal-owner.log
           grep -F 'midi_join_cannot_inherit_false_completion_after_worker_panic ... ok' terminal-owner.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella:: -- --test-threads=1 | tee terminal-ui.log
+          grep -F 'ordinary_window_close_waits_for_join_and_continues_exactly_once ... ok' terminal-ui.log
+          grep -F 'updater_close_never_becomes_ordinary_exit_and_uncertain_cleanup_blocks_it ... ok' terminal-ui.log
+          grep -F 'preview_join_and_durable_marker_must_both_confirm_cleanup ... ok' terminal-ui.log
+          grep -F 'preview_outer_unwind_revokes_even_an_optimistic_clean_flag ... ok' terminal-ui.log
           grep -E 'test result: ok\. [1-9][0-9]* passed;' terminal-ui.log
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
