@@ -1,0 +1,35 @@
+name: Pianino T23 versioned native startup journal reader
+on:
+  push:
+    branches: ['verification/native-journal-v2-reader-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact old fixture pins, both typed journal formats and all package refusal controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B .github/scripts/rust_candidate_receipt.py --self-test
+          python -B .github/scripts/test_rust_payload_inventory.py
+          python -B .github/scripts/test_portable_consumers.py -v
+          python -B -m unittest discover -s Release3187Package -p 'test_rust_candidate*.py' -v
