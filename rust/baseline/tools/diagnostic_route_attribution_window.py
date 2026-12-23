@@ -17,12 +17,13 @@ from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify,
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, host_cache=None):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
         self.plan = route_plan(arm)
         self.calibrate = calibrate
+        self.host_cache = host_cache
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -38,7 +39,8 @@ class Route(Proof):
         self.journal_root = self.output / "owned-runtime"
         self.journal_root.mkdir()
         self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile",
-                                        open_queue=False, diagnostics_dir=self.journal_root)
+                                        open_queue=False, diagnostics_dir=self.journal_root,
+                                        uia_host_cache=self.host_cache is True)
         self.handle = self.ui.open_process(0x00101410, False, self.host.process.pid)
         require(self.handle and self.ui.process_id(self.handle) == self.host.process.pid,
                 "owned process handle missing")
@@ -73,6 +75,9 @@ class Route(Proof):
             if self.calibrate:
                 self.evidence["type_calibration"] = calibrate_known_types()
             origin = time.monotonic()
+            if self.host_cache is not None:
+                from diagnostic_host_cache import sample_host
+                self.evidence['host_cache'] = dict(before=sample_host(self.host), requested=self.host_cache)
 
             def sample(index, phase, panel=0):
                 self.owned()
@@ -147,6 +152,8 @@ class Route(Proof):
             summary = self.evidence["resources"]
             self.evidence["strict_screen_passed"] = (summary["private_growth_within_10_percent"]
                                                      and summary["handle_medians_not_increased"])
+            if self.host_cache is not None:
+                self.evidence["host_cache"]["after"] = sample_host(self.host)
             if self.client:
                 self.client.finish()
                 self.client = None
@@ -178,5 +185,7 @@ if __name__ == "__main__":
     p.add_argument("--arm", choices=ALL_ARMS, required=True)
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
     p.add_argument("--calibrate", action="store_true")
+    p.add_argument("--host-cache", choices=("reference", "reuse"))
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate).run_route()
+    mode = None if a.host_cache is None else a.host_cache == "reuse"
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, mode).run_route()

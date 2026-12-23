@@ -1,0 +1,149 @@
+name: Pianino T34 controlled native host provider reuse
+on:
+  push:
+    branches: ['verification/uia-host-reuse-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Exact independent accounting and prior strict reader controls
+        run: |
+          python -B rust/baseline/tools/diagnostic_host_cache.py --self-test
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_route_attribution.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+  windows:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatting with retained patch
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/host-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/host-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Owned reference balance, generation retirement and native UIA regression
+        shell: bash
+        working-directory: rust
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility::host_cache::tests -- --test-threads=1 | tee "$RUNNER_TEMP/host-tests.log"
+          grep -F 'native_host_references_are_generation_bound_and_exactly_balanced ... ok' "$RUNNER_TEMP/host-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+          cargo build --release --frozen --bin pianino-neon --bin pianino-profile
+      - name: Bind exact native inputs
+        id: bind
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'host-cache'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+      - name: Matched actual reference and reuse routes in alternating order
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'host-cache'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $out = "$root/proof/host-routes"
+          $failed = $false
+          $PSNativeCommandUseErrorActionPreference = $false
+          foreach ($round in @(1,2)) {
+            $arms = @('main-uia','full-uia')
+            $modes = @('reference','reuse')
+            if ($round -eq 2) { [array]::Reverse($arms); [array]::Reverse($modes) }
+            foreach ($arm in $arms) {
+              foreach ($mode in $modes) {
+                $folder = "$out/round-$round-$arm-$mode"
+                New-Item -ItemType Directory -Force $folder | Out-Null
+                python -B rust/baseline/tools/diagnostic_route_attribution_window.py "$bin/pianino-neon.exe" "$root/piano.bin" $folder $env:GITHUB_SHA --arm $arm --round $round --calibrate --host-cache $mode
+                if ($LASTEXITCODE -ne 0) { $failed = $true }
+              }
+            }
+          }
+          if ($failed) { throw 'Incomplete matched comparison' }
+      - name: Original strict fifty and thousand cycle gates without any limit change
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'host-cache'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $out = "$root/proof/host-routes"
+          $PSNativeCommandUseErrorActionPreference = $false
+          $failed = $false
+          foreach ($label in @('fifty','thousand')) {
+            $folder = "$out/$label"
+            New-Item -ItemType Directory -Force $folder | Out-Null
+            $flags = @('--host-cache')
+            if ($label -eq 'thousand') { $flags += '--steady' }
+            python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$root/piano.bin" $folder $env:GITHUB_SHA @flags
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw 'Original strict resource gate failed; retain evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uia-host-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/host-format.patch
+            ${{ runner.temp }}/host-tests.log
+            ${{ runner.temp }}/host-cache/proof/bin/pianino-neon.exe
+            ${{ runner.temp }}/host-cache/proof/host-routes/**/route.json
+            ${{ runner.temp }}/host-cache/proof/host-routes/**/route-progress.jsonl
+            ${{ runner.temp }}/host-cache/proof/host-routes/**/cycles.json
+            ${{ runner.temp }}/host-cache/proof/host-routes/**/cycle-progress.jsonl
+            ${{ runner.temp }}/host-cache/proof/host-routes/**/accessibility-client-transcript.jsonl
+          retention-days: 14
+  readback:
+    needs: windows
+    if: always() && needs.windows.result != 'cancelled' && needs.windows.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: uia-host-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independent exact readback including actual refusals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t exes < <(find proof -name pianino-neon.exe -type f)
+          mapfile -t roots < <(find proof -name host-routes -type d)
+          test "${#exes[@]}" = 1
+          test "${#roots[@]}" = 1
+          python -B rust/baseline/tools/diagnostic_host_cache.py "${roots[0]}" "$GITHUB_SHA" "${exes[0]}"

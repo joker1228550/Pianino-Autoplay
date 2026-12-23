@@ -501,8 +501,9 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
             Err(e) => return e,
         };
         if o.ticket.id == "pianino.studio" {
-            // SAFETY: original owner HWND; UIA owns the returned ref.
-            unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) }
+            // The reference route is unchanged unless the explicit CI
+            // comparison is enabled. Only the real root can obtain a host.
+            super::host_cache::get(&o.bridge, &o.ticket, out)
         } else {
             OK
         }

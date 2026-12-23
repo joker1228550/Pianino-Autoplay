@@ -1306,7 +1306,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             984..=990 => return Some(accessibility::ci_lifetime_metric(wp)),
             991..=996 => return Some(accessibility::ci_subscription_metric(wp, lp)),
             997..=1003 => return Some(accessibility::ci_wake_metric(wp)),
-            1004..=1008 => return Some(accessibility::ci_lifetime_metric(wp)),
+            1004..=1014 => return Some(accessibility::ci_lifetime_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)

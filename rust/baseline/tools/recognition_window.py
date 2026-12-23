@@ -344,7 +344,7 @@ class Window:
 
 class HostedWindow(Window):
     """Open the ordinary Home command in one real Studio process/profile."""
-    def __init__(self, exe, bank, profile, open_queue=True, model_channel_target=None, diagnostics_dir=None):
+    def __init__(self, exe, bank, profile, open_queue=True, model_channel_target=None, diagnostics_dir=None, uia_host_cache=False):
         check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
         self.layout_dpi = None
         self.hwnd = None
@@ -368,6 +368,8 @@ class HostedWindow(Window):
             env["PIANINO_DIAGNOSTICS_DIR"] = str(diagnostics_dir)
         if model_channel_target is not None:
             env["PIANINO_MODEL_CHANNEL_TARGET"] = str(model_channel_target)
+        if uia_host_cache:
+            env["PIANINO_CI_UIA_HOST_CACHE"] = "1"
         if diagnostics_dir is not None:
             # Separate bounded test fixture logs; never inspect a user profile.
             # Redirection allows Rust's Windows-subsystem panic/exit output
