@@ -89,11 +89,11 @@ impl Index {
                 .partition_point(|(at, _)| *at <= onset || (*at - onset).abs() <= 0.04);
         let mut latest = 0;
         while left < right {
-            if left % 2 != 0 {
+            if !left.is_multiple_of(2) {
                 latest = latest.max(self.tree[left][column]);
                 left += 1;
             }
-            if right % 2 != 0 {
+            if !right.is_multiple_of(2) {
                 right -= 1;
                 latest = latest.max(self.tree[right][column]);
             }
@@ -131,6 +131,7 @@ impl Index {
 #[derive(Default)]
 pub(super) struct Lookup {
     dense: BTreeMap<Key, Index>,
+    scanned: BTreeMap<Key, usize>,
 }
 
 impl Lookup {
@@ -155,12 +156,26 @@ impl Lookup {
                 .copied()
                 .find(|&id| mode.eligible(&notes[id].note, start, onset)));
         }
-        use std::collections::btree_map::Entry;
-        let index = match self.dense.entry(key) {
-            Entry::Occupied(e) => e.into_mut(),
-            Entry::Vacant(e) => e.insert(Index::new(ids, notes, start, stop)?),
-        };
-        Ok(index.query(onset, mode))
+        if let Some(index) = self.dense.get(&key) {
+            return Ok(index.query(onset, mode));
+        }
+        // A single sparse query into a long list can still be cheap.
+        // Build only after the old scan has actually done substantial work.
+        let scanned = self.scanned.entry(key).or_default();
+        if *scanned >= ids.len().saturating_mul(8) {
+            let index = Index::new(ids, notes, start, stop)?;
+            let result = index.query(onset, mode);
+            self.dense.insert(key, index);
+            self.scanned.remove(&key);
+            return Ok(result);
+        }
+        let mut steps = 0usize;
+        let result = ids.iter().rev().copied().find(|&id| {
+            steps += 1;
+            mode.eligible(&notes[id].note, start, onset)
+        });
+        *scanned = scanned.saturating_add(steps);
+        Ok(result)
     }
 
     pub(super) fn extended(&mut self, key: Key, id: usize, note: &Note, start: f64) {
@@ -223,10 +238,16 @@ mod tests {
                 for i in 0..160 {
                     let at = 15.45 + i as f64 / 200.;
                     // Test representable neighbors at the same endpoint.
-                    for onset in [at, f64::from_bits(at.to_bits() - 1), f64::from_bits(at.to_bits() + 1)] {
+                    for onset in [
+                        at,
+                        f64::from_bits(at.to_bits() - 1),
+                        f64::from_bits(at.to_bits() + 1),
+                    ] {
                         for mode in MODES {
                             assert_eq!(
-                                index.find(key, &previous, &notes, boundary, onset, mode, &stop).unwrap(),
+                                index
+                                    .find(key, &previous, &notes, boundary, onset, mode, &stop)
+                                    .unwrap(),
                                 oracle(&ids, &notes, boundary, onset, mode)
                             );
                         }
@@ -238,6 +259,34 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn sparse_queries_do_not_build_dense_index() {
+        let key = (0, false, 60);
+        let notes = vec![event(15.98, 16.1); 1024];
+        let ids = (0..notes.len()).collect::<Vec<_>>();
+        let previous = BTreeMap::from([(key, ids)]);
+        let mut lookup = Lookup::default();
+        let stop = AtomicBool::new(false);
+        for _ in 0..100 {
+            assert_eq!(
+                lookup
+                    .find(key, &previous, &notes, 16., 16., Mode::Duplicate, &stop)
+                    .unwrap(),
+                Some(1023)
+            );
+        }
+        assert!(lookup.dense.is_empty());
+        for _ in 0..10 {
+            assert_eq!(
+                lookup
+                    .find(key, &previous, &notes, 16., 12., Mode::SustainNear, &stop)
+                    .unwrap(),
+                None
+            );
+        }
+        assert!(lookup.dense.contains_key(&key));
     }
 
     #[test]
@@ -263,10 +312,22 @@ mod tests {
             let measure = |indexed: bool| {
                 let at = Instant::now();
                 let results = if indexed {
-                    let index = Index::new(&ids, &notes, 16., &stop).unwrap();
-                    queries.iter().map(|&(on, mode)| index.query(on, mode)).collect::<Vec<_>>()
+                    let key = (0, false, 60);
+                    let previous = BTreeMap::from([(key, ids.clone())]);
+                    let mut index = Lookup::default();
+                    queries
+                        .iter()
+                        .map(|&(on, mode)| {
+                            index
+                                .find(key, &previous, &notes, 16., on, mode, &stop)
+                                .unwrap()
+                        })
+                        .collect::<Vec<_>>()
                 } else {
-                    queries.iter().map(|&(on, mode)| oracle(&ids, &notes, 16., on, mode)).collect::<Vec<_>>()
+                    queries
+                        .iter()
+                        .map(|&(on, mode)| oracle(&ids, &notes, 16., on, mode))
+                        .collect::<Vec<_>>()
                 };
                 (at.elapsed().as_nanos(), black_box(results))
             };
