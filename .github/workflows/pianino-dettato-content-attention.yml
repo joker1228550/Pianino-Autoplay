@@ -1,0 +1,102 @@
+name: Pianino T18 exact original-model content attention panels
+on:
+  push:
+    branches: ['verification/dettato-content-attention-panels-20261223']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/windows-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/windows-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: All recognition regressions and actual worker geometry
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/content-attention-core.log"
+          grep -F 'content_attention_panels_match_scalar_bits_across_worker_and_shape_tails ... ok' "$RUNNER_TEMP/content-attention-core.log"
+          PIANINO_DETTATO_CONTENT_PANEL=1 cargo test --release --frozen -p pianino-recognition --lib dettato::drum
+          cargo test --release --frozen -p pianino-recognition --lib measured_content_attention_panels -- --ignored --nocapture | tee "$RUNNER_TEMP/content-attention-timing.log"
+          grep -F 'PN_CONTENT_ATTENTION_RESULT rows=750 width=192' "$RUNNER_TEMP/content-attention-timing.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: content-attention-core-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/windows-format.patch
+            ${{ runner.temp }}/content-attention-core.log
+            ${{ runner.temp }}/content-attention-timing.log
+          retention-days: 14
+  original:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build original native four-graph host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Evaluation-only pinned float WAV reader
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: Frozen real recordings, exact maps and taps, actual MIDI and resource counters
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_content_attention.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/dettato-content-attention-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-content-attention-proof-${{ matrix.os }}
+          path: ${{ runner.temp }}/dettato-content-attention-proof/evidence
+          retention-days: 14

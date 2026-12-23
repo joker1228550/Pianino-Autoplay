@@ -427,3 +427,87 @@ fn note_token_panels_match_scalar_for_fractional_repeated_positions_and_tails() 
         crate::CANCELLED
     );
 }
+
+fn content_fixture(width: usize, inner: usize, heads: usize) -> ContentAttention {
+    let stop = AtomicBool::new(false);
+    let mut fixture = Fixture::default();
+    fixture.linear("content.qkv", width, inner * 3, 53);
+    fixture.linear("content.out", inner, width, 71);
+    let bytes = fixture.bytes();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    ContentAttention::load(&index, "content", (width, inner, heads), "out", &stop).unwrap()
+}
+
+#[test]
+fn content_attention_panels_match_scalar_bits_across_worker_and_shape_tails() {
+    let stop = AtomicBool::new(false);
+    for (width, inner, heads) in [(6, 6, 2), (17, 15, 3), (32, 32, 4), (19, 32, 1)] {
+        let model = content_fixture(width, inner, heads);
+        for n in [1, 3, 15, 16, 17, 31, 32, 33, 65, 129] {
+            let input = vals(n * width, n);
+            let oracle = model.apply_scalar(&input, &stop).unwrap();
+            for workers in [1, 2, 4] {
+                let candidate = model.apply_panel(&input, workers, &stop).unwrap();
+                assert!(
+                    oracle
+                        .iter()
+                        .zip(&candidate)
+                        .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "shape {width}/{inner}/{heads}/{n}, workers {workers}"
+                );
+            }
+        }
+        assert!(model.apply_panel(&[], 1, &stop).is_err());
+        assert!(model.apply_panel(&[0.; 1], 1, &stop).is_err());
+        let mut bad = vals(width * 17, 1);
+        bad[width + 1] = f32::NAN;
+        assert!(model.apply_scalar(&bad, &stop).is_err());
+        assert!(model.apply_panel(&bad, 4, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert!(model.apply_panel(&bad, 4, &stop).is_err());
+        stop.store(false, Ordering::Release);
+    }
+}
+
+#[test]
+#[ignore = "explicit exact content attention comparison"]
+fn measured_content_attention_panels() {
+    use std::{hint::black_box, time::Instant};
+    let stop = AtomicBool::new(false);
+    let model = content_fixture(192, 192, 6);
+    let input = vals(750 * 192, 19);
+    let workers = parallel::worker_cap();
+    let mut scalar_ns = Vec::new();
+    let mut panel_ns = Vec::new();
+    for pair in 0..4 {
+        let order = if pair % 2 == 0 {
+            [false, true]
+        } else {
+            [true, false]
+        };
+        let mut expected = None;
+        for panel in order {
+            let started = Instant::now();
+            let output = if panel {
+                model.apply_panel(black_box(&input), workers, &stop)
+            } else {
+                model.apply_scalar(black_box(&input), &stop)
+            }
+            .unwrap();
+            let elapsed = started.elapsed().as_nanos();
+            if panel {
+                panel_ns.push(elapsed);
+            } else {
+                scalar_ns.push(elapsed);
+            }
+            if let Some(reference) = expected.take() {
+                assert_eq!(reference, output);
+            } else {
+                expected = Some(output);
+            }
+        }
+    }
+    println!(
+        "PN_CONTENT_ATTENTION_RESULT rows=750 width=192 workers={workers} scalar_ns={scalar_ns:?} panel_ns={panel_ns:?}"
+    );
+}

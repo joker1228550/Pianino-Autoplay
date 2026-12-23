@@ -1114,6 +1114,50 @@ impl ContentAttention {
     }
 
     pub(super) fn apply(&self, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        static PANELS: OnceLock<bool> = OnceLock::new();
+        static REPORT: OnceLock<bool> = OnceLock::new();
+        let panel = *PANELS.get_or_init(|| {
+            std::env::var("PIANINO_DETTATO_CONTENT_PANEL").as_deref() == Ok("1")
+        });
+        let report = *REPORT.get_or_init(|| {
+            std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1")
+        });
+        let n = x.len() / self.width;
+        let workers = parallel::workers(n, n.saturating_mul(n).saturating_mul(self.inner));
+        let started = report.then(std::time::Instant::now);
+        let result = if panel {
+            self.apply_panel(x, workers, stop)
+        } else {
+            self.apply_scalar(x, stop)
+        }?;
+        if let Some(started) = started {
+            let elapsed = started.elapsed().as_nanos();
+            // Hash only the actual returned output, not a second inference.
+            // This observation is explicitly opt-in and outside stage timing.
+            let mut digest = pianino_midi::project_file::Sha256::new();
+            for row in result.chunks(self.width) {
+                check(stop)?;
+                for value in row {
+                    digest.update(&value.to_bits().to_le_bytes()).map_err(|_| INVALID)?;
+                }
+            }
+            let mut hex = String::new();
+            use std::fmt::Write;
+            for byte in digest.finish() {
+                write!(&mut hex, "{byte:02x}").map_err(|_| INVALID)?;
+            }
+            eprintln!(
+                r#"{{"content_attention":true,"panel":{panel},"rows":{n},"width":{},"inner":{},"heads":{},"workers":{},"elapsed_ns":{elapsed},"output_sha256":"{hex}"}}"#,
+                self.width,
+                self.inner,
+                self.heads,
+                if panel { workers } else { 1 }
+            );
+        }
+        Ok(result)
+    }
+
+    fn apply_scalar(&self, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
         check(stop)?;
         if x.len() % self.width != 0 {
             return Err(INVALID.into());
@@ -1175,6 +1219,88 @@ impl ContentAttention {
         }
         Ok(output)
     }
+
+    // The existing scalar path stays the independent oracle. Each query
+    // sees every key in the same order, and every output feature sees
+    // every normalized value in the same order. Only independent queries
+    // and dense projection rows are scheduled together.
+    fn apply_panel(
+        &self,
+        x: &[f32],
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        if x.len() % self.width != 0 {
+            return Err(INVALID.into());
+        }
+        let n = x.len() / self.width;
+        if !(1..=1250).contains(&n) {
+            return Err(INVALID.into());
+        }
+        let c = self.inner;
+        let d = c / self.heads;
+        let scale = (d as f32).sqrt().recip();
+        let mut qkv = vec![0.; n * 3 * c];
+        self.qkv.apply_rows(x, &mut qkv, stop)?;
+        let mut keys = vec![0.; n * c];
+        pack_keys(&qkv, &mut keys, n, c, self.heads, stop)?;
+        let mut output = vec![0.; x.len()];
+        parallel::blocks(&mut output, self.width, workers, |first, rows| {
+            let count = (rows.len() / self.width).min(ATTENTION_PANEL);
+            let mut joined = vec![0.; count * c];
+            let mut scores = vec![0.; n];
+            for (panel, dst) in rows.chunks_mut(ATTENTION_PANEL * self.width).enumerate() {
+                check(stop)?;
+                let count = dst.len() / self.width;
+                let joined = &mut joined[..count * c];
+                for (i, row) in joined.chunks_exact_mut(c).enumerate() {
+                    check(stop)?;
+                    let query_index = first + panel * ATTENTION_PANEL + i;
+                    for h in 0..self.heads {
+                        let k = h * d;
+                        let start = query_index * 3 * c + k;
+                        key_scores(
+                            &qkv[start..start + d],
+                            &keys[h * n * d..(h + 1) * n * d],
+                            &mut scores,
+                            stop,
+                        )?;
+                        let mut max = f32::NEG_INFINITY;
+                        for score in &mut scores {
+                            *score *= scale;
+                            if !score.is_finite() {
+                                return Err(INVALID.into());
+                            }
+                            max = max.max(*score);
+                        }
+                        let mut total = 0.;
+                        for score in &mut scores {
+                            *score = (*score - max).exp();
+                            total += *score;
+                        }
+                        let out = &mut row[k..k + d];
+                        out.fill(0.);
+                        for (j, &score) in scores.iter().enumerate() {
+                            if j % 128 == 0 {
+                                check(stop)?;
+                            }
+                            let start = j * 3 * c + 2 * c + k;
+                            let weight = score / total;
+                            for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
+                                *a += weight * b;
+                            }
+                        }
+                    }
+                }
+                self.output.apply_rows(joined, dst, stop)?;
+            }
+            Ok(())
+        })?;
+        check(stop)?;
+        Ok(output)
+    }
+
 }
 
 pub struct LaneGru {
