@@ -2,19 +2,7 @@ name: Pianino native browser disk cache cleanup
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/browser-cache-*']
-    paths:
-      - .github/workflows/pianino-browser-cache.yml
-      - rust/crates/neon/src/win/browser.rs
-      - rust/crates/neon/src/win/browser/**
-      - rust/crates/neon/src/win/browser_window.rs
-      - rust/crates/neon/src/win.rs
-      - rust/baseline/tools/browser_cache_*.py
-      - rust/baseline/tools/browser_window.py
-      - rust/baseline/tools/browser_receipt.py
-      - rust/baseline/tools/webview2_loader.py
-      - rust/vendor/webview2-loader/**
-      - rust/rust-toolchain.toml
+    branches: ['verification/all-open-tz-complement-20261223']
   workflow_dispatch:
 
 permissions:

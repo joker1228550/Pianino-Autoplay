@@ -5,8 +5,7 @@ name: Pianino independent clean Windows builds
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'verification/clean-build-*'
+    branches: ['verification/all-open-tz-complement-20261223']
 
 permissions:
   contents: read

@@ -2,8 +2,7 @@ name: Pianino sound diagnostics focused
 
 on:
   push:
-    branches:
-      - 'verification/audio-diagnostics-*'
+    branches: ['verification/all-open-tz-complement-20261223']
   workflow_dispatch:
 
 permissions:
