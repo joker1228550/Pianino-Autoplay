@@ -136,7 +136,11 @@ fn active_interrupted_no_packets_and_cancelled_are_distinct() {
 
 #[test]
 fn cancelled_and_device_failed_partial_waves_retain_the_actual_terminal_reason() {
-    for (termination, stopped) in [("cancelled", true), ("device-error", false)] {
+    for (termination, stopped) in [
+        ("cancelled", true),
+        ("device-error", false),
+        ("incomplete", false),
+    ] {
         let f = Fixture::new();
         let mut packets = Take::new(1).unwrap();
         packets
@@ -166,6 +170,42 @@ fn cancelled_and_device_failed_partial_waves_retain_the_actual_terminal_reason()
         assert_eq!(Inspection::open(&f.root).unwrap().report, saved.report);
         assert_eq!(fs::read(f.root.join("capture.wav")).unwrap(), before);
     }
+}
+
+#[test]
+fn automatic_short_capture_cannot_be_published_as_finished() {
+    let f = Fixture::new();
+    let mut take = Take::new(1).unwrap();
+    take.push(0, 1000, 100, 0, &[1, 0, 1, 0].repeat(100))
+        .unwrap();
+    let recording = take
+        .finish(
+            "1234567890abcdef1234567890abcdef",
+            "fixture endpoint",
+            false,
+            false,
+        )
+        .unwrap();
+    assert!(
+        f.session()
+            .finish(Some(recording), "finished", 10, 2000, Snapshot::default())
+            .is_err()
+    );
+    assert!(!f.root.join("capture.receipt").exists());
+    assert!(!f.root.join("capture.wav").exists());
+
+    let g = Fixture::new();
+    let original = g.record(false);
+    let mut legacy = original.receipt.unwrap();
+    legacy.termination = "finished".into();
+    legacy.facts.user_stopped = false;
+    let decoded = Receipt::decode(&legacy.encode()).unwrap();
+    assert!(decoded.partial());
+    legacy.facts.limit_reached = true;
+    assert!(Receipt::decode(&legacy.encode()).is_err());
+    legacy.facts.limit_reached = false;
+    legacy.termination = "incomplete".into();
+    assert!(Receipt::decode(&legacy.encode()).is_err());
 }
 
 #[test]

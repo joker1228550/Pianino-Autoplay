@@ -1,12 +1,7 @@
 name: Pianino T15/T17/T34 persistent cover owner and 10000-row native library
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/library-cover-owner-*']
-    paths:
-      - '.github/workflows/pianino-library-cover-owner.yml'
-      - 'rust/crates/neon/src/queue_work*'
-      - 'rust/crates/neon/src/thumbnails.rs'
-      - 'rust/crates/neon/src/win/music/covers.rs'
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
 
 permissions:

@@ -1,8 +1,9 @@
 name: Pianino P09 native PCM exact scan and rational phase cache
 on:
   push:
-    branches: ['verification/p09-native-pcm-*']
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

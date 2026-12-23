@@ -2,8 +2,9 @@ name: Pianino compact Studio text scale and native feedback
 
 on:
   push:
-    branches: ['verification/text-scale-compact-*']
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

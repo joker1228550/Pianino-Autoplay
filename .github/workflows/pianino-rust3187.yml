@@ -2,12 +2,7 @@ name: Pianino 3.18.7 Rust development checks
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/current-retirement-transfer-combined-*']
-    paths:
-      - ".github/workflows/pianino-rust3187.yml"
-      - "rust/**"
-      - "!rust/progress/**"
-      - "!rust/README.md"
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
 
 permissions:

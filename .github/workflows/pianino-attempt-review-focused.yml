@@ -2,29 +2,7 @@ name: Pianino saved performance review focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - .github/workflows/pianino-attempt-review-focused.yml
-      - rust/baseline/tools/attempt_review_*.py
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/fixtures/attempt-review-short.pnreview
-      - rust/baseline/tools/accessibility_client.*
-      - rust/crates/assist/src/fixed/skill.rs
-      - rust/crates/preview/src/practice.rs
-      - rust/crates/preview/src/practice/**
-      - rust/crates/neon/src/session.rs
-      - rust/crates/neon/src/session/attempt_review*
-      - rust/crates/neon/src/session/attempt_review/**
-      - rust/crates/neon/src/session/attempts.rs
-      - rust/crates/neon/src/session/attempt_plan.rs
-      - rust/crates/neon/src/training.rs
-      - rust/crates/neon/src/training/**
-      - rust/crates/neon/src/desk.rs
-      - rust/crates/neon/src/canvas/lesson.rs
-      - rust/crates/neon/src/win/lesson.rs
-      - rust/crates/neon/src/win/accessibility/**
-      - rust/crates/neon/src/win/source.rs
-      - rust/crates/neon/src/win.rs
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
 
 permissions:

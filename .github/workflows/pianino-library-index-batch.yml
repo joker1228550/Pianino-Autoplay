@@ -1,8 +1,9 @@
 name: Pianino large library identity, selection and archive compatibility
 on:
   push:
-    branches: ['verification/library-index-batch-*']
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

@@ -353,3 +353,53 @@ fn t26_exact_density_boundary_survives_partial_frame_rounding() {
     .unwrap();
     assert_eq!(clip.total(), 6);
 }
+
+#[test]
+fn bounded_review_refuses_incomplete_archive_but_preserves_score_and_latest_hit() {
+    let song = four_bars();
+    let mut limited = Session::new(&song, "easy", 100).unwrap();
+    let mut reference = Session::new(&song, "easy", 100).unwrap();
+    limited.take.journal = Journal::with_limit(2, 2);
+    for session in [&mut limited, &mut reference] {
+        play(session, 0, 69);
+        play(session, 0, 69);
+    }
+    assert_eq!(limited.events(), reference.events());
+    assert_eq!(limited.events().len(), 2);
+    assert!(limited.take.journal.complete());
+    for session in [&mut limited, &mut reference] {
+        play(session, frame(500), 60);
+    }
+    assert!(!limited.take.journal.complete());
+    assert!(limited.events().is_empty());
+    assert_eq!(limited.last_review_event(), reference.last_review_event());
+    assert_eq!(limited.score(), reference.score());
+    assert_eq!(limited.last_review_event().unwrap().grade, Grade::Perfect);
+    assert!(
+        limited
+            .review_snapshot(&song, ReviewOutcome::Interrupted)
+            .is_err()
+    );
+    close(&mut limited);
+    close(&mut reference);
+    assert_eq!(limited.score(), reference.score());
+    assert_eq!(limited.last_review_event(), reference.last_review_event());
+    assert!(limited.review(&song).is_empty());
+    assert!(
+        limited
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .is_err()
+    );
+    assert!(
+        reference
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .is_ok()
+    );
+    limited.restart(100).unwrap();
+    assert!(limited.take.journal.complete());
+    assert!(limited.events().is_empty());
+    assert!(limited.last_review_event().is_none());
+    assert_eq!(limited.score(), Score::default());
+    play(&mut limited, frame(500), 60);
+    assert_eq!(limited.events()[0].id, 1);
+}

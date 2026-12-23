@@ -1,8 +1,9 @@
 name: Pianino T14/T42/T43 terminal accessibility poll epoch
 on:
   push:
-    branches: ['verification/studio-accessibility-poll-epoch-*']
+    branches: ['verification/combined-bounded-review-audio-open-tz-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
