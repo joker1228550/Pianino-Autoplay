@@ -22,12 +22,12 @@ PROFILE = "PianinoStudio/NeonPreview"
 SCORE = "t08-tail.autoplay"
 SCORE_SHA = "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
 APP_PINS = {
-    "A": dict(commit="b256717b56b2148da06ae710f828b6b07e898fd0",
-              portable_sha256="9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
-              run_id=50586012727, sequence=16),
-    "B": dict(commit="8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "A": dict(commit="8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
               portable_sha256="c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
               run_id=50612689036, sequence=17),
+    "B": dict(commit="826799a957f8f53107a131cd4b756413da0fbc88",
+              portable_sha256="3a6a66b47f219193646ac2395cbe48ad8ef3a537fb3467fe553f440d56a27921",
+              run_id=51315082924, sequence=18),
 }
 PACKAGE_NAMES = {
     "previous_full": "Previous_Full_CANDIDATE.zip",

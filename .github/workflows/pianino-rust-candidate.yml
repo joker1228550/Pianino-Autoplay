@@ -2,7 +2,7 @@ name: Pianino Rust Full Update candidate and native recovery
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/current-native-update-all-open-20261223']
     paths:
       - '.github/workflows/pianino-rust-candidate.yml'
       - '.github/scripts/rust_candidate_*.py'
@@ -91,6 +91,26 @@ jobs:
             }
             "${slot}_run=$($pin.workflow_run)" >> $env:GITHUB_OUTPUT
             "${slot}_artifact=$($pin.artifact_name)" >> $env:GITHUB_OUTPUT
+          }
+      - name: Verify immutable artifact API metadata and successful current producer job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content -Raw Release3187Package/rust_inputs.json | ConvertFrom-Json
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $base = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions"
+          foreach ($slot in @('previous','candidate')) {
+            $pin = $pins.$slot
+            $artifact = Invoke-RestMethod -Headers $headers -Uri "$base/artifacts/$($pin.artifact_id)"
+            if ($artifact.expired -or $artifact.name -cne $pin.artifact_name -or $artifact.size_in_bytes -ne $pin.artifact_bytes -or $artifact.digest -cne "sha256:$($pin.artifact_sha256)" -or $artifact.workflow_run.id -ne $pin.workflow_run -or $artifact.workflow_run.head_sha -cne $pin.commit) {
+              throw "Artifact metadata differs: $slot"
+            }
+            $run = Invoke-RestMethod -Headers $headers -Uri "$base/runs/$($pin.workflow_run)"
+            if ($run.head_sha -cne $pin.commit) { throw "Source identity differs: $slot" }
+            $jobs = Invoke-RestMethod -Headers $headers -Uri "$base/runs/$($pin.workflow_run)/jobs?per_page=100"
+            $producer = @($jobs.jobs | Where-Object { $_.name -ceq 'verify' -and $_.status -ceq 'completed' -and $_.conclusion -ceq 'success' })
+            if ($producer.Count -ne 1) { throw "No successful exact producer: $slot" }
           }
       - name: Download the exact previous Windows Portable
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

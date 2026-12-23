@@ -2,17 +2,6 @@
   "schema": "pianino.rust-candidate.inputs.v1",
   "purpose": "bounded internal Full/Update packaging and native recovery verification",
   "previous": {
-    "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
-    "workflow_run": 50586012727,
-    "artifact_id": 17350014020,
-    "artifact_name": "windows-piano-proof-50586012727-1",
-    "artifact_bytes": 66171375,
-    "artifact_sha256": "f5fb8d6e4006f91e2303c375b2d8b1f962a4f8b15c9e355a287287e8ddd1ee09",
-    "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
-    "portable_bytes": 27891458,
-    "release_sequence": 16
-  },
-  "candidate": {
     "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
     "workflow_run": 50612689036,
     "artifact_id": 17360919531,
@@ -22,6 +11,17 @@
     "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
     "portable_bytes": 28583714,
     "release_sequence": 17
+  },
+  "candidate": {
+    "commit": "826799a957f8f53107a131cd4b756413da0fbc88",
+    "workflow_run": 51315082924,
+    "artifact_id": 17656524607,
+    "artifact_name": "windows-piano-proof-51315082924-1",
+    "artifact_bytes": 83544049,
+    "artifact_sha256": "42523f66a2150f9320bb11a92ab3fce46f8ca83b1ad21d12ff149bdd93866473",
+    "portable_sha256": "3a6a66b47f219193646ac2395cbe48ad8ef3a537fb3467fe553f440d56a27921",
+    "portable_bytes": 30173798,
+    "release_sequence": 18
   },
   "real_user_playlist_used": false,
   "publisher_signature": false,
