@@ -55,6 +55,24 @@ def flush_work_summary(evidence):
                 diagnostic_only=True, resource_gate_unchanged=True)
 
 
+def wake_work_summary(evidence):
+    keys = {"posted", "coalesced", "consumed", "failed", "outstanding"}
+    require(set(evidence) == {"before", "after"}, "missing owned wake accounting")
+    before, after = evidence["before"], evidence["after"]
+    for row in (before, after):
+        require(set(row) == keys and all(type(v) is int and 0 <= v < 2**63 for v in row.values())
+                and row["outstanding"] in (0, 1)
+                and row["posted"] - row["consumed"] == row["outstanding"],
+                "more than one outstanding wake or invalid accounting")
+    delta = {k: after[k] - before[k] for k in sorted(keys - {"outstanding"})}
+    require(all(v >= 0 for v in delta.values()) and delta["posted"] > 0
+            and delta["consumed"] > 0 and delta["failed"] == 0,
+            "owned wake did not complete without posting failure")
+    return dict(before=before, after=after, delta=delta,
+                coalescing_observed=delta["coalesced"] > 0,
+                resource_gate_unchanged=True)
+
+
 def screen_summary(cycles, resources):
     """Recompute the existing screen, including its actual failed flags."""
     keys = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects")
@@ -210,6 +228,8 @@ def verify(folder, commit, exe, *, steady=False, diagnose=False):
                 provider_lifetime=cycles[-1]["providers"], client_transition=transitions,
                 flush_work=flush_work,
                 physical_acceptance=False, full_t34=False)
+    if "wake_work" in e:
+        result["wake_work"] = wake_work_summary(e["wake_work"])
     if diagnose:
         result["diagnosis"]=diagnose_growth(cycles,transitions)
         result["strict_screen_passed"]=passed

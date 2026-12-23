@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth, flush_work_summary
+from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth, flush_work_summary, wake_work_summary
 
 
 def fixture():
@@ -21,6 +21,20 @@ def fixture():
 
 
 class FailedReceiptTests(unittest.TestCase):
+    def test_owned_wake_accounting_is_bounded_and_never_accepts_lost_work(self):
+        evidence = dict(before=dict(posted=4, coalesced=2, consumed=3, failed=0, outstanding=1),
+                        after=dict(posted=104, coalesced=500, consumed=104, failed=0, outstanding=0))
+        row = wake_work_summary(evidence)
+        self.assertEqual(row["delta"]["posted"], 100)
+        self.assertEqual(row["delta"]["consumed"], 101)
+        self.assertTrue(row["coalescing_observed"])
+        for key, value in (("outstanding", 2), ("posted", 105), ("failed", 1),
+                           ("coalesced", 1), ("consumed", True)):
+            bad = copy.deepcopy(evidence)
+            bad["after"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                wake_work_summary(bad)
+
     def test_native_idle_flush_counters_and_negative_controls(self):
         before=dict(idle=30, deferred=2, wake_only=1, batch=10, listener=8)
         after=dict(idle=330, deferred=4, wake_only=10, batch=80, listener=62)

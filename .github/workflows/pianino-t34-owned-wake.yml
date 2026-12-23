@@ -1,0 +1,144 @@
+name: Pianino T33 T34 owned STA wake and strict resource gate
+on:
+  push:
+    branches: ['verification/t34-owned-wake-current-20261224']
+    paths:
+      - 'rust/crates/neon/src/win/accessibility.rs'
+      - 'rust/crates/neon/src/win/accessibility/wake.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/baseline/tools/diagnostic_close_cycles.py'
+      - 'rust/baseline/tools/diagnostic_cycle_receipt.py'
+      - 'rust/baseline/tools/test_diagnostic_cycle_receipt.py'
+      - '.github/workflows/pianino-t34-owned-wake.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format and independent receipt controls
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          python -B -m unittest discover -s baseline/tools -p test_diagnostic_cycle_receipt.py -v
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Owned native COM authority, wake saturation and reentrant refusal controls
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/owned-wake-tests.log"
+          grep -F 'one_owned_wake_coalesces_bursts_and_survives_nested_consumption ... ok' "$RUNNER_TEMP/owned-wake-tests.log"
+          grep -F 'failed_continuation_removes_commands_and_unpaired_invoke_events_only ... ok' "$RUNNER_TEMP/owned-wake-tests.log"
+          grep -F 'reentrant_flush_and_bounded_buffer_reuse_preserve_pending_work ... ok' "$RUNNER_TEMP/owned-wake-tests.log"
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' "$RUNNER_TEMP/owned-wake-tests.log"
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Recover and bind exact pinned native inputs
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owned-wake'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+          Copy-Item "$env:RUNNER_TEMP/owned-wake-tests.log" "$root/proof/logs/"
+      - name: Original short strict resource screen and actual wake accounting
+        id: short
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owned-wake'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA --wake-metrics
+          $nativeCode = $LASTEXITCODE
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$root/proof/window/diagnostic-export" $env:GITHUB_SHA "$bin/pianino-neon.exe" --diagnose
+          if ($LASTEXITCODE -ne 0) { throw 'Incomplete actual short receipt' }
+          if ($nativeCode -ne 0) { throw 'Original short strict resource screen failed' }
+      - name: Original thousand cycles only after short strict screen succeeds
+        if: success() && steps.short.outcome == 'success'
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owned-wake'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          New-Item -ItemType Directory "$root/proof/steady-window" | Out-Null
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/steady-window" $env:GITHUB_SHA --steady --wake-metrics
+          $nativeCode = $LASTEXITCODE
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$root/proof/steady-window/diagnostic-export" $env:GITHUB_SHA "$bin/pianino-neon.exe" --steady --diagnose
+          if ($LASTEXITCODE -ne 0) { throw 'Incomplete steady receipt' }
+          if ($nativeCode -ne 0) { throw 'Original steady strict resource screen failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-wake-proof-${{ github.run_id }}
+          path: ${{ runner.temp }}/owned-wake/proof/**
+          retention-days: 14
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: owned-wake-proof-${{ github.run_id }}
+          path: proof
+      - name: Independent actual wake evidence and unchanged resource refusal
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=rust/baseline/tools python -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          from diagnostic_cycle_receipt import verify
+          exe = Path("proof/bin/pianino-neon.exe")
+          commit = os.environ["GITHUB_SHA"]
+          short = verify("proof/window/diagnostic-export", commit, exe, diagnose=True)
+          assert short["wake_work"]["resource_gate_unchanged"]
+          print(json.dumps(short, sort_keys=True))
+          if short["strict_screen_passed"]:
+              steady = verify("proof/steady-window/diagnostic-export", commit, exe, steady=True, diagnose=True)
+              assert steady["wake_work"]["resource_gate_unchanged"]
+              print(json.dumps(steady, sort_keys=True))
+              assert steady["strict_screen_passed"], "Original steady screen failed"
+          else:
+              assert not Path("proof/steady-window/diagnostic-export/cycles.json").exists()
+              raise SystemExit("Original short screen failed; steady explicitly not run")
+          PY

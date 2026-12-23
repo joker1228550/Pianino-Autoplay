@@ -14,9 +14,10 @@ from diagnostic_cycle_receipt import verify
 from diagnostic_handle_types import OwnedHandleTypes
 
 class Cycles(Proof):
-    def __init__(self, *args, steady=False):
+    def __init__(self, *args, steady=False, wake_metrics=False):
         super().__init__(*args)
         self.steady = steady
+        self.wake_metrics = wake_metrics
         self.command_limit = 8192 if steady else 256
         self.count = 1000 if steady else 50
 
@@ -44,8 +45,13 @@ class Cycles(Proof):
             def flush_work():
                 return {key:self.host.metric(1004+i) for i,key in enumerate(
                     ("idle", "deferred", "wake_only", "batch", "listener"))}
+            def wake_work():
+                return {key:self.host.metric(1020+i) for i,key in enumerate(
+                    ("posted", "coalesced", "consumed", "failed", "outstanding"))}
             self.evidence["baseline"] = detailed()
             self.evidence["flush_work"] = {"before": flush_work()}
+            if self.wake_metrics:
+                self.evidence["wake_work"] = {"before": wake_work()}
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence
             origin = time.monotonic()
@@ -127,6 +133,8 @@ class Cycles(Proof):
                     out.write(json.dumps(self.evidence["cycles"][-1], allow_nan=False)+"\n")
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
             self.evidence["flush_work"]["after"] = flush_work()
+            if self.wake_metrics:
+                self.evidence["wake_work"]["after"] = wake_work()
             self.evidence["client_transition"]["before_final_exit"] = detailed()
             self.client.finish()
             self.client = None
@@ -167,6 +175,7 @@ if __name__ == "__main__":
     for name in ("exe", "bank", "output", "commit"):
         p.add_argument(name)
     p.add_argument("--steady", action="store_true", help="1000 real cycles, one Studio and one UIA client")
+    p.add_argument("--wake-metrics", action="store_true", help="verify actual owned wake accounting")
     args = p.parse_args()
     print(json.dumps(Cycles(args.exe, args.bank, args.output, args.commit,
-                            steady=args.steady).run_cycles(), sort_keys=True))
+                            steady=args.steady, wake_metrics=args.wake_metrics).run_cycles(), sort_keys=True))

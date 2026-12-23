@@ -13,6 +13,7 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 const WAKE: u32 = 0x81d0;
+mod wake;
 
 struct Bridge {
     hwnd: Handle,
@@ -189,6 +190,8 @@ struct Runtime {
     events: Vec<Event>,
     focus: Option<Ticket>,
     capture: CapturePolicy,
+    wake: wake::Wake,
+    flushing: bool,
 }
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
@@ -210,6 +213,7 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
         match key {
             988 => r.objects.len() as isize,
             989 => r.retired.len() as isize,
+            1020..=1024 => r.wake.metric(key),
             _ => trace.count(key),
         }
     })
@@ -294,6 +298,8 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             events: vec![],
             focus: None,
             capture: CapturePolicy::default(),
+            wake: wake::Wake::default(),
+            flushing: false,
         });
     });
 }
@@ -594,9 +600,17 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
                     return valid;
                 }
             }
+            if bridge.hwnd == 0 {
+                return ffi::UNAVAILABLE;
+            }
+            if unsafe { ffi::IsWindowEnabled(bridge.hwnd) } == 0 {
+                return ffi::NOT_ENABLED;
+            }
             enqueue_invoke(&mut r.pending, ticket, || {
-                // SAFETY: asynchronous post; no request pointer crosses.
-                unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 }
+                r.wake.ensure(|| {
+                    // SAFETY: asynchronous post; no request pointer crosses.
+                    unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 }
+                })
             })
         });
     }
@@ -620,9 +634,13 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
         )
     });
     // Ensure events can flush even when COM dispatched during GetMessage.
-    unsafe {
-        ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
-    }
+    RUNTIME.with(|slot| {
+        if let Ok(mut owner) = slot.try_borrow_mut()
+            && let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge))
+        {
+            continuation(r);
+        }
+    });
     result
 }
 // Synchronous COM and keyboard dispatch can publish without CapturePolicy.
@@ -711,6 +729,27 @@ pub fn focus_rect() -> Option<Rect> {
         })
     })
 }
+/// Consume the owned notification before attempting the mutable App borrow.
+/// A modal nested dispatch may consume it even though App is unavailable.
+/// The outer pump then owns rescheduling. A sent message is not a posted wake.
+pub(super) fn accept_wake(hwnd: Handle, msg: u32) -> Option<bool> {
+    if msg != WAKE {
+        return None;
+    }
+    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
+        return Some(false);
+    }
+    Some(RUNTIME.with(|slot| {
+        let Ok(mut owner) = slot.try_borrow_mut() else {
+            return false;
+        };
+        let Some(r) = owner.as_mut().filter(|r| r.bridge.hwnd == hwnd) else {
+            return false;
+        };
+        r.wake.consume() && !r.flushing
+    }))
+}
+
 pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut() {
@@ -734,13 +773,14 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         let request = RUNTIME.with(|slot| {
             slot.borrow_mut()
                 .as_mut()
+                .filter(|r| !r.flushing)
                 .and_then(|r| r.pending.pop_front())
         });
         if let Some(mut request) = request {
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
                 // Validate again before announcing a delayed invocation;
                 // another modal action can revoke it while it waits.
-                let allowed = RUNTIME.with(|slot| {
+                let allowed = unsafe { ffi::IsWindowEnabled(hwnd) } != 0 && RUNTIME.with(|slot| {
                     let owner = slot.borrow();
                     owner.as_ref().is_some_and(|r| {
                         let state = r.bridge.lock();
@@ -758,11 +798,9 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     if let Some(r) = slot.borrow_mut().as_mut() {
                         r.events.push(Event::Invoked(request.ticket.clone()));
                         r.pending.push_front(request);
+                        continuation(r);
                     }
                 });
-                unsafe {
-                    ffi::PostMessageW(hwnd, WAKE, 0, 0);
-                }
                 return Some(0);
             }
             execute_request(hwnd, app, request);
@@ -858,32 +896,93 @@ pub fn closing(hwnd: Handle) {
         }
     });
 }
-fn disconnect(objects: Vec<*mut provider::Object>) {
+fn disconnect(objects: impl IntoIterator<Item = *mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
         provider::disconnect_owner(object);
     }
 }
-pub fn flush() {
-    use std::sync::atomic::Ordering::Relaxed;
-    let work_pending = RUNTIME.with(|slot| {
-        slot.try_borrow().ok().is_some_and(|owner| {
-            owner.as_ref().is_some_and(|r| {
-                let pending =
-                    !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty();
-                if !pending && let Some(trace) = &r.bridge.ci_lifetime {
-                    trace.idle.fetch_add(1, Relaxed);
-                }
-                pending
-            })
-        })
-    });
-    if !work_pending {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Maintenance {
+    Idle,
+    InFlight,
+    WakeOnly,
+    Batch,
+}
+
+fn maintenance(flushing: bool, pending: bool, events: bool, retired: bool) -> Maintenance {
+    if flushing {
+        Maintenance::InFlight
+    } else if events || retired {
+        Maintenance::Batch
+    } else if pending {
+        Maintenance::WakeOnly
+    } else {
+        Maintenance::Idle
+    }
+}
+
+// Reuse a bounded allocation only when the live owner has no newer work.
+// Never replace reentrant events or retain a large historical allocation.
+fn recycle<T>(live: &mut Vec<T>, drained: Vec<T>) {
+    debug_assert!(drained.is_empty());
+    if live.is_empty() && drained.capacity() <= 256 && drained.capacity() > live.capacity() {
+        *live = drained;
+    }
+}
+
+// A failed wake must not leave a rejected command executable on an unrelated
+// message, nor an undelivered Invoke announcement for the discarded command.
+// Retirement and other semantic notifications remain owned for cleanup.
+fn post_continuation(
+    pending: &mut VecDeque<Request>,
+    events: &mut Vec<Event>,
+    retired: bool,
+    post: impl FnOnce() -> bool,
+) {
+    if pending.is_empty() && events.is_empty() && !retired {
         return;
     }
-    // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
-    // modal dispatch leaves maintenance queued until the outer pump returns.
+    if !post() {
+        pending.clear();
+        events.retain(|event| !matches!(event, Event::Invoked(_)));
+    }
+}
+
+fn continuation(r: &mut Runtime) {
+    let hwnd = r.bridge.hwnd;
+    let retired = !r.retired.is_empty();
+    post_continuation(&mut r.pending, &mut r.events, retired, || {
+        r.wake.ensure(|| {
+            // SAFETY: only the owner HWND is targeted; no pointer crosses.
+            unsafe { ffi::PostMessageW(hwnd, WAKE, 0, 0) != 0 }
+        })
+    });
+}
+
+pub fn flush() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let plan = RUNTIME.with(|slot| {
+        let owner = slot.try_borrow().ok()?;
+        let r = owner.as_ref()?;
+        let plan = maintenance(
+            r.flushing,
+            !r.pending.is_empty(),
+            !r.events.is_empty(),
+            !r.retired.is_empty(),
+        );
+        if plan == Maintenance::Idle
+            && let Some(trace) = &r.bridge.ci_lifetime
+        {
+            trace.idle.fetch_add(1, Relaxed);
+        }
+        Some(plan)
+    });
+    let Some(plan @ (Maintenance::WakeOnly | Maintenance::Batch)) = plan else {
+        return;
+    };
+    // Native disconnection must not occur inside SendMessage.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
         RUNTIME.with(|slot| {
             if let Ok(owner) = slot.try_borrow()
@@ -895,14 +994,18 @@ pub fn flush() {
         return;
     }
     let work = RUNTIME.with(|slot| {
-        let mut owner = slot.borrow_mut();
+        let mut owner = slot.try_borrow_mut().ok()?;
         let r = owner.as_mut()?;
-        if let Some(trace) = &r.bridge.ci_lifetime {
-            if r.events.is_empty() && r.retired.is_empty() {
+        if plan == Maintenance::WakeOnly {
+            if let Some(trace) = &r.bridge.ci_lifetime {
                 trace.wake_only.fetch_add(1, Relaxed);
-            } else {
-                trace.batch.fetch_add(1, Relaxed);
             }
+            continuation(r);
+            return None;
+        }
+        r.flushing = true;
+        if let Some(trace) = &r.bridge.ci_lifetime {
+            trace.batch.fetch_add(1, Relaxed);
         }
         Some((
             r.bridge.clone(),
@@ -910,32 +1013,38 @@ pub fn flush() {
             std::mem::take(&mut r.retired),
         ))
     });
-    let Some((bridge, events, retired)) = work else {
+    let Some((bridge, mut events, mut retired)) = work else {
         return;
     };
-    disconnect(retired);
-    let pending = RUNTIME.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .is_some_and(|r| !r.pending.is_empty())
-    });
-    if pending {
-        // A nested modal loop may have consumed a wake while App was borrowed.
-        // The outer pump retries the owned queue only after that borrow ends.
-        unsafe {
-            ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
+    disconnect(retired.drain(..));
+    emit_events(&bridge, &mut events);
+    RUNTIME.with(|slot| {
+        let mut owner = slot.borrow_mut();
+        if let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, &bridge)) {
+            recycle(&mut r.events, events);
+            recycle(&mut r.retired, retired);
+            r.flushing = false;
+            // A wake consumed inside native event delivery is never lost.
+            // Deliver the retained current-owner queue only after the batch.
+            continuation(r);
         }
-    }
+    });
+}
+
+fn emit_events(bridge: &Arc<Bridge>, events: &mut Vec<Event>) {
     if events.is_empty() {
         return;
     }
     if let Some(trace) = &bridge.ci_lifetime {
-        trace.listener.fetch_add(1, Relaxed);
+        trace
+            .listener
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
     if unsafe { ffi::UiaClientsAreListening() } == 0 {
+        events.clear();
         return;
     }
-    for event in events {
+    for event in events.drain(..) {
         let ticket = match &event {
             Event::Structure => bridge.lock().ticket("pianino.studio"),
             Event::Focus(t)
@@ -947,7 +1056,7 @@ pub fn flush() {
         let Some(ticket) = ticket else {
             continue;
         };
-        let ptr = reference(&bridge, &ticket, provider::SIMPLE_SLOT);
+        let ptr = reference(bridge, &ticket, provider::SIMPLE_SLOT);
         if ptr.is_null() {
             continue;
         }
@@ -1006,6 +1115,70 @@ mod owned_queue_tests {
             id: "studio.play".into(),
             serial,
         }
+    }
+
+    #[test]
+    fn reentrant_flush_and_bounded_buffer_reuse_preserve_pending_work() {
+        assert_eq!(maintenance(false, false, false, false), Maintenance::Idle);
+        assert_eq!(
+            maintenance(false, true, false, false),
+            Maintenance::WakeOnly
+        );
+        for (pending, events, retired) in [
+            (false, true, false),
+            (true, true, true),
+            (false, false, true),
+        ] {
+            assert_eq!(
+                maintenance(false, pending, events, retired),
+                Maintenance::Batch
+            );
+            assert_eq!(
+                maintenance(true, pending, events, retired),
+                Maintenance::InFlight
+            );
+        }
+        assert_eq!(
+            maintenance(true, false, false, false),
+            Maintenance::InFlight
+        );
+        let mut current: Vec<u32> = Vec::new();
+        recycle(&mut current, Vec::with_capacity(64));
+        assert_eq!(current.capacity(), 64);
+        current.push(42);
+        recycle(&mut current, Vec::with_capacity(128));
+        assert_eq!(current, [42]);
+        current.clear();
+        recycle(&mut current, Vec::with_capacity(1024));
+        assert_eq!(current.capacity(), 64);
+        recycle(&mut current, Vec::with_capacity(128));
+        assert_eq!(current.capacity(), 128);
+        recycle(&mut current, Vec::with_capacity(1));
+        assert_eq!(current.capacity(), 128);
+    }
+
+    #[test]
+    fn failed_continuation_removes_commands_and_unpaired_invoke_events_only() {
+        let mut pending = VecDeque::new();
+        assert_eq!(enqueue_invoke(&mut pending, ticket(1), || true), ffi::OK);
+        pending.front_mut().unwrap().announced = true;
+        let mut events = vec![Event::Structure, Event::Invoked(ticket(1))];
+        post_continuation(&mut pending, &mut events, false, || true);
+        assert_eq!(pending.len(), 1);
+        assert_eq!(events.len(), 2);
+        post_continuation(&mut pending, &mut events, true, || false);
+        assert!(pending.is_empty());
+        assert!(matches!(events.as_slice(), [Event::Structure]));
+        events.clear();
+        post_continuation(&mut pending, &mut events, false, || {
+            panic!("empty maintenance must not post")
+        });
+        let mut called = false;
+        post_continuation(&mut pending, &mut events, true, || {
+            called = true;
+            false
+        });
+        assert!(called);
     }
 
     #[test]
