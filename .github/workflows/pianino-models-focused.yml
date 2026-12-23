@@ -7,6 +7,9 @@ on:
       - 'verification/update-channel-*'
     paths:
       - .github/workflows/pianino-models-focused.yml
+      - .github/actions/pinned-public-source/**
+      - Release3180/pinned_source_cache.py
+      - Release3180/test_pinned_source_cache.py
       - Release3187Upgrade/Current/signed.rs
       - Release3187Upgrade/Current/manifest.rs
       - rust/crates/neon/src/model_selection_store.rs
@@ -62,12 +65,13 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Recover pinned model and ordinary UI assets
+        uses: ./.github/actions/pinned-public-source
+        with:
+          root: ${{ runner.temp }}/models3187
+      - name: Create bounded model proof directories
         shell: pwsh
-        timeout-minutes: 8
         run: |
           $modelRoot = Join-Path $env:RUNNER_TEMP 'models3187'
-          python -B Release3187/native.py prepare --root $modelRoot
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned model source unavailable' }
           New-Item -ItemType Directory -Force "$modelRoot/proof/logs", "$modelRoot/proof/ordinary" | Out-Null
       - name: Test CNG, storage and actual bounded Windows supervisors
         shell: pwsh
@@ -165,6 +169,16 @@ jobs:
           "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelRoot/proof/logs/native.exit.txt"
           Get-Content "$modelRoot/proof/logs/native.stdout.log", "$modelRoot/proof/logs/native.stderr.log"
           if ($modelCode -ne 0) { throw 'Actual signed model install/repair/UIA route failed' }
+      - name: Retain public input status logs (including failed recovery)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pinned-model-input-status-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/models3187/Evidence/download-source.log
+            ${{ runner.temp }}/models3187/Evidence/download-playlist.log
       - name: Retain bounded model proof and both trust identities
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

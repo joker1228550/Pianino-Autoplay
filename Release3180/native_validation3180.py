@@ -18,6 +18,7 @@ import zipfile
 
 from prepare_overlay3180 import inventory, require, safe_name, sha, tree_hash, write_new
 from usability_coverage3180 import verify_usability_coverage
+from pinned_source_cache import PinnedSourceCache
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / 'inputs3180.json').read_text())
@@ -86,9 +87,20 @@ def prepare(root, overlay):
     root.mkdir(parents=True)
     evidence = root / 'Evidence'
     evidence.mkdir()
+    # Optional CI cache contains only the already public, hash-pinned
+    # legacy SOURCE archive. Never cache playlist, profiles or model output.
+    cache = PinnedSourceCache.from_environment(CONFIG['source'])
     for role in ('source', 'playlist'):
-        received = command_log([sys.executable, HERE / 'download_exact_public3180.py', role, root / (role + '.zip')],
-                               evidence / ('download-' + role + '.log'), timeout=210)
+        archive_path = root / (role + '.zip')
+        log = evidence / ('download-' + role + '.log')
+        if role == 'source' and cache is not None and cache.restore(archive_path):
+            log.write_text(json.dumps({'input': role, 'status': 'PASS',
+                                       'origin': 'verified-public-source-cache',
+                                       'bytes': CONFIG['source']['bytes'],
+                                       'actual_sha256': CONFIG['source']['sha256']}) + '\n', encoding='utf-8')
+            continue
+        received = command_log([sys.executable, HERE / 'download_exact_public3180.py', role, archive_path],
+                               log, timeout=210)
         require(received['exit_code'] == 0 and not received['timed_out'], 'Failed exact public ' + role + ' input')
     baseline = root / 'Baseline31710'
     baseline.mkdir()
@@ -115,6 +127,10 @@ def prepare(root, overlay):
     before = inventory(baseline)
     require(tree_hash(before) == CONFIG['source']['tree_sha256'] and len(before) == CONFIG['source']['file_count'],
             'The received baseline tree is not the exact Windows-tested 3.17.10 tree')
+    # Only publish into the local cache after archive and extracted tree
+    # have both been verified. A corrupt cached entry is a hard refusal.
+    if cache is not None:
+        cache.publish(root / 'source.zip')
     manifest = read(overlay / 'manifest.json')
     require(manifest['schema'] == 'pianino-source-overlay3180-v1'
             and manifest['baseline_archive_sha256'] == CONFIG['source']['sha256']

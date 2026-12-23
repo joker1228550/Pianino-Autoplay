@@ -5,6 +5,9 @@ on:
     branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
+      - ".github/actions/pinned-public-source/**"
+      - "Release3180/pinned_source_cache.py"
+      - "Release3180/test_pinned_source_cache.py"
       - ".github/scripts/portable_ranked.py"
       - ".github/scripts/portable_practice.py"
       - "rust/baseline/tools/reference_render.py"
@@ -172,12 +175,13 @@ jobs:
           python -B .github/scripts/test_portable_consumers.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Portable materialization or keyboard focus guards failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
+        uses: ./.github/actions/pinned-public-source
+        with:
+          root: ${{ runner.temp }}/reference3187
+      - name: Verify the exact source map after public input recovery
         shell: pwsh
-        timeout-minutes: 8
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          python Release3187/native.py prepare --root $root
-          if ($LASTEXITCODE -ne 0) { throw "Legacy source recovery failed" }
           python rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
           if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
       - name: Build Rust preview and recognition probes in release mode
