@@ -715,7 +715,7 @@ impl Panel {
             1..=4 if !self.busy() && !self.uncertain_cleanup && self.close_gate.is_none() => {
                 let gate = Arc::new(AtomicU64::new(0));
                 let cable = command >= 3;
-                let clean = command % 2 == 1;
+                let clean = matches!(command, 1 | 3);
                 match preview::Job::start_close_proof(
                     self.diagnostic_root.clone(),
                     cable,
