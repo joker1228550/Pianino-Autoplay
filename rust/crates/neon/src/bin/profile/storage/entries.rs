@@ -56,7 +56,8 @@ pub(super) fn parse(buffer: &[u8]) -> Result<Vec<Entry>, &'static str> {
             || name_bytes > MAX_NAME_BYTES
             || !name_bytes.is_multiple_of(2)
             || used > remaining.len()
-            || next != 0 && (!next.is_multiple_of(8) || next < used || next > remaining.len() - HEADER)
+            || next != 0
+                && (!next.is_multiple_of(8) || next < used || next > remaining.len() - HEADER)
         {
             return Err(INVALID);
         }
