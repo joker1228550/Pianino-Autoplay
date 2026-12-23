@@ -779,8 +779,8 @@ impl SourceWav {
         check(stop)?;
         self.unchanged()?;
         self.input.seek(SeekFrom::Start(0)).map_err(|_| READ)?;
-        let hash = pianino_midi::project_file::sha256_reader(&mut self.input, stop)
-            .map_err(|_| READ)?;
+        let hash =
+            pianino_midi::project_file::sha256_reader(&mut self.input, stop).map_err(|_| READ)?;
         self.unchanged()?;
         check(stop)?;
         Ok(hash)

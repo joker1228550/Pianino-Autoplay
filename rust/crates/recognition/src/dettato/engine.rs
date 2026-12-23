@@ -122,11 +122,7 @@ fn frontend_research_policy_keeps_the_two_branches_independent() {
     }
 }
 
-type ContextEvaluator<'a> = dyn FnMut(
-        &Chunk,
-        &[f32],
-        &mut dyn FnMut(Stage),
-    ) -> Result<(Vec<Track>, SegmentInfo), String>
+type ContextEvaluator<'a> = dyn FnMut(&Chunk, &[f32], &mut dyn FnMut(Stage)) -> Result<(Vec<Track>, SegmentInfo), String>
     + 'a;
 
 pub struct Engine {
@@ -453,93 +449,93 @@ impl Engine {
         let mut pitched_rate = resample::RateCache::default();
         let mut drum_rate = resample::RateCache::default();
         run(&mut |chunk, pcm, emit| {
-                let notify = |stage| {
-                    let stage = match stage {
-                        pitched::Stage::Transcriber => Stage::Transcriber,
-                        pitched::Stage::Evidence => Stage::Evidence,
-                        pitched::Stage::Grouper => Stage::Grouper,
-                        pitched::Stage::Complete => return,
-                    };
-                    emit(stage);
+            let notify = |stage| {
+                let stage = match stage {
+                    pitched::Stage::Transcriber => Stage::Transcriber,
+                    pitched::Stage::Evidence => Stage::Evidence,
+                    pitched::Stage::Grouper => Stage::Grouper,
+                    pitched::Stage::Complete => return,
                 };
-                let replay = instrument_contexts
-                    .as_ref()
-                    .is_some_and(|c| c.replay.is_some());
-                let mut observations = instrument_study::FragmentObservation::new(replay);
-                let mut scoped_fragment = None;
-                let scope_budget = scope
-                    .as_ref()
-                    .filter(|capture| capture.active())
-                    .map(|capture| capture.budget());
-                if instrument_contexts.is_some() {
-                    instrument_study::trace_source_context(chunk, pcm, rate, stop)?;
-                }
-                let (tuning, result) = self.pitched.run_source_pcm_inner(
-                    pcm,
-                    rate,
-                    stop,
-                    notify,
-                    trace.as_deref_mut(),
-                    instrument_contexts.is_some().then_some(&mut observations),
-                    &mut pitched_rate,
-                    scope_budget.map(|budget| (&mut scoped_fragment, budget)),
-                )?;
-                let mut tracks = result.tracks;
-                let mut info = SegmentInfo {
-                    core: chunk.core.clone(),
-                    context: chunk.context.clone(),
-                    tuning_cents: tuning.cents,
-                    transcribed: result.transcribed,
-                    repaired: result.repaired,
-                    inserted: result.inserted,
-                    dropped: result.dropped,
-                    merged_duplicates: result.merged_duplicates,
-                    drum_hits: 0,
-                    drum_model: None,
-                    router: None,
-                };
-                if source_drum_warning(rate, original_rate).is_none() {
-                    check(stop)?;
-                    emit(Stage::Drums);
-                    check(stop)?;
-                    // Only the pitched branch uses tuning. Percussion stays
-                    // on the original time axis, with its own level gain.
-                    let converted;
-                    let high = if rate as usize == RATE {
-                        pcm
-                    } else {
-                        converted = drum_rate.convert(pcm, f64::from(rate), RATE as f64, stop)?;
-                        &converted
-                    };
-                    match self.drum_front.prepare(high, original_rate, stop)? {
-                        Preparation::Ready(features) => {
-                            let mut decoded = if drum_branches.is_some() {
-                                self.drums.predict_mode(&features, true, stop)?
-                            } else {
-                                self.drums.predict(&features, stop)?
-                            };
-                            if let Some(out) = drum_branches.as_deref_mut() {
-                                *out = decoded.branches.take();
-                            }
-                            info.drum_model = Some(decoded.which);
-                            info.router = Some(decoded.router);
-                            if let Some(track) = decoded.track {
-                                info.drum_hits = track.notes.len();
-                                tracks.push(track);
-                            }
-                        }
-                        Preparation::Short => {}
-                        Preparation::Skipped(_) => return Err(INVALID.into()),
-                    }
-                }
-                if let Some(capture) = instrument_contexts.as_deref_mut() {
-                    capture.record(chunk, observations, &tracks, stop)?;
-                }
-                if let Some(capture) = scope.as_deref_mut() {
-                    capture.record(chunk, scoped_fragment, stop)?;
-                }
+                emit(stage);
+            };
+            let replay = instrument_contexts
+                .as_ref()
+                .is_some_and(|c| c.replay.is_some());
+            let mut observations = instrument_study::FragmentObservation::new(replay);
+            let mut scoped_fragment = None;
+            let scope_budget = scope
+                .as_ref()
+                .filter(|capture| capture.active())
+                .map(|capture| capture.budget());
+            if instrument_contexts.is_some() {
+                instrument_study::trace_source_context(chunk, pcm, rate, stop)?;
+            }
+            let (tuning, result) = self.pitched.run_source_pcm_inner(
+                pcm,
+                rate,
+                stop,
+                notify,
+                trace.as_deref_mut(),
+                instrument_contexts.is_some().then_some(&mut observations),
+                &mut pitched_rate,
+                scope_budget.map(|budget| (&mut scoped_fragment, budget)),
+            )?;
+            let mut tracks = result.tracks;
+            let mut info = SegmentInfo {
+                core: chunk.core.clone(),
+                context: chunk.context.clone(),
+                tuning_cents: tuning.cents,
+                transcribed: result.transcribed,
+                repaired: result.repaired,
+                inserted: result.inserted,
+                dropped: result.dropped,
+                merged_duplicates: result.merged_duplicates,
+                drum_hits: 0,
+                drum_model: None,
+                router: None,
+            };
+            if source_drum_warning(rate, original_rate).is_none() {
                 check(stop)?;
-                Ok((tracks, info))
+                emit(Stage::Drums);
+                check(stop)?;
+                // Only the pitched branch uses tuning. Percussion stays
+                // on the original time axis, with its own level gain.
+                let converted;
+                let high = if rate as usize == RATE {
+                    pcm
+                } else {
+                    converted = drum_rate.convert(pcm, f64::from(rate), RATE as f64, stop)?;
+                    &converted
+                };
+                match self.drum_front.prepare(high, original_rate, stop)? {
+                    Preparation::Ready(features) => {
+                        let mut decoded = if drum_branches.is_some() {
+                            self.drums.predict_mode(&features, true, stop)?
+                        } else {
+                            self.drums.predict(&features, stop)?
+                        };
+                        if let Some(out) = drum_branches.as_deref_mut() {
+                            *out = decoded.branches.take();
+                        }
+                        info.drum_model = Some(decoded.which);
+                        info.router = Some(decoded.router);
+                        if let Some(track) = decoded.track {
+                            info.drum_hits = track.notes.len();
+                            tracks.push(track);
+                        }
+                    }
+                    Preparation::Short => {}
+                    Preparation::Skipped(_) => return Err(INVALID.into()),
+                }
+            }
+            if let Some(capture) = instrument_contexts.as_deref_mut() {
+                capture.record(chunk, observations, &tracks, stop)?;
+            }
+            if let Some(capture) = scope.as_deref_mut() {
+                capture.record(chunk, scoped_fragment, stop)?;
+            }
+            check(stop)?;
+            Ok((tracks, info))
         })
     }
 
@@ -556,27 +552,18 @@ impl Engine {
     ) -> Result<(), String> {
         let rate = source.rate();
         let samples = source.frames();
-        self.with_context_evaluator(
-            rate,
-            Some(rate),
-            stop,
-            None,
-            None,
-            None,
-            None,
-            |evaluate| {
-                process_context_slice(
-                    samples,
-                    rate,
-                    range,
-                    stop,
-                    |window| source.read_range(window, stop),
-                    progress,
-                    save,
-                    evaluate,
-                )
-            },
-        )
+        self.with_context_evaluator(rate, Some(rate), stop, None, None, None, None, |evaluate| {
+            process_context_slice(
+                samples,
+                rate,
+                range,
+                stop,
+                |window| source.read_range(window, stop),
+                progress,
+                save,
+                evaluate,
+            )
+        })
     }
 }
 
@@ -873,7 +860,12 @@ mod tests {
         for range in [0..0, 3..4] {
             assert!(
                 process_context_slice(
-                    samples, rate, range, &stop, read, |_| {},
+                    samples,
+                    rate,
+                    range,
+                    &stop,
+                    read,
+                    |_| {},
                     |_, _, _, _| panic!("invalid range may not publish"),
                     &mut evaluate,
                 )
@@ -883,7 +875,12 @@ mod tests {
         stop.store(true, Ordering::Release);
         assert!(
             process_context_slice(
-                samples, rate, 0..1, &stop, read, |_| {},
+                samples,
+                rate,
+                0..1,
+                &stop,
+                read,
+                |_| {},
                 |_, _, _, _| panic!("cancelled partition may not publish"),
                 &mut evaluate,
             )

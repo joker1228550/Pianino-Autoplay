@@ -61,13 +61,7 @@ impl Segments for Reader {
         self.identity.decode(index, pcm, &raw).map(Some)
     }
 
-    fn save(
-        &mut self,
-        _: usize,
-        _: [u8; 32],
-        _: &[Track],
-        _: &SegmentInfo,
-    ) -> Result<(), String> {
+    fn save(&mut self, _: usize, _: [u8; 32], _: &[Track], _: &SegmentInfo) -> Result<(), String> {
         Err(BAD.into())
     }
 }
@@ -110,7 +104,10 @@ fn slice(
         },
         |index, pcm, tracks, info| {
             let data = identity.encode(index, pcm, tracks, info)?;
-            total = total.checked_add(data.len() as u64).filter(|n| *n <= MAX_TOTAL).ok_or(BAD)?;
+            total = total
+                .checked_add(data.len() as u64)
+                .filter(|n| *n <= MAX_TOTAL)
+                .ok_or(BAD)?;
             publish(&output.join(block_name(index)), &data, stop)
         },
     )?;
@@ -125,7 +122,12 @@ fn slice(
     Ok(0)
 }
 
-fn assemble(input: &Path, directory: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
+fn assemble(
+    input: &Path,
+    directory: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
     if output.try_exists().map_err(|_| BUSY)? {
         return Err(BUSY.into());
     }
@@ -155,7 +157,10 @@ fn assemble(input: &Path, directory: &Path, output: &Path, stop: &AtomicBool) ->
         {
             return Err(BAD.into());
         }
-        bytes = bytes.checked_add(meta.len()).filter(|n| *n <= MAX_TOTAL).ok_or(BAD)?;
+        bytes = bytes
+            .checked_add(meta.len())
+            .filter(|n| *n <= MAX_TOTAL)
+            .ok_or(BAD)?;
     }
     if !expected.is_empty() {
         return Err(BAD.into());
@@ -189,16 +194,25 @@ pub(super) fn dispatch(args: &[OsString]) -> Option<Result<u8, String>> {
                 return Err(BAD.into());
             };
             let index = |s: &OsString| -> Result<usize, String> {
-                s.to_str().and_then(|v| v.parse().ok()).ok_or_else(|| BAD.into())
+                s.to_str()
+                    .and_then(|v| v.parse().ok())
+                    .ok_or_else(|| BAD.into())
             };
             slice(
-                Path::new(models), Path::new(input), Path::new(output),
-                index(first)?, index(end)?, &stop,
+                Path::new(models),
+                Path::new(input),
+                Path::new(output),
+                index(first)?,
+                index(end)?,
+                &stop,
             )
         })()),
         "--dettato-native-context-assemble" => Some(match args {
             [_, input, directory, output] => assemble(
-                Path::new(input), Path::new(directory), Path::new(output), &stop,
+                Path::new(input),
+                Path::new(directory),
+                Path::new(output),
+                &stop,
             ),
             _ => Err(BAD.into()),
         }),
