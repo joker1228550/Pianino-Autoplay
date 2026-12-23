@@ -63,6 +63,7 @@ jobs:
           set -euo pipefail
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider:: -- --test-threads=1 | tee uia-authority-evidence/native.log
           grep -F 'native_pattern_change_revokes_old_com_provider ... ok' uia-authority-evidence/native.log
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' uia-authority-evidence/native.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
