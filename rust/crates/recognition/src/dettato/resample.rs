@@ -11,6 +11,9 @@ const MAX_SAMPLES: usize = 25 * 192_000;
 const MAX_TAPS: usize = 4096;
 const BETA: f64 = 10.5;
 
+#[path = "resample/phase_cache.rs"]
+mod phase_cache;
+
 fn i0(x: f64) -> f64 {
     let a = x * x / 4.;
     let (mut term, mut sum) = (1., 1.);
@@ -120,6 +123,7 @@ pub struct RangeRate {
     source_frames: usize,
     frames: usize,
     kernel: Kernel,
+    phases: Option<phase_cache::PhaseCache>,
 }
 
 impl RangeRate {
@@ -147,6 +151,7 @@ impl RangeRate {
         let rounded = q + u128::from(remainder * 2 > d || (remainder * 2 == d && q % 2 == 1));
         let frames = usize::try_from(rounded.max(1)).map_err(|_| INVALID)?;
         let kernel = Kernel::new(f64::from(input) / f64::from(output), stop)?;
+        let phases = phase_cache::PhaseCache::new(&kernel, input, output, frames, stop)?;
         check(stop)?;
         Ok(Self {
             input,
@@ -154,6 +159,7 @@ impl RangeRate {
             source_frames,
             frames,
             kernel,
+            phases,
         })
     }
 
@@ -219,6 +225,17 @@ impl RangeRate {
         dst: &mut [f32],
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        self.render_mode(start, pcm, dst, self.phases.as_ref(), stop)
+    }
+
+    fn render_mode(
+        &self,
+        start: usize,
+        pcm: &[f32],
+        dst: &mut [f32],
+        phases: Option<&phase_cache::PhaseCache>,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         dst.fill(0.);
         let result = (|| {
             check(stop)?;
@@ -230,8 +247,15 @@ impl RangeRate {
                 if i % 128 == 0 {
                     check(stop)?;
                 }
-                let (base, fraction) = self.position(start + i);
-                *value = self.kernel.sample_at(pcm, base - window.start, fraction);
+                let index = start + i;
+                *value = if let Some(phases) = phases {
+                    // The cached period is indexed by the absolute output
+                    // clock, never by the beginning of this read/seek.
+                    phases.sample(pcm, window.start, index)
+                } else {
+                    let (base, fraction) = self.position(index);
+                    self.kernel.sample_at(pcm, base - window.start, fraction)
+                };
                 if !value.is_finite() {
                     return Err(INVALID.into());
                 }
