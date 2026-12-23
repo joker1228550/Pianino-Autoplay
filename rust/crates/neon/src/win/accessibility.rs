@@ -6,9 +6,7 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{
-    CaptureKind, CapturePolicy, EventValue, PollStamp, Published, Ticket,
-};
+use crate::accessibility::{CaptureKind, CapturePolicy, EventValue, PollStamp, Published, Ticket};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
@@ -200,7 +198,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         let old = std::mem::take(&mut r.frame.scene);
         let previous_serial = state.serial_ceiling();
         if !state.publish(frame.scene.clone()) {
-            r.retired.extend(std::mem::take(&mut r.objects).into_values());
+            r.retired
+                .extend(std::mem::take(&mut r.objects).into_values());
             r.pending.clear();
             r.focus = None;
             r.events.clear();
@@ -260,7 +259,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 (30008, before.focused != node.focused),
                 (30022, before.offscreen != node.offscreen),
                 (30045, before.value != node.value),
-                (30047, before.range.map(|r| r.value) != node.range.map(|r| r.value)),
+                (
+                    30047,
+                    before.range.map(|r| r.value) != node.range.map(|r| r.value),
+                ),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
                 (30061, before.selection_required != node.selection_required),
@@ -279,20 +281,42 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 (30007, before.shortcut != node.shortcut),
                 (30009, before.focusable != node.focusable),
                 (30013, before.help != node.help),
-                (30046, node.value.is_some() && before.read_only != node.read_only),
-                (30048, node.range.is_some() && before.read_only != node.read_only),
-                (30049, before.range.map(|r| r.min) != node.range.map(|r| r.min)),
-                (30050, before.range.map(|r| r.max) != node.range.map(|r| r.max)),
-                (30051, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
-                (30052, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
+                (
+                    30046,
+                    node.value.is_some() && before.read_only != node.read_only,
+                ),
+                (
+                    30048,
+                    node.range.is_some() && before.read_only != node.read_only,
+                ),
+                (
+                    30049,
+                    before.range.map(|r| r.min) != node.range.map(|r| r.min),
+                ),
+                (
+                    30050,
+                    before.range.map(|r| r.max) != node.range.map(|r| r.max),
+                ),
+                (
+                    30051,
+                    before.range.map(|r| r.step) != node.range.map(|r| r.step),
+                ),
+                (
+                    30052,
+                    before.range.map(|r| r.step) != node.range.map(|r| r.step),
+                ),
                 (30060, before.multiple != node.multiple),
             ];
             for (property, changed) in changes {
-                if changed && r.events.len() < 128
-                    && let (Some(a), Some(b)) =
-                        (EventValue::read(before, property), EventValue::read(node, property))
+                if changed
+                    && r.events.len() < 128
+                    && let (Some(a), Some(b)) = (
+                        EventValue::read(before, property),
+                        EventValue::read(node, property),
+                    )
                 {
-                    r.events.push(Event::Property(ticket.clone(), Box::new((a, b)), property));
+                    r.events
+                        .push(Event::Property(ticket.clone(), Box::new((a, b)), property));
                 }
             }
             if before.selected != node.selected
@@ -305,7 +329,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        r.pending.retain(|request| state.resolve(&request.ticket).is_some());
+        r.pending
+            .retain(|request| state.resolve(&request.ticket).is_some());
         let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
         let stale: Vec<_> = r
             .objects
@@ -418,7 +443,11 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
             // PostMessage is asynchronous; the newly queued request is
             // still the tail on this STA. A rejected Invoke must not run later.
             RUNTIME.with(|slot| {
-                if let Some(r) = slot.borrow_mut().as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) {
+                if let Some(r) = slot
+                    .borrow_mut()
+                    .as_mut()
+                    .filter(|r| Arc::ptr_eq(&r.bridge, bridge))
+                {
                     r.pending.pop_back();
                 }
             });

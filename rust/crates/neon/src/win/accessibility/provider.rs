@@ -349,7 +349,9 @@ extern "system" fn navigate(p: *mut Interface, direction: i32, out: *mut *mut In
         let ticket = o.bridge.lock().related(&o.ticket, direction as usize);
         write(
             out,
-            ticket.map_or(null_mut(), |t| super::reference(&o.bridge, &t, FRAGMENT_SLOT)),
+            ticket.map_or(null_mut(), |t| {
+                super::reference(&o.bridge, &t, FRAGMENT_SLOT)
+            }),
         )
     })
 }
@@ -824,7 +826,10 @@ mod tests {
         assert_eq!(pattern(old_simple, 10015, &mut out), UNAVAILABLE);
         assert!(out.is_null());
         let current = create(bridge.clone(), new_ticket, &changed);
-        assert_eq!(pattern(interface(current, SIMPLE_SLOT), 10015, &mut out), OK);
+        assert_eq!(
+            pattern(interface(current, SIMPLE_SLOT), 10015, &mut out),
+            OK
+        );
         assert!(!out.is_null());
         release_interface(out);
         release_owner(current);

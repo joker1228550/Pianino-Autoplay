@@ -864,12 +864,30 @@ mod tests {
             max: 100.,
             step: 2.,
         });
-        assert_eq!(EventValue::read(&node, 30045), Some(EventValue::Text("typed text".into())));
-        assert_eq!(EventValue::read(&node, 30013), Some(EventValue::Text("help".into())));
-        assert_eq!(EventValue::read(&node, 30007), Some(EventValue::Text("F3".into())));
-        assert_eq!(EventValue::read(&node, 30047), Some(EventValue::Number(12.)));
-        assert_eq!(EventValue::read(&node, 30050), Some(EventValue::Number(100.)));
-        assert_eq!(EventValue::read(&node, 30051), Some(EventValue::Number(10.)));
+        assert_eq!(
+            EventValue::read(&node, 30045),
+            Some(EventValue::Text("typed text".into()))
+        );
+        assert_eq!(
+            EventValue::read(&node, 30013),
+            Some(EventValue::Text("help".into()))
+        );
+        assert_eq!(
+            EventValue::read(&node, 30007),
+            Some(EventValue::Text("F3".into()))
+        );
+        assert_eq!(
+            EventValue::read(&node, 30047),
+            Some(EventValue::Number(12.))
+        );
+        assert_eq!(
+            EventValue::read(&node, 30050),
+            Some(EventValue::Number(100.))
+        );
+        assert_eq!(
+            EventValue::read(&node, 30051),
+            Some(EventValue::Number(10.))
+        );
         assert_eq!(EventValue::read(&node, 30086), None);
         assert_eq!(EventValue::read(&node, 123), None);
     }
@@ -880,7 +898,8 @@ mod tests {
         use std::time::Instant;
         let mut s = scene("large-library");
         for i in 0..10_000 {
-            s.nodes.push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
+            s.nodes
+                .push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
         }
         let mut tree = Published::default();
         assert!(tree.publish(s.clone()));
