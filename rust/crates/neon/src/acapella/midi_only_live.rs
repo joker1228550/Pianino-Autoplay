@@ -529,7 +529,10 @@ mod tests {
         let final_state = control.read();
         assert!(final_state.cleanup_confirmed);
         assert!(!final_state.completed);
-        assert_eq!(final_state.error.as_deref(), Some("fixture popup owner lost"));
+        assert_eq!(
+            final_state.error.as_deref(),
+            Some("fixture popup owner lost")
+        );
     }
 
     #[test]
