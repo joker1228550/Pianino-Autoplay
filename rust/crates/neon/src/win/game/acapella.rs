@@ -725,7 +725,11 @@ impl Panel {
                     Ok(job) => {
                         self.preview = Some(job);
                         self.close_gate = Some(gate);
-                        self.page = if cable { Page::Calibration } else { Page::Settings };
+                        self.page = if cable {
+                            Page::Calibration
+                        } else {
+                            Page::Settings
+                        };
                         1
                     }
                     Err(error) => {
