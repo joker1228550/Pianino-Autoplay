@@ -20,7 +20,6 @@ import wave
 
 import dettato_eval as ev
 from dettato_queue_acceptance import command, env, immutable_files, values
-from recognition_input_efficiency import memory, cpu_time
 
 RATE, SECONDS, OFFSET = 44100, 1800, 5
 FRAMES = RATE * SECONDS
@@ -175,6 +174,7 @@ def inventory(cache):
 def owned(evidence, name, argv, deadline, interrupt=None):
     """Observe actual native Windows counters, kill only the child we own."""
     require(os.name == "nt", "Actual long gate is Windows only")
+    from recognition_input_efficiency import memory, cpu_time
     out, err = evidence / (name+".stdout.txt"), evidence / (name+".stderr.txt")
     started = time.perf_counter_ns()
     peak, stopped = 0, False
@@ -193,7 +193,6 @@ def owned(evidence, name, argv, deadline, interrupt=None):
                         break
                 time.sleep(.10)
             code = child.wait(timeout=30)
-            peak = max(peak, memory(int(child._handle)))
             cpu = cpu_time(int(child._handle))
         finally:
             if child.poll() is None:
