@@ -1,0 +1,55 @@
+name: Pianino T18 T22 actual JOB-4 original-weight parity with tested Portable
+on:
+  push:
+    branches: ['verification/current-job4-original-tail-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Retrieve previous exact successful native Portable without rebuilding it
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51434715510
+          name: windows-piano-proof-51434715510-1
+          path: prior-tested
+      - name: Build current exact worker and verify original model inputs
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B baseline/tools/dettato_queue_acceptance.py self-test
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile
+      - name: Actual selected immutable JOB-4 options, two graph segments, quiet tail and detached export
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/dettato_job4_tail_parity.py prior-tested rust/target/release/pianino-profile.exe "$RUNNER_TEMP/job4-tail" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: job4-original-tail-parity
+          path: ${{ runner.temp }}/job4-tail/proof/
+          retention-days: 14
