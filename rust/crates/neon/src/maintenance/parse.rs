@@ -185,6 +185,33 @@ pub(super) fn plan(selection: Selection, text: &str) -> Result<CleanupPlan> {
     })
 }
 
+pub(super) fn review(selection: Selection, text: &str) -> Result<StorageReview> {
+    if text.len() > REPORT_LIMIT {
+        return Err(ReportError::TooLarge);
+    }
+    if !text.is_ascii() || text.contains(['\r', '\0']) {
+        return Err(ReportError::Malformed);
+    }
+    let text = text
+        .strip_prefix("PIANINO-STORAGE-REVIEW-1\nusage.bytes=")
+        .ok_or(ReportError::Malformed)?;
+    let (usage_len, text) = text.split_once('\n').ok_or(ReportError::Malformed)?;
+    let (plan_len, payload) = text
+        .strip_prefix("plan.bytes=")
+        .and_then(|tail| tail.split_once('\n'))
+        .ok_or(ReportError::Malformed)?;
+    let usage_len = number(usage_len, REPORT_LIMIT as u64)? as usize;
+    let plan_len = number(plan_len, REPORT_LIMIT as u64)? as usize;
+    if usage_len == 0 || plan_len == 0 || usage_len + plan_len != payload.len() {
+        return Err(ReportError::Malformed);
+    }
+    let (usage_text, plan_text) = payload.split_at(usage_len);
+    Ok(StorageReview {
+        usage: usage(Mode::LegacyPortable, usage_text)?,
+        plan: plan(selection, plan_text)?,
+    })
+}
+
 // The plan exposes category aggregates, not individual paths or sizes. For
 // a removed subset, determine whether its byte count is possible within
 // those aggregates and the existing per-file bounds. At most 4097 splits.
