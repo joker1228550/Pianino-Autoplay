@@ -19,7 +19,42 @@ struct Bridge {
     thread: u32,
     state: Mutex<Published>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
+    ci_lifetime: Option<Lifetime>,
 }
+
+#[derive(Default)]
+struct Lifetime {
+    created: std::sync::atomic::AtomicUsize,
+    dropped: std::sync::atomic::AtomicUsize,
+    disconnected: std::sync::atomic::AtomicUsize,
+    disconnect_failed: std::sync::atomic::AtomicUsize,
+    last_disconnect_error: std::sync::atomic::AtomicI32,
+    idle: std::sync::atomic::AtomicUsize,
+    deferred: std::sync::atomic::AtomicUsize,
+    wake_only: std::sync::atomic::AtomicUsize,
+    batch: std::sync::atomic::AtomicUsize,
+    listener: std::sync::atomic::AtomicUsize,
+}
+
+impl Lifetime {
+    fn count(&self, key: usize) -> isize {
+        use std::sync::atomic::Ordering::Relaxed;
+        match key {
+            984 => self.created.load(Relaxed) as isize,
+            985 => self.dropped.load(Relaxed) as isize,
+            986 => self.disconnected.load(Relaxed) as isize,
+            987 => self.disconnect_failed.load(Relaxed) as isize,
+            990 => self.last_disconnect_error.load(Relaxed) as isize,
+            1004 => self.idle.load(Relaxed) as isize,
+            1005 => self.deferred.load(Relaxed) as isize,
+            1006 => self.wake_only.load(Relaxed) as isize,
+            1007 => self.batch.load(Relaxed) as isize,
+            1008 => self.listener.load(Relaxed) as isize,
+            _ => -1,
+        }
+    }
+}
+
 #[derive(Default)]
 struct CallbackTrace {
     counts: [u32; 4],
@@ -148,6 +183,26 @@ pub struct Frame(Option<scene::Frame>);
 
 /// Read-only diagnostics for --ci. Counts actual live provider callbacks;
 /// normal application instances allocate no trace and expose no metric route.
+pub(super) fn ci_lifetime_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(r) = owner.as_ref() else {
+            return -1;
+        };
+        let Some(trace) = &r.bridge.ci_lifetime else {
+            return -1;
+        };
+        match key {
+            988 => r.objects.len() as isize,
+            989 => r.retired.len() as isize,
+            _ => trace.count(key),
+        }
+    })
+}
+
+/// CI-only callback trace for the current owner.
 pub(super) fn ci_callback_metric(key: usize) -> isize {
     RUNTIME.with(|slot| {
         let Ok(owner) = slot.try_borrow() else {
@@ -214,6 +269,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
+        ci_lifetime: frame.ci.then(Lifetime::default),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -772,12 +828,16 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
     }
 }
 pub fn flush() {
-    // An idle paint/timer has no native events or provider retirement.
-    // Avoid entering UIAutomationCore unless actual work exists.
+    use std::sync::atomic::Ordering::Relaxed;
     let work_pending = RUNTIME.with(|slot| {
         slot.try_borrow().ok().is_some_and(|owner| {
             owner.as_ref().is_some_and(|r| {
-                !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty()
+                let pending =
+                    !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty();
+                if !pending && let Some(trace) = &r.bridge.ci_lifetime {
+                    trace.idle.fetch_add(1, Relaxed);
+                }
+                pending
             })
         })
     });
@@ -787,11 +847,25 @@ pub fn flush() {
     // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
     // modal dispatch leaves maintenance queued until the outer pump returns.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
+        RUNTIME.with(|slot| {
+            if let Ok(owner) = slot.try_borrow()
+                && let Some(trace) = owner.as_ref().and_then(|r| r.bridge.ci_lifetime.as_ref())
+            {
+                trace.deferred.fetch_add(1, Relaxed);
+            }
+        });
         return;
     }
     let work = RUNTIME.with(|slot| {
         let mut owner = slot.borrow_mut();
         let r = owner.as_mut()?;
+        if let Some(trace) = &r.bridge.ci_lifetime {
+            if r.events.is_empty() && r.retired.is_empty() {
+                trace.wake_only.fetch_add(1, Relaxed);
+            } else {
+                trace.batch.fetch_add(1, Relaxed);
+            }
+        }
         Some((
             r.bridge.clone(),
             std::mem::take(&mut r.events),
@@ -814,7 +888,13 @@ pub fn flush() {
             ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
         }
     }
-    if events.is_empty() || unsafe { ffi::UiaClientsAreListening() } == 0 {
+    if events.is_empty() {
+        return;
+    }
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace.listener.fetch_add(1, Relaxed);
+    }
+    if unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
     }
     for event in events {

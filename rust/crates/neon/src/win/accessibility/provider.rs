@@ -98,6 +98,9 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&text::TEXT_VT as *const TextVtable).cast(),
     ];
     let mask = node.provider_mask();
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace.created.fetch_add(1, Ordering::Relaxed);
+    }
     let mut value = Box::new(Object {
         interfaces: std::array::from_fn(|i| Interface {
             vtable: tables[i],
@@ -136,8 +139,16 @@ pub(super) fn disconnect_owner(ptr: *mut Object) {
         return;
     };
     o.disconnecting.store(true, Ordering::Release);
-    unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
+    let result = unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
     o.disconnecting.store(false, Ordering::Release);
+    if let Some(trace) = &o.bridge.ci_lifetime {
+        if result < 0 {
+            trace.disconnect_failed.fetch_add(1, Ordering::Relaxed);
+            trace.last_disconnect_error.store(result, Ordering::Relaxed);
+        } else {
+            trace.disconnected.fetch_add(1, Ordering::Relaxed);
+        }
+    }
     release_owner(ptr);
 }
 
@@ -157,6 +168,9 @@ extern "system" fn release(p: *mut Interface) -> u32 {
     let left = o.references.fetch_sub(1, Ordering::Release) - 1;
     if left == 0 {
         std::sync::atomic::fence(Ordering::Acquire);
+        if let Some(trace) = &o.bridge.ci_lifetime {
+            trace.dropped.fetch_add(1, Ordering::Relaxed);
+        }
         // SAFETY: this was the final strong COM reference. All fields contain
         // owned data; destruction needs neither the window nor the STA.
         unsafe {
@@ -894,6 +908,7 @@ mod tests {
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
                 ci_callbacks: None,
+                ci_lifetime: None,
             }),
             ticket,
             node,
