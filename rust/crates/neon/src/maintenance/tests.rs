@@ -483,3 +483,37 @@ fn refusal_and_diagnostic_text_never_become_a_zero_removal_success() {
     }
     assert!(CleanupOutcome::parse(&p, &format!("{FULL_RESULT}error=write-failed\n")).is_err());
 }
+
+#[test]
+fn combined_storage_review_requires_both_complete_canonical_reports() {
+    let selection = Selection::PagesAndCovers;
+    let wire = StorageReview::frame(selection, LEGACY_USAGE, PLAN).unwrap();
+    let review = StorageReview::parse(selection, &wire).unwrap();
+    assert_eq!(review.usage, Usage::parse(Mode::LegacyPortable, LEGACY_USAGE).unwrap());
+    assert_eq!(review.plan, plan());
+    assert!(StorageReview::parse(Selection::Pages, &wire).is_err());
+    assert!(StorageReview::frame(selection, NATIVE_USAGE, PLAN).is_err());
+    assert!(StorageReview::frame(selection, LEGACY_USAGE, "bad").is_err());
+    for end in 0..wire.len() {
+        assert!(StorageReview::parse(selection, &wire[..end]).is_err());
+    }
+    for bad in [
+        format!("{wire}\n"),
+        wire.replace("usage.bytes=", "usage.bytes=0"),
+        wire.replace("plan.bytes=", "plan.bytes=+"),
+        wire.replace("plan.bytes=", "unknown.bytes="),
+        wire.replace("writes=none", "writes=delete"),
+        wire.replace("total.files=43", "total.files=44"),
+        wire.replace("eligible.files=5", "eligible.files=6"),
+        wire.replace("scope=legacy-portable-default", "scope=other-profile"),
+        wire.replace("PIANINO-STORAGE-REVIEW-1", "PIANINO-STORAGE-REVIEW-2"),
+        wire.replace("complete=false", "complete=true"),
+        wire.replace("category=catalog-cache", "category=private-name"),
+    ] {
+        assert!(StorageReview::parse(selection, &bad).is_err(), "accepted {bad}");
+    }
+    assert_eq!(
+        StorageReview::parse(selection, &"x".repeat(REPORT_LIMIT + 1)),
+        Err(ReportError::TooLarge)
+    );
+}

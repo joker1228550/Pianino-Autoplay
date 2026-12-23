@@ -296,6 +296,42 @@ impl CleanupPlan {
     }
 }
 
+/// Read-only usage and a selected cleanup preview from one owned child.
+/// Both nested V1 reports retain their original validation. This is not
+/// an atomic filesystem snapshot and does not authorize removal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StorageReview {
+    pub usage: Usage,
+    pub plan: CleanupPlan,
+}
+
+impl StorageReview {
+    pub fn parse(selection: Selection, text: &str) -> Result<Self, ReportError> {
+        parse::review(selection, text)
+    }
+
+    /// Frame two complete legacy reports only after validating both.
+    pub fn frame(selection: Selection, usage: &str, plan: &str) -> Result<String, ReportError> {
+        let header = format!(
+            "PIANINO-STORAGE-REVIEW-1\nusage.bytes={}\nplan.bytes={}\n",
+            usage.len(),
+            plan.len()
+        );
+        let total = header
+            .len()
+            .checked_add(usage.len())
+            .and_then(|size| size.checked_add(plan.len()))
+            .filter(|&size| size <= REPORT_LIMIT)
+            .ok_or(ReportError::TooLarge)?;
+        let mut out = String::with_capacity(total);
+        out.push_str(&header);
+        out.push_str(usage);
+        out.push_str(plan);
+        Self::parse(selection, &out)?;
+        Ok(out)
+    }
+}
+
 /// A complete preflight and a measured execution receipt, not necessarily
 /// successful cleanup. Always inspect cancelled/interrupted/skips/failures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

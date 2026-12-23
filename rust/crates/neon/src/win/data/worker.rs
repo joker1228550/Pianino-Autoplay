@@ -2,7 +2,7 @@
 //! holds only an immutable request and an atomic cancellation request.
 use super::process::Process;
 use pianino_neon::maintenance::{
-    CleanupOutcome, CleanupPlan, Mode, REPORT_LIMIT, Selection, Usage,
+    CleanupOutcome, CleanupPlan, Mode, REPORT_LIMIT, Selection, StorageReview, Usage,
 };
 use std::{
     ffi::OsString,
@@ -165,34 +165,39 @@ fn run(exe: &Path, request: &Request, stop: &Arc<AtomicBool>) -> Result<Reply, S
     let root_id = identity(&scope.root)?;
     match request {
         Request::Inspect(_) => {
-            let args = vec![
-                "--storage-usage".into(),
-                scope.root.clone().into_os_string(),
-                scope.mode.argument().into(),
-            ];
-            let Some(text) = invoke(exe, &args, stop, None)? else {
-                return Ok(Reply::ScanCancelled);
-            };
-            let usage = Usage::parse(scope.mode, &text).map_err(|_| BAD)?;
-            let reviewed =
+            let (usage, reviewed) =
                 if let (Mode::LegacyPortable, Some(selection)) = (scope.mode, scope.selection) {
                     let args = vec![
-                        "--plan-cache-cleanup".into(),
+                        "--review-cache-cleanup".into(),
                         scope.root.clone().into_os_string(),
                         selection.argument().into(),
                     ];
                     let Some(text) = invoke(exe, &args, stop, None)? else {
                         return Ok(Reply::ScanCancelled);
                     };
-                    let plan = CleanupPlan::parse(selection, &text).map_err(|_| BAD)?;
-                    Some(Reviewed {
-                        scope: scope.clone(),
-                        identity: root_id.clone(),
-                        plan,
-                    })
+                    let review = StorageReview::parse(selection, &text).map_err(|_| BAD)?;
+                    (
+                        review.usage,
+                        Some(Reviewed {
+                            scope: scope.clone(),
+                            identity: root_id.clone(),
+                            plan: review.plan,
+                        }),
+                    )
                 } else {
-                    None
+                    let args = vec![
+                        "--storage-usage".into(),
+                        scope.root.clone().into_os_string(),
+                        scope.mode.argument().into(),
+                    ];
+                    let Some(text) = invoke(exe, &args, stop, None)? else {
+                        return Ok(Reply::ScanCancelled);
+                    };
+                    (Usage::parse(scope.mode, &text).map_err(|_| BAD)?, None)
                 };
+            if stop.load(Ordering::Acquire) {
+                return Ok(Reply::ScanCancelled);
+            }
             if identity(&scope.root)? != root_id {
                 return Err("Выбранная область изменилась во время расчёта.".into());
             }

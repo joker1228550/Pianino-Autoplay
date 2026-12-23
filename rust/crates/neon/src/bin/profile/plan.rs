@@ -691,7 +691,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--export-diagnostics" if args.len() == 7 => 7,
         "--export-diagnostics" => 6,
         "--check-diagnostics" => 3,
-        "--storage-usage" | "--plan-cache-cleanup" => 3,
+        "--storage-usage" | "--plan-cache-cleanup" | "--review-cache-cleanup" => 3,
         "--list-legacy-versions-v1" => 3,
         "--apply-cache-cleanup" => 5,
         "--init-switch-lab" | "--plan-legacy-draft" | "--plan-legacy-draft-v2" => 2,
@@ -771,6 +771,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--check-audio-evidence" => audio_evidence::check(path, text(2)?),
         "--storage-usage" => storage::report(path, text(2)?),
         "--plan-cache-cleanup" => cache_cleanup::plan(path, text(2)?),
+        "--review-cache-cleanup" => cache_cleanup::review(path, text(2)?),
         "--apply-cache-cleanup" => {
             let cancel = (args[4] != "-").then(|| Path::new(&args[4]));
             cache_cleanup::apply(path, text(2)?, text(3)?, cancel)
