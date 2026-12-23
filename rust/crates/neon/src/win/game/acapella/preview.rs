@@ -64,7 +64,10 @@ fn final_join(
     match joined {
         Ok(result) if confirmed => (true, result),
         Ok(Err(error)) => (false, Err(error)),
-        Ok(Ok(())) => (false, Err("Очистка аудиовыхода P09 не подтверждена.".into())),
+        Ok(Ok(())) => (
+            false,
+            Err("Очистка аудиовыхода P09 не подтверждена.".into()),
+        ),
         Err(_) => (false, Err("Предпрослушивание прервалось.".into())),
     }
 }
@@ -376,7 +379,10 @@ impl Job {
             return (false, Err("Предпрослушивание ещё завершает работу.".into()));
         }
         let joined = self.thread.take().expect("finished preview").join();
-        final_join(self.control.cleanup_confirmed.load(Ordering::Acquire), joined)
+        final_join(
+            self.control.cleanup_confirmed.load(Ordering::Acquire),
+            joined,
+        )
     }
 }
 
@@ -528,11 +534,13 @@ mod tests {
         assert!(flag.load(Ordering::Acquire));
         assert!(owned_result(&flag, || panic!("outside reset")).is_err());
         assert!(!flag.load(Ordering::Acquire));
-        assert!(finish_marker(&flag, Ok(()), |clean| {
-            assert!(!clean);
-            Err("uncertain")
-        })
-        .is_err());
+        assert!(
+            finish_marker(&flag, Ok(()), |clean| {
+                assert!(!clean);
+                Err("uncertain")
+            })
+            .is_err()
+        );
     }
 
     #[test]
