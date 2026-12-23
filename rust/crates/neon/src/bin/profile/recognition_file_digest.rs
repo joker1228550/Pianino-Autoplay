@@ -63,6 +63,62 @@ impl FileDigest {
     }
 }
 
+/// Reusable SHA-256 owner for one verified image. Native failures are
+/// terminal for this owner; only initial provider admission may fall back.
+pub(super) struct BlockDigest {
+    #[cfg(windows)]
+    native: Option<windows::Hash>,
+    #[cfg(windows)]
+    failed: bool,
+}
+
+impl BlockDigest {
+    pub(super) fn new(expected: u64) -> Self {
+        #[cfg(windows)]
+        if expected >= BULK_MIN
+            && let Ok(native) = windows::Hash::new_reusable()
+        {
+            return Self {
+                native: Some(native),
+                failed: false,
+            };
+        }
+        let _ = expected;
+        Self::portable()
+    }
+
+    pub(super) fn portable() -> Self {
+        Self {
+            #[cfg(windows)]
+            native: None,
+            #[cfg(windows)]
+            failed: false,
+        }
+    }
+
+    pub(super) fn digest(&mut self, bytes: &[u8]) -> io::Result<[u8; 32]> {
+        #[cfg(windows)]
+        {
+            if self.failed {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            if let Some(native) = &mut self.native {
+                let result = native
+                    .update(bytes)
+                    .and_then(|()| native.finish_in_place());
+                self.failed = result.is_err();
+                return result;
+            }
+        }
+        Ok(pianino_midi::project_file::sha256(bytes))
+    }
+
+    #[cfg(all(windows, test))]
+    pub(super) fn uses_system(&self) -> bool {
+        self.native.is_some()
+    }
+}
+
 pub(super) fn digest_reader(
     mut input: impl Read,
     expected: u64,
@@ -134,6 +190,15 @@ mod windows {
 
     impl Hash {
         pub(super) fn new() -> io::Result<Self> {
+            Self::open(0)
+        }
+
+        pub(super) fn new_reusable() -> io::Result<Self> {
+            // BCRYPT_HASH_REUSABLE_FLAG (Windows 8+).
+            Self::open(0x20)
+        }
+
+        fn open(flags: u32) -> io::Result<Self> {
             const SHA256: [u16; 7] = [83, 72, 65, 50, 53, 54, 0];
             let mut result = Self {
                 algorithm: null_mut(),
@@ -147,7 +212,7 @@ mod windows {
                     &mut result.algorithm,
                     SHA256.as_ptr(),
                     std::ptr::null(),
-                    0,
+                    flags,
                 ))?;
                 if result.algorithm.is_null() {
                     return Err(io::ErrorKind::InvalidData.into());
@@ -159,7 +224,7 @@ mod windows {
                     0,
                     std::ptr::null(),
                     0,
-                    0,
+                    flags,
                 ))?;
             }
             if result.hash.is_null() {
@@ -177,7 +242,11 @@ mod windows {
             Ok(())
         }
 
-        pub(super) fn finish(self) -> io::Result<[u8; 32]> {
+        pub(super) fn finish(mut self) -> io::Result<[u8; 32]> {
+            self.finish_in_place()
+        }
+
+        pub(super) fn finish_in_place(&mut self) -> io::Result<[u8; 32]> {
             let mut output = [0u8; 32];
             // SAFETY: SHA256 has a fixed 32-byte output. The owning
             // hash and algorithm remain alive until after this call.
@@ -223,6 +292,27 @@ mod tests {
             }
         }
         assert!(digest_reader(&bytes[..], bytes.len() as u64, &AtomicBool::new(true)).is_err());
+    }
+
+    #[test]
+    fn reusable_block_digest_is_independent_across_lengths_and_content() {
+        let mut candidate = BlockDigest::new(16 * 1024 * 1024);
+        #[cfg(windows)]
+        assert!(candidate.uses_system(), "native reusable CNG required on Windows CI");
+        let mut portable = BlockDigest::portable();
+        let mut data = vec![0u8; 65_537];
+        let mut state = 0x3b27a139u32;
+        for i in 0..257 {
+            for b in &mut data {
+                state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                *b = (state >> 24) as u8;
+            }
+            let n = [0, 1, 55, 56, 63, 64, 65, 65535, 65536, 65537][i % 10];
+            let expected = sha256(&data[..n]);
+            assert_eq!(candidate.digest(&data[..n]).unwrap(), expected);
+            assert_eq!(portable.digest(&data[..n]).unwrap(), expected);
+            assert_eq!(candidate.digest(b"abc").unwrap(), sha256(b"abc"));
+        }
     }
 
     #[cfg(windows)]
