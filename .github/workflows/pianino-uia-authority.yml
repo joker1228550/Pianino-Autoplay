@@ -49,11 +49,13 @@ jobs:
           set -euo pipefail
           mkdir -p uia-authority-evidence
           cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests -- --test-threads=1 | tee uia-authority-evidence/core.log
-          for name in parent_generation_and_pattern_changes_revoke_descendants_only indexed_navigation_matches_original_scan_after_reorder_and_close precise_property_payloads_exclude_unrelated_node_data; do
+          for name in parent_generation_and_pattern_changes_revoke_descendants_only indexed_navigation_matches_original_scan_after_reorder_and_close precise_property_payloads_exclude_unrelated_node_data stable_publication_reuses_index_and_returns_exact_old_scene stable_path_never_bypasses_invalid_geometry_or_serial_exhaustion; do
             grep -F "$name ... ok" uia-authority-evidence/core.log
           done
           cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_exact_indexed_navigation -- --ignored --nocapture 2>&1 | tee uia-authority-evidence/navigation.log
           grep -E '^PN_UIA_NAV_RESULT .*exact=true' uia-authority-evidence/navigation.log
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_exact_stable_publication -- --ignored --nocapture 2>&1 | tee uia-authority-evidence/publication.log
+          grep -E '^PN_UIA_PUBLISH_RESULT .*exact=true' uia-authority-evidence/publication.log
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - name: Windows COM authority and native pattern regression
         if: runner.os == 'Windows'

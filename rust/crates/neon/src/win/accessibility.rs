@@ -202,7 +202,7 @@ pub fn capture(hwnd: Handle, app: &App) -> Frame {
     Frame(capture.then(|| scene::build(hwnd, app)))
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     let (mut kind, mut qualifier) = (0, 0);
@@ -212,7 +212,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         return;
     }
     let mut state = Published::default();
-    if !state.publish(frame.scene.clone()) {
+    if !state.publish(std::mem::take(&mut frame.scene)) {
         return;
     }
     let bridge = Arc::new(Bridge {
@@ -236,7 +236,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
     });
 }
 pub fn publish(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     RUNTIME.with(|slot| {
@@ -250,9 +250,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
-        let old = std::mem::take(&mut r.frame.scene);
         let previous_serial = state.serial_ceiling();
-        if !state.publish(frame.scene.clone()) {
+        let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.retired
                 .extend(std::mem::take(&mut r.objects).into_values());
             r.pending.clear();
@@ -260,7 +259,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.events.clear();
             r.frame = frame;
             return;
-        }
+        };
         let next = &state.scene;
         let structural = old.context != next.context
             || state.serial_ceiling() != previous_serial
@@ -282,17 +281,30 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         // Animation positions, playhead frames, and hover are intentionally
         // absent. Only semantic values used by an assistive client raise events.
-        let old_nodes: BTreeMap<_, _> = old.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-        for node in &next.nodes {
-            let Some(&before) = old_nodes.get(node.id.as_str()) else {
+        let old_nodes = structural.then(|| {
+            old.nodes
+                .iter()
+                .map(|n| (n.id.as_str(), n))
+                .collect::<BTreeMap<_, _>>()
+        });
+        for (index, node) in next.nodes.iter().enumerate() {
+            let before = match &old_nodes {
+                Some(nodes) => nodes.get(node.id.as_str()).copied(),
+                None => old.nodes.get(index),
+            };
+            let Some(before) = before else {
                 continue;
             };
-            let Some(ticket) = state.ticket(&node.id) else {
+            let Some(serial) = state.serial_for(&node.id) else {
                 continue;
+            };
+            let ticket = || Ticket {
+                id: node.id.clone(),
+                serial,
             };
             // A new provider has no previous property value to announce.
             // Structure/focus already describe its new identity.
-            if ticket.serial > previous_serial {
+            if serial > previous_serial {
                 continue;
             }
             if let (Some(before), Some(after)) = (&before.text, &node.text) {
@@ -304,7 +316,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     ),
                 ] {
                     if changed && r.events.len() < 128 {
-                        r.events.push(Event::Text(ticket.clone(), event));
+                        r.events.push(Event::Text(ticket(), event));
                     }
                 }
             }
@@ -371,32 +383,32 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     )
                 {
                     r.events
-                        .push(Event::Property(ticket.clone(), Box::new((a, b)), property));
+                        .push(Event::Property(ticket(), Box::new((a, b)), property));
                 }
             }
             if before.selected != node.selected
                 && let Some(selected) = node.selected
                 && r.events.len() < 128
             {
-                r.events.push(Event::Selected(ticket, selected));
+                r.events.push(Event::Selected(ticket(), selected));
             }
         }
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        r.pending
-            .retain(|request| state.resolve(&request.ticket).is_some());
-        let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
-        let stale: Vec<_> = r
-            .objects
-            .keys()
-            .copied()
-            .filter(|serial| !live_serials.contains(serial))
-            .collect();
-        for serial in stale {
-            if let Some(p) = r.objects.remove(&serial) {
-                r.retired.push(p);
-            }
+        if structural {
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
+            // Only materialized COM providers need retirement checks.
+            let retired = &mut r.retired;
+            r.objects.retain(|_, ptr| {
+                if provider::is_live(*ptr, &state) {
+                    true
+                } else {
+                    retired.push(*ptr);
+                    false
+                }
+            });
         }
         r.frame = frame;
     });

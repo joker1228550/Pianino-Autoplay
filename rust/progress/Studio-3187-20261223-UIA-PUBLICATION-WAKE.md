@@ -1,0 +1,3 @@
+# T33/T34/T42: stable scene publication
+
+Base faa9ba5adfe0149f97f6819fe5686db40d9b8327; prior 1000-cycle 33003 successful disconnects and drops, zero failures, 7.877% private growth, but handle and USER medians still failed. New candidate moves one scene instead of duplicating it in Frame and Published, keeps the ordered generation index only when exact ordered identities/parents/roles/interface shapes match, preserves full scene validation and overflow refusal, clears retained scene on close, avoids old-node map and full serial set on stable publications, and only scans materialized providers on structural change. Tests compare exact old/new scene and authority, 10002-node publication benchmark and original 50/1000 native gates. No full-resource acceptance or release.

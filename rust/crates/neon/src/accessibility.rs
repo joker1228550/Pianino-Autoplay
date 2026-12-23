@@ -368,11 +368,34 @@ pub struct Published {
 
 impl Published {
     pub fn publish(&mut self, next: Scene) -> bool {
+        self.replace_scene(next).is_some()
+    }
+
+    /// Own one scene and return the exact previous scene for event comparison.
+    /// Value-only changes reuse the authority map after full validation.
+    pub(crate) fn replace_scene(&mut self, next: Scene) -> Option<Scene> {
+        self.replace_scene_inner(next, true)
+    }
+
+    fn replace_scene_inner(&mut self, next: Scene, reuse_index: bool) -> Option<Scene> {
         if !next.valid() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
             self.close();
-            return false;
+            return None;
         }
         let same = self.live && self.scene.context == next.context;
+        if reuse_index
+            && same
+            && self.scene.nodes.len() == next.nodes.len()
+            && self.scene.nodes.iter().zip(&next.nodes).all(|(a, b)| {
+                a.id == b.id
+                    && a.parent == b.parent
+                    && a.identity == b.identity
+                    && a.role == b.role
+                    && a.provider_mask() == b.provider_mask()
+            })
+        {
+            return Some(std::mem::replace(&mut self.scene, next));
+        }
         let mut entries = BTreeMap::<String, Entry>::new();
         let mut links = vec![[NO_LINK; 5]; next.nodes.len()];
         for (index, node) in next.nodes.iter().enumerate() {
@@ -417,18 +440,21 @@ impl Published {
         }
         self.entries = entries;
         self.links = links;
-        self.scene = next;
         self.live = true;
-        true
+        Some(std::mem::replace(&mut self.scene, next))
     }
 
-    pub fn ticket(&self, id: &str) -> Option<Ticket> {
+    pub(crate) fn serial_for(&self, id: &str) -> Option<u32> {
         if !self.live {
             return None;
         }
+        Some(self.entries.get(id)?.serial)
+    }
+
+    pub fn ticket(&self, id: &str) -> Option<Ticket> {
         Some(Ticket {
             id: id.into(),
-            serial: self.entries.get(id)?.serial,
+            serial: self.serial_for(id)?,
         })
     }
 
@@ -456,7 +482,7 @@ impl Published {
         self.serial
     }
 
-    #[cfg(any(windows, test))]
+    #[cfg(test)]
     pub(crate) fn live_serials(&self) -> impl Iterator<Item = u32> + '_ {
         self.entries.values().map(|entry| entry.serial)
     }
@@ -465,6 +491,9 @@ impl Published {
         self.live = false;
         self.entries.clear();
         self.links.clear();
+        // An invalidated provider may survive a window. It must not
+        // keep the entire semantic library and text documents alive.
+        self.scene = Scene::default();
     }
 }
 
@@ -928,6 +957,103 @@ mod tests {
             queries.len(),
             baseline.as_nanos(),
             elapsed.as_nanos()
+        );
+    }
+
+    #[test]
+    fn stable_publication_reuses_index_and_returns_exact_old_scene() {
+        let mut tree = Published::default();
+        let original = scene("stable");
+        assert!(tree.publish(original.clone()));
+        let ticket = tree.ticket("source.action.save").unwrap();
+        let links = tree.links.as_ptr();
+        let mut updated = original.clone();
+        updated.nodes[1].name = "updated".into();
+        updated.nodes[1].enabled = false;
+        let old = tree.replace_scene(updated.clone()).unwrap();
+        assert_eq!(old, original);
+        assert_eq!(tree.scene, updated);
+        assert_eq!(tree.links.as_ptr(), links);
+        assert_eq!(tree.ticket(&ticket.id), Some(ticket.clone()));
+        assert!(!tree.resolve(&ticket).unwrap().enabled);
+        updated.nodes[1].identity = "replacement".into();
+        assert!(tree.replace_scene(updated).is_some());
+        assert!(tree.resolve(&ticket).is_none());
+        tree.close();
+        assert!(tree.scene.nodes.is_empty());
+        assert!(tree.scene.context.is_empty());
+    }
+
+    #[test]
+    fn stable_path_never_bypasses_invalid_geometry_or_serial_exhaustion() {
+        let mut tree = Published::default();
+        let original = scene("stable");
+        assert!(tree.publish(original.clone()));
+        let ticket = tree.ticket("source.action.save").unwrap();
+        let mut invalid = original.clone();
+        invalid.nodes[1].bounds.width = f64::NAN;
+        assert!(tree.replace_scene(invalid).is_none());
+        assert!(tree.resolve(&ticket).is_none());
+        assert!(tree.scene.nodes.is_empty());
+        assert!(tree.publish(original.clone()));
+        tree.serial = u32::MAX;
+        assert!(tree.replace_scene(original).is_none());
+        assert!(!tree.live);
+    }
+
+    #[test]
+    #[ignore = "explicit measured stable publication comparison"]
+    fn measured_exact_stable_publication() {
+        use std::time::Instant;
+        let mut initial = scene("large-library");
+        for i in 0..10_000 {
+            initial
+                .nodes
+                .push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
+        }
+        let mut reference = Published::default();
+        let mut candidate = Published::default();
+        assert!(reference.publish(initial.clone()));
+        assert!(candidate.publish(initial.clone()));
+        let mut original_ns = 0;
+        let mut indexed_ns = 0;
+        for round in 0..10 {
+            let mut next = initial.clone();
+            next.nodes[2 + round * 997].name = format!("changed {round}");
+            let reference_input = next.clone();
+            let candidate_input = next;
+            let run_reference = || {
+                let start = Instant::now();
+                let old = reference.replace_scene_inner(reference_input, false).unwrap();
+                original_ns += start.elapsed().as_nanos();
+                old
+            };
+            let run_candidate = || {
+                let start = Instant::now();
+                let old = candidate.replace_scene(candidate_input).unwrap();
+                indexed_ns += start.elapsed().as_nanos();
+                old
+            };
+            let (a, b) = if round % 2 == 0 {
+                (run_reference(), run_candidate())
+            } else {
+                let b = run_candidate();
+                (run_reference(), b)
+            };
+            assert_eq!(a, b);
+            assert_eq!(reference.scene, candidate.scene);
+            assert_eq!(reference.serial, candidate.serial);
+            assert_eq!(reference.links, candidate.links);
+            assert_eq!(
+                reference.live_serials().collect::<Vec<_>>(),
+                candidate.live_serials().collect::<Vec<_>>()
+            );
+        }
+        eprintln!(
+            "PN_UIA_PUBLISH_RESULT nodes={} pairs=10 baseline_ns={} indexed_ns={} exact=true",
+            initial.nodes.len(),
+            original_ns,
+            indexed_ns
         );
     }
 
