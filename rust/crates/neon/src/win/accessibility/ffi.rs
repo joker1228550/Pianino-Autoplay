@@ -45,6 +45,8 @@ pub const SCROLL: Guid = guid(0xb38b8077_1fc3_42a5_8cae_d40c2215055a);
 pub const SCROLL_ITEM: Guid = guid(0x2360c714_4bf1_4b26_ba65_9b21316127eb);
 pub const TEXT: Guid = guid(0x3589c92c_63f3_4367_99bb_ada653b77cf2);
 pub const TEXT_RANGE: Guid = guid(0x5347ad7b_c355_46f8_aff5_909033582f63);
+pub const ADVISE: Guid = guid(0xa407b27b_0f6d_4427_9292_473c7bf93258);
+pub const PROPERTY_CHANGED_EVENT: i32 = 20004;
 #[repr(C)]
 pub struct Interface {
     pub vtable: *const c_void,
@@ -84,6 +86,12 @@ pub struct RootVtable {
     pub unknown: UnknownVtable,
     pub point: extern "system" fn(*mut Interface, f64, f64, *mut *mut Interface) -> Hr,
     pub focus: ObjectOut,
+}
+#[repr(C)]
+pub struct AdviseVtable {
+    pub unknown: UnknownVtable,
+    pub added: extern "system" fn(*mut Interface, i32, *mut c_void) -> Hr,
+    pub removed: extern "system" fn(*mut Interface, i32, *mut c_void) -> Hr,
 }
 #[repr(C)]
 pub struct InvokeVtable {
@@ -286,6 +294,11 @@ unsafe extern "system" {
     pub fn SafeArrayCreateVector(vt: u16, lower: i32, count: u32) -> *mut c_void;
     pub fn SafeArrayPutElement(array: *mut c_void, index: *const i32, value: *const c_void) -> Hr;
     pub fn SafeArrayDestroy(array: *mut c_void) -> Hr;
+    pub fn SafeArrayGetDim(array: *mut c_void) -> u32;
+    pub fn SafeArrayGetVartype(array: *mut c_void, kind: *mut u16) -> Hr;
+    pub fn SafeArrayGetLBound(array: *mut c_void, dimension: u32, lower: *mut i32) -> Hr;
+    pub fn SafeArrayGetUBound(array: *mut c_void, dimension: u32, upper: *mut i32) -> Hr;
+    pub fn SafeArrayGetElement(array: *mut c_void, index: *const i32, value: *mut c_void) -> Hr;
 }
 #[link(name = "ole32")]
 unsafe extern "system" {

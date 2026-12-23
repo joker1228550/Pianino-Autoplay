@@ -22,9 +22,10 @@ const ITEM_SLOT: usize = 8;
 const SCROLL_SLOT: usize = 9;
 const SCROLL_ITEM_SLOT: usize = 10;
 const TEXT_SLOT: usize = 11;
+const ADVISE_SLOT: usize = 12;
 
 pub struct Object {
-    interfaces: [Interface; 12],
+    interfaces: [Interface; 13],
     references: AtomicU32,
     disconnecting: AtomicBool,
     bridge: Arc<Bridge>,
@@ -83,7 +84,7 @@ fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     Ok((o, node))
 }
 pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut Object {
-    let tables: [*const c_void; 12] = [
+    let tables: [*const c_void; 13] = [
         (&SIMPLE_VT as *const SimpleVtable).cast(),
         (&FRAGMENT_VT as *const FragmentVtable).cast(),
         (&ROOT_VT as *const RootVtable).cast(),
@@ -96,8 +97,12 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&SCROLL_VT as *const ScrollVtable).cast(),
         (&SCROLL_ITEM_VT as *const ScrollItemVtable).cast(),
         (&text::TEXT_VT as *const TextVtable).cast(),
+        (&ADVISE_VT as *const AdviseVtable).cast(),
     ];
-    let mask = node.provider_mask();
+    let mut mask = node.provider_mask();
+    if node.id == "pianino.studio" && bridge.advice.is_some() {
+        mask |= 1 << ADVISE_SLOT;
+    }
     if let Some(trace) = &bridge.ci_lifetime {
         trace.created.fetch_add(1, Ordering::Relaxed);
     }
@@ -215,7 +220,9 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         } else if id == SCROLL_ITEM {
             10
         } else if id == TEXT {
-            11
+            TEXT_SLOT
+        } else if id == ADVISE {
+            ADVISE_SLOT
         } else {
             return NO_INTERFACE;
         };
@@ -767,6 +774,47 @@ extern "system" fn selection_container(p: *mut Interface, out: *mut *mut Interfa
     })
 }
 
+fn advise(p: *mut Interface, event: i32, properties: *mut c_void, added: bool) -> Hr {
+    protect(|| {
+        let Some(o) = object(p) else {
+            return POINTER;
+        };
+        let Some(advice) = &o.bridge.advice else {
+            return NO_INTERFACE;
+        };
+        if o.ticket.id != "pianino.studio" {
+            return NO_INTERFACE;
+        }
+        if let Err(error) = identity(p) {
+            advice.lock().unwrap_or_else(|e| e.into_inner()).fail_open();
+            return error;
+        }
+        if event == PROPERTY_CHANGED_EVENT {
+            // UIA owns the SAFEARRAY for the duration of the callback.
+            // Parse it before taking the subscription lock.
+            let ids = super::advice::read_properties(properties);
+            let mut state = advice.lock().unwrap_or_else(|e| e.into_inner());
+            match ids {
+                Ok(ids) => state.update(&ids, added),
+                Err(()) => state.fail_open(),
+            }
+        }
+        // Other event classes are not filtered.
+        OK
+    })
+}
+extern "system" fn advise_added(p: *mut Interface, event: i32, properties: *mut c_void) -> Hr {
+    advise(p, event, properties, true)
+}
+extern "system" fn advise_removed(p: *mut Interface, event: i32, properties: *mut c_void) -> Hr {
+    advise(p, event, properties, false)
+}
+static ADVISE_VT: AdviseVtable = AdviseVtable {
+    unknown: unknown(),
+    added: advise_added,
+    removed: advise_removed,
+};
+
 static SIMPLE_VT: SimpleVtable = SimpleVtable {
     unknown: unknown(),
     options,
@@ -909,11 +957,42 @@ mod tests {
                 state: Mutex::new(state),
                 ci_callbacks: None,
                 ci_lifetime: None,
+                advice: None,
             }),
             ticket,
             node,
         )
     }
+    #[test]
+    fn native_advice_interface_is_root_only_and_retains_com_identity() {
+        let (mut bridge, ticket, node) = fixture();
+        Arc::get_mut(&mut bridge).unwrap().advice = Some(Mutex::new(super::super::advice::Properties::default()));
+        let child = create(bridge.clone(), ticket, &node);
+        let (root_ticket, root_node) = {
+            let state = bridge.lock();
+            (
+                state.ticket("pianino.studio").unwrap(),
+                state.scene.nodes[0].clone(),
+            )
+        };
+        let root = create(bridge.clone(), root_ticket, &root_node);
+        let mut out = null_mut();
+        assert_eq!(query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out), NO_INTERFACE);
+        assert!(out.is_null());
+        assert_eq!(query(interface(root, SIMPLE_SLOT), &ADVISE, &mut out), OK);
+        let advisory = out.cast::<Interface>();
+        assert_eq!(query(advisory, &UNKNOWN, &mut out), OK);
+        assert_eq!(out.cast::<Interface>(), interface(root, SIMPLE_SLOT));
+        release_interface(out.cast());
+        assert_eq!(advise_added(advisory, PROPERTY_CHANGED_EVENT, null_mut()), OK);
+        assert!(bridge.advice.as_ref().unwrap().lock().unwrap().deliver(30045));
+        assert_eq!(advise_removed(advisory, PROPERTY_CHANGED_EVENT, null_mut()), OK);
+        assert!(!bridge.advice.as_ref().unwrap().lock().unwrap().deliver(30045));
+        release_interface(advisory);
+        release_owner(root);
+        release_owner(child);
+    }
+
     #[test]
     fn native_pattern_change_revokes_old_com_provider() {
         let (bridge, ticket, node) = fixture();

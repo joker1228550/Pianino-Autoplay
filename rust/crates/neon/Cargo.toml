@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[features]
+# Candidate only: admit after real subscription and strict resource tests.
+uia-advised-properties = []
+
 [dependencies]
 pianino-preview = { path = "../preview" }
 pianino-midi = { path = "../midi" }

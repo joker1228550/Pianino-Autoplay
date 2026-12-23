@@ -641,6 +641,7 @@ mod tests {
             state: Mutex::new(state),
             ci_callbacks: None,
             ci_lifetime: None,
+            advice: None,
         });
         let o = super::super::create(bridge.clone(), ticket, &n);
         let mut r = null_mut();

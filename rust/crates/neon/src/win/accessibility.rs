@@ -2,6 +2,7 @@
 //! semantic snapshots after App's mutable borrow ends. COM never owns App.
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
+mod advice;
 mod ffi;
 mod provider;
 mod scene;
@@ -20,6 +21,7 @@ struct Bridge {
     state: Mutex<Published>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
     ci_lifetime: Option<Lifetime>,
+    advice: Option<Mutex<advice::Properties>>,
 }
 
 #[derive(Default)]
@@ -190,6 +192,13 @@ struct Runtime {
     focus: Option<Ticket>,
     capture: CapturePolicy,
 }
+impl Runtime {
+    fn advice_metric(&self, key: usize) -> isize {
+        self.bridge.advice.as_ref().map_or(-1, |state| {
+            state.lock().unwrap_or_else(|e| e.into_inner()).metric(key)
+        })
+    }
+}
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
 pub struct Frame(Option<scene::Frame>);
@@ -210,6 +219,7 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
         match key {
             988 => r.objects.len() as isize,
             989 => r.retired.len() as isize,
+            1010..=1017 => r.advice_metric(key),
             _ => trace.count(key),
         }
     })
@@ -283,6 +293,8 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
         ci_lifetime: frame.ci.then(Lifetime::default),
+        advice: cfg!(feature = "uia-advised-properties")
+            .then(|| Mutex::new(advice::Properties::default())),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -313,6 +325,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             return;
         }
         let previous_serial = state.serial_ceiling();
+        let previous_root = state.serial_for("pianino.studio");
         let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
@@ -322,6 +335,13 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.frame = frame;
             return;
         };
+        if previous_root != state.serial_for("pianino.studio")
+            && let Some(advice) = &r.bridge.advice
+        {
+            // An unexpected root replacement may lose an earlier advisory
+            // registration. Preserve every property event in that case.
+            advice.lock().unwrap_or_else(|e| e.into_inner()).fail_open();
+        }
         let next = &state.scene;
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
@@ -936,6 +956,18 @@ pub fn flush() {
         return;
     }
     for event in events {
+        if let Event::Property(_, _, id) = &event
+            && let Some(advice) = &bridge.advice
+            && !advice
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .deliver(*id)
+        {
+            // Only property notifications with no corresponding advice
+            // are omitted. Focus, structure, invoke, text and selection
+            // continue through the unchanged event path.
+            continue;
+        }
         let ticket = match &event {
             Event::Structure => bridge.lock().ticket("pianino.studio"),
             Event::Focus(t)
