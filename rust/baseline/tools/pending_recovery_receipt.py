@@ -12,6 +12,7 @@ import struct
 import sys
 
 from accessibility_receipt import parse_json, require, tree
+from import_ui_barrier import validate_retry
 from accessibility_versions_fixture import decode_version
 from browser_receipt import png_pixels
 from draft_profile_native_receipt import (FLAGS, checked, fixture, inventory,
@@ -238,14 +239,26 @@ def verify(path, exe, worker, commit):
     require(replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation")
             and len(replies) == len(commands) + 1 and 1 <= len(commands) <= 256
             and report.get("client_exit") == 0, "pending actual UIA client/transcript")
+    observations = report.get("observations", [])
+    observation_steps = [row["step"] for row in observations]
     labels = set()
     for i, (command, response) in enumerate(zip(commands, replies[1:]), 1):
         require(command.get("label") not in labels and command.get("ordinal") == i
                 and command.get("response_sha256") == digest(lines[i])
-                and command.get("response_bytes") == len(lines[i]) and response.get("ok") is True,
+                and command.get("response_bytes") == len(lines[i]),
                 "pending UIA action receipt")
         labels.add(command["label"])
-    observations = report.get("observations", [])
+        if response.get("ok") is not True:
+            require(command["request"] == {"op": "snapshot"}, "pending action failed; no replay allowed")
+            validate_retry(commands, i, replies, observation_steps, [])
+            label = command["label"].rsplit("_snapshot_", 1)[0]
+            observation = next(row for row in observations if row["step"] == label)
+            require(i < observation["command"] <= len(commands)
+                    and commands[observation["command"] - 1]["label"].startswith(label + "_snapshot_")
+                    and all(item["request"] == {"op": "snapshot"}
+                            for item in commands[i:observation["command"]])
+                    and replies[observation["command"]].get("ok") is True,
+                    "pending retry lacks a completed actual observation")
     by_step = {row["step"]: row for row in observations}
     require(len(by_step) == len(observations), "duplicate pending observation")
     owners = {row["label"]: row for row in report.get("processes", [])}

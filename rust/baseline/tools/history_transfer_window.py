@@ -18,6 +18,7 @@ from accessibility_receipt import parse_json, require, tree
 from browser_window import Win32
 from draft_bridge_v2 import changed, files
 from draft_transfer_window import Proof as DraftProof
+from import_ui_barrier import after_invoke, expected_state, transient_snapshot
 from history_transfer_fixture import FIRST, SECOND, REVIEW, MISSING, inputs, materialize
 from history_transfer_receipt import (FLAGS, FRAMES, METRICS, ROOT, SCHEMA, SOURCE_FILES,
                                      SUBDIR, archive, decode, source_case, verify)
@@ -62,7 +63,13 @@ class Proof(DraftProof):
             self.wait(lambda: all(self.metric(key) == value for key, value in expected.items()), step, 20, expected)
         self.owned()
         for attempt in range(20):
-            response = self.call(step + ("" if attempt == 0 else f"_poll_{attempt}"), "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and transient_snapshot(response),
+                        "unexpected history snapshot error: " + step)
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             if check is None or check(nodes):
                 break
@@ -86,12 +93,16 @@ class Proof(DraftProof):
         self.wait(lambda: self.metric(860) == 1, "history route")
         if keyboard:
             self.call(label + "_source_focus", "focus", id="import.source")
+            before = self.metric(857)
             self.owned_key("primary_source_enter", 13)
+            self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                      "history keyboard source revision", 25)
             self.owned_key("primary_destination_tab", 9)
             self.observe("primary_source_only", {860: 1, 866: 0},
-                         lambda nodes: nodes["import.destination"]["focused"])
+                         lambda nodes: nodes["import.destination"]["focused"]
+                         and expected_state(nodes, "import.source", "folder", self.source.name))
         else:
-            self.invoke(label + "_source", "import.source")
+            after_invoke(self, label + "_source", "import.source", "folder", self.source.name)
         self.call(label + "_index", "select", id="import.history.index.primary")
         self.index_kind = "primary"
 
@@ -161,9 +172,8 @@ class Proof(DraftProof):
         self.launch(label, case, materialize(case))
         self.open_route(label)
         self.read_index(label, label + "_list")
-        self.invoke(label + "_destination", "import.destination")
-        # Choosing a destination may update the epoch, but the row identity is
-        # resolved afresh by the native provider for the new Select command.
+        after_invoke(self, label + "_destination", "import.destination", "folder", self.destination.name)
+        # The actual revision and new tree have been observed before Select.
         self.choose_row(label, identity, label + "_selected")
         self.plan(label, label + "_preview")
 
@@ -193,7 +203,10 @@ class Proof(DraftProof):
         nodes = self.choose_row("primary", FIRST, "primary_keyboard_selected", keyboard=True)
         require(not nodes["import.proceed"]["enabled"], "history plan enabled before choosing an archive destination")
         self.call("primary_destination_focus", "focus", id="import.destination")
+        before = self.metric(857)
         self.owned_key("primary_destination_enter", 13)
+        self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                  "history keyboard destination revision", 25)
         self.resize()
         self.plan("primary", "primary_preview")
         self.frame(FRAMES[2][0])
@@ -243,7 +256,7 @@ class Proof(DraftProof):
         self.index_kind = "backup"
         self.read_index("backup", "backup_list")
         self.frame(FRAMES[5][0])
-        self.invoke("backup_destination", "import.destination")
+        after_invoke(self, "backup_destination", "import.destination", "folder", self.destination.name)
         self.choose_row("backup", SECOND, "backup_selected")
         self.plan("backup", "backup_preview")
         self.stage("backup", "backup_archived")

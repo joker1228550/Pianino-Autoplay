@@ -18,6 +18,7 @@ from draft_transfer_receipt import (FLAGS, METRICS as DRAFT_METRICS,
                                     SOURCE_FILES as DRAFT_SOURCES,
                                     checked_geometry, decode, file_bytes)
 from history_transfer_fixture import FIRST, SECOND, REVIEW, MISSING, IDS, inputs
+from import_ui_barrier import owned_barriers, validate_retry, expected_state
 
 ROOT = Path(__file__).resolve().parents[3]
 SUBDIR = "history-transfer"
@@ -25,6 +26,11 @@ SCHEMA = "pianino.history-transfer.native.v1"
 METRICS = (*DRAFT_METRICS, *range(860, 867))
 PROCESS_LABELS = ("primary", "restart", "backup", "midi", "review",
                   "stale_index", "stale_envelope", "tamper")
+BARRIERS = {
+    label: [(label + "_source", "import.source", "folder", "история-🎹"),
+            (label + "_destination", "import.destination", "folder", "destination")]
+    for label in ("backup", "midi", "review", "stale_index", "stale_envelope", "tamper")
+}
 ARCHIVES = (("primary", "primary", FIRST), ("backup", "backup", SECOND),
             ("midi", "primary", SECOND), ("review", "primary", REVIEW),
             ("tamper", "primary", FIRST))
@@ -222,8 +228,9 @@ def transcript(root, report):
         if label in NEGATIVE:
             require(replies[index].get("ok") is False and replies[index].get("error") == NEGATIVE[label],
                     "history stale Select did not refuse: " + label)
-        else:
-            require(replies[index].get("ok") is True, "history UIA call failed: " + label)
+        elif replies[index].get("ok") is not True:
+            validate_retry(commands, index, replies, STEPS,
+                           [spec for specs in BARRIERS.values() for spec in specs])
         if label in ("primary_keep_row", "primary_keep_index_row"):
             require(replies[index].get("result", {}).get("retained_selection_item") is True,
                     "history stale action did not retain a live SelectionItem pattern")
@@ -358,6 +365,7 @@ def verify(path, exe, worker, commit):
                        "stale_index_wrote_nothing", "stale_envelope_wrote_nothing", "tamper_target_absent")
     require(all(report.get(key) is True for key in required_guards), "history required preservation guard missing")
     commands, replies = transcript(root, report)
+    owned_barriers(report, commands, replies, BARRIERS)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "history observation coverage")
     owners = {row["label"]: row for row in processes}
@@ -373,6 +381,9 @@ def verify(path, exe, worker, commit):
         nodes = tree(replies[command]["result"], row["pid"])
         checked_geometry(nodes)
         observed[row["step"]] = (values, nodes)
+    _, keyboard_source = observed["primary_source_only"]
+    require(expected_state(keyboard_source, "import.source", "folder", "история-🎹"),
+            "history keyboard source path not proven")
     for step in ("primary_list", "primary_list_wide", "primary_final_list", "backup_list", "midi_list", "review_list",
                  "stale_index_list", "stale_envelope_list", "tamper_list"):
         values, nodes = observed[step]

@@ -2,7 +2,7 @@ name: Pianino draft archives and independent profile focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/current-retirement-transfer-combined-*']
     paths:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
@@ -78,6 +78,8 @@ jobs:
       - name: Check the independent editable-project reader on preserved small fixtures
         shell: pwsh
         run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_import_ui_barrier.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Import transition reader controls failed' }
           python -B rust/baseline/tools/draft_transfer_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Independent draft-transfer reader controls failed' }
           python -B rust/baseline/tools/history_transfer_receipt.py --self-test

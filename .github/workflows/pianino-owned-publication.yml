@@ -1,7 +1,7 @@
 name: Pianino exact owned UIA publication and rejected wake
 on:
   push:
-    branches: ['verification/studio-accessibility-owned-publication-*']
+    branches: ['verification/studio-accessibility-owned-publication-*', 'verification/current-retirement-transfer-combined-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +53,7 @@ jobs:
           if [ "${{ runner.os }}" = Windows ]; then
             cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee owned-native.log
             grep -F 'failed_initial_wake_cannot_leave_a_later_executable_invoke ... ok' owned-native.log
+            grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' owned-native.log
           fi
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

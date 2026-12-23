@@ -20,6 +20,7 @@ from accessibility_receipt import parse_json, require, tree
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
 from draft_bridge_v2 import archive, changed, files, fixture
+from import_ui_barrier import after_invoke, expected_state, transient_snapshot
 from draft_transfer_receipt import (FLAGS, FRAMES, METRICS, ROOT, SCHEMA, SOURCE_FILES,
                                     SUBDIR, decode, verify)
 
@@ -130,7 +131,13 @@ class Proof(NativeProof):
         # polls are needed, never a free-running UIA transcript flood.
         last = None
         for attempt in range(20):
-            response = self.call(step + ("" if attempt == 0 else f"_poll_{attempt}"), "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and transient_snapshot(response),
+                        "unexpected draft-transfer snapshot error: " + step)
+                self.owned()
+                time.sleep(.025)
+                continue
             last = tree(response["result"], self.process.pid)
             if check is None or check(last):
                 break
@@ -158,15 +165,21 @@ class Proof(NativeProof):
             self.observe("primary_route", {850: 1, 851: 1, 853: 0, 854: 0})
         if keyboard:
             self.call(label + "_source_focus", "focus", id="import.source")
+            before = self.metric(857)
             self.owned_key("primary_source_enter", 13)
+            self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                      "primary keyboard source revision", 25)
             self.owned_key("primary_destination_tab", 9)
             focus = self.call(label + "_destination_focus", "snapshot")["result"]
             nodes = tree(focus, self.process.pid)
             require(nodes["import.destination"]["focused"], "Tab did not reach destination")
+            before = self.metric(857)
             self.owned_key("primary_destination_enter", 13)
+            self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                      "primary keyboard destination revision", 25)
         else:
-            self.invoke(label + "_source", "import.source")
-            self.invoke(label + "_destination", "import.destination")
+            after_invoke(self, label + "_source", "import.source", "folder", self.source.name)
+            after_invoke(self, label + "_destination", "import.destination", "folder", self.destination.name)
 
     def plan(self, label, step):
         self.invoke(label + "_plan", "import.proceed")
@@ -238,7 +251,10 @@ class Proof(NativeProof):
         self.launch("primary", primary_work, source)
         self.observe("primary_home", {315: 1}, lambda nodes: "home.import" in nodes)
         self.open_route("primary", keyboard=True)
-        self.observe("primary_paths", {850: 1, 851: 1, 853: 0, 854: 0})
+        self.observe("primary_paths", {850: 1, 851: 1, 853: 0, 854: 0},
+                     lambda nodes: expected_state(nodes, "import.source", "folder", self.source.name)
+                     and expected_state(nodes, "import.destination", "folder", self.destination.name)
+                     and nodes["import.proceed"]["enabled"])
         self.plan("primary_initial", "primary_preview")
         self.frame(FRAMES[0][0])
         self.call("primary_keep_preview", "keep", id="import.proceed", key="preview")
@@ -252,7 +268,7 @@ class Proof(NativeProof):
         self.resize(1024, 640)
         self.plan("primary_second", "primary_repreview")
         self.frame(FRAMES[1][0])
-        self.invoke("primary_reselect_destination", "import.destination")
+        after_invoke(self, "primary_reselect_destination", "import.destination", "folder", self.destination.name)
         self.observe("primary_destination_reset", {853: 0, 854: 0})
         require(not list(self.destination.iterdir()), "Resetting the destination wrote files")
         self.evidence["destination_reset_wrote_nothing"] = True
