@@ -15,6 +15,7 @@ from accessibility_receipt import parse_json, require, tree
 from browser_receipt import png_pixels
 from draft_bridge_v2 import archive, changed, fixture, project, snapshot, source_bytes
 from legacy_timing_receipt import rules_blob, signed_payload
+from import_ui_barrier import expected_state, validate_retry, verify_barriers
 
 ROOT = Path(__file__).resolve().parents[3]
 SUBDIR = "draft-transfer"
@@ -48,6 +49,7 @@ SOURCE_FILES = (
     "rust/crates/midi/src/project_file/writing.rs",
     *("rust/baseline/tools/" + name for name in (
         "draft_transfer_window.py", "draft_transfer_receipt.py", "draft_transfer_inputs.py", "draft_bridge_v2.py",
+        "import_ui_barrier.py",
         "legacy_timing_receipt.py", "accessibility_window.py", "accessibility_receipt.py",
         "accessibility_client.cs", "accessibility_client.ps1", "accessibility_fixture.py",
         "accessibility_versions_fixture.py", "desktop_settings_window.py", "desktop_settings_receipt.py",
@@ -59,6 +61,12 @@ SOURCE_FILES = (
     "rust/fixtures/draft-bridge-v1/archive/primary.json", "rust/fixtures/draft-bridge-v1/archive/backup.json",
 )
 NEGATIVE = {"primary_stale_preview": "System.Windows.Automation.ElementNotAvailableException"}
+BARRIERS = {
+    "primary": [("primary_reselect_destination", "import.destination", "folder", "destination")],
+    **{label: [(label + "_source", "import.source", "folder", "old-profile"),
+               (label + "_destination", "import.destination", "folder", "destination")]
+       for label in ("backup", "midi", "review", "stale", "tamper")},
+}
 ACTIONS = (
     ("primary_import", "invoke", "home.import"),
     ("primary_draft_mode", "toggle", "import.draft_mode"),
@@ -173,8 +181,9 @@ def _transcript(root, report):
         if label in NEGATIVE:
             require(replies[index].get("ok") is False and replies[index].get("error") == NEGATIVE[label],
                     "draft transfer negative UIA call did not refuse")
-        else:
-            require(replies[index].get("ok") is True, "draft transfer UIA call failed: " + label)
+        elif replies[index].get("ok") is not True:
+            validate_retry(commands, index, replies, STEPS,
+                           [spec for specs in BARRIERS.values() for spec in specs])
     require(set(NEGATIVE) <= labels and report.get("client_exit") == 0, "draft transfer stale UIA/client exit missing")
     actual = [(row["label"], row["request"]["op"], row["request"].get("id", row["request"].get("key")))
               for row in commands if row["request"]["op"] not in ("bind", "snapshot", "quit")]
@@ -186,6 +195,30 @@ def _transcript(root, report):
                 and command["request"].get("pid") == owner["pid"]
                 and command["request"].get("hwnd") == owner["hwnd"], "draft transfer process binding differs")
     return commands, replies
+
+
+def check_transition_barriers(report, commands, replies):
+    owners = {row["label"]: row for row in report["processes"]}
+    active = None
+    bindings, snapshots = {}, {}
+    for index, command in enumerate(commands, 1):
+        request = command["request"]
+        if request["op"] == "bind":
+            active = (request["pid"], request["hwnd"])
+        if active is not None:
+            bindings[index] = active
+        if command["label"].startswith("barrier_") and replies[index].get("ok") is True:
+            require(request["op"] == "snapshot" and active is not None,
+                    "draft barrier did not observe actual owner")
+            snapshots[index] = tree(replies[index]["result"], active[0])
+    rows = report.get("transition_barriers", [])
+    require([row.get("label") for row in rows] ==
+            [spec[0] for specs in BARRIERS.values() for spec in specs],
+            "draft transfer barrier coverage or order differs")
+    for label, specs in BARRIERS.items():
+        names = {spec[0] for spec in specs}
+        verify_barriers({"transition_barriers": [row for row in rows if row["label"] in names]},
+                        commands, snapshots, owners[label], specs, bindings=bindings)
 
 
 def client_bootstrap(value):
@@ -312,6 +345,7 @@ def verify(path, exe, worker, commit):
                 "primary_source_unchanged", "backup_source_unchanged", "midi_source_unchanged", "review_source_unchanged", "tamper_source_unchanged"):
         require(report.get(key) is True, "draft transfer required preservation check absent: " + key)
     commands, replies = _transcript(root, report)
+    check_transition_barriers(report, commands, replies)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "draft transfer observation coverage")
     observed = {}
@@ -328,6 +362,10 @@ def verify(path, exe, worker, commit):
         nodes = tree(replies[index]["result"], row["pid"])
         checked_geometry(nodes)
         observed[row["step"]] = (values, nodes)
+    _, primary_paths = observed["primary_paths"]
+    require(expected_state(primary_paths, "import.source", "folder", "old-profile")
+            and expected_state(primary_paths, "import.destination", "folder", "destination")
+            and primary_paths["import.proceed"]["enabled"], "keyboard-selected draft paths not proven")
     for step in ("primary_preview", "primary_repreview", "primary_final_preview", "backup_preview", "midi_preview", "review_preview", "stale_preview"):
         values, nodes = observed[step]
         require(values["850"] == values["851"] == values["853"] == 1 and values["852"] == values["854"] == values["855"] == 0,
