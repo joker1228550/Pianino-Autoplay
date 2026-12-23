@@ -264,6 +264,45 @@ impl Job {
         Self::spawn(true, root, None, move |control| run_test(&route, control))
     }
 
+    #[cfg(feature = "native-close-proof")]
+    pub(super) fn start_close_proof(
+        root: PathBuf,
+        test_signal: bool,
+        clean: bool,
+        gate: Arc<std::sync::atomic::AtomicU64>,
+    ) -> Result<Self, String> {
+        Self::spawn(test_signal, root, None, move |control| {
+            use std::time::Instant;
+
+            // The real Lease is already ACTIVE. This synthetic owner
+            // neither creates a device nor sends keyboard edges.
+            control.cleanup_confirmed.store(false, Ordering::Release);
+            gate.store(1, Ordering::Release);
+            let deadline = Instant::now() + Duration::from_secs(30);
+            while !control.stop.load(Ordering::Acquire) {
+                if Instant::now() >= deadline {
+                    return Err("Close proof did not receive cancellation".into());
+                }
+                control.wait(false);
+            }
+            gate.store(2, Ordering::Release);
+            let deadline = Instant::now() + Duration::from_secs(15);
+            while gate.load(Ordering::Acquire) != 3 {
+                if Instant::now() >= deadline {
+                    return Err("Close proof cleanup gate timed out".into());
+                }
+                thread::sleep(Duration::from_millis(5));
+            }
+            control.cleanup_confirmed.store(clean, Ordering::Release);
+            gate.store(4, Ordering::Release);
+            if clean {
+                Ok(())
+            } else {
+                Err("Synthetic reset failure; no hardware was opened".into())
+            }
+        })
+    }
+
     fn spawn(
         test_signal: bool,
         root: PathBuf,
