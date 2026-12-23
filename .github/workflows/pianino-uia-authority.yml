@@ -65,6 +65,12 @@ jobs:
           set -euo pipefail
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider:: -- --test-threads=1 | tee uia-authority-evidence/native.log
           grep -F 'native_pattern_change_revokes_old_com_provider ... ok' uia-authority-evidence/native.log
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' uia-authority-evidence/native.log
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::request_tests -- --test-threads=1 | tee uia-authority-evidence/requests.log
+          grep -F 'rejected_wake_never_leaves_a_later_executable_request ... ok' uia-authority-evidence/requests.log
+          grep -F 'property_events_are_compact_and_coalesce_only_within_semantic_barriers ... ok' uia-authority-evidence/requests.log
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::wake::tests -- --test-threads=1 | tee uia-authority-evidence/wake.log
+          grep -F 'one_token_for_many_requests_and_no_replay_after_nested_consumption ... ok' uia-authority-evidence/wake.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
