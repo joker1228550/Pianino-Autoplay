@@ -2,7 +2,7 @@ name: Pianino draft archives and independent profile focused Windows proof
 
 on:
   push:
-    branches: ['verification/integrated-import-authority-events-20261223']
+    branches: ['verification/t34-integrated-owner-flush-20261223']
   workflow_dispatch:
 
 permissions:
