@@ -7,7 +7,7 @@ use crate::{
 };
 use pianino_midi::{
     Project, legacy, notation,
-    project_file::{sha256, writing::MAX_BYTES},
+    project_file::{Sha256, writing::MAX_BYTES},
 };
 use std::{
     collections::HashMap,
@@ -15,7 +15,7 @@ use std::{
 };
 const CANCELLED: &str = "Сравнение отменено.";
 type Hash = [u8; 32];
-#[derive(Default, Debug)]
+#[derive(Default, Debug, PartialEq, Eq)]
 pub struct Report {
     pub checked: usize,
     pub groups: usize,
@@ -39,59 +39,143 @@ fn native(project: &Project, cancel: &AtomicBool) -> Result<Hash, String> {
     if song.notes.is_empty() {
         return Err("Нет нот для сравнения.".into());
     }
-    let mut notes = Vec::with_capacity(song.notes.len());
+    let mut notes = Vec::new();
+    notes.try_reserve_exact(song.notes.len()).map_err(|_| "Недостаточно памяти для сравнения.")?;
     for n in &song.notes {
         check(cancel)?;
         notes.push((n.start_us, n.pitch, n.end_us, n.velocity));
     }
-    notes.sort_unstable();
-    let mut data = Vec::with_capacity(16 + notes.len() * 18);
-    data.extend(b"PNKEYS01");
-    data.extend(song.duration_us.to_le_bytes());
-    for (start, pitch, end, velocity) in notes {
-        check(cancel)?;
-        data.extend(start.to_le_bytes());
-        data.push(pitch);
-        data.extend(end.to_le_bytes());
-        data.push(velocity);
+    // Most canonical scores are already in the required order. Do not
+    // change ties: the exact original tuple ordering remains authoritative.
+    if !notes.is_sorted() {
+        notes.sort_unstable();
     }
-    Ok(sha256(&data))
+    check(cancel)?;
+    let mut hash = Sha256::new();
+    let mut header = [0; 16];
+    header[..8].copy_from_slice(b"PNKEYS01");
+    header[8..].copy_from_slice(&song.duration_us.to_le_bytes());
+    hash.update(&header).map_err(|_| "Ошибка контрольной суммы.")?;
+    let mut block = [0u8; 18 * 256];
+    for chunk in notes.chunks(256) {
+        check(cancel)?;
+        for (&(start, pitch, end, velocity), out) in chunk.iter().zip(block.chunks_exact_mut(18)) {
+            out[..8].copy_from_slice(&start.to_le_bytes());
+            out[8] = pitch;
+            out[9..17].copy_from_slice(&end.to_le_bytes());
+            out[17] = velocity;
+        }
+        hash.update(&block[..chunk.len() * 18]).map_err(|_| "Ошибка контрольной суммы.")?;
+    }
+    check(cancel)?;
+    Ok(hash.finish())
 }
 
 fn fingerprint(song: &Song, cancel: &AtomicBool) -> Result<(bool, Hash), String> {
-    let bytes = bundle::read(&song.path, MAX_BYTES)?;
+    let (bytes, digest) = bundle::read_with_digest(&song.path, MAX_BYTES, cancel)?;
     check(cancel)?;
-    if sha256(&bytes) != song.digest {
+    if digest != song.digest {
         return Err("Файл изменён. Сначала обновите запись.".into());
     }
+    decode_fingerprint(song, &bytes, cancel, native)
+}
+
+type Fingerprint = Result<(bool, Hash), String>;
+
+fn decode_fingerprint(
+    song: &Song,
+    bytes: &[u8],
+    cancel: &AtomicBool,
+    native: impl Fn(&Project, &AtomicBool) -> Result<Hash, String>,
+) -> Fingerprint {
     // Files from the Full distribution may carry .txt file extensions.
     if !bytes.starts_with(b"MThd") && !bytes.starts_with(b"PNPROJ") {
         if song
             .path
             .extension()
             .is_some_and(|v| v.eq_ignore_ascii_case("txt"))
-            && let Some(text) = notation::plain_text(&bytes)?
+            && let Some(text) = notation::plain_text(bytes)?
         {
             let p = notation::compile(&text).map_err(|e| e.message)?;
             return Ok((false, native(&p, cancel)?));
         }
-        return Ok((true, legacy::keyboard_fingerprint(&bytes)?));
+        return Ok((true, legacy::keyboard_fingerprint(bytes)?));
     }
-    let key = match Input::read(&song.path, &bytes)? {
+    let key = match Input::read(&song.path, bytes)? {
         Input::Score(b) => native(&b.project, cancel)?,
         Input::Draft(d) => native(&d.compile().map_err(|e| e.message)?, cancel)?,
     };
     Ok((false, key))
 }
+/// At most one extra worker per active audit; the original UI worker
+/// processes the other ordered partition. Small libraries retain one
+/// worker. No write authority, global cache or result from a cancelled scan.
 pub fn compare(lib: &Library, cancel: &AtomicBool) -> Result<Report, String> {
+    let workers = if lib.songs().len() >= 64
+        && std::thread::available_parallelism().is_ok_and(|n| n.get() >= 2)
+    {
+        2
+    } else {
+        1
+    };
+    compare_with(lib, cancel, workers, fingerprint)
+}
+
+fn scan(
+    songs: &[Song],
+    cancel: &AtomicBool,
+    fingerprint: &(impl Fn(&Song, &AtomicBool) -> Fingerprint + Sync),
+) -> Result<Vec<Fingerprint>, String> {
+    let mut results = Vec::with_capacity(songs.len());
+    for song in songs {
+        check(cancel)?;
+        let result = fingerprint(song, cancel);
+        check(cancel)?;
+        results.push(result);
+    }
+    Ok(results)
+}
+
+fn compare_with(
+    lib: &Library,
+    cancel: &AtomicBool,
+    workers: usize,
+    fingerprint: impl Fn(&Song, &AtomicBool) -> Fingerprint + Sync,
+) -> Result<Report, String> {
     check(cancel)?;
+    if !(1..=2).contains(&workers) {
+        return Err("Неверное число потоков сравнения.".into());
+    }
+    let songs = lib.songs();
+    let results = if workers == 2 && songs.len() >= 2 {
+        let (first, second) = songs.split_at(songs.len().div_ceil(2));
+        std::thread::scope(|scope| {
+            let work = &fingerprint;
+            let job = std::thread::Builder::new()
+                .name("music-duplicate-partition".into())
+                .spawn_scoped(scope, move || scan(second, cancel, work))
+                .map_err(|_| "Не удалось начать сравнение.")?;
+            let a = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| scan(first, cancel, work)))
+                .unwrap_or_else(|_| Err("Сравнение прервалось.".into()));
+            let b = job.join().unwrap_or_else(|_| Err("Сравнение прервалось.".into()));
+            let mut results = a?;
+            results.extend(b?);
+            Ok::<_, String>(results)
+        })?
+    } else {
+        scan(songs, cancel, &fingerprint)?
+    };
+    check(cancel)?;
+    if results.len() != songs.len() {
+        return Err("Неполный результат сравнения.".into());
+    }
     let mut report = Report::default();
     let mut buckets = HashMap::new();
     let mut groups: Vec<Vec<&Song>> = vec![];
     let mut errors = vec![];
-    for song in lib.songs() {
-        check(cancel)?;
-        let result = fingerprint(song, cancel);
+    // Only this owner groups rows, in original library encounter order.
+    // Worker completion order cannot change group numbers or skipped rows.
+    for (song, result) in songs.iter().zip(results) {
         check(cancel)?;
         match result {
             Ok(key) => {
@@ -133,12 +217,18 @@ pub fn compare(lib: &Library, cancel: &AtomicBool) -> Result<Report, String> {
         report.rows.push("Не удалось сравнить".into());
         report.rows.extend(errors);
     }
+    check(cancel)?;
     Ok(report)
 }
+
+#[cfg(test)]
+#[path = "audit/bounded_tests.rs"]
+mod bounded_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pianino_midi::project_file::writing::{Draft, encode_loose};
+    use pianino_midi::project_file::{sha256, writing::{Draft, encode_loose}};
     use std::{fs, path::PathBuf};
     const SCORE: &str = include_str!("../../../fixtures/t08-tail.autoplay");
     static GO: AtomicBool = AtomicBool::new(false);

@@ -157,6 +157,30 @@ pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     }
     Ok(data)
 }
+/// Read and hash the same bounded ordinary file in one cancellable pass.
+/// Keep the existing size and non-symlink admission; never publish a
+/// prefix digest or return partly read bytes on failure.
+pub(crate) fn read_with_digest(
+    path: &Path,
+    limit: usize,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, [u8; 32]), String> {
+    check(stop)?;
+    let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
+    if !meta.is_file() {
+        return Err("Нужен обычный файл без перенаправления.".into());
+    }
+    if meta.len() > limit as u64 {
+        return Err(SIZE.into());
+    }
+    read_archive_from(
+        File::open(path).map_err(|_| IO)?,
+        meta.len() as usize,
+        limit,
+        stop,
+    )
+}
+
 /// Open the same bounded ordinary file for preview and final authority
 /// checks. A growing file still has to pass the actual read limit.
 fn open_archive(path: &Path, stop: &AtomicBool) -> Result<(File, usize), String> {
