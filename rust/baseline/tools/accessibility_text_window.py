@@ -11,11 +11,9 @@ import json
 import math
 import os
 from pathlib import Path
-import queue
 import re
 import subprocess
 import tempfile
-import threading
 import time
 
 from accessibility_window import Client
@@ -27,25 +25,9 @@ from desktop_settings_window import Proof as NativeProof
 
 
 class TextClient(Client):
-    def __init__(self, output, evidence):
-        self.evidence = evidence
-        self.path = output / "accessibility-client-transcript.jsonl"
-        self.log = self.path.open("xb")
-        self.errors = (output / "accessibility-client-stderr.txt").open("xb")
-        self.lines = queue.Queue(maxsize=2)
-        self.process = subprocess.Popen(
-            ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
-             "-File", str(Path(__file__).with_name("accessibility_text_client.ps1"))],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
-        self.reader = threading.Thread(target=self._read, daemon=True)
-        self.reader.start()
-        try:
-            ready = self.receive()
-            require(ready == CLIENT, "real MTA native COM TextPattern client/observer absent")
-            self.evidence["client"] = ready
-        except BaseException:
-            self.cleanup()
-            raise
+    script = "accessibility_text_client.ps1"
+    ready_message = CLIENT
+    supported_limits = (256,)
 
 
 class Proof(NativeProof):

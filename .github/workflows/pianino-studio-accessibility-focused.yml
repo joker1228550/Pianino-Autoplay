@@ -2,7 +2,7 @@ name: Pianino Studio settings and text focused Windows diagnosis
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-*']
     paths:
       - ".github/workflows/pianino-studio-accessibility-focused.yml"
       - "rust/baseline/tools/settings_search*"
@@ -121,6 +121,17 @@ jobs:
           '@
           $assetCheck | python -B - $probeAssets $probeBinary $probeRoot $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Pinned asset copy readback failed' }
+      - name: Require the actual ordinary shortcut suite and text model tests
+        working-directory: rust
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $log = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187/proof/logs/shortcuts-core.stdout.log'
+          cargo test -p pianino-neon --release --frozen --bin pianino-neon shortcuts::tests -- --test-threads=1 1> $log
+          $code = $LASTEXITCODE
+          Get-Content -LiteralPath $log
+          if ($code -ne 0 -or -not (Select-String -LiteralPath $log -Pattern '^test result: ok\. [1-9][0-9]* passed; 0 failed;' -Quiet)) { throw 'Ordinary shortcut suite missing or failed' }
       - name: Diagnose real SAFEARRAY text-range ownership before cross-process clients
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
         working-directory: rust
