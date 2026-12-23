@@ -34,6 +34,8 @@ try {
                 'bind' { $result = [PianinoUiaClient]::Bind([long]$request.hwnd, [int]$request.pid) }
                 'bind-native-settings' { $result = [PianinoUiaClient]::BindNativeSettings([long]$request.hwnd, [int]$request.pid) }
                 'watch' { $result = [PianinoUiaClient]::Watch() }
+                'watch-values' { $result = [PianinoUiaClient]::WatchValues($false) }
+                'watch-values-and-names' { $result = [PianinoUiaClient]::WatchValues($true) }
                 'snapshot' { $result = [PianinoUiaClient]::Snapshot() }
                 'node' { $result = [PianinoUiaClient]::Node([string]$request.id) }
                 'keep' { $result = [PianinoUiaClient]::Keep([string]$request.id, [string]$request.key) }

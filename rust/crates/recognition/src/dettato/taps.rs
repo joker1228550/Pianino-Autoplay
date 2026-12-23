@@ -20,27 +20,17 @@ pub(super) fn fused_taps() -> bool {
     *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_TAP_FUSED").as_deref() != Ok("0"))
 }
 
-// Both accumulators use the same rounded weighted hidden value. Preserve
-// all binary16 conversion boundaries and each window's accumulation order.
-fn add_pair(
-    all: &mut [u16],
-    alternate: &mut [u16],
-    values: &[f32],
-    weight: f32,
-) -> Result<(), String> {
-    for ((a, b), &v) in all.iter_mut().zip(alternate).zip(values) {
-        let weighted = unpack(pack(v * weight)?);
-        *a = pack(unpack(*a) + weighted)?;
-        *b = pack(unpack(*b) + weighted)?;
-    }
-    Ok(())
+mod half_batch;
+use half_batch::{add_pair, add_row, divide_row};
+
+pub(super) fn half_table_enabled() -> bool {
+    half_batch::selected()
 }
 
-fn add_row(dst: &mut [u16], values: &[f32], weight: f32) -> Result<(), String> {
-    for (v, &source) in dst.iter_mut().zip(values) {
-        *v = pack(unpack(*v) + unpack(pack(source * weight)?))?;
-    }
-    Ok(())
+pub(super) fn parallel_finish_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_TAP_FINISH_PARALLEL").as_deref() == Ok("1"))
 }
 
 #[derive(Debug)]
@@ -117,18 +107,32 @@ impl Tap {
     }
 
     fn finish(&mut self, weights: &[f32], stop: &AtomicBool) -> Result<(), String> {
-        for (row, &w) in self
-            .data
-            .chunks_exact_mut(LANES * self.channels)
-            .zip(weights)
-        {
-            check(stop)?;
-            let divisor = unpack(pack(w.max(1e-6))?);
-            for v in row {
-                *v = pack(unpack(*v) / divisor)?;
-            }
+        self.finish_mode(weights, parallel_finish_enabled(), stop)
+    }
+
+    fn finish_mode(
+        &mut self,
+        weights: &[f32],
+        parallel_finish: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        let stride = LANES * self.channels;
+        if weights.len() != self.frames {
+            return Err(INVALID.into());
         }
-        Ok(())
+        let workers = if parallel_finish {
+            parallel::workers(self.frames, self.data.len())
+        } else {
+            1
+        };
+        parallel::blocks(&mut self.data, stride, workers, |first, rows| {
+            for (i, row) in rows.chunks_exact_mut(stride).enumerate() {
+                check(stop)?;
+                let divisor = unpack(pack(weights[first + i].max(1e-6))?);
+                divide_row(row, divisor)?;
+            }
+            Ok(())
+        })
     }
 }
 
@@ -584,6 +588,24 @@ mod tests {
         assert_eq!(all, old_all);
         assert_eq!(alt, old_alt);
         assert!(add_pair(&mut [0], &mut [0], &[f32::NAN], 1.).is_err());
+    }
+
+    #[test]
+    fn parallel_finalization_preserves_all_half_bits_and_bounds() {
+        let stop = AtomicBool::new(false);
+        let mut scalar = Tap::zeros(96, 368).unwrap();
+        for (i, value) in scalar.data.iter_mut().enumerate() {
+            *value = pack(((i % 53) as f32 - 26.) / 11.).unwrap();
+        }
+        let mut parallel = Tap::zeros(96, 368).unwrap();
+        parallel.data.copy_from_slice(&scalar.data);
+        let weights: Vec<f32> = (0..96).map(|i| 0.75 + (i % 17) as f32 / 16.).collect();
+        scalar.finish_mode(&weights, false, &stop).unwrap();
+        parallel.finish_mode(&weights, true, &stop).unwrap();
+        assert!(scalar.data == parallel.data);
+        assert!(parallel.finish_mode(&weights[..95], true, &stop).is_err());
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(parallel.finish_mode(&weights, true, &stop).is_err());
     }
 
     #[test]

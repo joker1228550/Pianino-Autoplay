@@ -1,0 +1,108 @@
+name: Pianino T18 exact safe half-tap tables and bounded finalization
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, 'verification/dettato-half-taps-*']
+    paths:
+      - '.github/workflows/pianino-dettato-half-taps.yml'
+      - 'rust/crates/recognition/src/dettato/taps.rs'
+      - 'rust/crates/recognition/src/dettato/taps/**'
+      - 'rust/crates/recognition/src/dettato/network/tap_proof.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/windows-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/windows-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: All recognition regressions and actual worker geometry
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/half-taps-core.log"
+          grep -F 'table_all_finite_half_and_midpoint_rounding_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
+          grep -F 'table_pair_divide_tails_and_refused_blocks_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
+          grep -F 'parallel_finalization_preserves_all_half_bits_and_bounds ... ok' "$RUNNER_TEMP/half-taps-core.log"
+          PIANINO_DETTATO_TAP_TABLE=1 PIANINO_DETTATO_TAP_FINISH_PARALLEL=1 cargo test --release --frozen -p pianino-recognition --lib dettato::taps
+          cargo test --release --frozen -p pianino-recognition --lib measure_half_tap_kernel_exact_rows -- --ignored --nocapture | tee "$RUNNER_TEMP/half-taps-timing.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: half-taps-core-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/windows-format.patch
+            ${{ runner.temp }}/half-taps-core.log
+            ${{ runner.temp }}/half-taps-timing.log
+          retention-days: 14
+  original:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build original native four-graph host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Evaluation-only pinned float WAV reader
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: Frozen real recordings, exact maps and taps, actual MIDI and resource counters
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_half_taps.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/dettato-half-taps-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-half-taps-proof-${{ matrix.os }}
+          path: ${{ runner.temp }}/dettato-half-taps-proof/evidence
+          retention-days: 14

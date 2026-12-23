@@ -10,6 +10,18 @@ pub type Key = [u8; 32];
 pub const EDGE: u16 = 96;
 pub const CAPACITY: usize = 96;
 
+/// Active work needs a short completion pump. An idle page sleeps until
+/// its next due refresh (at most a minute between watchdog checks).
+/// Round up so a sub-millisecond remainder cannot cause a busy loop.
+pub fn refresh_delay(active: bool, until_due: Option<std::time::Duration>) -> u32 {
+    if active {
+        return 25;
+    }
+    until_due.map_or(0, |delay| {
+        delay.as_nanos().div_ceil(1_000_000).clamp(25, 60_000) as u32
+    })
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Image {
     width: u16,
@@ -345,5 +357,28 @@ mod tests {
             Change::Row(7)
         );
         assert_eq!(cache.get(7), Some(&blue));
+    }
+}
+
+#[cfg(test)]
+mod refresh_delay_tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn idle_covers_sleep_until_due_without_delaying_active_completion() {
+        assert_eq!(refresh_delay(false, None), 0);
+        assert_eq!(refresh_delay(true, None), 25);
+        assert_eq!(refresh_delay(true, Some(Duration::from_secs(1200))), 25);
+        assert_eq!(refresh_delay(false, Some(Duration::ZERO)), 25);
+        assert_eq!(
+            refresh_delay(false, Some(Duration::from_micros(25_001))),
+            26
+        );
+        assert_eq!(refresh_delay(false, Some(Duration::from_secs(9))), 9000);
+        assert_eq!(
+            refresh_delay(false, Some(Duration::from_secs(1200))),
+            60_000
+        );
     }
 }

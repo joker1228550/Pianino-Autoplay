@@ -275,6 +275,27 @@ impl Node {
             text: None,
         }
     }
+    pub(crate) fn provider_mask(&self) -> u16 {
+        let mut mask = 3;
+        for (slot, present) in [
+            (2, self.id == "pianino.studio"),
+            (3, self.invoke),
+            (4, self.toggle.is_some()),
+            (5, self.value.is_some()),
+            (6, self.range.is_some()),
+            (7, self.role == Role::List),
+            (8, self.selected.is_some()),
+            (9, self.scroll.is_some()),
+            (10, self.scroll_item),
+            (11, self.text.is_some()),
+        ] {
+            if present {
+                mask |= 1 << slot;
+            }
+        }
+        mask
+    }
+
     pub fn button(id: impl Into<String>, name: impl Into<String>, bounds: Bounds) -> Self {
         let mut n = Self::new(id, name, Role::Button, bounds);
         n.focusable = true;
@@ -332,21 +353,32 @@ pub struct Ticket {
     pub id: String,
     pub serial: u32,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Entry {
+    index: usize,
+    serial: u32,
+    parent_serial: u32,
+}
+
+const NO_LINK: usize = usize::MAX;
+
 #[derive(Default)]
 pub struct Published {
     pub scene: Scene,
     pub live: bool,
     serial: u32,
-    tickets: BTreeMap<String, u32>,
-    indices: BTreeMap<String, usize>,
+    entries: BTreeMap<String, Entry>,
+    // Parent, next sibling, previous sibling, first child, last child.
+    links: Vec<[usize; 5]>,
 }
+
 impl Published {
     pub fn publish(&mut self, next: Scene) -> bool {
         self.replace_scene(next).is_some()
     }
 
-    /// Transfer ownership of the complete scene; return the exact old
-    /// publication for event comparison, without retaining a second copy.
+    /// Own one scene and return the exact previous scene for event comparison.
+    /// Value-only changes reuse the authority map after full validation.
     pub(crate) fn replace_scene(&mut self, next: Scene) -> Option<Scene> {
         self.replace_scene_inner(next, true)
     }
@@ -357,75 +389,116 @@ impl Published {
             return None;
         }
         let same = self.live && self.scene.context == next.context;
-        // Keep the original ticket policy exactly. Stable ordered identity
-        // requires no new owned ID strings or BTreeMap allocations.
         if reuse_index
             && same
             && self.scene.nodes.len() == next.nodes.len()
             && self.scene.nodes.iter().zip(&next.nodes).all(|(a, b)| {
-                a.id == b.id && a.parent == b.parent && a.identity == b.identity && a.role == b.role
+                a.id == b.id
+                    && a.parent == b.parent
+                    && a.identity == b.identity
+                    && a.role == b.role
+                    && a.provider_mask() == b.provider_mask()
             })
         {
             return Some(std::mem::replace(&mut self.scene, next));
         }
-        let old: BTreeMap<_, _> = self
-            .scene
-            .nodes
-            .iter()
-            .map(|n| (n.id.as_str(), n))
-            .collect();
-        let mut tickets = BTreeMap::new();
-        for node in &next.nodes {
-            let reuse = self.tickets.get(&node.id).copied().filter(|_| {
-                node.id == "pianino.studio"
-                    || same
-                        && old.get(node.id.as_str()).is_some_and(|old| {
-                            old.identity == node.identity && old.role == node.role
-                        })
+        let mut entries = BTreeMap::<String, Entry>::new();
+        let mut links = vec![[NO_LINK; 5]; next.nodes.len()];
+        for (index, node) in next.nodes.iter().enumerate() {
+            // Scene::valid guarantees a unique, already visited parent.
+            let parent_serial = if index == 0 {
+                0
+            } else {
+                let parent = entries.get(&node.parent).expect("validated parent");
+                links[index][0] = parent.index;
+                let previous = links[parent.index][4];
+                if previous == NO_LINK {
+                    links[parent.index][3] = index;
+                } else {
+                    links[previous][1] = index;
+                    links[index][2] = previous;
+                }
+                links[parent.index][4] = index;
+                parent.serial
+            };
+            let reuse = self.entries.get(&node.id).filter(|entry| {
+                self.live
+                    && (node.id == "pianino.studio" || same)
+                    && entry.parent_serial == parent_serial
+                    && self.scene.nodes.get(entry.index).is_some_and(|old| {
+                        old.identity == node.identity
+                            && old.role == node.role
+                            && old.provider_mask() == node.provider_mask()
+                    })
             });
-            let serial = reuse.unwrap_or_else(|| {
+            let serial = reuse.map(|e| e.serial).unwrap_or_else(|| {
                 self.serial += 1;
                 self.serial
             });
-            tickets.insert(node.id.clone(), serial);
+            entries.insert(
+                node.id.clone(),
+                Entry {
+                    index,
+                    serial,
+                    parent_serial,
+                },
+            );
         }
-        self.indices = next
-            .nodes
-            .iter()
-            .enumerate()
-            .map(|(i, n)| (n.id.clone(), i))
-            .collect();
-        self.tickets = tickets;
+        self.entries = entries;
+        self.links = links;
         self.live = true;
         Some(std::mem::replace(&mut self.scene, next))
     }
+
     pub(crate) fn serial_for(&self, id: &str) -> Option<u32> {
-        if self.live {
-            self.tickets.get(id).copied()
-        } else {
-            None
+        if !self.live {
+            return None;
         }
+        Some(self.entries.get(id)?.serial)
     }
+
     pub fn ticket(&self, id: &str) -> Option<Ticket> {
         Some(Ticket {
             id: id.into(),
             serial: self.serial_for(id)?,
         })
     }
+
     pub fn resolve(&self, ticket: &Ticket) -> Option<&Node> {
-        (self.live && self.tickets.get(&ticket.id) == Some(&ticket.serial))
-            .then(|| {
-                self.indices
-                    .get(&ticket.id)
-                    .and_then(|i| self.scene.nodes.get(*i))
-            })
-            .flatten()
+        if !self.live {
+            return None;
+        }
+        let entry = self.entries.get(&ticket.id)?;
+        if entry.serial != ticket.serial {
+            return None;
+        }
+        self.scene.nodes.get(entry.index)
     }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn related(&self, ticket: &Ticket, direction: usize) -> Option<Ticket> {
+        self.resolve(ticket)?;
+        let index = self.entries.get(&ticket.id)?.index;
+        let target = *self.links.get(index)?.get(direction)?;
+        self.ticket(&self.scene.nodes.get(target)?.id)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn serial_ceiling(&self) -> u32 {
+        self.serial
+    }
+
+    #[cfg(test)]
+    pub(crate) fn live_serials(&self) -> impl Iterator<Item = u32> + '_ {
+        self.entries.values().map(|entry| entry.serial)
+    }
+
     pub fn close(&mut self) {
         self.live = false;
-        self.tickets.clear();
-        self.indices.clear();
-        // Retained revoked providers must not own the old documents.
+        self.entries.clear();
+        self.links.clear();
+        // An invalidated provider may survive a window. It must not
+        // keep the entire semantic library and text documents alive.
         self.scene = Scene::default();
     }
 }
@@ -540,7 +613,7 @@ mod tests {
         assert!(reference.publish(first.clone()));
         assert!(candidate.publish(first.clone()));
         let original = candidate.ticket("source.action.save").unwrap();
-        let ticket_key = candidate.tickets.keys().next().unwrap().as_ptr();
+        let ticket_key = candidate.entries.keys().next().unwrap().as_ptr();
         let mut next = first.clone();
         next.nodes[1].name = "Changed".into();
         next.nodes[1].enabled = false;
@@ -549,19 +622,19 @@ mod tests {
             candidate.replace_scene(next.clone())
         );
         assert_eq!(
-            candidate.tickets.keys().next().unwrap().as_ptr(),
+            candidate.entries.keys().next().unwrap().as_ptr(),
             ticket_key
         );
         assert_eq!(reference.scene, candidate.scene);
-        assert_eq!(reference.tickets, candidate.tickets);
-        assert_eq!(reference.indices, candidate.indices);
+        assert_eq!(reference.entries, candidate.entries);
+        assert_eq!(reference.links, candidate.links);
         assert!(!candidate.resolve(&original).unwrap().enabled);
         next.nodes[1].identity = "new owner".into();
         assert_eq!(
             reference.replace_scene_inner(next.clone(), false),
             candidate.replace_scene(next.clone())
         );
-        assert_eq!(reference.tickets, candidate.tickets);
+        assert_eq!(reference.entries, candidate.entries);
         assert!(candidate.resolve(&original).is_none());
         next.nodes[1].bounds.width = f64::NAN;
         assert!(candidate.replace_scene(next).is_none());
@@ -613,8 +686,8 @@ mod tests {
             };
             assert_eq!(a, b);
             assert_eq!(reference.scene, candidate.scene);
-            assert_eq!(reference.tickets, candidate.tickets);
-            assert_eq!(reference.indices, candidate.indices);
+            assert_eq!(reference.entries, candidate.entries);
+            assert_eq!(reference.links, candidate.links);
             assert_eq!(reference.serial, candidate.serial);
         }
         eprintln!(
@@ -809,6 +882,151 @@ mod tests {
         p.publish(scene("one"));
         assert!(p.resolve(&t).is_none());
     }
+    #[test]
+    fn parent_generation_and_pattern_changes_revoke_descendants_only() {
+        let mut tree = Published::default();
+        let mut s = scene("same");
+        let mut parent = Node::new("list", "List", Role::List, Bounds::default());
+        parent.identity = "first".into();
+        let mut child = Node::button("child", "Child", Bounds::default());
+        child.parent = parent.id.clone();
+        let mut grandchild = Node::button("grandchild", "Grandchild", Bounds::default());
+        grandchild.parent = child.id.clone();
+        s.nodes.extend([parent, child, grandchild]);
+        assert!(tree.publish(s.clone()));
+        let independent = tree.ticket("source.action.save").unwrap();
+        let root = tree.ticket("pianino.studio").unwrap();
+        let old = ["list", "child", "grandchild"].map(|id| tree.ticket(id).unwrap());
+        let ceiling = tree.serial_ceiling();
+        s.nodes[2].identity = "second".into();
+        assert!(tree.publish(s.clone()));
+        assert_eq!(tree.live_serials().count(), 5);
+        for ticket in old {
+            assert!(tree.resolve(&ticket).is_none());
+            assert!(tree.ticket(&ticket.id).unwrap().serial > ceiling);
+        }
+        assert!(tree.resolve(&root).is_some());
+        assert!(tree.resolve(&independent).is_some());
+        let child = tree.ticket("child").unwrap();
+        let descendant = tree.ticket("grandchild").unwrap();
+        s.nodes[3].toggle = Some(false);
+        assert!(tree.publish(s.clone()));
+        assert!(tree.resolve(&child).is_none());
+        assert!(tree.resolve(&descendant).is_none());
+        let child = tree.ticket("child").unwrap();
+        s.nodes[3].toggle = Some(true);
+        s.nodes[3].name = "new text".into();
+        assert!(tree.publish(s.clone()));
+        assert!(tree.resolve(&child).is_some());
+        s.nodes[3].parent = "pianino.studio".into();
+        assert!(tree.publish(s));
+        assert!(tree.resolve(&child).is_none());
+        assert!(tree.resolve(&independent).is_some());
+    }
+
+    fn reference_link(s: &Scene, id: &str, direction: usize) -> Option<String> {
+        let node = s.node(id)?;
+        match direction {
+            0 => (!node.parent.is_empty()).then(|| node.parent.clone()),
+            1 | 2 => {
+                let rows: Vec<_> = s
+                    .nodes
+                    .iter()
+                    .filter(|n| n.parent == node.parent && n.id != "pianino.studio")
+                    .collect();
+                let index = rows.iter().position(|n| n.id == id)?;
+                let next = if direction == 1 {
+                    index + 1
+                } else {
+                    index.checked_sub(1)?
+                };
+                rows.get(next).map(|n| n.id.clone())
+            }
+            3 => s
+                .nodes
+                .iter()
+                .find(|n| n.parent == id)
+                .map(|n| n.id.clone()),
+            4 => s
+                .nodes
+                .iter()
+                .rev()
+                .find(|n| n.parent == id)
+                .map(|n| n.id.clone()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn indexed_navigation_matches_original_scan_after_reorder_and_close() {
+        let mut tree = Published::default();
+        let mut s = scene("same");
+        for i in 0..24 {
+            let mut item = Node::button(format!("child.{i}"), "Item", Bounds::default());
+            if i % 3 == 2 {
+                item.parent = format!("child.{}", i - 1);
+            }
+            s.nodes.push(item);
+        }
+        for _ in 0..2 {
+            assert!(tree.publish(s.clone()));
+            for node in &s.nodes {
+                let ticket = tree.ticket(&node.id).unwrap();
+                for direction in 0..=5 {
+                    assert_eq!(
+                        tree.related(&ticket, direction).map(|t| t.id),
+                        reference_link(&s, &node.id, direction)
+                    );
+                }
+            }
+            s.nodes.swap(2, 3);
+        }
+        let old = tree.ticket("child.0").unwrap();
+        tree.close();
+        assert!(tree.related(&old, 0).is_none());
+        assert!(tree.publish(s));
+        assert!(tree.related(&old, 0).is_none());
+    }
+
+    #[test]
+    #[ignore = "explicit measured navigation comparison"]
+    fn measured_exact_indexed_navigation() {
+        use std::time::Instant;
+        let mut s = scene("large-library");
+        for i in 0..10_000 {
+            s.nodes
+                .push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
+        }
+        let mut tree = Published::default();
+        assert!(tree.publish(s.clone()));
+        let queries: Vec<_> = (0..1000)
+            .map(|i| {
+                let id = format!("row.{}", (i * 7919) % 10_000);
+                (tree.ticket(&id).unwrap(), 1 + i % 2)
+            })
+            .collect();
+        let start = Instant::now();
+        let reference: Vec<_> = queries
+            .iter()
+            .map(|(t, d)| reference_link(&s, &t.id, *d))
+            .collect();
+        let baseline = start.elapsed();
+        let start = Instant::now();
+        let indexed: Vec<_> = queries
+            .iter()
+            .map(|(t, d)| tree.related(t, *d).map(|v| v.id))
+            .collect();
+        let elapsed = start.elapsed();
+        assert_eq!(reference, indexed);
+        eprintln!(
+            "PN_UIA_NAV_RESULT nodes={} queries={} baseline_ns={} indexed_ns={} exact=true",
+            s.nodes.len(),
+            queries.len(),
+            baseline.as_nanos(),
+            elapsed.as_nanos()
+        );
+    }
+
     #[test]
     fn close_invalidates_root_and_all_retained_elements() {
         let mut p = Published::default();

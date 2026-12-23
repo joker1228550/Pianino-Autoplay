@@ -19,7 +19,42 @@ struct Bridge {
     thread: u32,
     state: Mutex<Published>,
     ci_callbacks: Option<Mutex<CallbackTrace>>,
+    ci_lifetime: Option<Lifetime>,
 }
+
+#[derive(Default)]
+struct Lifetime {
+    created: std::sync::atomic::AtomicUsize,
+    dropped: std::sync::atomic::AtomicUsize,
+    disconnected: std::sync::atomic::AtomicUsize,
+    disconnect_failed: std::sync::atomic::AtomicUsize,
+    last_disconnect_error: std::sync::atomic::AtomicI32,
+    idle: std::sync::atomic::AtomicUsize,
+    deferred: std::sync::atomic::AtomicUsize,
+    wake_only: std::sync::atomic::AtomicUsize,
+    batch: std::sync::atomic::AtomicUsize,
+    listener: std::sync::atomic::AtomicUsize,
+}
+
+impl Lifetime {
+    fn count(&self, key: usize) -> isize {
+        use std::sync::atomic::Ordering::Relaxed;
+        match key {
+            984 => self.created.load(Relaxed) as isize,
+            985 => self.dropped.load(Relaxed) as isize,
+            986 => self.disconnected.load(Relaxed) as isize,
+            987 => self.disconnect_failed.load(Relaxed) as isize,
+            990 => self.last_disconnect_error.load(Relaxed) as isize,
+            1004 => self.idle.load(Relaxed) as isize,
+            1005 => self.deferred.load(Relaxed) as isize,
+            1006 => self.wake_only.load(Relaxed) as isize,
+            1007 => self.batch.load(Relaxed) as isize,
+            1008 => self.listener.load(Relaxed) as isize,
+            _ => -1,
+        }
+    }
+}
+
 #[derive(Default)]
 struct CallbackTrace {
     counts: [u32; 4],
@@ -70,11 +105,72 @@ impl Bridge {
             .record(kind, ticket.serial);
     }
 }
+// Retain only the property values actually sent to UIA. Cloning two
+// complete Nodes for every change duplicates unrelated names, help and
+// large editor values even when only one boolean changed.
+#[derive(Clone, Debug, PartialEq)]
+enum EventValue {
+    Empty,
+    Text(String),
+    Bool(bool),
+    Int(i32),
+    Number(f64),
+}
+
+impl EventValue {
+    fn read(node: &Node, property: i32) -> Self {
+        match property {
+            30005 => Self::Text(node.name.clone()),
+            30007 => Self::Text(node.shortcut.clone()),
+            30009 => Self::Bool(node.focusable),
+            30013 => Self::Text(node.help.clone()),
+            30010 => Self::Bool(node.enabled),
+            30008 => Self::Bool(node.focused),
+            30022 => Self::Bool(node.offscreen),
+            30045 => node.value.clone().map_or(Self::Empty, Self::Text),
+            30046 | 30048 => Self::Bool(node.read_only),
+            30047 | 30049..=30052 => node.range.map_or(Self::Empty, |r| {
+                Self::Number(match property {
+                    30047 => r.value,
+                    30049 => r.min,
+                    30050 => r.max,
+                    30051 => r.step * 5.,
+                    _ => r.step,
+                })
+            }),
+            30086 => node.toggle.map_or(Self::Empty, |v| Self::Int(i32::from(v))),
+            30079 => node.selected.map_or(Self::Empty, Self::Bool),
+            30060 => Self::Bool(node.multiple),
+            30061 => Self::Bool(node.selection_required),
+            30055 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.percent())),
+            30056 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.view_size())),
+            30058 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Bool(s.scrollable())),
+            _ => Self::Empty,
+        }
+    }
+
+    fn variant(&self) -> Result<ffi::Variant, ffi::Hr> {
+        Ok(match self {
+            Self::Empty => ffi::Variant::default(),
+            Self::Text(value) => ffi::Variant::string(value)?,
+            Self::Bool(value) => ffi::Variant::boolean(*value),
+            Self::Int(value) => ffi::Variant::integer(*value),
+            Self::Number(value) => ffi::Variant::number(*value),
+        })
+    }
+}
+
 #[derive(Clone)]
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Box<(Node, Node)>, i32),
+    Property(Ticket, Box<(EventValue, EventValue)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
@@ -100,6 +196,26 @@ pub struct Frame(Option<scene::Frame>);
 
 /// Read-only diagnostics for --ci. Counts actual live provider callbacks;
 /// normal application instances allocate no trace and expose no metric route.
+pub(super) fn ci_lifetime_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(r) = owner.as_ref() else {
+            return -1;
+        };
+        let Some(trace) = &r.bridge.ci_lifetime else {
+            return -1;
+        };
+        match key {
+            988 => r.objects.len() as isize,
+            989 => r.retired.len() as isize,
+            _ => trace.count(key),
+        }
+    })
+}
+
+/// CI-only callback trace for the current owner.
 pub(super) fn ci_callback_metric(key: usize) -> isize {
     RUNTIME.with(|slot| {
         let Ok(owner) = slot.try_borrow() else {
@@ -166,6 +282,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
+        ci_lifetime: frame.ci.then(Lifetime::default),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -195,6 +312,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
+        let previous_serial = state.serial_ceiling();
         let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
@@ -208,16 +326,32 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
-                a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
+                a.id != b.id
+                    || a.parent != b.parent
+                    || a.identity != b.identity
+                    || a.role != b.role
+                    || a.provider_mask() != b.provider_mask()
             });
         if structural {
-            r.events.retain(|e| !matches!(e, Event::Structure));
+            r.events.retain(|event| {
+                let ticket = match event {
+                    Event::Structure => return false,
+                    Event::Focus(ticket)
+                    | Event::Property(ticket, ..)
+                    | Event::Invoked(ticket)
+                    | Event::Selected(ticket, _)
+                    | Event::Text(ticket, _) => ticket,
+                };
+                state.resolve(ticket).is_some()
+            });
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
-            && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+        if let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+            && (previous_focus != next_focus || ticket.serial > previous_serial)
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
             r.events.push(Event::Focus(ticket));
@@ -241,6 +375,11 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             let Some(serial) = state.serial_for(&node.id) else {
                 continue;
             };
+            // A replacement generation has no earlier property values.
+            // Its structure event introduces it to the client.
+            if serial > previous_serial {
+                continue;
+            }
             let ticket = || Ticket {
                 id: node.id.clone(),
                 serial,
@@ -260,13 +399,38 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             }
             let changes = [
                 (30005, before.name != node.name),
+                (30007, before.shortcut != node.shortcut),
+                (30009, before.focusable != node.focusable),
+                (30013, before.help != node.help),
                 (30010, before.enabled != node.enabled),
                 (30008, before.focused != node.focused),
                 (30022, before.offscreen != node.offscreen),
                 (30045, before.value != node.value),
-                (30047, before.range != node.range),
+                (30046, before.read_only != node.read_only),
+                (30048, before.read_only != node.read_only),
+                (
+                    30047,
+                    before.range.map(|r| r.value) != node.range.map(|r| r.value),
+                ),
+                (
+                    30049,
+                    before.range.map(|r| r.min) != node.range.map(|r| r.min),
+                ),
+                (
+                    30050,
+                    before.range.map(|r| r.max) != node.range.map(|r| r.max),
+                ),
+                (
+                    30051,
+                    before.range.map(|r| r.step * 5.) != node.range.map(|r| r.step * 5.),
+                ),
+                (
+                    30052,
+                    before.range.map(|r| r.step) != node.range.map(|r| r.step),
+                ),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
+                (30060, before.multiple != node.multiple),
                 (30061, before.selection_required != node.selection_required),
                 (
                     30055,
@@ -285,7 +449,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 if changed && r.events.len() < 128 {
                     r.events.push(Event::Property(
                         ticket(),
-                        Box::new((before.clone(), node.clone())),
+                        Box::new((
+                            EventValue::read(before, property),
+                            EventValue::read(node, property),
+                        )),
                         property,
                     ));
                 }
@@ -571,8 +738,21 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         });
         if let Some(mut request) = request {
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
-                // Announce outside App's borrow in the next outer flush,
-                // before an action can replace its screen or open a dialog.
+                // Validate again before announcing a delayed invocation;
+                // another modal action can revoke it while it waits.
+                let allowed = RUNTIME.with(|slot| {
+                    let owner = slot.borrow();
+                    owner.as_ref().is_some_and(|r| {
+                        let state = r.bridge.lock();
+                        state
+                            .resolve(&request.ticket)
+                            .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
+                    })
+                });
+                if !allowed {
+                    return Some(0);
+                }
+                // Announce outside App's borrow in the next outer flush.
                 request.announced = true;
                 RUNTIME.with(|slot| {
                     if let Some(r) = slot.borrow_mut().as_mut() {
@@ -686,14 +866,44 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
     }
 }
 pub fn flush() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let work_pending = RUNTIME.with(|slot| {
+        slot.try_borrow().ok().is_some_and(|owner| {
+            owner.as_ref().is_some_and(|r| {
+                let pending =
+                    !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty();
+                if !pending && let Some(trace) = &r.bridge.ci_lifetime {
+                    trace.idle.fetch_add(1, Relaxed);
+                }
+                pending
+            })
+        })
+    });
+    if !work_pending {
+        return;
+    }
     // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
     // modal dispatch leaves maintenance queued until the outer pump returns.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
+        RUNTIME.with(|slot| {
+            if let Ok(owner) = slot.try_borrow()
+                && let Some(trace) = owner.as_ref().and_then(|r| r.bridge.ci_lifetime.as_ref())
+            {
+                trace.deferred.fetch_add(1, Relaxed);
+            }
+        });
         return;
     }
     let work = RUNTIME.with(|slot| {
         let mut owner = slot.borrow_mut();
         let r = owner.as_mut()?;
+        if let Some(trace) = &r.bridge.ci_lifetime {
+            if r.events.is_empty() && r.retired.is_empty() {
+                trace.wake_only.fetch_add(1, Relaxed);
+            } else {
+                trace.batch.fetch_add(1, Relaxed);
+            }
+        }
         Some((
             r.bridge.clone(),
             std::mem::take(&mut r.events),
@@ -715,6 +925,12 @@ pub fn flush() {
         unsafe {
             ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
         }
+    }
+    if events.is_empty() {
+        return;
+    }
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace.listener.fetch_add(1, Relaxed);
     }
     if unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
@@ -755,8 +971,8 @@ pub fn flush() {
                     ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
                 }
                 Event::Property(_, pair, id) => {
-                    if let Ok(mut a) = provider::property_value(&pair.0, id, bridge.hwnd) {
-                        if let Ok(mut b) = provider::property_value(&pair.1, id, bridge.hwnd) {
+                    if let Ok(mut a) = pair.0.variant() {
+                        if let Ok(mut b) = pair.1.variant() {
                             ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
                             ffi::VariantClear(&mut b);
                         }
@@ -817,5 +1033,85 @@ mod owned_queue_tests {
         );
         assert_eq!(pending.len(), 32);
         assert_eq!(pending.back().unwrap().ticket, ticket(32));
+    }
+}
+
+#[cfg(test)]
+mod compact_events_tests {
+    use super::*;
+    use crate::accessibility::{Bounds, Range, Role, Scroll};
+
+    fn equivalent(node: &Node, id: i32) {
+        let mut reference = provider::property_value(node, id, 0).unwrap();
+        let mut compact = EventValue::read(node, id).variant().unwrap();
+        // SAFETY: inspect only the active union member of known variants;
+        // both BSTRs are allocated by the same real COM conversion.
+        unsafe {
+            assert_eq!(reference.vt, compact.vt, "property {id}");
+            match reference.vt {
+                0 => {}
+                3 => assert_eq!(reference.data.integer, compact.data.integer),
+                5 => assert_eq!(
+                    reference.data.number.to_bits(),
+                    compact.data.number.to_bits()
+                ),
+                8 => {
+                    let a = reference.data.pointer.cast::<u16>();
+                    let b = compact.data.pointer.cast::<u16>();
+                    let a = std::slice::from_raw_parts(a, ffi::SysStringLen(a) as usize);
+                    let b = std::slice::from_raw_parts(b, ffi::SysStringLen(b) as usize);
+                    assert_eq!(a, b);
+                }
+                11 => assert_eq!(reference.data.boolean, compact.data.boolean),
+                _ => panic!("unexpected property variant"),
+            }
+            ffi::VariantClear(&mut reference);
+            ffi::VariantClear(&mut compact);
+        }
+    }
+
+    #[test]
+    fn compact_property_values_match_original_native_variants_including_absence() {
+        let mut node = Node::new("fixture", "Имя 🎹", Role::Pane, Bounds::default());
+        node.help = "unrelated".repeat(10_000);
+        let ids = [
+            30005, 30007, 30009, 30013, 30010, 30008, 30022, 30045, 30046, 30047, 30048, 30049,
+            30050, 30051, 30052, 30086, 30079, 30060, 30061, 30055, 30056, 30058,
+        ];
+        for id in ids {
+            equivalent(&node, id);
+        }
+        node.value = Some("Значение 🎹\0test".into());
+        node.range = Some(Range {
+            value: 12.,
+            min: 0.,
+            max: 100.,
+            step: 2.,
+        });
+        node.toggle = Some(true);
+        node.selected = Some(false);
+        node.selection_required = true;
+        node.multiple = true;
+        node.focusable = true;
+        node.read_only = true;
+        node.shortcut = "Ctrl+S".into();
+        node.scroll = Some(Scroll::new(2, 3, 17));
+        node.enabled = false;
+        node.focused = true;
+        node.offscreen = true;
+        for id in ids {
+            equivalent(&node, id);
+        }
+        let before = EventValue::read(&node, 30010);
+        node.value
+            .as_mut()
+            .unwrap()
+            .push_str("new large editor value");
+        node.help.clear();
+        assert_eq!(before, EventValue::read(&node, 30010));
+        assert_eq!(before, EventValue::Bool(false));
+        assert!(
+            std::mem::size_of::<(EventValue, EventValue)>() < std::mem::size_of::<(Node, Node)>()
+        );
     }
 }

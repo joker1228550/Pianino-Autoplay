@@ -239,6 +239,9 @@ impl Panel {
                 ("--import-performance", "PianinoResults")
             };
             if !self.ready() {
+                // Preview changes the meaning of Continue into Copy. Revoke
+                // previously issued UIA tickets before publishing that action.
+                self.epoch = self.epoch.wrapping_add(1);
                 self.plan = Some(String::new());
                 self.note = COPY.into();
                 self.detail = format!("Новая папка · {folder}   ·   Без замены файлов");
@@ -373,6 +376,8 @@ impl Panel {
                 return Err(BAD.into());
             }
         }
+        // A retained Open command must not survive the child-owner transition.
+        self.epoch = self.epoch.wrapping_add(1);
         self.note = "Открываем копию отдельно. Для возврата закройте второе окно.".into();
         Ok(())
     }
@@ -822,5 +827,41 @@ pub(super) fn recovery_notice(app: &mut App, text: String, failed: bool) {
         p.note = text;
         p.failed = failed;
         p.epoch = p.epoch.wrapping_add(1);
+    }
+}
+
+#[cfg(test)]
+mod confirmation_authority_tests {
+    use super::*;
+
+    #[test]
+    fn synchronous_previews_revoke_previous_confirmation_in_all_legacy_modes() {
+        for (tab, skill, folder) in [
+            (1, false, "Pianino128"),
+            (2, false, "PianinoResults"),
+            (2, true, "PianinoSkills"),
+        ] {
+            let mut panel = Panel {
+                tab,
+                skill,
+                from: Some(PathBuf::from("C:/source")),
+                to: Some(PathBuf::from("C:/destination")),
+                ..Panel::default()
+            };
+            let before = panel.accessibility_revision();
+            // This phase is synchronous and must never call the native worker.
+            panel.start(0).unwrap();
+            assert!(panel.ready());
+            assert!(!panel.busy() && !panel.done);
+            assert!(panel.detail.contains(folder));
+            assert_ne!(panel.accessibility_revision(), before);
+            let confirmation = panel.accessibility_revision();
+            panel.reset();
+            assert!(!panel.ready());
+            assert_ne!(panel.accessibility_revision(), confirmation);
+            panel.start(0).unwrap();
+            assert!(panel.ready());
+            assert_ne!(panel.accessibility_revision(), confirmation);
+        }
     }
 }

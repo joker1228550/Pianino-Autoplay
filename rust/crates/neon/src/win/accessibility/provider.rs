@@ -97,22 +97,9 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&SCROLL_ITEM_VT as *const ScrollItemVtable).cast(),
         (&text::TEXT_VT as *const TextVtable).cast(),
     ];
-    let mut mask = 3;
-    for (slot, present) in [
-        (ROOT_SLOT, node.id == "pianino.studio"),
-        (INVOKE_SLOT, node.invoke),
-        (TOGGLE_SLOT, node.toggle.is_some()),
-        (VALUE_SLOT, node.value.is_some()),
-        (RANGE_SLOT, node.range.is_some()),
-        (SELECTION_SLOT, node.role == Role::List),
-        (ITEM_SLOT, node.selected.is_some()),
-        (SCROLL_SLOT, node.scroll.is_some()),
-        (SCROLL_ITEM_SLOT, node.scroll_item),
-        (TEXT_SLOT, node.text.is_some()),
-    ] {
-        if present {
-            mask |= 1 << slot;
-        }
+    let mask = node.provider_mask();
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace.created.fetch_add(1, Ordering::Relaxed);
     }
     let mut value = Box::new(Object {
         interfaces: std::array::from_fn(|i| Interface {
@@ -152,8 +139,16 @@ pub(super) fn disconnect_owner(ptr: *mut Object) {
         return;
     };
     o.disconnecting.store(true, Ordering::Release);
-    unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
+    let result = unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
     o.disconnecting.store(false, Ordering::Release);
+    if let Some(trace) = &o.bridge.ci_lifetime {
+        if result < 0 {
+            trace.disconnect_failed.fetch_add(1, Ordering::Relaxed);
+            trace.last_disconnect_error.store(result, Ordering::Relaxed);
+        } else {
+            trace.disconnected.fetch_add(1, Ordering::Relaxed);
+        }
+    }
     release_owner(ptr);
 }
 
@@ -173,6 +168,9 @@ extern "system" fn release(p: *mut Interface) -> u32 {
     let left = o.references.fetch_sub(1, Ordering::Release) - 1;
     if left == 0 {
         std::sync::atomic::fence(Ordering::Acquire);
+        if let Some(trace) = &o.bridge.ci_lifetime {
+            trace.dropped.fetch_add(1, Ordering::Relaxed);
+        }
         // SAFETY: this was the final strong COM reference. All fields contain
         // owned data; destruction needs neither the window nor the STA.
         unsafe {
@@ -436,43 +434,26 @@ extern "system" fn navigate(p: *mut Interface, direction: i32, out: *mut *mut In
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, node) = match live(p) {
-            Ok(v) => v,
+        if !(0..=4).contains(&direction) {
+            return INVALID_ARGUMENT;
+        }
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
-        let id = {
+        let ticket = {
             let state = o.bridge.lock();
-            let nodes = &state.scene.nodes;
-            match direction {
-                0 => (!node.parent.is_empty()).then_some(node.parent),
-                1 | 2 => {
-                    let rows: Vec<_> = nodes
-                        .iter()
-                        .filter(|n| n.parent == node.parent && n.id != "pianino.studio")
-                        .collect();
-                    let at = rows.iter().position(|n| n.id == node.id);
-                    at.and_then(|at| {
-                        if direction == 1 {
-                            rows.get(at + 1)
-                        } else {
-                            at.checked_sub(1).and_then(|i| rows.get(i))
-                        }
-                    })
-                    .map(|n| n.id.clone())
-                }
-                3 => nodes
-                    .iter()
-                    .find(|n| n.parent == node.id)
-                    .map(|n| n.id.clone()),
-                4 => nodes
-                    .iter()
-                    .rev()
-                    .find(|n| n.parent == node.id)
-                    .map(|n| n.id.clone()),
-                _ => return INVALID_ARGUMENT,
+            if state.resolve(&o.ticket).is_none() {
+                return UNAVAILABLE;
             }
+            state.related(&o.ticket, direction as usize)
         };
-        related(o, id, FRAGMENT_SLOT, out)
+        write(
+            out,
+            ticket.map_or(null_mut(), |t| {
+                super::reference(&o.bridge, &t, FRAGMENT_SLOT)
+            }),
+        )
     })
 }
 extern "system" fn runtime_id(p: *mut Interface, out: *mut *mut c_void) -> Hr {
@@ -927,11 +908,43 @@ mod tests {
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
                 ci_callbacks: None,
+                ci_lifetime: None,
             }),
             ticket,
             node,
         )
     }
+    #[test]
+    fn native_pattern_change_revokes_old_com_provider() {
+        let (bridge, ticket, node) = fixture();
+        let old = create(bridge.clone(), ticket.clone(), &node);
+        let old_simple = interface(old, SIMPLE_SLOT);
+        let mut out = null_mut();
+        assert_eq!(pattern(old_simple, 10015, &mut out), OK);
+        assert!(out.is_null());
+        let mut changed = node.clone();
+        changed.toggle = Some(false);
+        let new_ticket = {
+            let mut state = bridge.lock();
+            let mut scene = state.scene.clone();
+            scene.nodes[1] = changed.clone();
+            assert!(state.publish(scene));
+            state.ticket(&changed.id).unwrap()
+        };
+        assert_ne!(ticket, new_ticket);
+        assert_eq!(pattern(old_simple, 10015, &mut out), UNAVAILABLE);
+        assert!(out.is_null());
+        let current = create(bridge.clone(), new_ticket, &changed);
+        assert_eq!(
+            pattern(interface(current, SIMPLE_SLOT), 10015, &mut out),
+            OK
+        );
+        assert!(!out.is_null());
+        release_interface(out);
+        release_owner(current);
+        release_owner(old);
+    }
+
     #[test]
     fn ci_versions_trace_records_real_callbacks_and_excludes_stale_objects() {
         let mut node = Node::new(

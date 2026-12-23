@@ -233,6 +233,7 @@ pub struct App {
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
     pub music: Option<music::Panel>,
+    cover_lane: music::covers::CoverLane,
     pub quick_music: music::quick::State,
     pub(crate) music_link: Option<(crate::library::Id, [u8; 32])>,
     last_import: Option<crate::bundle::Summary>,
@@ -543,6 +544,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             binding_error,
             history: versions::History::new(ci),
             music: None,
+            cover_lane: music::covers::CoverLane::default(),
             quick_music: music::quick::State::new(ci),
             music_link: None,
             last_import: None,
@@ -1303,6 +1305,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
+            984..=990 | 1004..=1008 => return Some(accessibility::ci_lifetime_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)

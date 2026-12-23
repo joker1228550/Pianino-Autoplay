@@ -1,0 +1,126 @@
+name: Pianino T34 strict current authority fifty and thousand cycles
+on:
+  push:
+    branches: ['verification/t34-authority-strict-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format and original independent reader controls
+        run: |
+          cd rust
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          python -B -m unittest discover -s baseline/tools -p test_diagnostic_cycle_receipt.py -v
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover exact pinned native assets and build
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          } finally { Pop-Location }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - name: Verify real scoped provider retirement before original workload
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon retirement_identity_is_scoped_and_never_authorizes_actions -- --test-threads=1 | tee retirement-test.log
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' retirement-test.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon compact_property_values_match_original_native_variants_including_absence -- --test-threads=1 | tee compact-test.log
+          grep -F 'compact_property_values_match_original_native_variants_including_absence ... ok' compact-test.log
+      - name: Original exact workload and strict screen
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          New-Item -ItemType Directory -Force "$root/proof/window" | Out-Null
+          $opts = @()
+          if ($env:CYCLE_MODE -eq 'steady') { $opts += '--steady' }
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA @opts
+          if ($LASTEXITCODE -ne 0) { throw 'Original strict resource gate failed; raw evidence retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: authority-strict-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/diag3187/proof/bin/**
+            ${{ runner.temp }}/diag3187/proof/window/**
+            ${{ runner.temp }}/diag3187/proof/inputs.json
+          retention-days: 14
+          if-no-files-found: error
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: authority-strict-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently diagnose completed actual native measurements
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe "${opts[@]}" --diagnose
+      - name: Independently enforce unchanged strict screen
+        if: always()
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py proof/window/diagnostic-export "$GITHUB_SHA" proof/bin/pianino-neon.exe "${opts[@]}"

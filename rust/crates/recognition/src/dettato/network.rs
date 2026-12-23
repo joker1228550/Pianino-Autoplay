@@ -474,7 +474,9 @@ impl Network {
             }
             Ok(())
         })?;
-        Ok((maps, timed("tap_finish", || collector.finish(stop))?))
+        let taps = timed("tap_finish", || collector.finish(stop))?;
+        tap_proof::report(&maps, &taps, stop)?;
+        Ok((maps, taps))
     }
 
     /// Reuse existing overlapping-window average and avoid evaluating
@@ -490,6 +492,8 @@ impl Network {
         })
     }
 }
+
+mod tap_proof;
 
 #[cfg(test)]
 #[path = "network/integrated.rs"]
