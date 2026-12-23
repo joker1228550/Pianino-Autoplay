@@ -62,8 +62,8 @@ pub(super) fn report(
     let alt_hidden = tap_digest(&taps.alternate_hidden, stop)?;
     let stem = tap_digest(&taps.alternate_stem, stop)?;
     eprintln!(
-        r#"{{"half_tap_proof":true,"hardware":{},"parallel_finish":{},"worker_cap":{},"maps":["{all}","{alternate}"],"taps":["{hidden}","{alt_hidden}","{stem}"]}}"#,
-        taps::half_hardware_enabled(),
+        r#"{{"half_tap_proof":true,"table":{},"parallel_finish":{},"worker_cap":{},"maps":["{all}","{alternate}"],"taps":["{hidden}","{alt_hidden}","{stem}"]}}"#,
+        taps::half_table_enabled(),
         taps::parallel_finish_enabled(),
         parallel::worker_cap()
     );

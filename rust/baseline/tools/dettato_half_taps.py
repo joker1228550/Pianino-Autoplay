@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare exact hardware half arithmetic and bounded finalization on frozen recordings.
+"""Compare exact safe-Rust table-based half arithmetic and bounded finalization on frozen recordings.
 
 No quality settings or arithmetic are varied. Same host, full four original
 graphs, verified input/weights, ordered probability and half-tap bit digests.
@@ -34,7 +34,7 @@ def measure(host, models, source, output, arm):
                PIANINO_DETTATO_LAYER_PROFILE="1",
                PIANINO_DETTATO_STEM_STREAM="1",
                PIANINO_DETTATO_TAP_FUSED="1",
-               PIANINO_DETTATO_TAP_F16C="0" if arm == "reference" else "1",
+               PIANINO_DETTATO_TAP_TABLE="0" if arm == "reference" else "1",
                PIANINO_DETTATO_TAP_FINISH_PARALLEL="0" if arm == "reference" else "1",
                PIANINO_DETTATO_HALF_TAP_REPORT="1")
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
@@ -83,7 +83,7 @@ def measure(host, models, source, output, arm):
                "Missing exact window/segment receipts")
     for row in windows:
         ev.require(2 <= row["worker_cap"] <= 4
-                   and row["hardware"] is (arm == "candidate")
+                   and row["table"] is (arm == "candidate")
                    and row["parallel_finish"] is (arm == "candidate"),
                    "Wrong actual half conversion/finalization route or cap")
         for key, size in zip(FIELDS, (2, 3)):

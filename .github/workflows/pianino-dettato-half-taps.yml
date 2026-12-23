@@ -1,4 +1,4 @@
-name: Pianino T18 exact half-tap SIMD and bounded finalization
+name: Pianino T18 exact safe half-tap tables and bounded finalization
 on:
   push:
     branches: ['verification/dettato-half-taps-exact-20261223']
@@ -45,10 +45,10 @@ jobs:
         run: |
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/half-taps-core.log"
-          grep -F 'f16c_all_finite_half_and_midpoint_rounding_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
-          grep -F 'f16c_pair_divide_tails_and_refused_blocks_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
+          grep -F 'table_all_finite_half_and_midpoint_rounding_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
+          grep -F 'table_pair_divide_tails_and_refused_blocks_match_reference ... ok' "$RUNNER_TEMP/half-taps-core.log"
           grep -F 'parallel_finalization_preserves_all_half_bits_and_bounds ... ok' "$RUNNER_TEMP/half-taps-core.log"
-          PIANINO_DETTATO_TAP_F16C=1 PIANINO_DETTATO_TAP_FINISH_PARALLEL=1 cargo test --release --frozen -p pianino-recognition --lib dettato::taps
+          PIANINO_DETTATO_TAP_TABLE=1 PIANINO_DETTATO_TAP_FINISH_PARALLEL=1 cargo test --release --frozen -p pianino-recognition --lib dettato::taps
           cargo test --release --frozen -p pianino-recognition --lib measure_half_tap_kernel_exact_rows -- --ignored --nocapture | tee "$RUNNER_TEMP/half-taps-timing.log"
           cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -23,7 +23,7 @@ pub(super) fn fused_taps() -> bool {
 mod half_batch;
 use half_batch::{add_pair, add_row, divide_row};
 
-pub(super) fn half_hardware_enabled() -> bool {
+pub(super) fn half_table_enabled() -> bool {
     half_batch::selected()
 }
 
