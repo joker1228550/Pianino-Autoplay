@@ -14,6 +14,9 @@ def expected_state(nodes, ident, kind, value):
     if not node.get("enabled") or node.get("offscreen"):
         return False
     help_text=node.get("help","")
+    if kind=="opens-field":
+        target=nodes.get(value,{})
+        return target.get("enabled") is True and not target.get("offscreen")
     if kind=="selected":
         return help_text.startswith("Выбранный комплект.")
     if kind=="direction":
@@ -85,3 +88,27 @@ def verify_barriers(report,commands,snapshots,owner,spec,*,bindings=None):
                 and expected_state(snapshots[row["command"]],ident,kind,value),
                 "import action did not yield its actual new visible state")
         previous=row["command"]
+
+
+def owned_barriers(report,commands,replies,groups):
+    """Bind every declared transition to its actual owned UIA transcript."""
+    owners={row["label"]:row for row in report["processes"]}
+    rows=report.get("transition_barriers",[])
+    expected=[spec[0] for specs in groups.values() for spec in specs]
+    require([row.get("label") for row in rows]==expected,
+            "import transition coverage or order differs")
+    active=None
+    bindings,snapshots={},{}
+    for index,command in enumerate(commands,1):
+        request=command["request"]
+        if request["op"]=="bind":
+            active=(request["pid"],request["hwnd"])
+        if active is not None:
+            bindings[index]=active
+        if command["label"].startswith("barrier_") and replies[index].get("ok") is True:
+            require(request["op"]=="snapshot" and active is not None,"import barrier lacks owner")
+            snapshots[index]=tree(replies[index]["result"],active[0])
+    for label,specs in groups.items():
+        names={spec[0] for spec in specs}
+        verify_barriers({"transition_barriers":[row for row in rows if row["label"] in names]},
+                        commands,snapshots,owners[label],specs,bindings=bindings)

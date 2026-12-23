@@ -20,6 +20,7 @@ from draft_transfer_receipt import decode, checked_geometry
 from history_transfer_fixture import FIRST, SECOND, inputs as history_inputs
 from history_transfer_receipt import archive as read_archive
 from legacy_recovery_fixture import source_files, one_hash
+from import_ui_barrier import owned_barriers, validate_retry, expected_state
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.draft-profile.native.v2"
@@ -51,7 +52,7 @@ def sources():
              "accessibility_receipt.py", "accessibility_versions_fixture.py", "browser_window.py",
              "desktop_settings_window.py", "draft_transfer_window.py", "draft_profile_fixture.py",
              "draft_profile_receipt.py", "draft_profile_window.py", "draft_profile_native_receipt.py",
-             "draft_profile_snapshots.py",
+             "draft_profile_snapshots.py", "import_ui_barrier.py",
              "legacy_recovery_fixture.py", "history_transfer_fixture.py", "history_transfer_receipt.py",
              "draft_bridge_v2.py", "draft_transfer_receipt.py", "browser_receipt.py",
              "profile_plan.py", "legacy_timing_receipt.py", "desktop_settings_receipt.py"]
@@ -210,6 +211,15 @@ def verify(path, exe, worker, commit):
             and inputs.get("production_acceptance") is False and inputs.get("portable_built") is False,
             "draft profile pinned inputs")
     expected_inputs = fixture(root, report)
+    base_name = "pianino-" + expected_inputs["plan_sha256"]
+    barriers = {"parent": [
+        ("pick_base", "import.batch.base", "folder", base_name),
+        *((label + suffix, ident, kind, value)
+          for label in ("first", "second")
+          for suffix, ident, kind, value in (
+              ("_choose", "import.batch.choose_archive", "opens-field", "import.batch.source"),
+              ("_source", "import.batch.source", "folder", label))),
+    ]}
 
     owners = report.get("processes", [])
     require([p.get("label") for p in owners] == ["parent", "child", "restart", "restart-child"]
@@ -236,8 +246,8 @@ def verify(path, exe, worker, commit):
             require(replies[n].get("ok") is False
                     and replies[n].get("error") == "System.Windows.Automation.ElementNotAvailableException",
                     "draft profile retained stale action did not refuse")
-        else:
-            require(replies[n].get("ok") is True, "draft profile UIA operation failed: " + row["label"])
+        elif replies[n].get("ok") is not True:
+            validate_retry(rows, n, replies, STEPS, barriers["parent"])
     require(report.get("client_exit") == 0, "draft profile client exit")
     actions = [(r["label"], r["request"]["op"], r["request"].get("id", r["request"].get("key")))
                for r in rows if r["request"]["op"] not in ("bind", "snapshot", "quit")]
@@ -249,6 +259,7 @@ def verify(path, exe, worker, commit):
     for row, owner in zip(bindings, (owners[0], owners[1], owners[0], owners[2], owners[3], owners[2])):
         require(row["request"].get("pid") == owner["pid"] and row["request"].get("hwnd") == owner["hwnd"],
                 "draft profile UIA binding owner")
+    owned_barriers(report, rows, replies, barriers)
     drains = report.get("drain_observations", [])
     require([row.get("process") for row in drains] == ["parent", "restart"],
             "draft profile child outcome drain coverage")
@@ -281,6 +292,10 @@ def verify(path, exe, worker, commit):
         require(set(values) == {str(m) for m in METRICS}
                 and all(type(value) is int for value in values.values())
                 and values["0"] == values["43"] == 0, "draft profile automatic playback")
+        if row["step"] == "basket_paths":
+            require(expected_state(nodes, "import.batch.base", "folder", base_name)
+                    and expected_state(nodes, "import.batch.destination", "folder", "output"),
+                    "profile keyboard-selected paths not proven")
         if row["step"] in ("basket_paths", "first_inspected", "first_added", "second_inspected", "second_added",
                            "planned", "cancelled", "replanned", "created", "restart_ready"):
             checked_geometry(nodes)
