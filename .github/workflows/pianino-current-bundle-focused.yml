@@ -2,42 +2,7 @@ name: Pianino current bundle focused
 
 on:
   push:
-    branches-ignore:
-      - 'verification/clean-build-*'
-      - 'verification/update-channel-*'
-    paths:
-      - .github/workflows/pianino-current-bundle-focused.yml
-      - Release3187Package/current_delivery.py
-      - Release3187Package/test_current_delivery.py
-      - Release3187Package/rust_contract.py
-      - Release3187Package/rust_candidate.py
-      - rust/baseline/tools/current_bundle_*.py
-      - rust/baseline/tools/music_profile_*.py
-      - rust/baseline/tools/package_portable.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/baseline/tools/accessibility_window.py
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/crates/neon/src/current_bundle*.rs
-      - rust/crates/neon/src/current_bundle/**
-      - rust/crates/neon/src/bin/pianino-profile.rs
-      - rust/crates/neon/src/bin/profile/current_bundle*.rs
-      - rust/crates/neon/src/bin/profile/current_bundle/**
-      - rust/crates/neon/src/bin/profile/music_transfer*.rs
-      - rust/crates/neon/src/music_transfer.rs
-      - rust/crates/neon/src/music_transfer/**
-      - rust/crates/neon/src/bin/profile/plan.rs
-      - rust/crates/neon/src/bundle.rs
-      - rust/crates/neon/src/bundle/**
-      - rust/crates/midi/src/**
-      - rust/crates/output/src/**
-      - rust/crates/neon/src/win/import.rs
-      - rust/crates/neon/src/win/import/current.rs
-      - rust/crates/neon/src/win/import/music*.rs
-      - rust/crates/neon/src/win/import/profile_launch.rs
-      - rust/crates/neon/src/win/recognition/command.rs
-      - rust/crates/neon/src/win/import/drafts.rs
-      - rust/crates/neon/src/win/accessibility/import.rs
-      - rust/crates/neon/src/canvas/import.rs
+    branches: ['verification/t34-authority-strict-current-generation-20261223']
   workflow_dispatch:
 
 permissions:
