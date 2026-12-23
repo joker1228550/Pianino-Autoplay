@@ -400,7 +400,14 @@ fn redirected_queue_stage_and_lease_are_refused_without_following_targets() {
 #[ignore = "owned subprocess fixture for forced queue interruption"]
 fn owned_queue_crash_child() {
     let dir = PathBuf::from(std::env::var_os("PN_QUEUE_CRASH_TEST_ROOT").unwrap());
-    assert!(dir.is_absolute() && dir.file_name().unwrap().to_string_lossy().starts_with("pn-queue-kill-"));
+    assert!(
+        dir.is_absolute()
+            && dir
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("pn-queue-kill-")
+    );
     let mode = std::env::var("PN_QUEUE_CRASH_TEST_PHASE").unwrap();
     let (store, mut q) = Store::open(dir.clone()).unwrap();
     let _lease = transaction::Lease::acquire(&dir).unwrap();
@@ -444,7 +451,12 @@ fn forced_process_exit_releases_lease_preserves_committed_queue_and_pending_byte
         abandoned.position = 123_456;
         let mut child = Owned(
             Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "queue::tests::owned_queue_crash_child", "--ignored", "--nocapture"])
+                .args([
+                    "--exact",
+                    "queue::tests::owned_queue_crash_child",
+                    "--ignored",
+                    "--nocapture",
+                ])
                 .env("PN_QUEUE_CRASH_TEST_ROOT", &dir)
                 .env("PN_QUEUE_CRASH_TEST_PHASE", mode)
                 .stdout(Stdio::null())
@@ -454,14 +466,24 @@ fn forced_process_exit_releases_lease_preserves_committed_queue_and_pending_byte
         );
         let deadline = Instant::now() + Duration::from_secs(20);
         while !dir.join("child-ready").exists() {
-            assert!(child.0.try_wait().unwrap().is_none(), "fixture exited before its barrier");
-            assert!(Instant::now() < deadline, "fixture did not reach its barrier");
+            assert!(
+                child.0.try_wait().unwrap().is_none(),
+                "fixture exited before its barrier"
+            );
+            assert!(
+                Instant::now() < deadline,
+                "fixture did not reach its barrier"
+            );
             thread::sleep(Duration::from_millis(10));
         }
         let (mut reopened, saved) = Store::open(dir.clone()).unwrap();
         assert_eq!(
             saved,
-            if mode == "pending" { original.clone() } else { abandoned.clone() }
+            if mode == "pending" {
+                original.clone()
+            } else {
+                abandoned.clone()
+            }
         );
         let mut changed = saved.clone();
         changed.position = 456;
@@ -473,7 +495,10 @@ fn forced_process_exit_releases_lease_preserves_committed_queue_and_pending_byte
         let recovery = dir.join("queue.pnq.recovery-00/interrupted");
         assert!(recovery.is_dir());
         if mode == "pending" {
-            assert_eq!(fs::read(recovery.join("candidate.pnq")).unwrap(), abandoned.encode().unwrap());
+            assert_eq!(
+                fs::read(recovery.join("candidate.pnq")).unwrap(),
+                abandoned.encode().unwrap()
+            );
         } else {
             assert!(fs::read_dir(&recovery).unwrap().next().is_none());
         }

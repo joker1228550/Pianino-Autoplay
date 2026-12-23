@@ -10,9 +10,11 @@ use std::{
 };
 
 const BUSY: &str = "Очередь сохраняется в другом процессе. Повторите действие.";
-const OLD: &str = "Найдена незавершённая запись прежней версии очереди. Она сохранена; требуется проверка.";
+const OLD: &str =
+    "Найдена незавершённая запись прежней версии очереди. Она сохранена; требуется проверка.";
 const UNKNOWN: &str = "Незавершённая запись очереди имеет неизвестный состав. Файлы сохранены.";
-const FULL: &str = "Достигнут предел сохранённых незавершённых записей очереди. Проверьте папку восстановления.";
+const FULL: &str =
+    "Достигнут предел сохранённых незавершённых записей очереди. Проверьте папку восстановления.";
 const CANDIDATE: &str = "candidate.pnq";
 const MAX_RECOVERIES: usize = 64;
 const RECOVERY_PREFIX: &str = "queue.pnq.recovery-";
@@ -121,7 +123,8 @@ fn inspect_stage(stage: &Path) -> Result<bool, &'static str> {
     for entry in fs::read_dir(stage).map_err(|_| IO)? {
         let entry = entry.map_err(|_| IO)?;
         let meta = fs::symlink_metadata(entry.path()).map_err(|_| IO)?;
-        if entry.file_name() != CANDIDATE || !ordinary_file(&meta) || meta.len() > MAX_BYTES as u64 {
+        if entry.file_name() != CANDIDATE || !ordinary_file(&meta) || meta.len() > MAX_BYTES as u64
+        {
             return Err(UNKNOWN);
         }
     }
