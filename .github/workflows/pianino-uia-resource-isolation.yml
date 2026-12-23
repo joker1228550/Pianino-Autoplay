@@ -1,0 +1,90 @@
+name: Pianino T34 matched UIA operation resource isolation
+on:
+  push:
+    branches: ['verification/uia-resource-isolation-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Independent route and calibration controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_route_attribution.py -v
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
+      - name: Build exact native Studio and companion
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind exact native inputs
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Input binding failed' }
+      - name: Two matched rounds of 50 ordinary modal cycles across six routes
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $out = "$root/proof/isolation"
+          $failed = $false
+          $PSNativeCommandUseErrorActionPreference = $false
+          foreach ($round in @(1,2)) {
+            $arms = @('native','bind-native','search-uia','invoke-uia','main-uia-reuse','main-uia')
+            if ($round -eq 2) { [array]::Reverse($arms) }
+            foreach ($arm in $arms) {
+              $folder = "$out/round-$round-$arm"
+              New-Item -ItemType Directory -Force $folder | Out-Null
+              python -B rust/baseline/tools/diagnostic_route_attribution_window.py "$bin/pianino-neon.exe" "$root/piano.bin" $folder $env:GITHUB_SHA --arm $arm --round $round --calibrate
+              if ($LASTEXITCODE -ne 0) { $failed = $true }
+            }
+          }
+          if ($failed) { throw 'Incomplete isolation; retain exact evidence' }
+      - name: Independent strict diagnostic-only readback
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/diagnostic_route_attribution.py "$root/proof/isolation" $env:GITHUB_SHA "$bin/pianino-neon.exe" --isolation
+          if ($LASTEXITCODE -ne 0) { throw 'Isolation readback failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uia-resource-isolation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/uia-isolation/proof/isolation/**/route.json
+            ${{ runner.temp }}/uia-isolation/proof/isolation/**/route-progress.jsonl
+            ${{ runner.temp }}/uia-isolation/proof/isolation/**/accessibility-client-transcript.jsonl
+          retention-days: 14

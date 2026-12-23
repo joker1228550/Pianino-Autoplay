@@ -12,15 +12,17 @@ from accessibility_window import Client
 from diagnostic_export_window import Proof, Panel, CLASS, IDS
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
-from diagnostic_handle_types import OwnedHandleTypes
-from diagnostic_route_attribution import SCHEMA, ARMS, COUNT, QUERY, verify, digest
+from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
+from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify, digest, route_plan
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
+        self.plan = route_plan(arm)
+        self.calibrate = calibrate
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -46,20 +48,21 @@ class Route(Proof):
                 "actual Studio image differs")
         self.evidence["process"] = dict(pid=self.host.process.pid, hwnd=int(self.host.main),
                                        image_sha256=digest(Path(image.value).read_bytes()))
-        if self.arm == "native":
+        if self.plan["client"]:
+            session = dict(commands=[])
+            self.evidence["uia"] = session
+            self.client = Client(self.output, session, startup_timeout=45,
+                                 command_limit=self.command_limit)
+            self.call("home-bind", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
+        if self.plan["home_uia"]:
+            self.call("home-controls", "invoke", id="home.controls")
+        else:
             # Home Controls is the third button of the second row.
             width, height = self.host.logical_size()
             span = min(width - 80, 720)
             third = (span - 24) // 3
             self.host.click_main((width-span)//2 + 2*(third+12) + third//2,
                                  height//2 - 4 + 72 + 22)
-        else:
-            session = dict(commands=[])
-            self.evidence["uia"] = session
-            self.client = Client(self.output, session, startup_timeout=45,
-                                 command_limit=self.command_limit)
-            self.call("home-bind", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
-            self.call("home-controls", "invoke", id="home.controls")
         self.wait(lambda: self.host.metric(120) == 1, "ordinary settings ready")
 
     def run_route(self):
@@ -67,6 +70,8 @@ class Route(Proof):
             self.open_owner()
             resources = Resources(self.handle)
             types = OwnedHandleTypes(self.handle)
+            if self.calibrate:
+                self.evidence["type_calibration"] = calibrate_known_types()
             origin = time.monotonic()
 
             def sample(index, phase, panel=0):
@@ -89,21 +94,22 @@ class Route(Proof):
                 self.panel = None
                 require(not self.ui.find(self.host.process, CLASS), "unexpected old modal")
                 sample(index, "before")
-                if self.arm == "native":
+                if self.plan["rebind"]:
+                    self.call(f"bind-{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
+                if not self.plan["search"]:
                     width, _ = self.host.logical_size()
                     self.host.click_main(width-360, 90)
                     self.wait(lambda: self.host.metric(133) == 1, "native search focused")
                     for ch in QUERY:
                         self.host.message(self.host.main, 0x102, ord(ch), 1)
                 else:
-                    self.call(f"bind-{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
                     self.call(f"find-{index}", "invoke", id="controls.find")
                     self.wait(lambda: self.host.metric(133) == 1, "UIA search focused")
                     self.call(f"query-{index}", "set-value", id="controls.find", text=QUERY)
                 self.wait(lambda: self.host.metric(133) == 1 and self.host.metric(135) == 1
                           and self.host.metric(137) == 8, "exact ordinary diagnostic search")
                 sample(index, "search")
-                if self.arm == "native":
+                if not self.plan["invoke"]:
                     self.host.tap(13)
                 else:
                     self.call(f"open-{index}", "invoke", id="controls.open-diagnostics")
@@ -120,11 +126,11 @@ class Route(Proof):
                           "idle owned dialog")
                 self.panel.geometry()
                 sample(index, "opened", panel)
-                if self.arm == "full-uia":
+                if self.plan["child"]:
                     self.call(f"panel-{index}", "bind-native-settings",
                               hwnd=int(panel), pid=self.host.process.pid)
                 sample(index, "bound", panel)
-                if self.arm == "full-uia":
+                if self.plan["child"]:
                     self.action(f"close-{index}", 114)
                 else:
                     # Real native push-button notification; never a CI
@@ -169,7 +175,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("exe", "bank", "output", "commit"):
         p.add_argument(key)
-    p.add_argument("--arm", choices=ARMS, required=True)
+    p.add_argument("--arm", choices=ALL_ARMS, required=True)
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
+    p.add_argument("--calibrate", action="store_true")
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round).run_route()
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate).run_route()
