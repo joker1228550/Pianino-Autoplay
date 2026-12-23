@@ -1,0 +1,69 @@
+name: Pianino T15/T17 bounded exact duplicate audit
+on:
+  push:
+    branches: ['verification/library-audit-bounded-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting and retained patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/audit-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/audit-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Exact original reports, cancellation, file authority and native UI build
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon audit:: -- --test-threads=1 | tee "$RUNNER_TEMP/audit-tests.log"
+          grep -F 'actual_ordered_parallel_report_matches_reference_with_missing_changed_and_invalid_sources ... ok' "$RUNNER_TEMP/audit-tests.log"
+          cargo test --release --frozen -p pianino-neon --lib queue_work::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle:: | tee "$RUNNER_TEMP/audit-bundle.log"
+          grep -Eq 'test result: ok\. [1-9][0-9]* passed;' "$RUNNER_TEMP/audit-bundle.log"
+          cargo build --release --frozen -p pianino-neon --bin pianino-neon
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Five balanced comparisons across 10000 actual library files
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_readonly_audit_10000 -- --ignored --nocapture | tee "$RUNNER_TEMP/audit-pairs.log"
+          grep -F 'PN_AUDIT_10000_RESULT files=10000 pairs=5' "$RUNNER_TEMP/audit-pairs.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: audit-bounded-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/audit-format.patch
+            ${{ runner.temp }}/audit-tests.log
+            ${{ runner.temp }}/audit-pairs.log
+          retention-days: 14

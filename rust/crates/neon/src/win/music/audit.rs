@@ -2,33 +2,27 @@
 //! drops the receiver and asks the reader to stop.
 use super::*;
 use crate::audit::{Report, compare};
+use pianino_neon::queue_work::Task;
 
 pub struct Audit {
     pub report: Option<Report>,
     pub offset: usize,
     pub error: String,
-    cancel: Arc<AtomicBool>,
-    job: Option<JoinHandle<Result<Report, String>>>,
-}
-impl Drop for Audit {
-    fn drop(&mut self) {
-        self.cancel.store(true, Ordering::Relaxed)
-    }
+    job: Option<Task<Result<Report, String>>>,
 }
 
 pub(super) fn start_audit(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     let lib = p.lib.clone();
-    let cancel = Arc::new(AtomicBool::new(false));
-    let stop = cancel.clone();
-    let job = std::thread::Builder::new()
-        .name("music-duplicates".into())
-        .spawn(move || compare(&lib, &stop))
+    // Repeated starts replace a single pending read-only audit. A
+    // blocked OS read never makes a new worker on each click.
+    let job = p
+        .audit_lane
+        .submit(move |stop| compare(&lib, stop))
         .map_err(|_| "Не удалось начать сравнение.")?;
     let state = Audit {
         report: None,
         offset: 0,
         error: String::new(),
-        cancel,
         job: Some(job),
     };
     // SAFETY: music mode is exclusive with the scanner and ZIP panel.
@@ -41,16 +35,13 @@ pub(super) fn start_audit(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
 }
 impl Audit {
     pub(super) fn tick(&mut self, hwnd: Handle) {
-        if !self.job.as_ref().is_some_and(|j| j.is_finished()) {
+        let Some(result) = Task::take(&mut self.job) else {
             return;
-        }
+        };
         stop_timer(hwnd);
-        match self
-            .job
-            .take()
-            .unwrap()
-            .join()
-            .unwrap_or_else(|_| Err("Проверка прервалась.".into()))
+        match result
+            .map_err(|_| "Проверка прервалась.".into())
+            .and_then(|value| value)
         {
             Ok(r) => self.report = Some(r),
             Err(e) => self.error = e,
