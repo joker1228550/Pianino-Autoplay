@@ -311,7 +311,7 @@ pub(super) fn run(
     checkpoint: Option<bool>,
 ) -> Result<()> {
     checked_path(model)?;
-    let phase = run_verified_context(root, id, n, EngineKind::Dettato, |job, input, stop| {
+    let phase = run_verified_context_with_runtime(root, id, n, EngineKind::Dettato, |job, input, stop, runtime| {
         let work = || -> Result<Analysis> {
             let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, stop)?;
             let rate = source.rate();
@@ -353,6 +353,9 @@ pub(super) fn run(
                     match p.stage {
                         Stage::ChunkRestored => restored = true,
                         Stage::ChunkComplete => {
+                            // Called by the actual graph only after context
+                            // validation and any durable checkpoint save.
+                            runtime.segment(p.segment, p.total, restored);
                             println!(
                                 "stage=segment;done={};total={};source={}",
                                 p.segment,

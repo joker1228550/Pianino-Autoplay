@@ -28,7 +28,7 @@ MAX_TOTAL = 192 * 1024 * 1024
 MAX_BLOCK = 8 * 1024 * 1024
 MANIFEST = "dettato-checkpoints.manifest"
 HEADER = 108
-LIMIT = 19_800  # Leave runner headroom to retain failure evidence.
+LIMIT = 20_400  # Independent runner deadline; native attempt has a 6-hour hard cap.
 require = ev.require
 
 
@@ -276,6 +276,9 @@ def run(arm, worker, host, work, evidence, commit):
         require(len(prefix) == 1, "Wrong committed interruption prefix")
         call("recover", "--recognition-recover", root, job_id, 1)
         history = immutable_files(first)
+        ev.write_json(evidence/"prefix.json", prefix)
+        ev.write_json(evidence/"history-before.json", history)
+        shutil.copyfile(cache/MANIFEST, evidence/MANIFEST)
         call("retry", "--recognition-retry", root, job_id, 1)
         inspected = values(call("inspect-prefix", "--recognition-dettato-checkpoints", root, job_id, 2))
         require(inspected["segments.completed"] == "1" and inspected["segments.total"] == str(SEGMENTS)
@@ -285,6 +288,14 @@ def run(arm, worker, host, work, evidence, commit):
             [worker, "--recognition-dettato-resume", root, job_id, 2, models], deadline)
         checked = values(call("inspect-complete", "--recognition-dettato-checkpoints", root, job_id, 2))
         final_manifest, blocks = inventory(cache)
+        ev.write_json(evidence/"blocks.json", blocks)
+        ev.write_json(evidence/"history-after.json", immutable_files(first))
+        terminal = values((evidence/"resumed.stdout.txt").read_text(encoding="utf-8"))
+        # Exit zero is a command receipt, not successful inference. Keep
+        # checkpoint hashes and terminal state even on a failed long run.
+        require(terminal.get("status") == "ready",
+                "Native long inference ended: " + str(terminal.get("status")) +
+                "; verified prefix " + str(len(blocks)) + "/" + str(SEGMENTS))
         require(checked["segments.completed"] == str(SEGMENTS) and checked["writes"] == "none"
                 and final_manifest == manifest and len(blocks) == SEGMENTS and blocks[:1] == prefix
                 and immutable_files(first) == history, "Completed prefix or history changed")
@@ -312,8 +323,6 @@ def run(arm, worker, host, work, evidence, commit):
         shutil.copytree(cache, evidence/"checkpoints")
         shutil.copyfile(job/"job.manifest", evidence/"job.manifest")
         shutil.copyfile(second/"outcome.manifest", evidence/"outcome.manifest")
-        ev.write_json(evidence/"prefix.json", prefix)
-        ev.write_json(evidence/"blocks.json", blocks)
         report.update(notes=int(result["notes"]), input_sha256=plan["input.sha256"],
                       outcome_sha256=result["outcome.sha256"], first_attempt_immutable=True,
                       input_audio_excluded=True, prefix=1)
@@ -365,6 +374,8 @@ def readback(folder, commit, arm):
                 and meta["original.rate"] == str(RATE) and meta["samples"] == str(FRAMES)
                 and meta["segments"] == str(SEGMENTS) and meta["profile"] == "release"
                 and "cpu.target" not in meta, "Checkpoint identity mismatch")
+        require(ev.read_json(folder/"history-before.json") == ev.read_json(folder/"history-after.json"),
+                "Historical attempt inventory differs")
         require(segments((folder/"interrupted.stdout.txt").read_text(encoding="utf-8")) == ["computed"]
                 and segments((folder/"resumed.stdout.txt").read_text(encoding="utf-8")) ==
                 ["restored"] + ["computed"]*(SEGMENTS-1)

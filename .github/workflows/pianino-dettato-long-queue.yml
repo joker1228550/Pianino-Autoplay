@@ -12,7 +12,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: 15
     env:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.longpaths
@@ -22,9 +22,22 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust/baseline/tools
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
       - name: Strict context/progress reader controls
         run: python -B rust/baseline/tools/dettato_long_queue.py self-test
+      - name: Exact runtime watchdog, queue transitions and format
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::runtime::tests:: | tee "$RUNNER_TEMP/runtime-tests.log"
+          grep -F 'actual_new_contexts_extend_idle_but_not_absolute_bound ... ok' "$RUNNER_TEMP/runtime-tests.log"
+          grep -F 'restored_duplicate_skipped_and_changed_total_cannot_extend_deadline ... ok' "$RUNNER_TEMP/runtime-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::tests:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
   native:
     needs: controls
     strategy:
