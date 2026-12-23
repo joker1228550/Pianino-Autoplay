@@ -34,7 +34,7 @@ public static class PianinoUiaClient
 
     static bool Ours(string id)
     {
-        string[] prefixes = { "home.", "studio.", "library.", "source.", "selection.", "tracks.", "sound.", "appearance.", "roll.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions.", "review.", "lesson." };
+        string[] prefixes = { "home.", "studio.", "library.", "source.", "selection.", "tracks.", "sound.", "appearance.", "roll.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions.", "review.", "lesson.", "game.", "p09." };
         if (id == "pianino.studio") return true;
         foreach (string prefix in prefixes)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) return true;
@@ -147,6 +147,23 @@ public static class PianinoUiaClient
             ValuePattern.ValueProperty, RangeValuePattern.ValueProperty,
             AutomationElement.IsOffscreenProperty, ScrollPattern.VerticalScrollPercentProperty,
             ScrollPattern.VerticalViewSizeProperty, ScrollPattern.VerticallyScrollableProperty);
+        return true;
+    }
+
+    public static object WatchValues(bool includeNames)
+    {
+        if (watching || nativeSettings) throw new InvalidOperationException("Need one owned semantic root.");
+        lock (gate) { events.Clear(); overflow = false; }
+        propertyHandler = delegate(object sender, AutomationPropertyChangedEventArgs args)
+        {
+            Record("property", sender, args.EventId.Id, args.Property.Id);
+        };
+        watching = true;
+        AutomationProperty[] properties = includeNames
+            ? new[] { ValuePattern.ValueProperty, AutomationElement.NameProperty }
+            : new[] { ValuePattern.ValueProperty };
+        Automation.AddAutomationPropertyChangedEventHandler(root, TreeScope.Subtree,
+            propertyHandler, properties);
         return true;
     }
 
