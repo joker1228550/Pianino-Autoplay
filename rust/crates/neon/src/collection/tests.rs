@@ -538,3 +538,314 @@ fn measured_ordered_row_traversal_10000() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+// A deliberately independent, allocation-heavy oracle for the exact old
+// display order, metadata filters, Unicode normalization and query rules.
+fn full_filter_oracle(lib: &Library, view: &View) -> Vec<usize> {
+    let songs = lib.songs();
+    let words = view.query.to_lowercase();
+    let terms: Vec<_> = words.split_whitespace().collect();
+    let mut rows = previous_rows(lib, view.set);
+    if view.alphabetical {
+        // Old alphabetical ordering is stable ID order for equal titles,
+        // irrespective of the manual order within this collection.
+        rows.sort_unstable();
+        rows.sort_by_cached_key(|&i| songs[i].title.to_lowercase());
+    }
+    rows.retain(|&i| {
+        let song = &songs[i];
+        let name = song.path.file_name().unwrap_or_default().to_string_lossy();
+        let mut text = format!("{} {name}", song.title);
+        for tag in lib.tags(song.id) {
+            text.push(' ');
+            text.push_str(tag);
+        }
+        (!view.favorites || song.favorite)
+            && (!view.unchecked || !lib.checked(song.id))
+            && terms.iter().all(|word| text.to_lowercase().contains(word))
+    });
+    rows
+}
+
+#[test]
+fn indexed_refinement_and_revision_match_full_search_after_all_mutations() {
+    let (dir, mut lib, mut view) = four("revision-filter");
+    let set = lib.create_set("Концерт", &[1, 2, 4]).unwrap();
+    lib.edit_tags(&[1, 2], "СЦЕНА, 🎹", crate::library::TagEdit::Add)
+        .unwrap();
+    let cases = [
+        ("", false, false, None, false),
+        ("м", false, false, None, false),
+        ("ма", false, false, None, false),
+        ("мар", false, false, None, false),
+        ("м", false, false, None, false),
+        ("MID сц", false, false, None, false),
+        ("сцена mid", false, false, None, false),
+        ("🎹 СЦЕНА", false, false, Some(set), true),
+        ("🎹", true, false, Some(set), true),
+        ("", false, true, Some(set), true),
+        ("", false, false, None, true),
+    ];
+    for phase in 0..7 {
+        match phase {
+            1 => lib.rename_group(&[2, 1], "Концерт").unwrap(),
+            2 => lib.favorite(&[1, 2], true).unwrap(),
+            3 => lib.verify(&[2], true).unwrap(),
+            4 => lib.exclude(set, &[2]).unwrap(),
+            5 => lib.remove(&[1]).unwrap(),
+            6 => {
+                lib.undo().unwrap();
+                lib.undo_exclude().unwrap();
+                lib = Library::open(dir.clone()).unwrap();
+            }
+            _ => {}
+        }
+        for (query, favorites, unchecked, scope, alphabetical) in cases {
+            view.query = query.into();
+            view.favorites = favorites;
+            view.unchecked = unchecked;
+            view.set = scope;
+            view.alphabetical = alphabetical;
+            let keep = view.selected(&lib);
+            view.filter(&lib, keep);
+            assert_eq!(view.rows, full_filter_oracle(&lib, &view));
+            let wanted = keep
+                .filter(|id| view.visible_ids(&lib).contains(id))
+                .or_else(|| view.song(&lib, 0).map(|s| s.id));
+            assert_eq!(view.selected(&lib), wanted);
+            assert_eq!(view.ids(), wanted.into_iter().collect::<Vec<_>>());
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn different_directory_and_revision_cannot_reuse_indexed_rows() {
+    let (dir, lib, mut view) = four("stamp-a");
+    let other = dir.with_extension("other");
+    fs::create_dir(&other).unwrap();
+    // First bind the exact same index bytes in another directory; a
+    // portable relative path can resolve under a different root.
+    fs::copy(dir.join("music.pnlib"), other.join("music.pnlib")).unwrap();
+    let mut alternate = Library::open(other.clone()).unwrap();
+    assert_eq!(lib.view_stamp().1, alternate.view_stamp().1);
+    view.filter(&alternate, None);
+    assert_eq!(
+        view.search.stamp.as_ref().unwrap().0.as_path(),
+        alternate.view_stamp().0
+    );
+    let ids: Vec<_> = alternate.songs().iter().map(|s| s.id).collect();
+    alternate.remove(&ids).unwrap();
+    alternate
+        .add(vec![(other.join("Другая.mid"), [17; 32])])
+        .unwrap();
+    view.query = "Другая".into();
+    view.filter(&alternate, None);
+    assert_eq!(view.visible_ids(&alternate), [alternate.songs()[0].id]);
+    view.filter(&lib, None);
+    assert!(view.rows.is_empty());
+    fs::remove_dir_all(other).unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "paired actual 10000-row search and refinement workload"]
+fn measured_indexed_search_10000() {
+    use std::{hint::black_box, time::Instant};
+    let dir = std::env::temp_dir().join(format!("pn-view-index-ab-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        (1..=10_000u64)
+            .map(|id| {
+                let mut digest = [0; 32];
+                digest[..8].copy_from_slice(&id.to_le_bytes());
+                (dir.join(format!("Композиция-{id:05}.mid")), digest)
+            })
+            .collect(),
+    )
+    .unwrap();
+    let queries = [
+        "",
+        "Ком",
+        "Композиция-0",
+        "Композиция-00",
+        "Композиция-001",
+        "Композиция-0012",
+        "Композиция-001",
+        "mid 001",
+        "",
+        "композиция-099",
+        "композиция-0999",
+        "несуществующий",
+        "",
+    ];
+    let mut control = View::default();
+    control.rebuild(&lib, None);
+    let expected: Vec<_> = queries
+        .iter()
+        .map(|q| {
+            control.query = (*q).into();
+            full_filter_oracle(&lib, &control)
+        })
+        .collect();
+    let normalized = control.search.normalized.clone();
+    let mut timings = [Vec::new(), Vec::new()];
+    for pair in 0..5 {
+        for arm in [pair % 2, 1 - pair % 2] {
+            let mut view = View::default();
+            view.rebuild(&lib, None);
+            let start = Instant::now();
+            for _ in 0..100 {
+                for (q, expected) in queries.iter().zip(&expected) {
+                    view.query = (*q).into();
+                    if arm == 0 {
+                        // Pre-existing normalized cache, but the original
+                        // filter traversed all rows for every query.
+                        let words = q.to_lowercase();
+                        let terms: Vec<_> = words.split_whitespace().collect();
+                        view.rows.clear();
+                        lib.for_each_ordered_row(None, |i| {
+                            if terms.iter().all(|word| normalized[i].contains(word)) {
+                                view.rows.push(i);
+                            }
+                        });
+                        view.select(&lib, 0, false, false);
+                    } else {
+                        view.filter(&lib, None);
+                    }
+                    assert_eq!(&view.rows, expected);
+                    black_box(&view.rows);
+                }
+            }
+            timings[arm].push(start.elapsed().as_secs_f64() * 1000.);
+        }
+    }
+    for arm in &mut timings {
+        arm.sort_by(f64::total_cmp);
+    }
+    println!(
+        "PN_LIBRARY_QUERY_AB songs=10000 queries=1300 pairs=5 old_ms={} new_ms={}",
+        timings[0][2], timings[1][2]
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn compact_title_index_refines_broadens_and_rebinds_exact_order() {
+    let titles = vec![
+        (9, "марш 🎹 альфа".into()),
+        (2, "мария бета".into()),
+        (7, "марш альфа".into()),
+        (3, "🎹 бета".into()),
+    ];
+    let mut index = CompactTitleIndex::default();
+    index.reset(titles);
+    let mut rows = Vec::new();
+    for (query, expected) in [
+        ("", vec![9, 2, 7, 3]),
+        ("МАР", vec![9, 2, 7]),
+        ("марш", vec![9, 7]),
+        ("марш альфа", vec![9, 7]),
+        ("🎹 марш альфа", vec![9]),
+        ("марш", vec![9, 7]),
+        ("БЕТА", vec![2, 3]),
+        ("нет", vec![]),
+        ("", vec![9, 2, 7, 3]),
+    ] {
+        assert!(index.filter(query, &mut rows));
+        assert_eq!(rows, expected);
+    }
+    assert!(index.filter("Альфа марш", &mut rows));
+    assert!(!index.filter("МАРШ альфа альфа", &mut rows));
+    assert_eq!(rows, [9, 7]);
+    // Same query after a real library change must never reuse old indices.
+    index.reset(vec![(7, "марш альфа".into()), (1, "альфа марш".into())]);
+    assert!(index.filter("марш альфа", &mut rows));
+    assert_eq!(rows, [7, 1]);
+    index.reset(Vec::new());
+    assert!(index.filter("марш альфа", &mut rows));
+    assert!(rows.is_empty());
+}
+
+#[test]
+#[ignore = "paired compact title search and exact full-scan oracle"]
+fn measured_compact_search_10000() {
+    use std::{hint::black_box, time::Instant};
+    let titles: Vec<_> = (1..=10_000)
+        .map(|id| (id, format!("композиция {id:05} 🎹")))
+        .collect();
+    let queries = [
+        "",
+        "к",
+        "ком",
+        "композиция 0",
+        "композиция 00",
+        "композиция 001",
+        "композиция 0012",
+        "0012 🎹",
+        "🎹 0012 0012",
+        "001",
+        "",
+        "нет",
+        "",
+    ];
+    let expected: Vec<Vec<Id>> = queries
+        .iter()
+        .map(|q| {
+            let lower = q.to_lowercase();
+            titles
+                .iter()
+                .filter(|(_, title)| lower.split_whitespace().all(|w| title.contains(w)))
+                .map(|(id, _)| *id)
+                .collect()
+        })
+        .collect();
+    let mut times = [Vec::new(), Vec::new()];
+    for pair in 0..5 {
+        for arm in [pair % 2, 1 - pair % 2] {
+            let mut index = CompactTitleIndex::default();
+            index.reset(titles.clone());
+            let mut rows = Vec::new();
+            let mut positions = std::collections::HashMap::new();
+            let start = Instant::now();
+            for _ in 0..100 {
+                for (query, expected) in queries.iter().zip(&expected) {
+                    let changed = if arm == 0 {
+                        let lower = query.to_lowercase();
+                        let terms: Vec<_> = lower.split_whitespace().collect();
+                        rows = titles
+                            .iter()
+                            .filter(|(_, title)| terms.iter().all(|w| title.contains(w)))
+                            .map(|(id, _)| *id)
+                            .collect();
+                        true
+                    } else {
+                        index.filter(query, &mut rows)
+                    };
+                    if changed {
+                        positions.clear();
+                        positions.extend(rows.iter().enumerate().map(|(i, &id)| (id, i)));
+                    }
+                    assert_eq!(&rows, expected);
+                    assert_eq!(positions.len(), expected.len());
+                    assert!(
+                        expected
+                            .iter()
+                            .enumerate()
+                            .all(|(i, id)| positions.get(id) == Some(&i))
+                    );
+                    black_box(&positions);
+                }
+            }
+            times[arm].push(start.elapsed().as_secs_f64() * 1000.);
+        }
+    }
+    for arm in &mut times {
+        arm.sort_by(f64::total_cmp);
+    }
+    println!(
+        "PN_COMPACT_SEARCH_AB songs=10000 queries=1300 pairs=5 old_ms={} new_ms={}",
+        times[0][2], times[1][2]
+    );
+}

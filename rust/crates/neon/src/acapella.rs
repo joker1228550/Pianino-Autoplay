@@ -12,6 +12,9 @@ pub mod launch;
 pub mod live;
 pub mod live_input;
 pub mod manual_sync;
+pub mod midi_only;
+#[cfg(windows)]
+pub mod midi_only_live;
 pub mod performance;
 pub mod profile;
 pub mod receipt;

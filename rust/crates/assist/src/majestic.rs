@@ -97,6 +97,13 @@ impl Review {
         timing::key_deadlines(&self.song.notes, layout, self.report.after)
     }
 
+    /// Explicit MIDI-only route retains the reviewed encoded tempo. P09
+    /// keeps its separate 100-percent guard for vocal synchronization.
+    pub fn midi_only_deadlines(&self, layout: &Layout) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.midi()?;
+        timing::key_deadlines(&self.song.notes, layout, self.report.after)
+    }
+
     pub fn save(&self, path: &std::path::Path) -> Result<(), &'static str> {
         pianino_midi::project_file::export_midi_copy(path, self.midi()?)
     }

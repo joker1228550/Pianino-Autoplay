@@ -1,0 +1,149 @@
+name: Pianino compact Studio text scale and native feedback
+
+on:
+  push:
+    branches: ['verification/text-scale-compact-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compact-scale-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Retained actual UIA witness and strict compact glyph negative controls
+        run: python -B rust/baseline/tools/text_scale_tests.py -v
+      - name: Exact Rust formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Linux full library, MIDI-only, ordinary shortcut and vocal regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --frozen --release -p pianino-neon --lib acapella:: -- --test-threads=1
+          cargo test --frozen --release -p pianino-neon --lib collection:: -- --test-threads=1
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcut_bindings::
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
+          cargo test --frozen --release -p pianino-assist --lib majestic::
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+  native:
+    needs: reader
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned reference assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'scale3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned reference unavailable' }
+      - name: Build exact native application and companion
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind actual inputs and test all three text scales
+        id: bind
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'scale3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native inputs unavailable' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - name: Verify all library, MIDI-only, playback and native geometry contracts
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --lib acapella:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09/MIDI-only core failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon collection::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Full library failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon music::quick::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Compact library failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
+          if ($LASTEXITCODE -ne 0) { throw 'Range and semantic identity failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcut_bindings::
+          if ($LASTEXITCODE -ne 0) { throw 'Shortcut compatibility failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native control ownership failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::game::acapella::controls::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Popup ownership failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon canvas::game::acapella::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Game geometry failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon canvas::quick_music::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Compact geometry failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Indexed search comparison failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_compact_search_10000 -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Compact search comparison failed' }
+      - name: Strict Windows lint including native resource ABI
+        working-directory: rust
+        run: cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Exercise real Home Studio Source at 100 110 125 percent
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'scale3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/text_scale_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA --standalone
+          if ($LASTEXITCODE -ne 0) { throw 'Native text-scale proof failed' }
+      - name: Exercise compact search rename timeline and P09
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'scale3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/manual_feedback_window.py "$bin/pianino-neon.exe" "$root/proof/manual-feedback" $env:GITHUB_SHA --development-bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Native compact UI feedback failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: compact-scale-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scale3187/proof/**
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: compact-scale-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently read real native glyphs and frames
+        run: python -B rust/baseline/tools/text_scale_receipt.py proof/window/text-scale proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" --negative-controls

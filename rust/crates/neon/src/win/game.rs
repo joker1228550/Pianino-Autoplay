@@ -7,6 +7,7 @@ pub const TAILS: usize = 0x80b;
 pub const INSPECT: usize = 0x809;
 pub const SOURCE: usize = 0x80a;
 pub const ROW: usize = 0x20000;
+pub(crate) const ENTRY_FOCUS: usize = 14;
 use pianino_assist::majestic::{self, Review, Tempo};
 use pianino_midi::Song;
 use std::{
@@ -31,6 +32,7 @@ pub struct Panel {
     pub tail_focus: bool,
     pub acapella_focus: bool,
     pub acapella: Option<acapella::Panel>,
+    next_acapella: bool,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -61,6 +63,7 @@ impl Panel {
             tail_focus: false,
             acapella_focus: false,
             acapella: None,
+            next_acapella: false,
             tails: None,
             inspecting: false,
             changes: None,
@@ -234,6 +237,40 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     );
     Ok(())
 }
+pub(in crate::win) fn entry_available(app: &App) -> bool {
+    source::available(app)
+        && app.practice.is_none()
+        && app.manual.is_none()
+        && !app.state.busy()
+        && !app.book.open
+        && !app.placement.editing()
+        && app.pressed.is_none()
+        && !app.calibration.active()
+        && !app.game.open
+}
+
+/// Explicit navigation only. The reviewed party is prepared in the same
+/// worker as F9; no output, input supervisor or game target is armed here.
+pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
+    if !entry_available(app) {
+        return Err("Остановите воспроизведение и вернитесь в Студию.");
+    }
+    if app.music_link.is_none() {
+        return Err("Сначала откройте композицию из библиотеки.");
+    }
+    if app.book.dirty() {
+        return Err("Сначала сохраните текущую редакцию композиции.");
+    }
+    open(hwnd, app);
+    if !app.game.open || app.game.error || !app.game.loading() {
+        return Err("Не удалось начать подготовку партии.");
+    }
+    app.game.next_acapella = true;
+    app.game.status = "Готовим партию и открываем настройки игры и вокала…".into();
+    invalidate(hwnd);
+    Ok(())
+}
+
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     if !source::available(app)
         || app.practice.is_some()
@@ -248,6 +285,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.shifts = 0;
     let p = &mut app.game;
     p.open = true;
+    p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
     p.tails = p
@@ -301,6 +339,7 @@ fn close(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.stop();
     p.open = false;
+    p.next_acapella = false;
     p.acapella = None;
     p.acapella_focus = false;
     p.confirm = 0;
@@ -343,6 +382,11 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
                 p.changes = Some(changes);
             }
             Err(e) => p.error(e),
+        }
+        let direct = std::mem::take(&mut p.next_acapella) && p.draft.is_some() && !p.error;
+        if direct {
+            command(hwnd, app, acapella::ENTRY);
+            return;
         }
         invalidate(hwnd);
     }
@@ -533,6 +577,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             app.ci,
             p.draft.as_ref().expect("checked review").clone(),
             app.keyboard,
+            [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
         )?;
         if acapella::Page::from_command(k).is_some() {
             panel.command(hwnd, app.ci, k);

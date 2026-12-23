@@ -51,7 +51,11 @@ impl Hello {
         for unit in root {
             body.extend(unit.to_le_bytes());
         }
-        let mut bytes = b"P9H1".to_vec();
+        let mut bytes = match (self.voice, self.interaction) {
+            (0, 0) => b"P9H2".to_vec(), // explicit music-only policy
+            (0, _) | (_, 0) => return None,
+            _ => b"P9H1".to_vec(),
+        };
         bytes.extend((body.len() as u32).to_le_bytes());
         bytes.extend(body);
         Some(bytes)
@@ -60,9 +64,11 @@ impl Hello {
     pub fn read(reader: &mut impl Read) -> Option<Self> {
         let mut header = [0; 8];
         reader.read_exact(&mut header).ok()?;
-        if &header[..4] != b"P9H1" {
-            return None;
-        }
+        let music_only = match &header[..4] {
+            b"P9H1" => false,
+            b"P9H2" => true,
+            _ => return None,
+        };
         let length = u32::from_le_bytes(header[4..].try_into().ok()?) as usize;
         if !(102..=MAX_HELLO).contains(&length) || length % 2 != 0 {
             return None;
@@ -100,7 +106,9 @@ impl Hello {
             music: [u64_at(56)?, u64_at(64)?, u64_at(72)?, u64_at(80)?],
             root: PathBuf::from(OsString::from_wide(&root)),
         };
-        if result.session == 0
+        if (music_only && (result.voice != 0 || result.interaction != 0))
+            || (!music_only && (result.voice == 0 || result.interaction == 0))
+            || result.session == 0
             || result.token.hwnd == 0
             || result.token.hwnd > isize::MAX as u64
             || result.token.pid == 0
@@ -144,6 +152,23 @@ mod tests {
             music: [1 << 0x1e, 0, 0, 0],
             root: PathBuf::from(r"C:\p09-fixture"),
         }
+    }
+
+    #[test]
+    fn music_only_handshake_is_distinct_and_refuses_partial_or_downgraded_policy() {
+        let mut hello = fixture();
+        hello.voice = 0;
+        assert!(hello.encode().is_none());
+        hello.interaction = 0;
+        let mut bytes = hello.encode().unwrap();
+        assert_eq!(&bytes[..4], b"P9H2");
+        let decoded = Hello::read(&mut Cursor::new(&bytes)).unwrap();
+        assert_eq!((decoded.voice, decoded.interaction), (0, 0));
+        bytes[..4].copy_from_slice(b"P9H1");
+        assert!(Hello::read(&mut Cursor::new(&bytes)).is_none());
+        let mut vocal = fixture().encode().unwrap();
+        vocal[..4].copy_from_slice(b"P9H2");
+        assert!(Hello::read(&mut Cursor::new(&vocal)).is_none());
     }
 
     #[test]
