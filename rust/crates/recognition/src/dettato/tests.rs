@@ -217,3 +217,26 @@ fn onset_plateau_offset_next_attack_low_run_and_separate_voices() {
         assert_eq!((n.pitch, n.slot), (p, v));
     }
 }
+
+#[test]
+fn dense_stitch_boundary_near_misses_and_duplicate_owners_are_exact() {
+    let count = 100_000;
+    let result = stitch(RATE * 32, &AtomicBool::new(false), |c| {
+        if c.core.start == 0 {
+            Ok(vec![track(0, false, vec![[15.98, 16.01, 60., 80.]; count])])
+        } else {
+            let mut rows = vec![[0.5, 5., 60., 100.]; count - 2];
+            rows.extend([[4., 5., 60., 127.], [0., 8., 60., 60.]]);
+            Ok(vec![track(0, false, rows)])
+        }
+    })
+    .unwrap();
+    assert_eq!(result.notes.len(), count);
+    assert_eq!(result.duplicates, 1);
+    assert_eq!(result.continuations, 1);
+    assert!(result.notes[..count - 1]
+        .iter()
+        .all(|row| row.note.end == 16.01 && row.note.velocity == 80));
+    let last = &result.notes[count - 1].note;
+    assert_eq!((last.start, last.end, last.velocity), (15.98, 20., 127));
+}

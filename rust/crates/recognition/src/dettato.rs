@@ -45,6 +45,7 @@ pub mod repair_model;
 pub mod resample;
 pub mod sequence;
 mod spectral;
+mod stitch_lookup;
 pub mod taps;
 pub mod tensors;
 pub mod transcriber;
@@ -312,6 +313,9 @@ fn stitch_at_rate_observed(
         let left = time(chunk.context.start);
         let right = time(chunk.context.end);
         let first = song.notes.len();
+        // Build the dense index lazily and only for keys actually queried.
+        // Its lifetime is one boundary; new attacks are never inserted.
+        let mut boundary = stitch_lookup::Lookup::default();
         // Only older chunks can own matching attacks. Do not collapse
         // simultaneous notes from the current chunk, even on the same key.
         for (track_index, track) in tracks(&chunk)?.into_iter().enumerate() {
@@ -355,21 +359,22 @@ fn stitch_at_rate_observed(
                     }
                     continue;
                 }
-                let mut matches = previous
-                    .get(&(program, drum, pitch))
-                    .into_iter()
-                    .flatten()
-                    .rev();
+                let key = (program, drum, pitch);
                 if onset < start {
                     // A note clipped by the left context can continue an
                     // older attack. An unmatched context note never starts one.
-                    if let Some(&idx) = matches.find(|&&idx| {
-                        let n = song.notes[idx].note;
-                        n.end >= start - 0.04 && (on <= 0.10 || (n.start - onset).abs() <= 0.04)
-                    }) {
+                    let mode = if on <= 0.10 {
+                        stitch_lookup::Mode::SustainAny
+                    } else {
+                        stitch_lookup::Mode::SustainNear
+                    };
+                    if let Some(idx) =
+                        boundary.find(key, &previous, &song.notes, start, onset, mode, cancel)?
+                    {
                         let n = &mut song.notes[idx].note;
                         if release > n.end {
                             n.end = release;
+                            boundary.extended(key, idx, n, start);
                             song.continuations += 1;
                             if let Some(trace) = trace.as_deref_mut() {
                                 trace.continuation();
@@ -382,12 +387,20 @@ fn stitch_at_rate_observed(
                     continue;
                 }
                 if onset - start <= 0.08
-                    && let Some(&idx) =
-                        matches.find(|&&idx| (song.notes[idx].note.start - onset).abs() <= 0.04)
+                    && let Some(idx) = boundary.find(
+                        key,
+                        &previous,
+                        &song.notes,
+                        start,
+                        onset,
+                        stitch_lookup::Mode::Duplicate,
+                        cancel,
+                    )?
                 {
                     let n = &mut song.notes[idx].note;
                     n.end = n.end.max(release);
                     n.velocity = n.velocity.max(velocity);
+                    boundary.extended(key, idx, n, start);
                     song.duplicates += 1;
                     if let Some(trace) = trace.as_deref_mut() {
                         trace.duplicate();

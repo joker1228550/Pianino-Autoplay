@@ -15,7 +15,7 @@ use std::{
     sync::Arc,
     thread::{self, JoinHandle},
 };
-const TIMER: usize = 5;
+pub(super) const TIMER: usize = 5;
 const ERROR: &str = "Не удалось подготовить партию";
 type Work = JoinHandle<Result<(Review, Changes), &'static str>>;
 
