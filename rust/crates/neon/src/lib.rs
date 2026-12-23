@@ -20,6 +20,7 @@ pub mod model_package;
 #[allow(dead_code)]
 mod model_zip;
 pub mod notifications;
+pub mod queue_work;
 pub mod recognition_selection;
 pub mod recognition_source;
 pub mod saved_draft;
