@@ -1,7 +1,7 @@
 name: Pianino terminal drain and dense software Stop
 on:
   push:
-    branches: ['verification/dense-stop-*']
+    branches: ['verification/dense-stop-*', 'verification/all-open-tz-integrated-owner-20261223']
   workflow_dispatch:
 permissions:
   contents: read

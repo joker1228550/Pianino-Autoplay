@@ -2,7 +2,7 @@ name: Pianino audio profiles and calibration Windows checks
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-integrated-owner-20261223']
     paths:
       - .github/workflows/pianino-calibration-focused.yml
       - .github/scripts/calibration_route_check.py

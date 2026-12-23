@@ -2,9 +2,7 @@ name: Pianino current bundle focused
 
 on:
   push:
-    branches-ignore:
-      - 'verification/clean-build-*'
-      - 'verification/update-channel-*'
+    branches: ['verification/all-open-tz-integrated-owner-20261223']
     paths:
       - .github/workflows/pianino-current-bundle-focused.yml
       - Release3187Package/current_delivery.py
