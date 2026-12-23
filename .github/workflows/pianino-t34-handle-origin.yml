@@ -1,0 +1,63 @@
+name: Pianino T34 calibrated handle origin on already tested Portable
+on:
+  push:
+    branches: ['verification/t34-handle-origin-current-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_handle_trace_receipt.py -v
+  trace:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Reuse actual successful M0 package without building another executable
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51441256735
+          name: windows-piano-proof-51441256735-1
+          path: tested
+      - name: Calibrate actual retained and closed Event then compare native and UIA allocation stacks
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem tested -Recurse -Filter Pianino_Studio_3.18.7_Rust_Portable.zip -File)
+          if ($files.Count -ne 1) { throw 'Expected unique tested Portable' }
+          python -B rust/baseline/tools/diagnostic_handle_trace_window.py $files[0].FullName "$env:RUNNER_TEMP/handle-origin" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual debugger calibration or attribution incomplete; retain raw failure evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-handle-origin-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/handle-origin/trace-summary.json
+            ${{ runner.temp }}/handle-origin/calibration/*.log
+            ${{ runner.temp }}/handle-origin/*/diagnostic-export/debugger.log
+            ${{ runner.temp }}/handle-origin/*/diagnostic-export/route.json
+            ${{ runner.temp }}/handle-origin/*/diagnostic-export/route-progress.jsonl
+            ${{ runner.temp }}/handle-origin/*/diagnostic-export/accessibility-client-transcript.jsonl
+          retention-days: 14
