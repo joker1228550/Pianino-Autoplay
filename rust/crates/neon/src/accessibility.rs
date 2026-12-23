@@ -548,7 +548,10 @@ mod tests {
             reference.replace_scene_inner(next.clone(), false),
             candidate.replace_scene(next.clone())
         );
-        assert_eq!(candidate.tickets.keys().next().unwrap().as_ptr(), ticket_key);
+        assert_eq!(
+            candidate.tickets.keys().next().unwrap().as_ptr(),
+            ticket_key
+        );
         assert_eq!(reference.scene, candidate.scene);
         assert_eq!(reference.tickets, candidate.tickets);
         assert_eq!(reference.indices, candidate.indices);

@@ -199,7 +199,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
-            r.retired.extend(std::mem::take(&mut r.objects).into_values());
+            r.retired
+                .extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
             return;
         };
@@ -812,7 +813,9 @@ mod owned_queue_tests {
             );
         }
         assert_eq!(
-            enqueue_invoke(&mut pending, ticket(33), || panic!("full queue cannot post")),
+            enqueue_invoke(&mut pending, ticket(33), || panic!(
+                "full queue cannot post"
+            )),
             ffi::REJECTED
         );
         assert_eq!(pending.len(), 32);
