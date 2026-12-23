@@ -282,7 +282,9 @@ impl Engine {
         if replay && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1") {
             return Err("Нельзя совмещать повторное декодирование и независимый probe".into());
         }
-        let lineage = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE").as_deref() == Ok("1");
+        let lineage_mode = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE").ok();
+        let lineage = matches!(lineage_mode.as_deref(), Some("1" | "lossless"));
+        let lossless = lineage_mode.as_deref() == Some("lossless");
         if lineage && !replay {
             return Err("Диагностика владельца требует повторного декодирования".into());
         }
@@ -320,6 +322,7 @@ impl Engine {
                     &contexts,
                     trace,
                     rate as usize,
+                    lossless,
                     stop,
                 )?);
             }

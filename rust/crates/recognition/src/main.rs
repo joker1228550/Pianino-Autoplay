@@ -408,7 +408,25 @@ fn dettato_task_mode(
         );
         if let Some(lineage) = study.partition_lineage {
             cancelled(stop)?;
-            if let Some(song) = lineage.song {
+            let archive_mode = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE")
+                .as_deref()
+                == Ok("lossless");
+            if archive_mode {
+                if let (Some(song), Some((baseline, candidate))) = (lineage.song, lineage.archive) {
+                    let baseline = diagnostic_midi_hex(Some(&baseline), stop)?;
+                    let candidate = diagnostic_midi_hex(Some(&candidate), stop)?;
+                    eprintln!(
+                        r#"{{"partition_lineage":"fixed-distinct-owner-lossless-v2","status":"candidate","reason":null,"notes":{},"changed_notes":{},"baseline_midi_hex":"{baseline}","midi_hex":"{candidate}"}}"#,
+                        song.notes.len(),
+                        lineage.changed_notes
+                    );
+                } else {
+                    let reason = lineage.reason.unwrap_or("missing-candidate");
+                    eprintln!(
+                        r#"{{"partition_lineage":"fixed-distinct-owner-lossless-v2","status":"refused","reason":"{reason}","notes":0,"changed_notes":0,"baseline_midi_hex":"","midi_hex":""}}"#
+                    );
+                }
+            } else if let Some(song) = lineage.song {
                 let midi = song.midi()?.map(|m| m.transcription);
                 let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
                 eprintln!(
