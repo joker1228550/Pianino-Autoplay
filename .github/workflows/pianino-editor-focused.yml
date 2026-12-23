@@ -2,36 +2,7 @@ name: Pianino editor appearance and MIDI output Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - .github/workflows/pianino-editor-focused.yml
-      - .github/workflows/pianino-rust3187-reference.yml
-      - rust/baseline/tools/appearance_*.py
-      - rust/baseline/tools/text_scale_*.py
-      - rust/fixtures/text-scale-studio-125.json
-      - rust/baseline/tools/midi_output_*.py
-      - rust/baseline/tools/builtin_bank_*.py
-      - rust/crates/output/**
-      - rust/crates/preview/**
-      - rust/crates/midi/**
-      - rust/crates/neon/src/runtime*
-      - rust/crates/neon/src/runtime/**
-      - rust/crates/neon/src/win/sound*
-      - rust/crates/neon/src/win/sound/**
-      - rust/baseline/tools/selection_tracks_*.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/baseline/tools/package_portable.py
-      - rust/crates/neon/src/appearance*
-      - rust/crates/neon/src/appearance/**
-      - rust/crates/neon/src/appearance_settings/**
-      - rust/crates/neon/src/canvas*
-      - rust/crates/neon/src/canvas/**
-      - rust/crates/neon/src/notes.rs
-      - rust/crates/neon/src/notes/selection.rs
-      - rust/crates/neon/src/notes/tracks.rs
-      - rust/crates/neon/src/win.rs
-      - rust/crates/neon/src/win/appearance.rs
-      - rust/crates/neon/src/win/accessibility/**
+    branches: ['verification/all-open-tz-current-20261223']
   workflow_dispatch:
 
 permissions:

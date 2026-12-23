@@ -1,7 +1,7 @@
 name: Pianino T15/T17 bounded exact duplicate audit
 on:
   push:
-    branches: ['verification/library-audit-bounded-*']
+    branches: ['verification/all-open-tz-current-20261223']
   workflow_dispatch:
 permissions:
   contents: read

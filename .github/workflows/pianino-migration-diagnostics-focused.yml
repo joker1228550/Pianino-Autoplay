@@ -2,28 +2,7 @@ name: Pianino migration diagnostics focused
 
 on:
   push:
-    branches-ignore:
-      - 'verification/clean-build-*'
-      - 'verification/update-channel-*'
-    paths:
-      - .github/workflows/pianino-migration-diagnostics-focused.yml
-      - rust/baseline/tools/migration_diagnostics_*.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/baseline/tools/accessibility_window.py
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/crates/neon/src/migration_diagnostics.rs
-      - rust/crates/neon/src/lib.rs
-      - rust/crates/neon/src/bin/pianino-profile.rs
-      - rust/crates/neon/src/bin/profile/legacy_library*.rs
-      - rust/crates/neon/src/bin/profile/legacy_preservation.rs
-      - rust/crates/neon/src/bin/profile/metadata.rs
-      - rust/crates/neon/src/bin/profile/plan.rs
-      - rust/crates/neon/src/bin/profile_manifest/**
-      - rust/crates/midi/src/**
-      - rust/crates/neon/src/win/import.rs
-      - rust/crates/neon/src/win/import/**
-      - rust/crates/neon/src/win/accessibility/**
-      - rust/crates/neon/src/canvas/import.rs
+    branches: ['verification/all-open-tz-current-20261223']
   workflow_dispatch:
 
 permissions:
