@@ -607,9 +607,9 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
                 return ffi::NOT_ENABLED;
             }
             enqueue_invoke(&mut r.pending, ticket, || {
-                r.wake.ensure(|| {
+                r.wake.ensure(|token| {
                     // SAFETY: asynchronous post; no request pointer crosses.
-                    unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 }
+                    unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, token, 0) != 0 }
                 })
             })
         });
@@ -731,14 +731,16 @@ pub fn focus_rect() -> Option<Rect> {
 }
 /// Consume the owned notification before attempting the mutable App borrow.
 /// A modal nested dispatch may consume it even though App is unavailable.
-/// The outer pump then owns rescheduling. A sent message is not a posted wake.
-pub(super) fn accept_wake(hwnd: Handle, msg: u32) -> Option<bool> {
+/// The outer pump then owns rescheduling. A generation token rejects stale
+/// notifications, including ones consumed by an earlier nested dispatch.
+pub(super) fn accept_wake(hwnd: Handle, msg: u32, token: usize, lp: isize) -> Option<bool> {
     if msg != WAKE {
         return None;
     }
-    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
+    if lp != 0 {
         return Some(false);
     }
+    let sent = unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0;
     Some(RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return false;
@@ -746,7 +748,7 @@ pub(super) fn accept_wake(hwnd: Handle, msg: u32) -> Option<bool> {
         let Some(r) = owner.as_mut().filter(|r| r.bridge.hwnd == hwnd) else {
             return false;
         };
-        r.wake.consume() && !r.flushing
+        r.wake.consume(token) && !r.flushing && !sent
     }))
 }
 
@@ -780,15 +782,16 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
                 // Validate again before announcing a delayed invocation;
                 // another modal action can revoke it while it waits.
-                let allowed = unsafe { ffi::IsWindowEnabled(hwnd) } != 0 && RUNTIME.with(|slot| {
-                    let owner = slot.borrow();
-                    owner.as_ref().is_some_and(|r| {
-                        let state = r.bridge.lock();
-                        state
-                            .resolve(&request.ticket)
-                            .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
-                    })
-                });
+                let allowed = unsafe { ffi::IsWindowEnabled(hwnd) } != 0
+                    && RUNTIME.with(|slot| {
+                        let owner = slot.borrow();
+                        owner.as_ref().is_some_and(|r| {
+                            let state = r.bridge.lock();
+                            state
+                                .resolve(&request.ticket)
+                                .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
+                        })
+                    });
                 if !allowed {
                     return Some(0);
                 }
@@ -954,9 +957,9 @@ fn continuation(r: &mut Runtime) {
     let hwnd = r.bridge.hwnd;
     let retired = !r.retired.is_empty();
     post_continuation(&mut r.pending, &mut r.events, retired, || {
-        r.wake.ensure(|| {
+        r.wake.ensure(|token| {
             // SAFETY: only the owner HWND is targeted; no pointer crosses.
-            unsafe { ffi::PostMessageW(hwnd, WAKE, 0, 0) != 0 }
+            unsafe { ffi::PostMessageW(hwnd, WAKE, token, 0) != 0 }
         })
     });
 }

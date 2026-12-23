@@ -46,8 +46,15 @@ class Cycles(Proof):
                 return {key:self.host.metric(1004+i) for i,key in enumerate(
                     ("idle", "deferred", "wake_only", "batch", "listener"))}
             def wake_work():
-                return {key:self.host.metric(1020+i) for i,key in enumerate(
-                    ("posted", "coalesced", "consumed", "failed", "outstanding"))}
+                def read():
+                    return {key:self.host.metric(1020+i) for i,key in enumerate(
+                        ("posted", "coalesced", "consumed", "failed", "outstanding"))}
+                for _ in range(8):
+                    before, after = read(), read()
+                    if before == after and after["posted"] - after["consumed"] == after["outstanding"]:
+                        return after
+                    time.sleep(.025)
+                raise ValueError("native wake counters did not reach a coherent observation")
             self.evidence["baseline"] = detailed()
             self.evidence["flush_work"] = {"before": flush_work()}
             if self.wake_metrics:

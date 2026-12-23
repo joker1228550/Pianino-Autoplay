@@ -2007,7 +2007,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == modal_owner::WAKE {
         return 0;
     }
-    if accessibility::accept_wake(hwnd, msg) == Some(false) {
+    if accessibility::accept_wake(hwnd, msg, wp, lp) == Some(false) {
         return 0;
     }
     // UIA queries read the published immutable scene, never an APP borrow.
