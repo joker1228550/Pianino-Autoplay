@@ -1,7 +1,7 @@
 name: Pianino T34 compact exact UIA property events and idle pump
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/studio-accessibility-compact-events-*']
+    branches: ['implementation/neon-studio-20261207', 'verification/studio-accessibility-compact-events-*', 'verification/closure-uia-owner-20261223']
     paths:
       - '.github/workflows/pianino-compact-uia-events.yml'
       - 'rust/crates/neon/src/win/accessibility.rs'

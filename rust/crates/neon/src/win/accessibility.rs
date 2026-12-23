@@ -926,7 +926,8 @@ fn post_continuation(
 
 fn continuation(r: &mut Runtime) {
     let hwnd = r.bridge.hwnd;
-    post_continuation(&mut r.pending, &mut r.events, !r.retired.is_empty(), || {
+    let retired = !r.retired.is_empty();
+    post_continuation(&mut r.pending, &mut r.events, retired, || {
         // SAFETY: only the owner HWND is targeted; no pointer crosses the queue.
         unsafe { ffi::PostMessageW(hwnd, WAKE, 0, 0) != 0 }
     });

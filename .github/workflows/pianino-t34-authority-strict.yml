@@ -1,7 +1,7 @@
 name: Pianino T34 strict current authority fifty and thousand cycles
 on:
   push:
-    branches: ['verification/t34-authority-strict-*']
+    branches: ['verification/t34-authority-strict-*', 'verification/closure-uia-owner-20261223']
   workflow_dispatch:
 
 permissions:
@@ -69,6 +69,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon failed_continuation_removes_commands_and_unpaired_invoke_events_only -- --test-threads=1 | tee continuation-test.log
+          grep -F 'failed_continuation_removes_commands_and_unpaired_invoke_events_only ... ok' continuation-test.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon reentrant_flush_and_bounded_buffer_reuse_preserve_pending_work -- --test-threads=1 | tee reentrant-test.log
+          grep -F 'reentrant_flush_and_bounded_buffer_reuse_preserve_pending_work ... ok' reentrant-test.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon retirement_identity_is_scoped_and_never_authorizes_actions -- --test-threads=1 | tee retirement-test.log
           grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' retirement-test.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon compact_property_values_match_original_native_variants_including_absence -- --test-threads=1 | tee compact-test.log
