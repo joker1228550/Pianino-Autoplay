@@ -1,0 +1,137 @@
+use super::*;
+use std::{
+    sync::{
+        Barrier,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+fn wait<T>(task: Task<T>) -> Reply<T> {
+    let mut slot = Some(task);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Some(value) = Task::take(&mut slot) {
+            return value;
+        }
+        assert!(Instant::now() < deadline, "worker did not return");
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn thousand_replacements_run_only_active_and_latest_without_stale_results() {
+    let mut lane = Lane::new("queue-test");
+    assert!(lane.owner.is_none());
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let a = started.clone();
+    let b = released.clone();
+    let count = calls.clone();
+    let first = lane
+        .submit(move |stop| {
+            count.fetch_add(1, Ordering::AcqRel);
+            a.wait();
+            b.wait();
+            assert!(stop.load(Ordering::Acquire));
+            0
+        })
+        .unwrap();
+    started.wait();
+    let mut latest = None;
+    for i in 1..=1000 {
+        let count = calls.clone();
+        latest = Some(
+            lane.submit(move |_| {
+                count.fetch_add(1, Ordering::AcqRel);
+                i
+            })
+            .unwrap(),
+        );
+    }
+    assert_eq!(calls.load(Ordering::Acquire), 1);
+    released.wait();
+    assert!(wait(first).is_err());
+    assert_eq!(wait(latest.unwrap()).unwrap(), 1000);
+    assert_eq!(calls.load(Ordering::Acquire), 2);
+}
+
+#[test]
+fn dropped_pending_request_does_not_execute_and_panic_does_not_poison_lane() {
+    let mut lane = Lane::new("queue-test");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let a = started.clone();
+    let b = released.clone();
+    let first = lane
+        .submit(move |_| {
+            a.wait();
+            b.wait();
+            1
+        })
+        .unwrap();
+    started.wait();
+    let pending = lane
+        .submit(|_| panic!("cancelled pending request executed"))
+        .unwrap();
+    drop(pending);
+    released.wait();
+    assert!(wait(first).is_err());
+    assert!(wait(lane.submit(|_| panic!("test panic")).unwrap()).is_err());
+    assert_eq!(wait(lane.submit(|_| 3).unwrap()).unwrap(), 3);
+}
+
+#[test]
+fn separate_lanes_allow_play_while_duration_scan_waits() {
+    let mut info = Lane::new("queue-length");
+    let mut play = Lane::new("queue-play");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let a = started.clone();
+    let b = released.clone();
+    let lengths = info
+        .submit(move |_| {
+            a.wait();
+            b.wait();
+            17
+        })
+        .unwrap();
+    started.wait();
+    let selected = play.submit(|_| 42).unwrap();
+    assert_eq!(wait(selected).unwrap(), 42);
+    released.wait();
+    assert_eq!(wait(lengths).unwrap(), 17);
+}
+
+#[test]
+fn dropping_lane_cancels_active_and_pending_and_retires_worker() {
+    let mut lane = Lane::new("queue-drop");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let a = started.clone();
+    let b = released.clone();
+    let active = lane
+        .submit(move |stop| {
+            a.wait();
+            b.wait();
+            assert!(stop.load(Ordering::Acquire));
+            1
+        })
+        .unwrap();
+    started.wait();
+    let pending = lane.submit(|_| panic!("retired lane executed work")).unwrap();
+    let shared = lane.owner.as_ref().unwrap().shared.clone();
+    let before = Instant::now();
+    drop(lane);
+    assert!(before.elapsed() < Duration::from_secs(1));
+    released.wait();
+    assert!(wait(active).is_err());
+    assert!(wait(pending).is_err());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Arc::strong_count(&shared) != 1 {
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(1));
+    }
+}
