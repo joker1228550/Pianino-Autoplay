@@ -207,7 +207,19 @@ impl Control {
     fn publish(&self, mut snapshot: Snapshot) {
         // Parent-side cleanup cannot certify a Down whose helper ACK
         // was lost. Never expose aggregate success before both owners.
-        snapshot.cleanup_confirmed &= self.input_clean.load(Ordering::Acquire);
+        let input_clean = self.input_clean.load(Ordering::Acquire);
+        let audio_clean = self.parent_clean.load(Ordering::Acquire);
+        snapshot.cleanup_confirmed &= input_clean && audio_clean;
+        if snapshot.phase == Phase::Closed {
+            // A panic may leave the last sampled indicator stale. Clear
+            // each only when its actual independent owner confirms Stop.
+            if input_clean {
+                snapshot.voice_held = false;
+            }
+            if audio_clean {
+                snapshot.signal_peak = 0;
+            }
+        }
         self.commands.publish_phase(snapshot.control_phase());
         *self.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snapshot;
     }
@@ -324,6 +336,65 @@ impl UiHandle {
 }
 
 impl Job {
+    /// Nonshipping synthetic worker exercises the actual terminal owner
+    /// and window join without creating a target, device or input helper.
+    #[cfg(feature = "native-close-proof")]
+    pub fn start_close_proof(
+        root: PathBuf,
+        clean: bool,
+        gate: Arc<std::sync::atomic::AtomicU64>,
+    ) -> Result<Self, String> {
+        let start_gate = Arc::new(StartGate::new());
+        start_gate.request();
+        let control = Arc::new(Control {
+            gate: start_gate,
+            cancel: Arc::new(AtomicBool::new(false)),
+            commands: CommandGate::new()?,
+            input_cancel: Mutex::new(None),
+            failure: Mutex::new(None),
+            parent_clean: AtomicBool::new(false),
+            input_clean: AtomicBool::new(false),
+            snapshot: Mutex::new(Snapshot::default()),
+            scan: Arc::new(ScanProgress::default()),
+        });
+        let owner = Arc::clone(&control);
+        let thread = thread::Builder::new()
+            .name("synthetic-vocal-close-proof".into())
+            .spawn(move || {
+                let mut lease = super::recovery::Lease::begin(&root)?;
+                let active = Snapshot {
+                    phase: Phase::Running(Stage::Playing),
+                    duration: 44100,
+                    voice_held: true,
+                    signal_peak: 321,
+                    cleanup_confirmed: false,
+                    ..Snapshot::default()
+                };
+                owner.publish(active.clone());
+                let result = super::close_proof::await_close(&gate, || owner.cancelled());
+                owner.stop();
+                let confirmed = clean && result.is_ok();
+                owner.parent_clean.store(true, Ordering::Release);
+                owner.input_clean.store(confirmed, Ordering::Release);
+                let mut final_state = Snapshot {
+                    phase: Phase::Closed,
+                    audio: State::Stopped,
+                    cleanup_confirmed: confirmed,
+                    ..active
+                };
+                let marker = lease.finish(confirmed).map_err(str::to_owned);
+                final_state.confirm_finalization(&marker);
+                owner.publish(final_state);
+                gate.store(4, Ordering::Release);
+                result.and(marker)
+            })
+            .map_err(|_| "Synthetic vocal proof worker unavailable")?;
+        Ok(Self {
+            control,
+            thread: Some(thread),
+        })
+    }
+
     pub fn start(request: Request) -> Result<Self, String> {
         if !request.authorized {
             return Err("Нужен явный допуск выбранной цели и разрешённого режима.".into());
@@ -1047,6 +1118,29 @@ mod tests {
                 .is_err()
         );
         assert!(control.read().voice_held);
+    }
+
+    #[test]
+    fn closed_snapshot_requires_both_owners_and_clears_only_confirmed_indicators() {
+        for audio_clean in [false, true] {
+            for input_clean in [false, true] {
+                let control = control(Snapshot::default());
+                control.parent_clean.store(audio_clean, Ordering::Release);
+                control.input_clean.store(input_clean, Ordering::Release);
+                control.publish(Snapshot {
+                    phase: Phase::Closed,
+                    voice_held: true,
+                    signal_peak: 321,
+                    cleanup_confirmed: true,
+                    ..Snapshot::default()
+                });
+                let final_state = control.read();
+                assert_eq!(final_state.cleanup_confirmed, audio_clean && input_clean);
+                assert_eq!(final_state.voice_held, !input_clean);
+                assert_eq!(final_state.signal_peak, if audio_clean { 0 } else { 321 });
+                assert_eq!(control.commands.state().phase, ControlPhase::Unavailable);
+            }
+        }
     }
 
     #[test]

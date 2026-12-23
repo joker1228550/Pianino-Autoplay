@@ -331,6 +331,8 @@ pub struct Panel {
     live_controls: Option<controls::Strip>,
     uncertain_cleanup: bool,
     window_close: WindowClose,
+    #[cfg(feature = "native-close-proof")]
+    close_gate: Option<Arc<AtomicU64>>,
     saved_receipt: bool,
     pub recovery_state: RecoveryState,
     pub catalog: Catalog,
@@ -406,6 +408,8 @@ impl Panel {
             live_controls: None,
             uncertain_cleanup: false,
             window_close: WindowClose::default(),
+            #[cfg(feature = "native-close-proof")]
+            close_gate: None,
             saved_receipt,
             recovery_state,
             catalog: Catalog::default(),
@@ -703,6 +707,82 @@ impl Panel {
         self.target
             .as_ref()
             .map_or_else(|| "Выбрать игровое окно".into(), Selection::label)
+    }
+
+    #[cfg(feature = "native-close-proof")]
+    pub(in crate::win) fn close_proof(&mut self, command: usize) -> isize {
+        match command {
+            1..=4 if !self.busy() && !self.uncertain_cleanup && self.close_gate.is_none() => {
+                let gate = Arc::new(AtomicU64::new(0));
+                let cable = command >= 3;
+                let clean = matches!(command, 1 | 3);
+                match preview::Job::start_close_proof(
+                    self.diagnostic_root.clone(),
+                    cable,
+                    clean,
+                    Arc::clone(&gate),
+                ) {
+                    Ok(job) => {
+                        self.preview = Some(job);
+                        self.close_gate = Some(gate);
+                        self.page = if cable {
+                            Page::Calibration
+                        } else {
+                            Page::Settings
+                        };
+                        1
+                    }
+                    Err(error) => {
+                        self.notice(error, true);
+                        -1
+                    }
+                }
+            }
+            5..=8 if !self.busy() && !self.uncertain_cleanup && self.close_gate.is_none() => {
+                let gate = Arc::new(AtomicU64::new(0));
+                let root = self.diagnostic_root.clone();
+                let clean = matches!(command, 5 | 7);
+                let result = if command <= 6 {
+                    live::Job::start_close_proof(root, clean, Arc::clone(&gate))
+                        .map(|job| self.live_job = Some(job))
+                } else {
+                    notes::Job::start_close_proof(root, clean, Arc::clone(&gate))
+                        .map(|job| self.midi_job = Some(job))
+                };
+                match result {
+                    Ok(()) => {
+                        self.close_gate = Some(gate);
+                        self.page = Page::Live;
+                        1
+                    }
+                    Err(error) => {
+                        self.notice(error, true);
+                        -1
+                    }
+                }
+            }
+            10 => self
+                .close_gate
+                .as_ref()
+                .map_or(-1, |gate| gate.load(Ordering::Acquire) as isize),
+            11 if self.window_close.waiting => {
+                let Some(gate) = &self.close_gate else {
+                    return -1;
+                };
+                isize::from(
+                    gate.compare_exchange(2, 3, Ordering::AcqRel, Ordering::Acquire)
+                        .is_ok(),
+                )
+            }
+            12 => {
+                isize::from(self.has_work())
+                    | (isize::from(self.window_close.waiting) << 1)
+                    | (isize::from(self.uncertain_cleanup) << 2)
+                    | (isize::from(self.blocks_update()) << 3)
+                    | (isize::from(self.live_active()) << 4)
+            }
+            _ => -1,
+        }
     }
 
     pub(in crate::win) fn request_window_close(&mut self, ordinary: bool) -> bool {

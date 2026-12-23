@@ -1,0 +1,80 @@
+name: Pianino T23 T43 native close across all four worker owners
+on:
+  push:
+    branches: ['verification/native-close-all-owners-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format and default plus gated fixture source checks
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo clippy --frozen -p pianino-neon --all-targets --features native-close-proof -- -D warnings
+          cargo test --release --frozen -p pianino-neon --lib acapella::live::tests -- --test-threads=1 | tee "$RUNNER_TEMP/live-terminal.log"
+          grep -F 'closed_snapshot_requires_both_owners_and_clears_only_confirmed_indicators ... ok' "$RUNNER_TEMP/live-terminal.log"
+          cargo test --release --frozen -p pianino-neon --lib acapella::midi_only_live:: -- --test-threads=1
+      - name: Build ordinary Studio and separate nonshipping native-close-proof executable
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo build --frozen --release -p pianino-neon --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary build failed' }
+          cargo build --frozen --release -p pianino-neon --bin pianino-neon --bin pianino-profile --features native-close-proof --target-dir "$env:RUNNER_TEMP/close-target"
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture build failed' }
+      - name: Recover pinned offline inputs and runtime assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'native-p09-close'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned development assets unavailable' }
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$root/CandidateA/Tower Unite Instrument Autoplayer/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+          foreach ($bin in @((Resolve-Path 'rust/target/release').Path, "$env:RUNNER_TEMP/close-target/release")) {
+            python -B rust/baseline/tools/webview2_loader.py $bin
+            if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+            Copy-Item -Recurse "$root/CandidateA/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180" "$bin/fonts"
+          }
+      - name: Real normal window close, pending cleanup, stale commands, native process exit and durable marker
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'native-p09-close'
+          $ordinary = (Resolve-Path 'rust/target/release/pianino-neon.exe').Path
+          $fixture = "$env:RUNNER_TEMP/close-target/release/pianino-neon.exe"
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          python -B rust/baseline/tools/p09_native_close_proof.py run "$root/proof" $env:GITHUB_SHA $ordinary $fixture "$root/piano.bin" $midi
+          if ($LASTEXITCODE -ne 0) { throw 'Native close witness failed' }
+          python -B rust/baseline/tools/p09_native_close_proof.py readback "$root/proof" $env:GITHUB_SHA $ordinary $fixture "$root/piano.bin" $midi
+          if ($LASTEXITCODE -ne 0) { throw 'Close readback failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-native-close-proof-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/native-p09-close/proof/close-receipt.json
+            ${{ runner.temp }}/native-p09-close/proof/*/active-session.p09
+          retention-days: 14

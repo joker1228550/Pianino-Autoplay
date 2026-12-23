@@ -182,6 +182,49 @@ impl UiHandle {
 }
 
 impl Job {
+    /// Nonshipping fixture uses the real Job, command gate and durable
+    /// interlock but never invokes the keyboard supervisor.
+    #[cfg(feature = "native-close-proof")]
+    pub fn start_close_proof(
+        root: PathBuf,
+        clean: bool,
+        gate: Arc<AtomicU64>,
+    ) -> Result<Self, String> {
+        let owner = Arc::new(Control {
+            cancelled: AtomicBool::new(false),
+            commands: CommandGate::new().map_err(str::to_owned)?,
+            failure: Mutex::new(None),
+            cancel: Mutex::new(None),
+            snapshot: Mutex::new(Snapshot::default()),
+        });
+        let control = Arc::clone(&owner);
+        let worker = thread::Builder::new()
+            .name("synthetic-midi-close-proof".into())
+            .spawn(move || {
+                let mut lease = super::recovery::Lease::begin(&root)?;
+                let active = Snapshot {
+                    phase: Phase::Playing,
+                    duration: 44100,
+                    ..Snapshot::default()
+                };
+                control.publish(&active);
+                let result = super::close_proof::await_close(&gate, || control.stopped());
+                control.stop();
+                let confirmed = clean && result.is_ok();
+                let marker = lease.finish(confirmed).map_err(str::to_owned);
+                let confirmed = confirmed && marker.is_ok();
+                let result = result.and(marker);
+                control.close(active, &result, confirmed);
+                gate.store(4, Ordering::Release);
+                result
+            })
+            .map_err(|_| "Synthetic MIDI proof worker unavailable")?;
+        Ok(Self {
+            owner,
+            worker: Some(worker),
+        })
+    }
+
     pub fn start(request: Request) -> Result<Self, String> {
         if !request.authorized || !request.diagnostic_root.is_absolute() {
             return Err("Подтвердите разрешённый режим и выбранную цель MIDI.".into());

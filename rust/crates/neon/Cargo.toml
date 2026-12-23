@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[features]
+# Development-only native close witness. Never enabled by a shipping build.
+native-close-proof = []
+
 [dependencies]
 pianino-preview = { path = "../preview" }
 pianino-midi = { path = "../midi" }

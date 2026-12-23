@@ -1205,6 +1205,19 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    #[cfg(feature = "native-close-proof")]
+    if msg == 0x8199 {
+        // A separate non-shipping build can exercise WM_CLOSE with an
+        // owned synthetic preview. No game, real input or audio device.
+        return Some(if app.ci && lp == 0 {
+            app.game
+                .acapella
+                .as_mut()
+                .map_or(-1, |panel| panel.close_proof(wp))
+        } else {
+            -1
+        });
+    }
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.

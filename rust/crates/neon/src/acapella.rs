@@ -6,6 +6,8 @@ pub mod binding;
 pub mod chord_hint;
 pub mod commands;
 pub mod configuration;
+#[cfg(all(windows, feature = "native-close-proof"))]
+mod close_proof;
 pub mod continuous_cue;
 pub mod input;
 pub mod launch;
