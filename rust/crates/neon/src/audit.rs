@@ -40,7 +40,9 @@ fn native(project: &Project, cancel: &AtomicBool) -> Result<Hash, String> {
         return Err("Нет нот для сравнения.".into());
     }
     let mut notes = Vec::new();
-    notes.try_reserve_exact(song.notes.len()).map_err(|_| "Недостаточно памяти для сравнения.")?;
+    notes
+        .try_reserve_exact(song.notes.len())
+        .map_err(|_| "Недостаточно памяти для сравнения.")?;
     for n in &song.notes {
         check(cancel)?;
         notes.push((n.start_us, n.pitch, n.end_us, n.velocity));
@@ -55,7 +57,8 @@ fn native(project: &Project, cancel: &AtomicBool) -> Result<Hash, String> {
     let mut header = [0; 16];
     header[..8].copy_from_slice(b"PNKEYS01");
     header[8..].copy_from_slice(&song.duration_us.to_le_bytes());
-    hash.update(&header).map_err(|_| "Ошибка контрольной суммы.")?;
+    hash.update(&header)
+        .map_err(|_| "Ошибка контрольной суммы.")?;
     let mut block = [0u8; 18 * 256];
     for chunk in notes.chunks(256) {
         check(cancel)?;
@@ -65,7 +68,8 @@ fn native(project: &Project, cancel: &AtomicBool) -> Result<Hash, String> {
             out[9..17].copy_from_slice(&end.to_le_bytes());
             out[17] = velocity;
         }
-        hash.update(&block[..chunk.len() * 18]).map_err(|_| "Ошибка контрольной суммы.")?;
+        hash.update(&block[..chunk.len() * 18])
+            .map_err(|_| "Ошибка контрольной суммы.")?;
     }
     check(cancel)?;
     Ok(hash.finish())
@@ -155,9 +159,13 @@ fn compare_with(
                 .name("music-duplicate-partition".into())
                 .spawn_scoped(scope, move || scan(second, cancel, work))
                 .map_err(|_| "Не удалось начать сравнение.")?;
-            let a = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| scan(first, cancel, work)))
+            let a = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                scan(first, cancel, work)
+            }))
+            .unwrap_or_else(|_| Err("Сравнение прервалось.".into()));
+            let b = job
+                .join()
                 .unwrap_or_else(|_| Err("Сравнение прервалось.".into()));
-            let b = job.join().unwrap_or_else(|_| Err("Сравнение прервалось.".into()));
             let mut results = a?;
             results.extend(b?);
             Ok::<_, String>(results)
@@ -228,7 +236,10 @@ mod bounded_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pianino_midi::project_file::{sha256, writing::{Draft, encode_loose}};
+    use pianino_midi::project_file::{
+        sha256,
+        writing::{Draft, encode_loose},
+    };
     use std::{fs, path::PathBuf};
     const SCORE: &str = include_str!("../../../fixtures/t08-tail.autoplay");
     static GO: AtomicBool = AtomicBool::new(false);

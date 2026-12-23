@@ -15,7 +15,9 @@ pub(super) fn start_audit(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     let lib = p.lib.clone();
     // Repeated starts replace a single pending read-only audit. A
     // blocked OS read never makes a new worker on each click.
-    let job = p.audit_lane.submit(move |stop| compare(&lib, stop))
+    let job = p
+        .audit_lane
+        .submit(move |stop| compare(&lib, stop))
         .map_err(|_| "Не удалось начать сравнение.")?;
     let state = Audit {
         report: None,
@@ -37,7 +39,10 @@ impl Audit {
             return;
         };
         stop_timer(hwnd);
-        match result.map_err(|_| "Проверка прервалась.".into()).and_then(|value| value) {
+        match result
+            .map_err(|_| "Проверка прервалась.".into())
+            .and_then(|value| value)
+        {
             Ok(r) => self.report = Some(r),
             Err(e) => self.error = e,
         }
