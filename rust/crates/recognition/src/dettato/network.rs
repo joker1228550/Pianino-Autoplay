@@ -36,6 +36,14 @@ pub(super) fn timed<T>(
     result
 }
 
+#[path = "network/window_proof.rs"]
+mod window_proof;
+
+fn paired_windows() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_WINDOW_PAIRS").as_deref() == Ok("1"))
+}
+
 const HEADS: [&str; 6] = ["onset", "frame", "offset", "onset2", "frame2", "offset2"];
 
 pub(super) fn stream_stem() -> bool {
@@ -444,37 +452,71 @@ impl Network {
         pcm: &[f32],
         stop: &AtomicBool,
     ) -> Result<(Maps, super::taps::Averaged), String> {
+        let cap = super::parallel::worker_cap();
+        // The paired candidate is explicit and limited to two graphs of
+        // the pinned architecture size. The normal streamed-stem route
+        // remains the default until wall/CPU/peak-memory admission.
+        let pair = paired_windows() && cap >= 2 && self.channels <= 368;
         let mut collector = super::taps::Collector::new(pcm.len(), self.channels, stop)?;
-        let maps = transcriber::average(pcm, stop, |start, input, output| {
-            if stream_stem() {
-                let (stem, frames) =
-                    self.stem_features(self.window_features(input, stop)?, stop)?;
-                // Save only the required half tap, then reuse the full
-                // stem allocation as the skip and eventually the hidden
-                // grid. No simultaneously live duplicate of either.
-                timed("tap_stem", || collector.observe_stem(start, &stem, stop))?;
-                let skip = stem.into_crop_pitch(self.lanes, stop)?;
-                let (hidden, probabilities) = self.finish_window(skip, frames, true, stop)?;
-                if output.len() != probabilities.len() {
-                    return Err(INVALID.into());
+        let (maps, stats) = if pair {
+            transcriber::paired::run(
+                pcm,
+                stop,
+                cap,
+                |_, input, stop| self.window(input, stop),
+                |start, window, output| {
+                    if output.len() != window.probabilities.len() {
+                        return Err(INVALID.into());
+                    }
+                    timed("tap_accumulate", || {
+                        collector.observe(start, &window.stem, &window.hidden, stop)
+                    })?;
+                    output.copy_from_slice(&window.probabilities);
+                    Ok(())
+                },
+            )?
+        } else {
+            let maps = transcriber::average(pcm, stop, |start, input, output| {
+                if stream_stem() {
+                    let (stem, frames) =
+                        self.stem_features(self.window_features(input, stop)?, stop)?;
+                    // Save only the required half tap, then reuse the full
+                    // stem allocation as the skip and eventually the hidden
+                    // grid. No simultaneously live duplicate of either.
+                    timed("tap_stem", || collector.observe_stem(start, &stem, stop))?;
+                    let skip = stem.into_crop_pitch(self.lanes, stop)?;
+                    let (hidden, probabilities) = self.finish_window(skip, frames, true, stop)?;
+                    if output.len() != probabilities.len() {
+                        return Err(INVALID.into());
+                    }
+                    timed("tap_accumulate", || {
+                        collector.observe_hidden(start, &hidden, stop)
+                    })?;
+                    output.copy_from_slice(&probabilities);
+                } else {
+                    let window = self.window(input, stop)?;
+                    if output.len() != window.probabilities.len() {
+                        return Err(INVALID.into());
+                    }
+                    timed("tap_accumulate", || {
+                        collector.observe(start, &window.stem, &window.hidden, stop)
+                    })?;
+                    output.copy_from_slice(&window.probabilities);
                 }
-                timed("tap_accumulate", || {
-                    collector.observe_hidden(start, &hidden, stop)
-                })?;
-                output.copy_from_slice(&probabilities);
-            } else {
-                let window = self.window(input, stop)?;
-                if output.len() != window.probabilities.len() {
-                    return Err(INVALID.into());
-                }
-                timed("tap_accumulate", || {
-                    collector.observe(start, &window.stem, &window.hidden, stop)
-                })?;
-                output.copy_from_slice(&window.probabilities);
-            }
-            Ok(())
-        })?;
-        Ok((maps, timed("tap_finish", || collector.finish(stop))?))
+                Ok(())
+            })?;
+            (
+                maps,
+                transcriber::paired::Stats {
+                    windows: transcriber::starts(pcm.len()).count(),
+                    pairs: 0,
+                    inner_cap: cap,
+                },
+            )
+        };
+        let taps = timed("tap_finish", || collector.finish(stop))?;
+        window_proof::report(&maps, &taps, stats, cap, stop)?;
+        Ok((maps, taps))
     }
 
     /// Reuse existing overlapping-window average and avoid evaluating
