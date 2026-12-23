@@ -179,7 +179,12 @@ fn automatic_short_capture_cannot_be_published_as_finished() {
     take.push(0, 1000, 100, 0, &[1, 0, 1, 0].repeat(100))
         .unwrap();
     let recording = take
-        .finish("1234567890abcdef1234567890abcdef", "fixture endpoint", false, false)
+        .finish(
+            "1234567890abcdef1234567890abcdef",
+            "fixture endpoint",
+            false,
+            false,
+        )
         .unwrap();
     assert!(
         f.session()

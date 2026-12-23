@@ -347,8 +347,7 @@ impl Session {
         // finished. The reader still recognizes older V1 receipts.
         if termination == "incomplete" && recording.is_none()
             || recording.as_ref().is_some_and(|r| {
-                termination == "finished" && !r.facts.limit_reached
-                    || termination == "no-packets"
+                termination == "finished" && !r.facts.limit_reached || termination == "no-packets"
             })
         {
             return Err(BAD.into());

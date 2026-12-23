@@ -333,7 +333,10 @@ mod tests {
         assert_eq!(t.expected, Some(110));
         t.push(110, 2000, 1, SILENT, &[]).unwrap();
         let r = t.finish(ID, "fixture", false, true).unwrap();
-        assert_eq!((r.facts.frames, r.facts.packets, r.facts.timestamp_errors), (11, 2, 0));
+        assert_eq!(
+            (r.facts.frames, r.facts.packets, r.facts.timestamp_errors),
+            (11, 2, 0)
+        );
         assert!(r.partial);
     }
 

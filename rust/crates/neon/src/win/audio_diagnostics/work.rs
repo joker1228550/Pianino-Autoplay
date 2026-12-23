@@ -5,10 +5,7 @@ use pianino_output::{
         control::{Control, Progress, Signal},
         trace::Trace,
     },
-    wasapi::{
-        Wasapi,
-        capture,
-    },
+    wasapi::{Wasapi, capture},
 };
 use std::sync::{
     Arc, Mutex,

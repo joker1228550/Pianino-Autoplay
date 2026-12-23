@@ -383,7 +383,13 @@ impl Report {
             "absent" | "completed" | "unpublished" | "stale-or-unbound"
         ) || !matches!(
             result.termination.as_str(),
-            "finished" | "stopped" | "cancelled" | "device-error" | "no-packets" | "interrupted" | "incomplete"
+            "finished"
+                | "stopped"
+                | "cancelled"
+                | "device-error"
+                | "no-packets"
+                | "interrupted"
+                | "incomplete"
         ) || result.comparison.len() > 512
             || result.encode() != text
         {

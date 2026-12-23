@@ -220,12 +220,8 @@ pub fn record(
     drop(running);
     // Freeze the terminal reason after Stop and before serializing evidence.
     // No additional audio, fabricated tail or automatic retry.
-    let termination = Termination::resolve(
-        control.signal(),
-        device_error,
-        take.frames(),
-        take.full(),
-    );
+    let termination =
+        Termination::resolve(control.signal(), device_error, take.frames(), take.full());
     let ended_qpc = qpc::now().unwrap_or(0);
     drop(service);
     drop(client);
