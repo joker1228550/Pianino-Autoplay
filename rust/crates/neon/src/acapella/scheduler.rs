@@ -118,8 +118,12 @@ impl KeyPlan {
         midi_correction_ms: i64,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        Self::prepare_unplaced(review, layout, stop)?
-            .place_vocal(vocal_frames, offset_ms, midi_correction_ms, stop)
+        Self::prepare_unplaced(review, layout, stop)?.place_vocal(
+            vocal_frames,
+            offset_ms,
+            midi_correction_ms,
+            stop,
+        )
     }
 
     pub(super) fn prepare_unplaced(
@@ -648,7 +652,9 @@ mod tests {
             let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
             let source = unplaced.events.clone();
             let masks = unplaced.seek_masks.clone();
-            let result = unplaced.place_vocal(4410, offset, correction, &stop).unwrap();
+            let result = unplaced
+                .place_vocal(4410, offset, correction, &stop)
+                .unwrap();
             let oracle = plan(&edges, offset, correction);
             assert_eq!(result.timeline().duration(), oracle.timeline().duration());
             assert_eq!(result.events(), oracle.events());

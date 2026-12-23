@@ -81,7 +81,15 @@ impl Plan {
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
         Self::prepare_with_automatic(
-            expected, binding, profile, review, mapping, vocal_frames, occupied, stop, None,
+            expected,
+            binding,
+            profile,
+            review,
+            mapping,
+            vocal_frames,
+            occupied,
+            stop,
+            None,
         )
     }
 
@@ -117,9 +125,16 @@ impl Plan {
         let (timeline, execution, continuous_cue) = match profile.mode {
             Mode::Automatic => {
                 let plan = match automatic {
-                    Some(plan) => plan.place_vocal(vocal_frames, offset, profile.correction_ms, stop)?,
+                    Some(plan) => {
+                        plan.place_vocal(vocal_frames, offset, profile.correction_ms, stop)?
+                    }
                     None => KeyPlan::prepare_cancellable(
-                        review, &layout, vocal_frames, offset, profile.correction_ms, stop,
+                        review,
+                        &layout,
+                        vocal_frames,
+                        offset,
+                        profile.correction_ms,
+                        stop,
                     )?,
                 };
                 let timeline = plan.timeline();

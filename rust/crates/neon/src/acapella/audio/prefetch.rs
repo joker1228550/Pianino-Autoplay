@@ -486,17 +486,26 @@ mod tests {
         let (mut source, plan) = PrefetchedVocal::prepare_alongside(
             move |_| {
                 started.send(()).map_err(|e| e.to_string())?;
-                resume.recv_timeout(Duration::from_secs(2)).map_err(|e| e.to_string())?;
-                Ok(Reader { frames: 17, stall: false, fail: false })
+                resume
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
+                Ok(Reader {
+                    frames: 17,
+                    stall: false,
+                    fail: false,
+                })
             },
             &stop,
             FaultLog::default(),
             || {
-                opening.recv_timeout(Duration::from_secs(2)).map_err(|e| e.to_string())?;
+                opening
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
                 release.send(()).map_err(|e| e.to_string())?;
                 Ok([31, 44, 60])
             },
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(plan, [31, 44, 60]);
         let mut pcm = [0; 17];
         assert_eq!(source.read_at(0, &mut pcm, &stop).unwrap(), 17);
@@ -522,7 +531,9 @@ mod tests {
             &stop,
             FaultLog::default(),
             || {
-                opening.recv_timeout(Duration::from_secs(2)).map_err(|e| e.to_string())?;
+                opening
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
                 Err("fixture plan refused".into())
             },
         );
@@ -536,7 +547,10 @@ mod tests {
             || Ok(vec![1, 2, 3]),
         );
         assert!(matches!(result, Err(ref error) if error == "fixture decoder refused"));
-        assert_eq!(faults.snapshot().iter().collect::<Vec<_>>(), [Fault::Decoder]);
+        assert_eq!(
+            faults.snapshot().iter().collect::<Vec<_>>(),
+            [Fault::Decoder]
+        );
     }
 
     #[test]
