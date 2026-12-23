@@ -1,0 +1,3 @@
+# Exact candidate reader pin correction
+
+51370623011: package contracts PASS, current exact 100 lessons PASS, unsigned Full/Update assembly PASS. The signing-input reader refused the new source before creating a signature because its independent APP_PINS still identified the historical sequence16/17 pair. Update only the isolated reader pins to the already independently bound sequence17/18 inputs (8e0a05c9 and 49fe28dd), keep all exact SHA/sequence/manifest, helper, nonce and rollback checks. Repeat only the failed native update/readback chain; reuse completed exact 100 lessons from original run. Historical development reader unchanged, no publisher key or public release.
