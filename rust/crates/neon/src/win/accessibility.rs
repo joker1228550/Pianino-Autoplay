@@ -1071,12 +1071,28 @@ mod owned_queue_tests {
     #[test]
     fn reentrant_flush_and_bounded_buffer_reuse_preserve_pending_work() {
         assert_eq!(maintenance(false, false, false, false), Maintenance::Idle);
-        assert_eq!(maintenance(false, true, false, false), Maintenance::WakeOnly);
-        for (pending, events, retired) in [(false, true, false), (true, true, true), (false, false, true)] {
-            assert_eq!(maintenance(false, pending, events, retired), Maintenance::Batch);
-            assert_eq!(maintenance(true, pending, events, retired), Maintenance::InFlight);
+        assert_eq!(
+            maintenance(false, true, false, false),
+            Maintenance::WakeOnly
+        );
+        for (pending, events, retired) in [
+            (false, true, false),
+            (true, true, true),
+            (false, false, true),
+        ] {
+            assert_eq!(
+                maintenance(false, pending, events, retired),
+                Maintenance::Batch
+            );
+            assert_eq!(
+                maintenance(true, pending, events, retired),
+                Maintenance::InFlight
+            );
         }
-        assert_eq!(maintenance(true, false, false, false), Maintenance::InFlight);
+        assert_eq!(
+            maintenance(true, false, false, false),
+            Maintenance::InFlight
+        );
         let mut current: Vec<u32> = Vec::new();
         recycle(&mut current, Vec::with_capacity(64));
         assert_eq!(current.capacity(), 64);
