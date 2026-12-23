@@ -121,7 +121,9 @@ fn dropping_lane_cancels_active_and_pending_and_retires_worker() {
         })
         .unwrap();
     started.wait();
-    let pending = lane.submit(|_| panic!("retired lane executed work")).unwrap();
+    let pending = lane
+        .submit(|_| panic!("retired lane executed work"))
+        .unwrap();
     let shared = lane.owner.as_ref().unwrap().shared.clone();
     let before = Instant::now();
     drop(lane);

@@ -142,7 +142,11 @@ fn run<T>(shared: &Shared<T>) {
             state.active = Some(request.cancel.clone());
             request
         };
-        let Request { work, cancel, reply } = request;
+        let Request {
+            work,
+            cancel,
+            reply,
+        } = request;
         let result = if cancel.load(Ordering::Acquire) {
             Err(CANCELLED.into())
         } else {
@@ -181,6 +185,11 @@ impl<T> Task<T> {
             Ok(result) => result,
             Err(TryRecvError::Empty) => return None,
             Err(TryRecvError::Disconnected) => Err(FAILED.into()),
+        };
+        let result = if task.cancel.load(Ordering::Acquire) {
+            Err(CANCELLED.into())
+        } else {
+            result
         };
         *slot = None;
         Some(result)
