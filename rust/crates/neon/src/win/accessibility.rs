@@ -762,7 +762,8 @@ pub fn flush() {
     let work_pending = RUNTIME.with(|slot| {
         slot.try_borrow().ok().is_some_and(|owner| {
             owner.as_ref().is_some_and(|r| {
-                let pending = !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty();
+                let pending =
+                    !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty();
                 if !pending && let Some(trace) = &r.bridge.ci_lifetime {
                     trace.idle.fetch_add(1, Relaxed);
                 }
