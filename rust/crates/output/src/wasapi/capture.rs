@@ -102,14 +102,7 @@ pub fn permitted() -> bool {
     !cfg!(test) && std::env::var_os("CI").is_none() && std::env::var_os("GITHUB_ACTIONS").is_none()
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Termination {
-    Finished,
-    Stopped,
-    Cancelled,
-    DeviceError,
-    NoPackets,
-}
+pub use crate::loopback::control::Termination;
 
 pub struct Captured {
     pub recording: Option<Recording>,
@@ -199,24 +192,16 @@ pub fn record(
     };
     let start = Instant::now();
     let mut last_progress = start;
-    let mut termination = Termination::Finished;
+    let mut device_error = false;
     while start.elapsed() < Duration::from_secs(u64::from(seconds)) && !take.full() {
-        match control.signal() {
-            Signal::Stop => {
-                termination = Termination::Stopped;
-                break;
-            }
-            Signal::Cancel => {
-                termination = Termination::Cancelled;
-                break;
-            }
-            Signal::Continue => {}
+        if control.signal() != Signal::Continue {
+            break;
         }
         match packet(&service, &mut take) {
             Ok(true) => {}
             Ok(false) => thread::sleep(Duration::from_millis(3)),
             Err(_) => {
-                termination = Termination::DeviceError;
+                device_error = true;
                 break;
             }
         }
@@ -230,27 +215,29 @@ pub fn record(
     }
     // SAFETY: each packet was released before this Stop. COM is not shared.
     if running.stop().is_err() {
-        termination = Termination::DeviceError;
+        device_error = true;
     }
     drop(running);
+    // Freeze the terminal reason after Stop and before serializing evidence.
+    // No additional audio, fabricated tail or automatic retry.
+    let termination = Termination::resolve(
+        control.signal(),
+        device_error,
+        take.frames(),
+        take.full(),
+    );
     let ended_qpc = qpc::now().unwrap_or(0);
     drop(service);
     drop(client);
     progress(Progress::Finishing);
     let mut recording = if take.frames() == 0 {
-        if termination == Termination::Finished {
-            termination = Termination::NoPackets;
-        }
         None
     } else {
         Some(take.finish(
             id,
             endpoint,
-            matches!(termination, Termination::Stopped | Termination::Cancelled),
-            matches!(
-                termination,
-                Termination::DeviceError | Termination::Cancelled
-            ),
+            termination.user_stopped(),
+            termination.failed(),
         )?)
     };
     if let Some(recording) = recording.as_mut() {

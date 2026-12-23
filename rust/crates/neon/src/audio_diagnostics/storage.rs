@@ -337,12 +337,22 @@ impl Session {
     ) -> Result<Inspection, String> {
         if !matches!(
             termination,
-            "finished" | "stopped" | "cancelled" | "device-error" | "no-packets"
+            "finished" | "stopped" | "cancelled" | "device-error" | "no-packets" | "incomplete"
         ) {
             return Err(BAD.into());
         }
         self.parent.check()?;
         self.directory.check()?;
+        // New writers must not publish an automatic short capture as
+        // finished. The reader still recognizes older V1 receipts.
+        if termination == "incomplete" && recording.is_none()
+            || recording.as_ref().is_some_and(|r| {
+                termination == "finished" && !r.facts.limit_reached
+                    || termination == "no-packets"
+            })
+        {
+            return Err(BAD.into());
+        }
         if let Some(mut recording) = recording {
             sender
                 .notes

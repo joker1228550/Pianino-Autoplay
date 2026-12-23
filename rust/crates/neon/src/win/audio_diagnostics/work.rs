@@ -7,7 +7,7 @@ use pianino_output::{
     },
     wasapi::{
         Wasapi,
-        capture::{self, Termination},
+        capture,
     },
 };
 use std::sync::{
@@ -138,13 +138,7 @@ pub(super) fn spawn(exe: PathBuf, request: Request, ci: bool) -> Result<Task, St
                     };
                     match result {
                         Ok(take) => {
-                            let reason = match take.termination {
-                                Termination::Finished => "finished",
-                                Termination::Stopped => "stopped",
-                                Termination::Cancelled => "cancelled",
-                                Termination::DeviceError => "device-error",
-                                Termination::NoPackets => "no-packets",
-                            };
+                            let reason = take.termination.label();
                             session
                                 .finish(
                                     take.recording,

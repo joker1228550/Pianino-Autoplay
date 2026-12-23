@@ -153,12 +153,17 @@ impl Receipt {
             || result.facts.packets == 0
             || !matches!(
                 result.termination.as_str(),
-                "finished" | "stopped" | "cancelled" | "device-error"
+                "finished" | "stopped" | "cancelled" | "device-error" | "incomplete"
             )
             || result.started != 0 && result.ended < result.started
             || result.encode() != text
+            || result.facts.limit_reached != (frames == u64::from(result.seconds) * 44_100)
+            || result.termination == "incomplete" && result.facts.limit_reached
             || result.facts.failed
-                != matches!(result.termination.as_str(), "cancelled" | "device-error")
+                != matches!(
+                    result.termination.as_str(),
+                    "cancelled" | "device-error" | "incomplete"
+                )
             || result.facts.user_stopped
                 != matches!(result.termination.as_str(), "stopped" | "cancelled")
         {
@@ -169,6 +174,10 @@ impl Receipt {
     pub fn partial(&self) -> bool {
         let f = self.facts;
         f.failed
+            // Older V1 captures could time out just before the requested
+            // frame count yet claim finished. Read them, but don't present
+            // a short capture as complete or use it as latency evidence.
+            || self.termination == "finished" && !f.limit_reached
             || f.inserted != 0
             || f.overlap != 0
             || f.discontinuities != 0
@@ -374,7 +383,7 @@ impl Report {
             "absent" | "completed" | "unpublished" | "stale-or-unbound"
         ) || !matches!(
             result.termination.as_str(),
-            "finished" | "stopped" | "cancelled" | "device-error" | "no-packets" | "interrupted"
+            "finished" | "stopped" | "cancelled" | "device-error" | "no-packets" | "interrupted" | "incomplete"
         ) || result.comparison.len() > 512
             || result.encode() != text
         {
@@ -404,7 +413,9 @@ impl Report {
             _ => "неполный, устаревший или неподтверждённый результат",
         };
         let reason = match self.termination.as_str() {
+            "finished" if self.partial => "автоматическая остановка; запись неполная",
             "finished" => "достигнут выбранный предел",
+            "incomplete" => "истекло время, но получены не все кадры",
             "stopped" => "остановлено пользователем",
             "cancelled" => "отменено пользователем",
             "device-error" => "ошибка устройства",
