@@ -1,0 +1,3 @@
+# T18 reconciliation
+
+Original six successful shards and four recovered successful shards are now available. Exact producer commits and artifact IDs/digests pinned; source diff excludes any change to recognition or evaluator. Reuse the exact existing freeze and all ten results, original independent readers, original strict and fixed candidate strict gates. No rerun inference, no selection of alternative minimum, no promotion. Metadata digest verification is not a claim of independently rehashing the complete ZIP; actual MIDI bytes are independently parsed and checked against measurement hashes.

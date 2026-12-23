@@ -1,0 +1,65 @@
+name: Pianino T18 reconcile all 30 actual fixed-policy measurements
+on:
+  push:
+    branches: ['verification/musicnet-distinct-reconcile-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact producer source, runs and artifact pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python -B rust/baseline/tools/dettato_distinct_reconcile.py --verify --work "$RUNNER_TEMP/results"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51332407210
+          pattern: expanded-*
+          path: ${{ runner.temp }}/results
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51333736385
+          pattern: distinct-recovered-*
+          path: ${{ runner.temp }}/results
+      - name: Independently reconcile frozen cohort and actual SMF files
+        run: |
+          python -B rust/baseline/tools/dettato_distinct_reconcile.py --work "$RUNNER_TEMP/results"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: distinct-reconciled-summary
+          path: |
+            ${{ runner.temp }}/results/expanded-summary.json
+            ${{ runner.temp }}/results/distinct-summary.json
+            ${{ runner.temp }}/results/reconciliation.json
+          if-no-files-found: error
+          retention-days: 14
+  strict-original:
+    needs: reconcile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: distinct-reconciled-summary
+          path: proof
+      - run: python -c 'import json; r=json.load(open("proof/expanded-summary.json")); assert r["complete"] and r["case_count"]==30 and r["strict_parity_pass_count"]==30, "Original strict parity failed"'
+  strict-candidate:
+    needs: reconcile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: distinct-reconciled-summary
+          path: proof
+      - run: python -c 'import json; r=json.load(open("proof/distinct-summary.json")); assert r["complete"] and r["case_count"]==30 and r["strict_parity_pass_count"]==30 and r["strict_candidate_accepted_count"]==30 and not r["promoted"], "Fixed candidate failed strict identity, source or upstream gates"'

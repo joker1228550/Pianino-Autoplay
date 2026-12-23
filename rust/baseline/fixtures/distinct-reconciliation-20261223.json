@@ -1,0 +1,70 @@
+{
+  "schema": "pianino.distinct-reconcile-inputs.v1",
+  "original": {
+    "run": 51332407210,
+    "head": "0cff7d612061d7cddb93f8d7796cf01c78e7cee1",
+    "artifacts": [
+      [
+        "expanded-frozen-cohort",
+        17663255231,
+        "cbdb132f7661a25fd6760c0a6393c038e3d03264a75b6f045753548213c3f5f5"
+      ],
+      [
+        "expanded-1759",
+        17662573353,
+        "72dba19cd2153005da21583a89ed2af0b0ef05752875741069609409c6e740cd"
+      ],
+      [
+        "expanded-1819",
+        17663552040,
+        "43b555eb3bb98b1c29395617e005b95980f9506cf3b219bf2fee142719941619"
+      ],
+      [
+        "expanded-2382",
+        17664467274,
+        "48147c715186c3638766020783bb2ca97cbe3589698be2520c87d9a13ee3bf2b"
+      ],
+      [
+        "expanded-2416",
+        17663124619,
+        "7ba34e0eca15252972b5b441793583810f330defc5fd6b7f3a00fed77e0160e0"
+      ],
+      [
+        "expanded-2556",
+        17664266103,
+        "c1856d39b69c33140c2b304316dc46a6c635ab82a0746b6b054834371950fe8b"
+      ],
+      [
+        "expanded-2628",
+        17664233665,
+        "057ac62ff7cdc161524b7df4add970748811c2140cd078a38c6b3a432a67fbda"
+      ]
+    ]
+  },
+  "recovery": {
+    "run": 51333736385,
+    "head": "58d99f63c057b85f8ce9075b91ed656399bac81a",
+    "artifacts": [
+      [
+        "distinct-recovered-2106",
+        17664651944,
+        "2753e76b1febd381d5ed7a85cf9aeb11415c0046dca6fecb773dd09dac5d8ef8"
+      ],
+      [
+        "distinct-recovered-2191",
+        17663889074,
+        "2abc22d19a8fcf196f013b66d1d9b303c6402817a23451bdf1982ffd7b67d2dd"
+      ],
+      [
+        "distinct-recovered-2298",
+        17664034506,
+        "b1cccc856d61861804173b8ef3ccaff96f15f7c0d806f0d494a2d9d9fea33888"
+      ],
+      [
+        "distinct-recovered-2303",
+        17664804414,
+        "aff778e3ccf20acf58ff678de3a7ae3a9e8486303166b8e6cb0b2317349ccac7"
+      ]
+    ]
+  }
+}
