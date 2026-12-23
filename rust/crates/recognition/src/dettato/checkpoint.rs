@@ -130,13 +130,15 @@ impl Identity {
         self.chunks.len()
     }
 
-    pub fn encode(
+    // Validate bounded metadata and compute the exact wire size before
+    // allocating. The decoder uses the same layout invariants without
+    // constructing and hashing a second copy of a restored checkpoint.
+    fn layout_size(
         &self,
         index: usize,
-        pcm: [u8; 32],
         tracks: &[Track],
         info: &SegmentInfo,
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<usize, String> {
         let chunk = self.chunks.get(index).ok_or(BAD)?;
         if info.core != chunk.core
             || info.context != chunk.context
@@ -148,8 +150,6 @@ impl Identity {
         {
             return Err(BAD.into());
         }
-        let mut data = Vec::new();
-        data.extend(info.tuning_cents.to_le_bytes());
         for count in [
             info.transcribed,
             info.repaired,
@@ -159,14 +159,9 @@ impl Identity {
             info.drum_hits,
             tracks.len(),
         ] {
-            put(&mut data, count)?;
+            u32::try_from(count).map_err(|_| BAD)?;
         }
-        data.push(match info.drum_model {
-            None => 0,
-            Some(ModelKind::Kit) => 1,
-            Some(ModelKind::Orchestral) => 2,
-        });
-        data.extend(info.router.unwrap_or(0.).to_le_bytes());
+        let mut size = HEADER + 8 + 7 * 4 + 1 + 8;
         let mut notes = 0usize;
         let mut drum_hits = 0usize;
         for track in tracks {
@@ -180,39 +175,76 @@ impl Identity {
             if track.drum {
                 drum_hits += track.notes.len();
             }
-            data.extend([track.program, u8::from(track.drum)]);
-            match &track.name {
-                None => data.push(0),
-                Some(name) => {
-                    if name.len() > 1024 {
-                        return Err(BAD.into());
-                    }
-                    data.push(1);
-                    put(&mut data, name.len())?;
-                    data.extend(name.as_bytes());
+            size += 2 + 1 + 4 + track.notes.len() * 32;
+            if let Some(name) = &track.name {
+                if name.len() > 1024 {
+                    return Err(BAD.into());
                 }
+                size += 4 + name.len();
             }
-            put(&mut data, track.notes.len())?;
-            for row in &track.notes {
-                validate_row(row)?;
-                for value in row {
-                    data.extend(value.to_le_bytes());
-                }
-            }
-            if data.len() > MAX_BLOCK - HEADER {
+            if size > MAX_BLOCK {
                 return Err(BAD.into());
             }
         }
         if drum_hits != info.drum_hits || (drum_hits > 0 && info.drum_model.is_none()) {
             return Err(BAD.into());
         }
-        let mut out = Vec::with_capacity(HEADER + data.len());
+        Ok(size)
+    }
+
+    pub fn encode(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+    ) -> Result<Vec<u8>, String> {
+        let size = self.layout_size(index, tracks, info)?;
+        let mut out = Vec::with_capacity(size);
         out.extend(MAGIC);
         out.extend(self.digest);
         put(&mut out, index)?;
         out.extend(pcm);
-        out.extend(sha256(&data));
-        out.extend(data);
+        out.extend([0; 32]);
+        out.extend(info.tuning_cents.to_le_bytes());
+        for count in [
+            info.transcribed,
+            info.repaired,
+            info.inserted,
+            info.dropped,
+            info.merged_duplicates,
+            info.drum_hits,
+            tracks.len(),
+        ] {
+            put(&mut out, count)?;
+        }
+        out.push(match info.drum_model {
+            None => 0,
+            Some(ModelKind::Kit) => 1,
+            Some(ModelKind::Orchestral) => 2,
+        });
+        out.extend(info.router.unwrap_or(0.).to_le_bytes());
+        for track in tracks {
+            out.extend([track.program, u8::from(track.drum)]);
+            match &track.name {
+                None => out.push(0),
+                Some(name) => {
+                    out.push(1);
+                    put(&mut out, name.len())?;
+                    out.extend(name.as_bytes());
+                }
+            }
+            put(&mut out, track.notes.len())?;
+            for row in &track.notes {
+                validate_row(row)?;
+                for value in row {
+                    out.extend(value.to_le_bytes());
+                }
+            }
+        }
+        debug_assert_eq!(out.len(), size);
+        let digest = sha256(&out[HEADER..]);
+        out[76..HEADER].copy_from_slice(&digest);
         Ok(out)
     }
 
@@ -290,12 +322,14 @@ impl Identity {
             }
             let mut notes = Vec::with_capacity(count);
             for _ in 0..count {
-                notes.push([
+                let row = [
                     cursor.float()?,
                     cursor.float()?,
                     cursor.float()?,
                     cursor.float()?,
-                ]);
+                ];
+                validate_row(&row)?;
+                notes.push(row);
             }
             tracks.push(Track {
                 program,
@@ -317,9 +351,12 @@ impl Identity {
             drum_model,
             router,
         };
-        // Canonical re-encoding verifies all decoded values and rejects
-        // extra/truncated or noncanonical payloads, even with a valid hash.
-        if !cursor.0.is_empty() || self.encode(index, pcm, &tracks, &info)? != bytes {
+        // Fixed-width fields preserve their original bits; flags and UTF-8
+        // were parsed canonically, absent router requires positive zero,
+        // every note was validated, and the original payload hash was
+        // checked above. Shared layout validation rejects the same metadata,
+        // count and drum inconsistencies without another serialization.
+        if !cursor.0.is_empty() || self.layout_size(index, &tracks, &info)? != bytes.len() {
             return Err(BAD.into());
         }
         Ok((tracks, info))
@@ -404,6 +441,150 @@ pub trait Segments {
 #[cfg(test)]
 mod cpu_tests {
     use super::*;
+
+    fn fixture_info(id: &Identity) -> SegmentInfo {
+        SegmentInfo {
+            core: id.chunks[0].core.clone(),
+            context: id.chunks[0].context.clone(),
+            tuning_cents: -0.,
+            transcribed: 1,
+            repaired: 1,
+            inserted: 0,
+            dropped: 0,
+            merged_duplicates: 0,
+            drum_hits: 0,
+            drum_model: None,
+            router: None,
+        }
+    }
+
+    // Independent copy of the historical byte layout for valid fixtures.
+    fn legacy_bytes(
+        id: &Identity,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+    ) -> Vec<u8> {
+        let mut payload = info.tuning_cents.to_le_bytes().to_vec();
+        for n in [
+            info.transcribed,
+            info.repaired,
+            info.inserted,
+            info.dropped,
+            info.merged_duplicates,
+            info.drum_hits,
+            tracks.len(),
+        ] {
+            payload.extend((n as u32).to_le_bytes());
+        }
+        payload.push(match info.drum_model {
+            None => 0,
+            Some(ModelKind::Kit) => 1,
+            Some(ModelKind::Orchestral) => 2,
+        });
+        payload.extend(info.router.unwrap_or(0.).to_le_bytes());
+        for track in tracks {
+            payload.extend([track.program, u8::from(track.drum)]);
+            match &track.name {
+                Some(name) => {
+                    payload.push(1);
+                    payload.extend((name.len() as u32).to_le_bytes());
+                    payload.extend(name.as_bytes());
+                }
+                None => payload.push(0),
+            }
+            payload.extend((track.notes.len() as u32).to_le_bytes());
+            for row in &track.notes {
+                for value in row {
+                    payload.extend(value.to_le_bytes());
+                }
+            }
+        }
+        let mut bytes = MAGIC.to_vec();
+        bytes.extend(id.digest);
+        bytes.extend(0u32.to_le_bytes());
+        bytes.extend(pcm);
+        bytes.extend(sha256(&payload));
+        bytes.extend(payload);
+        bytes
+    }
+
+    #[test]
+    fn dense_checkpoint_keeps_exact_legacy_bytes_and_metadata() {
+        let id = Identity::new([1; 32], [2; 32], 44100, 44100, Some(44100)).unwrap();
+        let mut info = fixture_info(&id);
+        info.transcribed = 199999;
+        info.repaired = 199999;
+        info.drum_hits = 1;
+        info.drum_model = Some(ModelKind::Kit);
+        info.router = Some(-0.);
+        let mut tracks = [
+            Track {
+                program: 127,
+                drum: false,
+                name: Some("Пианино".into()),
+                notes: vec![[-0., 0.4, 60., 80.]; 199999],
+            },
+            Track {
+                program: 0,
+                drum: true,
+                name: None,
+                notes: vec![[0.1, 0.2, 36., 127.]],
+            },
+        ];
+        let pcm = [3; 32];
+        let previous = legacy_bytes(&id, pcm, &tracks, &info);
+        let current = id.encode(0, pcm, &tracks, &info).unwrap();
+        assert!(previous == current, "historical dense checkpoint differs");
+        let (decoded, restored) = id.decode(0, pcm, &previous).unwrap();
+        assert_eq!(decoded[0].notes.len(), 199999);
+        assert_eq!(decoded[0].notes[0][0].to_bits(), (-0.0f64).to_bits());
+        assert_eq!(restored.router.unwrap().to_bits(), (-0.0f64).to_bits());
+        assert!(id.encode(0, pcm, &decoded, &restored).unwrap() == previous);
+        tracks[0].notes.push([0.1, 0.4, 60., 80.]);
+        assert!(id.encode(0, pcm, &tracks, &info).is_err());
+    }
+
+    #[test]
+    fn rehashed_noncanonical_checkpoint_values_remain_refused() {
+        let id = Identity::new([1; 32], [2; 32], 16000, 16000, Some(16000)).unwrap();
+        let info = fixture_info(&id);
+        let tracks = [Track {
+            program: 0,
+            drum: false,
+            name: None,
+            notes: vec![[0.1, 0.4, 60., 80.]],
+        }];
+        let pcm = [3; 32];
+        let valid = legacy_bytes(&id, pcm, &tracks, &info);
+        assert_eq!(id.encode(0, pcm, &tracks, &info).unwrap(), valid);
+        for (offset, change) in [
+            (0, f64::NAN.to_le_bytes().to_vec()),
+            (28, 1u32.to_le_bytes().to_vec()),
+            (32, 1025u32.to_le_bytes().to_vec()),
+            (36, vec![1]),
+            (37, (-0.0f64).to_le_bytes().to_vec()),
+            (45, vec![128]),
+            (46, vec![2]),
+            (47, vec![2]),
+            (48, 200001u32.to_le_bytes().to_vec()),
+            (52, f64::INFINITY.to_le_bytes().to_vec()),
+            (60, f64::NAN.to_le_bytes().to_vec()),
+            (68, 60.5f64.to_le_bytes().to_vec()),
+            (76, 0.0f64.to_le_bytes().to_vec()),
+        ] {
+            let mut invalid = valid.clone();
+            invalid[HEADER + offset..HEADER + offset + change.len()].copy_from_slice(&change);
+            let digest = sha256(&invalid[HEADER..]);
+            invalid[76..HEADER].copy_from_slice(&digest);
+            assert!(id.decode(0, pcm, &invalid).is_err(), "offset {offset}");
+        }
+        let mut trailing = valid;
+        trailing.push(0);
+        let digest = sha256(&trailing[HEADER..]);
+        trailing[76..HEADER].copy_from_slice(&digest);
+        assert!(id.decode(0, pcm, &trailing).is_err());
+    }
 
     #[test]
     fn specialized_cpu_checkpoint_cannot_cross_target_boundaries() {
