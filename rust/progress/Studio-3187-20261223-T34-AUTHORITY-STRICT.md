@@ -1,0 +1,3 @@
+# T34 strict current semantic candidate
+
+Product candidate d8856346d0db7bcaa855e55ed76f4fa48ee7a138. Isolated CI overlay only: original 50/1000-cycle workload, exact independent reader and negative controls copied as blobs from fd904884, including compatible clients and resource helpers. Actual provider lifecycle and idle/deferred/batch/listener counters enabled only for CI; same UiaDisconnectProvider and owner release. Original 10% private-memory and no handle/GDI/USER median growth screens, exact same PID/owner/transcripts and close guards unchanged. Two independent native runners execute 50 and 1000 cycles in parallel; original failures remain binding until measured. No host cache, no production merge of instrumentation, no release.
