@@ -194,6 +194,19 @@ impl PrefetchedVocal {
         cancel: &AtomicBool,
         faults: FaultLog,
     ) -> Result<Self, String> {
+        Self::prepare_alongside(open, cancel, faults, || Ok(())).map(|(source, ())| source)
+    }
+
+    /// Run an independent bounded preparation on the calling worker
+    /// while the already-owned decode thread scans/fills the PCM ring.
+    /// No additional thread or endpoint. Either failure drops the source,
+    /// cancelling and joining its producer before returning.
+    pub(crate) fn prepare_alongside<R: VocalRead + 'static, T>(
+        open: impl FnOnce(&AtomicBool) -> Result<R, String> + Send + 'static,
+        cancel: &AtomicBool,
+        faults: FaultLog,
+        task: impl FnOnce() -> Result<T, String>,
+    ) -> Result<(Self, T), String> {
         if cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
@@ -241,6 +254,10 @@ impl PrefetchedVocal {
             failed: false,
             seeking: false,
         };
+        // The decoder now owns its thread. This task needs neither its
+        // result nor a queue lock. Failure unwinds through the source's
+        // existing cancellation and join path.
+        let prepared = task()?;
         // Preparation may wait, but no voice, device or game key is active.
         let frames = {
             let mut queue = source.shared.lock();
@@ -260,7 +277,7 @@ impl PrefetchedVocal {
             }
         };
         source.frames = frames;
-        Ok(source)
+        Ok((source, prepared))
     }
 }
 
@@ -458,6 +475,82 @@ mod tests {
             &AtomicBool::new(false),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn independent_plan_and_decoder_overlap_without_publishing_partial_resources() {
+        use std::sync::mpsc::sync_channel;
+        let (started, opening) = sync_channel(1);
+        let (release, resume) = sync_channel(1);
+        let stop = AtomicBool::new(false);
+        let (mut source, plan) = PrefetchedVocal::prepare_alongside(
+            move |_| {
+                started.send(()).map_err(|e| e.to_string())?;
+                resume
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
+                Ok(Reader {
+                    frames: 17,
+                    stall: false,
+                    fail: false,
+                })
+            },
+            &stop,
+            FaultLog::default(),
+            || {
+                opening
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
+                release.send(()).map_err(|e| e.to_string())?;
+                Ok([31, 44, 60])
+            },
+        )
+        .unwrap();
+        assert_eq!(plan, [31, 44, 60]);
+        let mut pcm = [0; 17];
+        assert_eq!(source.read_at(0, &mut pcm, &stop).unwrap(), 17);
+        assert_eq!(pcm[16], 16);
+    }
+
+    #[test]
+    fn failed_independent_plan_joins_decoder_and_failed_decoder_discards_plan() {
+        use std::sync::mpsc::sync_channel;
+        let (started, opening) = sync_channel(1);
+        let stopped = Arc::new(AtomicBool::new(false));
+        let observed = Arc::clone(&stopped);
+        let stop = AtomicBool::new(false);
+        let result = PrefetchedVocal::prepare_alongside::<Reader, ()>(
+            move |cancel| {
+                started.send(()).map_err(|e| e.to_string())?;
+                while !cancel.load(Ordering::Acquire) {
+                    thread::sleep(Duration::from_millis(1));
+                }
+                observed.store(true, Ordering::Release);
+                Err(CANCELLED.into())
+            },
+            &stop,
+            FaultLog::default(),
+            || {
+                opening
+                    .recv_timeout(Duration::from_secs(2))
+                    .map_err(|e| e.to_string())?;
+                Err("fixture plan refused".into())
+            },
+        );
+        assert!(matches!(result, Err(ref error) if error == "fixture plan refused"));
+        assert!(stopped.load(Ordering::Acquire));
+        let faults = FaultLog::default();
+        let result = PrefetchedVocal::prepare_alongside::<Reader, _>(
+            |_| Err("fixture decoder refused".into()),
+            &stop,
+            faults.clone(),
+            || Ok(vec![1, 2, 3]),
+        );
+        assert!(matches!(result, Err(ref error) if error == "fixture decoder refused"));
+        assert_eq!(
+            faults.snapshot().iter().collect::<Vec<_>>(),
+            [Fault::Decoder]
+        );
     }
 
     #[test]

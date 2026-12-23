@@ -44,6 +44,50 @@ pub struct KeyPlan {
     seek_masks: Vec<u64>,
 }
 
+/// An exact reviewed musical plan in source PCM frames, before placing
+/// it on the independent vocal timeline. Never owns input or an output.
+pub(super) struct UnplacedPlan {
+    midi_frames: u64,
+    timing: Timing,
+    events: Vec<TimedEdge>,
+    seek_masks: Vec<u64>,
+}
+
+impl UnplacedPlan {
+    pub(super) fn place_vocal(
+        self,
+        vocal_frames: u64,
+        offset_ms: i64,
+        correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<KeyPlan, &'static str> {
+        let offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
+        self.place(|frames| Timeline::new(frames, vocal_frames, offset), stop)
+    }
+
+    fn place(
+        mut self,
+        timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
+        stop: &AtomicBool,
+    ) -> Result<KeyPlan, &'static str> {
+        check(stop)?;
+        let timeline = timeline(self.midi_frames)?;
+        for (index, e) in self.events.iter_mut().enumerate() {
+            if index % 256 == 0 {
+                check(stop)?;
+            }
+            e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
+        }
+        check(stop)?;
+        Ok(KeyPlan {
+            timeline,
+            timing: self.timing,
+            events: self.events,
+            seek_masks: self.seek_masks,
+        })
+    }
+}
+
 impl KeyPlan {
     /// Offset is the artistic delay of the vocal. Positive correction delays
     /// the piano relative to consumed vocal frames; negative advances it.
@@ -74,20 +118,26 @@ impl KeyPlan {
         midi_correction_ms: i64,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
+        Self::prepare_unplaced(review, layout, stop)?.place_vocal(
+            vocal_frames,
+            offset_ms,
+            midi_correction_ms,
+            stop,
+        )
+    }
+
+    pub(super) fn prepare_unplaced(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<UnplacedPlan, &'static str> {
         let deadlines = review.key_deadlines_cancellable(layout, stop)?;
         let duration = review
             .song
             .tempo_map
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
-        let effective_offset = offset_ms.checked_sub(midi_correction_ms).ok_or(INVALID)?;
-        Self::from_deadlines_checked(
-            &deadlines,
-            duration,
-            review.report.after,
-            |frames| Timeline::new(frames, vocal_frames, effective_offset),
-            stop,
-        )
+        Self::unplaced(&deadlines, duration, review.report.after, stop)
     }
 
     pub fn prepare_midi_only(review: &Review, layout: &Layout) -> Result<Self, &'static str> {
@@ -105,13 +155,8 @@ impl KeyPlan {
             .tempo_map
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
-        Self::from_deadlines_checked(
-            &deadlines,
-            duration,
-            review.report.after,
-            Timeline::midi_only,
-            stop,
-        )
+        Self::unplaced(&deadlines, duration, review.report.after, stop)?
+            .place(Timeline::midi_only, stop)
     }
 
     #[cfg(test)]
@@ -136,22 +181,16 @@ impl KeyPlan {
         timing: Timing,
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
-        Self::from_deadlines_checked(
-            deadlines,
-            midi_frames,
-            timing,
-            timeline,
-            &AtomicBool::new(false),
-        )
+        let stop = AtomicBool::new(false);
+        Self::unplaced(deadlines, midi_frames, timing, &stop)?.place(timeline, &stop)
     }
 
-    fn from_deadlines_checked(
+    fn unplaced(
         deadlines: &[KeyDeadline],
         midi_frames: u64,
         timing: Timing,
-        timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
         stop: &AtomicBool,
-    ) -> Result<Self, &'static str> {
+    ) -> Result<UnplacedPlan, &'static str> {
         check(stop)?;
         if deadlines.is_empty() || midi_frames == 0 || !timing.fits() {
             return Err(INVALID);
@@ -206,16 +245,9 @@ impl KeyPlan {
             .frame
             .checked_add(1)
             .ok_or(INVALID)?;
-        let timeline = timeline(midi_frames.max(physical_end))?;
-        for (index, e) in events.iter_mut().enumerate() {
-            if index % 256 == 0 {
-                check(stop)?;
-            }
-            e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
-        }
         check(stop)?;
-        Ok(Self {
-            timeline,
+        Ok(UnplacedPlan {
+            midi_frames: midi_frames.max(physical_end),
             timing,
             events,
             seek_masks,
@@ -610,6 +642,31 @@ mod tests {
             edges.push(deadline(at + 50_000, SHIFT, false));
         }
         edges
+    }
+
+    #[test]
+    fn unplaced_plan_preserves_every_offset_and_refuses_cancelled_placement() {
+        let edges = dense_seek_fixture(123);
+        let stop = AtomicBool::new(false);
+        for (offset, correction) in [(-100, 0), (500, -10), (0, 20), (0, 0)] {
+            let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+            let source = unplaced.events.clone();
+            let masks = unplaced.seek_masks.clone();
+            let result = unplaced
+                .place_vocal(4410, offset, correction, &stop)
+                .unwrap();
+            let oracle = plan(&edges, offset, correction);
+            assert_eq!(result.timeline().duration(), oracle.timeline().duration());
+            assert_eq!(result.events(), oracle.events());
+            assert_eq!(result.seek_masks, masks);
+            for (a, b) in source.iter().zip(result.events()) {
+                assert_eq!(a.frame + result.timeline().midi_start(), b.frame);
+                assert_eq!((a.code, a.down), (b.code, b.down));
+            }
+        }
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert!(unplaced.place_vocal(4410, 0, 0, &stop).is_err());
     }
 
     #[test]
