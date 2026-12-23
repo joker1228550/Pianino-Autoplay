@@ -275,7 +275,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 };
                 state.resolve(ticket).is_some()
             });
-            r.pending.retain(|request| state.resolve(&request.ticket).is_some());
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
@@ -649,9 +650,9 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     let owner = slot.borrow();
                     owner.as_ref().is_some_and(|r| {
                         let state = r.bridge.lock();
-                        state.resolve(&request.ticket).is_some_and(|node| {
-                            actions::allowed(node, &request.operation) >= 0
-                        })
+                        state
+                            .resolve(&request.ticket)
+                            .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
                     })
                 });
                 if !allowed {
