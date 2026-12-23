@@ -1116,12 +1116,10 @@ impl ContentAttention {
     pub(super) fn apply(&self, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
         static PANELS: OnceLock<bool> = OnceLock::new();
         static REPORT: OnceLock<bool> = OnceLock::new();
-        let panel = *PANELS.get_or_init(|| {
-            std::env::var("PIANINO_DETTATO_CONTENT_PANEL").as_deref() == Ok("1")
-        });
-        let report = *REPORT.get_or_init(|| {
-            std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1")
-        });
+        let panel = *PANELS
+            .get_or_init(|| std::env::var("PIANINO_DETTATO_CONTENT_PANEL").as_deref() == Ok("1"));
+        let report = *REPORT
+            .get_or_init(|| std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1"));
         let n = x.len() / self.width;
         let workers = parallel::workers(n, n.saturating_mul(n).saturating_mul(self.inner));
         let started = report.then(std::time::Instant::now);
@@ -1138,7 +1136,9 @@ impl ContentAttention {
             for row in result.chunks(self.width) {
                 check(stop)?;
                 for value in row {
-                    digest.update(&value.to_bits().to_le_bytes()).map_err(|_| INVALID)?;
+                    digest
+                        .update(&value.to_bits().to_le_bytes())
+                        .map_err(|_| INVALID)?;
                 }
             }
             let mut hex = String::new();
@@ -1300,7 +1300,6 @@ impl ContentAttention {
         check(stop)?;
         Ok(output)
     }
-
 }
 
 pub struct LaneGru {
