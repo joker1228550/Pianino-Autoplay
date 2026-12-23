@@ -62,14 +62,20 @@ fn on_owner_thread(p: *mut Interface) -> Result<&'static Object, Hr> {
     Ok(o)
 }
 
-fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
+// Retain only the data actually needed by a native query. The closure
+// performs local reads/copies only; no COM callback runs under the lock.
+fn read_live<T>(
+    p: *mut Interface,
+    read: impl FnOnce(&Node) -> T,
+) -> Result<(&'static Object, T), Hr> {
     let o = on_owner_thread(p)?;
-    let mut node = o
-        .bridge
-        .lock()
-        .resolve(&o.ticket)
-        .cloned()
-        .ok_or(UNAVAILABLE)?;
+    let state = o.bridge.lock();
+    let node = state.resolve(&o.ticket).ok_or(UNAVAILABLE)?;
+    Ok((o, read(node)))
+}
+
+fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
+    let (o, mut node) = read_live(p, Node::clone)?;
     if o.bridge.hwnd != 0 {
         // Native modal dialogs disable the owner even while its App borrow is
         // suspended inside the dialog's nested message loop.
@@ -499,7 +505,7 @@ extern "system" fn bounds(p: *mut Interface, out: *mut Bounds) -> Hr {
     })
 }
 extern "system" fn embedded(p: *mut Interface, out: *mut *mut c_void) -> Hr {
-    protect(|| match live(p) {
+    protect(|| match read_live(p, |_| ()) {
         Ok(_) => write(out, null_mut()),
         Err(e) => e,
     })
@@ -520,7 +526,7 @@ extern "system" fn point(p: *mut Interface, x: f64, y: f64, out: *mut *mut Inter
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, _) = match live(p) {
+        let (o, _) = match read_live(p, |_| ()) {
             Ok(v) => v,
             Err(e) => return e,
         };
@@ -546,7 +552,7 @@ extern "system" fn get_focus(p: *mut Interface, out: *mut *mut Interface) -> Hr 
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, _) = match live(p) {
+        let (o, _) = match read_live(p, |_| ()) {
             Ok(v) => v,
             Err(e) => return e,
         };
@@ -632,11 +638,11 @@ extern "system" fn get_value(p: *mut Interface, out: *mut *mut u16) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (_, n) = match live(p) {
+        let (_, value) = match read_live(p, |n| n.value.clone()) {
             Ok(v) => v,
             Err(e) => return e,
         };
-        let Some(value) = n.value else {
+        let Some(value) = value else {
             return NOT_SUPPORTED;
         };
         match Variant::string(&value) {
@@ -648,8 +654,8 @@ extern "system" fn get_value(p: *mut Interface, out: *mut *mut u16) -> Hr {
 macro_rules! int_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut i32) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => write(out, ($value)(&node)),
+            protect(|| match read_live(p, $value) {
+                Ok((_, value)) => write(out, value),
                 Err(e) => e,
             })
         }
@@ -671,8 +677,8 @@ int_property!(scroll_vertical, |n: &Node| i32::from(
 macro_rules! number_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => match node.range {
+            protect(|| match read_live(p, |n| n.range) {
+                Ok((_, range)) => match range {
                     Some(range) => write(out, ($value)(range)),
                     None => NOT_SUPPORTED,
                 },
@@ -689,8 +695,8 @@ number_property!(range_small, |r: crate::accessibility::Range| r.step);
 macro_rules! scroll_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => match node.scroll {
+            protect(|| match read_live(p, |n| n.scroll) {
+                Ok((_, scroll)) => match scroll {
                     Some(scroll) => write(out, ($value)(scroll)),
                     None => NOT_SUPPORTED,
                 },
@@ -717,17 +723,20 @@ extern "system" fn selection(p: *mut Interface, out: *mut *mut c_void) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, n) = match live(p) {
-            Ok(v) => v,
+        let o = match on_owner_thread(p) {
+            Ok(o) => o,
             Err(e) => return e,
         };
         let tickets: Vec<_> = {
             let state = o.bridge.lock();
+            if state.resolve(&o.ticket).is_none() {
+                return UNAVAILABLE;
+            }
             state
                 .scene
                 .nodes
                 .iter()
-                .filter(|row| row.parent == n.id && row.selected == Some(true))
+                .filter(|row| row.parent == o.ticket.id && row.selected == Some(true))
                 .filter_map(|row| state.ticket(&row.id))
                 .collect()
         };
@@ -760,8 +769,8 @@ extern "system" fn selection_container(p: *mut Interface, out: *mut *mut Interfa
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        match live(p) {
-            Ok((o, n)) => related(o, Some(n.parent), SIMPLE_SLOT, out),
+        match read_live(p, |n| n.parent.clone()) {
+            Ok((o, parent)) => related(o, Some(parent), SIMPLE_SLOT, out),
             Err(e) => e,
         }
     })
@@ -914,6 +923,60 @@ mod tests {
             node,
         )
     }
+    #[test]
+    fn narrow_pattern_queries_track_current_values_and_refuse_retired_tickets() {
+        let mut node = Node::new("source.large", "Large", Role::Edit, Bounds::default());
+        node.value = Some("а😀".repeat(32_768));
+        node.help = "help".repeat(8192);
+        node.read_only = false;
+        let (bridge, ticket, node) = fixture_node(node);
+        let object = create(bridge.clone(), ticket.clone(), &node);
+        let p = interface(object, VALUE_SLOT);
+        let mut read = -1;
+        assert_eq!(read_only(p, &mut read), OK);
+        assert_eq!(read, 0);
+        let mut value = null_mut();
+        assert_eq!(get_value(p, &mut value), OK);
+        assert_eq!(unsafe { SysStringLen(value) }, 98_304);
+        let mut owned = Variant {
+            vt: 8,
+            data: VariantData {
+                pointer: value.cast(),
+            },
+            ..Variant::default()
+        };
+        unsafe {
+            VariantClear(&mut owned);
+        }
+        {
+            let mut state = bridge.lock();
+            let mut next = state.scene.clone();
+            next.nodes[1].read_only = true;
+            next.nodes[1].value = Some("changed".into());
+            assert!(state.publish(next));
+            assert_eq!(state.ticket(&ticket.id), Some(ticket));
+        }
+        assert_eq!(read_only(p, &mut read), OK);
+        assert_eq!(read, 1);
+        assert_eq!(get_value(p, &mut value), OK);
+        assert_eq!(unsafe { SysStringLen(value) }, 7);
+        owned = Variant {
+            vt: 8,
+            data: VariantData {
+                pointer: value.cast(),
+            },
+            ..Variant::default()
+        };
+        unsafe {
+            VariantClear(&mut owned);
+        }
+        bridge.lock().close();
+        assert_eq!(read_only(p, &mut read), UNAVAILABLE);
+        assert_eq!(get_value(p, &mut value), UNAVAILABLE);
+        assert!(value.is_null());
+        release_owner(object);
+    }
+
     #[test]
     fn native_pattern_change_revokes_old_com_provider() {
         let (bridge, ticket, node) = fixture();

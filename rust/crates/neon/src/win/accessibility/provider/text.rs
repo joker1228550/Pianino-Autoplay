@@ -48,17 +48,45 @@ fn range_object(p: *mut Interface) -> Result<&'static TextRange, Hr> {
     }
     unsafe { (*p).object.cast::<TextRange>().as_ref().ok_or(POINTER) }
 }
+// Text range reads need only the presentation flags and one retained
+// document Arc. Never duplicate the entire editor value/help/identity.
+struct Presentation {
+    read_only: bool,
+    offscreen: bool,
+}
+
+fn document_state(
+    p: *mut Interface,
+    missing: Hr,
+) -> Result<(&'static Object, Presentation, Arc<Document>), Hr> {
+    let (o, (mut flags, document)) = read_live(p, |n| {
+        (
+            Presentation {
+                read_only: n.read_only,
+                offscreen: n.offscreen,
+            },
+            n.text.clone(),
+        )
+    })?;
+    let document = document.ok_or(missing)?;
+    if o.bridge.hwnd != 0 {
+        flags.offscreen |= unsafe {
+            ffi::IsIconic(o.bridge.hwnd) != 0 || ffi::IsWindowVisible(o.bridge.hwnd) == 0
+        };
+    }
+    Ok((o, flags, document))
+}
+
 type LiveRange = (
     &'static TextRange,
     &'static Object,
-    Node,
+    Presentation,
     Arc<Document>,
     Span,
 );
 fn current(p: *mut Interface) -> Result<LiveRange, Hr> {
     let r = range_object(p)?;
-    let (o, node) = live(r.provider)?;
-    let document = node.text.clone().ok_or(UNAVAILABLE)?;
+    let (o, node, document) = document_state(r.provider, UNAVAILABLE)?;
     if !Arc::ptr_eq(&r.text, &document.text) {
         return Err(UNAVAILABLE);
     }
@@ -114,10 +142,10 @@ extern "system" fn range_query(p: *mut Interface, id: *const Guid, out: *mut *mu
         write(out, p.cast())
     })
 }
-fn provider_document(p: *mut Interface) -> Result<(&'static Object, Node, Arc<Document>), Hr> {
-    let (o, n) = live(p)?;
-    let d = n.text.clone().ok_or(NOT_SUPPORTED)?;
-    Ok((o, n, d))
+fn provider_document(
+    p: *mut Interface,
+) -> Result<(&'static Object, Presentation, Arc<Document>), Hr> {
+    document_state(p, NOT_SUPPORTED)
 }
 fn range_array(o: &Object, d: &Document, span: Span, out: *mut *mut c_void) -> Hr {
     if write(out, null_mut()) < 0 {
