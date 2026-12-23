@@ -506,3 +506,22 @@ fn forced_process_exit_releases_lease_preserves_committed_queue_and_pending_byte
         fs::remove_dir_all(dir).unwrap();
     }
 }
+
+#[test]
+fn stale_save_does_not_create_a_writer_lease() {
+    let dir = temp("stale-no-lease");
+    fs::create_dir(&dir).unwrap();
+    let mut original = queue(3);
+    let path = dir.join("queue.pnq");
+    fs::write(&path, original.encode().unwrap()).unwrap();
+    let (mut store, saved) = Store::open(dir.clone()).unwrap();
+    original.current = Some(2);
+    let changed = original.encode().unwrap();
+    fs::write(&path, &changed).unwrap();
+    let mut candidate = saved;
+    candidate.repeat = Repeat::All;
+    assert!(store.save(&candidate).is_err());
+    assert_eq!(fs::read(&path).unwrap(), changed);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -405,6 +405,9 @@ impl Store {
         if self.previous.as_ref() == Some(&bytes) {
             return verify().map_err(Into::into);
         }
+        // Refuse a known stale revision before creating even a lease file.
+        // The second check under the writer lease is still mandatory.
+        verify()?;
         let parent = self.path.parent().ok_or(IO)?;
         fs::create_dir_all(parent).map_err(|_| IO)?;
         let _lease = transaction::Lease::acquire(parent)?;
