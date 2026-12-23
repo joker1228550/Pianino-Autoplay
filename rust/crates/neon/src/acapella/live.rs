@@ -535,14 +535,6 @@ impl Job {
     /// outside the guarded transport (including startup/finalization)
     /// cannot inherit a previously optimistic cleanup snapshot.
     pub fn finish_with_snapshot(mut self) -> (Snapshot, Result<(), String>) {
-        if !self.finished() {
-            self.stop();
-            let mut snapshot = self.control.read();
-            snapshot.cleanup_confirmed = false;
-            snapshot.error = Some("Сеанс ещё освобождает ресурсы.".into());
-            let error = snapshot.error.clone().expect("finish refusal");
-            return (snapshot, Err(error));
-        }
         let joined = self.thread.take().expect("finished session").join();
         let (snapshot, result) = final_join(self.control.read(), joined);
         self.control.stop();
@@ -1115,6 +1107,9 @@ mod tests {
             while !owner.cancelled() && start.elapsed() < Duration::from_secs(10) {
                 thread::park_timeout(Duration::from_secs(10));
             }
+            // This synthetic owner has no native resources. Publish its
+            // actual terminal state before reporting the wake observation.
+            owner.complete_if_open(&Ok(()));
             done_tx.send(owner.cancelled()).unwrap();
             Ok(())
         });
