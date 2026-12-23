@@ -1,7 +1,7 @@
 name: Pianino P09 exact preparation and real compressed seek
 on:
   push:
-    branches: ['verification/p09-prepared-*']
+    branches: ['verification/p09-prepared-*', 'verification/midi-only-vocal-isolation-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +59,15 @@ jobs:
           grep -q '^PN_P09_RECENT_SEEK_RESULT .*pcm_exact=true' p09-prepared-evidence/recent-seek.log
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Require native P09 ownership and geometry suites
+        if: runner.os == 'Windows'
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1 | tee p09-prepared-evidence/controls.log
+          grep -q 'unreadable_vocal_records_cannot_block_midi_or_authorize_a_vocal_save ... ok' p09-prepared-evidence/controls.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon canvas::game::acapella::tests -- --test-threads=1
       - name: Recover pinned piano, fonts and exact native binaries
         if: runner.os == 'Windows'
         shell: pwsh
@@ -88,6 +97,19 @@ jobs:
           python -B -c "import json, pathlib, sys; sys.path.insert(0, 'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=pathlib.Path(sys.argv[1]); result=verify_native_receipt(json.loads((p/'window-check.json').read_text(encoding='utf-8-sig')), p, allow_scoped=True); print(json.dumps(result)); (p/'p09-native-readback.json').write_text(json.dumps(result),encoding='utf-8')" "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw 'Native P09 readback failed' }
           Copy-Item -Recurse "$root/proof" "rust/p09-prepared-evidence/native"
+      - name: Exercise MIDI-only isolation and ordinary linked vocal controls
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'p09-prepared'
+          $bin = (Resolve-Path 'rust/target/release/pianino-neon.exe').Path
+          python -B rust/baseline/tools/midi_vocal_isolation_window.py $bin "$root/piano.bin" "$root/isolation" $env:GITHUB_SHA
+          $code = $LASTEXITCODE
+          Copy-Item -Recurse "$root/isolation" "rust/p09-prepared-evidence/isolation"
+          if ($code -ne 0) { throw 'Actual MIDI-only isolation proof failed' }
+          python -B rust/baseline/tools/manual_feedback_window.py $bin "$root/manual-feedback" $env:GITHUB_SHA --development-bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary linked vocal and MIDI controls regressed' }
+          Copy-Item -Recurse "$root/manual-feedback" "rust/p09-prepared-evidence/manual-feedback"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
