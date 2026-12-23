@@ -125,8 +125,11 @@ class Proof(NativeProof):
             PIANINO_LIBRARY_DIR=str(self.work/"Music"),PIANINO_RECOVERY_DIR=str(self.work/"Versions"),
             PIANINO_COPY_PROJECT=str(self.project),PIANINO_OFFLINE_METADATA="1",
             PIANINO_DIRECT_CLIENT_FRAME=str(self.work/"direct.bgra"),PIANINO_CLIENT_FRAME=str(self.work/"submitted.bgra"))
-        self.process=subprocess.Popen([str(self.exe),"--ci","--extended-keys",str(self.bank),str(source)],
-            cwd=self.exe.parent,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        env["RUST_BACKTRACE"]="1"
+        with (self.output/(label+".studio.stdout.log")).open("xb") as stdout, \
+             (self.output/(label+".studio.stderr.log")).open("xb") as stderr:
+            self.process=subprocess.Popen([str(self.exe),"--ci","--extended-keys",str(self.bank),str(source)],
+                cwd=self.exe.parent,env=env,stdout=stdout,stderr=stderr)
         self.label=label
         self.wait(lambda:bool(self.ui.find(self.process,MAIN_CLASS)),"timing owned main window",20)
         windows=self.ui.find(self.process,MAIN_CLASS)

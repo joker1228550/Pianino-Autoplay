@@ -142,8 +142,11 @@ class Proof(NativeProof):
             PIANINO_CATALOG_FIXTURE=str(self.work / "Fetch"), PIANINO_CATALOG_PROFILE=str(self.work / "CatalogProfile"),
             PIANINO_CATALOG_MATERIAL_FIXTURE=str(self.work / "Material"),
             PIANINO_DIRECT_CLIENT_FRAME=str(self.work / "direct.bgra"), PIANINO_CLIENT_FRAME=str(self.work / "submitted.bgra"))
-        self.process = subprocess.Popen([str(self.exe), "--ci", "--extended-keys", str(self.bank), str(source)],
-            cwd=self.exe.parent, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        env["RUST_BACKTRACE"] = "1"
+        with (self.output / (label + ".studio.stdout.log")).open("xb") as stdout, \
+             (self.output / (label + ".studio.stderr.log")).open("xb") as stderr:
+            self.process = subprocess.Popen([str(self.exe), "--ci", "--extended-keys", str(self.bank), str(source)],
+                cwd=self.exe.parent, env=env, stdout=stdout, stderr=stderr)
         self.label = label
         self.wait(lambda: bool(self.ui.find(self.process, MAIN_CLASS)), "transfer owned main window", 20)
         windows = self.ui.find(self.process, MAIN_CLASS)
@@ -477,6 +480,10 @@ class Proof(NativeProof):
                     window_title=self.ui.text(self.hwnd))
             except Exception as error:
                 state["readback_error"] = str(error)
+        try:
+            state["studio_stderr_tail"] = (self.output / (self.label + ".studio.stderr.log")).read_bytes()[-8192:].decode("utf-8", errors="replace")
+        except (AttributeError, OSError):
+            pass
         if self.client is not None:
             state["uia_client_exit"] = self.client.process.poll()
             try:

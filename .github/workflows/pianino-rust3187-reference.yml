@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - ".github/scripts/portable_ranked.py"
@@ -429,6 +429,19 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/catalog_transfer_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Catalog transfer native verification failed' }
+      - name: Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/verification/native-modal-lifecycle-') && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          for ($i=1; $i -le 3; $i++) {
+            $proof = Join-Path "$root/proof/window" "modal-repeat-$i"
+            New-Item -ItemType Directory -Path $proof | Out-Null
+            Copy-Item "$root/proof/window/window-check.json" "$proof/window-check.json"
+            python -B rust/baseline/tools/catalog_transfer_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid $proof $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "Catalog transfer repeat $i failed" }
+          }
       - name: Check primary and backup draft transfer on the exact Portable executables
         id: draft_transfer
         if: ${{ !cancelled() && steps.window.outcome == 'success' }}
