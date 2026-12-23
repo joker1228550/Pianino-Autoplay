@@ -131,6 +131,23 @@ def geometry(nodes):
                         "current bundle actionable controls overlap: " + key + "/" + other)
 
 
+def verifier_source(argv):
+    # The manifest is under resources/current-bundle, not one directory deep.
+    # Derive the actual Full root from both exact verifier arguments.
+    require(isinstance(argv, list) and len(argv) == 5
+            and argv[1] == "--verify-current-bundle"
+            and all(isinstance(v, str) for v in argv), "invalid verifier source arguments")
+    manifest, archive = map(PureWindowsPath, argv[3:5])
+    resource = PureWindowsPath(delivery.RESOURCE_DIRECTORY)
+    require(manifest.is_absolute() and archive.is_absolute()
+            and ".." not in manifest.parts and ".." not in archive.parts
+            and len(manifest.parents) > len(resource.parts), "invalid Full resource path")
+    source = manifest.parents[len(resource.parts)]
+    require(source.name == "Full" and manifest == source / resource / delivery.MANIFEST
+            and archive == source / resource / delivery.ARCHIVE, "verifier inputs outside exact Full resource directory")
+    return source
+
+
 def selection_contract(nodes, source, destination):
     require(nodes["import.stock.current"]["help"].startswith("Выбранный комплект.")
             and nodes["import.stock.historical"]["help"].startswith("Выбрать этот вид комплекта."),
@@ -270,7 +287,7 @@ def verify(path, exe, bank, commit):
             "current bundle ordered explicit product actions")
     # Bind the post-Invoke state to an actual snapshot before the next command,
     # and validate the folder choices against the real CLI input paths.
-    source_folder = PureWindowsPath(cli[1]["argv"][3]).parent.parent
+    source_folder = verifier_source(cli[1]["argv"])
     destination_folder = source_folder.parent / "Destination"
     expected_barriers = (
         ("choose_current", None, None),
@@ -389,6 +406,17 @@ def self_test():
         try: startup_contract({**startup, **update})
         except ValueError: count += 1
         else: raise AssertionError("current bundle reader accepted bad startup")
+    source = PureWindowsPath("C:/fixture/Full")
+    resource = source / PureWindowsPath(delivery.RESOURCE_DIRECTORY)
+    argv = ["pianino-profile.exe", "--verify-current-bundle", "C:/fixture/bin/build.json",
+            str(resource / delivery.MANIFEST), str(resource / delivery.ARCHIVE)]
+    require(verifier_source(argv) == source, "nested Full root derivation failed")
+    for bad in ([*argv[:3], str(source / delivery.MANIFEST), argv[4]],
+                [*argv[:4], str(resource.parent / delivery.ARCHIVE)],
+                [*argv[:3], str(PureWindowsPath("Full") / delivery.MANIFEST), argv[4]]):
+        try: verifier_source(bad)
+        except ValueError: count += 1
+        else: raise AssertionError("current bundle reader accepted wrong nested resource path")
     return dict(schema="pianino.current-bundle.reader-unit.v1", passed=True, negative_controls=count,
                 native=False, production_acceptance=False)
 
