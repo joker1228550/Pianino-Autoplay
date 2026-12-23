@@ -639,7 +639,9 @@ mod tests {
             hwnd: 0,
             thread: unsafe { ffi::GetCurrentThreadId() },
             state: Mutex::new(state),
+            property_interest: Mutex::new(subscriptions::Interest::default()),
             ci_callbacks: None,
+            ci_lifetime: None,
         });
         let o = super::super::create(bridge.clone(), ticket, &n);
         let mut r = null_mut();

@@ -19,6 +19,7 @@ import time
 
 from accessibility_receipt import parse_json, require, tree
 from accessibility_window import Client
+from import_ui_barrier import after_invoke, transient_snapshot
 from appearance_receipt import origin
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -195,7 +196,12 @@ class Proof(NativeProof):
                   "current bundle state " + step, 25, expected)
         self.owned()
         for attempt in range(20):
-            response = self.call(f"{step}_snapshot_{attempt}", "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt<19 and transient_snapshot(response),"current bundle snapshot failed")
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             try:
                 state_contract(nodes, step, self.summary)
@@ -225,8 +231,9 @@ class Proof(NativeProof):
         self.invoke("open_import", "home.import")
         self.wait(lambda: self.metric(850) == 1, "current bundle import page")
         self.invoke("choose_stock", "import.stock"); self.observe("historical_default")
-        self.invoke("choose_current", "import.stock.current")
-        self.invoke("select_source", "import.source"); self.invoke("select_destination", "import.destination")
+        after_invoke(self,"choose_current","import.stock.current","selected","")
+        after_invoke(self,"select_source","import.source","folder","Full")
+        after_invoke(self,"select_destination","import.destination","folder","Destination")
         self.observe("current_selected")
         self.invoke("preview_to_cancel", "import.proceed"); self.observe("preview_cancel")
         self.call("retain_copy_action", "keep", id="import.proceed", key="copy-action")
@@ -235,8 +242,9 @@ class Proof(NativeProof):
         require(response.get("ok") is False and response.get("error") == "System.Windows.Automation.ElementNotAvailableException",
                 "current bundle cancelled action remained valid")
         self.invoke("choose_historical", "import.stock.historical"); self.observe("historical_reset")
-        self.invoke("choose_current_again", "import.stock.current")
-        self.invoke("reselect_source", "import.source"); self.observe("current_reselected")
+        after_invoke(self,"choose_current_again","import.stock.current","selected","")
+        after_invoke(self,"reselect_source","import.source","folder","Full")
+        self.observe("current_reselected")
         self.invoke("preview_to_copy", "import.proceed"); self.observe("preview_copy")
         self.invoke("create_copy", "import.proceed"); self.observe("copied")
         copied = inventory(self.destination)

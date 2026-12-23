@@ -20,6 +20,7 @@ from unittest.mock import patch
 from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import ROOT, checked, digest, origin, sources as appearance_sources
 from browser_receipt import png_pixels
+from import_ui_barrier import validate_retry, verify_barriers
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / ".github/scripts"))
@@ -47,6 +48,11 @@ ACTIONS = (("open_import", "home.import"), ("choose_stock", "import.stock"),
            ("preview_to_copy", "import.proceed"), ("create_copy", "import.proceed"),
            ("new_check", "import.proceed"), ("preview_existing", "import.proceed"),
            ("reject_existing", "import.proceed"))
+BARRIERS = (("choose_current","import.stock.current","selected",""),
+            ("select_source","import.source","folder","Full"),
+            ("select_destination","import.destination","folder","Destination"),
+            ("choose_current_again","import.stock.current","selected",""),
+            ("reselect_source","import.source","folder","Full"))
 CHECK = "Проверим исходные данные без изменения активного профиля."
 PREVIEW = "Комплект проверен. Создать отдельную копию в выбранной папке?"
 COPIED = "Скопировано партий: 1. Активная библиотека не изменена.\n" \
@@ -56,6 +62,7 @@ COLLISION = "Выберите новое имя папки вне исходно
 
 def sources():
     extra = ("rust/baseline/tools/current_bundle_window.py", "rust/baseline/tools/current_bundle_receipt.py",
+             "rust/baseline/tools/import_ui_barrier.py",
              ".github/workflows/pianino-current-bundle-focused.yml", "rust/fixtures/neon-etude.mid",
              "rust/fixtures/t08-tail.autoplay", "Release3187Package/current_delivery.py",
              "Release3187Package/test_current_delivery.py", "Release3187Package/rust_candidate.py",
@@ -242,6 +249,9 @@ def verify(path, exe, bank, commit):
         labels[label] = index
         require(op in ("bind", "snapshot", "invoke", "keep", "retained", "quit")
                 and (op != "bind" or index == 1) and (op != "quit" or index == len(commands)), "current bundle bounded UIA operations")
+        if op == "snapshot" and replies[index].get("ok") is False:
+            validate_retry(commands,index,replies,STEPS,BARRIERS)
+            continue
         stale = label == "cancelled_action_is_stale"
         require(replies[index].get("ok") is (not stale) and (not stale or
                 replies[index].get("error") == "System.Windows.Automation.ElementNotAvailableException"),
@@ -253,6 +263,7 @@ def verify(path, exe, bank, commit):
     require(actions == list(ACTIONS) and labels.get("retain_copy_action", 0) < labels.get("cancel_preview", 0)
             < labels.get("cancelled_action_is_stale", 0) < labels.get("choose_historical", 0),
             "current bundle ordered explicit product actions")
+    verify_barriers(report,commands,snapshots,owner,BARRIERS)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "current bundle complete UI state sequence")
     previous = 0
@@ -318,7 +329,10 @@ def negative_controls(path, exe, bank, commit):
         lambda value: value["observations"][4]["values"].update({"853": 1}),
         lambda value: value["observations"][7].update(command=value["observations"][8]["command"]),
         lambda value: value["observations"][8]["values"].update({"0": 1}),
-        lambda value: value["observations"][11].update(destination={})]
+        lambda value: value["observations"][11].update(destination={}),
+        lambda value: value["transition_barriers"].pop(),
+        lambda value: value["transition_barriers"][0].update(after=0),
+        lambda value: value["transition_barriers"][1].update(command=value["transition_barriers"][2]["command"])]
     with tempfile.TemporaryDirectory(prefix="pianino-current-reader-") as directory:
         clone = Path(directory) / "proof"
         shutil.copytree(path, clone)

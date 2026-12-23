@@ -18,6 +18,7 @@ import time
 
 from accessibility_receipt import parse_json, require, tree
 from accessibility_window import Client
+from import_ui_barrier import after_invoke
 from appearance_receipt import origin
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -133,7 +134,18 @@ class Proof(NativeProof):
             self.wait(lambda: self.metric(852) == 0 and self.metric(855) == 1, "migration rejected worker completion", 25)
         self.owned()
         for attempt in range(20):
-            response = self.call(f"{step}_snapshot_{attempt}", "snapshot")
+            # UIA FindAll may contain a provider retired during this
+            # read-only walk. Never retry an action or stale retained
+            # handle; record every failed snapshot and demand a fresh one.
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and response.get("error") ==
+                        "System.Windows.Automation.ElementNotAvailableException"
+                        and response.get("hresult") == -2147220991,
+                        "migration snapshot failed: " + str(response))
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             try:
                 geometry(nodes)
@@ -164,7 +176,8 @@ class Proof(NativeProof):
         self.launch(work); self.observe("home")
         self.invoke("open_import", "home.import")
         self.wait(lambda: self.metric(850) == 1, "migration import page")
-        self.invoke("select_source", "import.source"); self.invoke("select_destination", "import.destination")
+        after_invoke(self,"select_source","import.source","folder","OldApp")
+        after_invoke(self,"select_destination","import.destination","folder","Destination")
         self.observe("selected")
         self.call("retain_plan_action", "keep", id="import.proceed", key="old-plan")
         self.invoke("check_plan", "import.proceed"); self.observe("blocked")

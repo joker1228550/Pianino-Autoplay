@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           cargo test --frozen --release -p pianino-neon --lib acapella:: -- --test-threads=1
           cargo test --frozen --release -p pianino-neon --bin pianino-neon collection::tests -- --test-threads=1
-          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcut_bindings::
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcuts::tests
           cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
           cargo test --frozen --release -p pianino-assist --lib majestic::
           cargo test --frozen --release -p pianino-neon --bin pianino-neon measured_indexed_search_10000 -- --ignored --nocapture
@@ -92,7 +92,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compact library failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
           if ($LASTEXITCODE -ne 0) { throw 'Range and semantic identity failed' }
-          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcut_bindings::
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcuts::tests
           if ($LASTEXITCODE -ne 0) { throw 'Shortcut compatibility failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::game::acapella::control_tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Native control ownership failed' }

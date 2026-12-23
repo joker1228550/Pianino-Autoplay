@@ -1,0 +1,54 @@
+import copy
+import unittest
+
+from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth
+
+
+def fixture():
+    rows=[]
+    for i in range(50):
+        handles=200 if i<25 else 203
+        rows.append(dict(private_bytes=1000000,working_set_bytes=2000000,
+            handles=handles,gdi=47,user_objects=14,cpu_100ns=i*100,
+            handle_types=dict(status="observed",count=handles,by_type={"18":handles}),
+            providers=dict(created=i*3+5,dropped=i*3,registry=5,retired=0,disconnect_failed=0)))
+    keys=("private_bytes","working_set_bytes","handles","gdi","user_objects")
+    resources=dict(warmup_cycles=3,baseline={k:rows[3][k] for k in keys},
+        final={k:rows[-1][k] for k in keys},private_growth=0.,
+        private_growth_within_10_percent=True,handle_medians_not_increased=False,
+        measured_process_cpu_seconds=4900/10000000)
+    return rows,resources
+
+
+class FailedReceiptTests(unittest.TestCase):
+    def test_completed_failed_resource_screen_is_not_pass(self):
+        rows,expected=fixture()
+        got,passed=screen_summary(rows,expected)
+        self.assertEqual(got,expected)
+        self.assertFalse(passed)
+        result=diagnose_growth(rows,dict(before_final_exit=rows[3],after_final_exit=rows[-1]))
+        self.assertEqual(result["settled_handle_type_delta"],{"18":3})
+        self.assertEqual(result["changed_cycle_pairs"],1)
+        self.assertEqual(result["largest_handle_increase"],3)
+        self.assertEqual(result["live_providers_at_last"],5)
+        self.assertFalse(result["root_cause_proven"])
+
+    def test_forged_counter_or_status_fails(self):
+        rows,expected=fixture()
+        for key,value in (("handle_medians_not_increased",True),("private_growth",.01),
+                          ("measured_process_cpu_seconds",1),("warmup_cycles",4)):
+            bad=copy.deepcopy(expected); bad[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                screen_summary(rows,bad)
+        with self.assertRaises(ValueError):
+            screen_summary(rows[:8],expected)
+
+    def test_unavailable_histogram_does_not_fabricate_type(self):
+        rows,_=fixture()
+        other=copy.deepcopy(rows[-1])
+        other["handle_types"]={"status":"bounded-refusal"}
+        self.assertIsNone(histogram_delta(rows[0],other))
+
+
+if __name__=="__main__":
+    unittest.main()

@@ -1300,6 +1300,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
+            984..=990 => return Some(accessibility::ci_lifetime_metric(wp)),
+            991..=996 => return Some(accessibility::ci_subscription_metric(wp, lp)),
+            997..=1003 => return Some(accessibility::ci_wake_metric(wp)),
             980 => {
                 return Some(
                     layer::viewport(hwnd)
@@ -1989,6 +1992,9 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if !accessibility::admit_message(hwnd, msg, wp, lp) {
+        return 0;
+    }
     // UIA queries read the published immutable scene, never an APP borrow.
     if let Some(result) = accessibility::get_object(hwnd, msg, wp, lp) {
         return result;
@@ -2179,6 +2185,7 @@ pub fn launch() -> Result<(), String> {
             model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
+            accessibility::finish_shutdown();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 data::drain_on_shutdown(&mut app);
