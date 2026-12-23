@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · все 16 текущих suites PASS, native T23 и перенос PASS · 23 декабря 2026
+
+[Подробный журнал](rust/progress/Studio-3187-20261223-TRANSFER-UPDATE-OWNED-BATCH.md) — 16/16 software suites on exact integrated P09 owner source 685dab0e, all actual focused native migration/archive/profile/pending recovery and independent readback 51372643551 SUCCESS on isolated c49469ee; candidate full matrix/M0 still active. T23 [51371290837](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51371290837) 3/3 SUCCESS on exact prior integrated 49fe28dd Portable, internal sequence17/18 only. New twelve current complementary suites launched, independent T34 owned-scene/failed-Invoke rollback code 38f88d7c tests pending. T18 strict 0/12, T34 total handles open, long jobs retained; no physical/publisher acceptance or release.
+
 ## Рабочая точка · библиотека интегрирована, актуальный native Update PASS, новая проверка T34 · 23 декабря 2026
 
 [#58](https://github.com/joker1228550/Pianino-Autoplay/pull/58) exact 871d047b [51320704368](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51320704368) Windows/Linux 2/2 SUCCESS, merged 4ea69b65. Actual five balanced 10000-file pairs, exact reports 8000 checked/2000 invalid skipped/3 groups. Windows reference 563.494500→two workers 341.464800 ms (1.65x; streaming serial 566.448200); Linux 87.935396→48.147565 ms (1.83x; streaming serial 94.350362). 8+8 audit, 4+4 worker, 79+80 bundle test executions, native build/Clippy passed. No full-app or peak-memory improvement claim. Current integrated M0 51322602755 / full matrix 51322602702 pending; focused current bundle 51322602679 SUCCESS. Prior full 51319030215 cancelled by newer merge, not PASS.
