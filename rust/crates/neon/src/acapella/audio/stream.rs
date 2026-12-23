@@ -532,11 +532,13 @@ mod tests {
         let samples: Vec<i16> = (0..2_000_000).map(|i| (i * 73) as i16).collect();
         let report = analyze_report(&mut mock(&samples), &stop).unwrap();
         let mut source = ExactStream::from_verified_report(
-            |_: &AtomicBool| Ok(Mock {
-                samples: &samples,
-                position: 0,
-                chunk: 173,
-            }),
+            |_: &AtomicBool| {
+                Ok(Mock {
+                    samples: &samples,
+                    position: 0,
+                    chunk: 173,
+                })
+            },
             report.clone(),
             &stop,
         )
@@ -548,7 +550,10 @@ mod tests {
         let target = 1_900_003;
         assert_eq!(source.read_at(target, &mut out, &stop).unwrap(), BLOCK);
         assert_eq!(out, samples[target as usize..target as usize + BLOCK]);
-        assert_eq!(source.decoder.as_ref().unwrap().position, target as usize + BLOCK);
+        assert_eq!(
+            source.decoder.as_ref().unwrap().position,
+            target as usize + BLOCK
+        );
         let history = source.history.as_ref().unwrap();
         assert_eq!(history.retained(), 524_288);
         assert_eq!(history.copied(), 524_288 + BLOCK as u64);

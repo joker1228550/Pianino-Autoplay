@@ -188,7 +188,10 @@ mod tests {
                 }
                 let elapsed = begin.elapsed().as_nanos();
                 let mut retained = vec![0; history.retained()];
-                assert_eq!(history.copy(target - retained.len() as u64, &mut retained), retained.len());
+                assert_eq!(
+                    history.copy(target - retained.len() as u64, &mut retained),
+                    retained.len()
+                );
                 results[arm] = Some(retained);
                 timings[arm].push(elapsed);
                 assert_eq!(history.copied(), if arm == 0 { target } else { 524_288 });
