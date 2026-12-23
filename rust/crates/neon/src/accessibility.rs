@@ -342,11 +342,32 @@ pub struct Published {
 }
 impl Published {
     pub fn publish(&mut self, next: Scene) -> bool {
+        self.replace_scene(next).is_some()
+    }
+
+    /// Transfer ownership of the complete scene; return the exact old
+    /// publication for event comparison, without retaining a second copy.
+    pub(crate) fn replace_scene(&mut self, next: Scene) -> Option<Scene> {
+        self.replace_scene_inner(next, true)
+    }
+
+    fn replace_scene_inner(&mut self, next: Scene, reuse_index: bool) -> Option<Scene> {
         if !next.valid() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
             self.close();
-            return false;
+            return None;
         }
         let same = self.live && self.scene.context == next.context;
+        // Keep the original ticket policy exactly. Stable ordered identity
+        // requires no new owned ID strings or BTreeMap allocations.
+        if reuse_index
+            && same
+            && self.scene.nodes.len() == next.nodes.len()
+            && self.scene.nodes.iter().zip(&next.nodes).all(|(a, b)| {
+                a.id == b.id && a.parent == b.parent && a.identity == b.identity && a.role == b.role
+            })
+        {
+            return Some(std::mem::replace(&mut self.scene, next));
+        }
         let old: BTreeMap<_, _> = self
             .scene
             .nodes
@@ -374,17 +395,21 @@ impl Published {
             .enumerate()
             .map(|(i, n)| (n.id.clone(), i))
             .collect();
-        self.scene = next;
         self.tickets = tickets;
         self.live = true;
-        true
+        Some(std::mem::replace(&mut self.scene, next))
+    }
+    pub(crate) fn serial_for(&self, id: &str) -> Option<u32> {
+        if self.live {
+            self.tickets.get(id).copied()
+        } else {
+            None
+        }
     }
     pub fn ticket(&self, id: &str) -> Option<Ticket> {
-        self.live.then_some(()).and_then(|()| {
-            Some(Ticket {
-                id: id.into(),
-                serial: *self.tickets.get(id)?,
-            })
+        Some(Ticket {
+            id: id.into(),
+            serial: self.serial_for(id)?,
         })
     }
     pub fn resolve(&self, ticket: &Ticket) -> Option<&Node> {
@@ -400,6 +425,8 @@ impl Published {
         self.live = false;
         self.tickets.clear();
         self.indices.clear();
+        // Retained revoked providers must not own the old documents.
+        self.scene = Scene::default();
     }
 }
 
@@ -505,6 +532,96 @@ mod tests {
             ],
         }
     }
+    #[test]
+    fn owned_stable_publication_keeps_exact_original_authority_and_old_scene() {
+        let first = scene("studio");
+        let mut reference = Published::default();
+        let mut candidate = Published::default();
+        assert!(reference.publish(first.clone()));
+        assert!(candidate.publish(first.clone()));
+        let original = candidate.ticket("source.action.save").unwrap();
+        let ticket_key = candidate.tickets.keys().next().unwrap().as_ptr();
+        let mut next = first.clone();
+        next.nodes[1].name = "Changed".into();
+        next.nodes[1].enabled = false;
+        assert_eq!(
+            reference.replace_scene_inner(next.clone(), false),
+            candidate.replace_scene(next.clone())
+        );
+        assert_eq!(candidate.tickets.keys().next().unwrap().as_ptr(), ticket_key);
+        assert_eq!(reference.scene, candidate.scene);
+        assert_eq!(reference.tickets, candidate.tickets);
+        assert_eq!(reference.indices, candidate.indices);
+        assert!(!candidate.resolve(&original).unwrap().enabled);
+        next.nodes[1].identity = "new owner".into();
+        assert_eq!(
+            reference.replace_scene_inner(next.clone(), false),
+            candidate.replace_scene(next.clone())
+        );
+        assert_eq!(reference.tickets, candidate.tickets);
+        assert!(candidate.resolve(&original).is_none());
+        next.nodes[1].bounds.width = f64::NAN;
+        assert!(candidate.replace_scene(next).is_none());
+        assert!(candidate.scene.nodes.is_empty() && !candidate.live);
+        assert!(candidate.publish(first.clone()));
+        candidate.serial = u32::MAX;
+        assert!(candidate.replace_scene(first).is_none());
+        assert!(candidate.scene.nodes.is_empty() && !candidate.live);
+    }
+
+    #[test]
+    #[ignore = "explicit exact component comparison"]
+    fn measured_owned_publication() {
+        use std::time::Instant;
+        let mut initial = scene("large-library");
+        for i in 0..10_000 {
+            initial
+                .nodes
+                .push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
+        }
+        let mut reference = Published::default();
+        let mut candidate = Published::default();
+        assert!(reference.publish(initial.clone()));
+        assert!(candidate.publish(initial.clone()));
+        let mut reference_ns = 0;
+        let mut candidate_ns = 0;
+        for round in 0..10 {
+            let mut next = initial.clone();
+            next.nodes[2 + 997 * round].name = format!("Changed {round}");
+            let a = next.clone();
+            let b = next;
+            let run_reference = || {
+                let start = Instant::now();
+                let old = reference.replace_scene_inner(a, false).unwrap();
+                reference_ns += start.elapsed().as_nanos();
+                old
+            };
+            let run_candidate = || {
+                let start = Instant::now();
+                let old = candidate.replace_scene(b).unwrap();
+                candidate_ns += start.elapsed().as_nanos();
+                old
+            };
+            let (a, b) = if round % 2 == 0 {
+                (run_reference(), run_candidate())
+            } else {
+                let b = run_candidate();
+                (run_reference(), b)
+            };
+            assert_eq!(a, b);
+            assert_eq!(reference.scene, candidate.scene);
+            assert_eq!(reference.tickets, candidate.tickets);
+            assert_eq!(reference.indices, candidate.indices);
+            assert_eq!(reference.serial, candidate.serial);
+        }
+        eprintln!(
+            "PN_OWNED_PUBLICATION nodes={} pairs=10 reference_ns={} owned_ns={} exact=true",
+            initial.nodes.len(),
+            reference_ns,
+            candidate_ns
+        );
+    }
+
     #[test]
     fn final_transport_tick_publishes_before_the_timer_stops() {
         let mut policy = CapturePolicy::default();
