@@ -418,6 +418,14 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
     require(type(focus.get("auxiliary_pid")) is int and focus["auxiliary_pid"]==report.get("controller_pid")
         and focus.get("auxiliary_hwnd",0)>0 and focus.get("observed_foreground")==focus["auxiliary_hwnd"]
         and focus.get("returned_foreground")==owners[0]["hwnd"],"roll actual owned focus excursion")
+    for label,hwnd,pid in (("outbound_focus",focus["auxiliary_hwnd"],focus["auxiliary_pid"]),
+                           ("inbound_focus",owners[0]["hwnd"],owners[0]["pid"])):
+        observed=focus[label]
+        require(set(observed)=={"hwnd","pid","requests","elapsed_ms"}
+                and observed["hwnd"]==hwnd and observed["pid"]==pid
+                and type(observed["requests"]) is int and 0<=observed["requests"]<=8
+                and type(observed["elapsed_ms"]) is int and 0<=observed["elapsed_ms"]<=4500,
+                "roll foreground transition bound or owner")
     require(cancellations[2].get("sizes")==[[940,560],[880,520]],"roll actual resize cancellation")
     keyboard=report.get("keyboard",[])
     require([(r.get("label"),r.get("key")) for r in keyboard]==[("keyboard_forward",0x27),("keyboard_back",0x25),("escape",27)]
@@ -464,6 +472,10 @@ def negative_controls(path,exe,bank,commit):
         "snap_drift":lambda r:observation(r,"repeat_back")["roll"].__setitem__("10",465),
         "wrong_frame_owner":lambda r:r["captures"][0].__setitem__("pid",r["captures"][0]["pid"]+1),
         "capture_not_released":lambda r:r["capture_cancellations"][0].__setitem__("after",1),
+        "wrong_returned_foreground":lambda r:r["capture_cancellations"][1].__setitem__("returned_foreground",0),
+        "wrong_focus_transition_pid":lambda r:r["capture_cancellations"][1]["inbound_focus"].__setitem__("pid",0),
+        "excessive_foreground_requests":lambda r:r["capture_cancellations"][1]["inbound_focus"].__setitem__("requests",9),
+        "foreground_deadline_exceeded":lambda r:r["capture_cancellations"][1]["outbound_focus"].__setitem__("elapsed_ms",4501),
         "physical_claim":lambda r:r.__setitem__("physical_input",True),
     }
     with tempfile.TemporaryDirectory(prefix="pianino-roll-negative-") as folder:

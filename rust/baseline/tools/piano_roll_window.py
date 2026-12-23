@@ -203,6 +203,36 @@ class Proof(NativeProof):
             self.message(label+"_up",0x202,end,0);self.wait(lambda:self.roll(1)==0,label+" release")
         return start,end
 
+    def actual_foreground(self, target, expected_pid, label):
+        """Wait for the real cross-thread foreground transition, not a return code."""
+        self.owned()
+        target = int(target)
+        pid = W.DWORD()
+        require(self.ui.is_window(target) and self.ui.pid(target, C.byref(pid))
+                and pid.value == expected_pid, "foreground target is not owned")
+        started = time.monotonic()
+        last = 0.
+        requests = 0
+        def observed():
+            nonlocal last, requests
+            if self.ui.get_foreground() == target:
+                return True
+            now = time.monotonic()
+            if requests < 8 and now-last >= .2:
+                # SetForegroundWindow is asynchronous across input queues.
+                # A false return alone is not evidence of failure or success.
+                self.ui.foreground(target)
+                requests += 1
+                last = now
+            return False
+        self.wait(observed, label, seconds=4)
+        self.owned()
+        require(self.ui.get_foreground() == target and self.ui.is_window(target)
+                and self.ui.pid(target, C.byref(pid)) and pid.value == expected_pid,
+                "foreground changed after observation")
+        return dict(hwnd=target, pid=expected_pid, requests=requests,
+                    elapsed_ms=round((time.monotonic()-started)*1000))
+
     def cancel_capture(self,kind):
         self.drag(kind,12,-7,release=False)
         row=dict(kind=kind,pid=self.process.pid,hwnd=int(self.hwnd),before=self.roll(1))
@@ -219,12 +249,18 @@ class Proof(NativeProof):
             require(window,"cannot create owned focus probe")
             try:
                 pid=W.DWORD();require(self.ui.pid(window,C.byref(pid)) and pid.value==os.getpid(),"focus probe owner")
-                require(self.ui.foreground(window) and self.ui.get_foreground()==window,"focus probe did not become foreground")
+                row["outbound_focus"]=self.actual_foreground(window,pid.value,"focus probe foreground")
                 self.wait(lambda:self.roll(1)==0,"OS focus loss released capture")
                 row.update(auxiliary_pid=pid.value,auxiliary_hwnd=int(window),observed_foreground=int(self.ui.get_foreground()))
-                require(self.ui.foreground(self.hwnd) and self.ui.get_foreground()==self.hwnd,"owned roll focus did not return")
-                row["returned_foreground"]=int(self.ui.get_foreground())
+                require(row["observed_foreground"]==int(window),"focus probe lost foreground prematurely")
+                # The actual excursion and cancellation are proven above.
+                # Request return while the controller still owns foreground;
+                # if Windows posts activation asynchronously, observe it
+                # after the temporary window is destroyed.
+                self.ui.foreground(self.hwnd)
             finally:require(destroy(window),"owned focus probe cleanup failed")
+            row["inbound_focus"]=self.actual_foreground(self.hwnd,self.process.pid,"owned roll foreground restored")
+            row["returned_foreground"]=int(self.ui.get_foreground())
         self.wait(lambda:self.roll(1)==0,kind+" capture cancelled")
         row["after"]=self.roll(1);self.evidence["capture_cancellations"].append(row)
         self.observe(kind+"_preserved",{42:0,38:0,61:1})
