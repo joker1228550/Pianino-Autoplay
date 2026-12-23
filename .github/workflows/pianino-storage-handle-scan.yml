@@ -1,0 +1,67 @@
+name: Pianino T22 native handle inventory and exact read-only accounting
+on:
+  push:
+    branches: ['verification/storage-handle-scan-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/handle-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/handle-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Metadata parser, guarded source and cleanup regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile plan::storage:: -- --test-threads=1 | tee "$RUNNER_TEMP/handle-storage.log"
+          grep -F 'directory_parser_rejects_truncation_bad_offsets_and_sizes ... ok' "$RUNNER_TEMP/handle-storage.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile plan::destination:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile plan::cache_cleanup:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --lib maintenance::
+          if [ "$RUNNER_OS" = Windows ]; then
+            grep -F 'native_handle_scan_matches_original_with_unicode_and_hard_links ... ok' "$RUNNER_TEMP/handle-storage.log"
+            cargo test --release --frozen -p pianino-neon --bin pianino-profile measured_handle_inventory_10000 -- --ignored --nocapture | tee "$RUNNER_TEMP/handle-pairs.log"
+            grep -F 'PN_STORAGE_HANDLE_RESULT pairs=5 files=10000' "$RUNNER_TEMP/handle-pairs.log"
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon win::data:: -- --test-threads=1
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: storage-handle-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/handle-format.patch
+            ${{ runner.temp }}/handle-storage.log
+            ${{ runner.temp }}/handle-pairs.log
+          retention-days: 14

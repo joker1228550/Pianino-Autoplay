@@ -2,47 +2,11 @@
 //! A stale scan cannot commit a transport request after stop, switch or close.
 use super::*;
 use crate::notes::writing::Input;
-use pianino_preview::{Tone, scaled_frame};
+use pianino_preview::{Tone, queue_timing};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use std::thread::{Builder, JoinHandle};
-pub(super) struct Task<T> {
-    cancel: Arc<AtomicBool>,
-    worker: Option<JoinHandle<T>>,
-}
-impl<T> Drop for Task<T> {
-    fn drop(&mut self) {
-        self.cancel.store(true, Ordering::Release);
-    }
-}
-impl<T: Send + 'static> Task<T> {
-    pub fn spawn(f: impl FnOnce(&AtomicBool) -> T + Send + 'static) -> Result<Self, String> {
-        let cancel = Arc::new(AtomicBool::new(false));
-        let flag = cancel.clone();
-        let worker = Builder::new()
-            .name("queue-reader".into())
-            .spawn(move || f(&flag))
-            .map_err(|_| "Не удалось начать чтение очереди")?;
-        Ok(Self {
-            cancel,
-            worker: Some(worker),
-        })
-    }
-    pub fn take(slot: &mut Option<Self>) -> Option<Result<T, String>> {
-        if !slot.as_ref()?.worker.as_ref()?.is_finished() {
-            return None;
-        }
-        Some(
-            slot.take()?
-                .worker
-                .take()?
-                .join()
-                .map_err(|_| "Чтение очереди прервано".into()),
-        )
-    }
-}
 pub(super) struct Track {
     pub id: u64,
     pub speed: u8,
@@ -70,45 +34,43 @@ impl Sources {
             .collect();
         Self { bank, tone, files }
     }
-    fn read(&self, id: u64) -> Option<Track> {
+    fn read(&self, id: u64, cancel: &AtomicBool) -> Option<Track> {
+        if cancel.load(Ordering::Acquire) {
+            return None;
+        }
         let (path, hash, speed) = self.files.get(&id)?;
         let (input, digest) = music::read(path).ok()?;
-        if digest != *hash {
+        if cancel.load(Ordering::Acquire) || digest != *hash {
             return None;
         }
         let song = match input {
             Input::Score(book) => book.project.song().clone(),
             Input::Draft(mut editor) => editor.check()?.song().clone(),
         };
-        let duration = |rate| {
-            Preview::prepare_queue(&song, &self.bank, rate, self.tone)
-                .ok()
-                .map(|p| p.status().duration)
-        };
-        let frames = duration(100)?;
-        let length = if *speed == 100 {
-            frames
-        } else {
-            let mut preview = Preview::prepare_queue(&song, &self.bank, *speed, self.tone).ok()?;
-            preview.pad_to(scaled_frame(frames, *speed)).ok()?;
-            preview.status().duration
-        };
+        let timing = queue_timing(&song, &self.bank, *speed, self.tone, cancel).ok()?;
+        if cancel.load(Ordering::Acquire) {
+            return None;
+        }
         Some(Track {
             id,
             speed: *speed,
-            frames,
-            length,
+            frames: timing.source_frames,
+            length: timing.playback_frames,
             song,
             skipped: 0,
         })
     }
-    pub fn pick(self, ids: Vec<u64>) -> Result<Task<Option<Track>>, String> {
-        Task::spawn(move |cancel| {
+    pub fn pick(
+        self,
+        ids: Vec<u64>,
+        lane: &mut Lane<Option<Track>>,
+    ) -> Result<Task<Option<Track>>, String> {
+        lane.submit(move |cancel| {
             for (i, id) in ids.into_iter().enumerate() {
                 if cancel.load(Ordering::Acquire) {
                     break;
                 }
-                if let Some(track) = self.read(id) {
+                if let Some(track) = self.read(id, cancel) {
                     return Some(Track {
                         skipped: i,
                         ..track
@@ -118,14 +80,17 @@ impl Sources {
             None
         })
     }
-    pub fn lengths(self) -> Result<Task<HashMap<u64, u64>>, String> {
-        Task::spawn(move |cancel| {
+    pub fn lengths(
+        self,
+        lane: &mut Lane<HashMap<u64, u64>>,
+    ) -> Result<Task<HashMap<u64, u64>>, String> {
+        lane.submit(move |cancel| {
             let mut times = HashMap::new();
             for id in self.files.keys() {
                 if cancel.load(Ordering::Acquire) {
                     break;
                 }
-                if let Some(t) = self.read(*id) {
+                if let Some(t) = self.read(*id, cancel) {
                     times.insert(*id, t.length);
                 }
             }

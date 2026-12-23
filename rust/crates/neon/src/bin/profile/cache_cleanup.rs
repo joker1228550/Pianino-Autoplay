@@ -7,6 +7,7 @@ use super::{destination, hex, revision_check, storage};
 use crate::{State, checked_path, redirected, state, verify};
 use pianino_midi::{legacy::JsonReader, project_file::sha256};
 use std::{
+    fmt::Write as _,
     fs::{self, File, OpenOptions},
     io::Read,
     path::{Path, PathBuf},
@@ -474,31 +475,70 @@ impl Plan {
         }))
     }
 
-    fn print(&self, cache: &Cache) {
-        println!("PIANINO-PORTABLE-CACHE-PLAN-1");
+    fn text(&self, cache: &Cache) -> String {
+        let mut out = String::from("PIANINO-PORTABLE-CACHE-PLAN-1\n");
         for (index, area) in cache.areas.iter().enumerate() {
             let rows = self.candidates.iter().filter(|row| row.area == index);
             let count = rows.clone().count();
             let bytes: u64 = rows.map(|row| row.stamp.size).sum();
-            println!(
+            writeln!(
+                out,
                 "category={};files={count};logical-bytes={bytes}",
                 area.category.label()
-            );
+            )
+            .unwrap();
         }
-        println!("eligible.files={}", self.candidates.len());
-        println!("eligible.logical-bytes={}", self.bytes);
-        println!("skipped.files-or-entries={}", self.skipped);
-        println!("plan.sha256={}", hex(&self.digest));
-        println!("scope=legacy-portable-default");
-        println!("allocation=not-measured");
-        println!("writes=none");
-        println!("offline-cache-may-need-redownload=true");
+        writeln!(out, "eligible.files={}", self.candidates.len()).unwrap();
+        writeln!(out, "eligible.logical-bytes={}", self.bytes).unwrap();
+        writeln!(out, "skipped.files-or-entries={}", self.skipped).unwrap();
+        writeln!(out, "plan.sha256={}", hex(&self.digest)).unwrap();
+        out.push_str(
+            "scope=legacy-portable-default\nallocation=not-measured\nwrites=none\noffline-cache-may-need-redownload=true\n",
+        );
+        out
     }
 }
 
-pub(super) fn plan(app: &Path, selection: &str) -> Result<()> {
+fn plan_text(app: &Path, selection: &str) -> Result<String> {
     let cache = Cache::open(app, &Category::parse(selection)?)?;
-    Plan::build(&cache)?.print(&cache);
+    let result = Plan::build(&cache)?.text(&cache);
+    cache.check()?;
+    Ok(result)
+}
+
+pub(super) fn plan(app: &Path, selection: &str) -> Result<()> {
+    print!("{}", plan_text(app, selection)?);
+    Ok(())
+}
+
+fn review_text(app: &Path, selection: &str) -> Result<String> {
+    use pianino_neon::maintenance::{Selection, StorageReview};
+    let selection_kind = match selection {
+        "pages" => Selection::Pages,
+        "covers" => Selection::Covers,
+        "pages,covers" => Selection::PagesAndCovers,
+        _ => return Err("Выберите pages, covers или pages,covers.".into()),
+    };
+    // One root guard spans the complete read-only review. The scans keep
+    // their own original guards and checks. No cleanup lease or writer.
+    checked_path(app)?;
+    let root = destination::Directory::acquire(app)?;
+    let (usage, plan) = std::thread::scope(|scope| -> Result<(String, String)> {
+        let usage = std::thread::Builder::new()
+            .name("storage-usage".into())
+            .spawn_scoped(scope, || storage::report_text(app, "legacy-app"))
+            .map_err(|_| BAD)?;
+        let plan = plan_text(app, selection);
+        let usage = usage.join().map_err(|_| BAD)?;
+        Ok((usage?, plan?))
+    })?;
+    root.check()?;
+    StorageReview::frame(selection_kind, &usage, &plan).map_err(|e| e.to_string())
+}
+
+pub(super) fn review(app: &Path, selection: &str) -> Result<()> {
+    // No partial usage or plan is printed if either task fails.
+    print!("{}", review_text(app, selection)?);
     Ok(())
 }
 
@@ -734,6 +774,93 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
         }
+    }
+
+    #[test]
+    fn combined_read_only_review_preserves_exact_reports_and_protected_bytes() {
+        use pianino_neon::maintenance::{Selection, StorageReview};
+        let f = Fixture::new();
+        let page = f.page(1);
+        let original = fs::read(&page).unwrap();
+        let protected = f.0.join("UserData/playlist/keep.mid");
+        fs::write(&protected, b"private fixture").unwrap();
+        for (wire, selection) in [
+            ("pages", Selection::Pages),
+            ("covers", Selection::Covers),
+            ("pages,covers", Selection::PagesAndCovers),
+        ] {
+            let usage = storage::report_text(&f.0, "legacy-app").unwrap();
+            let plan = plan_text(&f.0, wire).unwrap();
+            let reference = StorageReview::frame(selection, &usage, &plan).unwrap();
+            assert_eq!(review_text(&f.0, wire).unwrap(), reference);
+        }
+        assert!(review_text(&f.0, "other").is_err());
+        fs::remove_file(f.area(Category::Covers).join(LOCK)).unwrap();
+        assert!(review_text(&f.0, "pages,covers").is_err());
+        assert_eq!(fs::read(page).unwrap(), original);
+        assert_eq!(fs::read(protected).unwrap(), b"private fixture");
+    }
+
+    #[test]
+    #[ignore = "paired real 10000-file read-only storage review measurement"]
+    fn measured_combined_storage_review_10000() {
+        use pianino_neon::maintenance::{Selection, StorageReview};
+        use std::time::Instant;
+        let f = Fixture::new();
+        for group in 0..100 {
+            let folder = f.0.join(format!("UserData/playlist/group-{group:03}"));
+            fs::create_dir(&folder).unwrap();
+            for i in 0..100 {
+                fs::write(folder.join(format!("{i:03}.mid")), b"protected fixture").unwrap();
+            }
+        }
+        for i in 1..=64 {
+            f.page(i);
+        }
+        let selection = Selection::PagesAndCovers;
+        let serial = || {
+            let start = Instant::now();
+            let usage = storage::report_text(&f.0, "legacy-app").unwrap();
+            let plan = plan_text(&f.0, selection.argument()).unwrap();
+            let result = StorageReview::frame(selection, &usage, &plan).unwrap();
+            (result, start.elapsed().as_secs_f64() * 1000.)
+        };
+        let combined = || {
+            let start = Instant::now();
+            let result = review_text(&f.0, selection.argument()).unwrap();
+            (result, start.elapsed().as_secs_f64() * 1000.)
+        };
+        let (reference, _) = serial();
+        let parsed = StorageReview::parse(selection, &reference).unwrap();
+        assert!(parsed.usage.complete);
+        assert_eq!(parsed.usage.total.files, 10_066);
+        assert_eq!(parsed.plan.candidates.files, 64);
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        for pair in 0..5 {
+            let ((old, old_ms), (new, new_ms)) = if pair % 2 == 0 {
+                let old = serial();
+                let new = combined();
+                (old, new)
+            } else {
+                let new = combined();
+                let old = serial();
+                (old, new)
+            };
+            assert_eq!(old, reference);
+            assert_eq!(new, reference);
+            a.push(old_ms);
+            b.push(new_ms);
+            println!(
+                "PN_STORAGE_REVIEW_PAIR pair={pair} serial_ms={old_ms:.6} combined_ms={new_ms:.6}"
+            );
+        }
+        a.sort_by(f64::total_cmp);
+        b.sort_by(f64::total_cmp);
+        println!(
+            "PN_STORAGE_REVIEW_RESULT pairs=5 files=10066 candidates=64 serial_median_ms={:.6} combined_median_ms={:.6}",
+            a[2], b[2]
+        );
     }
 
     #[test]

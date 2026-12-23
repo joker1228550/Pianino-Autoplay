@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*']
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - ".github/actions/pinned-public-source/**"

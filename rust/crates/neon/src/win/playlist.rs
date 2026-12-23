@@ -6,8 +6,9 @@ use crate::{
     library::{Library, Song},
     queue::{Item, Queue, Repeat, Step, Store},
 };
+use pianino_neon::queue_work::{Lane, Task};
 use pianino_preview::{RATE, scaled_frame};
-use reader::{Sources, Task, Track};
+use reader::{Sources, Track};
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -62,6 +63,8 @@ pub struct Deck {
     active: Option<Active>,
     loading: Option<Task<Option<Track>>>,
     info: Option<Task<HashMap<u64, u64>>>,
+    play_lane: Lane<Option<Track>>,
+    info_lane: Lane<HashMap<u64, u64>>,
     resume: Option<u64>,
     timer: bool,
     protected: bool,
@@ -99,6 +102,8 @@ impl Deck {
             active: None,
             loading: None,
             info: None,
+            play_lane: Lane::new("queue-play-reader"),
+            info_lane: Lane::new("queue-duration-reader"),
             resume: None,
             timer: false,
             protected: false,
@@ -273,7 +278,8 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
         return Ok(());
     }
     p.deck.watch(hwnd)?;
-    p.deck.info = Some(Sources::new(p, app.bank.clone(), app.sound.applied).lengths()?);
+    let sources = Sources::new(p, app.bank.clone(), app.sound.applied);
+    p.deck.info = Some(sources.lengths(&mut p.deck.info_lane)?);
     Ok(())
 }
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
@@ -344,7 +350,8 @@ fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
     };
     d.phase = Phase::Opening;
     d.notice("Проверяем композицию…", false);
-    p.deck.loading = Some(Sources::new(p, app.bank.clone(), app.sound.applied).pick(ids)?);
+    let sources = Sources::new(p, app.bank.clone(), app.sound.applied);
+    p.deck.loading = Some(sources.pick(ids, &mut p.deck.play_lane)?);
     Ok(())
 }
 fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {

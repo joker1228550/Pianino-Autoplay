@@ -11,6 +11,8 @@ mod expression;
 mod instrument;
 pub mod live;
 pub mod practice;
+mod queue_timing;
+pub use queue_timing::{QueueTiming, queue_timing};
 pub mod wav;
 mod window;
 pub use document::{DocumentTiming, document_timing};
@@ -72,6 +74,39 @@ pub fn scaled_frame(frame: u64, speed: u8) -> u64 {
 /// Queue playback has its own tempo choices. Practice keeps its four presets.
 pub fn valid_queue_speed(speed: u8) -> bool {
     (50..=150).contains(&speed) && speed.is_multiple_of(5)
+}
+
+fn validate_voice(n: &pianino_midi::Note) -> Result<(), &'static str> {
+    if n.pitch > 127 || !(1..=127).contains(&n.velocity) || n.channel > 15 || n.port > 127 {
+        return Err("invalid MIDI voice");
+    }
+    Ok(())
+}
+
+fn validate_edges(
+    n: &pianino_midi::Note,
+    start: u64,
+    key_up: u64,
+    previous: u64,
+    duration_ticks: u64,
+) -> Result<(), &'static str> {
+    if key_up < start
+        || key_up == start && n.channel != 9
+        || start < previous
+        || n.end_tick > duration_ticks
+    {
+        return Err("invalid or sub-frame note");
+    }
+    Ok(())
+}
+
+fn checked_scaled_frame(frame: u64, speed: u8) -> Result<u64, &'static str> {
+    let frame = scaled_frame(frame, speed);
+    if frame <= SONG_LIMIT {
+        Ok(frame)
+    } else {
+        Err("preview exceeds four hours")
+    }
 }
 
 struct Event<'a> {
@@ -212,9 +247,8 @@ impl<'a> Preview<'a> {
         let frame = |tick| {
             song.tempo_map
                 .tick_to_frame(tick, RATE)
-                .map(|v| scaled_frame(v, speed))
-                .filter(|v| *v <= SONG_LIMIT)
                 .ok_or("preview exceeds four hours")
+                .and_then(|v| checked_scaled_frame(v, speed))
         };
         let mut duration = frame(song.duration_ticks)?;
         if song.notes.is_empty() || song.notes.len() > pianino_midi::MAX_NOTES {
@@ -227,18 +261,10 @@ impl<'a> Preview<'a> {
             .transpose()?;
         let mut previous = 0;
         for n in &song.notes {
-            if n.pitch > 127 || !(1..=127).contains(&n.velocity) || n.channel > 15 || n.port > 127 {
-                return Err("invalid MIDI voice");
-            }
+            validate_voice(n)?;
             let start = frame(n.start_tick)?;
             let key_up = frame(n.end_tick)?;
-            if key_up < start
-                || key_up == start && n.channel != 9
-                || start < previous
-                || n.end_tick > song.duration_ticks
-            {
-                return Err("invalid or sub-frame note");
-            }
+            validate_edges(n, start, key_up, previous, song.duration_ticks)?;
             let (curve, release) = automation
                 .as_ref()
                 .map_or((0, n.end_tick), |a| a.resolve(n));

@@ -72,8 +72,16 @@ pub(super) struct Builder {
 
 impl Builder {
     pub(super) fn new(song: &Song) -> Self {
+        Self::new_checked(song, || Ok(())).expect("infallible control scan")
+    }
+
+    pub(super) fn new_checked(
+        song: &Song,
+        check: impl Fn() -> Result<(), &'static str>,
+    ) -> Result<Self, &'static str> {
         let mut channels = BTreeMap::<_, Channel>::new();
         for control in song.controls() {
+            check()?;
             use ControlMessage::{Change, Program};
             if !matches!(control.message, Change(0 | 32 | 67 | 121, _) | Program(_)) {
                 continue;
@@ -94,10 +102,10 @@ impl Builder {
                 .changes
                 .push(((control.tick, control.prior_attacks), channel.setup));
         }
-        Self {
+        Ok(Self {
             channels,
             waves: BTreeMap::new(),
-        }
+        })
     }
 
     fn setup(&self, note: &Note) -> Setup {
@@ -110,6 +118,29 @@ impl Builder {
                 end.checked_sub(1).map(|index| channel.changes[index].1)
             })
             .unwrap_or_default()
+    }
+
+    /// Exact lifetime of a validated voice without building any oscillator
+    /// table or retaining sample data. The renderer uses the same constants.
+    pub(super) fn timing(
+        &self,
+        note: &Note,
+        bank: &bank::Bank,
+    ) -> Result<VoiceTiming, &'static str> {
+        let setup = self.setup(note);
+        if setup.bank != [0, 0] {
+            return Err("Для выбранного в MIDI банка нет локального звукового набора");
+        }
+        if note.channel == 9 {
+            return Ok(VoiceTiming::Percussion(Drum::frames_for(note.pitch)));
+        }
+        if setup.program / 8 == 0 {
+            bank.voice(note.pitch, note.velocity)
+                .ok_or("invalid piano note")?;
+            Ok(VoiceTiming::Release(RELEASE))
+        } else {
+            Ok(VoiceTiming::Release(SYNTH_RELEASE))
+        }
     }
 
     pub(super) fn voice<'a>(
@@ -251,6 +282,21 @@ fn weight(family: u8, harmonic: usize) -> f64 {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum VoiceTiming {
+    Release(u64),
+    Percussion(u64),
+}
+
+impl VoiceTiming {
+    pub(super) fn end(self, start: u64, off: u64) -> u64 {
+        match self {
+            Self::Release(frames) => off + frames,
+            Self::Percussion(frames) => start + frames,
+        }
+    }
+}
+
 pub(super) enum Voice<'a> {
     Piano(bank::Voice<'a>, f32),
     Synth(Synth),
@@ -267,11 +313,12 @@ impl Voice<'_> {
     }
 
     pub(super) fn end(&self, start: u64, off: u64) -> u64 {
-        if let Self::Drum(drum) = self {
-            start + drum.frames()
+        let timing = if let Self::Drum(drum) = self {
+            VoiceTiming::Percussion(drum.frames())
         } else {
-            off + self.release()
-        }
+            VoiceTiming::Release(self.release())
+        };
+        timing.end(start, off)
     }
 
     pub(super) fn percussion(&self) -> bool {
@@ -339,8 +386,12 @@ impl Drum {
     }
 
     fn frames(&self) -> u64 {
+        Self::frames_for(self.pitch)
+    }
+
+    fn frames_for(pitch: u8) -> u64 {
         u64::from(RATE)
-            * match self.pitch {
+            * match pitch {
                 46 | 49 | 51 | 57 => 650,
                 42 | 44 => 100,
                 35 | 36 => 300,
