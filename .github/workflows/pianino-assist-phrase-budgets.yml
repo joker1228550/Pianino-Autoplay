@@ -1,0 +1,54 @@
+name: Pianino T35-T42 indexed Assist phrase budgets and long local plans
+on:
+  push:
+    branches: ['verification/assist-indexed-phrase-budgets-20261223']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact Assist and preview controls, all 100 combinations, long plan timings
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          export PIANINO_MATRIX_REPORT="$RUNNER_TEMP/assist-matrix.csv"
+          cargo test --release --frozen -p pianino-assist | tee "$RUNNER_TEMP/assist.log"
+          grep -F 'indexed_maximum_note_count_and_capped_phrase_suffix_match_oracle ... ok' "$RUNNER_TEMP/assist.log"
+          grep -F 'indexed_phrase_counts_match_full_scan_at_all_safe_rest_boundaries ... ok' "$RUNNER_TEMP/assist.log"
+          cargo test --release --frozen -p pianino-assist --lib measured_indexed_phrase_budgets_250000 -- --ignored --nocapture | tee "$RUNNER_TEMP/assist-timing.log"
+          grep -F 'PN_ASSIST_INDEXED_RESULT notes=250000 phrases=256 comparisons=128' "$RUNNER_TEMP/assist-timing.log"
+          cargo test --release --frozen -p pianino-preview --lib practice:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-assist -p pianino-preview --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: assist-phrase-budget-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/assist.log
+            ${{ runner.temp }}/assist-matrix.csv
+            ${{ runner.temp }}/assist-timing.log
+          retention-days: 14
