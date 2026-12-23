@@ -1,0 +1,87 @@
+name: Pianino T18 Dettato maximum-duration actual Windows recovery
+on:
+  push:
+    branches: ['verification/dettato-max-duration-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Strict context/progress reader controls
+        run: python -B rust/baseline/tools/dettato_long_queue.py self-test
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [resume, fresh]
+    runs-on: windows-2022
+    timeout-minutes: 355
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact original graph and queue build
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-neon --bin pianino-profile -p pianino-recognition --bin pianino-recognize
+      - name: Actual 1800 seconds at original 44.1 kHz and nonzero offset
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/dettato_long_queue.py run ${{ matrix.arm }} rust/target/release/pianino-profile.exe rust/target/release/pianino-recognize.exe "$env:RUNNER_TEMP/dettato-long" "$env:RUNNER_TEMP/dettato-long-proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Maximum-duration native Dettato failed' }
+      - name: Retain only synthetic checkpoint and MIDI evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-long-${{ matrix.arm }}
+          path: ${{ runner.temp }}/dettato-long-proof
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-long-resume
+          path: proofs/resume
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-long-fresh
+          path: proofs/fresh
+      - name: Independent exact context and SMF readback
+        run: python -B rust/baseline/tools/dettato_long_queue.py readback proofs "$GITHUB_SHA"
