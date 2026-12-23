@@ -72,12 +72,12 @@ def finalize(root, work, full, previous):
             source_path = evidence / (name + ".lossless-baseline.mid")
             with source_path.open("xb") as out:
                 out.write(source_bytes)
-            archive_base = ev.inspect_native_smf(source_bytes, case["seconds"])["notes"]
+            archive_base = ev.inspect_native_smf(source_bytes, case["seconds"], allow_repeated_programs=True)["notes"]
             candidate_bytes = bytes.fromhex(line["midi_hex"])
             candidate_path = evidence / (name + ".lineage.mid")
             with candidate_path.open("xb") as out:
                 out.write(candidate_bytes)
-            candidate = ev.inspect_native_smf(candidate_bytes, case["seconds"])["notes"]
+            candidate = ev.inspect_native_smf(candidate_bytes, case["seconds"], allow_repeated_programs=True)["notes"]
             require(len(candidate) == len(archive_base) == line["notes"]
                     and identity(archive_base) == identity(candidate),
                     "Lineage altered raw archive event multiset")

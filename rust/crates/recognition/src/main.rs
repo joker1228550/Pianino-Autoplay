@@ -408,9 +408,8 @@ fn dettato_task_mode(
         );
         if let Some(lineage) = study.partition_lineage {
             cancelled(stop)?;
-            let archive_mode = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE")
-                .as_deref()
-                == Ok("lossless");
+            let archive_mode =
+                std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE").as_deref() == Ok("lossless");
             if archive_mode {
                 if let (Some(song), Some((baseline, candidate))) = (lineage.song, lineage.archive) {
                     let baseline = diagnostic_midi_hex(Some(&baseline), stop)?;

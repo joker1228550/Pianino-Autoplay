@@ -289,7 +289,11 @@ mod tests {
         let rate = 16_000;
         let frames = 17 * rate;
         let mut contexts = Vec::new();
-        for (segment, chunk) in chunks_at_rate(frames, rate).unwrap().into_iter().enumerate() {
+        for (segment, chunk) in chunks_at_rate(frames, rate)
+            .unwrap()
+            .into_iter()
+            .enumerate()
+        {
             let rows = if segment == 0 {
                 vec![
                     track(40, false, [1., 3., 60., 90.]),
@@ -352,12 +356,28 @@ mod tests {
                 assert_eq!(a, b);
             }
         }
-        assert_eq!(before, baseline.midi_lossless(&stop).unwrap().unwrap().transcription);
-        assert_eq!(after, candidate.midi_lossless(&stop).unwrap().unwrap().transcription);
+        assert_eq!(
+            before,
+            baseline
+                .midi_lossless(&stop)
+                .unwrap()
+                .unwrap()
+                .transcription
+        );
+        assert_eq!(
+            after,
+            candidate
+                .midi_lossless(&stop)
+                .unwrap()
+                .unwrap()
+                .transcription
+        );
         assert_ne!(ordinary, before);
         assert_eq!(ordinary, baseline.midi().unwrap().unwrap().transcription);
         let parsed = pianino_midi::parse(&before).unwrap();
-        let mut intervals: Vec<_> = parsed.notes.iter()
+        let mut intervals: Vec<_> = parsed
+            .notes
+            .iter()
             .filter(|n| n.channel != 9)
             .map(|n| (n.start_tick, n.end_tick, n.velocity))
             .collect();
