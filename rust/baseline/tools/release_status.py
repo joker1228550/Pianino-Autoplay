@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exact release-matrix coverage, not an estimated percentage or permission to publish."""
 import argparse
-from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +15,7 @@ P09=tuple(f"T43.{i:02d}" for i in range(1,47))
 STATES={"Частично":"partial","Частично, не принят":"partial","Открыт":"open",
         "Снят":"removed","Принят":"accepted"}
 SCHEMA="pianino.release-readiness.v1"
+FINAL_CONDITIONS=20
 
 
 def require(condition,message):
@@ -53,7 +53,8 @@ def checklist(spec):
         m=re.fullmatch(r"- \[([ xX])\] (.+)",line)
         require(m is not None,"Malformed final checklist item")
         result.append(dict(number=len(result)+1,checked=m[1].lower()=="x",title=m[2]))
-    require(len(result)==18,"Unexpected number of final release conditions")
+    require(len(result)==FINAL_CONDITIONS,"Unexpected number of final release conditions")
+    require(len({row["title"] for row in result})==FINAL_CONDITIONS,"Duplicate final release condition")
     return result
 
 
@@ -68,12 +69,13 @@ def summarize(matrix,spec):
     require(r["T43"]["status"]!="accepted" or p["accepted"]==46,
             "T43 parent accepted before all mandatory scenarios")
     accepted=sum(c["checked"] for c in checks)
-    complete=m["accepted"]==42 and p["accepted"]==46 and accepted==18
+    complete=m["accepted"]==42 and p["accepted"]==46 and accepted==FINAL_CONDITIONS
     return dict(schema=SCHEMA,main_rows=43,active_routes=42,removed=["T31"],
-                routes=m,p09_scenarios=46,p09=p,final_conditions=18,
-                checked_final_conditions=accepted,unchecked_final_conditions=18-accepted,
+                routes=m,p09_scenarios=46,p09=p,final_conditions=FINAL_CONDITIONS,
+                checked_final_conditions=accepted,unchecked_final_conditions=FINAL_CONDITIONS-accepted,
                 routes_without_full_acceptance=[x for x in main if x["status"]!="accepted"],
                 p09_open=[x for x in p09 if x["status"]=="open"],
+                p09_without_full_acceptance=[x for x in p09 if x["status"]!="accepted"],
                 final_checklist=checks,documentation_complete=complete,
                 actual_candidate_acceptance_verified=False,publication_authorized=False,
                 engineering_completion_percent=None)
