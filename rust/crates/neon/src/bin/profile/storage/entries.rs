@@ -47,18 +47,16 @@ pub(super) fn parse(buffer: &[u8]) -> Result<Vec<Entry>, &'static str> {
         if remaining.len() < HEADER {
             return Err(INVALID);
         }
-        let word = |at: usize| {
-            u32::from_le_bytes(remaining[at..at + 4].try_into().unwrap()) as usize
-        };
+        let word =
+            |at: usize| u32::from_le_bytes(remaining[at..at + 4].try_into().unwrap()) as usize;
         let next = word(0);
         let name_bytes = word(60);
         let used = HEADER.checked_add(name_bytes).ok_or(INVALID)?;
         if name_bytes == 0
             || name_bytes > MAX_NAME_BYTES
-            || name_bytes % 2 != 0
+            || !name_bytes.is_multiple_of(2)
             || used > remaining.len()
-            || next != 0
-                && (next % 8 != 0 || next < used || next > remaining.len() - HEADER)
+            || next != 0 && (!next.is_multiple_of(8) || next < used || next > remaining.len() - HEADER)
         {
             return Err(INVALID);
         }
