@@ -1,0 +1,3 @@
+# T18 · recover HTTP 504 without restarting successful shards
+
+Original fixed cohort 51332407210 freeze SUCCESS (artifact 17663255231), four real model acquisition failures before inference for 2106/2191/2298/2303 (HTTP 504). This isolated retry uses the original frozen full receipt and only the four observed failed recordings, bounded 3 attempts for transient network errors, same exact revision/size/SHA checks, no integrity retry or public model upload. All remaining original shards stay untouched. No combined admission until all 30 actual receipts and source/model/host identities are reconciled; the original failed workflow remains failed. No quality or release claim.
