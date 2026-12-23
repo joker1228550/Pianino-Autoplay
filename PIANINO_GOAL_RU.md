@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · завершены 113 контекстов и непрерывный программный прогон 21 000 с · 23 декабря 2026
+
+[Журнал фактических результатов и новых кандидатов](rust/progress/Studio-3187-20261223-LONG-RESULTS-AND-NEXT-CANDIDATES.md) — T18 12/12 jobs SUCCESS, 113 реальных вычисленных контекстов, MIDI assembled; uninterrupted/resume/strict musical gates still open. T24 5/5 SUCCESS, 21000.016 s/4200 cycles independent resource screen, not physical eight-hour. Current 27fdf34d full Rust + native M0 PASS. T34 strict actual 50/1000 FAIL; new exact half-tap safe optimization, current A/B internal Update and corrected nested Full reader running. No release or lowered criteria.
+
 ## Рабочая точка · 28/28 программных комплексов, интеграция оптимизации и параллельные контексты · 23 декабря 2026
 
 [Подробный журнал](rust/progress/Studio-3187-20261223-INTEGRATED-OWNED-AND-LONG-PARTITIONS.md) — обе группы 16+12 SUCCESS; exact owned UIA integration aa7ef06b, 3.58x Windows/3.32x Linux measured component, strict T34 not closed. c49469ee full/focused/Portable PASS; current combined 53810941 five checks running. Original maximum-duration Dettato 51306759934 fresh/resume deadline FAIL; new shared exact evaluator and eight actual full-source context jobs [51380179852](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51380179852) dual-OS controls PASS, all eight started, 113 contexts plus exact short A/B required. No uninterrupted/queue/music/physical acceptance substitution. No release.
