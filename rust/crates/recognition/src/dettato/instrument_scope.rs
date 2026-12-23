@@ -53,6 +53,7 @@ pub fn incompatible_parameters() -> bool {
         "PIANINO_DETTATO_GLOBAL_PROBE",
         "PIANINO_DETTATO_PARTITION_REPLAY",
         "PIANINO_DETTATO_PARTITION_LINEAGE",
+        "PIANINO_DETTATO_PARTITION_LINEAGE_LOSSLESS",
         "PIANINO_DETTATO_CONTEXT_TRACE",
     ]
     .into_iter()

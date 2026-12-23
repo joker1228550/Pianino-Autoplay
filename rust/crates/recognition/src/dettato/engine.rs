@@ -283,6 +283,11 @@ impl Engine {
             return Err("Нельзя совмещать повторное декодирование и независимый probe".into());
         }
         let lineage = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE").as_deref() == Ok("1");
+        let lossless_lineage =
+            std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE_LOSSLESS").as_deref() == Ok("1");
+        if lossless_lineage && !lineage {
+            return Err("Архивная диагностика требует диагностики владельца".into());
+        }
         if lineage && !replay {
             return Err("Диагностика владельца требует повторного декодирования".into());
         }
@@ -322,6 +327,15 @@ impl Engine {
                     rate as usize,
                     stop,
                 )?);
+                if lossless_lineage {
+                    study.lossless_lineage = Some(instrument_study::fixed_lineage_lossless(
+                        &result.song,
+                        &contexts,
+                        trace,
+                        rate as usize,
+                        stop,
+                    )?);
+                }
             }
             study.partition_replay =
                 instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;

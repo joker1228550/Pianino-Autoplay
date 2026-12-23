@@ -1,0 +1,159 @@
+name: Pianino T18 lossless source-owner archive for previous FIFO refusals
+on:
+  push:
+    branches: ['verification/musicnet-lossless-owner-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact Rust format and bounded retry controls
+        run: |
+          cd rust
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          python -B -m unittest discover -s baseline/tools -p test_dettato_distinct_download.py -v
+  core:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Real lineage, overlap and ordinary writer regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-recognition --lib dettato::instrument_study:: -- --test-threads=1 | tee lineage-tests.log
+          grep -F 'fixed_lineage_keeps_original_continuation_clock_velocity_and_drums ... ok' lineage-tests.log
+          grep -F 'fixed_lineage_refuses_duplicate_or_missing_raw_owner_and_cancel ... ok' lineage-tests.log
+          grep -F 'lossless_owner_preserves_nested_intervals_without_admitting_ordinary_candidate ... ok' lineage-tests.log
+          cargo test --release --frozen -p pianino-recognition --lib dettato::instrument_scope::tests -- --test-threads=1
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+  measure:
+    needs: core
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {track: '1819', previous_run: 51332407210, previous_artifact: 'expanded-1819'}
+          - {track: '2106', previous_run: 51333736385, previous_artifact: 'distinct-recovered-2106'}
+          - {track: '2382', previous_run: 51332407210, previous_artifact: 'expanded-2382'}
+          - {track: '2628', previous_run: 51332407210, previous_artifact: 'expanded-2628'}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      TRACK: ${{ matrix.track }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: expanded-frozen-cohort
+          run-id: 51332407210
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/frozen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ matrix.previous_artifact }}
+          run-id: ${{ matrix.previous_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous
+      - name: Recreate exact selected three source intervals and verify original weights
+        run: |
+          python -m venv "$RUNNER_TEMP/dettato-venv"
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py stage --track "$TRACK" --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval"
+          "$py" -B rust/baseline/tools/dettato_distinct_download.py --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          cd rust
+          cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Verify original native graph and pinned independent upstream
+        run: |
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/eval" --host rust/target/release/pianino-recognize
+          src="$RUNNER_TEMP/dettato-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
+      - name: Measure all three fragments and independently read actual native MIDI
+        run: |
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          set +e
+          PIANINO_DETTATO_PARTITION_LINEAGE=1 PIANINO_DETTATO_PARTITION_LINEAGE_LOSSLESS=1 "$py" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --compare-partition-replay --case-timeout 1200 --work "$RUNNER_TEMP/eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+          code=$?
+          set -e
+          # A strict musical-quality failure is retained as a measured result,
+          # not hidden. Incomplete inference or bad source/MIDI fails finalize.
+          "$py" -B rust/baseline/tools/dettato_musicnet_expanded.py finalize --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json" --host rust/target/release/pianino-recognize
+          "$py" -B rust/baseline/tools/dettato_fixed_lineage.py --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json" --previous "$RUNNER_TEMP/previous"
+          "$py" -B rust/baseline/tools/dettato_lossless_owner.py --root "$RUNNER_TEMP/musicnet" --work "$RUNNER_TEMP/eval" --full "$RUNNER_TEMP/frozen/expanded-stage.json"
+          echo "Original evaluator exit: $code"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lossless-owner-${{ matrix.track }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/eval/evidence/expanded-measurement.json
+            ${{ runner.temp }}/eval/evidence/fixed-lineage.json
+            ${{ runner.temp }}/eval/evidence/*.lineage.mid
+            ${{ runner.temp }}/eval/evidence/lossless-owner.json
+            ${{ runner.temp }}/eval/evidence/*.lossless-*.mid
+            ${{ runner.temp }}/eval/evidence/long-evaluation.json
+            ${{ runner.temp }}/eval/evidence/*.long.mid
+            ${{ runner.temp }}/eval/evidence/*.measurement.json
+
+  diagnostic-readback:
+    needs: measure
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: lossless-owner-*
+          path: proof
+      - name: Measure all twelve archive outcomes separately, retain original quality refusal
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          reports=[json.loads(p.read_text()) for p in pathlib.Path("proof").glob("*/lossless-owner.json")]
+          assert len(reports)==4 and all(r["complete"] and r["ordinary_gate_unchanged"] and not r["promoted"] for r in reports)
+          rows=[row for report in reports for row in report["rows"]]
+          assert len(rows)==len({r["id"] for r in rows})==12
+          print("PN_LOSSLESS_OWNER_SUMMARY",dict(cases=12,exact=sum(r["identity_exact"] for r in rows),recovered=sum(r["identity_exact"] and r["ordinary_reason"]=="baseline-midi-pairing-ambiguity" for r in rows),archive_strict=sum(r["archive_strict"] for r in rows),ordinary_strict=sum(r["ordinary_strict"] for r in rows)),flush=True)
+          assert all(r["status"]=="refused" or r["identity_exact"] for r in rows)
+          assert all(r["identity_exact"] and r["archive_strict"] and r["ordinary_strict"] for r in rows), "Original and archive strict quality remain required"
+          PY

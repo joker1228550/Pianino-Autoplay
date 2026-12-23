@@ -160,8 +160,8 @@ impl FragmentObservation {
 }
 
 mod lineage;
-pub use lineage::LineageResult;
-pub(super) use lineage::fixed_lineage;
+pub use lineage::{LineageResult, LosslessLineage};
+pub(super) use lineage::{fixed_lineage, fixed_lineage_lossless};
 
 pub(super) struct ReplayContext {
     chunk: Chunk,
@@ -285,6 +285,7 @@ pub(super) fn stitch_replays(
 pub struct Study {
     pub partition_replay: Vec<ReplayResult>,
     pub partition_lineage: Option<LineageResult>,
+    pub lossless_lineage: Option<LosslessLineage>,
     pub song: Stitched,
     pub linked_edges: usize,
     pub linked_components: usize,
@@ -615,6 +616,7 @@ pub(super) fn reconcile(
     let mut result = Study {
         partition_replay: Vec::new(),
         partition_lineage: None,
+        lossless_lineage: None,
         song: song.clone(),
         linked_edges,
         linked_components: 0,

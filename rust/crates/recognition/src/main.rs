@@ -423,6 +423,23 @@ fn dettato_task_mode(
                 );
             }
         }
+        if let Some(archive) = study.lossless_lineage {
+            cancelled(stop)?;
+            if let Some((baseline, candidate)) = archive.pair {
+                let before = diagnostic_midi_hex(Some(&baseline), stop)?;
+                let after = diagnostic_midi_hex(Some(&candidate), stop)?;
+                eprintln!(
+                    r#"{{"lossless_lineage":"fixed-owner-archive-v1","status":"candidate","reason":null,"notes":{},"changed_notes":{},"baseline_hex":"{before}","candidate_hex":"{after}"}}"#,
+                    archive.notes,
+                    archive.changed_notes
+                );
+            } else {
+                let reason = archive.reason.unwrap_or("missing-candidate");
+                eprintln!(
+                    r#"{{"lossless_lineage":"fixed-owner-archive-v1","status":"refused","reason":"{reason}","notes":0,"changed_notes":0,"baseline_hex":"","candidate_hex":""}}"#
+                );
+            }
+        }
         for variant in study.partition_replay {
             cancelled(stop)?;
             let midi = variant.song.midi()?.map(|m| m.transcription);

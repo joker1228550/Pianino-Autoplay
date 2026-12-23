@@ -80,6 +80,7 @@ fn project(
     contexts: &[ReplayContext],
     trace: &StitchTrace,
     rate: usize,
+    require_ordinary_pairing: bool,
     stop: &AtomicBool,
 ) -> Result<(Stitched, usize), &'static str> {
     check(stop).map_err(|_| "cancelled")?;
@@ -94,7 +95,7 @@ fn project(
     if owners.len() != baseline.notes.len() {
         return Err("lineage-not-bijective");
     }
-    if !midi_pairing_preserved(baseline, stop)? {
+    if require_ordinary_pairing && !midi_pairing_preserved(baseline, stop)? {
         return Err("baseline-midi-pairing-ambiguity");
     }
     let indexes = contexts
@@ -136,7 +137,7 @@ fn project(
             changed += 1;
         }
     }
-    if !midi_pairing_preserved(&candidate, stop)? {
+    if require_ordinary_pairing && !midi_pairing_preserved(&candidate, stop)? {
         return Err("candidate-midi-pairing-ambiguity");
     }
     check(stop).map_err(|_| "cancelled")?;
@@ -150,7 +151,7 @@ pub(in crate::dettato) fn fixed_lineage(
     rate: usize,
     stop: &AtomicBool,
 ) -> Result<LineageResult, String> {
-    let result = project(baseline, contexts, trace, rate, stop);
+    let result = project(baseline, contexts, trace, rate, true, stop);
     check(stop)?;
     Ok(match result {
         Ok((song, changed_notes)) => LineageResult {
@@ -161,6 +162,50 @@ pub(in crate::dettato) fn fixed_lineage(
         Err(reason) => LineageResult {
             song: None,
             reason: Some(reason),
+            changed_notes: 0,
+        },
+    })
+}
+
+/// Separate archive diagnostic; never substitutes for ordinary acceptance.
+pub struct LosslessLineage {
+    pub pair: Option<(Vec<u8>, Vec<u8>)>,
+    pub reason: Option<&'static str>,
+    pub notes: usize,
+    pub changed_notes: usize,
+}
+
+pub(in crate::dettato) fn fixed_lineage_lossless(
+    baseline: &Stitched,
+    contexts: &[ReplayContext],
+    trace: &StitchTrace,
+    rate: usize,
+    stop: &AtomicBool,
+) -> Result<LosslessLineage, String> {
+    let result = (|| {
+        let (candidate, changed) = project(baseline, contexts, trace, rate, false, stop)?;
+        let old = baseline
+            .midi_lossless(stop)
+            .map_err(|_| "baseline-lossless-writer-refused")?
+            .ok_or("source-limit-or-empty")?;
+        let new = candidate
+            .midi_lossless(stop)
+            .map_err(|_| "candidate-lossless-writer-refused")?
+            .ok_or("source-limit-or-empty")?;
+        Ok::<_, &'static str>((old.transcription, new.transcription, changed))
+    })();
+    check(stop)?;
+    Ok(match result {
+        Ok((old, new, changed_notes)) => LosslessLineage {
+            pair: Some((old, new)),
+            reason: None,
+            notes: baseline.notes.len(),
+            changed_notes,
+        },
+        Err(reason) => LosslessLineage {
+            pair: None,
+            reason: Some(reason),
+            notes: 0,
             changed_notes: 0,
         },
     })
@@ -251,6 +296,75 @@ mod tests {
         }
         assert_eq!(baseline.notes[0].program, 40);
         assert_eq!(baseline.notes[0].note.end.to_bits(), 16.8f64.to_bits());
+    }
+
+    #[test]
+    fn lossless_owner_preserves_nested_intervals_without_admitting_ordinary_candidate() {
+        let stop = AtomicBool::new(false);
+        let rate = 16_000;
+        let frames = 17 * rate;
+        let mut contexts = Vec::new();
+        for (segment, chunk) in chunks_at_rate(frames, rate)
+            .unwrap()
+            .into_iter()
+            .enumerate()
+        {
+            let mut first = Vec::new();
+            let mut second = Vec::new();
+            if segment == 0 {
+                for row in [[1., 3., 60., 80.], [1.2, 2., 60., 90.]] {
+                    first.push(track(40, false, row));
+                    second.push(track(42, false, row));
+                }
+            }
+            contexts.push(ReplayContext {
+                chunk,
+                variants: std::array::from_fn(|_| second.iter().map(copy_track).collect()),
+                baseline: Some(first),
+            });
+        }
+        let mut trace = StitchTrace::new();
+        let mut pending = contexts.iter();
+        let song = stitch_at_rate_observed(
+            frames,
+            rate,
+            &stop,
+            |_| {
+                Ok(pending
+                    .next()
+                    .unwrap()
+                    .baseline
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .map(copy_track)
+                    .collect())
+            },
+            Some(&mut trace),
+        )
+        .unwrap();
+        let normal = fixed_lineage(&song, &contexts, &trace, rate, &stop).unwrap();
+        assert_eq!(normal.reason, Some("baseline-midi-pairing-ambiguity"));
+        let archive = fixed_lineage_lossless(&song, &contexts, &trace, rate, &stop).unwrap();
+        assert_eq!((archive.notes, archive.changed_notes), (2, 2));
+        let (old, new) = archive.pair.unwrap();
+        let old = pianino_midi::parse(&old).unwrap();
+        let new = pianino_midi::parse(&new).unwrap();
+        assert_eq!(old.notes.len(), 2);
+        assert_eq!(new.notes.len(), 2);
+        let expected = |song: &pianino_midi::Song| {
+            let mut notes: Vec<_> = song
+                .notes
+                .iter()
+                .map(|n| (n.start_tick, n.end_tick, n.pitch, n.velocity))
+                .collect();
+            notes.sort_unstable();
+            notes
+        };
+        assert_eq!(expected(&old), expected(&new));
+        assert_eq!(song.notes[0].program, 40);
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(fixed_lineage_lossless(&song, &contexts, &trace, rate, &stop).is_err());
     }
 
     #[test]
