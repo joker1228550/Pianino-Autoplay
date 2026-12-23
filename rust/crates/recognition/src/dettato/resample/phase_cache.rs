@@ -136,16 +136,20 @@ mod tests {
                 let window = plan.source_window(at, n).unwrap();
                 let mut old = vec![0.; n];
                 let mut new = old.clone();
-                plan.render_mode(at, &pcm[window.clone()], &mut old, None, &stop).unwrap();
+                plan.render_mode(at, &pcm[window.clone()], &mut old, None, &stop)
+                    .unwrap();
                 plan.render(at, &pcm[window], &mut new, &stop).unwrap();
-                assert!(new.iter().zip(old).all(|(a, b)| a.to_bits() == b.to_bits()),
-                        "{input}/{output} at {at}");
+                assert!(
+                    new.iter().zip(old).all(|(a, b)| a.to_bits() == b.to_bits()),
+                    "{input}/{output} at {at}"
+                );
             }
-            for at in [plan.frames()-1, plan.frames()/2, 0] {
+            for at in [plan.frames() - 1, plan.frames() / 2, 0] {
                 let window = plan.source_window(at, 1).unwrap();
                 let mut a = [0.];
                 let mut b = [0.];
-                plan.render_mode(at, &pcm[window.clone()], &mut a, None, &stop).unwrap();
+                plan.render_mode(at, &pcm[window.clone()], &mut a, None, &stop)
+                    .unwrap();
                 plan.render(at, &pcm[window], &mut b, &stop).unwrap();
                 assert_eq!(a[0].to_bits(), b[0].to_bits());
             }
@@ -166,7 +170,9 @@ mod tests {
         use std::{hint::black_box, time::Instant};
         let stop = AtomicBool::new(false);
         for input in [48000, 96000, 192000] {
-            let pcm: Vec<_> = (0..input as usize * 3).map(|i| (i%313) as f32 / 157.-1.).collect();
+            let pcm: Vec<_> = (0..input as usize * 3)
+                .map(|i| (i % 313) as f32 / 157. - 1.)
+                .collect();
             let plan = RangeRate::new(input, 44100, pcm.len(), &stop).unwrap();
             let phases = plan.phases.as_ref().unwrap();
             let render = |cache: Option<&PhaseCache>| {
@@ -175,34 +181,52 @@ mod tests {
                 for (index, block) in out.chunks_mut(RangeRate::BLOCK).enumerate() {
                     let at = index * RangeRate::BLOCK;
                     let window = plan.source_window(at, block.len()).unwrap();
-                    plan.render_mode(at, black_box(&pcm[window]), block, cache, &stop).unwrap();
+                    plan.render_mode(at, black_box(&pcm[window]), block, cache, &stop)
+                        .unwrap();
                 }
-                (out, start.elapsed().as_secs_f64()*1000.)
+                (out, start.elapsed().as_secs_f64() * 1000.)
             };
             let expected = render(None).0;
             let mut old_times = Vec::new();
             let mut new_times = Vec::new();
             for pair in 0..5 {
-                let (old, new) = if pair%2 == 0 {
+                let (old, new) = if pair % 2 == 0 {
                     let a = render(None);
                     let b = render(Some(phases));
-                    (a,b)
+                    (a, b)
                 } else {
                     let b = render(Some(phases));
                     let a = render(None);
-                    (a,b)
+                    (a, b)
                 };
-                assert!(old.0.iter().zip(&expected).all(|(a,b)|a.to_bits()==b.to_bits()));
-                assert!(new.0.iter().zip(&expected).all(|(a,b)|a.to_bits()==b.to_bits()));
+                assert!(
+                    old.0
+                        .iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                assert!(
+                    new.0
+                        .iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
                 old_times.push(old.1);
                 new_times.push(new.1);
-                println!("PN_PHASE_CACHE_PAIR input={input} pair={pair} old_ms={:.6} new_ms={:.6}",old.1,new.1);
+                println!(
+                    "PN_PHASE_CACHE_PAIR input={input} pair={pair} old_ms={:.6} new_ms={:.6}",
+                    old.1, new.1
+                );
             }
             old_times.sort_by(f64::total_cmp);
             new_times.sort_by(f64::total_cmp);
-            println!("PN_PHASE_CACHE_RESULT input={input} output=44100 pairs=5 frames={} old_median_ms={:.6} new_median_ms={:.6} extra_bytes={}",
-                     plan.frames(),old_times[2],new_times[2],
-                     phases.weights.len()*8+phases.bases.len()*std::mem::size_of::<usize>());
+            println!(
+                "PN_PHASE_CACHE_RESULT input={input} output=44100 pairs=5 frames={} old_median_ms={:.6} new_median_ms={:.6} extra_bytes={}",
+                plan.frames(),
+                old_times[2],
+                new_times[2],
+                phases.weights.len() * 8 + phases.bases.len() * std::mem::size_of::<usize>()
+            );
         }
     }
 }

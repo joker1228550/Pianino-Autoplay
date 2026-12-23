@@ -832,7 +832,9 @@ impl SourceWav {
             check(stop)?;
             if dst.is_empty()
                 || dst.len() > Self::PCM16_BATCH
-                || start.checked_add(dst.len()).is_none_or(|end| end > self.frames)
+                || start
+                    .checked_add(dst.len())
+                    .is_none_or(|end| end > self.frames)
                 || scratch.len() < dst.len() * self.format.stride()
             {
                 return Err(INVALID.into());

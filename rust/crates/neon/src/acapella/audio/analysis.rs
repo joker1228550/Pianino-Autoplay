@@ -375,7 +375,8 @@ pub(super) fn analyze_wav_tracked(
         .map_err(|_| "Недостаточно памяти для анализа WAV.")?;
     pcm.resize(capacity, 0);
     let mut scratch = Vec::new();
-    scratch.try_reserve_exact(capacity * 8)
+    scratch
+        .try_reserve_exact(capacity * 8)
         .map_err(|_| "Недостаточно памяти для анализа WAV.")?;
     scratch.resize(capacity * 8, 0);
     let mut accumulator = Accumulator::default();
