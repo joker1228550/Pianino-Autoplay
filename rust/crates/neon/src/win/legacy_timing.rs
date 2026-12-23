@@ -642,6 +642,14 @@ fn scaled(value: i32, dpi: u32) -> i32 {
     value * dpi as i32 / 96
 }
 fn layout(hwnd: Handle, owner: Handle) {
+    let Some(_layout) = modal_owner::LayoutGuard::enter() else {
+        return;
+    };
+    if !PANEL.with(|slot| slot.try_borrow_mut().is_ok_and(|slot| {
+        slot.as_ref().is_some_and(|p| p.hwnd == hwnd)
+    })) {
+        return;
+    }
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
     let mut frame = Rect::default();
     let mut info = MonitorInfo {
@@ -691,6 +699,21 @@ fn layout(hwnd: Handle, owner: Handle) {
             wide("Segoe UI").as_ptr(),
         )
     };
+    let swapped = PANEL.with(|slot| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot.as_mut().filter(|panel| panel.hwnd == hwnd)?;
+            panel.dpi = dpi;
+            Some(std::mem::replace(&mut panel.font, font))
+        })
+    });
+    let Some(old) = swapped else {
+        if font != 0 {
+            unsafe { DeleteObject(font) };
+        }
+        return;
+    };
+    // Ownership was installed before assigning the font to child windows.
+    // Keep the previous font alive until all child references are replaced.
     for control in controls() {
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
@@ -703,13 +726,6 @@ fn layout(hwnd: Handle, owner: Handle) {
             );
         }
     }
-    let old = PANEL.with(|slot| {
-        slot.try_borrow_mut().ok().and_then(|mut slot| {
-            let panel = slot.as_mut().filter(|panel| panel.hwnd == hwnd)?;
-            panel.dpi = dpi;
-            Some(std::mem::replace(&mut panel.font, font))
-        }).unwrap_or(font)
-    });
     if old != 0 {
         unsafe { DeleteObject(old) };
     }
@@ -975,6 +991,15 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
+pub(super) fn reap(hwnd: Handle) {
+    PANEL.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
+            slot.take();
+        }
+    });
+}
+
 pub(super) fn close_all() {
     let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
     if let Some(hwnd) = hwnd {

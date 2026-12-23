@@ -85,6 +85,21 @@ impl State {
 thread_local! {
     static CURRENT: Cell<Option<Modal>> = const { Cell::new(None) };
     static DRAINING: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(super) struct LayoutGuard;
+
+impl LayoutGuard {
+    pub(super) fn enter() -> Option<Self> {
+        (!LAYOUT.replace(true)).then_some(Self)
+    }
+}
+
+impl Drop for LayoutGuard {
+    fn drop(&mut self) {
+        LAYOUT.set(false);
+    }
 }
 
 fn change<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -149,6 +164,10 @@ pub(super) fn drain() {
         }
     }
     if let Some(modal) = CURRENT.get().filter(|m| m.phase == Phase::Destroyed) {
+        // A forced external destruction may have arrived during a panel
+        // borrow. Reap the retired record before allowing another open.
+        super::legacy_timing::reap(modal.panel);
+        super::playback_settings::reap(modal.panel);
         if unsafe { IsWindow(modal.owner) != 0 } {
             unsafe {
                 EnableWindow(modal.owner, 1);
@@ -164,6 +183,15 @@ pub(super) fn drain() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nested_layout_is_refused_without_releasing_the_original_guard() {
+        let first = LayoutGuard::enter().unwrap();
+        assert!(LayoutGuard::enter().is_none());
+        assert!(LayoutGuard::enter().is_none());
+        drop(first);
+        assert!(LayoutGuard::enter().is_some());
+    }
 
     #[test]
     fn one_owned_modal_and_one_deferred_close_until_owner_restored() {
