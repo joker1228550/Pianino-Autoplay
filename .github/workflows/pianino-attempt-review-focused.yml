@@ -2,8 +2,9 @@ name: Pianino saved performance review focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-native-20261223']
     paths:
+      - '.github/workflows/pianino-attempt-review-focused.yml'
       - .github/workflows/pianino-attempt-review-focused.yml
       - rust/baseline/tools/attempt_review_*.py
       - rust/baseline/tools/draft_transfer_inputs.py

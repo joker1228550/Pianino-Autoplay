@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - 'verification/all-open-tz-native-20261223'
       - 'verification/clean-build-*'
 
 permissions:

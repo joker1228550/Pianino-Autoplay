@@ -2,8 +2,9 @@ name: Pianino Studio settings and text focused Windows diagnosis
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-*']
+    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-*', 'verification/all-open-tz-native-20261223']
     paths:
+      - '.github/workflows/pianino-studio-accessibility-focused.yml'
       - ".github/workflows/pianino-studio-accessibility-focused.yml"
       - "rust/baseline/tools/settings_search*"
       - "rust/baseline/tools/accessibility_text*"

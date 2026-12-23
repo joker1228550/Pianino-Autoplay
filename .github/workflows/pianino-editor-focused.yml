@@ -2,8 +2,9 @@ name: Pianino editor appearance and MIDI output Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-native-20261223']
     paths:
+      - '.github/workflows/pianino-editor-focused.yml'
       - .github/workflows/pianino-editor-focused.yml
       - .github/workflows/pianino-rust3187-reference.yml
       - rust/baseline/tools/appearance_*.py

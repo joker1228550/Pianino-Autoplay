@@ -2,8 +2,9 @@ name: Pianino native built-in Help
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/help-*']
+    branches: [implementation/neon-studio-20261207, 'verification/help-*', 'verification/all-open-tz-native-20261223']
     paths:
+      - '.github/workflows/pianino-help-focused.yml'
       - .github/workflows/pianino-help-focused.yml
       - rust/crates/neon/src/help.rs
       - rust/crates/neon/src/help/**
