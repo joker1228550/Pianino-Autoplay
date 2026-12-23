@@ -1,7 +1,7 @@
 name: Pianino T34 strict current authority fifty and thousand cycles
 on:
   push:
-    branches: ['verification/t34-authority-strict-*']
+    branches: ['verification/current-uia-narrow-reads-shutdown-20261223']
   workflow_dispatch:
 
 permissions:

@@ -1,11 +1,7 @@
 name: Pianino current UIA generation, indexed navigation and stale command refusal
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/studio-accessibility-generation-current-*']
-    paths:
-      - '.github/workflows/pianino-uia-generation-current.yml'
-      - 'rust/crates/neon/src/accessibility.rs'
-      - 'rust/crates/neon/src/win/accessibility/**'
+    branches: ['verification/current-uia-narrow-reads-shutdown-20261223']
   workflow_dispatch:
 
 permissions:

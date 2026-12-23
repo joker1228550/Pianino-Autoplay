@@ -840,7 +840,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     }
     None
 }
-/// Release the destroyed diagnostic window's UIA event routing map.
+/// Release the destroyed window's UIA event routing map.
 /// No process-global disconnection or live provider changes.
 pub(super) fn release_window_map(hwnd: Handle) {
     unsafe {
@@ -849,14 +849,22 @@ pub(super) fn release_window_map(hwnd: Handle) {
 }
 
 pub fn closing(hwnd: Handle) {
-    RUNTIME.with(|slot| {
-        if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
-            r.bridge.lock().close();
-            r.pending.clear();
-            r.events.clear();
-            r.focus = None;
-        }
+    let owned = RUNTIME.with(|slot| {
+        let mut runtime = slot.borrow_mut();
+        let Some(r) = runtime.as_mut().filter(|r| r.bridge.hwnd == hwnd) else {
+            return false;
+        };
+        r.bridge.lock().close();
+        r.pending.clear();
+        r.events.clear();
+        r.focus = None;
+        true
     });
+    if owned {
+        // WM_DESTROY, after revoking authority and releasing Rust locks.
+        // Microsoft requires explicit map removal for provider windows.
+        release_window_map(hwnd);
+    }
 }
 fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
@@ -984,10 +992,10 @@ pub fn flush() {
         provider::release_interface(ptr);
     }
 }
-pub fn shutdown() {
+pub fn shutdown() -> bool {
     let owned = RUNTIME.with(|slot| slot.borrow_mut().take());
     let Some(mut r) = owned else {
-        return;
+        return false;
     };
     r.bridge.lock().close();
     r.pending.clear();
@@ -995,6 +1003,18 @@ pub fn shutdown() {
     r.retired.extend(r.objects.into_values());
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
+    true
+}
+
+/// Only final process shutdown, after all owned native dialogs close.
+/// Never use the process-wide operation to mask in-session resource growth.
+pub(super) fn finish_process() {
+    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } == 0 {
+        let result = unsafe { ffi::UiaDisconnectAllProviders() };
+        if result < 0 {
+            eprintln!("UIA final disconnect failed: {result:#010x}");
+        }
+    }
 }
 
 #[cfg(test)]

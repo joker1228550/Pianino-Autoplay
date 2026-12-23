@@ -263,6 +263,7 @@ unsafe extern "system" {
     ) -> isize;
     pub fn UiaHostProviderFromHwnd(hwnd: usize, out: *mut *mut Interface) -> Hr;
     pub fn UiaDisconnectProvider(provider: *mut Interface) -> Hr;
+    pub fn UiaDisconnectAllProviders() -> Hr;
     pub fn UiaClientsAreListening() -> i32;
     pub fn UiaRaiseAutomationEvent(provider: *mut Interface, event: i32) -> Hr;
     pub fn UiaRaiseAutomationPropertyChangedEvent(
