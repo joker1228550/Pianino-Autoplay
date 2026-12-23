@@ -328,6 +328,57 @@ impl InputBackend for BrokerInput {
     }
 }
 
+/// A failed startup is clean only while no Hello could have reached the
+/// independent owner. After that boundary even an absent Ready cannot
+/// certify the durable lease or the child's final state.
+#[derive(Debug)]
+pub struct StartFailure {
+    pub message: String,
+    pub cleanup_confirmed: bool,
+}
+
+impl StartFailure {
+    fn uncertain(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            cleanup_confirmed: false,
+        }
+    }
+}
+
+impl From<String> for StartFailure {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            cleanup_confirmed: true,
+        }
+    }
+}
+
+impl From<&str> for StartFailure {
+    fn from(message: &str) -> Self {
+        message.to_owned().into()
+    }
+}
+
+/// Cancel every partial pipe/thread startup, including a reader or
+/// exit-watcher spawn failure after the writer may have sent Hello.
+struct StartupCancel(Option<CancelHandle>);
+
+impl StartupCancel {
+    fn disarm(mut self) {
+        self.0 = None;
+    }
+}
+
+impl Drop for StartupCancel {
+    fn drop(&mut self) {
+        if let Some(cancel) = &self.0 {
+            cancel.cancel();
+        }
+    }
+}
+
 pub struct Supervisor {
     backend: BrokerInput,
 }
@@ -341,7 +392,7 @@ impl Supervisor {
         layout: &Layout,
         session: u64,
         authorized: bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, StartFailure> {
         Self::start_policy(
             root,
             selection,
@@ -361,7 +412,7 @@ impl Supervisor {
         layout: &Layout,
         session: u64,
         authorized: bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, StartFailure> {
         Self::start_policy(root, selection, layout, session, authorized, 0, 0)
     }
 
@@ -374,7 +425,7 @@ impl Supervisor {
         authorized: bool,
         voice: u16,
         interaction: u16,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, StartFailure> {
         if !authorized || session == 0 || !root.is_absolute() {
             return Err("Нужен явный допуск сеанса P09.".into());
         }
@@ -429,7 +480,7 @@ impl Supervisor {
                 drop(child.stdin.take());
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(error);
+                return Err(error.into());
             }
         };
         let shared = Arc::new(Shared {
@@ -438,6 +489,7 @@ impl Supervisor {
             cancel,
             session,
         });
+        let startup = StartupCancel(Some(shared.cancel.clone()));
         let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
         let mut stdin = child.stdin.take().ok_or(FAILED)?;
         let mut stdout = child.stdout.take().ok_or(FAILED)?;
@@ -473,7 +525,7 @@ impl Supervisor {
                     }
                 }
             })
-            .map_err(|_| FAILED)?;
+            .map_err(|_| StartFailure::uncertain(FAILED))?;
         let watcher = Arc::clone(&shared);
         thread::Builder::new()
             .name("p09-owner-exit".into())
@@ -484,7 +536,7 @@ impl Supervisor {
                 watcher.cancel.cancelled.store(true, Ordering::Release);
                 watcher.changed.notify_all();
             })
-            .map_err(|_| FAILED)?;
+            .map_err(|_| StartFailure::uncertain(FAILED))?;
         let client = Arc::new(Client {
             shared,
             outgoing,
@@ -505,7 +557,9 @@ impl Supervisor {
             if state.failed || state.exit.is_some() || Instant::now() >= until {
                 drop(state);
                 supervisor.cancel();
-                return Err("Независимый владелец P09 не подтвердил подготовку.".into());
+                return Err(StartFailure::uncertain(
+                    "Независимый владелец P09 не подтвердил подготовку.",
+                ));
             }
             state = shared
                 .changed
@@ -516,9 +570,12 @@ impl Supervisor {
         if state.failed || state.exit.is_some() || shared.cancel.cancelled.load(Ordering::Acquire) {
             drop(state);
             supervisor.cancel();
-            return Err("Независимый владелец P09 прервал подготовку.".into());
+            return Err(StartFailure::uncertain(
+                "Независимый владелец P09 прервал подготовку.",
+            ));
         }
         drop(state);
+        startup.disarm();
         Ok(supervisor)
     }
 
@@ -609,6 +666,33 @@ mod tests {
             },
             session: 5,
         })
+    }
+
+    #[test]
+    fn failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard() {
+        let failed = shared();
+        {
+            let _guard = StartupCancel(Some(failed.cancel.clone()));
+        }
+        assert!(failed.cancel.cancelled.load(Ordering::Acquire));
+        assert_eq!(failed.cancel.event.wait(0), 0);
+        assert!(!failed.keys_clean());
+
+        let ready = shared();
+        assert!(ready.response(Frame::signal(5, READY)));
+        StartupCancel(Some(ready.cancel.clone())).disarm();
+        assert!(!ready.cancel.cancelled.load(Ordering::Acquire));
+        assert_eq!(ready.cancel.event.wait(0), os::TIMEOUT);
+        assert!(!ready.keys_clean());
+    }
+
+    #[test]
+    fn startup_failure_distinguishes_pre_hello_from_unconfirmed_owner() {
+        let early = StartFailure::from("preflight refused");
+        let late = StartFailure::uncertain("Ready lost");
+        assert!(early.cleanup_confirmed);
+        assert!(!late.cleanup_confirmed);
+        assert_eq!(late.message, "Ready lost");
     }
 
     #[test]

@@ -62,6 +62,16 @@ jobs:
           grep -q '^PN_DEADLINE_STREAM_RESULT .*exact=true' p09-prepared-evidence/deadline-ab.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon shortcuts::tests -- --test-threads=1
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Require real Windows startup and finalization regression tests
+        if: runner.os == 'Windows'
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard startup_failure_distinguishes_pre_hello_from_unconfirmed_owner lost_ready_never_reports_clean_vocal_startup lease_finalization_failure_is_not_a_clean_ui_completion cancelled_midi_preparation_preserves_independent_ui_failure; do
+            cargo test --release --frozen -p pianino-neon --lib "$test" -- --test-threads=1 | tee "p09-prepared-evidence/$test.log"
+            grep -F "$test ... ok" "p09-prepared-evidence/$test.log"
+          done
       - name: Require native P09 ownership and geometry suites
         if: runner.os == 'Windows'
         working-directory: rust

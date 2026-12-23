@@ -111,6 +111,13 @@ impl Control {
         *slot = Some(cancel);
     }
 
+    fn cancelled_preparation(&self) -> Result<(), String> {
+        self.failure
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .map_or(Ok(()), |reason| Err(reason.into()))
+    }
+
     fn read(&self) -> Snapshot {
         self.snapshot
             .lock()
@@ -262,7 +269,7 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     let driver = match plan {
         Ok(driver) if !control.stopped() => driver,
         Ok(_) => {
-            let result = Ok(());
+            let result = control.cancelled_preparation();
             control.close(control.read(), &result, true);
             return result;
         }
@@ -270,11 +277,7 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
             // A user cancellation during the new cancellable plan is a
             // clean stop. Preserve independently reported owner failures.
             let result = if control.stopped() {
-                control
-                    .failure
-                    .lock()
-                    .unwrap_or_else(|err| err.into_inner())
-                    .map_or(Ok(()), |reason| Err(reason.into()))
+                control.cancelled_preparation()
             } else {
                 Err(error)
             };
@@ -291,9 +294,10 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     ) {
         Ok(supervisor) => supervisor,
         Err(error) => {
-            // A failed helper handshake cannot prove a clean recovery lease.
-            let result = Err(error);
-            control.close(control.read(), &result, false);
+            // Before Hello, no owner was authorized. After Hello, a
+            // failed handshake cannot prove a clean recovery lease.
+            let result = Err(error.message);
+            control.close(control.read(), &result, error.cleanup_confirmed);
             return result;
         }
     };
@@ -506,6 +510,27 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancelled_midi_preparation_preserves_independent_ui_failure() {
+        let control = Control {
+            cancelled: AtomicBool::new(false),
+            commands: CommandGate::new().unwrap(),
+            failure: Mutex::new(None),
+            cancel: Mutex::new(None),
+            snapshot: Mutex::new(Snapshot::default()),
+        };
+        control.stop();
+        assert!(control.cancelled_preparation().is_ok());
+        control.fail("fixture popup owner lost");
+        let result = control.cancelled_preparation();
+        assert_eq!(result.as_ref().unwrap_err(), "fixture popup owner lost");
+        control.close(control.read(), &result, true);
+        let final_state = control.read();
+        assert!(final_state.cleanup_confirmed);
+        assert!(!final_state.completed);
+        assert_eq!(final_state.error.as_deref(), Some("fixture popup owner lost"));
+    }
 
     #[test]
     fn midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume() {

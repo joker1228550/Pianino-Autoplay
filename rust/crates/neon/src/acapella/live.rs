@@ -12,7 +12,7 @@ use super::{
     continuous_cue::ContinuousCue,
     input::{
         InputBackend,
-        supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
+        supervisor::{BrokerInput, CancelHandle, StartFailure, SupervisionFailure, Supervisor},
         windows::Selection,
     },
     launch::Stage,
@@ -172,6 +172,15 @@ impl Snapshot {
         self.urgent_change(previous) || self != previous && elapsed >= PROGRESS_INTERVAL
     }
 
+    fn confirm_finalization(&mut self, marker: &Result<(), String>) {
+        if let Err(error) = marker {
+            self.cleanup_confirmed = false;
+            if self.error.is_none() {
+                self.error = Some(error.clone());
+            }
+        }
+    }
+
     fn control_phase(&self) -> ControlPhase {
         match self.phase {
             Phase::AwaitingStart => ControlPhase::AwaitingStart,
@@ -238,6 +247,14 @@ impl Control {
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert(reason);
         self.stop();
+    }
+
+    fn startup_failed(&self, error: StartFailure) -> Result<(), String> {
+        self.input_clean
+            .store(error.cleanup_confirmed, Ordering::Release);
+        let result = Err(error.message);
+        self.complete_if_open(&result);
+        result
     }
 
     // Even preparation errors and cancellation before arm must publish
@@ -341,11 +358,7 @@ impl Job {
                     request.authorized,
                 ) {
                     Ok(supervisor) => supervisor,
-                    Err(error) => {
-                        let result = Err(error);
-                        owner.complete_if_open(&result);
-                        return result;
-                    }
+                    Err(error) => return owner.startup_failed(error),
                 };
                 owner.install_input_cancel(supervisor.cancellation());
                 let mode = request.profile.mode;
@@ -446,6 +459,10 @@ impl Job {
                 // Persist Pending while the helper still owns the lease.
                 // Confirm the outcome only after the final handshake; a
                 // later session cannot be overwritten by this final write.
+                let mut finishing = snapshot.clone();
+                finishing.phase = Phase::Running(Stage::Stopping);
+                finishing.cleanup_confirmed = false;
+                owner.publish(finishing);
                 let pending_receipt = receipt.begin(&root);
                 let marker = supervisor.finish(snapshot.cleanup_confirmed);
                 snapshot.receipt_saved = Some(
@@ -453,9 +470,9 @@ impl Job {
                         .and_then(|pending| pending.finish(marker.is_ok()))
                         .is_ok(),
                 );
-                if snapshot.cleanup_confirmed && marker.is_err() {
-                    snapshot.error = marker.as_ref().err().cloned();
-                }
+                // The receipt records the two resource owners separately;
+                // the UI must additionally require the final lease handshake.
+                snapshot.confirm_finalization(&marker);
                 owner.publish(snapshot);
                 result.and(marker)
             })
@@ -1198,6 +1215,48 @@ mod tests {
         current = previous.clone();
         current.error = Some("fixture failure".into());
         assert!(current.publish_due(&previous, Duration::ZERO));
+    }
+
+    #[test]
+    fn lost_ready_never_reports_clean_vocal_startup() {
+        for cleanup_confirmed in [true, false] {
+            let control = control(Snapshot::default());
+            let result = control.startup_failed(StartFailure {
+                message: "fixture startup failure".into(),
+                cleanup_confirmed,
+            });
+            assert!(result.is_err());
+            let state = control.read();
+            assert_eq!(state.phase, Phase::Closed);
+            assert_eq!(state.cleanup_confirmed, cleanup_confirmed);
+            assert_eq!(state.audio, State::Stopped);
+            assert_eq!(state.error.as_deref(), Some("fixture startup failure"));
+            assert!(control.cancelled());
+        }
+    }
+
+    #[test]
+    fn lease_finalization_failure_is_not_a_clean_ui_completion() {
+        let mut state = Snapshot {
+            phase: Phase::Closed,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        };
+        state.confirm_finalization(&Ok(()));
+        assert!(state.cleanup_confirmed);
+        state.confirm_finalization(&Err("missing final acknowledgement".into()));
+        assert!(!state.cleanup_confirmed);
+        assert_eq!(
+            state.error.as_deref(),
+            Some("missing final acknowledgement")
+        );
+        state.confirm_finalization(&Err("later failure".into()));
+        assert_eq!(
+            state.error.as_deref(),
+            Some("missing final acknowledgement")
+        );
+        state.confirm_finalization(&Ok(()));
+        assert!(!state.cleanup_confirmed);
     }
 
     #[test]
