@@ -6,7 +6,9 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{CaptureKind, CapturePolicy, Node, PollStamp, Published, Ticket};
+use crate::accessibility::{
+    CaptureKind, CapturePolicy, EventValue, PollStamp, Published, Ticket,
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
@@ -74,7 +76,7 @@ impl Bridge {
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Box<(Node, Node)>, i32),
+    Property(Ticket, Box<(EventValue, EventValue)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
@@ -196,7 +198,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             return;
         }
         let old = std::mem::take(&mut r.frame.scene);
+        let previous_serial = state.serial_ceiling();
         if !state.publish(frame.scene.clone()) {
+            r.retired.extend(std::mem::take(&mut r.objects).into_values());
             r.pending.clear();
             r.focus = None;
             r.events.clear();
@@ -205,6 +209,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         let next = &state.scene;
         let structural = old.context != next.context
+            || state.serial_ceiling() != previous_serial
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
                 a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
@@ -215,8 +220,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
-            && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+        if let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+            && (previous_focus != next_focus || ticket.serial > previous_serial)
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
             r.events.push(Event::Focus(ticket));
@@ -231,6 +236,11 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             let Some(ticket) = state.ticket(&node.id) else {
                 continue;
             };
+            // A new provider has no previous property value to announce.
+            // Structure/focus already describe its new identity.
+            if ticket.serial > previous_serial {
+                continue;
+            }
             if let (Some(before), Some(after)) = (&before.text, &node.text) {
                 for (event, changed) in [
                     (20015, !Arc::ptr_eq(&before.text, &after.text)),
@@ -250,7 +260,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 (30008, before.focused != node.focused),
                 (30022, before.offscreen != node.offscreen),
                 (30045, before.value != node.value),
-                (30047, before.range != node.range),
+                (30047, before.range.map(|r| r.value) != node.range.map(|r| r.value)),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
                 (30061, before.selection_required != node.selection_required),
@@ -266,14 +276,23 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     30058,
                     before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
                 ),
+                (30007, before.shortcut != node.shortcut),
+                (30009, before.focusable != node.focusable),
+                (30013, before.help != node.help),
+                (30046, node.value.is_some() && before.read_only != node.read_only),
+                (30048, node.range.is_some() && before.read_only != node.read_only),
+                (30049, before.range.map(|r| r.min) != node.range.map(|r| r.min)),
+                (30050, before.range.map(|r| r.max) != node.range.map(|r| r.max)),
+                (30051, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
+                (30052, before.range.map(|r| r.step) != node.range.map(|r| r.step)),
+                (30060, before.multiple != node.multiple),
             ];
             for (property, changed) in changes {
-                if changed && r.events.len() < 128 {
-                    r.events.push(Event::Property(
-                        ticket.clone(),
-                        Box::new((before.clone(), node.clone())),
-                        property,
-                    ));
+                if changed && r.events.len() < 128
+                    && let (Some(a), Some(b)) =
+                        (EventValue::read(before, property), EventValue::read(node, property))
+                {
+                    r.events.push(Event::Property(ticket.clone(), Box::new((a, b)), property));
                 }
             }
             if before.selected != node.selected
@@ -286,11 +305,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        let live_serials: std::collections::BTreeSet<_> = next
-            .nodes
-            .iter()
-            .filter_map(|n| state.ticket(&n.id).map(|t| t.serial))
-            .collect();
+        r.pending.retain(|request| state.resolve(&request.ticket).is_some());
+        let live_serials: std::collections::BTreeSet<_> = state.live_serials().collect();
         let stale: Vec<_> = r
             .objects
             .keys()
@@ -331,9 +347,6 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     Some(result)
 }
 fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::Interface {
-    let Some(node) = bridge.lock().resolve(ticket).cloned() else {
-        return null_mut();
-    };
     RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return null_mut();
@@ -341,14 +354,21 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
         let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
             return null_mut();
         };
+        let state = bridge.lock();
+        let Some(node) = state.resolve(ticket) else {
+            return null_mut();
+        };
         let ptr = *r
             .objects
             .entry(ticket.serial)
-            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), &node));
+            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), node));
         provider::retain(ptr, kind)
     })
 }
 fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) -> i32 {
+    if bridge.lock().resolve(&ticket).is_none() {
+        return ffi::UNAVAILABLE;
+    }
     if matches!(operation, actions::Operation::Focus) {
         if bridge.hwnd == 0 {
             return ffi::UNAVAILABLE;
@@ -395,6 +415,13 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
         // SAFETY: no raw request pointer crosses the message queue. Closing
         // drains the owned queue, and the message merely wakes its owner.
         if unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) } == 0 {
+            // PostMessage is asynchronous; the newly queued request is
+            // still the tail on this STA. A rejected Invoke must not run later.
+            RUNTIME.with(|slot| {
+                if let Some(r) = slot.borrow_mut().as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) {
+                    r.pending.pop_back();
+                }
+            });
             return ffi::UNAVAILABLE;
         }
         return ffi::OK;
@@ -640,7 +667,26 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
         provider::release_owner(object);
     }
 }
+fn event_variant(value: &EventValue) -> Result<ffi::Variant, ffi::Hr> {
+    Ok(match value {
+        EventValue::Text(value) => ffi::Variant::string(value)?,
+        EventValue::Bool(value) => ffi::Variant::boolean(*value),
+        EventValue::Int(value) => ffi::Variant::integer(*value),
+        EventValue::Number(value) => ffi::Variant::number(*value),
+    })
+}
+
 pub fn flush() {
+    let work_pending = RUNTIME.with(|slot| {
+        slot.try_borrow().ok().is_some_and(|owner| {
+            owner.as_ref().is_some_and(|r| {
+                !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty()
+            })
+        })
+    });
+    if !work_pending {
+        return;
+    }
     // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
     // modal dispatch leaves maintenance queued until the outer pump returns.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
@@ -671,7 +717,7 @@ pub fn flush() {
             ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
         }
     }
-    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+    if events.is_empty() || unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
     }
     for event in events {
@@ -710,8 +756,8 @@ pub fn flush() {
                     ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
                 }
                 Event::Property(_, pair, id) => {
-                    if let Ok(mut a) = provider::property_value(&pair.0, id, bridge.hwnd) {
-                        if let Ok(mut b) = provider::property_value(&pair.1, id, bridge.hwnd) {
+                    if let Ok(mut a) = event_variant(&pair.0) {
+                        if let Ok(mut b) = event_variant(&pair.1) {
                             ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
                             ffi::VariantClear(&mut b);
                         }

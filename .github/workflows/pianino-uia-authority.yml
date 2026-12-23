@@ -1,0 +1,71 @@
+name: Pianino T33/T34 generation authority and indexed navigation
+on:
+  push:
+    branches: ['verification/studio-accessibility-authority-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  core:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Real tree regressions and exact original-scan comparison
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          mkdir -p uia-authority-evidence
+          cargo test --frozen --release -p pianino-neon --lib accessibility::tests -- --test-threads=1 | tee uia-authority-evidence/core.log
+          for name in parent_generation_and_pattern_changes_revoke_descendants_only indexed_navigation_matches_original_scan_after_reorder_and_close precise_property_payloads_exclude_unrelated_node_data; do
+            grep -F "$name ... ok" uia-authority-evidence/core.log
+          done
+          cargo test --frozen --release -p pianino-neon --lib measured_exact_indexed_navigation -- --ignored --nocapture 2>&1 | tee uia-authority-evidence/navigation.log
+          grep -E '^PN_UIA_NAV_RESULT .*exact=true' uia-authority-evidence/navigation.log
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Windows COM authority and native pattern regression
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::accessibility::provider:: -- --test-threads=1 | tee uia-authority-evidence/native.log
+          grep -F 'native_pattern_change_revokes_old_com_provider ... ok' uia-authority-evidence/native.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uia-authority-${{ matrix.os }}-${{ github.run_id }}
+          path: rust/uia-authority-evidence
+          retention-days: 14
