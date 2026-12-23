@@ -1,0 +1,3 @@
+# Permanent migration QA synchronization
+
+Exact earlier e55c4fab / 51319343273 correction of asynchronous selected_snapshot_0 was verified before. Current c1152b4b / 51347357311 reproduced that read-only ElementNotAvailableException. The two existing migration harness files are byte-identical to the earlier correction's parent, so transfer the exact prior tested window/reader and shared barrier helper. Real revision advance, correct selected folder, fresh owned snapshot, bounded read-only retry and independent transcript validation; no replay of product action or acceptance of stale ticket. No Rust product change or weakened assertion. Native rechecks on current development and retirement candidate required.
