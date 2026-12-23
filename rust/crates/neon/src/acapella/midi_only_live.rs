@@ -254,7 +254,7 @@ impl Drop for Job {
 
 fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), String> {
     let plan = catch_unwind(AssertUnwindSafe(|| {
-        KeyPlan::prepare_midi_only(&request.review, &request.layout)
+        KeyPlan::prepare_midi_only_cancellable(&request.review, &request.layout, &control.cancelled)
             .and_then(|plan| plan.driver(request.max_late_ms))
             .map_err(str::to_owned)
     }))
@@ -267,7 +267,14 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
             return result;
         }
         Err(error) => {
-            let result = Err(error);
+            // A user cancellation during the new cancellable plan is a
+            // clean stop. Preserve independently reported owner failures.
+            let result = if control.stopped() {
+                control.failure.lock().unwrap_or_else(|err| err.into_inner())
+                    .map_or(Ok(()), |reason| Err(reason.into()))
+            } else {
+                Err(error)
+            };
             control.close(control.read(), &result, true);
             return result;
         }

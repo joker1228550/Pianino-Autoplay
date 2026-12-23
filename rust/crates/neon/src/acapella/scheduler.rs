@@ -6,6 +6,15 @@
 use super::{audio::Timeline, input::Edge, voice_key::PhysicalKey};
 use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
 use pianino_preview::RATE;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+fn check(stop: &AtomicBool) -> Result<(), &'static str> {
+    if stop.load(Ordering::Acquire) {
+        Err("Подготовка музыкальной партии отменена.")
+    } else {
+        Ok(())
+    }
+}
 
 const SHIFT: u8 = 0x2a;
 const LATE: &str = "Пропущен срок музыкального события; выступление остановлено.";
@@ -47,37 +56,52 @@ impl KeyPlan {
         offset_ms: i64,
         midi_correction_ms: i64,
     ) -> Result<Self, &'static str> {
-        let deadlines = review.key_deadlines(layout)?;
+        Self::prepare_cancellable(
+            review, layout, vocal_frames, offset_ms, midi_correction_ms, &AtomicBool::new(false),
+        )
+    }
+
+    pub fn prepare_cancellable(
+        review: &Review,
+        layout: &Layout,
+        vocal_frames: u64,
+        offset_ms: i64,
+        midi_correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        let deadlines = review.key_deadlines_cancellable(layout, stop)?;
         let duration = review
             .song
             .tempo_map
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
-        Self::from_deadlines(
-            &deadlines,
-            duration,
-            review.report.after,
-            vocal_frames,
-            offset_ms,
-            midi_correction_ms,
-        )
+        let effective_offset = offset_ms.checked_sub(midi_correction_ms).ok_or(INVALID)?;
+        Self::from_deadlines_checked(&deadlines, duration, review.report.after, |frames| {
+            Timeline::new(frames, vocal_frames, effective_offset)
+        }, stop)
     }
 
     pub fn prepare_midi_only(review: &Review, layout: &Layout) -> Result<Self, &'static str> {
-        let deadlines = review.midi_only_deadlines(layout)?;
+        Self::prepare_midi_only_cancellable(review, layout, &AtomicBool::new(false))
+    }
+
+    pub fn prepare_midi_only_cancellable(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        let deadlines = review.midi_only_deadlines_cancellable(layout, stop)?;
         let duration = review
             .song
             .tempo_map
             .tick_to_frame(review.song.duration_ticks, RATE)
             .ok_or(INVALID)?;
-        Self::from_deadlines_with_timeline(
-            &deadlines,
-            duration,
-            review.report.after,
-            Timeline::midi_only,
+        Self::from_deadlines_checked(
+            &deadlines, duration, review.report.after, Timeline::midi_only, stop,
         )
     }
 
+    #[cfg(test)]
     pub(super) fn from_deadlines(
         deadlines: &[KeyDeadline],
         midi_frames: u64,
@@ -92,12 +116,24 @@ impl KeyPlan {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn from_deadlines_with_timeline(
         deadlines: &[KeyDeadline],
         midi_frames: u64,
         timing: Timing,
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
+        Self::from_deadlines_checked(deadlines, midi_frames, timing, timeline, &AtomicBool::new(false))
+    }
+
+    fn from_deadlines_checked(
+        deadlines: &[KeyDeadline],
+        midi_frames: u64,
+        timing: Timing,
+        timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        check(stop)?;
         if deadlines.is_empty() || midi_frames == 0 || !timing.fits() {
             return Err(INVALID);
         }
@@ -112,7 +148,10 @@ impl KeyPlan {
         seek_masks.push(0);
         let mut held_mask = 0u64;
         let mut last_us = 0;
-        for edge in deadlines {
+        for (index, edge) in deadlines.iter().enumerate() {
+            if index % 256 == 0 {
+                check(stop)?;
+            }
             if edge.at_us < last_us || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53) {
                 return Err(INVALID);
             }
@@ -149,9 +188,13 @@ impl KeyPlan {
             .checked_add(1)
             .ok_or(INVALID)?;
         let timeline = timeline(midi_frames.max(physical_end))?;
-        for e in &mut events {
+        for (index, e) in events.iter_mut().enumerate() {
+            if index % 256 == 0 {
+                check(stop)?;
+            }
             e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
         }
+        check(stop)?;
         Ok(Self {
             timeline,
             timing,

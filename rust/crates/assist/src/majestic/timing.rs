@@ -349,6 +349,32 @@ fn build(
     result: &mut Timing,
     mut plan: Option<&mut Vec<Deadline>>,
 ) {
+    // Unchanged offline analyzer. The checked builder is also the sole
+    // implementation used by the live preparation route.
+    build_checked(
+        notes,
+        keys,
+        speed,
+        result,
+        |deadline| {
+            if let Some(p) = &mut plan {
+                p.push(deadline);
+            }
+        },
+        || Ok(()),
+    )
+    .expect("infallible analyzer callback");
+}
+
+fn build_checked(
+    notes: &[Note],
+    keys: &[(usize, super::Key, usize)],
+    speed: u16,
+    result: &mut Timing,
+    mut emit: impl FnMut(Deadline),
+    mut check: impl FnMut() -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    check()?;
     let us = |ms: u16| u64::from(ms) * 1000;
     let headroom = us(result.headroom_ms());
     let lead = us(result.modifier_lead_ms) + headroom;
@@ -359,6 +385,7 @@ fn build(
     let mut shifted = false;
     let mut group = Vec::with_capacity(128);
     for chord in keys.chunk_by(|a, b| a.0 == b.0) {
+        check()?;
         let start = chord[0].0;
         let intended = notes[start].start_us * 100 / u64::from(speed);
         for high in [shifted, !shifted] {
@@ -374,13 +401,11 @@ fn build(
             }
             if shifted != high {
                 let at = cursor.max(released).max(intended.saturating_sub(lead));
-                if let Some(p) = &mut plan {
-                    p.push(Deadline {
-                        at,
-                        intended,
-                        edge: Edge::Modifier,
-                    });
-                }
+                emit(Deadline {
+                    at,
+                    intended,
+                    edge: Edge::Modifier,
+                });
                 modifier = at + lead;
                 shifted = high;
                 result.shifts += 1;
@@ -407,21 +432,19 @@ fn build(
                 let up = down + us(result.hold_ms) + headroom;
                 for &(k, index) in batch {
                     free[k as usize] = up + us(result.key_gap_ms) + headroom;
-                    if let Some(p) = &mut plan {
-                        p.push(Deadline {
-                            at: down,
-                            intended,
-                            edge: Edge::Press {
-                                key: k,
-                                index: index as u32,
-                            },
-                        });
-                        p.push(Deadline {
-                            at: up,
-                            intended,
-                            edge: Edge::Release(k),
-                        });
-                    }
+                    emit(Deadline {
+                        at: down,
+                        intended,
+                        edge: Edge::Press {
+                            key: k,
+                            index: index as u32,
+                        },
+                    });
+                    emit(Deadline {
+                        at: up,
+                        intended,
+                        edge: Edge::Release(k),
+                    });
                 }
                 if down - intended > result.late_us {
                     result.late_us = down - intended;
@@ -434,6 +457,7 @@ fn build(
         }
     }
     // A final Shift release follows every attack and cannot affect lateness.
+    check()
 }
 
 /// Physical edge from the very same ideal plan used by the timing analyzer.
@@ -452,7 +476,36 @@ pub(super) fn key_deadlines(
     notes: &[Note],
     layout: &Layout,
     timing: Timing,
+    stop: &std::sync::atomic::AtomicBool,
 ) -> Result<Vec<KeyDeadline>, &'static str> {
+    use std::sync::atomic::Ordering;
+    let check = || {
+        if stop.load(Ordering::Acquire) {
+            Err("Подготовка музыкальной партии отменена.")
+        } else {
+            Ok(())
+        }
+    };
+    let keys = validated_keys(notes, layout, timing, check)?;
+    let mut calculated = timing;
+    calculated.late_us = 0;
+    calculated.shifts = 0;
+    calculated.peak_index = 0;
+    let mut streams = DeadlineStreams::new(notes.len());
+    build_checked(notes, &keys, 100, &mut calculated, |edge| streams.push(edge), check)?;
+    if calculated.late_us > 90_000 {
+        return Err("Текущая раскладка не выдерживает исходный темп.");
+    }
+    streams.finish(check)
+}
+
+fn validated_keys(
+    notes: &[Note],
+    layout: &Layout,
+    timing: Timing,
+    mut check: impl FnMut() -> Result<(), &'static str>,
+) -> Result<Vec<(usize, super::Key, usize)>, &'static str> {
+    check()?;
     let intervals_valid = match timing.choice {
         TimingChoice::Automatic => {
             (20..=200).contains(&timing.hold_ms)
@@ -484,6 +537,9 @@ pub(super) fn key_deadlines(
     let mut seen = [0u64; 2];
     let mut start = 0;
     for (i, note) in notes.iter().enumerate() {
+        if i % 256 == 0 {
+            check()?;
+        }
         if note.start_us > 86_400_000_000
             || note.end_us > 86_400_000_000
             || note.end_us < note.start_us
@@ -511,50 +567,228 @@ pub(super) fn key_deadlines(
         *mask |= bit;
         keys.push((start, key, i));
     }
-    let mut calculated = timing;
-    calculated.late_us = 0;
-    calculated.shifts = 0;
-    calculated.peak_index = 0;
-    let mut plan = Vec::new();
-    build(notes, &keys, 100, &mut calculated, Some(&mut plan));
-    if calculated.late_us > 90_000 {
-        return Err("Текущая раскладка не выдерживает исходный темп.");
+    check()?;
+    Ok(keys)
+}
+
+// The shared builder emits attacks in nondecreasing order: every down
+// is at least the previous cursor. Release = down + one fixed hold.
+// Shift transitions are at least the preceding release/cursor. Keep
+// these three monotone streams, then merge in the historical stable
+// tie order Release, Modifier, Press. No whole-plan comparison sort or
+// Deadline (intended/index) scratch is needed in the live route.
+struct DeadlineStreams {
+    streams: [Vec<KeyDeadline>; 3],
+    shifted: bool,
+}
+
+impl DeadlineStreams {
+    fn new(notes: usize) -> Self {
+        Self {
+            streams: [
+                Vec::with_capacity(notes),
+                Vec::new(),
+                Vec::with_capacity(notes),
+            ],
+            shifted: false,
+        }
     }
-    // Match the existing dispatch simulator: release, modifier, attack.
-    plan.sort_by_key(|d| {
-        (
-            d.at,
-            match d.edge {
-                Edge::Release(_) => 0,
-                Edge::Modifier => 1,
-                Edge::Press { .. } => 2,
-            },
-        )
-    });
-    let mut shifted = false;
-    let mut result = Vec::with_capacity(plan.len() + 1);
-    for d in plan {
-        let (code, down) = match d.edge {
-            Edge::Release(key) => (key, false),
-            Edge::Press { key, .. } => (key, true),
+
+    fn push(&mut self, d: Deadline) {
+        let (stream, code, down) = match d.edge {
+            Edge::Release(key) => (0, key, false),
             Edge::Modifier => {
-                shifted = !shifted;
-                (0x2a, shifted)
+                self.shifted = !self.shifted;
+                (1, 0x2a, self.shifted)
             }
+            Edge::Press { key, .. } => (2, key, true),
         };
-        result.push(KeyDeadline {
+        self.streams[stream].push(KeyDeadline {
             at_us: d.at,
             code,
             down,
         });
     }
-    if shifted {
-        let last = result.last().ok_or("Пустой план.")?.at_us;
-        result.push(KeyDeadline {
-            at_us: last,
-            code: 0x2a,
-            down: false,
-        });
+
+    fn finish(
+        self,
+        mut check: impl FnMut() -> Result<(), &'static str>,
+    ) -> Result<Vec<KeyDeadline>, &'static str> {
+        check()?;
+        // A nonmonotone stream means the shared builder's invariant was
+        // violated. Refuse before a live owner is armed; never silently
+        // change the musical ordering or drop an edge.
+        for stream in &self.streams {
+            for (i, pair) in stream.windows(2).enumerate() {
+                if i % 256 == 0 {
+                    check()?;
+                }
+                if pair[0].at_us > pair[1].at_us {
+                    return Err("Нарушен порядок музыкальных событий.");
+                }
+            }
+        }
+        let count = self.streams.iter().map(Vec::len).sum::<usize>();
+        let mut result = Vec::new();
+        result.try_reserve_exact(count + usize::from(self.shifted))
+            .map_err(|_| "Недостаточно памяти для музыкального плана.")?;
+        let mut streams = self.streams.map(|stream| stream.into_iter().peekable());
+        for i in 0..count {
+            if i % 256 == 0 {
+                check()?;
+            }
+            let mut first = None;
+            for (kind, stream) in streams.iter_mut().enumerate() {
+                if let Some(edge) = stream.peek() {
+                    let candidate = (edge.at_us, kind);
+                    if first.is_none_or(|old| candidate < old) {
+                        first = Some(candidate);
+                    }
+                }
+            }
+            let (_, kind) = first.ok_or("Пустой план.")?;
+            result.push(streams[kind].next().ok_or("Пустой план.")?);
+        }
+        if self.shifted {
+            let last = result.last().ok_or("Пустой план.")?.at_us;
+            result.push(KeyDeadline { at_us: last, code: 0x2a, down: false });
+        }
+        check()?;
+        Ok(result)
     }
-    Ok(result)
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+
+    fn fixture(chords: usize, mixed: bool) -> (Vec<Note>, Layout) {
+        let mut layout = [None; 128];
+        for pitch in 0..12 {
+            layout[60 + pitch] = Some(super::super::Key { code: 30 + pitch as u8, shift: false });
+            layout[72 + pitch] = Some(super::super::Key { code: 30 + pitch as u8, shift: true });
+        }
+        let mut notes = Vec::new();
+        let mut rng = 0x5ab19e31u32;
+        let mut at = 0u64;
+        for chord in 0..chords {
+            rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+            at += 190_000 + u64::from(rng % 40000);
+            let width = 1 + (rng as usize % 4);
+            for k in 0..width {
+                let pitch = 60 + k as u8 + if mixed && (k + chord) % 3 == 0 { 12 } else { 0 };
+                let i = notes.len() as u32;
+                notes.push(Note {
+                    pitch, velocity: 80, release_velocity: 0,
+                    attack_order: i, attack_event_order: i*2,
+                    release_order: i, release_event_order: i*2+1,
+                    channel: 0, track: 0, port: 0,
+                    start_tick: at, end_tick: at+40000,
+                    start_us: at, end_us: at+40000,
+                });
+            }
+        }
+        (notes, layout)
+    }
+
+    // Exact previous stable-sort exporter, not another musical planner.
+    fn old(notes: &[Note], layout: &Layout, timing: Timing) -> Result<Vec<KeyDeadline>, &'static str> {
+        let keys = validated_keys(notes, layout, timing, || Ok(()))?;
+        let mut calculated = timing;
+        calculated.late_us = 0;
+        calculated.shifts = 0;
+        calculated.peak_index = 0;
+        let mut plan = Vec::new();
+        build(notes, &keys, 100, &mut calculated, Some(&mut plan));
+        if calculated.late_us > 90_000 {
+            return Err("Текущая раскладка не выдерживает исходный темп.");
+        }
+        plan.sort_by_key(|d| (d.at, match d.edge {
+            Edge::Release(_) => 0,
+            Edge::Modifier => 1,
+            Edge::Press { .. } => 2,
+        }));
+        let mut result = Vec::new();
+        let mut shifted = false;
+        for d in plan {
+            let (code, down) = match d.edge {
+                Edge::Release(key) => (key, false),
+                Edge::Press { key, .. } => (key, true),
+                Edge::Modifier => { shifted = !shifted; (0x2a, shifted) }
+            };
+            result.push(KeyDeadline { at_us: d.at, code, down });
+        }
+        if shifted {
+            result.push(KeyDeadline { at_us: result.last().unwrap().at_us, code: 0x2a, down: false });
+        }
+        Ok(result)
+    }
+
+    #[test]
+    fn deadline_streams_match_historical_stable_sort_in_both_profiles() {
+        for chords in [1, 2, 19, 255, 1025, 10000] {
+            for mixed in [false, true] {
+                let (notes, layout) = fixture(chords, mixed);
+                for mode in [Profile::Preparation, Profile::Reliable] {
+                    let mut timing = Timing::baseline(mode, None).unwrap();
+                    for burst in [1, 3, 128] {
+                        timing.max_notes_per_burst = burst;
+                        let a = old(&notes, &layout, timing);
+                        let b = key_deadlines(&notes, &layout, timing, &AtomicBool::new(false));
+                        assert_eq!(a, b, "chords={chords} mixed={mixed} mode={mode:?} burst={burst}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn planning_checks_cancel_during_validation_build_and_merge() {
+        use std::cell::Cell;
+        let (notes, layout) = fixture(1024, true);
+        let timing = Timing::baseline(Profile::Preparation, None).unwrap();
+        assert!(key_deadlines(&notes, &layout, timing, &AtomicBool::new(true)).is_err());
+        let keys = validated_keys(&notes, &layout, timing, || Ok(())).unwrap();
+        let calls = Cell::new(0);
+        let check = || {
+            let count = calls.get() + 1;
+            calls.set(count);
+            if count == 11 { Err("cancelled") } else { Ok(()) }
+        };
+        assert_eq!(validated_keys(&notes, &layout, timing, check).unwrap_err(), "cancelled");
+        calls.set(0);
+        let mut calculated = timing;
+        let mut streams = DeadlineStreams::new(notes.len());
+        assert_eq!(build_checked(&notes, &keys, 100, &mut calculated, |d| streams.push(d), check), Err("cancelled"));
+        let mut streams = DeadlineStreams::new(notes.len());
+        build_checked(&notes, &keys, 100, &mut calculated, |d| streams.push(d), || Ok(())).unwrap();
+        calls.set(0);
+        assert_eq!(streams.finish(check).unwrap_err(), "cancelled");
+    }
+
+    #[test]
+    #[ignore = "component A/B on 60,000 chords, no physical output"]
+    fn measured_exact_deadline_streams() {
+        use std::time::Instant;
+        let (notes, layout) = fixture(60_000, true);
+        let timing = Timing::baseline(Profile::Preparation, None).unwrap();
+        let expected = old(&notes, &layout, timing).unwrap();
+        let mut times = [Vec::new(), Vec::new()];
+        for pair in 0..5 {
+            for arm in [pair%2, 1-pair%2] {
+                let begin = Instant::now();
+                let result = if arm == 0 {
+                    old(&notes, &layout, timing).unwrap()
+                } else {
+                    key_deadlines(&notes, &layout, timing, &AtomicBool::new(false)).unwrap()
+                };
+                let ns = begin.elapsed().as_nanos();
+                assert_eq!(result, expected);
+                times[arm].push(ns);
+            }
+        }
+        for arm in &mut times { arm.sort_unstable(); }
+        println!("PN_DEADLINE_STREAM_RESULT pairs=5 notes={} edges={} baseline_ns={} candidate_ns={} exact=true", notes.len(), expected.len(), times[0][2], times[1][2]);
+    }
 }

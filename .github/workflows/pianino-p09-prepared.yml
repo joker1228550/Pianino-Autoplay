@@ -1,7 +1,7 @@
 name: Pianino P09 exact preparation and real compressed seek
 on:
   push:
-    branches: ['verification/p09-prepared-*']
+    branches: ['verification/p09-prepared-*', 'verification/p09-deadline-stream-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -58,6 +58,9 @@ jobs:
           cargo test --release --frozen -p pianino-neon --lib measured_exact_recent_ogg_seek -- --ignored --nocapture --test-threads=1 | tee p09-prepared-evidence/recent-seek.log
           grep -q '^PN_P09_RECENT_SEEK_RESULT .*pcm_exact=true' p09-prepared-evidence/recent-seek.log
           cargo test --release --frozen -p pianino-assist --lib majestic:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-assist --lib measured_exact_deadline_streams -- --ignored --nocapture | tee p09-prepared-evidence/deadline-ab.log
+          grep -q '^PN_DEADLINE_STREAM_RESULT .*exact=true' p09-prepared-evidence/deadline-ab.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon shortcuts::tests -- --test-threads=1
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - name: Recover pinned piano, fonts and exact native binaries
         if: runner.os == 'Windows'
