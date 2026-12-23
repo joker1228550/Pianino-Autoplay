@@ -45,11 +45,7 @@ fn tap_digest(tap: &taps::Tap, stop: &AtomicBool) -> Result<String, String> {
     Ok(hex(digest.finish()))
 }
 
-pub(super) fn report(
-    maps: &Maps,
-    taps: &taps::Averaged,
-    stop: &AtomicBool,
-) -> Result<(), String> {
+pub(super) fn report(maps: &Maps, taps: &taps::Averaged, stop: &AtomicBool) -> Result<(), String> {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     if !*ENABLED
         .get_or_init(|| std::env::var("PIANINO_DETTATO_HALF_TAP_REPORT").as_deref() == Ok("1"))

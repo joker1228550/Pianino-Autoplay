@@ -29,9 +29,8 @@ pub(super) fn half_table_enabled() -> bool {
 
 pub(super) fn parallel_finish_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_TAP_FINISH_PARALLEL").as_deref() == Ok("1")
-    })
+    *ENABLED
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_TAP_FINISH_PARALLEL").as_deref() == Ok("1"))
 }
 
 #[derive(Debug)]

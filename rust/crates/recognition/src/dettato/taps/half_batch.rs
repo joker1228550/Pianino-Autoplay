@@ -146,9 +146,16 @@ mod tests {
         row_mode(&mut candidate, &values, 1., true).unwrap();
         assert!(candidate == scalar);
         for bits in 0..=u16::MAX {
-            assert_eq!(decode_table()[usize::from(bits)].to_bits(), unpack(bits).to_bits());
+            assert_eq!(
+                decode_table()[usize::from(bits)].to_bits(),
+                unpack(bits).to_bits()
+            );
         }
-        for value in values.into_iter().chain([f32::NAN, f32::INFINITY, -f32::INFINITY, 65520., -65520.]) {
+        for value in
+            values
+                .into_iter()
+                .chain([f32::NAN, f32::INFINITY, -f32::INFINITY, 65520., -65520.])
+        {
             assert_eq!(pack_fast(value), pack(value));
         }
     }
