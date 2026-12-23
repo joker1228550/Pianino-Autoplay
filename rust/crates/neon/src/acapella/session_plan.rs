@@ -15,7 +15,7 @@ use super::{
     manual_sync::{ManualPlan, check_preparation},
     performance::{Clock, Performance},
     profile::{Mode, Profile},
-    scheduler::{Driver, KeyPlan},
+    scheduler::{Driver, KeyPlan, UnplacedPlan},
     voice_key::PhysicalKey,
 };
 use crate::keys::Mapping;
@@ -80,7 +80,27 @@ impl Plan {
         occupied: &[PhysicalKey],
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
+        Self::prepare_with_automatic(
+            expected, binding, profile, review, mapping, vocal_frames, occupied, stop, None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn prepare_with_automatic(
+        expected: SongIdentity,
+        binding: &Binding,
+        profile: &Profile,
+        review: &Review,
+        mapping: Mapping,
+        vocal_frames: u64,
+        occupied: &[PhysicalKey],
+        stop: &AtomicBool,
+        automatic: Option<UnplacedPlan>,
+    ) -> Result<Self, &'static str> {
         check_preparation(stop)?;
+        if automatic.is_some() && profile.mode != Mode::Automatic {
+            return Err("Не согласован подготовленный режим MIDI.");
+        }
         if binding.song() != expected || !binding.settings.enabled {
             return Err("Нет включённой привязки для текущей композиции.");
         }
@@ -96,14 +116,12 @@ impl Plan {
         let offset = binding.settings.offset_ms;
         let (timeline, execution, continuous_cue) = match profile.mode {
             Mode::Automatic => {
-                let plan = KeyPlan::prepare_cancellable(
-                    review,
-                    &layout,
-                    vocal_frames,
-                    offset,
-                    profile.correction_ms,
-                    stop,
-                )?;
+                let plan = match automatic {
+                    Some(plan) => plan.place_vocal(vocal_frames, offset, profile.correction_ms, stop)?,
+                    None => KeyPlan::prepare_cancellable(
+                        review, &layout, vocal_frames, offset, profile.correction_ms, stop,
+                    )?,
+                };
                 let timeline = plan.timeline();
                 (
                     timeline,
@@ -382,15 +400,27 @@ pub fn arm_windows(
     }
     let captured = binding.clone();
     let observed = Arc::clone(&scan);
-    let reader = super::audio::prefetch::PrefetchedVocal::prepare_with_faults(
+    // The physical deadline/seek index needs only the immutable reviewed
+    // score. Build it on this owner while the existing PCM producer
+    // independently performs the full verified vocal scan and read-ahead.
+    let (reader, automatic) = super::audio::prefetch::PrefetchedVocal::prepare_alongside(
         move |stop| super::audio::analysis::Preparation::tracked(stop, &observed).open(captured),
         &cancel,
         faults.clone(),
+        || {
+            if profile.mode == Mode::Automatic {
+                KeyPlan::prepare_unplaced(review, &mapping.preparation(), &cancel)
+                    .map(Some)
+                    .map_err(str::to_owned)
+            } else {
+                Ok(None)
+            }
+        },
     )?;
     // The full PCM scan and initial read-ahead have succeeded. Do not
     // keep showing a stale scan while planning MIDI or opening devices.
     scan.clear();
-    let plan = Plan::prepare_cancellable(
+    let plan = Plan::prepare_with_automatic(
         expected,
         &binding,
         profile,
@@ -399,6 +429,7 @@ pub fn arm_windows(
         reader.frames(),
         &[],
         &cancel,
+        automatic,
     )?;
     plan.arm_with_faults(
         reader,

@@ -569,7 +569,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         && (acapella::Page::from_command(k).is_some() || (k == 13 && p.acapella_focus))
     {
         if app.book.dirty() {
-            return Err("Сохраните текущую редакцию композиции перед настройкой акапеллы.");
+            return Err("Сохраните текущую редакцию композиции перед настройкой исполнения.");
         }
         let mut panel = acapella::Panel::open(
             app.music_link,

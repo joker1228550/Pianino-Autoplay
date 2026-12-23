@@ -6,6 +6,7 @@ mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
+    configuration::{self, Access, SavedVocal},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
     midi_only::MidiCommands,
@@ -170,13 +171,16 @@ struct Controls {
     cue: bool,
     tracks: usize,
     saved_receipt: bool,
+    access: Access,
+    recovery_attention: bool,
 }
 
 impl Controls {
     fn navigation(self, command: usize) -> Option<Page> {
-        (self.mode == ControlMode::Idle)
-            .then(|| Page::from_command(command))
-            .flatten()
+        (self.mode == ControlMode::Idle
+            && (command != SHOW_CALIBRATION || self.access.profile_available()))
+        .then(|| Page::from_command(command))
+        .flatten()
     }
 
     fn enabled(self, key: usize) -> bool {
@@ -194,6 +198,24 @@ impl Controls {
             ControlMode::CableTest => matches!(key, BACK | CABLE_TEST),
             ControlMode::Live => matches!(key, BACK | LIVE_STOP),
             ControlMode::Idle => match key {
+                ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
+                ARM_MIDI => true,
+                SHOW_CALIBRATION | MODE | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
+                | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
+                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
+                | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
+                    if !self.access.profile_available() =>
+                {
+                    false
+                }
+                ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
+                | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS | TRACK_PREV | TRACK_NEXT
+                | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
+                    if !self.access.binding_available() =>
+                {
+                    false
+                }
+                PREVIEW if self.access.vocal_issue().is_some() => false,
                 RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN | OFFSET_UP
                 | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
                 SEEK_BACK | SEEK_FORWARD | PREVIEW_STOP => self.cue,
@@ -262,7 +284,8 @@ pub struct Panel {
     pub focus: usize,
     pub offset_step: OffsetStep,
     pub correction_step: OffsetStep,
-    song: SongIdentity,
+    song: Option<SongIdentity>,
+    vocal_access: Access,
     diagnostic_root: PathBuf,
     profiles: Profiles,
     bindings: Bindings,
@@ -300,16 +323,16 @@ impl Panel {
         mapping: keys::Mapping,
         ordinary_shortcuts: [u16; 3],
     ) -> Result<Self, &'static str> {
-        let (id, digest) =
-            link.ok_or("Откройте композицию из «Моя музыка», чтобы связать её с вокалом.")?;
+        let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let root = music::directory(ci)
             .ok_or("Папка музыки недоступна.")?
             .join("P09");
-        let song = SongIdentity { id, digest };
         let profiles = Profiles::new(&root);
         let bindings = Bindings::new(&root);
-        let saved_profile = profiles.load()?;
-        let saved_binding = bindings.load(song)?;
+        let records = SavedVocal::load(&root, song);
+        let saved_profile = records.profile;
+        let saved_binding = records.binding;
+        let vocal_access = records.access;
         let needs_relink = saved_binding.as_ref().is_some_and(Binding::needs_relink);
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
@@ -321,17 +344,22 @@ impl Panel {
             report: None,
             status: recovery_state
                 .message()
+                .or(vocal_access.vocal_issue())
                 .unwrap_or(if needs_relink {
                     PENDING_HINT
                 } else {
                     "Добавьте MP3, настройте голос и сохраните привязку и профиль."
                 })
                 .into(),
-            error: recovery_state != RecoveryState::Ready,
+            error: recovery_state != RecoveryState::Ready
+                || vocal_access
+                    .vocal_issue()
+                    .is_some_and(|issue| issue != configuration::NO_LINK),
             focus: if needs_relink { RELOCATE } else { ATTACH },
             offset_step: OffsetStep::default(),
             correction_step: OffsetStep::Fine,
             song,
+            vocal_access,
             diagnostic_root: root,
             profiles,
             bindings,
@@ -437,6 +465,8 @@ impl Panel {
             cue: self.report.is_some() || self.preview_status.is_some(),
             tracks: self.catalog.tracks.len(),
             saved_receipt: self.saved_receipt,
+            access: self.vocal_access,
+            recovery_attention: self.recovery_state != RecoveryState::Ready,
         }
     }
 
@@ -559,6 +589,9 @@ impl Panel {
         if self.uncertain_cleanup {
             return Err("Очистка прошлого сеанса не подтверждена.");
         }
+        if let Some(issue) = self.vocal_access.vocal_issue() {
+            return Err(issue);
+        }
         if self.track_changed() || self.profile_changed() {
             return Err("Сначала сохраните привязку и профиль.");
         }
@@ -600,6 +633,7 @@ impl Panel {
         if self.target.is_none() {
             return Err("Сначала выберите игровое окно.");
         }
+        self.review.midi()?;
         self.midi_commands.validate(&self.mapping.preparation())?;
         Ok(())
     }
@@ -686,7 +720,7 @@ impl Panel {
             .map_or(Ok(()), |s| Err(s.into()))
     }
 
-    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool, midi_only: bool) -> Result<(), String> {
         self.recovery_state = recovery::status(&self.diagnostic_root);
         if self.recovery_state == RecoveryState::Interrupted {
             if ci || self.uncertain_cleanup {
@@ -713,7 +747,11 @@ impl Panel {
             return Ok(());
         }
         self.require_recovered()?;
-        self.arm(hwnd, ci)
+        if midi_only {
+            self.arm_midi(hwnd, ci)
+        } else {
+            self.arm(hwnd, ci)
+        }
     }
 
     fn arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
@@ -749,7 +787,7 @@ impl Panel {
         let mut live_controls = controls::Strip::new(&target, self.mapping, self.profile.mode)?;
         let job = live::Job::start(live::Request {
             diagnostic_root: self.diagnostic_root.clone(),
-            expected: self.song,
+            expected: self.song.ok_or(configuration::NO_LINK)?,
             binding,
             profile: self.profile.clone(),
             review: Arc::clone(&self.review),
@@ -805,10 +843,7 @@ impl Panel {
             layout: self.mapping.preparation(),
             target,
             commands: self.midi_commands,
-            max_late_ms: self
-                .saved_profile
-                .as_ref()
-                .map_or_else(|| Profile::default().max_late_ms, |p| p.max_late_ms),
+            max_late_ms: configuration::midi_lateness(self.saved_profile.as_ref()),
             authorized: approved,
         })?;
         live_controls.attach_midi(job.ui_handle());
@@ -824,11 +859,11 @@ impl Panel {
     }
 
     pub fn track_changed(&self) -> bool {
-        self.binding != self.saved_binding
+        self.vocal_access.binding_available() && self.binding != self.saved_binding
     }
 
     pub fn profile_changed(&self) -> bool {
-        self.saved_profile.as_ref() != Some(&self.profile)
+        self.vocal_access.profile_available() && self.saved_profile.as_ref() != Some(&self.profile)
     }
 
     pub fn audio_availability(&self) -> (&'static str, bool) {
@@ -875,6 +910,9 @@ impl Panel {
         if let Some(message) = self.recovery_state.message() {
             self.status = message.into();
             self.error = true;
+        } else if let Some(issue) = self.vocal_access.vocal_issue() {
+            self.status = issue.into();
+            self.error = issue != configuration::NO_LINK;
         } else if self.binding.as_ref().is_some_and(Binding::needs_relink) {
             self.status = PENDING_HINT.into();
         }
@@ -1415,7 +1453,7 @@ impl Panel {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
                     return Ok(());
                 };
-                let song = self.song;
+                let song = self.song.ok_or(configuration::NO_LINK)?;
                 let settings = self
                     .binding
                     .as_ref()
@@ -1462,7 +1500,7 @@ impl Panel {
                     .get(self.track_cursor)
                     .cloned()
                     .ok_or("Нет выбранной дорожки.")?;
-                let song = self.song;
+                let song = self.song.ok_or(configuration::NO_LINK)?;
                 let settings = self
                     .binding
                     .as_ref()
@@ -1604,6 +1642,9 @@ impl Panel {
                     !self.profile.config.automatic_interaction
             }
             SAVE_TRACK => {
+                if let Some(issue) = self.vocal_access.binding_issue {
+                    return Err(issue.into());
+                }
                 match (&self.binding, &self.saved_binding) {
                     (Some(next), old) => self.bindings.save(next, old.as_ref())?,
                     (None, Some(old)) => self.bindings.remove(old)?,
@@ -1613,6 +1654,9 @@ impl Panel {
                 self.notice("Привязка сохранена. Исходные файлы не изменены.", false);
             }
             SAVE_PROFILE => {
+                if let Some(issue) = self.vocal_access.profile_issue {
+                    return Err(issue.into());
+                }
                 self.profiles
                     .save(&self.profile, self.saved_profile.as_ref())?;
                 self.saved_profile = Some(self.profile.clone());
@@ -1707,8 +1751,8 @@ impl Panel {
                     Ok(())
                 }
                 TARGET => self.select_target(ci),
-                ARM => self.recover_or_arm(hwnd, ci),
-                ARM_MIDI => self.arm_midi(hwnd, ci),
+                ARM => self.recover_or_arm(hwnd, ci, false),
+                ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
                 _ => Ok(()),
             };
@@ -1840,6 +1884,8 @@ mod control_tests {
             cue: false,
             tracks: 0,
             saved_receipt: false,
+            access: Access::default(),
+            recovery_attention: false,
         };
         assert_eq!(c.next(ATTACH, false), Some(SHOW_TRACKS));
         assert_eq!(c.next(ATTACH, true), Some(BACK));
@@ -1903,6 +1949,51 @@ mod control_tests {
     }
 
     #[test]
+    fn unreadable_vocal_records_cannot_block_midi_or_authorize_a_vocal_save() {
+        let mut controls = Controls {
+            page: Page::Settings,
+            mode: ControlMode::Idle,
+            track: false,
+            cue: false,
+            tracks: 0,
+            saved_receipt: false,
+            access: Access {
+                profile_issue: Some("damaged profile"),
+                binding_issue: Some(configuration::NO_LINK),
+            },
+            recovery_attention: false,
+        };
+        for key in [
+            ATTACH,
+            SHOW_TRACKS,
+            SAVE_TRACK,
+            SAVE_PROFILE,
+            MODE,
+            VOICE,
+            PREVIEW,
+            SHOW_CALIBRATION,
+        ] {
+            assert!(
+                !controls.enabled(key),
+                "unexpected vocal authority for {key}"
+            );
+        }
+        assert!(controls.enabled(SHOW_LIVE));
+        assert!(controls.enabled(TARGET));
+        assert_eq!(controls.navigation(SHOW_CALIBRATION), None);
+        assert_eq!(controls.navigation(SHOW_LIVE), Some(Page::Live));
+        controls.page = Page::Live;
+        assert!(!controls.enabled(ARM));
+        assert!(controls.enabled(ARM_MIDI));
+        controls.recovery_attention = true;
+        assert!(controls.enabled(ARM)); // recovery only, no vocal admission
+        assert!(controls.enabled(ARM_MIDI));
+        controls.mode = ControlMode::Locked;
+        assert!(!controls.enabled(ARM));
+        assert!(!controls.enabled(ARM_MIDI));
+    }
+
+    #[test]
     fn navigation_commands_only_change_pages_when_no_work_owns_the_panel() {
         let mut controls = Controls {
             page: Page::Settings,
@@ -1911,6 +2002,8 @@ mod control_tests {
             cue: false,
             tracks: 0,
             saved_receipt: false,
+            access: Access::default(),
+            recovery_attention: false,
         };
         for page in [Page::Settings, Page::Calibration, Page::Live, Page::Tracks] {
             controls.page = page;
