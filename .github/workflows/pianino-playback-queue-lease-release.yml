@@ -1,0 +1,46 @@
+name: Pianino T04/T13/T17 playback queue exact writer lease retirement
+on:
+  push:
+    branches: ['verification/playback-queue-lease-release-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatting and queue recovery, including real child termination
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all -- --check
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon queue:: -- --test-threads=8 | tee queue-lease.log
+          grep -F 'persisted_shuffle_restores_order_including_edits_made_while_shuffled ... ok' queue-lease.log
+          grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' queue-lease.log
+          if [ "${{ runner.os }}" = Linux ]; then
+            grep -F 'finished_transaction_unlocks_even_with_inherited_open_description ... ok' queue-lease.log
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: queue-lease-${{ matrix.os }}
+          path: rust/queue-lease.log
+          retention-days: 14

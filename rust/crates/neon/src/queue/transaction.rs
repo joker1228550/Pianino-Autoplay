@@ -46,6 +46,36 @@ pub(super) struct Lease {
     _file: File,
 }
 
+#[cfg(unix)]
+fn flock(file: &File, operation: std::ffi::c_int) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    unsafe extern "C" {
+        fn flock(fd: std::ffi::c_int, operation: std::ffi::c_int) -> std::ffi::c_int;
+    }
+    loop {
+        // SAFETY: the caller retains the owned file descriptor for this call.
+        if unsafe { flock(file.as_raw_fd(), operation) } == 0 {
+            return Ok(());
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() != ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Lease {
+    fn drop(&mut self) {
+        // flock is owned by the open file description, not the descriptor.
+        // A concurrent fork can temporarily inherit it even with CLOEXEC.
+        // Explicit unlock ends this completed transaction immediately,
+        // without waiting for inherited/duplicated descriptors to close.
+        // Only a successfully acquired Lease reaches this destructor.
+        let _ = flock(&self._file, 8); // LOCK_UN
+    }
+}
+
 impl Lease {
     pub(super) fn acquire(parent: &Path) -> Result<Self, &'static str> {
         ordinary_dir(parent)?;
@@ -79,15 +109,8 @@ impl Lease {
         }
         #[cfg(unix)]
         {
-            use std::os::fd::AsRawFd;
-            unsafe extern "C" {
-                fn flock(fd: std::ffi::c_int, operation: std::ffi::c_int) -> std::ffi::c_int;
-            }
-            // SAFETY: a live owned descriptor; LOCK_EX | LOCK_NB.
-            // The descriptor remains in the guard until the write ends.
-            if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
-                return Err(BUSY);
-            }
+            // LOCK_EX | LOCK_NB; the acquired guard owns the unlock.
+            flock(&file, 2 | 4).map_err(|_| BUSY)?;
         }
         #[cfg(not(any(unix, windows)))]
         return Err(IO);
@@ -229,4 +252,36 @@ fn sync_directory(path: &Path) -> Result<(), &'static str> {
 fn sync_directory(_: &Path) -> Result<(), &'static str> {
     // File data is synced above. Windows directory flush is not claimed.
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod lease_tests {
+    use super::*;
+
+    #[test]
+    fn finished_transaction_unlocks_even_with_inherited_open_description() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "pn-queue-inherited-lease-{}-{stamp}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let first = Lease::acquire(&directory).unwrap();
+        // dup and an inherited fork descriptor share the same open file
+        // description. Keep it alive past the actual owner's transaction.
+        let inherited = first._file.try_clone().unwrap();
+        assert_eq!(Lease::acquire(&directory).err(), Some(BUSY));
+        drop(first);
+        let second = Lease::acquire(&directory).unwrap();
+        assert_eq!(Lease::acquire(&directory).err(), Some(BUSY));
+        // Closing the old description must not unlock the new owner.
+        drop(inherited);
+        assert_eq!(Lease::acquire(&directory).err(), Some(BUSY));
+        drop(second);
+        drop(Lease::acquire(&directory).unwrap());
+        fs::remove_dir_all(directory).unwrap();
+    }
 }
