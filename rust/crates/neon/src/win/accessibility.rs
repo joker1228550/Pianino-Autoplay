@@ -148,7 +148,7 @@ pub fn capture(hwnd: Handle, app: &App) -> Frame {
     Frame(capture.then(|| scene::build(hwnd, app)))
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     let (mut kind, mut qualifier) = (0, 0);
@@ -158,7 +158,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         return;
     }
     let mut state = Published::default();
-    if !state.publish(frame.scene.clone()) {
+    if !state.publish(std::mem::take(&mut frame.scene)) {
         return;
     }
     let bridge = Arc::new(Bridge {
@@ -181,7 +181,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
     });
 }
 pub fn publish(hwnd: Handle, frame: Frame) {
-    let Some(frame) = frame.0 else {
+    let Some(mut frame) = frame.0 else {
         return;
     };
     RUNTIME.with(|slot| {
@@ -195,14 +195,15 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
-        let old = std::mem::take(&mut r.frame.scene);
-        if !state.publish(frame.scene.clone()) {
+        let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
+            r.retired
+                .extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
             return;
-        }
+        };
         let next = &state.scene;
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
@@ -223,13 +224,26 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         }
         // Animation positions, playhead frames, and hover are intentionally
         // absent. Only semantic values used by an assistive client raise events.
-        let old_nodes: BTreeMap<_, _> = old.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-        for node in &next.nodes {
-            let Some(&before) = old_nodes.get(node.id.as_str()) else {
+        let old_nodes = structural.then(|| {
+            old.nodes
+                .iter()
+                .map(|n| (n.id.as_str(), n))
+                .collect::<BTreeMap<_, _>>()
+        });
+        for (index, node) in next.nodes.iter().enumerate() {
+            let before = match &old_nodes {
+                Some(nodes) => nodes.get(node.id.as_str()).copied(),
+                None => old.nodes.get(index),
+            };
+            let Some(before) = before else {
                 continue;
             };
-            let Some(ticket) = state.ticket(&node.id) else {
+            let Some(serial) = state.serial_for(&node.id) else {
                 continue;
+            };
+            let ticket = || Ticket {
+                id: node.id.clone(),
+                serial,
             };
             if let (Some(before), Some(after)) = (&before.text, &node.text) {
                 for (event, changed) in [
@@ -240,7 +254,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     ),
                 ] {
                     if changed && r.events.len() < 128 {
-                        r.events.push(Event::Text(ticket.clone(), event));
+                        r.events.push(Event::Text(ticket(), event));
                     }
                 }
             }
@@ -270,7 +284,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             for (property, changed) in changes {
                 if changed && r.events.len() < 128 {
                     r.events.push(Event::Property(
-                        ticket.clone(),
+                        ticket(),
                         Box::new((before.clone(), node.clone())),
                         property,
                     ));
@@ -280,27 +294,23 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 && let Some(selected) = node.selected
                 && r.events.len() < 128
             {
-                r.events.push(Event::Selected(ticket, selected));
+                r.events.push(Event::Selected(ticket(), selected));
             }
         }
         if r.focus.as_ref().is_some_and(|t| state.resolve(t).is_none()) {
             r.focus = None;
         }
-        let live_serials: std::collections::BTreeSet<_> = next
-            .nodes
-            .iter()
-            .filter_map(|n| state.ticket(&n.id).map(|t| t.serial))
-            .collect();
-        let stale: Vec<_> = r
-            .objects
-            .keys()
-            .copied()
-            .filter(|serial| !live_serials.contains(serial))
-            .collect();
-        for serial in stale {
-            if let Some(p) = r.objects.remove(&serial) {
-                r.retired.push(p);
-            }
+        if structural {
+            // Only actual materialized providers can be retired.
+            let retired = &mut r.retired;
+            r.objects.retain(|_, ptr| {
+                if provider::is_live(*ptr, &state) {
+                    true
+                } else {
+                    retired.push(*ptr);
+                    false
+                }
+            });
         }
         r.frame = frame;
     });
@@ -331,9 +341,6 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     Some(result)
 }
 fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::Interface {
-    let Some(node) = bridge.lock().resolve(ticket).cloned() else {
-        return null_mut();
-    };
     RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return null_mut();
@@ -341,14 +348,45 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
         let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
             return null_mut();
         };
+        let state = bridge.lock();
+        let Some(node) = state.resolve(ticket) else {
+            return null_mut();
+        };
+        // Creation and retain are local; neither can re-enter the app.
         let ptr = *r
             .objects
             .entry(ticket.serial)
-            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), &node));
+            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), node));
         provider::retain(ptr, kind)
     })
 }
+// An unsuccessful initial wake must not leave a rejected command in
+// the owner's queue, even if a subsequent unrelated message arrives.
+fn enqueue_invoke(
+    pending: &mut VecDeque<Request>,
+    ticket: Ticket,
+    post: impl FnOnce() -> bool,
+) -> i32 {
+    if pending.len() >= 32 {
+        return ffi::REJECTED;
+    }
+    pending.push_back(Request {
+        ticket,
+        operation: actions::Operation::Invoke,
+        announced: false,
+    });
+    if post() {
+        ffi::OK
+    } else {
+        pending.pop_back();
+        ffi::UNAVAILABLE
+    }
+}
+
 fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) -> i32 {
+    if bridge.lock().resolve(&ticket).is_none() {
+        return ffi::UNAVAILABLE;
+    }
     if matches!(operation, actions::Operation::Focus) {
         if bridge.hwnd == 0 {
             return ffi::UNAVAILABLE;
@@ -372,32 +410,28 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
         }
     }
     if matches!(operation, actions::Operation::Invoke) {
-        let posted = RUNTIME.with(|slot| {
+        return RUNTIME.with(|slot| {
             let Ok(mut owner) = slot.try_borrow_mut() else {
-                return false;
+                return ffi::REJECTED;
             };
             let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, bridge)) else {
-                return false;
+                return ffi::UNAVAILABLE;
             };
-            if r.pending.len() >= 32 {
-                return false;
+            {
+                let state = bridge.lock();
+                let Some(node) = state.resolve(&ticket) else {
+                    return ffi::UNAVAILABLE;
+                };
+                let valid = actions::allowed(node, &operation);
+                if valid < 0 {
+                    return valid;
+                }
             }
-            r.pending.push_back(Request {
-                ticket,
-                operation,
-                announced: false,
-            });
-            true
+            enqueue_invoke(&mut r.pending, ticket, || {
+                // SAFETY: asynchronous post; no request pointer crosses.
+                unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 }
+            })
         });
-        if !posted {
-            return ffi::REJECTED;
-        }
-        // SAFETY: no raw request pointer crosses the message queue. Closing
-        // drains the owned queue, and the message merely wakes its owner.
-        if unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) } == 0 {
-            return ffi::UNAVAILABLE;
-        }
-        return ffi::OK;
     }
     // Synchronous focus/value/selection calls are already marshaled to the
     // owner STA. Refuse a reentrant mutation during an App borrow, never block.
@@ -448,13 +482,14 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
     let data = RUNTIME.with(|slot| {
         let r = slot.try_borrow().ok()?;
         let r = r.as_ref()?;
-        let node = r.bridge.lock().resolve(&request.ticket)?.clone();
-        Some((node, r.frame.commands.get(&request.ticket.id)?.clone()))
+        let state = r.bridge.lock();
+        let node = state.resolve(&request.ticket)?;
+        let valid = actions::allowed(node, &request.operation);
+        Some((valid, r.frame.commands.get(&request.ticket.id)?.clone()))
     });
-    let Some((node, command)) = data else {
+    let Some((valid, command)) = data else {
         return ffi::UNAVAILABLE;
     };
-    let valid = actions::allowed(&node, &request.operation);
     if valid < 0 {
         return valid;
     }
@@ -747,4 +782,43 @@ pub fn shutdown() {
     r.retired.extend(r.objects.into_values());
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
+}
+
+#[cfg(test)]
+mod owned_queue_tests {
+    use super::*;
+
+    fn ticket(serial: u32) -> Ticket {
+        Ticket {
+            id: "studio.play".into(),
+            serial,
+        }
+    }
+
+    #[test]
+    fn failed_initial_wake_cannot_leave_a_later_executable_invoke() {
+        let mut pending = VecDeque::new();
+        assert_eq!(enqueue_invoke(&mut pending, ticket(1), || true), ffi::OK);
+        assert_eq!(
+            enqueue_invoke(&mut pending, ticket(2), || false),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending.pop_front().unwrap().ticket, ticket(1));
+        assert!(pending.pop_front().is_none());
+        for serial in 1..=32 {
+            assert_eq!(
+                enqueue_invoke(&mut pending, ticket(serial), || true),
+                ffi::OK
+            );
+        }
+        assert_eq!(
+            enqueue_invoke(&mut pending, ticket(33), || panic!(
+                "full queue cannot post"
+            )),
+            ffi::REJECTED
+        );
+        assert_eq!(pending.len(), 32);
+        assert_eq!(pending.back().unwrap().ticket, ticket(32));
+    }
 }

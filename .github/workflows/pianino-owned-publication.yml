@@ -1,0 +1,63 @@
+name: Pianino exact owned UIA publication and rejected wake
+on:
+  push:
+    branches: ['verification/studio-accessibility-owned-publication-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format control
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  core:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact authority, ownership and actual stable publication comparison
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon accessibility::tests -- --test-threads=1 | tee owned-scene.log
+          grep -F 'owned_stable_publication_keeps_exact_original_authority_and_old_scene ... ok' owned-scene.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_owned_publication -- --ignored --nocapture 2>&1 | tee owned-measure.log
+          grep -E '^PN_OWNED_PUBLICATION .*exact=true' owned-measure.log
+          if [ "${{ runner.os }}" = Windows ]; then
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee owned-native.log
+            grep -F 'failed_initial_wake_cannot_leave_a_later_executable_invoke ... ok' owned-native.log
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-publication-${{ matrix.os }}
+          path: rust/owned-*.log
+          retention-days: 14
