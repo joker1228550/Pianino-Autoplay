@@ -259,7 +259,8 @@ class Proof(NativeProof):
             image_path=image.value, image_sha256=digest(Path(image.value).read_bytes()), argv=argv,
             cwd=str(self.exe.parent), bank_path=str(self.bank), profile_path=str(self.profile), local_app_data=str(local)))
         if self.client is None:
-            self.client = Client(self.output, self.evidence)
+            # Bootstrap compiles the managed probe; keep actual UIA calls at 12s.
+            self.client = Client(self.output, self.evidence, startup_timeout=45)
         self.call(label + "_bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
         self.call(label + "_controls", "invoke", id="home.controls")
         self.wait(lambda: self.metric(120) == 1, "update ordinary settings opened")

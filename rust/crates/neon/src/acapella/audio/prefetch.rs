@@ -4,7 +4,7 @@
 //! never waits for new PCM. A genuine underrun is a terminal error, not
 //! silence or a shifted MIDI clock.
 use super::{
-    BLOCK, VocalRead,
+    BLOCK, MAX_PERFORMANCE_FRAMES, VocalRead,
     fault::{Fault, FaultLog, Faults},
 };
 use std::{
@@ -106,7 +106,9 @@ fn produce<R: VocalRead>(
         }
     })?;
     let frames = reader.frames();
-    if frames == 0 {
+    // A malformed or excessive duration cannot start allocating or
+    // decoding PCM outside the same bound as the live transport.
+    if !(1..=MAX_PERFORMANCE_FRAMES).contains(&frames) {
         shared.faults.record(Fault::SourceInvariant);
         return Err(INVALID.into());
     }
@@ -475,6 +477,30 @@ mod tests {
             &AtomicBool::new(false),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn invalid_decoder_duration_is_refused_before_any_pcm_read() {
+        struct InvalidLength(u64);
+        impl VocalRead for InvalidLength {
+            fn frames(&self) -> u64 {
+                self.0
+            }
+            fn read_at(&mut self, _: u64, _: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+                panic!("invalid duration must never decode PCM")
+            }
+        }
+        for frames in [0, MAX_PERFORMANCE_FRAMES + 1, u64::MAX] {
+            let faults = FaultLog::default();
+            let result = PrefetchedVocal::prepare_with_faults(
+                move |_| Ok(InvalidLength(frames)),
+                &AtomicBool::new(false),
+                faults.clone(),
+            );
+            assert!(result.is_err());
+            assert!(faults.snapshot().contains(Fault::SourceInvariant));
+            assert!(!faults.snapshot().contains(Fault::Decoder));
+        }
     }
 
     #[test]

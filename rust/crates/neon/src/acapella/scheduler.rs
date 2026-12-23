@@ -481,6 +481,18 @@ impl Driver {
         Ok(())
     }
 
+    // A consumed frame clock cannot advance past its final frame.
+    // Waiting for another real-time hold or gap there would leave the
+    // session indefinitely alive with unfinished musical input.
+    fn wait_for_restore(&mut self, frame: u64) -> Result<(), String> {
+        if frame == self.duration() {
+            self.deadline_failed = true;
+            Err(LATE.into())
+        } else {
+            Ok(())
+        }
+    }
+
     fn advance_inner(
         &mut self,
         frame: u64,
@@ -513,7 +525,7 @@ impl Driver {
                     down: true,
                 };
                 if !self.ready(shift, clock()) {
-                    return Ok(());
+                    return self.wait_for_restore(frame);
                 }
                 self.deliver(shift, &clock, &mut emit)?;
                 self.restored += 1;
@@ -527,7 +539,7 @@ impl Driver {
                     down: true,
                 };
                 if !self.ready(edge, clock()) {
-                    return Ok(());
+                    return self.wait_for_restore(frame);
                 }
                 self.deliver(edge, &clock, &mut emit)?;
                 self.restore_notes &= !(1u64 << code);
@@ -567,6 +579,13 @@ impl Driver {
                 }
                 self.deliver(restore, &clock, &mut emit)?;
                 self.restored += 1;
+                count += 1;
+                // A restored Shift consumes the same physical dispatch
+                // budget as every other accepted edge in this poll.
+                if count >= MAX_DUE_EDGES {
+                    self.deadline_failed = true;
+                    return Err(LATE.into());
+                }
             }
             if !self.ready(e, clock()) {
                 break;
@@ -996,6 +1015,112 @@ mod tests {
         assert!(driver.stats().deadline_failed);
         driver.pause(201);
         assert!(driver.seek(0).is_err());
+    }
+
+    #[test]
+    fn restored_modifier_counts_against_the_absolute_poll_edge_budget() {
+        let mut edges = vec![deadline(0, SHIFT, true)];
+        for _ in 0..MAX_DUE_EDGES / 2 {
+            edges.push(deadline(10_000, 30, true));
+            edges.push(deadline(10_000, 30, false));
+        }
+        edges.push(deadline(20_000, SHIFT, false));
+        let mut driver = plan(&edges, 0, 0).driver(90).unwrap();
+        driver.pause(0);
+        driver.seek(441).unwrap();
+        driver.resume();
+        let clock = Cell::new(0);
+        let mut sent = Vec::new();
+        assert!(
+            driver
+                .advance(
+                    441,
+                    || {
+                        let now = clock.get() + 30;
+                        clock.set(now);
+                        now
+                    },
+                    |key, edge| {
+                        sent.push((key, edge));
+                        Ok(())
+                    },
+                )
+                .is_err()
+        );
+        assert_eq!(sent.len(), MAX_DUE_EDGES);
+        assert_eq!(sent[0], (PhysicalKey(u16::from(SHIFT)), Edge::Down));
+        assert_eq!(driver.stats().restored, 1);
+        assert!(driver.stats().deadline_failed);
+    }
+
+    #[test]
+    fn blocked_sustain_at_final_audio_frame_is_terminal_not_a_stuck_session() {
+        let edges = [deadline(0, 30, true), deadline(20_000, 30, false)];
+        let mut driver = KeyPlan::from_deadlines(&edges, 883, timing(), 883, 0, 0)
+            .unwrap()
+            .driver(20)
+            .unwrap();
+        driver.advance(0, || 100, |_, _| Ok(())).unwrap();
+        driver.pause(105);
+        driver.seek(800).unwrap();
+        driver.resume();
+        assert!(
+            driver
+                .advance(883, || 106, |_, _| panic!("blocked key gap"))
+                .is_err()
+        );
+        assert!(driver.stats().deadline_failed);
+        assert!(!driver.finished());
+    }
+
+    #[test]
+    fn thirty_minute_exact_clock_emits_all_edges_and_drains_both_track_tails() {
+        let mut edges = dense_seek_fixture(1800);
+        for edge in &mut edges {
+            edge.at_us *= 10;
+        }
+        let midi = 30 * 60 * u64::from(RATE);
+        let vocal = midi + 3 * u64::from(RATE);
+        for offset in [-5000, 5000] {
+            let prepared =
+                KeyPlan::from_deadlines(&edges, midi, timing(), vocal, offset, 0).unwrap();
+            let timeline = prepared.timeline();
+            let expected = prepared.events().to_vec();
+            let mut driver = prepared.driver(20).unwrap();
+            let mut observed = Vec::new();
+            let mut frame = 0;
+            for event in &expected {
+                if event.frame < frame {
+                    panic!("nonmonotonic exact plan");
+                }
+                frame = event.frame;
+                driver
+                    .advance(
+                        frame,
+                        || frame * 1000 / u64::from(RATE),
+                        |key, edge| {
+                            observed.push((key, edge));
+                            Ok(())
+                        },
+                    )
+                    .unwrap();
+            }
+            driver
+                .advance(
+                    timeline.duration(),
+                    || 1_900_000,
+                    |_, _| panic!("unexpected input after drain"),
+                )
+                .unwrap();
+            assert_eq!(observed.len(), expected.len());
+            for ((key, edge), expected) in observed.into_iter().zip(&expected) {
+                assert_eq!(key, PhysicalKey(u16::from(expected.code)));
+                assert_eq!(edge, if expected.down { Edge::Down } else { Edge::Up });
+            }
+            assert_eq!(driver.stats().delivered, expected.len());
+            assert_eq!(driver.stats().max_due_lag_frames, 0);
+            assert!(driver.finished());
+        }
     }
 
     #[test]

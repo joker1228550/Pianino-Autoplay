@@ -1,8 +1,9 @@
 name: Pianino P09 exact preparation and real compressed seek
 on:
   push:
-    branches: ['verification/p09-prepared-*', 'verification/midi-only-vocal-isolation-*', 'verification/p09-deadline-stream-*']
+    branches: ['verification/combined-verified-p09-runtime-20261223']
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

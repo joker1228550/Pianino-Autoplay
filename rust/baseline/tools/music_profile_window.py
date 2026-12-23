@@ -17,12 +17,13 @@ from browser_window import MAIN_CLASS
 from draft_profile_window import Proof as ProfileProof, Child
 from music_profile_fixture import create, digest, PROFILE
 from music_profile_receipt import (SCHEMA, SUBDIR, METRICS, FRAMES, sources, preview,
-    parent_files, inventory, package, verify, negative_controls)
+    parent_files, inventory, package, selection_state, verify, negative_controls)
 
 
 class Proof(ProfileProof):
     def __init__(self, exe, bank, midi, output, commit):
         super().__init__(exe, bank, midi, output, commit, subdir=SUBDIR, schema=SCHEMA, source_names=sources())
+        self.evidence["selection_barriers"] = []
 
     def fixture_command(self, label, *args):
         stdout, stderr = self.output/(label + ".stdout.txt"), self.output/(label + ".stderr.txt")
@@ -37,7 +38,7 @@ class Proof(ProfileProof):
             raw = path.read_bytes()
             row = dict(file=path.name, bytes=len(raw), sha256=digest(raw))
             self.evidence["files"].append(row); descriptors.append(row)
-        self.evidence["fixture_commands"].append(dict(mode=args[0], pid=child.pid, exit=code,
+        self.evidence["fixture_commands"].append(dict(mode=args[0], argv=[str(self.worker), *map(str, args)], pid=child.pid, exit=code,
             worker_sha256=self.evidence["worker_sha256"], stdout=descriptors[0], stderr=descriptors[1]))
         require(code == 0 and stderr.read_bytes() == b"", "production music fixture command refused")
         return stdout.read_bytes()
@@ -78,6 +79,27 @@ class Proof(ProfileProof):
         if self.client is None:
             self.client = Client(self.output, self.evidence)
         self.call(label + "_bind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+
+    def selection(self, label, identity, next_id, paths=None):
+        # Invoke is asynchronous. Wait for the real panel owner revision
+        # and a fresh next-action provider; never replay an accepted Invoke.
+        before = self.metric(857)
+        self.invoke(label, identity)
+        self.wait(lambda: self.metric(857) == before + 1 and self.metric(850) == 1
+                  and self.metric(852) == 0, "music selection " + label, 15)
+        for attempt in range(12):
+            reply = self.call(f"{label}_barrier_{attempt}", "snapshot")
+            try:
+                nodes = tree(reply["result"], self.process.pid)
+                selection_state(nodes, next_id, paths or {})
+                break
+            except (ValueError, KeyError):
+                if attempt == 11: raise
+                time.sleep(.025)
+        require(self.metric(857) == before + 1, "music owner changed during selection observation")
+        self.evidence["selection_barriers"].append(dict(action=label, before=before,
+            after=before+1, command=len(self.evidence["commands"]), process=self.label,
+            pid=self.process.pid, hwnd=int(self.hwnd)))
 
     def observe(self, step, expected=None, check=None):
         if expected:
@@ -162,9 +184,15 @@ class Proof(ProfileProof):
         self.launch_parent(work/"parent", "parent", fixture=fixture)
         shutil.copytree(self.work/"Local", self.output/"parents/before")
         self.observe("home", {315: 1})
-        for label, identity in (("open_import", "home.import"), ("stock", "import.stock"), ("music", "import.music"),
-            ("source", "import.source"), ("local", "import.music.local"), ("destination", "import.destination")):
-            self.invoke(label, identity)
+        self.selection("open_import", "home.import", "import.stock")
+        self.selection("stock", "import.stock", "import.music")
+        self.selection("music", "import.music", "import.source",
+                       {"import.source": None, "import.music.local": None, "import.destination": None})
+        self.selection("source", "import.source", "import.music.local", {"import.source": app})
+        self.selection("local", "import.music.local", "import.destination",
+                       {"import.source": app, "import.music.local": local})
+        self.selection("destination", "import.destination", "import.proceed",
+                       {"import.source": app, "import.music.local": local, "import.destination": self.destination})
         self.observe("selected", {892: 1, 852: 0, 893: 0})
         self.invoke("preview_cancel", "import.proceed")
         self.observe("preview_cancel", {852: 0, 893: 1}, lambda nodes: nodes.get("import.proceed", {}).get("name") == "Создать копию")
@@ -208,8 +236,10 @@ class Proof(ProfileProof):
         moved = work/"музыкальная-копия-Ω"
         legacy.rename(moved)
         self.evidence["package_relocated"] = True
-        self.invoke("package_mode", "import.music.package")
-        self.invoke("package_source", "import.source")
+        self.selection("package_mode", "import.music.package", "import.source",
+                       {"import.source": None, "import.destination": self.destination})
+        self.selection("package_source", "import.source", "import.proceed",
+                       {"import.source": fixture/"Package", "import.destination": self.destination})
         self.observe("package_selected", {892: 1, 893: 0, 894: 0})
         self.invoke("package_preview", "import.proceed")
         self.observe("package_preview", {852: 0, 893: 1}, lambda nodes: nodes.get("import.proceed", {}).get("name") == "Создать копию")
@@ -231,9 +261,11 @@ class Proof(ProfileProof):
         shutil.rmtree(fixture)
         self.evidence["sources_unavailable"] = not fixture.exists()
         self.launch_parent(work/"restart", "restart", saved=moved)
-        for label, identity in (("restart_import", "home.import"), ("restart_stock", "import.stock"),
-            ("restart_music", "import.music"), ("inspect_saved", "import.open")):
-            self.invoke(label, identity)
+        self.selection("restart_import", "home.import", "import.stock")
+        self.selection("restart_stock", "import.stock", "import.music")
+        self.selection("restart_music", "import.music", "import.open",
+                       {"import.source": None, "import.music.local": None, "import.destination": None})
+        self.invoke("inspect_saved", "import.open")
         self.observe("restart_ready", {852: 0, 855: 0, 894: 1}, lambda nodes: nodes.get("import.open", {}).get("enabled", False))
         self.open_child("restart-child", "open_restart")
         self.observe("restart_empty", {315: 1})

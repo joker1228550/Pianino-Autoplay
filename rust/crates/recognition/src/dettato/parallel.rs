@@ -120,6 +120,9 @@ pub(super) fn blocks<T: Send>(
     {
         return Err(super::INVALID.into());
     }
+    // Explicit internal callers must not bypass a smaller job budget.
+    // Keep the existing requested geometry when no scope was imposed.
+    let count = count.min(LIMIT.get().unwrap_or(MAX_WORKERS));
     let units = data.len() / stride;
     if count == 1 || units == 1 {
         return work(0, data);
@@ -130,7 +133,12 @@ pub(super) fn blocks<T: Send>(
         let mut result = Ok(());
         for (index, block) in data.chunks_mut(chunk * stride).enumerate() {
             let work = &work;
-            match thread::Builder::new().spawn_scoped(scope, move || work(index * chunk, block)) {
+            match thread::Builder::new().spawn_scoped(scope, move || {
+                // A thread-local job limit is not inherited by a new OS
+                // thread. This worker already owns one slot from the
+                // parent partition. Any nested operation must reuse it.
+                limited(1, || work(index * chunk, block))
+            }) {
                 Ok(job) => jobs.push(job),
                 Err(_) => {
                     result = Err("Не удалось создать поток Dettato".into());
@@ -174,6 +182,70 @@ mod tests {
         for invalid in [0, 9] {
             assert!(limited(invalid, || Ok(())).is_err());
         }
+    }
+
+    #[test]
+    fn nested_partitions_cannot_escape_an_explicit_task_worker_budget() {
+        let original = worker_cap();
+        let mut values = [0usize; 24];
+        let outer = AtomicUsize::new(0);
+        let inner = AtomicUsize::new(0);
+        limited(2, || {
+            blocks(&mut values, 1, 4, |first, rows| {
+                outer.fetch_add(1, Ordering::AcqRel);
+                assert_eq!(worker_cap(), 1);
+                let owner = thread::current().id();
+                blocks(rows, 1, 4, |offset, rows| {
+                    inner.fetch_add(1, Ordering::AcqRel);
+                    assert_eq!(thread::current().id(), owner);
+                    assert_eq!(offset, 0);
+                    for (i, row) in rows.iter_mut().enumerate() {
+                        *row = first + i;
+                    }
+                    Ok(())
+                })
+            })
+        })
+        .unwrap();
+        assert_eq!(outer.load(Ordering::Acquire), 2);
+        assert_eq!(inner.load(Ordering::Acquire), 2);
+        assert_eq!(values, std::array::from_fn(|i| i));
+        assert_eq!(worker_cap(), original);
+        let owner = thread::current().id();
+        limited(1, || {
+            blocks(&mut values, 1, 4, |first, rows| {
+                assert_eq!(thread::current().id(), owner);
+                assert_eq!(first, 0);
+                assert_eq!(rows.len(), 24);
+                assert_eq!(worker_cap(), 1);
+                Ok(())
+            })
+        })
+        .unwrap();
+        assert_eq!(worker_cap(), original);
+    }
+
+    #[test]
+    fn scoped_nested_failures_join_all_started_partitions_and_restore_owner_limit() {
+        let original = worker_cap();
+        let mut values = [0; 12];
+        let visited = AtomicUsize::new(0);
+        let error = limited(3, || {
+            blocks(&mut values, 1, 4, |first, rows| {
+                visited.fetch_add(1, Ordering::AcqRel);
+                blocks(rows, 1, 4, |_, _| {
+                    assert_eq!(worker_cap(), 1);
+                    if first == 0 {
+                        return Err("nested failure".into());
+                    }
+                    Ok(())
+                })
+            })
+        })
+        .unwrap_err();
+        assert_eq!(visited.load(Ordering::Acquire), 3);
+        assert_eq!(error, "nested failure");
+        assert_eq!(worker_cap(), original);
     }
 
     #[test]

@@ -4,7 +4,7 @@ from collections import Counter
 from copy import deepcopy
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import struct
 import tempfile
@@ -132,6 +132,62 @@ def package(root, mode, favorite):
     return value, retained
 
 
+def selection_state(nodes, next_id, paths):
+    next_node = nodes[next_id]
+    require(next_node["enabled"] and not next_node["offscreen"] and 10000 in next_node["patterns"],
+            "music next ordinary action not published: " + next_id)
+    for identity, expected in paths.items():
+        help_text = nodes[identity]["help"]
+        if expected is None:
+            require(help_text == "Папка не выбрана", "music unexpected previous folder")
+        else:
+            require(isinstance(help_text, str) and PureWindowsPath(help_text) == PureWindowsPath(expected),
+                    "music selected folder differs: " + identity)
+
+
+def selection_boundaries(report, commands, replies, owners):
+    fixtures = report["fixture_commands"]
+    require(len(fixtures) == 2 and [len(x.get("argv", [])) for x in fixtures] == [4, 6],
+            "music fixture argv missing")
+    preview_args, export_args = (row["argv"] for row in fixtures)
+    require(preview_args[1] == "--preview-legacy-music" and export_args[1] == "--export-legacy-music"
+            and preview_args[2:4] == export_args[2:4], "music inconsistent fixture input folders")
+    app, local = map(PureWindowsPath, preview_args[2:4])
+    require(app.is_absolute() and local == app.parent/"Local" and app.name == "App"
+            and app.parent.name == "sources"
+            and PureWindowsPath(export_args[5]) == app.parent/"Package", "music fixture paths differ")
+    destination = app.parent.parent/"destination"
+    expected = (
+        ("open_import", "import.stock", {}),
+        ("stock", "import.music", {}),
+        ("music", "import.source", {"import.source": None, "import.music.local": None, "import.destination": None}),
+        ("source", "import.music.local", {"import.source": app}),
+        ("local", "import.destination", {"import.source": app, "import.music.local": local}),
+        ("destination", "import.proceed", {"import.source": app, "import.music.local": local, "import.destination": destination}),
+        ("package_mode", "import.source", {"import.source": None, "import.destination": destination}),
+        ("package_source", "import.proceed", {"import.source": app.parent/"Package", "import.destination": destination}),
+        ("restart_import", "import.stock", {}),
+        ("restart_stock", "import.music", {}),
+        ("restart_music", "import.open", {"import.source": None, "import.music.local": None, "import.destination": None}),
+    )
+    boundaries = report.get("selection_barriers", [])
+    require(len(boundaries) == len(expected), "music selection barriers missing")
+    ordinals = {row["label"]: i for i,row in enumerate(commands, 1)}
+    action_labels = [row[0] for row in action_contract()]
+    for barrier, (label, next_id, paths) in zip(boundaries, expected):
+        index, before, after = (barrier.get(k) for k in ("command", "before", "after"))
+        owner = owners[3 if label.startswith("restart_") else 0]
+        next_label = action_labels[action_labels.index(label)+1]
+        require(barrier.get("action") == label and barrier.get("process") == owner["label"]
+                and barrier.get("pid") == owner["pid"] and barrier.get("hwnd") == owner["hwnd"]
+                and type(before) is int and before >= 0 and type(after) is int and after == before+1
+                and type(index) is int and ordinals[label] < index < ordinals[next_label]
+                and commands[index-1]["request"] == dict(op="snapshot")
+                and commands[index-1]["label"].startswith(label + "_barrier_"),
+                "music actual selection boundary")
+        selection_state(tree(replies[index]["result"], owner["pid"]), next_id, paths)
+
+
 def action_contract():
     actions = []
     def add(label, identity, op="invoke"):
@@ -218,6 +274,7 @@ def verify(path, exe, worker, commit):
     bindings = [row["request"] for row in commands if row["request"]["op"] == "bind"]
     require(bindings == [dict(op="bind", pid=owners[i]["pid"], hwnd=owners[i]["hwnd"]) for i in (0, 1, 0, 2, 0, 3, 4, 3)],
             "music actual UIA HWND bindings")
+    selection_boundaries(report, commands, replies, owners)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "music observation coverage")
     snapshots = {}
@@ -322,7 +379,10 @@ def negative_controls(path, exe, worker, commit):
     mutations = (lambda v: v.update(production_acceptance=True), lambda v: v.update(lease={}),
         lambda v: v["observations"][0]["values"].update({"43": 1}),
         lambda v: v["observations"][2]["values"].update({"893": 0}),
-        lambda v: v["captures"][0].update(pid=0), lambda v: v.update(destination_after_cancel={"unexpected": {}}))
+        lambda v: v["captures"][0].update(pid=0), lambda v: v.update(destination_after_cancel={"unexpected": {}}),
+        lambda v: v["selection_barriers"].pop(),
+        lambda v: v["selection_barriers"][2].update(after=0),
+        lambda v: v["fixture_commands"][1]["argv"].__setitem__(5, "C:/wrong/Package"))
     rejected = 0
     try:
         for mutate in mutations:
