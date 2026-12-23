@@ -54,6 +54,10 @@ jobs:
           mkdir -p p09-prepared-evidence
           git rev-parse HEAD > p09-prepared-evidence/commit.txt
           cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1 | tee p09-prepared-evidence/p09-core.log
+          grep -F 'lazy_history_and_skipped_prefix_keep_exact_final_ring ... ok' p09-prepared-evidence/p09-core.log
+          grep -F 'long_forward_seek_decodes_every_frame_but_copies_only_useful_pcm ... ok' p09-prepared-evidence/p09-core.log
+          cargo test --release --frozen -p pianino-neon --lib measured_discarded_pcm_history -- --ignored --nocapture --test-threads=1 | tee p09-prepared-evidence/cold-seek.log
+          grep -q 'PN_P09_COLD_HISTORY_RESULT pairs=5 decoded=79380000 old_copied=79380000 new_copied=524288 .*pcm_exact=true' p09-prepared-evidence/cold-seek.log
           cargo test --release --frozen -p pianino-neon --lib manual:: -- --test-threads=1 | tee p09-prepared-evidence/manual.log
           cargo test --release --frozen -p pianino-neon --lib measured_exact_recent_ogg_seek -- --ignored --nocapture --test-threads=1 | tee p09-prepared-evidence/recent-seek.log
           grep -q '^PN_P09_RECENT_SEEK_RESULT .*pcm_exact=true' p09-prepared-evidence/recent-seek.log

@@ -146,7 +146,12 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
         &self.report
     }
 
-    fn consume(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<(), String> {
+    fn consume(
+        &mut self,
+        dst: &mut [i16],
+        retain_from: u64,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         let decoder = self.decoder.as_mut().ok_or("Декодер ещё не открыт.")?;
         let mut written = 0;
         while written < dst.len() {
@@ -168,7 +173,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             }
         }
         if let Some(history) = &mut self.history {
-            history.append(start, dst)?;
+            history.append(start, dst, retain_from)?;
         }
         Ok(())
     }
@@ -210,13 +215,14 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             self.position = 0;
         }
         if self.position < next {
+            let retain_from = self.history.as_ref().map_or(0, |h| h.floor_for(next));
             let mut skip = [0; BLOCK];
             while self.position < next {
                 let n = (next - self.position).min(BLOCK as u64) as usize;
-                self.consume(&mut skip[..n], stop)?;
+                self.consume(&mut skip[..n], retain_from, stop)?;
             }
         }
-        self.consume(&mut dst[cached..count], stop)?;
+        self.consume(&mut dst[cached..count], 0, stop)?;
         check(stop)?;
         Ok(count)
     }
@@ -518,6 +524,52 @@ mod tests {
         assert!(source.read_at(600_000, &mut out, &stop).is_err());
         assert!(source.history.is_none());
         assert!(out.iter().all(|&sample| sample == 0));
+    }
+
+    #[test]
+    fn long_forward_seek_decodes_every_frame_but_copies_only_useful_pcm() {
+        let stop = AtomicBool::new(false);
+        let samples: Vec<i16> = (0..2_000_000).map(|i| (i * 73) as i16).collect();
+        let report = analyze_report(&mut mock(&samples), &stop).unwrap();
+        let mut source = ExactStream::from_verified_report(
+            |_: &AtomicBool| Ok(Mock {
+                samples: &samples,
+                position: 0,
+                chunk: 173,
+            }),
+            report.clone(),
+            &stop,
+        )
+        .unwrap()
+        .with_recent_seek_cache()
+        .unwrap();
+        assert_eq!(source.history.as_ref().unwrap().allocated(), 0);
+        let mut out = [0; BLOCK];
+        let target = 1_900_003;
+        assert_eq!(source.read_at(target, &mut out, &stop).unwrap(), BLOCK);
+        assert_eq!(out, samples[target as usize..target as usize + BLOCK]);
+        assert_eq!(source.decoder.as_ref().unwrap().position, target as usize + BLOCK);
+        let history = source.history.as_ref().unwrap();
+        assert_eq!(history.retained(), 524_288);
+        assert_eq!(history.copied(), 524_288 + BLOCK as u64);
+        let first = target + BLOCK as u64 - 524_288;
+        assert_eq!(source.read_at(first, &mut out, &stop).unwrap(), BLOCK);
+        assert_eq!(out, samples[first as usize..first as usize + BLOCK]);
+
+        // Even discarded prefix PCM must be decoded and checked. A short
+        // source fails before the target and leaves no cache or partial PCM.
+        let mut short = ExactStream::from_verified_report(
+            |_: &AtomicBool| Ok(mock(&samples[..700_000])),
+            report,
+            &stop,
+        )
+        .unwrap()
+        .with_recent_seek_cache()
+        .unwrap();
+        out.fill(99);
+        assert!(short.read_at(target, &mut out, &stop).is_err());
+        assert_eq!(out, [0; BLOCK]);
+        assert!(short.history.is_none() && short.decoder.is_none());
     }
 
     #[test]
