@@ -92,7 +92,11 @@ pub(super) struct LayoutGuard;
 
 impl LayoutGuard {
     pub(super) fn enter() -> Option<Self> {
-        (!LAYOUT.replace(true)).then_some(Self)
+        if LAYOUT.replace(true) {
+            None
+        } else {
+            Some(Self)
+        }
     }
 }
 
