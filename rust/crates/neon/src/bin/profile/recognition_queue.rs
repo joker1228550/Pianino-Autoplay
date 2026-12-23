@@ -123,7 +123,9 @@ const MAX_WAV: u64 = 512 * 1024 * 1024;
 const MAX_MIDI: u64 = 32 * 1024 * 1024;
 const MAX_JOBS: usize = 128;
 const MAX_ATTEMPTS: u32 = 64;
-const MAX_RUNTIME: Duration = Duration::from_secs(1800);
+#[path = "recognition_runtime.rs"]
+mod runtime;
+use runtime::Runtime;
 type Digest = [u8; 32];
 type Result<T> = std::result::Result<T, String>;
 
@@ -2105,7 +2107,7 @@ fn run_context(
         n,
         engine,
         |job, _| job.input(),
-        |job, bytes, stop| work(job, bytes, stop),
+        |job, bytes, stop, _| work(job, bytes, stop),
     )
 }
 
@@ -2116,6 +2118,18 @@ fn run_verified_context(
     engine: EngineKind,
     work: impl FnOnce(&Job, &mut VerifiedReader<fs::File>, &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
+    run_verified_context_with_runtime(root, id, n, engine, |job, input, stop, _| {
+        work(job, input, stop)
+    })
+}
+
+fn run_verified_context_with_runtime(
+    root: &Path,
+    id: &str,
+    n: u32,
+    engine: EngineKind,
+    work: impl FnOnce(&Job, &mut VerifiedReader<fs::File>, &AtomicBool, &Runtime) -> Analysis,
+) -> Result<Phase> {
     run_context_with(root, id, n, engine, Job::verified_input_cancellable, work)
 }
 
@@ -2125,7 +2139,7 @@ fn run_context_with<T>(
     n: u32,
     engine: EngineKind,
     load: impl FnOnce(&Job, &AtomicBool) -> Result<T>,
-    work: impl FnOnce(&Job, &mut T, &AtomicBool) -> Analysis,
+    work: impl FnOnce(&Job, &mut T, &AtomicBool, &Runtime) -> Analysis,
 ) -> Result<Phase> {
     let queue = Queue::open(root)?;
     if queue.engine != engine {
@@ -2145,14 +2159,14 @@ fn run_context_with<T>(
     }
     let stop = AtomicBool::new(false);
     let timed_out = AtomicBool::new(false);
-    let started = std::sync::OnceLock::<Instant>::new();
+    let runtime = Runtime::new(engine == EngineKind::Dettato);
     let result = std::thread::scope(|scope| -> Result<Option<Analysis>> {
         let (done, receiver) = mpsc::channel::<()>();
         scope.spawn({
             let attempt = &attempt;
             let stop = &stop;
             let timed_out = &timed_out;
-            let started = &started;
+            let runtime = &runtime;
             move || {
                 // The same cancellation owner covers preparation and
                 // inference. The model-runtime deadline begins only at
@@ -2164,7 +2178,7 @@ fn run_context_with<T>(
                         stop.store(true, Ordering::Release);
                         break;
                     }
-                    if started.get().is_some_and(|at| at.elapsed() >= MAX_RUNTIME) {
+                    if runtime.expired() {
                         timed_out.store(true, Ordering::Release);
                         stop.store(true, Ordering::Release);
                         break;
@@ -2184,10 +2198,16 @@ fn run_context_with<T>(
             }
             let input = loaded?;
             attempt.mark("started")?;
-            started.set(Instant::now()).map_err(|_| BAD)?;
+            runtime.start();
             input
         };
-        let result = work(&job, &mut input, &stop);
+        let result = work(&job, &mut input, &stop, &runtime);
+        // Close the clock at the actual inference boundary. A late timer
+        // tick cannot convert a timely completion into a timeout.
+        if runtime.finish() {
+            timed_out.store(true, Ordering::Release);
+            stop.store(true, Ordering::Release);
+        }
         drop(input);
         let _ = done.send(());
         Ok(Some(result))
