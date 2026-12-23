@@ -1,0 +1,53 @@
+name: Pianino T18/T34 scoped CPU worker budget and current runtime
+on:
+  push:
+    branches: ['verification/dettato-scoped-worker-budget-20261223']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact runtime watchdog, queue transitions and format
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/scoped-workers.log"
+          grep -F 'nested_partitions_cannot_escape_an_explicit_task_worker_budget ... ok' "$RUNNER_TEMP/scoped-workers.log"
+          grep -F 'scoped_nested_failures_join_all_started_partitions_and_restore_owner_limit ... ok' "$RUNNER_TEMP/scoped-workers.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::runtime::tests:: | tee "$RUNNER_TEMP/runtime-tests.log"
+          grep -F 'actual_new_contexts_extend_idle_but_not_absolute_bound ... ok' "$RUNNER_TEMP/runtime-tests.log"
+          grep -F 'restored_duplicate_skipped_and_changed_total_cannot_extend_deadline ... ok' "$RUNNER_TEMP/runtime-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue::tests:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: scoped-worker-budget-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/scoped-workers.log
+            ${{ runner.temp }}/runtime-tests.log
+          retention-days: 14
