@@ -5,6 +5,7 @@ on:
     branches:
       - 'verification/recognition-link-intake-20261222'
       - 'implementation/neon-studio-20261207'
+      - 'verification/all-open-tz-owner-complement-20261223'
     paths:
       - 'rust/crates/output/src/wasapi/media/**'
       - 'rust/crates/neon/src/network/**'

@@ -2,7 +2,7 @@ name: Pianino exact streamed queue and large-source A/B
 
 on:
   push:
-    branches: ['verification/recognition-streamed-queue-20261222']
+    branches: ['verification/recognition-streamed-queue-20261222', 'verification/all-open-tz-owner-complement-20261223']
   workflow_dispatch:
 
 permissions:

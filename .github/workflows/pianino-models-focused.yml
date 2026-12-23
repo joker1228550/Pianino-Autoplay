@@ -2,9 +2,7 @@ name: Pianino signed models focused
 
 on:
   push:
-    branches-ignore:
-      - 'verification/clean-build-*'
-      - 'verification/update-channel-*'
+    branches: ['verification/all-open-tz-owner-complement-20261223']
     paths:
       - .github/workflows/pianino-models-focused.yml
       - .github/actions/pinned-public-source/**

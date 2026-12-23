@@ -1,7 +1,7 @@
 name: Pianino manual feedback native check
 on:
   push:
-    branches: ['verification/manual-feedback-*']
+    branches: ['verification/manual-feedback-*', 'verification/all-open-tz-owner-complement-20261223']
 permissions:
   contents: read
 concurrency:

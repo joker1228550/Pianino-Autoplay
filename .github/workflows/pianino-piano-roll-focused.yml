@@ -2,7 +2,7 @@ name: Pianino piano roll focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-owner-complement-20261223']
     paths:
       - .github/workflows/pianino-piano-roll-focused.yml
       - rust/baseline/tools/piano_roll_*.py
