@@ -85,7 +85,8 @@ fn current(bridge: &Arc<Bridge>, ticket: &Ticket) -> bool {
     ticket.id == "pianino.studio"
         && RUNTIME.with(|slot| {
             slot.try_borrow().ok().is_some_and(|slot| {
-                slot.as_ref().is_some_and(|r| Arc::ptr_eq(&r.bridge, bridge))
+                slot.as_ref()
+                    .is_some_and(|r| Arc::ptr_eq(&r.bridge, bridge))
             })
         })
         && bridge.lock().resolve(ticket).is_some()
@@ -103,7 +104,10 @@ fn lookup(bridge: &Arc<Bridge>, ticket: &Ticket) -> Option<Rc<NativeRef>> {
 fn install(bridge: &Arc<Bridge>, ticket: &Ticket, provider: Rc<NativeRef>) -> bool {
     let (changed, previous) = HOST.with(|slot| {
         let mut slot = slot.borrow_mut();
-        if slot.as_ref().is_some_and(|entry| entry.matches(bridge, ticket)) {
+        if slot
+            .as_ref()
+            .is_some_and(|entry| entry.matches(bridge, ticket))
+        {
             // A reentrant factory may already have installed a reference.
             return (false, None);
         }
@@ -198,7 +202,11 @@ mod tests {
         n
     }
 
-    static VT: UnknownVtable = UnknownVtable { query, add, release };
+    static VT: UnknownVtable = UnknownVtable {
+        query,
+        add,
+        release,
+    };
 
     fn owner(hwnd: Handle) -> Arc<Bridge> {
         Arc::new(Bridge {
@@ -216,9 +224,18 @@ mod tests {
         clear();
         let bridge = owner(17);
         let other = owner(17);
-        let root = Ticket { id: "pianino.studio".into(), serial: 1 };
-        let later = Ticket { serial: 2, ..root.clone() };
-        let mut fake = Fake { vtable: &VT, refs: Cell::new(1) };
+        let root = Ticket {
+            id: "pianino.studio".into(),
+            serial: 1,
+        };
+        let later = Ticket {
+            serial: 2,
+            ..root.clone()
+        };
+        let mut fake = Fake {
+            vtable: &VT,
+            refs: Cell::new(1),
+        };
         let ptr = NonNull::new((&mut fake as *mut Fake).cast()).unwrap();
         let native = Rc::new(NativeRef(ptr));
         assert!(install(&bridge, &root, native.clone()));
