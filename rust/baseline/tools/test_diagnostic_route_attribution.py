@@ -1,6 +1,7 @@
 import copy
 import unittest
-from diagnostic_route_attribution import PHASES, COUNT, check_phases, summarize
+from diagnostic_route_attribution import (PHASES, COUNT, check_phases, summarize,
+    KNOWN_TYPES, calibrated_types, named_delta, route_plan, ISOLATION_ARMS)
 
 
 def fixture():
@@ -25,6 +26,42 @@ def fixture():
 
 
 class RouteControls(unittest.TestCase):
+    def test_isolation_arms_keep_native_modal_and_distinguish_bind_search_invoke(self):
+        self.assertEqual(len(ISOLATION_ARMS), 6)
+        self.assertFalse(route_plan("native")["client"])
+        bind = route_plan("bind-native")
+        self.assertTrue(bind["client"] and bind["rebind"])
+        self.assertFalse(bind["search"] or bind["invoke"] or bind["child"])
+        search = route_plan("search-uia")
+        self.assertTrue(search["search"])
+        self.assertFalse(search["invoke"])
+        invoke = route_plan("invoke-uia")
+        self.assertTrue(invoke["invoke"])
+        self.assertFalse(invoke["search"])
+        reuse = route_plan("main-uia-reuse")
+        self.assertTrue(reuse["search"] and reuse["invoke"])
+        self.assertFalse(reuse["rebind"])
+        self.assertTrue(route_plan("main-uia")["rebind"])
+        self.assertTrue(route_plan("full-uia")["child"])
+        with self.assertRaises(ValueError):
+            route_plan("unknown")
+
+    def test_known_objects_map_only_calibrated_types_and_refuse_ambiguous_inputs(self):
+        proof = dict(status="observed", types={name: i+18 for i, name in enumerate(KNOWN_TYPES)})
+        self.assertEqual(named_delta({"18": 7, "999": -2}, proof),
+                         {"Event": 7, "unclassified-999": -2})
+        self.assertIsNone(named_delta(None, proof))
+        for change in (lambda p:p.update(status="unavailable"),
+                       lambda p:p["types"].pop("Event"),
+                       lambda p:p["types"].update(Event=p["types"]["Thread"]),
+                       lambda p:p["types"].update(Event=0),
+                       lambda p:p["types"].update(Event=True),
+                       lambda p:p["types"].update(Unknown=999)):
+            broken = copy.deepcopy(proof)
+            change(broken)
+            with self.assertRaises(ValueError):
+                calibrated_types(broken)
+
     def test_actual_growth_is_not_accepted(self):
         rows,resources=fixture()
         result=summarize(check_phases(rows,123,456),resources)

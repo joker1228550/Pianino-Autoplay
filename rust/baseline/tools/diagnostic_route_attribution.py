@@ -15,6 +15,41 @@ from diagnostic_cycle_receipt import require, validate_detail, screen_summary, h
 
 SCHEMA = "pianino.diagnostic-route-attribution.v1"
 ARMS = ("native", "main-uia", "full-uia")
+ISOLATION_ARMS = ("native", "bind-native", "search-uia", "invoke-uia",
+                  "main-uia-reuse", "main-uia")
+ALL_ARMS = tuple(dict.fromkeys(ARMS + ISOLATION_ARMS))
+KNOWN_TYPES = ("Event", "Mutant", "Semaphore", "Timer", "Section",
+               "IoCompletion", "Job", "Process", "Thread", "File")
+
+
+def route_plan(arm):
+    require(arm in ALL_ARMS, "Unknown owned route")
+    return dict(client=arm != "native",
+                home_uia=arm in ("main-uia", "full-uia", "main-uia-reuse"),
+                rebind=arm not in ("native", "main-uia-reuse"),
+                search=arm in ("search-uia", "main-uia", "full-uia", "main-uia-reuse"),
+                invoke=arm in ("invoke-uia", "main-uia", "full-uia", "main-uia-reuse"),
+                child=arm == "full-uia")
+
+
+def calibrated_types(report):
+    require(type(report) is dict and set(report) == {"status", "types"}
+            and report["status"] == "observed"
+            and type(report["types"]) is dict
+            and set(report["types"]) == set(KNOWN_TYPES),
+            "Incomplete known-handle calibration")
+    values = list(report["types"].values())
+    require(all(type(v) is int and 0 < v <= 65535 for v in values)
+            and len(set(values)) == len(values), "Ambiguous handle calibration")
+    return report["types"]
+
+
+def named_delta(delta, calibration):
+    if delta is None:
+        return None
+    names = {str(v): k for k, v in calibrated_types(calibration).items()}
+    return {names.get(key, "unclassified-" + key): value
+            for key, value in delta.items()}
 PHASES = ("before", "search", "opened", "bound", "closed", "settled")
 COUNT = 50
 KEYS = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
@@ -67,7 +102,8 @@ def check_phases(rows, pid, owner):
 
 
 def transcript(folder, report, arm, pid, owner, groups):
-    if arm == "native":
+    plan = route_plan(arm)
+    if not plan["client"]:
         require("uia" not in report, "native-only arm created an owned UIA client")
         return
     session = report["uia"]
@@ -78,14 +114,18 @@ def transcript(folder, report, arm, pid, owner, groups):
     require(len(raw) == session["transcript"]["bytes"]
             and digest(raw) == session["transcript"]["sha256"], "changed UIA transcript")
     lines = raw.splitlines(keepends=True)
-    expected = [("home-bind", "bind", {"hwnd": owner, "pid": pid}),
-                ("home-controls", "invoke", {"id": "home.controls"})]
+    expected = [("home-bind", "bind", {"hwnd": owner, "pid": pid})]
+    if plan["home_uia"]:
+        expected.append(("home-controls", "invoke", {"id": "home.controls"}))
     for index, group in enumerate(groups, 1):
-        expected += [(f"bind-{index}", "bind", {"hwnd": owner, "pid": pid}),
-                     (f"find-{index}", "invoke", {"id": "controls.find"}),
-                     (f"query-{index}", "set-value", {"id": "controls.find", "text": QUERY}),
-                     (f"open-{index}", "invoke", {"id": "controls.open-diagnostics"})]
-        if arm == "full-uia":
+        if plan["rebind"]:
+            expected.append((f"bind-{index}", "bind", {"hwnd": owner, "pid": pid}))
+        if plan["search"]:
+            expected += [(f"find-{index}", "invoke", {"id": "controls.find"}),
+                         (f"query-{index}", "set-value", {"id": "controls.find", "text": QUERY})]
+        if plan["invoke"]:
+            expected.append((f"open-{index}", "invoke", {"id": "controls.open-diagnostics"}))
+        if plan["child"]:
             expected += [(f"panel-{index}", "bind-native-settings",
                           {"hwnd": group[2]["panel"], "pid": pid}),
                          (f"close-{index}", "invoke", {"id": "114"})]
@@ -141,6 +181,10 @@ def verify(folder, commit, exe, arm, round_index):
     groups = check_phases(rows, pid, owner)
     transcript(folder, report, arm, pid, owner, groups)
     result = summarize(groups, report["resources"])
+    if "type_calibration" in report:
+        result["type_calibration"] = calibrated_types(report["type_calibration"])
+        result["calibrated_handle_delta"] = named_delta(
+            result["settled_handle_type_delta"], report["type_calibration"])
     require(report["strict_screen_passed"] is result["strict_screen_passed"],
             "strict screen status changed")
     return dict(arm=arm, round=round_index, pid=pid, owner=owner,
@@ -152,14 +196,21 @@ def main():
     p.add_argument("folder", type=Path)
     p.add_argument("commit")
     p.add_argument("exe", type=Path)
+    p.add_argument("--isolation", action="store_true")
     args = p.parse_args()
     results = []
+    arms = ISOLATION_ARMS if args.isolation else ARMS
     for round_index in (1, 2):
-        order = ARMS if round_index == 1 else tuple(reversed(ARMS))
+        order = arms if round_index == 1 else tuple(reversed(arms))
         for arm in order:
             results.append(verify(args.folder / f"round-{round_index}-{arm}" / "diagnostic-export",
                                   args.commit, args.exe, arm, round_index))
     require(len({r["pid"] for r in results}) == len(results), "reused process identity")
+    if args.isolation:
+        require(all("type_calibration" in r and r["calibrated_handle_delta"] is not None
+                    for r in results), "Missing calibrated native handle evidence")
+        require(all(r["type_calibration"] == results[0]["type_calibration"] for r in results),
+                "Calibration differed on the same runner")
     print(json.dumps(dict(schema=SCHEMA, commit=args.commit, results=results,
                           diagnostic_only=True, root_cause_proven=False,
                           full_T24_accepted=False, full_T34_accepted=False), sort_keys=True))
