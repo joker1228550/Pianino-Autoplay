@@ -1,0 +1,3 @@
+# Current exact integrated package acceptance
+
+Current product 49fe28dd: both full Rust 51361128889 and M0 51361128765 SUCCESS. Pin exact existing artifact 17676279411, package SHA 4c54171d389da952d31c026f3f1cf5b24dfc306513140a5dabf19aacd25f885d, 30172539 bytes. Preserve previous exact sequence17 package and all package/native rollback contract controls from verified 921371b8. No application rebuild, old in-flight soak is not restarted. In parallel, run same exact current Portable 100 lesson starts/stops, stage exact inventory from SHA-bound package, native Full/Update with ephemeral internal authority, and independent readback. No publisher signature, production release, physical or full acceptance.
