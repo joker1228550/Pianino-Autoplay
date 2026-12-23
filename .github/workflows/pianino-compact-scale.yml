@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --frozen --release -p pianino-neon --lib acapella:: -- --test-threads=1
-          cargo test --frozen --release -p pianino-neon --lib collection:: -- --test-threads=1
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon collection::tests -- --test-threads=1
           cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcut_bindings::
           cargo test --frozen --release -p pianino-neon --bin pianino-neon accessibility::tests
           cargo test --frozen --release -p pianino-assist --lib majestic::
