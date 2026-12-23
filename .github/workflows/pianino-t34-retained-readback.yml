@@ -1,0 +1,57 @@
+name: Pianino T34 recover retained strict evidence without native rerun
+on:
+  push:
+    branches: ['verification/t34-retained-proof-readback-20261224']
+    paths:
+      - '.github/workflows/pianino-t34-retained-readback.yml'
+      - 'rust/baseline/tools/diagnostic_retained_readback.py'
+      - 'rust/baseline/tools/test_diagnostic_retained_readback.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PRODUCER: 3d1070b3abfd54057fe52e6607713f1cc7cffec1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Preserve original strict reader and test nested-path binding
+        run: |
+          set -euo pipefail
+          test "$(git hash-object rust/baseline/tools/diagnostic_cycle_receipt.py)" = 73fc82be518a94aec5cfde27564cd4cb9ff12b07
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_diagnostic*readback.py' -v
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_diagnostic_cycle_receipt.py' -v
+      - name: Download actual short evidence from the completed failed experiment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51437371094
+          name: authority-strict-short-51437371094-1
+          path: retained/short
+      - name: Download actual steady evidence from the same experiment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51437371094
+          name: authority-strict-steady-51437371094-1
+          path: retained/steady
+      - name: Recompute both exact resource screens and preserve actual failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          python -B rust/baseline/tools/diagnostic_retained_readback.py retained/short "$PRODUCER" short | tee evidence/short.json
+          python -B rust/baseline/tools/diagnostic_retained_readback.py retained/steady "$PRODUCER" steady | tee evidence/steady.json
+          python -B -c 'import json,pathlib; rows=[json.loads(p.read_bytes()) for p in sorted(pathlib.Path("evidence").glob("*.json"))]; assert len(rows)==2 and all(r["verified_existing_receipt"] and not r["evidence"]["strict_screen_passed"] and not r["full_T34_accepted"] for r in rows); print("T34_MEASUREMENTS_VERIFIED_ORIGINAL_FAILURE_PRESERVED")'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-retained-strict-readback
+          path: evidence/
+          retention-days: 14
