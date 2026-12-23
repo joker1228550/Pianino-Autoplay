@@ -415,7 +415,16 @@ def verify_files(data, receipt):
     expected_queue = fixture.queue_bytes([(3, fixture.digest(fixture.wrapper(fixture.C)), 95)])
     require(states["queue-stale"][QUEUE] == expected_queue, "stale native queue edit differs")
     same("queue-stale", "queue-stale-refused")
-    changes("queue-stale-refused", "queue-applied", {QUEUE})
+    # The newer cooperating writer creates one persistent inert OS lease
+    # on its first successful changed save. A stale refusal must not create
+    # it. Accept the original exact legacy fixture or the exact new layout;
+    # do not ignore arbitrary files, changed metadata, or other mutations.
+    queue_lease = MUSIC + "queue.pnq.lease"
+    added_lease = {queue_lease} if queue_lease in states["queue-applied"] else set()
+    changes("queue-stale-refused", "queue-applied", {QUEUE}, added_lease)
+    if added_lease:
+        require(states["queue-applied"][queue_lease] == b"",
+                "queue writer lease is not inert")
     expected_queue = fixture.queue_bytes([(2, fixture.digest(fixture.wrapper(fixture.B)), 100),
                                           (1, fixture.SOURCE_NAMES["active"][1], 100)])
     require(states["queue-applied"][QUEUE] == expected_queue, "explicit queue replacement/order/cursor differs")

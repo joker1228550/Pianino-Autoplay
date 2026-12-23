@@ -284,7 +284,7 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
 }
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
-    d.store.as_ref().map_err(Clone::clone)?;
+    let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
     d.open = true;
     d.select(d.queue.current.map_or(0, |id| d.at(id)));
     d.position = d.queue.position;
@@ -292,11 +292,11 @@ pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     d.duration = 0;
     d.phase = Phase::Ready;
     d.notice(
-        if d.position == 0 {
+        interrupted.unwrap_or(if d.position == 0 {
             ""
         } else {
             "Позиция восстановлена. Нажмите «Играть», чтобы продолжить."
-        },
+        }),
         false,
     );
     if let Err(e) = measure(hwnd, app) {

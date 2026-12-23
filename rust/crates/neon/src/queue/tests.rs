@@ -300,3 +300,228 @@ fn shuffle_changes_order_when_possible_and_returns_to_the_exact_session() {
         }
     }
 }
+
+#[test]
+fn interrupted_directory_is_preserved_only_on_new_explicit_save() {
+    let dir = temp("recover-directory");
+    let (mut store, _) = Store::open(dir.clone()).unwrap();
+    let mut original = queue(3);
+    original.current = Some(2);
+    original.position = 987;
+    store.save(&original).unwrap();
+    let primary = fs::read(&store.path).unwrap();
+    let stage = dir.join("queue.pnq.writing");
+    let pending = transaction::Pending::create(&stage).unwrap();
+    let mut abandoned = original.clone();
+    abandoned.position = 40000;
+    let bytes = abandoned.encode().unwrap();
+    pending.write(&bytes).unwrap();
+    let (mut reopened, saved) = Store::open(dir.clone()).unwrap();
+    assert_eq!(saved, original);
+    assert!(reopened.interrupted_notice().is_some());
+    assert_eq!(fs::read(&store.path).unwrap(), primary);
+    reopened.save(&saved).unwrap();
+    assert!(stage.exists());
+    let lease = transaction::Lease::acquire(&dir).unwrap();
+    let mut changed = original.clone();
+    changed.position = 765;
+    assert!(reopened.save(&changed).is_err());
+    assert_eq!(fs::read(stage.join("candidate.pnq")).unwrap(), bytes);
+    drop(lease);
+    reopened.save(&changed).unwrap();
+    assert_eq!(Store::open(dir.clone()).unwrap().1, changed);
+    assert!(!stage.exists());
+    assert!(reopened.interrupted_notice().is_none());
+    assert_eq!(
+        fs::read(dir.join("queue.pnq.recovery-00/interrupted/candidate.pnq")).unwrap(),
+        bytes
+    );
+    assert!(store.save(&abandoned).is_err());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn unknown_legacy_and_exhausted_recovery_stages_are_not_removed() {
+    let dir = temp("recover-refuse");
+    let (mut store, _) = Store::open(dir.clone()).unwrap();
+    let q = queue(2);
+    store.save(&q).unwrap();
+    let before = fs::read(&store.path).unwrap();
+    let mut changed = q.clone();
+    changed.current = Some(2);
+    let stage = dir.join("queue.pnq.writing");
+    fs::write(&stage, b"legacy partial").unwrap();
+    assert!(store.save(&changed).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"legacy partial");
+    fs::remove_file(&stage).unwrap();
+    fs::create_dir(&stage).unwrap();
+    fs::write(stage.join("unknown"), b"keep").unwrap();
+    assert!(store.save(&changed).is_err());
+    assert_eq!(fs::read(stage.join("unknown")).unwrap(), b"keep");
+    fs::remove_file(stage.join("unknown")).unwrap();
+    fs::write(stage.join("candidate.pnq"), b"partial").unwrap();
+    for i in 0..64 {
+        fs::create_dir(dir.join(format!("queue.pnq.recovery-{i:02}"))).unwrap();
+    }
+    assert!(store.save(&changed).is_err());
+    assert_eq!(fs::read(stage.join("candidate.pnq")).unwrap(), b"partial");
+    assert_eq!(fs::read(&store.path).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn redirected_queue_stage_and_lease_are_refused_without_following_targets() {
+    use std::os::unix::fs::symlink;
+    let dir = temp("recover-links");
+    let (mut store, _) = Store::open(dir.clone()).unwrap();
+    let original = queue(2);
+    store.save(&original).unwrap();
+    let mut changed = original.clone();
+    changed.current = Some(1);
+    let outside = dir.join("protected");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("candidate.pnq"), b"keep").unwrap();
+    let stage = dir.join("queue.pnq.writing");
+    symlink(&outside, &stage).unwrap();
+    assert!(store.save(&changed).is_err());
+    assert_eq!(fs::read(outside.join("candidate.pnq")).unwrap(), b"keep");
+    fs::remove_file(stage).unwrap();
+    let lease = dir.join("queue.pnq.lease");
+    fs::remove_file(&lease).unwrap();
+    symlink(outside.join("candidate.pnq"), lease).unwrap();
+    assert!(store.save(&changed).is_err());
+    assert_eq!(fs::read(outside.join("candidate.pnq")).unwrap(), b"keep");
+    assert_eq!(Store::open(dir.clone()).unwrap().1, original);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "owned subprocess fixture for forced queue interruption"]
+fn owned_queue_crash_child() {
+    let dir = PathBuf::from(std::env::var_os("PN_QUEUE_CRASH_TEST_ROOT").unwrap());
+    assert!(
+        dir.is_absolute()
+            && dir
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("pn-queue-kill-")
+    );
+    let mode = std::env::var("PN_QUEUE_CRASH_TEST_PHASE").unwrap();
+    let (store, mut q) = Store::open(dir.clone()).unwrap();
+    let _lease = transaction::Lease::acquire(&dir).unwrap();
+    let pending = transaction::Pending::create(&dir.join("queue.pnq.writing")).unwrap();
+    q.position = 123_456;
+    pending.write(&q.encode().unwrap()).unwrap();
+    if mode == "published" {
+        pending.publish(&store.path, false).unwrap();
+    } else {
+        assert_eq!(mode, "pending");
+    }
+    fs::write(dir.join("child-ready"), b"ready").unwrap();
+    // Parent owns and forcibly terminates this exact test process.
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
+#[test]
+fn forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes() {
+    use std::{
+        process::{Child, Command, Stdio},
+        thread,
+        time::{Duration, Instant},
+    };
+    struct Owned(Child);
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    for mode in ["pending", "published"] {
+        let dir = temp("kill");
+        let (mut store, _) = Store::open(dir.clone()).unwrap();
+        let mut original = queue(3);
+        original.current = Some(2);
+        original.position = 999;
+        store.save(&original).unwrap();
+        let mut abandoned = original.clone();
+        abandoned.position = 123_456;
+        let mut child = Owned(
+            Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "queue::tests::owned_queue_crash_child",
+                    "--ignored",
+                    "--nocapture",
+                ])
+                .env("PN_QUEUE_CRASH_TEST_ROOT", &dir)
+                .env("PN_QUEUE_CRASH_TEST_PHASE", mode)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !dir.join("child-ready").exists() {
+            assert!(
+                child.0.try_wait().unwrap().is_none(),
+                "fixture exited before its barrier"
+            );
+            assert!(
+                Instant::now() < deadline,
+                "fixture did not reach its barrier"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+        let (mut reopened, saved) = Store::open(dir.clone()).unwrap();
+        assert_eq!(
+            saved,
+            if mode == "pending" {
+                original.clone()
+            } else {
+                abandoned.clone()
+            }
+        );
+        let mut changed = saved.clone();
+        changed.position = 456;
+        assert!(reopened.save(&changed).is_err());
+        child.0.kill().unwrap();
+        assert!(!child.0.wait().unwrap().success());
+        reopened.save(&changed).unwrap();
+        assert_eq!(Store::open(dir.clone()).unwrap().1, changed);
+        let recovery = dir.join("queue.pnq.recovery-00/interrupted");
+        assert!(recovery.is_dir());
+        if mode == "pending" {
+            assert_eq!(
+                fs::read(recovery.join("candidate.pnq")).unwrap(),
+                abandoned.encode().unwrap()
+            );
+        } else {
+            assert!(fs::read_dir(&recovery).unwrap().next().is_none());
+        }
+        assert!(!dir.join("queue.pnq.writing").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[test]
+fn stale_save_does_not_create_a_writer_lease() {
+    let dir = temp("stale-no-lease");
+    fs::create_dir(&dir).unwrap();
+    let mut original = queue(3);
+    let path = dir.join("queue.pnq");
+    fs::write(&path, original.encode().unwrap()).unwrap();
+    let (mut store, saved) = Store::open(dir.clone()).unwrap();
+    original.current = Some(2);
+    let changed = original.encode().unwrap();
+    fs::write(&path, &changed).unwrap();
+    let mut candidate = saved;
+    candidate.repeat = Repeat::All;
+    assert!(store.save(&candidate).is_err());
+    assert_eq!(fs::read(&path).unwrap(), changed);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    fs::remove_dir_all(dir).unwrap();
+}
