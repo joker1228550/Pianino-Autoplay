@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*']
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/retirement-integrated-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - ".github/actions/pinned-public-source/**"
@@ -114,6 +114,8 @@ concurrency:
 
 jobs:
   verify:
+    outputs:
+      portable_sha256: ${{ steps.batch-pin.outputs.sha256 }}
     runs-on: windows-2022
     timeout-minutes: 35
     env:
@@ -726,6 +728,14 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/manual_feedback_window.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/manual-feedback" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Manual feedback Windows acceptance failed' }
+      - name: Bind this exact verified Portable for dependent acceptance jobs
+        id: batch-pin
+        if: ${{ success() && startsWith(github.ref_name, 'verification/retirement-integrated-') }}
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'reference3187/proof/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'No current verified Portable' }
+          "sha256=$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -826,3 +836,100 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-failure-*.bin
             ${{ runner.temp }}/reference3187/proof/window/p09-report.txt
             ${{ runner.temp }}/reference3187/proof/window/p09-shortcuts.bin
+
+  current-lessons:
+    if: startsWith(github.ref_name, 'verification/retirement-integrated-')
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PN_EXPECTED_PORTABLE: ${{ needs.verify.outputs.portable_sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/current-proof
+      - name: T35 actual 100 current-version lesson starts and stops
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import hashlib, os, re, sys
+          from pathlib import Path
+          sys.path.insert(0, 'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root = Path(os.environ['RUNNER_TEMP'])
+          files = list((root/'current-proof').rglob('Pianino_Studio_3.18.7_Rust_Portable.zip'))
+          assert len(files) == 1, 'Expected exactly one current verified package'
+          expected = os.environ['PN_EXPECTED_PORTABLE']
+          assert re.fullmatch('[a-f0-9]{64}', expected)
+          assert hashlib.sha256(files[0].read_bytes()).hexdigest() == expected
+          slots = root/'slots'
+          slots.mkdir()
+          stage_portable(files[0], slots/'Студия A', os.environ['GITHUB_SHA'])
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact current lesson staging refused' }
+          python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" A "$env:RUNNER_TEMP/current-lessons.json"
+          if ($LASTEXITCODE -ne 0) { throw 'T35 current Portable lesson gate failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: all-open-current-lessons
+          path: ${{ runner.temp }}/current-lessons.json
+          retention-days: 14
+
+  current-unsigned-update:
+    if: startsWith(github.ref_name, 'verification/retirement-integrated-')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PN_EXPECTED_PORTABLE: ${{ needs.verify.outputs.portable_sha256 }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-50612689036-1
+          run-id: 50612689036
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-proof
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/current-proof
+      - name: T01/T02/T23 assemble current unsigned Full and Update from actual source-bound inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t previous < <(find "$RUNNER_TEMP/previous-proof" -name Pianino_Studio_3.18.7_Rust_Portable.zip -type f)
+          mapfile -t current < <(find "$RUNNER_TEMP/current-proof" -name Pianino_Studio_3.18.7_Rust_Portable.zip -type f)
+          test "${#previous[@]}" = 1
+          test "${#current[@]}" = 1
+          test -n "$PN_EXPECTED_PORTABLE"
+          python -B Release3187Package/rust_candidate.py build \
+            --previous-zip "${previous[0]}" \
+            --previous-sha c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da \
+            --previous-commit 8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33 \
+            --candidate-zip "${current[0]}" --candidate-sha "$PN_EXPECTED_PORTABLE" \
+            --candidate-commit "$GITHUB_SHA" --previous-sequence 17 --candidate-sequence 18 \
+            --output "$RUNNER_TEMP/current-unsigned-candidates"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: all-open-current-unsigned-update
+          path: ${{ runner.temp }}/current-unsigned-candidates/
+          retention-days: 14

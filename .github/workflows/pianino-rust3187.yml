@@ -2,7 +2,7 @@ name: Pianino 3.18.7 Rust development checks
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*']
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/retirement-integrated-*']
     paths:
       - ".github/workflows/pianino-rust3187.yml"
       - "rust/**"

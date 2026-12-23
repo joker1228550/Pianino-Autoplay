@@ -1,0 +1,37 @@
+name: Pianino scoped native provider retirement on current integrated source
+on:
+  push:
+    branches: ['verification/retirement-integrated-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: All actual provider tests, including revoked immutable identity
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility::provider:: -- --test-threads=1 | tee retirement-native.log
+          grep -F 'retirement_identity_is_scoped_and_never_authorizes_actions ... ok' retirement-native.log
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: integrated-retirement-native
+          path: rust/retirement-native.log
+          retention-days: 14
