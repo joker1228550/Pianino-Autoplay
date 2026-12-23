@@ -11,16 +11,55 @@ from profile_plan import command, digest, require, snapshot
 
 
 def records(data):
-    require(data[:8] == b"PNDIAG01" and len(data) >= 73 and
+    payload = {b"PNDIAG01": 38, b"PNDIAG02": 64}.get(data[:8])
+    require(payload is not None and len(data) >= 73 and
+            data[28:31] == bytes((3, 18, 7)) and data[31] <= 3 and data[32] <= 2 and
             hashlib.sha256(data[:41]).digest() == data[41:73], "Bad typed journal header")
-    events = []
-    body = data[73:]
-    for i in range(len(body) // 70):
-        frame = body[i * 70:(i + 1) * 70]
-        require(hashlib.sha256(frame[:38]).digest() == frame[38:] and
+    width = payload + 32
+    events, body = [], data[73:]
+    previous, elapsed, routes, manual = 0, 0, 0, False
+    for i in range(len(body) // width):
+        frame = body[i * width:(i + 1) * width]
+        require(hashlib.sha256(frame[:payload]).digest() == frame[payload:] and
                 int.from_bytes(frame[:8], "little") == i + 1, "Bad event hash or sequence")
-        events.append((frame[16], frame[17], struct.unpack_from("<H", frame, 19)[0]))
-    return events, len(body) % 70
+        kind, phase, mode = frame[16:19]
+        dpi = struct.unpack_from("<H", frame, 19)[0]
+        buffer_frames = struct.unpack_from("<I", frame, 22)[0]
+        items, flags = struct.unpack_from("<HH", frame, 29)
+        lost = struct.unpack_from("<I", frame, 34)[0]
+        require(1 <= kind <= 9 and phase <= 9 and mode <= 4 and
+                (dpi == 0 or 48 <= dpi <= 768) and frame[21] <= 2 and
+                buffer_frames <= 1000000 and frame[26] <= 100 and frame[27] <= 4 and
+                (frame[28] <= 9 or frame[28] == 255) and
+                (items <= 10000 or items == 65535) and flags & ~511 == 0 and
+                (frame[33] == 0 or 25 <= frame[33] <= 200) and
+                (kind == 6) == (lost != 0) and previous not in (3, 4, 5) and
+                ((i == 0 and kind in (1, 4)) or (i != 0 and kind != 1)),
+                "Invalid event state")
+        if payload == 64:
+            clock = struct.unpack_from("<Q", frame, 38)[0]
+            selected = int.from_bytes(frame[46:62], "little")
+            finding, comment = frame[62:64]
+            require(clock >= elapsed and selected >> 89 == 0 and
+                    selected.bit_count() <= 12 and finding <= 4 and comment <= 1,
+                    "Invalid event detail")
+            require((kind == 7 and finding != 0 and (selected or finding == 1) and
+                     (selected or not comment)) or (kind != 7 and not finding and not comment),
+                    "Invalid manual finding")
+            require((kind == 8 and selected != 0) or (kind != 8 and selected == routes),
+                    "Invalid manual routes")
+            elapsed = clock
+        else:
+            selected = 0
+        if kind == 8:
+            require(not manual, "Nested manual session")
+            manual, routes = True, selected
+        elif kind == 9:
+            require(manual, "Manual stop without start")
+            manual, routes = False, 0
+        previous = kind
+        events.append((kind, phase, dpi))
+    return events, len(body) % width
 
 
 def run(exe, profile, migrated, attempt, output):

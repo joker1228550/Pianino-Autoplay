@@ -1,5 +1,6 @@
 # Only a cross-process CI probe; this script and its managed client are not shipped.
 # The product implements its provider in Rust and uses the system UIAutomationCore.
+param([ValidateSet(256,8192)][int]$MaxCommands = 256)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -21,7 +22,7 @@ $commandCount = 0
 try {
     while ($null -ne ($line = [Console]::In.ReadLine())) {
         $commandCount++
-        if ($line.Length -gt 4096 -or $commandCount -gt 256) {
+        if ($line.Length -gt 4096 -or $commandCount -gt $MaxCommands) {
             throw 'UIA command channel exceeded its bound.'
         }
         $timer = [System.Diagnostics.Stopwatch]::StartNew()
