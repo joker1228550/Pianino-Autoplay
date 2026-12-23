@@ -23,11 +23,7 @@ struct Source<'a, R> {
 }
 
 impl<'a, R: Read + Seek> Source<'a, R> {
-    fn new(
-        wav: &'a mut SourceReader<R>,
-        stop: &AtomicBool,
-        cached: bool,
-    ) -> Result<Self, String> {
+    fn new(wav: &'a mut SourceReader<R>, stop: &AtomicBool, cached: bool) -> Result<Self, String> {
         let converter = if wav.rate() == RATE as u32 {
             None
         } else {
@@ -189,7 +185,8 @@ fn keep_mode(
         let at = (onset * RATE as f64).round_ties_even() as usize;
         // Chord notes sharing one rounded source attack use the same
         // immutable PCM ranges and the exact same decision.
-        if cached && let Some((last, keep)) = previous
+        if cached
+            && let Some((last, keep)) = previous
             && last == at
         {
             kept.push(keep);
@@ -242,7 +239,7 @@ mod tests {
                 (i as i32 * 73) as i16
             } else if i > 2 * rate && i < 2 * rate + rate / 40 {
                 (i % 11) as i16 - 5
-            } else if i % 17 == 0 {
+            } else if i.is_multiple_of(17) {
                 1
             } else {
                 0
@@ -277,11 +274,7 @@ mod tests {
         }
     }
 
-    fn measured(
-        wav: &[u8],
-        notes: &[f64],
-        cached: bool,
-    ) -> (Vec<bool>, usize, usize, u128) {
+    fn measured(wav: &[u8], notes: &[f64], cached: bool) -> (Vec<bool>, usize, usize, u128) {
         let stop = AtomicBool::new(false);
         let bytes = Cell::new(0);
         let seeks = Cell::new(0);
@@ -305,16 +298,29 @@ mod tests {
     #[test]
     fn exact_rms_windows_match_legacy_bits_across_rates_and_cache_eviction() {
         let stop = AtomicBool::new(false);
-        for (rate, float) in [(8000, false), (22050, true), (44100, false), (48000, true), (192000, false)] {
+        for (rate, float) in [
+            (8000, false),
+            (22050, true),
+            (44100, false),
+            (48000, true),
+            (192000, false),
+        ] {
             let wav = fixture(rate, float);
             let mut a = SourceReader::open(&wav, &stop).unwrap();
             let mut b = SourceReader::open(&wav, &stop).unwrap();
             let mut old = Source::new(&mut a, &stop, false).unwrap();
             let mut new = Source::new(&mut b, &stop, true).unwrap();
             for (start, count) in [
-                (0, 1), (4095, 2), (73, 4410), (32753, 3528),
-                (80013, 7940), (90001, 4410), (4095, 8193), (0, 3528),
-                (old.samples-4410, 4410), (old.samples, 0),
+                (0, 1),
+                (4095, 2),
+                (73, 4410),
+                (32753, 3528),
+                (80013, 7940),
+                (90001, 4410),
+                (4095, 8193),
+                (0, 3528),
+                (old.samples - 4410, 4410),
+                (old.samples, 0),
             ] {
                 assert_eq!(
                     old.rms(start..start + count, &stop).unwrap().to_bits(),
@@ -354,7 +360,10 @@ mod tests {
         let wav = fixture(44100, false);
         let stop = AtomicBool::new(false);
         let mut source = SourceReader::open(&wav, &stop).unwrap();
-        assert_eq!(keep([f64::NAN, -1.].into_iter(), &mut source, &stop, false).unwrap(), [true, true]);
+        assert_eq!(
+            keep([f64::NAN, -1.].into_iter(), &mut source, &stop, false).unwrap(),
+            [true, true]
+        );
         assert!(keep([2., f64::NAN].into_iter(), &mut source, &stop, true).is_err());
         let too_many = vec![2.; 200_001];
         assert!(keep(too_many.into_iter(), &mut source, &stop, false).is_err());
