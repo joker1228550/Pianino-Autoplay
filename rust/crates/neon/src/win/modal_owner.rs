@@ -41,7 +41,11 @@ impl State {
         if owner == 0 || panel == 0 || owner == panel || self.0.is_some() {
             return false;
         }
-        self.0 = Some(Modal { owner, panel, phase: Phase::Open });
+        self.0 = Some(Modal {
+            owner,
+            panel,
+            phase: Phase::Open,
+        });
         true
     }
 
@@ -70,13 +74,20 @@ impl State {
     }
 
     fn failed(&mut self, panel: Handle) {
-        if let Some(modal) = self.0.as_mut().filter(|m| m.panel == panel && m.phase == Phase::Destroying) {
+        if let Some(modal) = self
+            .0
+            .as_mut()
+            .filter(|m| m.panel == panel && m.phase == Phase::Destroying)
+        {
             modal.phase = Phase::Open;
         }
     }
 
     fn restored(&mut self, owner: Handle) {
-        if self.0.is_some_and(|m| m.owner == owner && m.phase == Phase::Destroyed) {
+        if self
+            .0
+            .is_some_and(|m| m.owner == owner && m.phase == Phase::Destroyed)
+        {
             self.0 = None;
         }
     }
@@ -123,7 +134,9 @@ pub(super) fn claim(owner: Handle, panel: Handle) -> bool {
 }
 
 pub(super) fn open_for(panel: Handle) -> bool {
-    CURRENT.get().is_some_and(|m| m.panel == panel && m.phase == Phase::Open)
+    CURRENT
+        .get()
+        .is_some_and(|m| m.panel == panel && m.phase == Phase::Open)
 }
 
 pub(super) fn owns(panel: Handle) -> bool {

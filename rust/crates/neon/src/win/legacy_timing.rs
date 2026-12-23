@@ -645,9 +645,10 @@ fn layout(hwnd: Handle, owner: Handle) {
     let Some(_layout) = modal_owner::LayoutGuard::enter() else {
         return;
     };
-    if !PANEL.with(|slot| slot.try_borrow_mut().is_ok_and(|slot| {
-        slot.as_ref().is_some_and(|p| p.hwnd == hwnd)
-    })) {
+    if !PANEL.with(|slot| {
+        slot.try_borrow_mut()
+            .is_ok_and(|slot| slot.as_ref().is_some_and(|p| p.hwnd == hwnd))
+    }) {
         return;
     }
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
@@ -751,7 +752,8 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             let close = PANEL.with(|slot| {
                 modal_owner::open_for(hwnd)
                     && slot.try_borrow_mut().is_ok_and(|mut slot| {
-                        slot.as_mut().filter(|p| p.hwnd == hwnd)
+                        slot.as_mut()
+                            .filter(|p| p.hwnd == hwnd)
                             .is_some_and(|panel| panel.command(wp & 0xffff))
                     })
             });
@@ -790,7 +792,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         0x2e0 => {
             let owner = PANEL.with(|slot| {
                 slot.try_borrow_mut().ok().and_then(|slot| {
-                    slot.as_ref().filter(|p| p.hwnd == hwnd).map(|panel| panel.owner)
+                    slot.as_ref()
+                        .filter(|p| p.hwnd == hwnd)
+                        .map(|panel| panel.owner)
                 })
             });
             if let Some(owner) = owner {
@@ -799,10 +803,14 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         METRIC => PANEL.with(|slot| {
-            slot.try_borrow().ok().and_then(|slot| {
-                slot.as_ref().filter(|panel| panel.ci && panel.hwnd == hwnd)
-                    .map(|panel| panel.metric(wp, lp))
-            }).unwrap_or(-1)
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| {
+                    slot.as_ref()
+                        .filter(|panel| panel.ci && panel.hwnd == hwnd)
+                        .map(|panel| panel.metric(wp, lp))
+                })
+                .unwrap_or(-1)
         }),
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
