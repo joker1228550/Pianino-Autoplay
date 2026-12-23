@@ -2,7 +2,7 @@ name: Pianino Rust Full Update candidate and native recovery
 
 on:
   push:
-    branches: ['verification/current-package-43561305-20261223']
+    branches: ['verification/current-package-63d93cc7-20261223']
   workflow_dispatch:
 
 permissions:

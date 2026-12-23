@@ -1,0 +1,3 @@
+# T23 exact current Portable A/B recovery
+
+Reuse verified internal native packaging/recovery workflow from 5a179bcc, run 51406484034 SUCCESS, changing only exact producer artifact pins, isolated trigger and journal. A=85b0ac56 (internal seq21), B=63d93cc7 (internal seq22), both full Rust and actual extracted native M0 passed. Candidate Portable 30,161,894 bytes SHA256 a2c57fda7ee16c42c6724b3ec6a3fb44cbc786bfaa52c188cc6947ee665cd836; outer artifact ID17698248957, producer 51414535581. No rebuilt substitute. Contracts, native Windows update/rollback and independent delivery readback required. Test-only signing fixture, not real publisher credentials or publication. No actual user profile/physical acceptance claim.
