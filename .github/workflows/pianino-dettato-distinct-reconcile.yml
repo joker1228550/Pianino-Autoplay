@@ -43,6 +43,7 @@ jobs:
             ${{ runner.temp }}/results/expanded-summary.json
             ${{ runner.temp }}/results/distinct-summary.json
             ${{ runner.temp }}/results/reconciliation.json
+            ${{ runner.temp }}/results/reconciliation-final.json
           if-no-files-found: error
           retention-days: 14
   strict-original:

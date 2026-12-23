@@ -93,7 +93,7 @@ def reconcile(work, pins):
                  exact_event_count=candidate["exact_event_count"],
                  original_summary_sha256=ev.digest(work/"expanded-summary.json"),
                  candidate_summary_sha256=ev.digest(work/"distinct-summary.json"))
-    ev.write_json(work / "reconciliation.json", proof)
+    ev.write_json(work / "reconciliation-final.json", proof)
 
 
 if __name__ == "__main__":
