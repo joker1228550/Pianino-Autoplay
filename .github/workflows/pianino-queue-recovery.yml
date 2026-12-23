@@ -48,7 +48,8 @@ jobs:
           grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' "$RUNNER_TEMP/playback-queue-tests.log"
           cargo test --release --frozen -p pianino-neon --bin pianino-profile queue::tests:: -- --test-threads=1 | tee "$RUNNER_TEMP/profile-queue-tests.log"
           grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' "$RUNNER_TEMP/profile-queue-tests.log"
-          cargo test --release --frozen -p pianino-neon --bin pianino-profile plan::music_transfer -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile music_transfer:: -- --test-threads=1 | tee "$RUNNER_TEMP/queue-transfer-tests.log"
+          grep -E 'test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/queue-transfer-tests.log"
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -58,4 +59,5 @@ jobs:
             ${{ runner.temp }}/queue-format.patch
             ${{ runner.temp }}/playback-queue-tests.log
             ${{ runner.temp }}/profile-queue-tests.log
+            ${{ runner.temp }}/queue-transfer-tests.log
           retention-days: 14
