@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · 28/28 программных комплексов, интеграция оптимизации и параллельные контексты · 23 декабря 2026
+
+[Подробный журнал](Studio-3187-20261223-INTEGRATED-OWNED-AND-LONG-PARTITIONS.md) — обе группы 16+12 SUCCESS; exact owned UIA integration aa7ef06b, 3.58x Windows/3.32x Linux measured component, strict T34 not closed. c49469ee full/focused/Portable PASS; current combined 53810941 five checks running. Original maximum-duration Dettato 51306759934 fresh/resume deadline FAIL; new shared exact evaluator and eight actual full-source context jobs [51380179852](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51380179852) dual-OS controls PASS, all eight started, 113 contexts plus exact short A/B required. No uninterrupted/queue/music/physical acceptance substitution. No release.
+
 ## Рабочая точка · все 16 текущих suites PASS, native T23 и перенос PASS · 23 декабря 2026
 
 [Подробный журнал](Studio-3187-20261223-TRANSFER-UPDATE-OWNED-BATCH.md) — 16/16 software suites on exact integrated P09 owner source 685dab0e, all actual focused native migration/archive/profile/pending recovery and independent readback 51372643551 SUCCESS on isolated c49469ee; candidate full matrix/M0 still active. T23 [51371290837](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51371290837) 3/3 SUCCESS on exact prior integrated 49fe28dd Portable, internal sequence17/18 only. New twelve current complementary suites launched, independent T34 owned-scene/failed-Invoke rollback code 38f88d7c tests pending. T18 strict 0/12, T34 total handles open, long jobs retained; no physical/publisher acceptance or release.
