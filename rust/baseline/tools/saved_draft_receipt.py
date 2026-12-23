@@ -63,6 +63,14 @@ FRAMES = (
     ("saved-draft-refused.png", "tamper_refused", 880, 520),
 )
 NEGATIVE = {"current_stale_open": "System.Windows.Automation.ElementNotAvailableException"}
+from import_ui_barrier import expected_state, owned_barriers, validate_retry
+
+BARRIERS = {
+    "current": [(label, "import.source", "saved-folder", "Сохранённый архив Ω")
+                for label in ("current_reselect", "current_final_source")],
+    **{label: [(label + "_source", "import.source", "saved-folder", "Сохранённый архив Ω")]
+       for label in ("backup", "history", "midi", "review", "tamper", "occupied", "v1")},
+}
 
 
 def digest(raw):
@@ -138,8 +146,9 @@ def transcript(root, report):
         if label in NEGATIVE:
             require(replies[index].get("ok") is False and replies[index].get("error") == NEGATIVE[label],
                     "saved archive stale provider did not refuse")
-        else:
-            require(replies[index].get("ok") is True, "saved archive UIA failure: " + label)
+        elif replies[index].get("ok") is not True:
+            validate_retry(commands, index, replies, STEPS,
+                           [spec for specs in BARRIERS.values() for spec in specs])
     actual = [(row["label"], row["request"]["op"],
                row["request"].get("id", row["request"].get("key")))
               for row in commands if row["request"]["op"] not in ("bind", "snapshot", "quit")]
@@ -233,6 +242,7 @@ def verify(path, exe, worker, commit):
                 ("cancel_wrote_nothing", "source_change_revoked", "tamper_target_absent",
                  "occupied_target_preserved", "v1_target_absent")), "saved archive refusal missing")
     commands, replies = transcript(root, report)
+    owned_barriers(report, commands, replies, BARRIERS)
     observations = report.get("observations", [])
     require([row.get("step") for row in observations] == list(STEPS), "saved archive observation coverage")
     by_owner = {row["label"]: row for row in owners}
@@ -250,6 +260,8 @@ def verify(path, exe, worker, commit):
         nodes = tree(replies[index]["result"], row["pid"])
         checked_geometry(nodes)
         observed[row["step"]] = values, nodes
+    require(expected_state(observed["current_route"][1], "import.source", "saved-folder", "Сохранённый архив Ω"),
+            "saved archive keyboard source and fresh Invoke were not observed")
     for step in ("current_verified", "current_reverified", "current_final_verified",
                  "backup_verified", "history_verified", "midi_verified", "review_verified",
                  "tamper_verified", "occupied_verified"):

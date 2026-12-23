@@ -11,6 +11,11 @@ class ImportBarrierTests(unittest.TestCase):
         self.assertTrue(expected_state(nodes,"source","folder","first"))
         self.assertFalse(expected_state(nodes,"source","folder","second"))
         self.assertTrue(expected_state(nodes,"choose","opens-field","source"))
+        self.assertFalse(expected_state(nodes,"source","saved-folder","first"))
+        nodes["import.proceed"]={"enabled":True,"offscreen":False,"patterns":[10000]}
+        self.assertTrue(expected_state(nodes,"source","saved-folder","first"))
+        nodes["import.proceed"]["patterns"]=[]
+        self.assertFalse(expected_state(nodes,"source","saved-folder","first"))
         nodes["source"]["offscreen"]=True
         self.assertFalse(expected_state(nodes,"choose","opens-field","source"))
         self.assertFalse(expected_state(nodes,"source","folder","first"))

@@ -22,7 +22,12 @@ def expected_state(nodes, ident, kind, value):
     if kind=="direction":
         return help_text=="Выбранное направление переноса"
     path=PureWindowsPath(help_text)
-    return kind=="folder" and path.is_absolute() and path.name==value
+    folder=path.is_absolute() and path.name==value
+    if kind=="saved-folder":
+        proceed=nodes.get("import.proceed",{})
+        return (folder and proceed.get("enabled") is True
+                and not proceed.get("offscreen") and 10000 in proceed.get("patterns",[]))
+    return kind=="folder" and folder
 
 def transient_snapshot(response):
     return (response.get("ok") is False and response.get("error")==

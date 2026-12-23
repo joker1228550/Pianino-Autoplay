@@ -436,7 +436,13 @@ class Proof(DraftProof):
         self.retain(restored, "saved.pianino")
         self.evidence["saved_file"] = self.evidence["files"][-1]
         self.invoke("name_versions", "source.text.versions")
+        self.observe("name_versions_ready", {180: 1, 183: 0},
+                     lambda nodes: nodes.get("versions.action.name", {}).get("enabled") is True
+                     and 10000 in nodes["versions.action.name"].get("patterns", []))
         self.invoke("new_name", "versions.action.name")
+        self.observe("name_edit_ready", {180: 1, 183: 1},
+                     lambda nodes: nodes.get("versions.name", {}).get("enabled") is True
+                     and 10002 in nodes["versions.name"].get("patterns", []))
         self.call("type_name", "set-value", id="versions.name", text=NAMED_VERSION)
         self.invoke("save_name", "versions.action.save")
         self.observe("child_named", {180: 1}, lambda nodes:

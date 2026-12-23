@@ -19,6 +19,7 @@ from accessibility_receipt import parse_json, require, tree
 from browser_window import Win32
 from draft_bridge_v2 import files, fixture
 from draft_transfer_window import Proof as DraftProof
+from import_ui_barrier import after_invoke, expected_state, transient_snapshot
 from saved_draft_receipt import (CASES, FLAGS, FRAMES, METRICS, ROOT, SCHEMA,
                                  SOURCE_FILES, SUBDIR, decode, read_archive, verify)
 
@@ -91,7 +92,13 @@ class Proof(DraftProof):
                       step, 20, expected)
         self.owned()
         for attempt in range(20):
-            response = self.call(step + ("" if attempt == 0 else f"_poll_{attempt}"), "snapshot")
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                require(attempt < 19 and transient_snapshot(response),
+                        "unexpected saved archive snapshot error: " + step)
+                self.owned()
+                time.sleep(.025)
+                continue
             nodes = tree(response["result"], self.process.pid)
             if check is None or check(nodes):
                 break
@@ -115,9 +122,12 @@ class Proof(DraftProof):
         self.wait(lambda: self.metric(870) == 1, "saved archive route")
         if keyboard:
             self.call(label + "_source_focus", "focus", id="import.source")
+            before = self.metric(857)
             self.owned_key("current_source_enter", 13)
+            self.wait(lambda: self.metric(857) > before and self.metric(852) == 0,
+                      "saved archive keyboard source revision", 25)
         else:
-            self.invoke(label + "_source", "import.source")
+            after_invoke(self, label + "_source", "import.source", "saved-folder", self.archive_dir.name)
 
     def inspect(self, label, step):
         self.invoke(label + "_inspect", "import.proceed")
@@ -135,12 +145,13 @@ class Proof(DraftProof):
         self.launch_saved("current", work / "current")
         self.open_route("current", keyboard=True)
         self.observe("current_route", {850: 1, 870: 1, 871: 0},
-                     lambda nodes: "import.destination" not in nodes)
+                     lambda nodes: "import.destination" not in nodes
+                     and expected_state(nodes, "import.source", "saved-folder", self.archive_dir.name))
         self.inspect("current", "current_verified")
         self.frame(FRAMES[0][0])
         self.select("current_preview", "primary.editor", "current_preview_selected")
         self.call("current_keep_open", "keep", id="import.open", key="saved-open")
-        self.invoke("current_reselect", "import.source")
+        after_invoke(self, "current_reselect", "import.source", "saved-folder", self.archive_dir.name)
         self.observe("current_reset", {871: 0, 854: 0, 853: 0},
                      lambda nodes: not nodes.get("import.open", {}).get("enabled", False))
         response = self.call("current_stale_open", "retained", allow_error=True, key="saved-open")

@@ -25,12 +25,12 @@ from import_ui_barrier import owned_barriers, validate_retry, expected_state
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.draft-profile.native.v2"
 SUBDIR = "draft-profile"
-METRICS = (0, 43, 180, 181, 184, 315, 690, 692, 695, 697, 850,
+METRICS = (0, 43, 180, 181, 183, 184, 315, 690, 692, 695, 697, 850,
            880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890)
 STEPS = ("empty", "basket_paths", "first_inspected", "first_added",
          "second_inspected", "second_added", "planned", "cancelled",
          "replanned", "created", "child_empty", "child_versions",
-         "child_restored", "child_saved", "child_named", "restart_ready",
+         "child_restored", "child_saved", "name_versions_ready", "name_edit_ready", "child_named", "restart_ready",
          "restart_child_empty", "restart_versions")
 FLAGS = ("physical_input", "physical_sound", "physical_game", "real_user_profile",
          "full_user_corpus", "production_acceptance", "narrator_manual")
@@ -292,6 +292,19 @@ def verify(path, exe, worker, commit):
         require(set(values) == {str(m) for m in METRICS}
                 and all(type(value) is int for value in values.values())
                 and values["0"] == values["43"] == 0, "draft profile automatic playback")
+        if row["step"] in ("name_versions_ready", "name_edit_ready"):
+            naming = row["step"] == "name_edit_ready"
+            identity = "versions.name" if naming else "versions.action.name"
+            pattern = 10002 if naming else 10000
+            require(row["process"] == "child" and values["180"] == 1
+                    and values["183"] == int(naming)
+                    and nodes.get(identity, {}).get("enabled") is True
+                    and pattern in nodes[identity].get("patterns", []),
+                    "draft profile naming control was not actually published")
+            labels = {item["label"]: item["ordinal"] for item in rows}
+            first, following = ("new_name", "type_name") if naming else ("name_versions", "new_name")
+            require(labels[first] < index < labels[following],
+                    "draft profile naming publication/action order differs")
         if row["step"] == "basket_paths":
             require(expected_state(nodes, "import.batch.base", "folder", base_name)
                     and expected_state(nodes, "import.batch.destination", "folder", "output"),
