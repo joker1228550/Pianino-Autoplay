@@ -114,6 +114,52 @@ impl Format {
         Ok(frames)
     }
 
+    /// The original native-rate float fold followed by PCM16 rounding.
+    /// Integer WAV never needs a float round trip: both original PCM16
+    /// channels and their half-sum are exactly representable in f32.
+    fn pcm16(self, bytes: &[u8], dst: &mut [i16], stop: &AtomicBool) -> Result<(), String> {
+        if bytes.len() != dst.len() * self.stride() {
+            return Err(INVALID.into());
+        }
+        for (index, output) in dst.chunks_mut(BLOCK).enumerate() {
+            check(stop)?;
+            let first = index * BLOCK * self.stride();
+            let input = &bytes[first..first + output.len() * self.stride()];
+            match (self.sample_bytes, self.channels) {
+                (2, 1) => {
+                    for (out, word) in output.iter_mut().zip(input.chunks_exact(2)) {
+                        *out = i16::from_le_bytes(word.try_into().unwrap());
+                    }
+                }
+                (2, 2) => {
+                    for (out, frame) in output.iter_mut().zip(input.chunks_exact(4)) {
+                        let sum = i32::from(i16::from_le_bytes([frame[0], frame[1]]))
+                            + i32::from(i16::from_le_bytes([frame[2], frame[3]]));
+                        // The old f32::round is ties away from zero.
+                        *out = ((sum + sum.signum()) / 2) as i16;
+                    }
+                }
+                (4, channels @ (1 | 2)) => {
+                    for (out, frame) in output.iter_mut().zip(input.chunks_exact(self.stride())) {
+                        let left = f32::from_le_bytes(frame[..4].try_into().unwrap());
+                        let folded = if channels == 1 {
+                            left
+                        } else {
+                            let right = f32::from_le_bytes(frame[4..8].try_into().unwrap());
+                            (0.5 * (f64::from(left) + f64::from(right))) as f32
+                        };
+                        if !folded.is_finite() {
+                            return Err(SAMPLE.into());
+                        }
+                        *out = (folded * 32768.).round().clamp(-32768., 32767.) as i16;
+                    }
+                }
+                _ => return Err(FORMAT.into()),
+            }
+        }
+        check(stop)
+    }
+
     fn block(self, input: &mut impl Read, buf: &mut [u8], dst: &mut [f32]) -> Result<(), String> {
         let bytes = &mut buf[..dst.len() * self.stride()];
         input.read_exact(bytes).map_err(|_| READ)?;
@@ -689,6 +735,10 @@ pub struct SourceWav {
 }
 
 impl SourceWav {
+    /// At most 512 KiB of encoded native PCM per guarded batch.
+    /// Playback may still request the original smaller 4096-frame block.
+    pub const PCM16_BATCH: usize = 65_536;
+
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
         if !fs::metadata(path).map_err(|_| READ)?.is_file() {
@@ -762,6 +812,49 @@ impl SourceWav {
         })();
         if result.is_err() {
             dst.fill(0.);
+        }
+        result
+    }
+
+    /// Native-rate mono PCM16, including the exact existing stereo fold
+    /// and float clipping. No resampling, normalization or allocation.
+    /// The entire destination is cleared on any read, range, identity,
+    /// finite-value or cancellation failure.
+    pub fn read_pcm16_into(
+        &mut self,
+        start: usize,
+        dst: &mut [i16],
+        scratch: &mut [u8],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        dst.fill(0);
+        let result = (|| {
+            check(stop)?;
+            if dst.is_empty()
+                || dst.len() > Self::PCM16_BATCH
+                || start
+                    .checked_add(dst.len())
+                    .is_none_or(|end| end > self.frames)
+                || scratch.len() < dst.len() * self.format.stride()
+            {
+                return Err(INVALID.into());
+            }
+            self.unchanged()?;
+            let offset = self.start + (start * self.format.stride()) as u64;
+            self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
+            let bytes = &mut scratch[..dst.len() * self.format.stride()];
+            // Bound cancellation latency during a batched file read, even
+            // though the file metadata is checked once around the batch.
+            for block in bytes.chunks_mut(BLOCK * self.format.stride()) {
+                check(stop)?;
+                self.input.read_exact(block).map_err(|_| READ)?;
+            }
+            self.format.pcm16(bytes, dst, stop)?;
+            self.unchanged()?;
+            check(stop)
+        })();
+        if result.is_err() {
+            dst.fill(0);
         }
         result
     }

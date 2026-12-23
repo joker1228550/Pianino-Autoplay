@@ -352,6 +352,48 @@ fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
     acc.finish()
 }
 
+/// Native WAV preflight reads every frame and retains the same exact
+/// bounded waveform accumulator. The extra scratch belongs only to
+/// preparation and is released before opening any output device.
+#[cfg(any(windows, test))]
+pub(super) fn analyze_wav_tracked(
+    reader: &mut super::WavVocal,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<Report, String> {
+    if !reader.native_rate() {
+        return analyze_vocal_tracked(reader, stop, progress);
+    }
+    check(stop)?;
+    let frames = reader.frames();
+    if frames == 0 || frames > MAX_PERFORMANCE_FRAMES {
+        return Err(TOO_LONG.into());
+    }
+    let capacity = (frames as usize).min(pianino_recognition::audio::SourceWav::PCM16_BATCH);
+    let mut pcm = Vec::new();
+    pcm.try_reserve_exact(capacity)
+        .map_err(|_| "Недостаточно памяти для анализа WAV.")?;
+    pcm.resize(capacity, 0);
+    let mut scratch = Vec::new();
+    scratch
+        .try_reserve_exact(capacity * 8)
+        .map_err(|_| "Недостаточно памяти для анализа WAV.")?;
+    scratch.resize(capacity * 8, 0);
+    let mut accumulator = Accumulator::default();
+    let mut observer = ScanObserver::new(progress, Some(frames));
+    let mut at = 0;
+    while at < frames {
+        check(stop)?;
+        let count = (frames - at).min(capacity as u64) as usize;
+        reader.read_native_batch(at, &mut pcm[..count], &mut scratch, stop)?;
+        accumulator.push(&pcm[..count])?;
+        at += count as u64;
+        observer.accepted(at);
+    }
+    check(stop)?;
+    accumulator.finish()
+}
+
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Codec {
@@ -529,7 +571,7 @@ impl PreparedVocal {
                         Self::from_report(wav, cached.report.clone(), normalize)
                     } else {
                         let mut wav = wav;
-                        let report = analyze_vocal_tracked(&mut wav, stop, progress)?;
+                        let report = analyze_wav_tracked(&mut wav, stop, progress)?;
                         Self::from_report(wav, report, normalize)
                     };
                     pin.check_path(stop)?;

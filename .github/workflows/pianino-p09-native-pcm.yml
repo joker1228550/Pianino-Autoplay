@@ -1,0 +1,76 @@
+name: Pianino P09 native PCM exact scan and rational phase cache
+on:
+  push:
+    branches: ['verification/p09-native-pcm-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting and retained source patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/native-pcm-format.patch"
+          echo PN_RUSTFMT_PATCH_BEGIN
+          cat "$RUNNER_TEMP/native-pcm-format.patch"
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Full audio, resampling, vocal ownership and native WAV regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib audio:: | tee "$RUNNER_TEMP/pcm-audio.log"
+          cargo test --release --frozen -p pianino-recognition --lib dettato::resample:: | tee "$RUNNER_TEMP/pcm-resample.log"
+          grep -F 'periodic_interpolation_matches_all_reference_bits_and_fallbacks ... ok' "$RUNNER_TEMP/pcm-resample.log"
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1 | tee "$RUNNER_TEMP/pcm-p09.log"
+          grep -F 'native_pcm16_all_mono_values_and_stereo_ties_match_reference ... ok' "$RUNNER_TEMP/pcm-p09.log"
+          grep -F 'float_wave_exact_rounding_clipping_and_invalid_tail_never_publish ... ok' "$RUNNER_TEMP/pcm-p09.log"
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - name: Actual paired full 1800-second WAV scan and three rate conversions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --lib measured_native_wav_full_scan_1800s -- --ignored --nocapture | tee "$RUNNER_TEMP/pcm-long-pairs.log"
+          grep -F 'PN_NATIVE_WAV_RESULT frames=79380000 pairs=5' "$RUNNER_TEMP/pcm-long-pairs.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_periodic_range_conversion -- --ignored --nocapture | tee "$RUNNER_TEMP/pcm-phase-pairs.log"
+          for rate in 48000 96000 192000; do
+            grep -F "PN_PHASE_CACHE_RESULT input=$rate output=44100 pairs=5" "$RUNNER_TEMP/pcm-phase-pairs.log"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-native-pcm-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/native-pcm-format.patch
+            ${{ runner.temp }}/pcm-audio.log
+            ${{ runner.temp }}/pcm-resample.log
+            ${{ runner.temp }}/pcm-p09.log
+            ${{ runner.temp }}/pcm-long-pairs.log
+            ${{ runner.temp }}/pcm-phase-pairs.log
+          retention-days: 14

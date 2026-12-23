@@ -236,7 +236,7 @@ impl WavVocal {
         } else {
             Some(RangeRate::new(source.rate(), RATE, source.frames(), stop)?)
         };
-        let capacity = rate.as_ref().map_or(BLOCK, RangeRate::window_capacity);
+        let capacity = rate.as_ref().map_or(0, RangeRate::window_capacity);
         let mut pcm = Vec::new();
         pcm.try_reserve_exact(capacity)
             .map_err(|_| "Недостаточно памяти для WAV")?;
@@ -255,6 +255,30 @@ impl WavVocal {
         self.rate
             .as_ref()
             .map_or_else(|| self.source.frames(), RangeRate::frames) as u64
+    }
+
+    /// Full preflight may read larger native-rate batches. No cache or
+    /// inferred container duration may authorize playback. The resampled
+    /// path retains the exact absolute sinc conversion for every sample.
+    #[cfg(any(windows, test))]
+    pub(super) fn native_rate(&self) -> bool {
+        self.rate.is_none()
+    }
+
+    #[cfg(any(windows, test))]
+    pub(super) fn read_native_batch(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        scratch: &mut [u8],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        dst.fill(0);
+        if !self.native_rate() {
+            return Err("Нативный пакет WAV требует частоту 44 100 Гц.".into());
+        }
+        let start = usize::try_from(start).map_err(|_| "Неверная позиция WAV.")?;
+        self.source.read_pcm16_into(start, dst, scratch, stop)
     }
 
     /// Decode only the requested source range on a worker, never in an audio
@@ -291,10 +315,13 @@ impl WavVocal {
             rate.render(start as usize, pcm, converted, stop)?;
             &converted[..]
         } else {
-            let pcm = &mut self.pcm[..count];
-            self.source
-                .read_block_into(start as usize, pcm, self.scratch.as_mut_slice(), stop)?;
-            &pcm[..]
+            self.source.read_pcm16_into(
+                start as usize,
+                &mut dst[..count],
+                self.scratch.as_mut_slice(),
+                stop,
+            )?;
+            return Ok(count);
         };
         if stop.load(Ordering::Acquire) {
             return Err("Воспроизведение вокала отменено.".into());
@@ -414,6 +441,10 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
     }
     Ok(count)
 }
+
+#[cfg(test)]
+#[path = "audio/native_wav_tests.rs"]
+mod native_wav_tests;
 
 #[cfg(test)]
 mod tests {
