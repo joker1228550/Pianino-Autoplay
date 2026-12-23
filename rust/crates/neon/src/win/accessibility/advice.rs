@@ -192,7 +192,10 @@ mod tests {
             let array = ffi::SafeArrayCreateVector(3, -2, 2);
             assert!(!array.is_null());
             for (index, id) in [(-2, 30045i32), (-1, 30005i32)] {
-                assert_eq!(ffi::SafeArrayPutElement(array, &index, (&id as *const i32).cast()), ffi::OK);
+                assert_eq!(
+                    ffi::SafeArrayPutElement(array, &index, (&id as *const i32).cast()),
+                    ffi::OK
+                );
             }
             assert_eq!(read_properties(array), Ok(vec![30045, 30005]));
             assert_eq!(read_properties(array), Ok(vec![30045, 30005]));

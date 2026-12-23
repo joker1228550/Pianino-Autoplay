@@ -966,7 +966,8 @@ mod tests {
     #[test]
     fn native_advice_interface_is_root_only_and_retains_com_identity() {
         let (mut bridge, ticket, node) = fixture();
-        Arc::get_mut(&mut bridge).unwrap().advice = Some(Mutex::new(super::super::advice::Properties::default()));
+        Arc::get_mut(&mut bridge).unwrap().advice =
+            Some(Mutex::new(super::super::advice::Properties::default()));
         let child = create(bridge.clone(), ticket, &node);
         let (root_ticket, root_node) = {
             let state = bridge.lock();
@@ -977,17 +978,42 @@ mod tests {
         };
         let root = create(bridge.clone(), root_ticket, &root_node);
         let mut out = null_mut();
-        assert_eq!(query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out), NO_INTERFACE);
+        assert_eq!(
+            query(interface(child, SIMPLE_SLOT), &ADVISE, &mut out),
+            NO_INTERFACE
+        );
         assert!(out.is_null());
         assert_eq!(query(interface(root, SIMPLE_SLOT), &ADVISE, &mut out), OK);
         let advisory = out.cast::<Interface>();
         assert_eq!(query(advisory, &UNKNOWN, &mut out), OK);
         assert_eq!(out.cast::<Interface>(), interface(root, SIMPLE_SLOT));
         release_interface(out.cast());
-        assert_eq!(advise_added(advisory, PROPERTY_CHANGED_EVENT, null_mut()), OK);
-        assert!(bridge.advice.as_ref().unwrap().lock().unwrap().deliver(30045));
-        assert_eq!(advise_removed(advisory, PROPERTY_CHANGED_EVENT, null_mut()), OK);
-        assert!(!bridge.advice.as_ref().unwrap().lock().unwrap().deliver(30045));
+        assert_eq!(
+            advise_added(advisory, PROPERTY_CHANGED_EVENT, null_mut()),
+            OK
+        );
+        assert!(
+            bridge
+                .advice
+                .as_ref()
+                .unwrap()
+                .lock()
+                .unwrap()
+                .deliver(30045)
+        );
+        assert_eq!(
+            advise_removed(advisory, PROPERTY_CHANGED_EVENT, null_mut()),
+            OK
+        );
+        assert!(
+            !bridge
+                .advice
+                .as_ref()
+                .unwrap()
+                .lock()
+                .unwrap()
+                .deliver(30045)
+        );
         release_interface(advisory);
         release_owner(root);
         release_owner(child);
