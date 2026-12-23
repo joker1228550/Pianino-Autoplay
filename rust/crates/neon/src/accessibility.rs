@@ -41,10 +41,19 @@ impl CapturePolicy {
     pub fn begin(&mut self, kind: CaptureKind) {
         self.kind = kind;
     }
+    pub fn invalidate_poll(&mut self) {
+        self.poll_stamp = None;
+    }
+
     pub fn after_dispatch(&mut self, stamp: impl FnOnce() -> PollStamp) -> bool {
         match self.kind {
             CaptureKind::Transient => false,
-            CaptureKind::Ordinary => true,
+            CaptureKind::Ordinary => {
+                // The ordinary publication may expose a new semantic state.
+                // The next final timer can return to an earlier cached stamp.
+                self.invalidate_poll();
+                true
+            }
             CaptureKind::TransportPoll => {
                 let next = stamp();
                 if self.poll_stamp.as_ref() == Some(&next) {
@@ -535,6 +544,53 @@ mod tests {
         policy.begin(CaptureKind::Ordinary);
         assert!(policy.after_dispatch(|| panic!("ordinary messages always capture")));
     }
+    #[test]
+    fn ordinary_play_then_final_tick_cannot_reuse_an_old_ready_stamp() {
+        let mut policy = CapturePolicy::default();
+        let ready = PollStamp {
+            phase: 5,
+            ready_has_position: true,
+            ..PollStamp::default()
+        };
+        let mut tree = Published::default();
+        let mut frame = scene("studio");
+        frame.nodes[1].id = "studio.play".into();
+        frame.nodes[1].name = "Повторить".into();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| ready.clone()));
+        assert!(tree.publish(frame.clone()));
+        let play = tree.ticket("studio.play").unwrap();
+
+        // Very short composition: Play and its final tick occur without
+        // an intermediate playing poll. The last poll cached Ready.
+        policy.begin(CaptureKind::Ordinary);
+        assert!(policy.after_dispatch(|| panic!("ordinary capture needs no poll stamp")));
+        let mut playing = frame.clone();
+        playing.nodes[1].enabled = false;
+        assert!(tree.publish(playing));
+        policy.begin(CaptureKind::TransportPoll);
+        if policy.after_dispatch(|| ready.clone()) {
+            assert!(tree.publish(frame));
+        }
+        assert!(tree.resolve(&play).unwrap().enabled);
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| ready.clone()));
+    }
+
+    #[test]
+    fn direct_com_publication_invalidates_cache_without_affecting_transient_paint() {
+        let mut policy = CapturePolicy::default();
+        let ready = PollStamp::default();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| ready.clone()));
+        policy.invalidate_poll();
+        policy.begin(CaptureKind::Transient);
+        assert!(!policy.after_dispatch(|| panic!("paint must not capture")));
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| ready.clone()));
+        assert!(!policy.after_dispatch(|| ready));
+    }
+
     #[test]
     fn final_audition_tick_invalidates_stop_without_changing_main_phase() {
         let mut policy = CapturePolicy::default();

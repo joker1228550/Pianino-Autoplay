@@ -424,6 +424,19 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
     }
     result
 }
+// Synchronous COM and keyboard dispatch can publish without CapturePolicy.
+// Invalidate the last poll even if the action returns to its previous state.
+fn publish_command_scene(hwnd: Handle, app: &App) {
+    RUNTIME.with(|slot| {
+        if let Ok(mut owner) = slot.try_borrow_mut()
+            && let Some(runtime) = owner.as_mut().filter(|r| r.bridge.hwnd == hwnd)
+        {
+            runtime.capture.invalidate_poll();
+        }
+    });
+    publish(hwnd, Frame(Some(scene::build(hwnd, app))));
+}
+
 fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
     // Invoke can wait in the owner queue while an earlier request opens a
     // native modal dialog. Recheck the actual owner at dispatch, not only
@@ -431,7 +444,7 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
     if unsafe { ffi::IsWindowEnabled(hwnd) } == 0 {
         return ffi::NOT_ENABLED;
     }
-    publish(hwnd, Frame(Some(scene::build(hwnd, app))));
+    publish_command_scene(hwnd, app);
     let data = RUNTIME.with(|slot| {
         let r = slot.try_borrow().ok()?;
         let r = r.as_ref()?;
@@ -459,7 +472,7 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
         });
         invalidate(hwnd);
     }
-    publish(hwnd, Frame(Some(scene::build(hwnd, app))));
+    publish_command_scene(hwnd, app);
     result
 }
 fn focused_id() -> Option<String> {

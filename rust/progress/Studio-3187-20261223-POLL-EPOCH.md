@@ -1,0 +1,3 @@
+# T14/T42/T43 terminal accessibility publication epoch
+
+Concrete source defect: PollStamp described the last timer, not the most recent ordinary/synchronous command publication. Very short Play can publish Playing between two Ready polls; final Ready equals stale poll cache and is silently skipped after timer removal. Invalidate the poll cache on every ordinary publication and both direct command scene publications, keep transient paint free of capture, retain steady poll dedup. Two regression tests reproduce no intermediate playing poll and direct COM publication. No timing/authorization change, native settings/text recheck, no release.
