@@ -234,9 +234,11 @@ fn dense_stitch_boundary_near_misses_and_duplicate_owners_are_exact() {
     assert_eq!(result.notes.len(), count);
     assert_eq!(result.duplicates, 1);
     assert_eq!(result.continuations, 1);
-    assert!(result.notes[..count - 1]
-        .iter()
-        .all(|row| row.note.end == 16.01 && row.note.velocity == 80));
+    assert!(
+        result.notes[..count - 1]
+            .iter()
+            .all(|row| row.note.end == 16.01 && row.note.velocity == 80)
+    );
     let last = &result.notes[count - 1].note;
     assert_eq!((last.start, last.end, last.velocity), (15.98, 20., 127));
 }

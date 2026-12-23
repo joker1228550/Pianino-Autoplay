@@ -17,9 +17,7 @@ impl Mode {
     fn eligible(self, note: &Note, start: f64, onset: f64) -> bool {
         match self {
             Self::SustainAny => note.end >= start - 0.04,
-            Self::SustainNear => {
-                note.end >= start - 0.04 && (note.start - onset).abs() <= 0.04
-            }
+            Self::SustainNear => note.end >= start - 0.04 && (note.start - onset).abs() <= 0.04,
             Self::Duplicate => (note.start - onset).abs() <= 0.04,
         }
     }
@@ -107,9 +105,10 @@ impl Index {
         if note.end < start - 0.04 {
             return;
         }
-        let Ok(position) = self.entries.binary_search_by(|(at, i)| {
-            at.total_cmp(&note.start).then(i.cmp(&id))
-        }) else {
+        let Ok(position) = self
+            .entries
+            .binary_search_by(|(at, i)| at.total_cmp(&note.start).then(i.cmp(&id)))
+        else {
             return;
         };
         let mut i = self.leaves + position;
@@ -341,7 +340,10 @@ mod tests {
                 (a, b)
             };
             assert_eq!(old.1, new.1);
-            println!("PN_BOUNDARY_INDEX_PAIR pair={pair} owners=16000 queries=256 scan_ns={} index_build_and_query_ns={}", old.0, new.0);
+            println!(
+                "PN_BOUNDARY_INDEX_PAIR pair={pair} owners=16000 queries=256 scan_ns={} index_build_and_query_ns={}",
+                old.0, new.0
+            );
         }
     }
 }
