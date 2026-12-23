@@ -97,7 +97,6 @@ struct MonitorInfo {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
-    owner_disabled: bool,
     ci: bool,
     rules: Rules,
     expected: EditorRevision,
@@ -705,10 +704,11 @@ fn layout(hwnd: Handle, owner: Handle) {
         }
     }
     let old = PANEL.with(|slot| {
-        slot.borrow_mut().as_mut().map_or(0, |panel| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot.as_mut().filter(|panel| panel.hwnd == hwnd)?;
             panel.dpi = dpi;
-            std::mem::replace(&mut panel.font, font)
-        })
+            Some(std::mem::replace(&mut panel.font, font))
+        }).unwrap_or(font)
     });
     if old != 0 {
         unsafe { DeleteObject(old) };
@@ -722,7 +722,10 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     match msg {
         0x111 if wp & 0xffff == PAUSES && wp >> 16 == 1 => {
             PANEL.with(|slot| {
-                if let Some(panel) = slot.borrow_mut().as_mut() {
+                if modal_owner::open_for(hwnd)
+                    && let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(panel) = slot.as_mut().filter(|panel| panel.hwnd == hwnd)
+                {
                     panel.select_pause();
                 }
             });
@@ -730,51 +733,60 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         }
         0x111 if wp >> 16 == 0 => {
             let close = PANEL.with(|slot| {
-                slot.borrow_mut()
-                    .as_mut()
-                    .is_some_and(|panel| panel.command(wp & 0xffff))
+                modal_owner::open_for(hwnd)
+                    && slot.try_borrow_mut().is_ok_and(|mut slot| {
+                        slot.as_mut().filter(|p| p.hwnd == hwnd)
+                            .is_some_and(|panel| panel.command(wp & 0xffff))
+                    })
             });
             if close {
-                unsafe { DestroyWindow(hwnd) };
+                modal_owner::request(hwnd);
             }
             0
         }
         0x10 => {
-            unsafe { DestroyWindow(hwnd) };
+            modal_owner::request(hwnd);
             0
         }
-        0x82 => {
-            // Re-enable the owner after releasing the panel borrow. These
-            // calls may synchronously deliver focus and paint notifications.
-            let panel = PANEL.with(|slot| slot.borrow_mut().take());
-            let owner = panel
-                .as_ref()
-                .filter(|panel| panel.owner_disabled)
-                .map(|panel| panel.owner);
-            drop(panel);
-            if let Some(owner) = owner {
-                unsafe {
-                    if IsWindow(owner) != 0 {
-                        EnableWindow(owner, 1);
-                        SetForegroundWindow(owner);
-                        SetFocus(owner);
-                    }
-                }
+        2 => {
+            if modal_owner::owns(hwnd) {
+                accessibility::release_window_map(hwnd);
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
+        0x82 => {
+            // Normal destruction was queued on the outer pump. Creation
+            // failure and shutdown do not hold the command's Panel borrow.
+            let panel = PANEL.with(|slot| {
+                let Ok(mut slot) = slot.try_borrow_mut() else {
+                    return None;
+                };
+                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
+                    slot.take()
+                } else {
+                    None
+                }
+            });
+            drop(panel);
+            modal_owner::detached(hwnd);
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
         0x2e0 => {
-            let owner = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.owner));
+            let owner = PANEL.with(|slot| {
+                slot.try_borrow_mut().ok().and_then(|slot| {
+                    slot.as_ref().filter(|p| p.hwnd == hwnd).map(|panel| panel.owner)
+                })
+            });
             if let Some(owner) = owner {
                 layout(hwnd, owner);
             }
             0
         }
         METRIC => PANEL.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .filter(|panel| panel.ci)
-                .map_or(-1, |panel| panel.metric(wp, lp))
+            slot.try_borrow().ok().and_then(|slot| {
+                slot.as_ref().filter(|panel| panel.ci && panel.hwnd == hwnd)
+                    .map(|panel| panel.metric(wp, lp))
+            }).unwrap_or(-1)
         }),
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
@@ -860,7 +872,6 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         slot.replace(Some(Panel {
             hwnd,
             owner,
-            owner_disabled: false,
             ci: app.ci,
             rules,
             expected,
@@ -905,10 +916,13 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             panel.update();
         }
     });
+    if !modal_owner::claim(owner, hwnd) {
+        unsafe { DestroyWindow(hwnd) };
+        return Err("Сначала закройте другое окно настроек.".into());
+    }
     let focus = PANEL.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        let panel = slot.as_mut().expect("new timing panel");
-        panel.owner_disabled = true;
+        let slot = slot.borrow();
+        let panel = slot.as_ref().expect("new timing panel");
         if panel.preference.is_ok() {
             NORMAL
         } else {

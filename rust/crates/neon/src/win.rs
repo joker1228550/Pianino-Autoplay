@@ -23,6 +23,7 @@ mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
 mod model_manager;
+mod modal_owner;
 pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
@@ -716,7 +717,8 @@ impl App {
 }
 
 fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
-    let busy = notice_bridge::performing(app)
+    let busy = !modal_owner::close_guard()
+        || notice_bridge::performing(app)
         || app.loading.active()
         || app.staged()
         || app.pressed.is_some()
@@ -1249,7 +1251,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(result);
     }
     if msg == 0x10
-        && (!diagnostic_export::close_guard()
+        && (!modal_owner::close_guard()
+            || !diagnostic_export::close_guard()
             || !data::close_guard(hwnd, app)
             || !recognition::close_guard(hwnd)
             || !model_manager::close_guard()
@@ -1989,6 +1992,9 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if msg == modal_owner::WAKE {
+        return 0;
+    }
     // UIA queries read the published immutable scene, never an APP borrow.
     if let Some(result) = accessibility::get_object(hwnd, msg, wp, lp) {
         return result;
@@ -2053,6 +2059,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
     }
     if msg == 2 {
+        modal_owner::owner_destroyed(hwnd);
         update_owner::destroyed();
         accessibility::closing(hwnd);
         // SAFETY: only the top-level window owns this message loop.
@@ -2267,6 +2274,7 @@ pub fn launch() -> Result<(), String> {
         loop {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
+            modal_owner::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
