@@ -5,6 +5,9 @@ use crate::{Activations, HOP, KEPT, PIN, SAMPLE_RATE, check, frames_for};
 use pianino_midi::project_file::sha256;
 use std::sync::atomic::AtomicBool;
 
+mod parallel;
+pub(crate) use parallel::collect_parallel;
+
 pub const MAX_BLOCK: usize = 16 * 1024 * 1024;
 pub const MAX_TOTAL: u64 = 192 * 1024 * 1024;
 pub const MAX_WINDOWS: usize = 1100;
@@ -172,6 +175,13 @@ pub(crate) fn validate(map: &Activations, frames: usize) -> Result<(), String> {
 /// Implementations must reject a corrupt published block, not silently
 /// turn it into a cache miss. Save only complete windows.
 pub trait Windows {
+    /// An exclusive durable store may advertise its verified contiguous
+    /// prefix. Unknown or sparse stores keep the original serial path.
+    /// A caller must still read every restored block and check absence
+    /// immediately before publishing each computed block.
+    fn reusable_prefix(&self) -> Option<usize> {
+        None
+    }
     fn read(&mut self, index: usize) -> Result<Option<Activations>, String>;
     fn save(&mut self, index: usize, map: &Activations) -> Result<(), String>;
 }

@@ -49,6 +49,18 @@ jobs:
           cargo test --release --frozen -p pianino-recognition --lib measured_masked_energy_decoder -- --ignored --nocapture | tee "$RUNNER_TEMP/masked-pairs.log"
           grep -F 'PN_MASKED_ENERGY_RESULT pairs=5 rows=155845' "$RUNNER_TEMP/masked-pairs.log"
           cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+      - name: Bounded parallel checkpoint scheduler and exact source controls
+        if: startsWith(github.ref, 'refs/heads/verification/recognition-long-queue-parallel-')
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check
+          cargo test --release --frozen -p pianino-recognition --lib checkpoint:: | tee "$RUNNER_TEMP/bp-parallel-tests.log"
+          grep -F 'parallel_windows_are_bounded_and_published_in_original_order ... ok' "$RUNNER_TEMP/bp-parallel-tests.log"
+          grep -F 'cancel_resume_keeps_only_committed_prefix_and_never_recomputes_it ... ok' "$RUNNER_TEMP/bp-parallel-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue -- --test-threads=1
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
       - name: Build exact native worker and original-weight host
         working-directory: rust
         run: cargo build --release --frozen -p pianino-neon --bin pianino-profile -p pianino-recognition --bin pianino-recognize
@@ -58,6 +70,16 @@ jobs:
           suffix=""
           if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
           python -B rust/baseline/tools/recognition_long_queue.py run "rust/target/release/pianino-profile$suffix" "rust/target/release/pianino-recognize$suffix" "$RUNNER_TEMP/long-queue" "$RUNNER_TEMP/long-evidence" "$GITHUB_SHA"
+      - name: Original model activation bits and paired worker count comparison
+        if: startsWith(github.ref, 'refs/heads/verification/recognition-long-queue-parallel-')
+        working-directory: rust
+        shell: bash
+        env:
+          PIANINO_BP_PARALLEL_MODEL: ${{ runner.temp }}/long-queue/basic-pitch.onnx
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_original_model_parallel_windows -- --ignored --nocapture | tee "$RUNNER_TEMP/bp-parallel-pairs.log"
+          grep -F 'PN_BP_WORKERS_RESULT pairs=5 windows=13 exact_caps=4' "$RUNNER_TEMP/bp-parallel-pairs.log"
       - name: Retain bounded evidence (no model, audio or activation payloads)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -72,6 +94,14 @@ jobs:
           path: |
             ${{ runner.temp }}/masked-tests.log
             ${{ runner.temp }}/masked-pairs.log
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && startsWith(github.ref, 'refs/heads/verification/recognition-long-queue-parallel-')
+        with:
+          name: bp-parallel-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/bp-parallel-tests.log
+            ${{ runner.temp }}/bp-parallel-pairs.log
           retention-days: 14
   readback:
     needs: native
@@ -92,7 +122,7 @@ jobs:
         run: |
           for os in ubuntu-24.04 windows-2022; do
             python -B rust/baseline/tools/recognition_long_queue.py readback "proofs/long-queue-$os" "$GITHUB_SHA"
-            if [[ "$GITHUB_REF" == refs/heads/verification/recognition-long-queue-masked-decode-* ]]; then
+            if [[ "$GITHUB_REF" == refs/heads/verification/recognition-long-queue-masked-decode-* || "$GITHUB_REF" == refs/heads/verification/recognition-long-queue-parallel-* ]]; then
               python -B -c 'import json, pathlib, sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["notes"] == 435 and d["midi_sha256"] == "0403007d54325efed005250ca9c75f8fb62cc24350f4d1afbebe5c21bbcf9c65", "Previously verified 1800-second MIDI differs"; print("EXACT_HISTORICAL_1800S_MIDI_PASS")' "proofs/long-queue-$os/check.json"
             fi
           done
