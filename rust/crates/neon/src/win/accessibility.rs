@@ -380,7 +380,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             });
         if structural {
             r.events.retain(|event| {
-                event.ticket().is_some_and(|ticket| state.resolve(ticket).is_some())
+                event
+                    .ticket()
+                    .is_some_and(|ticket| state.resolve(ticket).is_some())
             });
             r.events.push(Event::Structure);
         }

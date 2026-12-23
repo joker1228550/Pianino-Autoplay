@@ -1024,7 +1024,9 @@ mod tests {
             let candidate_input = next;
             let run_reference = || {
                 let start = Instant::now();
-                let old = reference.replace_scene_inner(reference_input, false).unwrap();
+                let old = reference
+                    .replace_scene_inner(reference_input, false)
+                    .unwrap();
                 original_ns += start.elapsed().as_nanos();
                 old
             };
