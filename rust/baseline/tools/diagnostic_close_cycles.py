@@ -41,7 +41,11 @@ class Cycles(Proof):
                 return dict(**resources.sample(), handle_types=handle_types.sample(),
                     providers={key:self.host.metric(984+i) for i,key in enumerate(
                         ("created","dropped","disconnected","disconnect_failed","registry","retired","last_error"))})
+            def flush_work():
+                return {key:self.host.metric(1004+i) for i,key in enumerate(
+                    ("idle", "deferred", "wake_only", "batch", "listener"))}
             self.evidence["baseline"] = detailed()
+            self.evidence["flush_work"] = {"before": flush_work()}
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence
             origin = time.monotonic()
@@ -122,6 +126,7 @@ class Cycles(Proof):
                 with (self.output / "cycle-progress.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps(self.evidence["cycles"][-1], allow_nan=False)+"\n")
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
+            self.evidence["flush_work"]["after"] = flush_work()
             self.evidence["client_transition"]["before_final_exit"] = detailed()
             self.client.finish()
             self.client = None

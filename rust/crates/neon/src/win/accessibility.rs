@@ -34,6 +34,11 @@ struct Lifetime {
     disconnected: std::sync::atomic::AtomicUsize,
     disconnect_failed: std::sync::atomic::AtomicUsize,
     last_disconnect_error: std::sync::atomic::AtomicI32,
+    idle_flushes: std::sync::atomic::AtomicUsize,
+    deferred_flushes: std::sync::atomic::AtomicUsize,
+    wake_only_flushes: std::sync::atomic::AtomicUsize,
+    batch_flushes: std::sync::atomic::AtomicUsize,
+    listener_queries: std::sync::atomic::AtomicUsize,
 }
 
 impl Lifetime {
@@ -45,6 +50,11 @@ impl Lifetime {
             986 => self.disconnected.load(Relaxed) as isize,
             987 => self.disconnect_failed.load(Relaxed) as isize,
             990 => self.last_disconnect_error.load(Relaxed) as isize,
+            1004 => self.idle_flushes.load(Relaxed) as isize,
+            1005 => self.deferred_flushes.load(Relaxed) as isize,
+            1006 => self.wake_only_flushes.load(Relaxed) as isize,
+            1007 => self.batch_flushes.load(Relaxed) as isize,
+            1008 => self.listener_queries.load(Relaxed) as isize,
             _ => -1,
         }
     }
@@ -829,40 +839,113 @@ pub fn closing(hwnd: Handle) {
     });
     release_window_map(hwnd);
 }
-fn disconnect(objects: Vec<*mut provider::Object>) {
+fn disconnect(objects: impl IntoIterator<Item = *mut provider::Object>) {
     for object in objects {
         // SAFETY: caller is outside SendMessage with the registry's strong
         // reference still live. The provider is already logically unavailable.
         provider::disconnect_owner(object);
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Maintenance {
+    Idle,
+    Reentrant,
+    WakeOnly,
+    Batch,
+}
+
+fn maintenance(flushing: bool, pending: bool, events: bool, retired: bool) -> Maintenance {
+    if flushing {
+        Maintenance::Reentrant
+    } else if events || retired {
+        Maintenance::Batch
+    } else if pending {
+        Maintenance::WakeOnly
+    } else {
+        Maintenance::Idle
+    }
+}
+
+// Return a small drained allocation only if a nested callback did not
+// enqueue replacement work. Never overwrite a newer event or provider.
+fn recycle<T>(current: &mut Vec<T>, drained: Vec<T>) {
+    if current.is_empty() && drained.capacity() <= 256 && drained.capacity() > current.capacity() {
+        debug_assert!(drained.is_empty());
+        *current = drained;
+    }
+}
+
 pub fn flush() {
+    use std::sync::atomic::Ordering::Relaxed;
+
+    // Paint, hover, timers and CI observations often leave no semantic
+    // work. Avoid entering UIAutomationCore, retaining the bridge or
+    // querying SendMessage state for an empty maintenance pass.
+    let plan = RUNTIME.with(|slot| {
+        let owner = slot.try_borrow().ok()?;
+        let r = owner.as_ref()?;
+        let plan = maintenance(
+            r.flushing,
+            !r.pending.is_empty(),
+            !r.events.is_empty(),
+            !r.retired.is_empty(),
+        );
+        if plan == Maintenance::Idle
+            && let Some(trace) = &r.bridge.ci_lifetime
+        {
+            trace.idle_flushes.fetch_add(1, Relaxed);
+        }
+        Some(plan)
+    });
+    let Some(plan @ (Maintenance::WakeOnly | Maintenance::Batch)) = plan else {
+        return;
+    };
     // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
     // modal dispatch leaves maintenance queued until the outer pump returns.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
+        RUNTIME.with(|slot| {
+            if let Ok(owner) = slot.try_borrow()
+                && let Some(trace) = owner.as_ref().and_then(|r| r.bridge.ci_lifetime.as_ref())
+            {
+                trace.deferred_flushes.fetch_add(1, Relaxed);
+            }
+        });
         return;
     }
     let work = RUNTIME.with(|slot| {
-        let mut owner = slot.borrow_mut();
+        let mut owner = slot.try_borrow_mut().ok()?;
         let r = owner.as_mut()?;
-        if r.flushing {
+        if plan == Maintenance::WakeOnly {
+            if let Some(trace) = &r.bridge.ci_lifetime {
+                trace.wake_only_flushes.fetch_add(1, Relaxed);
+            }
+            if !schedule(r) {
+                r.pending.clear();
+            }
             return None;
         }
         r.flushing = true;
+        if let Some(trace) = &r.bridge.ci_lifetime {
+            trace.batch_flushes.fetch_add(1, Relaxed);
+        }
         Some((
             r.bridge.clone(),
             std::mem::take(&mut r.events),
             std::mem::take(&mut r.retired),
         ))
     });
-    let Some((bridge, events, retired)) = work else {
+    let Some((bridge, mut events, mut retired)) = work else {
         return;
     };
-    disconnect(retired);
-    emit_events(&bridge, events);
+    disconnect(retired.drain(..));
+    emit_events(&bridge, &mut events);
     RUNTIME.with(|slot| {
         let mut owner = slot.borrow_mut();
         if let Some(r) = owner.as_mut().filter(|r| Arc::ptr_eq(&r.bridge, &bridge)) {
+            // UIA calls can synchronously reenter. Preserve any work that
+            // arrived while disconnected objects or events were handled.
+            recycle(&mut r.events, events);
+            recycle(&mut r.retired, retired);
             r.flushing = false;
             if needs_wake(r) && !schedule(r) {
                 // The continuation could not be delivered. Never leave
@@ -874,11 +957,20 @@ pub fn flush() {
     });
 }
 
-fn emit_events(bridge: &Arc<Bridge>, events: Vec<Event>) {
-    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+fn emit_events(bridge: &Arc<Bridge>, events: &mut Vec<Event>) {
+    if events.is_empty() {
         return;
     }
-    for event in events {
+    if let Some(trace) = &bridge.ci_lifetime {
+        trace
+            .listener_queries
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+        events.clear();
+        return;
+    }
+    for event in events.drain(..) {
         // Check the root's actual property subscribers before creating a
         // provider or BSTR. Unknown histories retain the original behavior.
         // No lock is held while entering UIAutomationCore.
@@ -959,6 +1051,42 @@ pub fn finish_shutdown() {
 #[cfg(test)]
 mod request_tests {
     use super::*;
+
+    #[test]
+    fn maintenance_classifies_all_work_and_never_drops_nested_requests() {
+        for bits in 0..16 {
+            let busy = bits & 8 != 0;
+            let pending = bits & 4 != 0;
+            let events = bits & 2 != 0;
+            let retired = bits & 1 != 0;
+            let expected = if busy {
+                Maintenance::Reentrant
+            } else if events || retired {
+                Maintenance::Batch
+            } else if pending {
+                Maintenance::WakeOnly
+            } else {
+                Maintenance::Idle
+            };
+            assert_eq!(maintenance(busy, pending, events, retired), expected);
+        }
+    }
+
+    #[test]
+    fn drained_buffers_are_reused_but_never_replace_reentrant_work() {
+        let mut current: Vec<u32> = Vec::new();
+        recycle(&mut current, Vec::with_capacity(64));
+        assert!(current.capacity() >= 64);
+        current.push(7);
+        recycle(&mut current, Vec::with_capacity(128));
+        assert_eq!(current, [7]);
+        current.clear();
+        let capacity = current.capacity();
+        recycle(&mut current, Vec::with_capacity(1024));
+        assert_eq!(current.capacity(), capacity);
+        recycle(&mut current, Vec::with_capacity(1));
+        assert_eq!(current.capacity(), capacity);
+    }
 
     #[test]
     fn property_events_are_compact_and_coalesce_only_within_semantic_barriers() {

@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth
+from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth, flush_work_summary
 
 
 def fixture():
@@ -21,6 +21,22 @@ def fixture():
 
 
 class FailedReceiptTests(unittest.TestCase):
+    def test_native_idle_flush_counters_and_negative_controls(self):
+        before=dict(idle=30, deferred=2, wake_only=1, batch=10, listener=8)
+        after=dict(idle=330, deferred=4, wake_only=10, batch=80, listener=62)
+        evidence=dict(before=before, after=after)
+        result=flush_work_summary(evidence)
+        self.assertEqual(result["delta"],dict(idle=300, deferred=2, wake_only=9,
+                                             batch=70, listener=54))
+        self.assertTrue(result["resource_gate_unchanged"])
+        for key,value in (("idle",30),("batch",9),("listener",81),
+                          ("listener",8),("deferred",-1),("wake_only",True)):
+            bad=copy.deepcopy(evidence); bad["after"][key]=value
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):
+                flush_work_summary(bad)
+        with self.assertRaises(ValueError):
+            flush_work_summary({"before":before})
+
     def test_completed_failed_resource_screen_is_not_pass(self):
         rows,expected=fixture()
         got,passed=screen_summary(rows,expected)
