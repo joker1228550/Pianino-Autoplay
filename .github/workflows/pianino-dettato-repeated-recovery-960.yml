@@ -1,7 +1,7 @@
 name: Pianino T18 960-second actual repeated native recovery
 on:
   push:
-    branches: ['verification/dettato-repeated960-recovery-960s-20261223']
+    branches: ['verification/dettato-repeated-recovery-960s-20261223']
   workflow_dispatch:
 permissions:
   contents: read
