@@ -158,6 +158,11 @@ fn selected_job_preserves_whole_source_and_rederives_exact_pcm_after_reopen() {
             .starts_with(b"PIANINO-RECOGNITION-JOB-2\n")
     );
     assert_eq!(job.input().unwrap(), expected);
+    let mut verified = job.verified_input().unwrap();
+    let mut actual = Vec::new();
+    verified.read_to_end(&mut actual).unwrap();
+    drop(verified);
+    assert_eq!(actual, expected);
     assert_eq!(fs::read(job.path.join("source.wav")).unwrap(), f.bytes);
     assert_eq!(job.generations().unwrap(), 1);
     assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
@@ -176,12 +181,50 @@ fn selected_job_preserves_whole_source_and_rederives_exact_pcm_after_reopen() {
     changed[44] ^= 1;
     fs::write(&original, changed).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verified_input().is_err());
     fs::write(&original, &f.bytes).unwrap();
     let input = job.path.join("input.wav");
     let mut changed = fs::read(&input).unwrap();
     changed[44] ^= 1;
     fs::write(input, changed).unwrap();
     assert!(job.input().is_err());
+    assert!(job.verified_input().is_err());
+}
+
+#[test]
+fn queued_cancel_interrupts_preparation_and_stale_attempt_never_loads() {
+    let f = Fixture::new();
+    let result = run_context_with(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |_, stop| {
+            cancel(&f.queue, ID, 1)?;
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !stop.load(Ordering::Acquire) {
+                assert!(Instant::now() < deadline, "preparation stop was not observed");
+                thread::sleep(Duration::from_millis(1));
+            }
+            Err::<(), String>("cancelled preparation".into())
+        },
+        |_, _, _| panic!("a cancelled preparation reached inference"),
+    );
+    assert!(matches!(result, Ok(Phase::Cancelled)));
+    assert_eq!(f.phase(1), Phase::Cancelled);
+    assert!(!f.attempt(1).join("started.manifest").exists());
+    assert!(!f.attempt(1).join("transcription.mid").exists());
+    assert!(
+        run_context_with(
+            &f.queue,
+            ID,
+            1,
+            EngineKind::BasicPitch,
+            |_, _| panic!("stale attempt read its source"),
+            |_, _: &mut (), _| panic!("stale attempt started"),
+        )
+        .is_err()
+    );
 }
 
 #[test]

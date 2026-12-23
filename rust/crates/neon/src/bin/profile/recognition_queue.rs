@@ -606,135 +606,157 @@ impl Job {
         verify::with_stable_file(
             &probe(self.path.join("input.wav"), "recognition-queue"),
             MAX_WAV,
-            |mut input, size| {
-                if size != self.spec.bytes {
-                    return Err("Сохранённый WAV изменён; анализ не запущен.");
-                }
-                if let Some(source) = &self.spec.source {
-                    if let Some(format) = source.compressed {
-                        verify::with_stable_file(
-                            &probe(
-                                self.path.join(format.codec.filename()),
-                                "recognition-queue-original",
-                            ),
-                            MAX_WAV,
-                            |mut original, original_size| {
-                                if original_size != source.bytes {
-                                    return Err(BAD);
-                                }
-                                format
-                                    .codec
-                                    .verify_reader(&mut original, original_size, &stop)
-                                    .map_err(|_| BAD)?;
-                                original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                                if digest_reader(original, original_size, &stop).map_err(|_| BAD)?
-                                    != source.hash
-                                {
-                                    return Err(
-                                        "Сохранённый исходник фрагмента изменён; анализ не запущен.",
-                                    );
-                                }
-                                Ok(())
-                            },
-                        )?;
-                        compressed::validate_prepared_reader(
-                            &mut input,
-                            size,
-                            format.channels,
-                            source.span,
-                            &stop,
-                        )
-                        .map_err(|_| BAD)?;
-                        input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                        if digest_reader(input, size, &stop).map_err(|_| BAD)? != self.spec.input {
-                            return Err("Сохранённый WAV изменён; анализ не запущен.");
-                        }
-                        return Ok(());
-                    }
-                    verify::with_stable_file(
-                        &probe(self.path.join("source.wav"), "recognition-queue-original"),
-                        MAX_WAV,
-                        |mut original, original_size| {
-                            if original_size != source.bytes {
-                                return Err(BAD);
-                            }
-                            let geometry = selection::SelectedReader::new(
-                                &mut original,
-                                original_size,
-                                source.request,
-                            )?
-                            .into_geometry();
-                            if geometry.span != source.span || geometry.byte_len() != size {
-                                return Err(BAD);
-                            }
-                            // Validate the actual stored image, then
-                            // prove that it is exactly the canonical
-                            // selection while hashing the whole original.
-                            audio::validate_selected_wav_reader(&mut input, size, &stop)
-                                .map_err(|_| BAD)?;
-                            input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                            original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
-                            let mut input_hash = FileDigest::new(size);
-                            let mut original_hash = FileDigest::new(original_size);
-                            let mut scratch = [0u8; 65536];
-                            let mut selected = [0u8; 65536];
-                            input
-                                .read_exact(&mut selected[..geometry.header.len()])
-                                .map_err(|_| BAD)?;
-                            if selected[..geometry.header.len()] != geometry.header {
-                                return Err(BAD);
-                            }
-                            input_hash.update(&geometry.header).map_err(|_| BAD)?;
-                            let mut position = 0;
-                            let mut compared = geometry.header.len() as u64;
-                            while position < original_size {
-                                let n =
-                                    (original_size - position).min(scratch.len() as u64) as usize;
-                                original.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
-                                original_hash.update(&scratch[..n]).map_err(|_| BAD)?;
-                                if let Some(part) = geometry.intersection(position, n) {
-                                    let bytes = &scratch[part];
-                                    input
-                                        .read_exact(&mut selected[..bytes.len()])
-                                        .map_err(|_| BAD)?;
-                                    if selected[..bytes.len()] != *bytes {
-                                        return Err(BAD);
-                                    }
-                                    input_hash.update(bytes).map_err(|_| BAD)?;
-                                    compared += bytes.len() as u64;
-                                }
-                                position += n as u64;
-                            }
-                            if compared != size
-                                || input.read(&mut selected[..1]).map_err(|_| BAD)? != 0
-                                || original.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
-                                || input_hash.finish().map_err(|_| BAD)? != self.spec.input
-                            {
-                                return Err("Сохранённый WAV изменён; анализ не запущен.");
-                            }
-                            if original_hash.finish().map_err(|_| BAD)? != source.hash {
-                                return Err(
-                                    "Сохранённый исходник фрагмента изменён; анализ не запущен.",
-                                );
-                            }
-                            Ok(())
-                        },
-                    )?;
-                } else if digest_reader(input, size, &stop).map_err(|_| BAD)? != self.spec.input {
-                    return Err("Сохранённый WAV изменён; анализ не запущен.");
-                }
-                Ok(())
-            },
+            |mut input, size| self.verify_source_image(&mut input, size, &stop, false),
         )?;
         Ok(())
     }
 
-    /// Retain an open, read-only descriptor and an immutable block ledger
-    /// bound to the approved complete image. Even a later same-size write
-    /// cannot deliver unapproved bytes to either model.
+    /// The only caller passing an already verified image is the owner
+    /// of a freshly constructed block ledger with the complete spec SHA.
+    /// Every source/geometry check is shared with the ordinary readback.
+    fn verify_source_image(
+        &self,
+        input: &mut (impl Read + Seek),
+        size: u64,
+        stop: &AtomicBool,
+        verified: bool,
+    ) -> std::result::Result<(), &'static str> {
+        let cancelled = || {
+            if stop.load(Ordering::Acquire) {
+                Err("Проверка исходной записи отменена.")
+            } else {
+                Ok(())
+            }
+        };
+        cancelled()?;
+        if size != self.spec.bytes {
+            return Err("Сохранённый WAV изменён; анализ не запущен.");
+        }
+        if let Some(source) = &self.spec.source {
+            if let Some(format) = source.compressed {
+                verify::with_stable_file(
+                    &probe(
+                        self.path.join(format.codec.filename()),
+                        "recognition-queue-original",
+                    ),
+                    MAX_WAV,
+                    |mut original, original_size| {
+                        if original_size != source.bytes {
+                            return Err(BAD);
+                        }
+                        format
+                            .codec
+                            .verify_reader(&mut original, original_size, stop)
+                            .map_err(|_| BAD)?;
+                        original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                        if digest_reader(original, original_size, stop).map_err(|_| BAD)?
+                            != source.hash
+                        {
+                            return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.");
+                        }
+                        Ok(())
+                    },
+                )?;
+                compressed::validate_prepared_reader(input, size, format.channels, source.span, stop)
+                    .map_err(|_| BAD)?;
+                if !verified {
+                    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    if digest_reader(input, size, stop).map_err(|_| BAD)? != self.spec.input {
+                        return Err("Сохранённый WAV изменён; анализ не запущен.");
+                    }
+                }
+                return cancelled();
+            }
+            verify::with_stable_file(
+                &probe(self.path.join("source.wav"), "recognition-queue-original"),
+                MAX_WAV,
+                |mut original, original_size| {
+                    if original_size != source.bytes {
+                        return Err(BAD);
+                    }
+                    let geometry = selection::SelectedReader::new(
+                        &mut original,
+                        original_size,
+                        source.request,
+                    )?
+                    .into_geometry();
+                    if geometry.span != source.span || geometry.byte_len() != size {
+                        return Err(BAD);
+                    }
+                    audio::validate_selected_wav_reader(input, size, stop).map_err(|_| BAD)?;
+                    input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    original.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                    // A ledger already proves the entire approved WAV.
+                    // Still compare each selected byte to the original.
+                    let mut input_hash = (!verified).then(|| FileDigest::new(size));
+                    let mut original_hash = FileDigest::new(original_size);
+                    let mut scratch = [0u8; 65536];
+                    let mut selected = [0u8; 65536];
+                    input
+                        .read_exact(&mut selected[..geometry.header.len()])
+                        .map_err(|_| BAD)?;
+                    if selected[..geometry.header.len()] != geometry.header {
+                        return Err(BAD);
+                    }
+                    if let Some(hash) = &mut input_hash {
+                        hash.update(&geometry.header).map_err(|_| BAD)?;
+                    }
+                    let mut position = 0;
+                    let mut compared = geometry.header.len() as u64;
+                    while position < original_size {
+                        cancelled()?;
+                        let n = (original_size - position).min(scratch.len() as u64) as usize;
+                        original.read_exact(&mut scratch[..n]).map_err(|_| BAD)?;
+                        original_hash.update(&scratch[..n]).map_err(|_| BAD)?;
+                        if let Some(part) = geometry.intersection(position, n) {
+                            let bytes = &scratch[part];
+                            input
+                                .read_exact(&mut selected[..bytes.len()])
+                                .map_err(|_| BAD)?;
+                            if selected[..bytes.len()] != *bytes {
+                                return Err(BAD);
+                            }
+                            if let Some(hash) = &mut input_hash {
+                                hash.update(bytes).map_err(|_| BAD)?;
+                            }
+                            compared += bytes.len() as u64;
+                        }
+                        position += n as u64;
+                    }
+                    if compared != size
+                        || input.read(&mut selected[..1]).map_err(|_| BAD)? != 0
+                        || original.read(&mut scratch[..1]).map_err(|_| BAD)? != 0
+                        || input_hash
+                            .map(|hash| hash.finish().map_err(|_| BAD))
+                            .transpose()?
+                            .is_some_and(|hash| hash != self.spec.input)
+                    {
+                        return Err("Сохранённый WAV изменён; анализ не запущен.");
+                    }
+                    if original_hash.finish().map_err(|_| BAD)? != source.hash {
+                        return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.");
+                    }
+                    cancelled()
+                },
+            )?;
+        } else if !verified {
+            input.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+            if digest_reader(input, size, stop).map_err(|_| BAD)? != self.spec.input {
+                return Err("Сохранённый WAV изменён; анализ не запущен.");
+            }
+        }
+        cancelled()
+    }
+
+    /// The descriptor, full SHA and immutable block ledger are created
+    /// together, then the original/geometry checks consume verified bytes.
+    /// The full input need not be hashed twice before model admission.
     fn verified_input(&self) -> Result<VerifiedReader<fs::File>> {
-        self.verify_input()?;
-        let stop = AtomicBool::new(false);
+        self.verified_input_cancellable(&AtomicBool::new(false))
+    }
+
+    fn verified_input_cancellable(&self, stop: &AtomicBool) -> Result<VerifiedReader<fs::File>> {
+        self.check()?;
         verify::with_stable_file(
             &probe(self.path.join("input.wav"), "recognition-queue"),
             MAX_WAV,
@@ -742,13 +764,16 @@ impl Job {
                 if size != self.spec.bytes {
                     return Err(BAD);
                 }
-                VerifiedReader::open(
+                let mut reader = VerifiedReader::open(
                     file.try_clone().map_err(|_| BAD)?,
                     size,
                     self.spec.input,
-                    &stop,
+                    stop,
                 )
-                .map_err(|_| BAD)
+                .map_err(|_| BAD)?;
+                self.verify_source_image(&mut reader, size, stop, true)?;
+                reader.seek(SeekFrom::Start(0)).map_err(|_| BAD)?;
+                Ok(reader)
             },
         )
         .map_err(Into::into)
@@ -2066,7 +2091,7 @@ fn run_context(
     engine: EngineKind,
     work: impl FnOnce(&Job, &[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
-    run_context_with(root, id, n, engine, Job::input, |job, bytes, stop| {
+    run_context_with(root, id, n, engine, |job, _| job.input(), |job, bytes, stop| {
         work(job, bytes, stop)
     })
 }
@@ -2078,7 +2103,7 @@ fn run_verified_context(
     engine: EngineKind,
     work: impl FnOnce(&Job, &mut VerifiedReader<fs::File>, &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
-    run_context_with(root, id, n, engine, Job::verified_input, work)
+    run_context_with(root, id, n, engine, Job::verified_input_cancellable, work)
 }
 
 fn run_context_with<T>(
@@ -2086,7 +2111,7 @@ fn run_context_with<T>(
     id: &str,
     n: u32,
     engine: EngineKind,
-    load: impl FnOnce(&Job) -> Result<T>,
+    load: impl FnOnce(&Job, &AtomicBool) -> Result<T>,
     work: impl FnOnce(&Job, &mut T, &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
     let queue = Queue::open(root)?;
@@ -2098,25 +2123,27 @@ fn run_context_with<T>(
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
-    let mut input = load(&job)?;
+    // Refuse stale attempts before reading a potentially 512 MiB input.
     {
         let _transition = attempt.lock()?;
         if attempt.status()? != Phase::Queued {
             return Err(STALE.into());
         }
-        attempt.mark("started")?;
     }
     let stop = AtomicBool::new(false);
     let timed_out = AtomicBool::new(false);
-    let (done, receiver) = mpsc::channel();
-    let result = std::thread::scope(|scope| {
-        let done = done;
+    let started = std::sync::OnceLock::<Instant>::new();
+    let result = std::thread::scope(|scope| -> Result<Option<Analysis>> {
+        let (done, receiver) = mpsc::channel::<()>();
         scope.spawn({
             let attempt = &attempt;
             let stop = &stop;
             let timed_out = &timed_out;
+            let started = &started;
             move || {
-                let start = Instant::now();
+                // The same cancellation owner covers preparation and
+                // inference. The model-runtime deadline begins only at
+                // the actual started transition, as before.
                 while let Err(mpsc::RecvTimeoutError::Timeout) =
                     receiver.recv_timeout(Duration::from_millis(15))
                 {
@@ -2124,7 +2151,7 @@ fn run_context_with<T>(
                         stop.store(true, Ordering::Release);
                         break;
                     }
-                    if start.elapsed() >= MAX_RUNTIME {
+                    if started.get().is_some_and(|at| at.elapsed() >= MAX_RUNTIME) {
                         timed_out.store(true, Ordering::Release);
                         stop.store(true, Ordering::Release);
                         break;
@@ -2132,13 +2159,31 @@ fn run_context_with<T>(
                 }
             }
         });
+        let loaded = load(&job, &stop);
+        let mut input = {
+            let _transition = attempt.lock_for_commit()?;
+            match attempt.status()? {
+                // A queued cancellation already published the terminal
+                // receipt. Never create a started marker or run a model.
+                Phase::Cancelled if attempt.cancel_signal() => return Ok(None),
+                Phase::Queued => {}
+                _ => return Err(STALE.into()),
+            }
+            let input = loaded?;
+            attempt.mark("started")?;
+            started.set(Instant::now()).map_err(|_| BAD)?;
+            input
+        };
         let result = work(&job, &mut input, &stop);
+        drop(input);
         let _ = done.send(());
-        result
-    });
+        Ok(Some(result))
+    })?;
+    let Some(result) = result else {
+        return Ok(Phase::Cancelled);
+    };
     // Keep the queue lease but let a cancellation writer acquire the
     // transition lease while we revalidate up to 512 MiB of audio.
-    drop(input);
     job.verify_input()?;
     // All cancellation requests are ordered against this final commit.
     let _transition = attempt.lock_for_commit()?;
