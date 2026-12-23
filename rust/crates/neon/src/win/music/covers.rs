@@ -6,7 +6,7 @@ use crate::{
     bundle::covers::{self as store, Mode, Stored},
     canvas::Layout,
     library::{Id, Song},
-    thumbnails::{CAPACITY, Change, Image, Key, Thumbnails},
+    thumbnails::{CAPACITY, Change, Image, Key, Thumbnails, refresh_delay},
     win::{
         App, GetKeyState, Handle, InvalidateRect, KillTimer, SetTimer, clipboard, document,
         invalidate, read_file,
@@ -17,6 +17,7 @@ use crate::{
     releases::{Search as Results, requests::Target},
 };
 use pianino_midi::project_file::sha256;
+use pianino_neon::queue_work::{Lane, Task};
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -24,7 +25,6 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    thread::JoinHandle,
     time::{Duration, Instant},
 };
 
@@ -243,16 +243,23 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
         }
     }
 }
-struct Active {
-    cancel: Arc<AtomicBool>,
-    thread: JoinHandle<Result<Answer, String>>,
+/// Application-owned, not panel-owned. Closing or reopening the
+/// library retires its reply, not the running decoder/writer. A later
+/// panel cannot start a second cover operation until the owner is free.
+pub(crate) struct CoverLane(Lane<Result<Answer, String>>);
+
+impl Default for CoverLane {
+    fn default() -> Self {
+        Self(Lane::new("music-cover"))
+    }
 }
+
 #[derive(Default)]
 pub struct Art {
     cache: Thumbnails,
     visible: Vec<Visible>,
     pub editor: Option<Editor>,
-    active: Option<Active>,
+    active: Option<Task<Result<Answer, String>>>,
     next: Option<Work>,
     changes: usize,
     batches: usize,
@@ -302,7 +309,7 @@ impl Art {
     }
     fn cancel(&mut self) {
         if let Some(a) = &self.active {
-            a.cancel.store(true, Ordering::Release);
+            a.cancel();
         }
         self.next = None;
     }
@@ -334,7 +341,7 @@ impl Art {
         changed
     }
 
-    fn schedule(&mut self, dir: &Path) -> Result<(), String> {
+    fn schedule(&mut self, dir: &Path, lane: &mut CoverLane) -> Result<(), String> {
         if self.active.is_some() {
             return Ok(());
         }
@@ -363,14 +370,12 @@ impl Art {
         } else {
             return Ok(());
         };
-        let cancel = Arc::new(AtomicBool::new(false));
-        let flag = cancel.clone();
         let dir = dir.to_owned();
-        let thread = std::thread::Builder::new()
-            .name("music-cover".into())
-            .spawn(move || work(&dir, job, &flag))
-            .map_err(|_| UNAVAILABLE)?;
-        self.active = Some(Active { cancel, thread });
+        self.active = Some(
+            lane.0
+                .submit(move |stop| work(&dir, job, stop))
+                .map_err(|_| UNAVAILABLE)?,
+        );
         Ok(())
     }
 }
@@ -408,7 +413,7 @@ fn arm(hwnd: Handle, p: &mut Panel, ms: u32) -> Result<(), String> {
     Ok(())
 }
 
-fn drive(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
+fn drive(hwnd: Handle, p: &mut Panel, lane: &mut CoverLane) -> Result<(), String> {
     // Install a completion pump before a task is allowed to publish a change.
     if p.art.next.is_some()
         || p.art.active.is_some()
@@ -416,17 +421,19 @@ fn drive(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     {
         arm(hwnd, p, 25)?;
     }
-    p.art.schedule(p.lib.directory())?;
+    p.art.schedule(p.lib.directory(), lane)?;
     if p.art.active.is_none() {
-        arm(
-            hwnd,
-            p,
-            if p.art.visible.is_empty() || p.art.editor.is_some() {
-                0
-            } else {
-                350
-            },
-        )?;
+        let now = Instant::now();
+        let next_due = if p.art.editor.is_some() {
+            None
+        } else {
+            p.art
+                .visible
+                .iter()
+                .map(|row| row.due.saturating_duration_since(now))
+                .min()
+        };
+        arm(hwnd, p, refresh_delay(false, next_due))?;
     }
     Ok(())
 }
@@ -493,7 +500,7 @@ pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
                 .collect();
         }
     }
-    if let Err(e) = drive(hwnd, p) {
+    if let Err(e) = drive(hwnd, p, &mut app.cover_lane) {
         failed(hwnd, p, e);
     }
 }
@@ -566,14 +573,10 @@ pub(crate) fn tick(hwnd: Handle, app: &mut App, l: &Layout) {
         stop(hwnd);
         return;
     };
-    if p.art
-        .active
-        .as_ref()
-        .is_some_and(|a| a.thread.is_finished())
-    {
-        let task = p.art.active.take().unwrap();
-        let result = task.thread.join().unwrap_or_else(|_| Err(BAD.into()));
-        if !task.cancel.load(Ordering::Acquire) {
+    let cancelled = p.art.active.as_ref().is_some_and(Task::cancelled);
+    if let Some(result) = Task::take(&mut p.art.active) {
+        let result = result.and_then(|answer| answer);
+        if !cancelled {
             saved = matches!(&result, Ok(Answer::Saved(_))) && p.art.editor.is_some();
             match result {
                 Ok(answer) => receive(hwnd, p, l, answer, app.ci),

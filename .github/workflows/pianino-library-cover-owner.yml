@@ -1,0 +1,93 @@
+name: Pianino T15/T17/T34 persistent cover owner and 10000-row native library
+on:
+  push:
+    branches: ['verification/library-cover-owner-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Format and actual cancellation, cache and publication tests
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-neon --lib queue_work:: -- --test-threads=1 | tee cover-owner.log
+          grep -F 'repeated_panel_close_and_reopen_reuses_one_owner_and_retires_all_old_replies ... ok' cover-owner.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon thumbnails:: -- --test-threads=1 | tee cover-cache.log
+          grep -F 'idle_covers_sleep_until_due_without_delaying_active_completion ... ok' cover-cache.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle::covers:: -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cover-owner-controls-${{ matrix.os }}
+          path: rust/cover-*.log
+          retention-days: 14
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore pinned bank and build actual application
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'covers3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned bank unavailable' }
+          Push-Location rust
+          try {
+            cargo build --release --frozen -p pianino-neon --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          } finally { Pop-Location }
+      - name: Actual manual cover save/cancel, clipboard and full 10000 rows with 50 exact refreshes
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'covers3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi rust/fixtures/neon-etude.mid -OutputDir "$root/proof" -CoversOnly
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: library-cover-owner-native
+          path: ${{ runner.temp }}/covers3187/proof
+          retention-days: 14

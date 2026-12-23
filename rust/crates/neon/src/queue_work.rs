@@ -179,6 +179,16 @@ impl<T> Drop for Task<T> {
 }
 
 impl<T> Task<T> {
+    /// Cancel only this request; the persistent owner can finish its
+    /// current operation without blocking the UI or starting a rival.
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::Release);
+    }
+
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Acquire)
+    }
+
     pub fn take(slot: &mut Option<Self>) -> Option<Reply<T>> {
         let task = slot.as_ref()?;
         let result = match task.result.try_recv() {
