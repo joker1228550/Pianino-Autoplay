@@ -10,16 +10,19 @@ import io
 import json
 from pathlib import Path
 import re
+import struct
 import zipfile
 
 from accessibility_receipt import parse_json, require
 from appearance_receipt import ROOT, digest, sources as shared_sources
 from browser_receipt import png_pixels
+from diagnostic_resource_receipt import verify_resources, self_test as resource_self_test
 
 SCHEMA = "pianino.diagnostic-export.native.v1"
 SUBDIR = "diagnostic-export"
 CLASS, CI, SIZE = "Pianino.Neon.Diagnostics", 0x8185, (760, 560)
-IDS = tuple(range(101, 117)) + (201, 202)
+IDS = tuple(range(101, 125)) + (201, 202, 203, 204, 205)
+UIA_REQUIRED = (111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 122, 123, 124)
 BASE = {"report.txt", "system.txt", "queue.txt", "runtime.txt", "p09.txt", "storage.txt"}
 FLAGS = ("network", "inference", "physical_input", "physical_sound", "physical_game",
          "user_playlist", "production_acceptance", "profile_activated", "musical_acceptance")
@@ -33,6 +36,11 @@ IDENTITY = "88" * 16
 
 def sources():
     return tuple(dict.fromkeys((*shared_sources(),
+        "rust/crates/neon/src/diagnostics.rs",
+        "rust/crates/neon/src/diagnostics_resources.rs",
+        "rust/baseline/tools/diagnostic_resource_receipt.py",
+        "rust/crates/neon/src/win.rs",
+        "rust/crates/neon/src/win/diagnostic_export.rs",
         "rust/baseline/tools/recognition_window.py",
         "rust/baseline/tools/diagnostic_export_window.py",
         "rust/baseline/tools/diagnostic_export_receipt.py",
@@ -152,7 +160,7 @@ def accessible_panel(result, controls, pid):
     nodes = result.get("nodes", [])
     require(isinstance(nodes, list) and 1 <= len(nodes) <= 512
             and all(isinstance(node, dict) for node in nodes), "diagnostics real UIA child inventory absent/large")
-    for ident in (111, 112, 113, 114, 115):
+    for ident in UIA_REQUIRED:
         found = [n for n in nodes if n.get("automation_id") == str(ident)]
         require(len(found) == 1 and found[0].get("process_id") == pid
                 and found[0].get("enabled") is controls[str(ident)]["enabled"], "diagnostics real UIA/native state differs")
@@ -166,6 +174,60 @@ def accessible_panel(result, controls, pid):
                     and len(node["document_text"]) <= 4096
                     and normalize(node["document_text"]) == normalize(controls["115"]["text"]),
                     "diagnostics complete accessible report differs")
+
+
+def verify_manual_status(raw, status, commit, *, typed=False):
+    v2 = raw[:8] == b"PNDIAG02"
+    size, payload = (96, 64) if v2 else (70, 38)
+    require(len(raw) >= 73 + 5 * size and (len(raw)-73) % size == 0
+            and raw[:8] in (b"PNDIAG01", b"PNDIAG02") and raw[8:28].hex() == commit
+            and digest(raw[:41]) == raw[41:73].hex(), "diagnostics journal header/complete records")
+    require(not typed or v2, "route-aware native journal missing")
+    kinds, marks = [], []
+    active, previous = False, 0
+    expected_routes = (1 << 17) | (1 << 47)
+    for seq, start in enumerate(range(73, len(raw), size), 1):
+        entry = raw[start:start+size]
+        require(struct.unpack_from("<Q", entry)[0] == seq
+                and digest(entry[:payload]) == entry[payload:].hex(), "diagnostics journal sequence or hash")
+        kind = entry[16]
+        kinds.append(kind)
+        if v2:
+            elapsed = struct.unpack_from("<Q", entry, 38)[0]
+            routes = int.from_bytes(entry[46:62], "little")
+            result, comment = entry[62:64]
+            require(elapsed >= previous and result <= 4 and comment <= 1, "typed journal clock/result")
+            previous = elapsed
+            if kind == 8:
+                require(not active and routes == expected_routes and result == comment == 0, "manual route start")
+                active = True
+            else:
+                require(routes == (expected_routes if active else 0), "manual route scope changed")
+                if kind == 9:
+                    require(active, "manual stop without start")
+                    active = False
+                if kind == 7:
+                    require(active and result in (1, 2, 3, 4), "unscoped finding")
+                    marks.append((seq, result, comment))
+                else:
+                    require(result == comment == 0, "unexpected result payload")
+    require(kinds[0] == 1 and kinds[-1] == 3 and 6 not in kinds
+            and not active, "diagnostics terminal/lost events")
+    require([k for k in kinds if k in (7, 8, 9)] == ([8, 7, 7, 7, 7, 9] if typed else [8, 7, 9]),
+            "diagnostics actual start/findings/stop order")
+    if typed:
+        require([(result, comment) for _, result, comment in marks] == [(1,1),(2,0),(3,0),(4,0)],
+                "manual finding or private-comment identity")
+        require(b"PN_PRIVATE_MANUAL_COMMENT" not in raw, "private note leaked into exportable journal")
+    def elapsed(key, label):
+        value = status.get(key, "")
+        match = re.fullmatch(re.escape(label) + r"\r?\n(\d+):(\d{2}):(\d{2}) · (\d+) Б", value)
+        require(match and 73 <= int(match[4]) <= len(raw), "diagnostics journal status label")
+        return int(match[1])*3600 + int(match[2])*60 + int(match[3])
+    require(elapsed("before", "Ручная запись не идёт") == 0
+            and elapsed("active", "Ручная запись идёт") >= 1
+            and elapsed("after", "Ручная запись не идёт") >= 1, "diagnostics monotonic duration")
+    return marks
 
 
 def verify(path, exe, worker, bank, commit):
@@ -202,8 +264,18 @@ def verify(path, exe, worker, bank, commit):
     for action in (("home_controls", "invoke", "home.controls"), ("search", "invoke", "controls.find"),
                    ("query", "set-value", "controls.find"), ("open", "invoke", "controls.open-diagnostics"),
                    ("include_recognition", "toggle", "103"), ("export", "invoke", "112"),
-                   ("close", "invoke", "114")):
+                   ("manual_routes", "set-value", "120"), ("manual_note", "set-value", "121"),
+                   ("manual_start", "invoke", "118"), ("manual_mark", "invoke", "117"),
+                   ("manual_pass", "invoke", "122"), ("manual_blocked", "invoke", "123"),
+                   ("manual_unverified", "invoke", "124"),
+                   ("manual_stop", "invoke", "119"), ("close", "invoke", "114")):
         require(action in operations, "diagnostics ordinary user route missing: " + str(action))
+    journal = checked(root, report.get("journal", {}))
+    marks = verify_manual_status(journal, report.get("journal_status", {}), commit, typed=True)
+    resource_lines, resource_count = verify_resources(checked(root, report.get("resource", {}), 1024 * 1024), journal)
+    note = checked(root, report.get("local_comment", {}), 512 * 1024).decode("utf-8")
+    require(note == f"event={marks[0][0]};routes=T18,T43.05;result=reported-failure\nPN_PRIVATE_MANUAL_COMMENT\n\n",
+            "explicit private sidecar differs")
     query = next(command for command in commands if command["label"] == "query")
     require(query["request"].get("text") == "диагностика отчёт", "diagnostics search query")
     observed = report.get("observations", [])
@@ -223,15 +295,25 @@ def verify(path, exe, worker, bank, commit):
     require(report.get("stale_created") is False and report.get("profile_before") == report.get("profile_after")
             == inventory(root / "source-profile") and report.get("queue_before_export") == report.get("queue_after_export")
             == inventory(root / "source-recognition"), "diagnostics read-only sources or stale authorization")
-    for name, selected, cancelled in (("cli-plain", False, 0), ("cli-selected", True, 1), ("ui-export", True, 2)):
+    for name, selected, cancelled in (("cli-plain", False, 0), ("cli-selected", True, 1), ("ui-export", True, 2), ("manual-export", False, 0)):
         saved = report.get("archives", {}).get(name, {})
         files = archive_bytes(checked(root, saved.get("archive", {})), checked(root, saved.get("marker", {})), selected, cancelled)
+        if name == "manual-export":
+            runtime = files["runtime.txt"].decode("utf-8")
+            require([line for line in runtime.splitlines() if line.startswith("resource.") and not line.startswith("resource.unmatched=")] == resource_lines,
+                    "exported resource counters differ from independent raw readback")
+            for route in ("T18", "T43.05"):
+                require(f"manual.route={route};reported-failure=1;reported-pass=1;reported-blocked=1;reported-unverified=1" in runtime,
+                        "exported typed route summary differs")
+            require("comment=local-only" in runtime and "manual.results=user-reported-not-independent-acceptance" in runtime,
+                    "export confused user findings with independent acceptance")
         for raw in files.values():
             for path_value in report.get("private_paths", []):
                 require(path_value.encode("utf-8") not in raw, "diagnostics private source path exported")
     cli = report.get("cli_runs", [])
     require([c.get("label") for c in cli] == ["init", "add", "cancel", "retry", "plain_plan", "plain_export", "plain_check",
-        "selected_plan", "stale", "nested", "selected_export", "selected_check", "second_cancel", "second_retry"], "diagnostics actual CLI case order")
+        "selected_plan", "stale", "nested", "selected_export", "selected_check", "second_cancel", "second_retry",
+        "manual_plan", "manual_export", "manual_check"], "diagnostics actual CLI case order")
     for command in cli:
         require(command.get("exit_code") == (3 if command["label"] in ("stale", "nested") else 0)
                 and 0 <= command.get("duration_ms", -1) < 20000, "diagnostics CLI result/bound")
@@ -244,10 +326,28 @@ def verify(path, exe, worker, bank, commit):
         require((width, height) == SIZE and len(Counter(zip(rgb[::3], rgb[1::3], rgb[2::3]))) >= 8,
                 "diagnostics blank/wrong-sized actual frame")
     return dict(schema=SCHEMA, passed=True, native_observations=len(observed), cli_cases=len(cli),
-                independent_zip_readbacks=3, recognition_attempts=3, production_acceptance=False)
+                independent_zip_readbacks=4, recognition_attempts=3, manual_status_verified=True, manual_route_findings=4, resource_samples=resource_count, production_acceptance=False)
 
 
 def self_test():
+    resource_controls = resource_self_test()
+    commit = "ab" * 20
+    h = b"PNDIAG01" + bytes.fromhex(commit) + bytes(13)
+    test_raw = h + bytes.fromhex(digest(h))
+    for seq, kind in enumerate((1, 8, 7, 9, 3), 1):
+        rec = struct.pack("<QQB", seq, 0, kind) + bytes(21)
+        test_raw += rec + bytes.fromhex(digest(rec))
+    st = {"before": "Ручная запись не идёт\r\n00:00:00 · 73 Б",
+          "active": "Ручная запись идёт\r\n00:00:01 · 213 Б",
+          "after": "Ручная запись не идёт\r\n00:00:01 · 213 Б"}
+    verify_manual_status(test_raw, st, commit)
+    for wrong, state in ((test_raw[:-1], st), (test_raw, {**st, "active": st["before"]})):
+        try:
+            verify_manual_status(wrong, state, commit)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("diagnostics accepted incomplete journal or status")
     # Reader checks are independent of Rust encoding, not a synthetic native receipt.
     values = {name: b"status=missing\n" for name in BASE if name != "report.txt"}
     values["queue.txt"] += b"recognition-queue-state=not-inspected\n"
@@ -274,10 +374,13 @@ def self_test():
         except (ValueError, zipfile.BadZipFile): pass
         else: raise ValueError("diagnostics negative reader control accepted")
     # These are parser controls, not replacement evidence for native UIA.
-    controls = {str(i): dict(enabled=i != 113) for i in (111, 112, 113, 114, 115)}
+    # Include every required PNDIAG02 control in the parser fixture. Keep
+    # the document last for the existing exact document mutations below.
+    fixture_ids = tuple(i for i in UIA_REQUIRED if i != 115) + (115,)
+    controls = {str(i): dict(enabled=i != 113) for i in fixture_ids}
     controls["115"]["text"] = "Проверяемая сводка\r\n"
     snapshot = dict(process_id=7, nodes=[dict(automation_id=str(i), process_id=7, enabled=i != 113)
-                                       for i in (111, 112, 113, 114, 115)])
+                                       for i in fixture_ids])
     snapshot["nodes"][-1].update(control_type=50030, framework="Win32", patterns=[10004, 10014],
         document_readonly=True, document_text="Проверяемая сводка\n", document_complete=True)
     accessible_panel(snapshot, controls, 7)
@@ -287,6 +390,8 @@ def self_test():
         lambda s: s.update(process_id=8),
         lambda s: s["nodes"].pop(),
         lambda s: s["nodes"].append(dict(s["nodes"][0])),
+        lambda s: s.update(nodes=[n for n in s["nodes"] if n["automation_id"] != "117"]),
+        lambda s: next(n for n in s["nodes"] if n["automation_id"] == "124").update(enabled=False),
         lambda s: s["nodes"][0].update(process_id=8),
         lambda s: s["nodes"][1].update(enabled=False),
         lambda s: s["nodes"][1].update(enabled=1),
@@ -312,7 +417,7 @@ def self_test():
         except ValueError: pass
         else: raise ValueError("diagnostics altered UIA child control accepted")
     return dict(reader_controls=len(cases) + len(altered), archive_controls=len(cases),
-                uia_controls=len(altered), passed=True, native_execution=False)
+                uia_controls=len(altered), resource_controls=resource_controls, passed=True, native_execution=False)
 
 
 if __name__ == "__main__":

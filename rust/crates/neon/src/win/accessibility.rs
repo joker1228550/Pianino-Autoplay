@@ -612,6 +612,14 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     }
     None
 }
+/// Release the destroyed diagnostic window's UIA event routing map.
+/// No process-global disconnection or live provider changes.
+pub(super) fn release_window_map(hwnd: Handle) {
+    unsafe {
+        ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut());
+    }
+}
+
 pub fn closing(hwnd: Handle) {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
