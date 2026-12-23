@@ -14,7 +14,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
+    sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -25,6 +25,15 @@ pub const MAX_DETAILS: usize = 500;
 pub const MAX_STORE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_TITLE: usize = 4096;
 const BAD: &str = "Подробности повреждены или имеют неизвестную версию.";
+const CANCELLED: &str = "Чтение подробностей отменено.";
+
+fn read_allowed(stop: &AtomicBool) -> Result<(), &'static str> {
+    if stop.load(Ordering::Acquire) {
+        Err(CANCELLED)
+    } else {
+        Ok(())
+    }
+}
 const IO: &str = "Проверьте доступ к папке подробностей и свободное место.";
 const BUSY: &str = "Подробности заняты другим окном. Повторите действие позже.";
 const CHANGED: &str = "Подробности изменились. Откройте список заново.";
@@ -518,6 +527,11 @@ fn directory(path: &Path, missing: bool) -> Result<bool, &'static str> {
 }
 
 fn read_file(path: &Path) -> Result<Vec<u8>, &'static str> {
+    read_file_cancellable(path, &AtomicBool::new(false))
+}
+
+fn read_file_cancellable(path: &Path, stop: &AtomicBool) -> Result<Vec<u8>, &'static str> {
+    read_allowed(stop)?;
     let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
     if !meta.is_file() || !ordinary(&meta) || meta.len() > MAX_BYTES as u64 {
         return Err(PATH);
@@ -540,10 +554,22 @@ fn read_file(path: &Path) -> Result<Vec<u8>, &'static str> {
         return Err(PATH);
     }
     let mut raw = Vec::new();
-    file.take(MAX_BYTES as u64 + 1)
-        .read_to_end(&mut raw)
-        .map_err(|_| IO)?;
-    if raw.len() > MAX_BYTES || raw.len() as u64 != opened.len() {
+    raw.try_reserve_exact(opened.len() as usize).map_err(|_| LIMIT)?;
+    let mut reader = file.take(opened.len() + 1);
+    let mut block = [0u8; 64 * 1024];
+    loop {
+        read_allowed(stop)?;
+        let count = reader.read(&mut block).map_err(|_| IO)?;
+        if count == 0 {
+            break;
+        }
+        if raw.len().saturating_add(count) as u64 > opened.len() {
+            return Err(BAD);
+        }
+        raw.extend_from_slice(&block[..count]);
+    }
+    read_allowed(stop)?;
+    if raw.len() as u64 != opened.len() {
         return Err(BAD);
     }
     Ok(raw)
@@ -676,6 +702,10 @@ impl Store {
         Ok(self.root.join(format!("{id:032x}.pnreview")))
     }
     fn entries(&self) -> Result<Entries, &'static str> {
+        self.entries_cancellable(&AtomicBool::new(false))
+    }
+    fn entries_cancellable(&self, stop: &AtomicBool) -> Result<Entries, &'static str> {
+        read_allowed(stop)?;
         if !directory(&self.root, true)? {
             return Ok(Entries {
                 details: vec![],
@@ -685,6 +715,7 @@ impl Store {
         let mut out = Vec::new();
         let mut bytes = 0u64;
         for (index, entry) in fs::read_dir(&self.root).map_err(|_| IO)?.enumerate() {
+            read_allowed(stop)?;
             if index > 2 * MAX_DETAILS + 16 {
                 return Err(LIMIT);
             }
@@ -719,19 +750,35 @@ impl Store {
             }
             out.push((entry.path(), id));
         }
+        read_allowed(stop)?;
         Ok(Entries {
             details: out,
             bytes,
         })
     }
     pub fn list(&self) -> Result<Vec<Summary>, &'static str> {
+        self.list_cancellable(&AtomicBool::new(false))
+    }
+    pub fn list_cancellable(&self, stop: &AtomicBool) -> Result<Vec<Summary>, &'static str> {
+        self.list_with_budget(stop, MAX_STORE_BYTES)
+    }
+    fn list_with_budget(&self, stop: &AtomicBool, budget: u64) -> Result<Vec<Summary>, &'static str> {
         let mut rows = Vec::new();
-        for (path, id) in self.entries()?.details {
-            let raw = read_file(&path)?;
+        let mut actual_bytes = 0u64;
+        for (path, id) in self.entries_cancellable(stop)?.details {
+            let raw = read_file_cancellable(&path, stop)?;
+            // Files may change between the directory metadata pass and
+            // opening a handle. Enforce the bound on bytes actually read.
+            actual_bytes = actual_bytes.checked_add(raw.len() as u64).ok_or(LIMIT)?;
+            if actual_bytes > budget {
+                return Err(LIMIT);
+            }
+            read_allowed(stop)?;
             let detail = Detail::decode(&raw)?;
             if detail.id != id {
                 return Err(BAD);
             }
+            read_allowed(stop)?;
             rows.push(detail.summary(detail.receipt(&raw)));
         }
         rows.sort_unstable_by(|a, b| {
@@ -739,18 +786,29 @@ impl Store {
                 .cmp(&a.created_ms)
                 .then(b.receipt.id.cmp(&a.receipt.id))
         });
+        read_allowed(stop)?;
         Ok(rows)
     }
     pub fn load(&self, receipt: &Receipt) -> Result<Detail, &'static str> {
+        self.load_cancellable(receipt, &AtomicBool::new(false))
+    }
+    pub fn load_cancellable(
+        &self,
+        receipt: &Receipt,
+        stop: &AtomicBool,
+    ) -> Result<Detail, &'static str> {
+        read_allowed(stop)?;
         directory(&self.root, false)?;
-        let raw = read_file(&self.path(receipt.id)?)?;
+        let raw = read_file_cancellable(&self.path(receipt.id)?, stop)?;
         if raw.len() as u64 != receipt.bytes || sha256(&raw) != receipt.digest {
             return Err(CHANGED);
         }
+        read_allowed(stop)?;
         let value = Detail::decode(&raw)?;
         if value.id != receipt.id {
             return Err(CHANGED);
         }
+        read_allowed(stop)?;
         Ok(value)
     }
     pub fn save(&self, detail: &Detail) -> Result<Receipt, &'static str> {

@@ -1,7 +1,9 @@
 name: Pianino manual feedback native check
 on:
   push:
-    branches: ['verification/manual-feedback-*']
+    branches: ['verification/review-owned-storage-current-20261223']
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

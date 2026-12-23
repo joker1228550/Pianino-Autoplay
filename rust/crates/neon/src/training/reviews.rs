@@ -5,7 +5,11 @@ use crate::session::attempt_review::{Context, Detail, Receipt, Store, Summary};
 use pianino_preview::practice::{Problem, ReviewEvent, ReviewOutcome};
 use std::{
     path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        mpsc::{self, Receiver, TryRecvError},
+    },
     thread::{self, JoinHandle},
 };
 
@@ -40,7 +44,48 @@ enum Update {
     Listed(Vec<Summary>),
     Saved(Receipt),
     Loaded(Receipt, Box<Detail>, Vec<Problem>),
-    Deleted(Receipt, Vec<Summary>),
+    Deleted(Receipt, Result<Vec<Summary>, &'static str>),
+}
+
+type Completion = Result<Update, &'static str>;
+
+struct Job {
+    // The result is transferred before the wake. The worker still owns
+    // its handle and is joined exactly once by the panel.
+    result: Receiver<Completion>,
+    thread: JoinHandle<()>,
+    stop: Arc<AtomicBool>,
+    read_only: bool,
+}
+
+impl Job {
+    fn spawn(
+        read_only: bool,
+        wake: impl FnOnce() + Send + 'static,
+        action: impl FnOnce(&AtomicBool) -> Completion + Send + 'static,
+    ) -> std::io::Result<Self> {
+        let (sender, result) = mpsc::sync_channel(1);
+        let stop = Arc::new(AtomicBool::new(false));
+        let cancelled = stop.clone();
+        let thread = thread::Builder::new()
+            .name("Neon attempt review".into())
+            .spawn(move || {
+                let completion = action(&cancelled);
+                let _ = sender.send(completion);
+                wake();
+            })?;
+        Ok(Self { result, thread, stop, read_only })
+    }
+
+    fn cancel_read(&self) {
+        if self.read_only {
+            self.stop.store(true, Ordering::Release);
+        }
+    }
+
+    fn cancelled(&self) -> bool {
+        self.read_only && self.stop.load(Ordering::Acquire)
+    }
 }
 
 pub struct Panel {
@@ -57,7 +102,7 @@ pub struct Panel {
     pub revision: u64,
     root: Option<PathBuf>,
     ci: bool,
-    job: Option<JoinHandle<Result<Update, &'static str>>>,
+    job: Option<Job>,
     delete: Option<Receipt>,
 }
 
@@ -94,8 +139,19 @@ impl Drop for Panel {
 
 impl Panel {
     pub fn attach(&mut self, root: Option<PathBuf>, ci: bool) {
-        self.root = root.map(|path| path.join("AttemptReviews"));
-        self.ci = ci;
+        let root = root.map(|path| path.join("AttemptReviews"));
+        if self.root != root || self.ci != ci {
+            // A changed profile must never receive an earlier profile's
+            // completion. Read work is cancellable; authorized writes
+            // are joined, not detached or replayed on the new root.
+            self.finish();
+            self.close();
+            self.rows.clear();
+            self.selected = 0;
+            self.saved = None;
+            self.root = root;
+            self.ci = ci;
+        }
     }
 
     pub fn advance(&mut self) {
@@ -140,7 +196,8 @@ impl Panel {
     fn request(
         &mut self,
         text: &'static str,
-        action: impl FnOnce(Store) -> Result<Update, &'static str> + Send + 'static,
+        read_only: bool,
+        action: impl FnOnce(Store, &AtomicBool) -> Completion + Send + 'static,
     ) {
         if self.busy() {
             return;
@@ -150,13 +207,9 @@ impl Panel {
             return;
         };
         let wake = crate::win::history_waker(self.ci);
-        match thread::Builder::new()
-            .name("Neon attempt review".into())
-            .spawn(move || {
-                let result = Store::open(root).and_then(action);
-                wake();
-                result
-            }) {
+        match Job::spawn(read_only, wake, move |stop| {
+            Store::open(root).and_then(|store| action(store, stop))
+        }) {
             Ok(job) => {
                 self.job = Some(job);
                 self.status = text.into();
@@ -167,20 +220,23 @@ impl Panel {
     }
 
     pub fn list(&mut self) {
+        if self.busy() || self.view != View::Closed {
+            return;
+        }
         self.view = View::List;
         self.detail = None;
         self.delete = None;
-        self.request(
-            "Читаем сохранённые разборы…",
-            |store| store.list().map(Update::Listed),
-        );
+        self.rows.clear();
+        self.selected = 0;
+        self.request("Читаем сохранённые разборы…", true, |store, stop| {
+            store.list_cancellable(stop).map(Update::Listed)
+        });
     }
 
     pub fn save(&mut self, detail: Detail) {
-        self.request(
-            "Сохраняем выбранный разбор…",
-            move |store| store.save(&detail).map(Update::Saved),
-        );
+        self.request("Сохраняем выбранный разбор…", false, move |store, _| {
+            store.save(&detail).map(Update::Saved)
+        });
     }
 
     pub fn action(&mut self, key: usize) {
@@ -205,8 +261,12 @@ impl Panel {
                 let receipt = self.rows[self.selected].receipt.clone();
                 self.request(
                     "Открываем выбранный разбор…",
-                    move |store| {
-                        let detail = store.load(&receipt)?;
+                    true,
+                    move |store, stop| {
+                        let detail = store.load_cancellable(&receipt, stop)?;
+                        if stop.load(Ordering::Acquire) {
+                            return Err("Чтение подробностей отменено.");
+                        }
                         let problems = detail.snapshot.problems()?;
                         Ok(Update::Loaded(receipt, Box::new(detail), problems))
                     },
@@ -230,9 +290,12 @@ impl Panel {
                     .expect("enabled confirmation owns receipt");
                 self.request(
                     "Удаляем подробности выбранной попытки…",
-                    move |store| {
+                    false,
+                    move |store, _| {
                         store.delete(&receipt)?;
-                        store.list().map(|rows| Update::Deleted(receipt, rows))
+                        // A subsequent refresh failure cannot undo an
+                        // already committed deletion or revive its authority.
+                        Ok(Update::Deleted(receipt, store.list()))
                     },
                 );
             }
@@ -247,9 +310,13 @@ impl Panel {
     }
 
     pub fn close(&mut self) {
+        if let Some(job) = &self.job {
+            job.cancel_read();
+        }
         self.view = View::Closed;
         self.detail = None;
         self.problems.clear();
+        self.event = 0;
         self.selected_problem = 0;
         self.delete = None;
         self.status.clear();
@@ -257,16 +324,28 @@ impl Panel {
     }
 
     pub fn poll(&mut self) -> bool {
-        if !self.job.as_ref().is_some_and(|job| job.is_finished()) {
+        let Some(job) = &self.job else {
             return false;
+        };
+        let result = match job.result.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => Err("Работа с разбором прервана"),
+        };
+        let job = self.job.take().unwrap();
+        let cancelled = job.cancelled();
+        // The channel already contains the outcome. Only the nonblocking
+        // owner notification and worker epilogue remain before the join.
+        let joined = job.thread.join();
+        if cancelled {
+            self.advance();
+        } else {
+            self.complete(if joined.is_ok() {
+                result
+            } else {
+                Err("Работа с разбором прервана")
+            });
         }
-        let result = self
-            .job
-            .take()
-            .unwrap()
-            .join()
-            .unwrap_or(Err("Работа с разбором прервана"));
-        self.complete(result);
         true
     }
 
@@ -297,10 +376,12 @@ impl Panel {
                 }
             }
             Ok(Update::Deleted(receipt, rows)) => {
-                self.rows = rows;
+                let refreshed = rows.is_ok();
+                self.rows = rows.unwrap_or_default();
                 self.selected = self.selected.min(self.rows.len().saturating_sub(1));
                 self.detail = None;
                 self.problems.clear();
+                self.event = 0;
                 self.selected_problem = 0;
                 self.delete = None;
                 if self.saved.as_ref() == Some(&receipt) {
@@ -309,8 +390,11 @@ impl Panel {
                 if self.opened() {
                     self.view = View::List;
                 }
-                self.status =
-                    "Подробности удалены. Сводка и фиксированные рекорды сохранены".into();
+                self.status = if refreshed {
+                    "Подробности удалены. Сводка и фиксированные рекорды сохранены".into()
+                } else {
+                    "Подробности удалены. Не удалось обновить список; откройте его заново".into()
+                };
             }
             Err(error) => {
                 self.delete = None;
@@ -331,7 +415,8 @@ impl Panel {
 
     pub fn finish(&mut self) {
         if let Some(job) = self.job.take() {
-            let _ = job.join();
+            job.cancel_read();
+            let _ = job.thread.join();
         }
     }
 
@@ -499,7 +584,7 @@ mod tests {
         let (receipt, detail) = saved();
         panel.view = View::List;
         panel.complete(Ok(Update::Loaded(receipt.clone(), detail, Vec::new())));
-        panel.job = Some(thread::spawn(|| Err("controlled worker completion")));
+        panel.job = Some(Job::spawn(false, || {}, |_| Err("controlled worker completion")).unwrap());
         assert!(!panel.enabled(DELETE));
         assert!(!panel.enabled(EVENT_NEXT));
         assert!(!panel.enabled(SAVE));
@@ -507,9 +592,69 @@ mod tests {
         panel.finish();
         panel.action(DELETE);
         panel.saved = Some(receipt.clone());
-        panel.complete(Ok(Update::Deleted(receipt, Vec::new())));
+        panel.complete(Ok(Update::Deleted(receipt, Ok(Vec::new()))));
         assert_eq!(panel.view, View::List);
         assert!(panel.saved.is_none() && panel.detail.is_none() && panel.delete.is_none());
         assert!(!panel.enabled(OPEN) && !panel.enabled(CONFIRM_DELETE));
     }
+
+    #[test]
+    fn cancelled_pending_read_cannot_reopen_or_publish_into_new_profile() {
+        let mut panel = Panel::default();
+        let (receipt, detail) = saved();
+        panel.view = View::List;
+        let (release, wait) = mpsc::sync_channel(1);
+        let job = Job::spawn(true, || {}, move |_| {
+            wait.recv().unwrap();
+            Ok(Update::Loaded(receipt, detail, Vec::new()))
+        })
+        .unwrap();
+        panel.job = Some(job);
+        panel.close();
+        panel.list();
+        assert_eq!(panel.view, View::Closed);
+        assert!(panel.busy());
+        release.send(()).unwrap();
+        while !panel.poll() {
+            thread::yield_now();
+        }
+        assert!(panel.detail.is_none());
+        assert!(panel.status.is_empty());
+        assert_eq!(panel.view, View::Closed);
+    }
+
+    #[test]
+    fn completed_write_is_visible_even_if_refresh_fails_and_cannot_be_deleted_twice() {
+        let mut panel = Panel::default();
+        let (receipt, detail) = saved();
+        panel.saved = Some(receipt.clone());
+        panel.view = View::List;
+        panel.complete(Ok(Update::Loaded(receipt.clone(), detail, Vec::new())));
+        panel.action(DELETE);
+        panel.complete(Ok(Update::Deleted(receipt, Err("refresh failure"))));
+        assert!(panel.status.starts_with("Подробности удалены."));
+        assert!(panel.detail.is_none() && panel.saved.is_none() && panel.delete.is_none());
+        assert!(panel.rows.is_empty());
+        assert_eq!(panel.view, View::List);
+        assert!(!panel.enabled(DELETE) && !panel.enabled(OPEN));
+    }
+
+    #[test]
+    fn worker_publishes_completion_before_the_owner_notification() {
+        let (notified, received) = mpsc::sync_channel(1);
+        let mut panel = Panel::default();
+        let (receipt, _) = saved();
+        let expected = receipt.clone();
+        panel.job = Some(
+            Job::spawn(false, move || notified.send(()).unwrap(), move |_| {
+                Ok(Update::Saved(receipt))
+            })
+            .unwrap(),
+        );
+        received.recv().unwrap();
+        assert!(panel.poll());
+        assert_eq!(panel.saved, Some(expected));
+        assert!(!panel.busy());
+    }
+
 }
