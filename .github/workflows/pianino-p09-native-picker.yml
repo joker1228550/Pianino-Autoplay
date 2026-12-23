@@ -1,7 +1,8 @@
 name: Pianino P09 native vocal chooser and profile
 on:
   push:
-    branches: ['verification/p09-native-picker-*']
+    branches: ['verification/combined-p09-bounds-and-open-tz-20261223']
+
 permissions:
   contents: read
 concurrency:

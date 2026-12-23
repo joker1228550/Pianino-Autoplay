@@ -2,7 +2,7 @@ name: Pianino native AAC containers and media import
 
 on:
   push:
-    branches: ['verification/recognition-media-containers-20261222']
+    branches: ['verification/combined-p09-bounds-and-open-tz-20261223']
   workflow_dispatch:
 
 permissions:
