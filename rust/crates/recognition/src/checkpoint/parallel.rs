@@ -221,10 +221,7 @@ mod tests {
         assert_eq!(peak.load(Ordering::Acquire), 4);
         assert_eq!(active.load(Ordering::Acquire), 0);
         assert_eq!(cache.data.len(), 9);
-        assert_eq!(
-            progress,
-            (1..=9).map(|i| (i, 9, false)).collect::<Vec<_>>()
-        );
+        assert_eq!(progress, (1..=9).map(|i| (i, 9, false)).collect::<Vec<_>>());
         let serial = collect(samples, &stop, None, |i, n| Ok(fake(i, n)), |_, _, _| {}).unwrap();
         assert_eq!(out.notes, serial.notes);
         assert_eq!(out.onsets, serial.onsets);
@@ -278,7 +275,8 @@ mod tests {
                 progress,
                 (1..=10).map(|i| (i, 10, i <= 3)).collect::<Vec<_>>()
             );
-            let reference = collect(samples, &stop, None, |i, n| Ok(fake(i, n)), |_, _, _| {}).unwrap();
+            let reference =
+                collect(samples, &stop, None, |i, n| Ok(fake(i, n)), |_, _, _| {}).unwrap();
             assert_eq!(result.notes, reference.notes);
             assert_eq!(result.onsets, reference.onsets);
             let all_restored = collect_parallel(

@@ -162,9 +162,10 @@ impl Model {
         mut progress: impl FnMut(usize, usize),
     ) -> Result<Vec<Note>, String> {
         options.validate()?;
-        let map = self.infer_with_threads(pcm, cancel, None, options.threads, |done, total, _| {
-            progress(done, total);
-        })?;
+        let map =
+            self.infer_with_threads(pcm, cancel, None, options.threads, |done, total, _| {
+                progress(done, total);
+            })?;
         decode::with_options(map.notes, map.onsets, pcm, cancel, options)
     }
 
@@ -264,9 +265,17 @@ mod tests {
         };
         let (reference, _) = run(1);
         let exact = |map: &Activations| {
-            for (a, b) in [(&reference.notes, &map.notes), (&reference.onsets, &map.onsets)] {
+            for (a, b) in [
+                (&reference.notes, &map.notes),
+                (&reference.onsets, &map.onsets),
+            ] {
                 assert_eq!(a.len(), b.len());
-                assert!(a.iter().flatten().zip(b.iter().flatten()).all(|(a, b)| a.to_bits() == b.to_bits()));
+                assert!(
+                    a.iter()
+                        .flatten()
+                        .zip(b.iter().flatten())
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
             }
         };
         let mut a = Vec::new();
@@ -285,7 +294,9 @@ mod tests {
             exact(&parallel);
             a.push(serial_ms);
             b.push(parallel_ms);
-            println!("PN_BP_WORKERS_PAIR pair={pair} serial_ms={serial_ms:.6} parallel_ms={parallel_ms:.6}");
+            println!(
+                "PN_BP_WORKERS_PAIR pair={pair} serial_ms={serial_ms:.6} parallel_ms={parallel_ms:.6}"
+            );
         }
         for threads in [4, 8] {
             let (map, elapsed) = run(threads);
@@ -293,15 +304,12 @@ mod tests {
             println!("PN_BP_WORKERS_EXACT threads={threads} elapsed_ms={elapsed:.6}");
         }
         let options = options::BasicPitch::default();
-        let expected = decode::with_options(
-            reference.notes,
-            reference.onsets,
-            &pcm,
-            &stop,
-            options,
-        )
-        .unwrap();
-        assert!(!expected.is_empty(), "original model comparison needs actual notes");
+        let expected =
+            decode::with_options(reference.notes, reference.onsets, &pcm, &stop, options).unwrap();
+        assert!(
+            !expected.is_empty(),
+            "original model comparison needs actual notes"
+        );
         let expected = writer::basic(&expected, pcm.len() as f64 / SAMPLE_RATE as f64).unwrap();
         for threads in [1, 2, 4, 8] {
             let notes = model
