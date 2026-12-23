@@ -74,7 +74,12 @@ impl Job {
                 let _ = sender.send(completion);
                 wake();
             })?;
-        Ok(Self { result, thread, stop, read_only })
+        Ok(Self {
+            result,
+            thread,
+            stop,
+            read_only,
+        })
     }
 
     fn cancel_read(&self) {
@@ -228,15 +233,19 @@ impl Panel {
         self.delete = None;
         self.rows.clear();
         self.selected = 0;
-        self.request("Читаем сохранённые разборы…", true, |store, stop| {
-            store.list_cancellable(stop).map(Update::Listed)
-        });
+        self.request(
+            "Читаем сохранённые разборы…",
+            true,
+            |store, stop| store.list_cancellable(stop).map(Update::Listed),
+        );
     }
 
     pub fn save(&mut self, detail: Detail) {
-        self.request("Сохраняем выбранный разбор…", false, move |store, _| {
-            store.save(&detail).map(Update::Saved)
-        });
+        self.request(
+            "Сохраняем выбранный разбор…",
+            false,
+            move |store, _| store.save(&detail).map(Update::Saved),
+        );
     }
 
     pub fn action(&mut self, key: usize) {
@@ -584,7 +593,8 @@ mod tests {
         let (receipt, detail) = saved();
         panel.view = View::List;
         panel.complete(Ok(Update::Loaded(receipt.clone(), detail, Vec::new())));
-        panel.job = Some(Job::spawn(false, || {}, |_| Err("controlled worker completion")).unwrap());
+        panel.job =
+            Some(Job::spawn(false, || {}, |_| Err("controlled worker completion")).unwrap());
         assert!(!panel.enabled(DELETE));
         assert!(!panel.enabled(EVENT_NEXT));
         assert!(!panel.enabled(SAVE));
@@ -599,15 +609,19 @@ mod tests {
     }
 
     #[test]
-    fn cancelled_pending_read_cannot_reopen_or_publish_into_new_profile() {
+    fn cancelled_pending_read_cannot_reopen_a_dismissed_panel() {
         let mut panel = Panel::default();
         let (receipt, detail) = saved();
         panel.view = View::List;
         let (release, wait) = mpsc::sync_channel(1);
-        let job = Job::spawn(true, || {}, move |_| {
-            wait.recv().unwrap();
-            Ok(Update::Loaded(receipt, detail, Vec::new()))
-        })
+        let job = Job::spawn(
+            true,
+            || {},
+            move |_| {
+                wait.recv().unwrap();
+                Ok(Update::Loaded(receipt, detail, Vec::new()))
+            },
+        )
         .unwrap();
         panel.job = Some(job);
         panel.close();
@@ -615,12 +629,45 @@ mod tests {
         assert_eq!(panel.view, View::Closed);
         assert!(panel.busy());
         release.send(()).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
         while !panel.poll() {
+            assert!(std::time::Instant::now() < deadline);
             thread::yield_now();
         }
         assert!(panel.detail.is_none());
         assert!(panel.status.is_empty());
         assert_eq!(panel.view, View::Closed);
+    }
+
+    #[test]
+    fn profile_rebind_discards_completed_old_read_and_clears_receipts() {
+        let mut panel = Panel::default();
+        let root = std::env::temp_dir();
+        panel.attach(Some(root.join("review-owner-a")), true);
+        let (receipt, detail) = saved();
+        panel.saved = Some(receipt.clone());
+        panel.view = View::List;
+        let (notified, received) = mpsc::sync_channel(1);
+        panel.job = Some(
+            Job::spawn(
+                true,
+                move || notified.send(()).unwrap(),
+                move |_| Ok(Update::Loaded(receipt, detail, Vec::new())),
+            )
+            .unwrap(),
+        );
+        received
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap();
+        panel.attach(Some(root.join("review-owner-b")), true);
+        assert_eq!(panel.view, View::Closed);
+        assert!(panel.detail.is_none() && panel.saved.is_none());
+        assert!(panel.rows.is_empty() && panel.status.is_empty());
+        assert!(!panel.busy() && !panel.poll());
+        assert_eq!(
+            panel.root,
+            Some(root.join("review-owner-b").join("AttemptReviews"))
+        );
     }
 
     #[test]
@@ -646,9 +693,11 @@ mod tests {
         let (receipt, _) = saved();
         let expected = receipt.clone();
         panel.job = Some(
-            Job::spawn(false, move || notified.send(()).unwrap(), move |_| {
-                Ok(Update::Saved(receipt))
-            })
+            Job::spawn(
+                false,
+                move || notified.send(()).unwrap(),
+                move |_| Ok(Update::Saved(receipt)),
+            )
             .unwrap(),
         );
         received.recv().unwrap();
@@ -656,5 +705,4 @@ mod tests {
         assert_eq!(panel.saved, Some(expected));
         assert!(!panel.busy());
     }
-
 }

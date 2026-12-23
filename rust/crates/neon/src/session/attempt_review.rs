@@ -554,12 +554,17 @@ fn read_file_cancellable(path: &Path, stop: &AtomicBool) -> Result<Vec<u8>, &'st
         return Err(PATH);
     }
     let mut raw = Vec::new();
-    raw.try_reserve_exact(opened.len() as usize).map_err(|_| LIMIT)?;
+    raw.try_reserve_exact(opened.len() as usize)
+        .map_err(|_| LIMIT)?;
     let mut reader = file.take(opened.len() + 1);
     let mut block = [0u8; 64 * 1024];
     loop {
         read_allowed(stop)?;
-        let count = reader.read(&mut block).map_err(|_| IO)?;
+        let count = match reader.read(&mut block) {
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(IO),
+        };
         if count == 0 {
             break;
         }
@@ -762,7 +767,11 @@ impl Store {
     pub fn list_cancellable(&self, stop: &AtomicBool) -> Result<Vec<Summary>, &'static str> {
         self.list_with_budget(stop, MAX_STORE_BYTES)
     }
-    fn list_with_budget(&self, stop: &AtomicBool, budget: u64) -> Result<Vec<Summary>, &'static str> {
+    fn list_with_budget(
+        &self,
+        stop: &AtomicBool,
+        budget: u64,
+    ) -> Result<Vec<Summary>, &'static str> {
         let mut rows = Vec::new();
         let mut actual_bytes = 0u64;
         for (path, id) in self.entries_cancellable(stop)?.details {
