@@ -115,10 +115,12 @@ impl Runtime {
     }
 
     pub(super) fn segment(&self, done: usize, total: usize, restored: bool) {
-        self.0
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .segment(Instant::now(), done, total, restored);
+        self.0.lock().unwrap_or_else(|p| p.into_inner()).segment(
+            Instant::now(),
+            done,
+            total,
+            restored,
+        );
     }
 
     pub(super) fn finish(&self) -> bool {

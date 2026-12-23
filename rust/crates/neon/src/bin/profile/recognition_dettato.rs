@@ -311,116 +311,124 @@ pub(super) fn run(
     checkpoint: Option<bool>,
 ) -> Result<()> {
     checked_path(model)?;
-    let phase = run_verified_context_with_runtime(root, id, n, EngineKind::Dettato, |job, input, stop, runtime| {
-        let work = || -> Result<Analysis> {
-            let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, stop)?;
-            let rate = source.rate();
-            let samples = source.frames();
-            // Verified pinned weights are mandatory even when all segments
-            // were restored. Failure never selects Basic Pitch instead.
-            let engine = match Engine::open(model, stop) {
-                Ok(engine) => engine,
-                Err(error) if error == CANCELLED => return Err(error),
-                Err(_) => {
-                    println!("model-error=unavailable");
-                    return Ok(Analysis::Failed);
-                }
-            };
-            let mut cache = match checkpoint {
-                Some(resume) => {
-                    // The engine reads and validates the contiguous saved
-                    // prefix in order before computing any new segment.
-                    // Avoid decoding every restored context twice.
-                    let store = Store::open(job, n, resume, identity(job, &source)?)?;
-                    println!(
-                        "checkpoint.mode={};segments.available={}",
-                        if resume { "resume" } else { "new" },
-                        store.completed()
-                    );
-                    Some(store)
-                }
-                None => None,
-            };
-            let mut restored = false;
-            let mut result = engine.run_ranges_cached(
-                samples,
-                rate,
-                Some(rate),
-                stop,
-                |range| source.read_range(range, stop),
-                |p| {
-                    use std::io::Write;
-                    match p.stage {
-                        Stage::ChunkRestored => restored = true,
-                        Stage::ChunkComplete => {
-                            // Called by the actual graph only after context
-                            // validation and any durable checkpoint save.
-                            runtime.segment(p.segment, p.total, restored);
-                            println!(
-                                "stage=segment;done={};total={};source={}",
-                                p.segment,
-                                p.total,
-                                if restored { "restored" } else { "computed" }
-                            );
-                            restored = false;
-                        }
-                        stage => {
-                            println!("stage={stage:?};segment={};total={}", p.segment, p.total)
-                        }
+    let phase = run_verified_context_with_runtime(
+        root,
+        id,
+        n,
+        EngineKind::Dettato,
+        |job, input, stop, runtime| {
+            let work = || -> Result<Analysis> {
+                let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, stop)?;
+                let rate = source.rate();
+                let samples = source.frames();
+                // Verified pinned weights are mandatory even when all segments
+                // were restored. Failure never selects Basic Pitch instead.
+                let engine = match Engine::open(model, stop) {
+                    Ok(engine) => engine,
+                    Err(error) if error == CANCELLED => return Err(error),
+                    Err(_) => {
+                        println!("model-error=unavailable");
+                        return Ok(Analysis::Failed);
                     }
-                    let _ = std::io::stdout().flush();
-                },
-                cache.as_mut().map(|s| s as &mut dyn Segments),
-            )?;
-            if let Some(warning) = result.drum_warning {
-                println!("warning={warning}");
-            }
-            if let Some(Options::Dettato(options)) = job.spec.options {
-                // JOB-1/2/3 preserve the native result they historically used.
-                // JOB-4 explicitly chooses the legacy worker's final filter,
-                // independently of model thresholds and saved segment bytes.
-                let keep = pianino_recognition::quiet_tail::keep(
-                    result.song.notes.iter().map(|n| n.note.start),
-                    &mut source,
+                };
+                let mut cache = match checkpoint {
+                    Some(resume) => {
+                        // The engine reads and validates the contiguous saved
+                        // prefix in order before computing any new segment.
+                        // Avoid decoding every restored context twice.
+                        let store = Store::open(job, n, resume, identity(job, &source)?)?;
+                        println!(
+                            "checkpoint.mode={};segments.available={}",
+                            if resume { "resume" } else { "new" },
+                            store.completed()
+                        );
+                        Some(store)
+                    }
+                    None => None,
+                };
+                let mut restored = false;
+                let mut result = engine.run_ranges_cached(
+                    samples,
+                    rate,
+                    Some(rate),
                     stop,
-                    options.suppress_quiet_tail,
+                    |range| source.read_range(range, stop),
+                    |p| {
+                        use std::io::Write;
+                        match p.stage {
+                            Stage::ChunkRestored => restored = true,
+                            Stage::ChunkComplete => {
+                                // Called by the actual graph only after context
+                                // validation and any durable checkpoint save.
+                                runtime.segment(p.segment, p.total, restored);
+                                println!(
+                                    "stage=segment;done={};total={};source={}",
+                                    p.segment,
+                                    p.total,
+                                    if restored { "restored" } else { "computed" }
+                                );
+                                restored = false;
+                            }
+                            stage => {
+                                println!("stage={stage:?};segment={};total={}", p.segment, p.total)
+                            }
+                        }
+                        let _ = std::io::stdout().flush();
+                    },
+                    cache.as_mut().map(|s| s as &mut dyn Segments),
                 )?;
-                let before = result.song.notes.len();
-                let mut mask = keep.into_iter();
-                result.song.notes.retain(|_| mask.next().unwrap_or(false));
-                println!("quiet-tail.removed={}", before - result.song.notes.len());
-            }
-            let Some(midi) = result.song.midi()? else {
-                return Ok(Analysis::Empty { samples });
-            };
-            let notes = result.song.notes.len();
-            // Keep the full SMF1, including port and drum tracks. The
-            // existing queue result verifier checks the exact MIDI bytes.
-            if pianino_midi::parse(&midi.transcription).map(|song| song.notes.len()) != Ok(notes) {
-                return Err(BAD.into());
-            }
-            Ok(Analysis::Dettato {
-                samples,
-                notes,
-                output: midi,
-            })
-        };
-        let result = if let Some(Options::Dettato(options)) = job.spec.options {
-            dettato::with_cpu_limit(options.threads, work)
-        } else {
-            work()
-        };
-        match result {
-            Ok(result) => result,
-            Err(error) if error == CANCELLED => Analysis::Cancelled,
-            Err(_) => {
-                if checkpoint.is_some() {
-                    println!("checkpoint-error=refused;next=explicit-fresh-run");
+                if let Some(warning) = result.drum_warning {
+                    println!("warning={warning}");
                 }
-                Analysis::Failed
+                if let Some(Options::Dettato(options)) = job.spec.options {
+                    // JOB-1/2/3 preserve the native result they historically used.
+                    // JOB-4 explicitly chooses the legacy worker's final filter,
+                    // independently of model thresholds and saved segment bytes.
+                    let keep = pianino_recognition::quiet_tail::keep(
+                        result.song.notes.iter().map(|n| n.note.start),
+                        &mut source,
+                        stop,
+                        options.suppress_quiet_tail,
+                    )?;
+                    let before = result.song.notes.len();
+                    let mut mask = keep.into_iter();
+                    result.song.notes.retain(|_| mask.next().unwrap_or(false));
+                    println!("quiet-tail.removed={}", before - result.song.notes.len());
+                }
+                let Some(midi) = result.song.midi()? else {
+                    return Ok(Analysis::Empty { samples });
+                };
+                let notes = result.song.notes.len();
+                // Keep the full SMF1, including port and drum tracks. The
+                // existing queue result verifier checks the exact MIDI bytes.
+                if pianino_midi::parse(&midi.transcription).map(|song| song.notes.len())
+                    != Ok(notes)
+                {
+                    return Err(BAD.into());
+                }
+                Ok(Analysis::Dettato {
+                    samples,
+                    notes,
+                    output: midi,
+                })
+            };
+            let result = if let Some(Options::Dettato(options)) = job.spec.options {
+                dettato::with_cpu_limit(options.threads, work)
+            } else {
+                work()
+            };
+            match result {
+                Ok(result) => result,
+                Err(error) if error == CANCELLED => Analysis::Cancelled,
+                Err(_) => {
+                    if checkpoint.is_some() {
+                        println!("checkpoint-error=refused;next=explicit-fresh-run");
+                    }
+                    Analysis::Failed
+                }
             }
-        }
-    })?;
+        },
+    )?;
     println!(
         "job={id}\nattempt={n}\nstatus={}\nengine=dettato-native\nactivation=none",
         phase.text()
