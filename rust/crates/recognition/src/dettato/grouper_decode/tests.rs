@@ -353,3 +353,146 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
         assert!(groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop).is_err());
     }
 }
+
+#[test]
+fn partial_top_tracklets_match_full_order_including_boundary_ties() {
+    for n in [0, 1, 599, 600, 601, 4096, 200_000] {
+        let sizes: Vec<_> = (0..n).map(|i| (i * 7919 + 11) % 17 + 1).collect();
+        assert_eq!(
+            largest_tracklets(&sizes, true),
+            largest_tracklets(&sizes, false)
+        );
+        let ties = vec![7; n];
+        assert_eq!(
+            largest_tracklets(&ties, true),
+            largest_tracklets(&ties, false)
+        );
+    }
+}
+
+fn refine_fixture(n: usize) -> (SongPredictions, Vec<usize>) {
+    let mut pred = SongPredictions::scope_empty(n, 2, 8, 24.).unwrap();
+    let mut labels = Vec::with_capacity(n);
+    for i in 0..n {
+        let group = i % 4;
+        let mut p = [0.; COUNT];
+        p[group * 8] = 0.875;
+        p[((group + 1) % 4) * 8] = 0.125;
+        pred.probabilities.push(p);
+        for j in 0..8 {
+            pred.embeddings.push(if j == group { 1. } else { 0. });
+        }
+        pred.hidden.extend([0, 0]);
+        labels.push(group);
+    }
+    (pred, labels)
+}
+
+#[test]
+fn reused_centres_match_fresh_accumulators_after_group_changes() {
+    let stop = AtomicBool::new(false);
+    let (pred, mut labels) = refine_fixture(513);
+    let mut reused = Centres::default();
+    for step in 0..8 {
+        for label in &mut labels {
+            *label = (*label + 1) % (step % 4 + 1);
+        }
+        compact(&mut labels);
+        for (np, ne) in [(false, false), (true, false), (false, true), (true, true)] {
+            reused.rebuild(&pred, &labels, np, ne, &stop).unwrap();
+            let fresh = Centres::new(&pred, &labels, np, ne, &stop).unwrap();
+            assert_eq!(reused.sizes, fresh.sizes);
+            assert!(
+                reused
+                    .emb
+                    .iter()
+                    .zip(&fresh.emb)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+            assert!(
+                reused
+                    .prob
+                    .iter()
+                    .zip(&fresh.prob)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+        }
+    }
+}
+
+#[test]
+fn exact_fixed_point_refinement_keeps_labels_and_final_small_group_pass() {
+    let stop = AtomicBool::new(false);
+    let (pred, original) = refine_fixture(513);
+    for min_notes in [1, 30, 128, 129, 513] {
+        for refine in [0, 1, 2, 16] {
+            for protect_distinct in [false, true] {
+                let cfg = Config {
+                    min_notes,
+                    refine,
+                    protect_distinct,
+                    ..Config::default()
+                };
+                for disturbed in [false, true] {
+                    let mut a = original.clone();
+                    if disturbed {
+                        for i in (0..a.len()).step_by(7) {
+                            a[i] = (a[i] + 1) % 4;
+                        }
+                    }
+                    let mut b = a.clone();
+                    let before = refine_mode(&pred, &mut a, cfg, &stop, false).unwrap();
+                    let after = refine_mode(&pred, &mut b, cfg, &stop, true).unwrap();
+                    assert_eq!(a, b);
+                    assert!(after <= before);
+                }
+            }
+        }
+    }
+    let cfg = Config {
+        refine: 16,
+        min_notes: 1,
+        ..Config::default()
+    };
+    let mut a = original.clone();
+    let mut b = original;
+    assert_eq!(refine_mode(&pred, &mut a, cfg, &stop, false).unwrap(), 16);
+    assert_eq!(refine_mode(&pred, &mut b, cfg, &stop, true).unwrap(), 1);
+    assert_eq!(a, b);
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    assert!(refine_mode(&pred, &mut b, cfg, &stop, true).is_err());
+}
+
+#[test]
+#[ignore = "exact paired refinement benchmark; not whole-inference admission"]
+fn measured_exact_refinement() {
+    use std::{hint::black_box, time::Instant};
+    let stop = AtomicBool::new(false);
+    let (pred, original) = refine_fixture(4096);
+    for refine in [2, 16] {
+        let cfg = Config {
+            refine,
+            min_notes: 30,
+            ..Config::default()
+        };
+        let mut times = [Vec::new(), Vec::new()];
+        let mut rounds = [0, 0];
+        for pair in 0..5 {
+            for arm in [pair % 2, 1 - pair % 2] {
+                let mut labels = original.clone();
+                let start = Instant::now();
+                rounds[arm] = refine_mode(&pred, &mut labels, cfg, &stop, arm != 0).unwrap();
+                times[arm].push(start.elapsed().as_micros());
+                assert_eq!(labels, original);
+                black_box(labels);
+            }
+        }
+        for values in &mut times {
+            values.sort_unstable();
+        }
+        println!(
+            "PN_REFINE_AB rows=4096 requested={refine} old_rounds={} new_rounds={} old_us={} new_us={} exact=true",
+            rounds[0], rounds[1], times[0][2], times[1][2]
+        );
+    }
+}
