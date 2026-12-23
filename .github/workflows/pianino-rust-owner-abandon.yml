@@ -5,8 +5,9 @@ name: Pianino Rust ordinary pending Grant page abandonment
 # This gate uses the ordinary application and a separately scheduled real Grant.
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-rust-owner-abandon.yml'
       - '.github/workflows/pianino-rust-owner-abandon.yml'
       - '.github/scripts/rust_owner_abandon_*.py'
       - '.github/scripts/rust_owner_dirty_*.py'

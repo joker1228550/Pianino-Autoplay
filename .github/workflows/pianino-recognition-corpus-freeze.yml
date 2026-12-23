@@ -2,8 +2,10 @@ name: Pianino recognition corpus structure
 on:
   push:
     branches:
+      - 'verification/all-open-tz-recognition-20261223'
       - 'verification/corpus-freeze-*'
     paths:
+      - '.github/workflows/pianino-recognition-corpus-freeze.yml'
       - '.github/workflows/pianino-recognition-corpus-freeze.yml'
       - 'rust/baseline/tools/recognition_corpus_freeze.py'
       - 'rust/baseline/tools/test_recognition_corpus_freeze.py'

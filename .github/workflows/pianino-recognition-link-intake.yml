@@ -3,9 +3,11 @@ name: Pianino direct audio link intake
 on:
   push:
     branches:
+      - 'verification/all-open-tz-recognition-20261223'
       - 'verification/recognition-link-intake-20261222'
       - 'implementation/neon-studio-20261207'
     paths:
+      - '.github/workflows/pianino-recognition-link-intake.yml'
       - 'rust/crates/output/src/wasapi/media/**'
       - 'rust/crates/neon/src/network/**'
       - 'rust/crates/neon/src/network.rs'

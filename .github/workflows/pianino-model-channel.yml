@@ -1,7 +1,7 @@
 name: Pianino signed independent model channel
 on:
   push:
-    branches: ['verification/signed-model-channel-20261222']
+    branches: ['verification/signed-model-channel-20261222', 'verification/all-open-tz-recognition-20261223']
   workflow_dispatch:
 permissions:
   contents: read

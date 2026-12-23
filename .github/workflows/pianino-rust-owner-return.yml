@@ -6,8 +6,9 @@ name: Pianino Rust prepared owner return and rollback
 # Native Updates-page abandonment before Grant remains an unproved timing case.
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-rust-owner-return.yml'
       - '.github/workflows/pianino-rust-owner-return.yml'
       - '.github/scripts/rust_owner_return_*.py'
       - '.github/scripts/rust_owner_handoff_*.py'

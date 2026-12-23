@@ -2,8 +2,9 @@ name: Pianino Rust Full Update candidate and native recovery
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-rust-candidate.yml'
       - '.github/workflows/pianino-rust-candidate.yml'
       - '.github/scripts/rust_candidate_*.py'
       - '.github/scripts/rust_candidate_*.ps1'

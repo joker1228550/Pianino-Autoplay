@@ -2,8 +2,9 @@ name: Pianino Dettato dual output focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-recognition-output-focused.yml'
       - .github/workflows/pianino-recognition-output-focused.yml
       - rust/baseline/tools/recognition_output_*.py
       - rust/baseline/tools/recognition_window.py

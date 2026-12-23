@@ -5,8 +5,9 @@ name: Pianino Rust ordinary dirty close and update return
 # This gate uses the ordinary application and its real unsaved-document dialog.
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/owner-dirty-*']
+    branches: [implementation/neon-studio-20261207, 'verification/owner-dirty-*', 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-rust-owner-dirty.yml'
       - '.github/workflows/pianino-rust-owner-dirty.yml'
       - '.github/scripts/rust_owner_dirty_*.py'
       - '.github/scripts/test_rust_owner_dirty_trial.py'

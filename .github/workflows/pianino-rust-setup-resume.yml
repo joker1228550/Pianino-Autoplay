@@ -2,8 +2,9 @@ name: Pianino Rust explicit signed package resume
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/all-open-tz-recognition-20261223']
     paths:
+      - '.github/workflows/pianino-rust-setup-resume.yml'
       - '.github/workflows/pianino-rust-setup-resume.yml'
       - '.github/scripts/rust_setup_*.py'
       - '.github/scripts/rust_candidate_*.py'
