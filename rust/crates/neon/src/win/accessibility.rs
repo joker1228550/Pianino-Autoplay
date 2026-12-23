@@ -70,11 +70,59 @@ impl Bridge {
             .record(kind, ticket.serial);
     }
 }
+// Retain only the property values actually sent to UIA. Cloning two
+// complete Nodes for every change duplicates unrelated names, help and
+// large editor values even when only one boolean changed.
+#[derive(Clone, Debug, PartialEq)]
+enum EventValue {
+    Empty,
+    Text(String),
+    Bool(bool),
+    Int(i32),
+    Number(f64),
+}
+
+impl EventValue {
+    fn read(node: &Node, property: i32) -> Self {
+        match property {
+            30005 => Self::Text(node.name.clone()),
+            30010 => Self::Bool(node.enabled),
+            30008 => Self::Bool(node.focused),
+            30022 => Self::Bool(node.offscreen),
+            30045 => node.value.clone().map_or(Self::Empty, Self::Text),
+            30047 => node.range.map_or(Self::Empty, |r| Self::Number(r.value)),
+            30086 => node.toggle.map_or(Self::Empty, |v| Self::Int(i32::from(v))),
+            30079 => node.selected.map_or(Self::Empty, Self::Bool),
+            30061 => Self::Bool(node.selection_required),
+            30055 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.percent())),
+            30056 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Number(s.view_size())),
+            30058 => node
+                .scroll
+                .map_or(Self::Empty, |s| Self::Bool(s.scrollable())),
+            _ => Self::Empty,
+        }
+    }
+
+    fn variant(&self) -> Result<ffi::Variant, ffi::Hr> {
+        Ok(match self {
+            Self::Empty => ffi::Variant::default(),
+            Self::Text(value) => ffi::Variant::string(value)?,
+            Self::Bool(value) => ffi::Variant::boolean(*value),
+            Self::Int(value) => ffi::Variant::integer(*value),
+            Self::Number(value) => ffi::Variant::number(*value),
+        })
+    }
+}
+
 #[derive(Clone)]
 enum Event {
     Structure,
     Focus(Ticket),
-    Property(Ticket, Box<(Node, Node)>, i32),
+    Property(Ticket, Box<(EventValue, EventValue)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
     Text(Ticket, i32),
@@ -195,6 +243,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
+        let previous_serial = state.serial_ceiling();
         let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
             r.focus = None;
@@ -208,16 +257,32 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
-                a.id != b.id || a.parent != b.parent || a.identity != b.identity || a.role != b.role
+                a.id != b.id
+                    || a.parent != b.parent
+                    || a.identity != b.identity
+                    || a.role != b.role
+                    || a.provider_mask() != b.provider_mask()
             });
         if structural {
-            r.events.retain(|e| !matches!(e, Event::Structure));
+            r.events.retain(|event| {
+                let ticket = match event {
+                    Event::Structure => return false,
+                    Event::Focus(ticket)
+                    | Event::Property(ticket, ..)
+                    | Event::Invoked(ticket)
+                    | Event::Selected(ticket, _)
+                    | Event::Text(ticket, _) => ticket,
+                };
+                state.resolve(ticket).is_some()
+            });
+            r.pending
+                .retain(|request| state.resolve(&request.ticket).is_some());
             r.events.push(Event::Structure);
         }
         let previous_focus = old.focus();
         let next_focus = next.focus();
-        if previous_focus != next_focus
-            && let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+        if let Some(ticket) = next_focus.and_then(|id| state.ticket(id))
+            && (previous_focus != next_focus || ticket.serial > previous_serial)
         {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
             r.events.push(Event::Focus(ticket));
@@ -241,6 +306,11 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             let Some(serial) = state.serial_for(&node.id) else {
                 continue;
             };
+            // A replacement generation has no earlier property values.
+            // Its structure event introduces it to the client.
+            if serial > previous_serial {
+                continue;
+            }
             let ticket = || Ticket {
                 id: node.id.clone(),
                 serial,
@@ -285,7 +355,10 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 if changed && r.events.len() < 128 {
                     r.events.push(Event::Property(
                         ticket(),
-                        Box::new((before.clone(), node.clone())),
+                        Box::new((
+                            EventValue::read(before, property),
+                            EventValue::read(node, property),
+                        )),
                         property,
                     ));
                 }
@@ -571,8 +644,21 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         });
         if let Some(mut request) = request {
             if !request.announced && matches!(request.operation, actions::Operation::Invoke) {
-                // Announce outside App's borrow in the next outer flush,
-                // before an action can replace its screen or open a dialog.
+                // Validate again before announcing a delayed invocation;
+                // another modal action can revoke it while it waits.
+                let allowed = RUNTIME.with(|slot| {
+                    let owner = slot.borrow();
+                    owner.as_ref().is_some_and(|r| {
+                        let state = r.bridge.lock();
+                        state
+                            .resolve(&request.ticket)
+                            .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
+                    })
+                });
+                if !allowed {
+                    return Some(0);
+                }
+                // Announce outside App's borrow in the next outer flush.
                 request.announced = true;
                 RUNTIME.with(|slot| {
                     if let Some(r) = slot.borrow_mut().as_mut() {
@@ -686,6 +772,18 @@ fn disconnect(objects: Vec<*mut provider::Object>) {
     }
 }
 pub fn flush() {
+    // An idle paint/timer has no native events or provider retirement.
+    // Avoid entering UIAutomationCore unless actual work exists.
+    let work_pending = RUNTIME.with(|slot| {
+        slot.try_borrow().ok().is_some_and(|owner| {
+            owner.as_ref().is_some_and(|r| {
+                !r.events.is_empty() || !r.retired.is_empty() || !r.pending.is_empty()
+            })
+        })
+    });
+    if !work_pending {
+        return;
+    }
     // Microsoft forbids UiaDisconnectProvider during SendMessage. Nested
     // modal dispatch leaves maintenance queued until the outer pump returns.
     if unsafe { ffi::InSendMessageEx(std::ptr::null()) } != 0 {
@@ -716,7 +814,7 @@ pub fn flush() {
             ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0);
         }
     }
-    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+    if events.is_empty() || unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
     }
     for event in events {
@@ -755,8 +853,8 @@ pub fn flush() {
                     ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
                 }
                 Event::Property(_, pair, id) => {
-                    if let Ok(mut a) = provider::property_value(&pair.0, id, bridge.hwnd) {
-                        if let Ok(mut b) = provider::property_value(&pair.1, id, bridge.hwnd) {
+                    if let Ok(mut a) = pair.0.variant() {
+                        if let Ok(mut b) = pair.1.variant() {
                             ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
                             ffi::VariantClear(&mut b);
                         }
@@ -817,5 +915,80 @@ mod owned_queue_tests {
         );
         assert_eq!(pending.len(), 32);
         assert_eq!(pending.back().unwrap().ticket, ticket(32));
+    }
+}
+
+#[cfg(test)]
+mod compact_events_tests {
+    use super::*;
+    use crate::accessibility::{Bounds, Range, Role, Scroll};
+
+    fn equivalent(node: &Node, id: i32) {
+        let mut reference = provider::property_value(node, id, 0).unwrap();
+        let mut compact = EventValue::read(node, id).variant().unwrap();
+        // SAFETY: inspect only the active union member of known variants;
+        // both BSTRs are allocated by the same real COM conversion.
+        unsafe {
+            assert_eq!(reference.vt, compact.vt, "property {id}");
+            match reference.vt {
+                0 => {}
+                3 => assert_eq!(reference.data.integer, compact.data.integer),
+                5 => assert_eq!(
+                    reference.data.number.to_bits(),
+                    compact.data.number.to_bits()
+                ),
+                8 => {
+                    let a = reference.data.pointer.cast::<u16>();
+                    let b = compact.data.pointer.cast::<u16>();
+                    let a = std::slice::from_raw_parts(a, ffi::SysStringLen(a) as usize);
+                    let b = std::slice::from_raw_parts(b, ffi::SysStringLen(b) as usize);
+                    assert_eq!(a, b);
+                }
+                11 => assert_eq!(reference.data.boolean, compact.data.boolean),
+                _ => panic!("unexpected property variant"),
+            }
+            ffi::VariantClear(&mut reference);
+            ffi::VariantClear(&mut compact);
+        }
+    }
+
+    #[test]
+    fn compact_property_values_match_original_native_variants_including_absence() {
+        let mut node = Node::new("fixture", "Имя 🎹", Role::Pane, Bounds::default());
+        node.help = "unrelated".repeat(10_000);
+        let ids = [
+            30005, 30010, 30008, 30022, 30045, 30047, 30086, 30079, 30061, 30055, 30056, 30058,
+        ];
+        for id in ids {
+            equivalent(&node, id);
+        }
+        node.value = Some("Значение 🎹\0test".into());
+        node.range = Some(Range {
+            value: 12.,
+            min: 0.,
+            max: 100.,
+            step: 2.,
+        });
+        node.toggle = Some(true);
+        node.selected = Some(false);
+        node.selection_required = true;
+        node.scroll = Some(Scroll::new(2, 3, 17));
+        node.enabled = false;
+        node.focused = true;
+        node.offscreen = true;
+        for id in ids {
+            equivalent(&node, id);
+        }
+        let before = EventValue::read(&node, 30010);
+        node.value
+            .as_mut()
+            .unwrap()
+            .push_str("new large editor value");
+        node.help.clear();
+        assert_eq!(before, EventValue::read(&node, 30010));
+        assert_eq!(before, EventValue::Bool(false));
+        assert!(
+            std::mem::size_of::<(EventValue, EventValue)>() < std::mem::size_of::<(Node, Node)>()
+        );
     }
 }

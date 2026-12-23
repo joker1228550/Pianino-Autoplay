@@ -1,0 +1,3 @@
+# T34 compact exact property events
+
+On current combined 53810941 (owned scene and scoped native retirement), retain only actual old/new property values rather than two complete semantic Nodes. Preserve the existing property change set, ordering, event cap, optional VT_EMPTY variants and native callbacks. Avoid UIAutomationCore idle listener query only when no events or work are pending. Exact Windows VARIANT equivalence including absent patterns, Unicode BSTR with embedded NUL, numeric bits and unaffected unrelated document values, native retained-provider and wake regression. No changed resource threshold, broad authority or release. Strict total handles remain separate.

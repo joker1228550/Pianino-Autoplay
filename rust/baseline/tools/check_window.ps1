@@ -9,6 +9,7 @@ param(
     [string]$RecognizedMidi,
     [string]$FirstStart,
     [switch]$P09Only,
+    [switch]$CoversOnly,
     [switch]$CatalogOnly,
     [switch]$CatalogMaterialOnly,
     [switch]$CatalogDownloadOnly,
@@ -18,7 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly | Where-Object { $_ }).Count -gt 1) {
+if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
@@ -1109,6 +1110,14 @@ try {
     $fixtureDir = Split-Path -Parent $Midi
     Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if ($CoversOnly) {
+        . "$PSScriptRoot/library_covers.ps1"
+        Test-PianinoLibraryCovers
+        $evidence.schema='pianino.library-covers.window.v1'
+        $evidence.closed_cleanly=$true
+        $evidence.passed=$true
+        return
+    }
     if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly -and -not $CatalogDownloadOnly -and -not $CatalogVirtualOnly) {
         . "$PSScriptRoot/catalog_virtual_download_window.ps1"
         Test-CatalogVirtualDownloadIsolated

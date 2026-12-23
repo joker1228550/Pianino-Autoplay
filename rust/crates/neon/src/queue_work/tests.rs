@@ -137,3 +137,48 @@ fn dropping_lane_cancels_active_and_pending_and_retires_worker() {
         thread::sleep(Duration::from_millis(1));
     }
 }
+
+#[test]
+fn repeated_panel_close_and_reopen_reuses_one_owner_and_retires_all_old_replies() {
+    let mut lane = Lane::new("cover-owner-test");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let a = started.clone();
+    let b = released.clone();
+    let first = lane
+        .submit(move |stop| {
+            count.fetch_add(1, Ordering::AcqRel);
+            a.wait();
+            b.wait();
+            assert!(stop.load(Ordering::Acquire));
+            "old page"
+        })
+        .unwrap();
+    started.wait();
+    let worker = lane.owner.as_ref().unwrap().worker.thread().id();
+    first.cancel();
+    assert!(first.cancelled());
+    drop(first);
+    for _ in 0..50 {
+        let retired = lane
+            .submit(|_| panic!("closed panel may not decode"))
+            .unwrap();
+        retired.cancel();
+        drop(retired);
+        assert_eq!(lane.owner.as_ref().unwrap().worker.thread().id(), worker);
+    }
+    let count = calls.clone();
+    let current = lane
+        .submit(move |stop| {
+            assert!(!stop.load(Ordering::Acquire));
+            count.fetch_add(1, Ordering::AcqRel);
+            "current page"
+        })
+        .unwrap();
+    assert_eq!(calls.load(Ordering::Acquire), 1);
+    released.wait();
+    assert_eq!(wait(current).unwrap(), "current page");
+    assert_eq!(calls.load(Ordering::Acquire), 2);
+}
