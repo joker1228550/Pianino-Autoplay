@@ -36,6 +36,19 @@ jobs:
       - name: Negative controls and existing quality reader
         working-directory: rust/baseline/tools
         run: python -B -m unittest -v test_recognition_long_queue test_recognition_quality
+      - name: Exact masked Basic Pitch decoder, dense oracle and paired release measurement
+        if: startsWith(github.ref, 'refs/heads/verification/recognition-long-queue-masked-decode-')
+        working-directory: rust
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check
+          cargo test --release --frozen -p pianino-recognition --lib decode:: | tee "$RUNNER_TEMP/masked-tests.log"
+          grep -F 'masked_decoder_matches_dense_across_options_and_block_boundaries ... ok' "$RUNNER_TEMP/masked-tests.log"
+          grep -F 'erased_view_matches_dense_bits_and_column_winners ... ok' "$RUNNER_TEMP/masked-tests.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_masked_energy_decoder -- --ignored --nocapture | tee "$RUNNER_TEMP/masked-pairs.log"
+          grep -F 'PN_MASKED_ENERGY_RESULT pairs=5 rows=155845' "$RUNNER_TEMP/masked-pairs.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
       - name: Build exact native worker and original-weight host
         working-directory: rust
         run: cargo build --release --frozen -p pianino-neon --bin pianino-profile -p pianino-recognition --bin pianino-recognize
@@ -51,6 +64,14 @@ jobs:
         with:
           name: long-queue-${{ matrix.os }}
           path: ${{ runner.temp }}/long-evidence
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && startsWith(github.ref, 'refs/heads/verification/recognition-long-queue-masked-decode-')
+        with:
+          name: masked-decoder-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/masked-tests.log
+            ${{ runner.temp }}/masked-pairs.log
           retention-days: 14
   readback:
     needs: native
@@ -71,4 +92,7 @@ jobs:
         run: |
           for os in ubuntu-24.04 windows-2022; do
             python -B rust/baseline/tools/recognition_long_queue.py readback "proofs/long-queue-$os" "$GITHUB_SHA"
+            if [[ "$GITHUB_REF" == refs/heads/verification/recognition-long-queue-masked-decode-* ]]; then
+              python -B -c 'import json, pathlib, sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["notes"] == 435 and d["midi_sha256"] == "0403007d54325efed005250ca9c75f8fb62cc24350f4d1afbebe5c21bbcf9c65", "Previously verified 1800-second MIDI differs"; print("EXACT_HISTORICAL_1800S_MIDI_PASS")' "proofs/long-queue-$os/check.json"
+            fi
           done

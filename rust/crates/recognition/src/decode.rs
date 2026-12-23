@@ -11,6 +11,9 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+mod energy;
+use energy::{Energy, MaskedEnergy};
+
 type Row = [f32; 88];
 const MAX_SAMPLES: usize = 30 * 60 * RATE;
 const MAX_NOTES: usize = 100_000;
@@ -39,17 +42,45 @@ pub fn decode(
 }
 
 pub fn with_options(
-    mut frames: Vec<[f32; 88]>,
-    mut onsets: Vec<[f32; 88]>,
+    frames: Vec<[f32; 88]>,
+    onsets: Vec<[f32; 88]>,
     pcm: &[f32],
     cancel: &AtomicBool,
     options: BasicPitch,
 ) -> Result<Vec<Note>, String> {
+    with_options_inner(frames, onsets, pcm, cancel, options, masked_extract)
+}
+
+fn masked_extract(
+    frames: &[Row],
+    onsets: Vec<Row>,
+    peaks: &[u128],
+    cancel: &AtomicBool,
+    options: BasicPitch,
+) -> Result<Vec<Event>, String> {
+    // The activation onsets are no longer needed once their local peaks
+    // have been recorded. Keep only immutable frame energy and erase bits.
+    drop(onsets);
+    extract_events(&mut MaskedEnergy::new(frames), peaks, cancel, options)
+}
+
+fn with_options_inner(
+    mut frames: Vec<Row>,
+    mut onsets: Vec<Row>,
+    pcm: &[f32],
+    cancel: &AtomicBool,
+    options: BasicPitch,
+    extract: impl FnOnce(
+        &[Row],
+        Vec<Row>,
+        &[u128],
+        &AtomicBool,
+        BasicPitch,
+    ) -> Result<Vec<Event>, String>,
+) -> Result<Vec<Note>, String> {
     check(cancel)?;
     let options = options.validate()?;
     let onset_threshold = options.onset.value() as f32;
-    let frame_threshold = options.frame.value() as f32;
-    let minimum = options.minimum_frames();
     if pcm.is_empty() || pcm.len() > MAX_SAMPLES {
         return Err("Для Basic Pitch нужна запись длительностью до 30 минут".into());
     }
@@ -105,8 +136,25 @@ pub fn with_options(
             }
         }
     }
-    let mut remaining = onsets;
-    remaining.copy_from_slice(&frames);
+    let events = extract(&frames, onsets, &peaks, cancel, options)?;
+    drop(peaks);
+    let notes = timed_notes(events, &frames, pcm.len(), cancel)?;
+    if options.suppress_quiet_tail {
+        suppress_quiet_tail_onsets(notes, pcm, cancel)
+    } else {
+        Ok(notes)
+    }
+}
+
+fn extract_events(
+    remaining: &mut impl Energy,
+    peaks: &[u128],
+    cancel: &AtomicBool,
+    options: BasicPitch,
+) -> Result<Vec<Event>, String> {
+    let n = remaining.len();
+    let frame_threshold = options.frame.value() as f32;
+    let minimum = options.minimum_frames();
     let mut events = Vec::new();
     for (start, &mask) in peaks.iter().enumerate().rev() {
         if start % 128 == 0 {
@@ -122,7 +170,7 @@ pub fn with_options(
                 if end % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[end][pitch] < frame_threshold {
+                below = if remaining.value(end, pitch) < frame_threshold {
                     below + 1
                 } else {
                     0
@@ -131,24 +179,16 @@ pub fn with_options(
             }
             end -= below;
             if end > start + minimum {
-                for row in &mut remaining[start..end] {
-                    clear(row, pitch);
-                }
+                remaining.erase_span(start..end, pitch, cancel)?;
                 add(&mut events, start, end, pitch)?;
             }
         }
     }
-    drop(peaks);
     if options.melodia {
-        melodia(&mut remaining, &mut events, cancel, options)?;
+        melodia(remaining, &mut events, cancel, options)?;
     }
-    drop(remaining);
-    let notes = timed_notes(events, &frames, pcm.len(), cancel)?;
-    if options.suppress_quiet_tail {
-        suppress_quiet_tail_onsets(notes, pcm, cancel)
-    } else {
-        Ok(notes)
-    }
+    check(cancel)?;
+    Ok(events)
 }
 
 fn inferred_onsets(frames: &[Row], onsets: &mut [Row], cancel: &AtomicBool) -> Result<(), String> {
@@ -196,10 +236,6 @@ fn inferred_onsets(frames: &[Row], onsets: &mut [Row], cancel: &AtomicBool) -> R
     Ok(())
 }
 
-fn clear(row: &mut Row, p: usize) {
-    row[p.saturating_sub(1)..=(p + 1).min(87)].fill(0.);
-}
-
 // Sort and deduplicate by (onset, pitch, release) only after enforcing the
 // original decoder's limit on all candidates, including duplicates.
 type Event = (usize, usize, usize);
@@ -214,15 +250,8 @@ fn add(events: &mut Vec<Event>, start: usize, end: usize, pitch: usize) -> Resul
 // Positive f32 bit patterns preserve numerical order. A tie is won by the
 // earliest flattened row-major index, including across block boundaries.
 type Heap = BinaryHeap<(u32, Reverse<usize>)>;
-fn refresh(energy: &[Row], start: usize, p: usize, heap: &mut Heap, threshold: f64) {
-    let mut value = 0f32;
-    let mut at = start;
-    for (offset, row) in energy[start..].iter().take(BLOCK).enumerate() {
-        if row[p] > value {
-            value = row[p];
-            at = start + offset;
-        }
-    }
+fn refresh(energy: &impl Energy, start: usize, p: usize, heap: &mut Heap, threshold: f64) {
+    let (value, at) = energy.column_max(start, p);
     // The reference heap converts numpy.float32 to Python float *before*
     // its strict comparison. The float32 nearest to 0.3 passes this test.
     if f64::from(value) > threshold {
@@ -231,7 +260,7 @@ fn refresh(energy: &[Row], start: usize, p: usize, heap: &mut Heap, threshold: f
 }
 
 fn melodia(
-    remaining: &mut [Row],
+    remaining: &mut impl Energy,
     events: &mut Vec<Event>,
     cancel: &AtomicBool,
     options: BasicPitch,
@@ -242,8 +271,10 @@ fn melodia(
     let mut heap = Heap::with_capacity(n.div_ceil(BLOCK) * 88);
     for start in (0..n).step_by(BLOCK) {
         check(cancel)?;
-        for p in 0..88 {
-            refresh(remaining, start, p, &mut heap, options.frame.value());
+        for (p, (value, at)) in remaining.block_maxima(start).into_iter().enumerate() {
+            if f64::from(value) > options.frame.value() {
+                heap.push((value.to_bits(), Reverse(at * 88 + p)));
+            }
         }
     }
     while let Some((value, Reverse(flat))) = heap.pop() {
@@ -252,20 +283,20 @@ fn melodia(
         let block = mid / BLOCK * BLOCK;
         // Energy only decreases. An unchanged cached winner is still the
         // first maximum of its column. Refresh stale bounds lazily.
-        if remaining[mid][p].to_bits() == value {
-            remaining[mid][p] = 0.;
+        if remaining.value(mid, p).to_bits() == value {
+            remaining.erase(mid, p, false);
             let mut right = mid + 1;
             let mut below = 0;
             while right < n - 1 && below < TOLERANCE {
                 if right % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[right][p] < threshold {
+                below = if remaining.value(right, p) < threshold {
                     below + 1
                 } else {
                     0
                 };
-                clear(&mut remaining[right], p);
+                remaining.erase(right, p, true);
                 right += 1;
             }
             let end = right - 1 - below;
@@ -276,12 +307,12 @@ fn melodia(
                 if left % 4096 == 0 {
                     check(cancel)?;
                 }
-                below = if remaining[left][p] < threshold {
+                below = if remaining.value(left, p) < threshold {
                     below + 1
                 } else {
                     0
                 };
-                clear(&mut remaining[left], p);
+                remaining.erase(left, p, true);
             }
             let start = left + below;
             if end > start + minimum {
