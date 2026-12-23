@@ -1,0 +1,1116 @@
+{
+  "schema": "pianino.open-tz.launch.v1",
+  "product_commit": "21ed18ebedadf358444068f788a8fbf1ff551e15",
+  "verified_launches": [
+    {
+      "kind": "native",
+      "ref": "verification/all-open-tz-native-20261223",
+      "commit": "826799a957f8f53107a131cd4b756413da0fbc88",
+      "runs": {
+        "m0": 51315082924,
+        "browser": 51315082945,
+        "picker": 51315082983,
+        "library_order": 51315083018,
+        "calibration": 51315083106,
+        "piano_roll": 51315082922,
+        "clean_build": 51315082986,
+        "output": 51315083117,
+        "help": 51315083089,
+        "review": 51315082984,
+        "editor": 51315082947,
+        "library_index": 51315083066,
+        "accessibility": 51315082935,
+        "sound": 51315083041
+      }
+    },
+    {
+      "kind": "recognition-update",
+      "ref": "verification/all-open-tz-recognition-20261223",
+      "commit": "afdceb2e41dd92ba9d1f5c2c1d886c8db050545e",
+      "runs": {
+        "basic_long": 51315339201,
+        "update_fixture": 51315339048,
+        "urmp": 51315339199,
+        "corpus_freeze": 51315339318,
+        "return_fixture": 51315339101,
+        "download_fixture": 51315339265,
+        "dual_output": 51315339159,
+        "model_channel": 51315339132,
+        "p09": 51315339084,
+        "dirty_fixture": 51315339155,
+        "media": 51315339285,
+        "deployment_fixture": 51315339221,
+        "link": 51315339099,
+        "resume_fixture": 51315339105,
+        "musicnet30": 51315339111,
+        "quality": 51315339176,
+        "abandon_fixture": 51315339280
+      }
+    },
+    {
+      "kind": "resource-diagnostic-overlay",
+      "ref": "verification/diagnostic-endurance-all-open-20261223",
+      "commit": "1ad48098032e4517c4dcb22a89df941802572df9",
+      "runs": {
+        "bundle": 51316116279,
+        "migration": 51316116330,
+        "models": 51316116382,
+        "strict_cycles": 51316116331,
+        "native_smoke": 51316116408
+      }
+    }
+  ],
+  "related_existing_runs": {
+    "core": 51314209684,
+    "integrated_m0": 51314209799,
+    "dettato_long": 51306759934,
+    "dettato_windows": 51311056711,
+    "pcm": 51313040266
+  },
+  "active_routes": {
+    "T01": {
+      "related_runs": [
+        "m0",
+        "clean_build",
+        "bundle",
+        "migration",
+        "library_index"
+      ],
+      "remaining_external": [
+        "actual clean Windows 10/11 and genuine old/user profiles where required"
+      ]
+    },
+    "T02": {
+      "related_runs": [
+        "m0",
+        "clean_build",
+        "bundle",
+        "migration",
+        "library_index"
+      ],
+      "remaining_external": [
+        "actual clean Windows 10/11 and genuine old/user profiles where required"
+      ]
+    },
+    "T03": {
+      "related_runs": [
+        "m0",
+        "clean_build",
+        "bundle",
+        "migration",
+        "library_index"
+      ],
+      "remaining_external": [
+        "actual clean Windows 10/11 and genuine old/user profiles where required"
+      ]
+    },
+    "T04": {
+      "related_runs": [
+        "m0",
+        "clean_build",
+        "bundle",
+        "migration",
+        "library_index"
+      ],
+      "remaining_external": [
+        "actual clean Windows 10/11 and genuine old/user profiles where required"
+      ]
+    },
+    "T05": {
+      "related_runs": [
+        "m0",
+        "clean_build",
+        "bundle",
+        "migration",
+        "library_index"
+      ],
+      "remaining_external": [
+        "actual clean Windows 10/11 and genuine old/user profiles where required"
+      ]
+    },
+    "T06": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T07": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T08": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T09": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T10": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T11": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T12": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T13": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "editor",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "physical keyboard/target/latency and complete end-to-end profile evidence"
+      ]
+    },
+    "T14": {
+      "related_runs": [
+        "m0",
+        "accessibility",
+        "editor",
+        "help"
+      ],
+      "remaining_external": [
+        "physical DPI, Narrator, visual review"
+      ]
+    },
+    "T21": {
+      "related_runs": [
+        "m0",
+        "accessibility",
+        "editor",
+        "help"
+      ],
+      "remaining_external": [
+        "physical DPI, Narrator, visual review"
+      ]
+    },
+    "T33": {
+      "related_runs": [
+        "m0",
+        "accessibility",
+        "editor",
+        "help"
+      ],
+      "remaining_external": [
+        "physical DPI, Narrator, visual review"
+      ]
+    },
+    "T15": {
+      "related_runs": [
+        "m0",
+        "browser",
+        "library_order",
+        "library_index",
+        "bundle",
+        "migration"
+      ],
+      "remaining_external": []
+    },
+    "T16": {
+      "related_runs": [
+        "m0",
+        "browser",
+        "library_order",
+        "library_index",
+        "bundle",
+        "migration"
+      ],
+      "remaining_external": []
+    },
+    "T17": {
+      "related_runs": [
+        "m0",
+        "browser",
+        "library_order",
+        "library_index",
+        "bundle",
+        "migration"
+      ],
+      "remaining_external": []
+    },
+    "T22": {
+      "related_runs": [
+        "m0",
+        "browser",
+        "library_order",
+        "library_index",
+        "bundle",
+        "migration"
+      ],
+      "remaining_external": []
+    },
+    "T18": {
+      "related_runs": [
+        "core",
+        "basic_long",
+        "dettato_long",
+        "dettato_windows",
+        "musicnet30",
+        "urmp",
+        "quality",
+        "corpus_freeze",
+        "media",
+        "link",
+        "model_channel",
+        "dual_output"
+      ],
+      "remaining_external": [
+        "real quality acceptance, licensed source availability, production signed model delivery"
+      ]
+    },
+    "T19": {
+      "related_runs": [
+        "m0",
+        "calibration",
+        "sound",
+        "output",
+        "pcm"
+      ],
+      "remaining_external": [
+        "physical audio/MIDI devices and recorded loop"
+      ]
+    },
+    "T20": {
+      "related_runs": [
+        "m0",
+        "calibration",
+        "sound",
+        "output",
+        "pcm"
+      ],
+      "remaining_external": [
+        "physical audio/MIDI devices and recorded loop"
+      ]
+    },
+    "T28": {
+      "related_runs": [
+        "m0",
+        "calibration",
+        "sound",
+        "output",
+        "pcm"
+      ],
+      "remaining_external": [
+        "physical audio/MIDI devices and recorded loop"
+      ]
+    },
+    "T29": {
+      "related_runs": [
+        "m0",
+        "calibration",
+        "sound",
+        "output",
+        "pcm"
+      ],
+      "remaining_external": [
+        "physical audio/MIDI devices and recorded loop"
+      ]
+    },
+    "T23": {
+      "related_runs": [
+        "m0",
+        "update_fixture",
+        "deployment_fixture",
+        "return_fixture",
+        "dirty_fixture",
+        "abandon_fixture",
+        "download_fixture",
+        "resume_fixture"
+      ],
+      "remaining_external": [
+        "current signed production A/B acceptance and owner authorization; historical internal fixture is not current package proof"
+      ]
+    },
+    "T24": {
+      "related_runs": [
+        "m0",
+        "strict_cycles",
+        "native_smoke",
+        "clean_build"
+      ],
+      "remaining_external": [
+        "continuous eight-hour physical/clean-OS gate, hosted continuous software screen 21000s only"
+      ]
+    },
+    "T34": {
+      "related_runs": [
+        "m0",
+        "strict_cycles",
+        "native_smoke",
+        "clean_build"
+      ],
+      "remaining_external": [
+        "continuous eight-hour physical/clean-OS gate, hosted continuous software screen 21000s only"
+      ]
+    },
+    "T25": {
+      "related_runs": [
+        "core",
+        "m0",
+        "editor",
+        "review",
+        "piano_roll",
+        "output"
+      ],
+      "remaining_external": []
+    },
+    "T26": {
+      "related_runs": [
+        "core",
+        "m0",
+        "editor",
+        "review",
+        "piano_roll",
+        "output"
+      ],
+      "remaining_external": []
+    },
+    "T27": {
+      "related_runs": [
+        "core",
+        "m0",
+        "editor",
+        "review",
+        "piano_roll",
+        "output"
+      ],
+      "remaining_external": []
+    },
+    "T30": {
+      "related_runs": [
+        "core",
+        "m0",
+        "editor",
+        "review",
+        "piano_roll",
+        "output"
+      ],
+      "remaining_external": []
+    },
+    "T32": {
+      "related_runs": [
+        "core",
+        "m0",
+        "editor",
+        "review",
+        "piano_roll",
+        "output"
+      ],
+      "remaining_external": []
+    },
+    "T35": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T36": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T37": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T38": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T39": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T40": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T41": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T42": {
+      "related_runs": [
+        "core",
+        "m0",
+        "review",
+        "output",
+        "calibration"
+      ],
+      "remaining_external": [
+        "current lessons job depends on M0; physical input/long practice remains"
+      ]
+    },
+    "T43": {
+      "related_runs": [
+        "core",
+        "m0",
+        "picker",
+        "p09",
+        "pcm",
+        "sound",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "all 46 P09 scenarios require their own acceptance; physical virtual audio cable, actual authorized Majestic RP and Windows 10/11 are not hosted software proofs"
+      ]
+    }
+  },
+  "p09_scenarios": {
+    "T43.01": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.02": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.03": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.04": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.05": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.06": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.07": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.08": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.09": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.10": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.11": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.12": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.13": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.14": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.15": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.16": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.17": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.18": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "explicit external/physical gate remains open; software checks are supporting evidence only"
+      ]
+    },
+    "T43.19": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.20": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.21": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.22": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.23": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.24": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.25": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.26": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.27": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.28": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.29": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "explicit external/physical gate remains open; software checks are supporting evidence only"
+      ]
+    },
+    "T43.30": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.31": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.32": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.33": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.34": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.35": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.36": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.37": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.38": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.39": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.40": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "explicit external/physical gate remains open; software checks are supporting evidence only"
+      ]
+    },
+    "T43.41": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "explicit external/physical gate remains open; software checks are supporting evidence only"
+      ]
+    },
+    "T43.42": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.43": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "strict_cycles"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.44": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker",
+        "pcm"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.45": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "remaining physical/end-to-end verification where applicable"
+      ]
+    },
+    "T43.46": {
+      "related_runs": [
+        "core",
+        "p09",
+        "m0",
+        "picker"
+      ],
+      "remaining_external": [
+        "explicit external/physical gate remains open; software checks are supporting evidence only"
+      ]
+    }
+  },
+  "removed": [
+    "T31"
+  ],
+  "current_m0_dependent_jobs": [
+    "current-lessons",
+    "current-long-soak",
+    "current-long-readback",
+    "current-unsigned-update"
+  ],
+  "full_acceptance_claimed": false,
+  "publisher_authorized": false
+}

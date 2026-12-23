@@ -1,0 +1,48 @@
+name: Pianino complete open-TZ launch inventory
+on:
+  push:
+    branches: ['verification/all-open-tz-ledger-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/progress/ACCEPTANCE_RU.md
+            rust/progress/OPEN-TZ-BATCH-20261223.json
+            RUST_MIGRATION_3.18.7_RU.md
+          sparse-checkout-cone-mode: false
+      - name: Actual matrix and all twenty final conditions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B -m unittest discover -s rust/baseline/tools -p test_release_status.py -v
+          python -B rust/baseline/tools/release_status.py --output "$RUNNER_TEMP/release-status.json"
+          python -B rust/baseline/tools/open_tz_batch.py --output "$RUNNER_TEMP/open-tz-inventory.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: open-tz-inventory-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/release-status.json
+            ${{ runner.temp }}/open-tz-inventory.json
+          retention-days: 14
