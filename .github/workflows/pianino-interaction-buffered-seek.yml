@@ -1,0 +1,63 @@
+name: Pianino T21 T33 T34 T43 interaction and buffered PCM
+on:
+  push:
+    branches: ['verification/interaction-buffered-seek-20261224', 'implementation/neon-studio-20261207']
+    paths:
+      - '.github/workflows/pianino-interaction-buffered-seek.yml'
+      - 'rust/crates/neon/src/acapella/audio/prefetch.rs'
+      - 'rust/crates/neon/src/shortcuts.rs'
+      - 'rust/crates/neon/src/win/accessibility/actions.rs'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatting
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Full P09 and application behavior including exact PCM and search
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib -- --test-threads=1 | tee "$RUNNER_TEMP/interaction-lib.log"
+          grep -F 'buffered_forward_and_equal_seek_never_repeat_decoder_work ... ok' "$RUNNER_TEMP/interaction-lib.log"
+          grep -F 'forward_seek_inside_ring_keeps_the_inflight_contiguous_block ... ok' "$RUNNER_TEMP/interaction-lib.log"
+          grep -F 'seek_discards_old_inflight_pcm_and_stop_interrupts_pending_rebuffer ... ok' "$RUNNER_TEMP/interaction-lib.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon -- --test-threads=1 | tee "$RUNNER_TEMP/interaction-main.log"
+          grep -F 'named_setting_return_keeps_the_visible_section_without_changing_catalog ... ok' "$RUNNER_TEMP/interaction-main.log"
+          grep -F 'whole_query_matches_keyboard_results_and_rejects_partial_or_hidden_changes ... ok' "$RUNNER_TEMP/interaction-main.log"
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: interaction-core-${{ matrix.os }}
+          path: ${{ runner.temp }}/interaction-*.log
+          retention-days: 14

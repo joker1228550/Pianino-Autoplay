@@ -661,9 +661,8 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             let Some(p) = app.preferences.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
-            p.find();
-            for c in value.chars() {
-                p.input(c);
+            if !p.replace_query(value) {
+                return ffi::UNAVAILABLE;
             }
         }
         _ => return ffi::NOT_SUPPORTED,

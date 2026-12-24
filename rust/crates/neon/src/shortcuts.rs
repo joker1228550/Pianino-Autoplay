@@ -234,10 +234,44 @@ impl Editor {
         }
     }
     pub fn find(&mut self) {
+        // Returning from a named settings result must not jump through
+        // unrelated performance controls before the user enters a query.
+        // Preserve the current visible section on that return only; the
+        // empty-query catalog itself still has exactly the same order.
+        let section = self
+            .selected_setting()
+            .filter(|item| item.control == self.focus && self.group == DATA_GROUP)
+            .map(|_| self.group);
         self.cancel_capture();
         self.focus = Control::Find;
         self.query.clear();
         self.filter();
+        if let Some(section) = section
+            && let Some(cursor) = self
+                .matches
+                .iter()
+                .position(|&i| ACTIONS[i].group == section)
+        {
+            self.cursor = cursor;
+            self.reveal();
+        }
+    }
+
+    /// Replace the whole accessible edit value as one transaction.
+    /// Do not filter and reveal speculative prefixes one character at a
+    /// time. Keyboard WM_CHAR still uses the ordinary input path.
+    #[cfg(any(windows, test))]
+    pub fn replace_query(&mut self, value: &str) -> bool {
+        if self.focus != Control::Find
+            || value.chars().count() > 64
+            || value.chars().any(char::is_control)
+        {
+            return false;
+        }
+        self.query.clear();
+        self.query.push_str(value);
+        self.filter();
+        true
     }
     /// The focused shortcut editor's existing Ctrl commands. Searching
     /// selects a catalog row; it never executes it or changes a binding.
@@ -446,6 +480,72 @@ mod tests {
             assert!(!editor.can_undo());
         }
     }
+    #[test]
+    fn named_setting_return_keeps_the_visible_section_without_changing_catalog() {
+        let mut editor = Editor::new(Bindings::default());
+        settings_query(&mut editor, "диагностика отчёт");
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::OpenDiagnostics);
+        assert_eq!(editor.group, DATA_GROUP);
+        let before = editor.draft;
+        editor.find();
+        assert_eq!(editor.focus, Control::Find);
+        assert!(editor.query.is_empty());
+        assert_eq!(editor.group, DATA_GROUP);
+        assert_eq!(editor.matches, (0..COUNT).collect::<Vec<_>>());
+        assert_eq!(editor.setting_match_count(), 0);
+        assert_eq!(ACTIONS[editor.matches[editor.cursor]].group, DATA_GROUP);
+        assert!(editor.replace_query("диагностика отчёт"));
+        assert_eq!(editor.match_count(), 1);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::OpenDiagnostics
+        );
+        assert_eq!(editor.draft, before);
+        assert!(!editor.can_undo());
+    }
+
+    #[test]
+    fn whole_query_matches_keyboard_results_and_rejects_partial_or_hidden_changes() {
+        for query in [
+            "",
+            "ИМПОРТ   октава",
+            "диагностика отчёт",
+            "прежние параметры",
+            "акапелла микрофон",
+            "f3",
+            "данные",
+        ] {
+            let mut reference = Editor::new(Bindings::extended());
+            settings_query(&mut reference, query);
+            let mut candidate = Editor::new(Bindings::extended());
+            assert!(!candidate.replace_query(query));
+            candidate.find();
+            assert!(candidate.replace_query(query));
+            assert_eq!(candidate.query, reference.query);
+            assert_eq!(candidate.matches, reference.matches);
+            assert_eq!(candidate.setting_matches, reference.setting_matches);
+            assert_eq!(candidate.cursor, reference.cursor);
+            assert_eq!(candidate.group, reference.group);
+            assert_eq!(candidate.draft, reference.draft);
+            assert_eq!(candidate.focus, Control::Find);
+            assert!(!candidate.can_undo());
+            assert!(!candidate.replace_query("bad\nquery"));
+            assert!(!candidate.replace_query(&"я".repeat(65)));
+            assert_eq!(candidate.query, query);
+        }
+        let mut editor = Editor::new(Bindings::default());
+        settings_query(&mut editor, "диагностика отчёт");
+        assert_eq!(editor.group, DATA_GROUP);
+        assert!(editor.replace_query("f3 несовпадающий"));
+        assert_eq!(editor.match_count(), 0);
+        assert_eq!(editor.group, DATA_GROUP);
+        assert_eq!(editor.focus, Control::Find);
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::Find);
+        assert_eq!(editor.draft, Bindings::default());
+    }
+
     #[test]
     fn settings_search_cycles_only_current_matches_and_empty_query_preserves_catalog() {
         let mut editor = Editor::new(Bindings::default());

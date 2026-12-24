@@ -30,6 +30,7 @@ struct Queue {
     samples: VecDeque<i16>,
     error: Option<String>,
     waiting_for: usize,
+    fill_exact: bool,
     generation: u64,
     seek: Option<(u64, u64)>,
 }
@@ -81,6 +82,7 @@ impl Shared {
             let mut queue = self.lock();
             queue.samples.clear();
             queue.waiting_for = 0;
+            queue.fill_exact = false;
             queue.seek = None;
         }
         self.changed.notify_all();
@@ -128,8 +130,15 @@ fn produce<R: VocalRead>(
                     // consumer still observes this acknowledgement.
                     shared.changed.notify_all();
                 }
-                let count = (frames - at).min(BLOCK as u64) as usize;
-                if count != 0 && CAPACITY - queue.samples.len() >= count {
+                let mut count = (frames - at).min(BLOCK as u64) as usize;
+                let free = CAPACITY - queue.samples.len();
+                // A retained forward-seek suffix can end off the normal
+                // block grid. Fill its exact remaining gap once; otherwise
+                // the old full-block rule could never reach prefill.
+                if queue.fill_exact && free != 0 {
+                    count = count.min(free);
+                }
+                if count != 0 && free >= count {
                     queue.waiting_for = 0;
                     break count;
                 }
@@ -327,13 +336,29 @@ impl VocalRead for PrefetchedVocal {
             if let Some(error) = &queue.error {
                 return Err(error.clone());
             }
-            queue.generation = queue.generation.checked_add(1).ok_or_else(|| {
-                self.shared.faults.record(Fault::SourceInvariant);
-                "Переполнение поколения перемотки PCM."
-            })?;
-            queue.samples.clear();
-            queue.waiting_for = 0;
-            queue.seek = Some((queue.generation, start));
+            // The queued PCM is contiguous from self.position. A forward
+            // seek within that exact interval needs only to discard its
+            // prefix. The producer's in-flight block starts after the
+            // retained suffix, so its generation and decoder cursor remain
+            // valid. No decoder rewind, re-read or new sample is invented.
+            let buffered = start
+                .checked_sub(self.position)
+                .and_then(|distance| usize::try_from(distance).ok())
+                .filter(|&distance| queue.seek.is_none() && distance <= queue.samples.len());
+            if let Some(distance) = buffered {
+                drop(queue.samples.drain(..distance));
+                queue.waiting_for = 0;
+                queue.fill_exact = true;
+            } else {
+                queue.generation = queue.generation.checked_add(1).ok_or_else(|| {
+                    self.shared.faults.record(Fault::SourceInvariant);
+                    "Переполнение поколения перемотки PCM."
+                })?;
+                queue.samples.clear();
+                queue.waiting_for = 0;
+                queue.fill_exact = false;
+                queue.seek = Some((queue.generation, start));
+            }
         }
         self.position = start;
         self.seeking = true;
@@ -350,13 +375,17 @@ impl VocalRead for PrefetchedVocal {
             return Ok(true);
         }
         let ready = {
-            let queue = self.shared.lock();
+            let mut queue = self.shared.lock();
             if let Some(error) = &queue.error {
                 return Err(error.clone());
             }
-            queue.seek.is_none()
+            let ready = queue.seek.is_none()
                 && queue.samples.len()
-                    >= (self.frames - self.position).min(CAPACITY as u64) as usize
+                    >= (self.frames - self.position).min(CAPACITY as u64) as usize;
+            if ready {
+                queue.fill_exact = false;
+            }
+            ready
         };
         if ready {
             self.seeking = false;
@@ -843,6 +872,156 @@ mod tests {
         }
         assert_eq!(opens.load(Ordering::SeqCst), 1);
         assert!(!stop.load(Ordering::Acquire));
+        source.cancel_pending();
+        source.worker.take().unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn buffered_forward_and_equal_seek_never_repeat_decoder_work() {
+        use std::sync::atomic::AtomicUsize;
+
+        struct Counted {
+            frames: u64,
+            decoded: Arc<AtomicUsize>,
+        }
+        impl VocalRead for Counted {
+            fn frames(&self) -> u64 {
+                self.frames
+            }
+
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                stop: &AtomicBool,
+            ) -> Result<usize, String> {
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED.into());
+                }
+                self.decoded.fetch_add(dst.len(), Ordering::SeqCst);
+                for (i, value) in dst.iter_mut().enumerate() {
+                    *value = (start + i as u64) as i16;
+                }
+                Ok(dst.len())
+            }
+        }
+        // A whole short vocal is already in the ring; seeking forward or
+        // to the same position needs exactly zero new decoder frames.
+        let frames = (CAPACITY - 3) as u64;
+        let decoded = Arc::new(AtomicUsize::new(0));
+        let count = decoded.clone();
+        let stop = AtomicBool::new(false);
+        let mut source = PrefetchedVocal::prepare(
+            move |_| {
+                Ok(Counted {
+                    frames,
+                    decoded: count,
+                })
+            },
+            &stop,
+        )
+        .unwrap();
+        let mut pcm = [0; BLOCK];
+        for start in [0, 17, BLOCK as u64 + 37, frames - 13, frames] {
+            source.begin_seek(start, &stop).unwrap();
+            assert!(source.seek_ready(&stop).unwrap());
+            {
+                let queue = source.shared.lock();
+                assert_eq!(queue.generation, 0);
+                assert!(queue.seek.is_none());
+            }
+            assert_eq!(decoded.load(Ordering::SeqCst), frames as usize);
+            // Only consume at the final two targets; earlier seeks are
+            // intentionally repeated while paused.
+            if start >= frames - 13 {
+                let count = source.read_at(start, &mut pcm, &stop).unwrap();
+                assert_eq!(count, (frames - start) as usize);
+                for (i, sample) in pcm[..count].iter().enumerate() {
+                    assert_eq!(*sample, (start + i as u64) as i16);
+                }
+                assert!(pcm[count..].iter().all(|&sample| sample == 0));
+            }
+        }
+        assert_eq!(decoded.load(Ordering::SeqCst), frames as usize);
+        // Backward seek remains the original generation-changing path.
+        source.begin_seek(0, &stop).unwrap();
+        wait_seek(&mut source, &stop);
+        assert_eq!(source.shared.lock().generation, 1);
+        assert_eq!(decoded.load(Ordering::SeqCst), 2 * frames as usize);
+        assert_eq!(source.read_at(0, &mut pcm, &stop).unwrap(), BLOCK);
+        assert_eq!(pcm[0], 0);
+        assert_eq!(pcm[BLOCK - 1], (BLOCK - 1) as i16);
+    }
+
+    #[test]
+    fn forward_seek_inside_ring_keeps_the_inflight_contiguous_block() {
+        struct Blocked {
+            entered: std::sync::mpsc::Sender<()>,
+            release: Arc<AtomicBool>,
+        }
+        impl VocalRead for Blocked {
+            fn frames(&self) -> u64 {
+                3 * CAPACITY as u64
+            }
+
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                stop: &AtomicBool,
+            ) -> Result<usize, String> {
+                if start == CAPACITY as u64 && !self.release.load(Ordering::Acquire) {
+                    self.entered.send(()).unwrap();
+                    while !self.release.load(Ordering::Acquire) && !stop.load(Ordering::Acquire) {
+                        thread::sleep(Duration::from_millis(1));
+                    }
+                }
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED.into());
+                }
+                for (i, value) in dst.iter_mut().enumerate() {
+                    *value = (start + i as u64) as i16;
+                }
+                Ok(dst.len())
+            }
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let release = Arc::new(AtomicBool::new(false));
+        let producer_release = release.clone();
+        let stop = AtomicBool::new(false);
+        let mut source = PrefetchedVocal::prepare(
+            move |_| {
+                Ok(Blocked {
+                    entered: tx,
+                    release: producer_release,
+                })
+            },
+            &stop,
+        )
+        .unwrap();
+        let mut pcm = [0; BLOCK];
+        source.read_at(0, &mut pcm, &stop).unwrap();
+        rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        let target = (BLOCK + 17) as u64;
+        source.begin_seek(target, &stop).unwrap();
+        assert!(!source.seek_ready(&stop).unwrap());
+        {
+            let queue = source.shared.lock();
+            assert_eq!(queue.generation, 0);
+            assert!(queue.seek.is_none());
+            assert_eq!(queue.samples.len(), CAPACITY - BLOCK - 17);
+        }
+        release.store(true, Ordering::Release);
+        wait_seek(&mut source, &stop);
+        for block in 0..8 {
+            let at = target + block * BLOCK as u64;
+            assert_eq!(source.read_at(at, &mut pcm, &stop).unwrap(), BLOCK);
+            for (i, &sample) in pcm.iter().enumerate() {
+                assert_eq!(sample, (at + i as u64) as i16);
+            }
+        }
+        assert_eq!(source.shared.lock().generation, 0);
+        assert!(source.faults().is_empty());
         source.cancel_pending();
         source.worker.take().unwrap().join().unwrap();
     }
