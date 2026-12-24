@@ -306,7 +306,8 @@ impl Builder<'_> {
             );
             n.help = self.app.workspace_wave.status().into();
             if playback::seek_visible(self.app) && self.app.workspace_wave.envelope().is_some() {
-                n.help.push_str(" Щелчок по волне меняет позицию; с клавиатуры доступен ползунок.");
+                n.help
+                    .push_str(" Щелчок по волне меняет позицию; с клавиатуры доступен ползунок.");
             }
             self.add(n, None);
         }
