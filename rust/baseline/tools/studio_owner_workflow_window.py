@@ -201,12 +201,28 @@ class Proof(NativeProof):
             self.until("vocal analysis", lambda rows: self.sound(130) == 1 and self.sound(131) > 0
                        and self.sound(140) == 0)
             self.idle("attachment")
+            require(self.sound(132) == 0, "attachment activated without an explicit action")
+            self.invoke("p09.enabled", "explicitly enable attached MP3")
+            self.until("enabled draft", lambda rows: self.sound(132) == 1 and self.sound(138) == 1)
+            self.invoke("p09.offset-up", "save positive vocal offset")
+            self.until("positive offset", lambda rows: self.sound(133) == 100)
+            self.invoke("p09.volume-down", "save per-song volume")
+            self.invoke("p09.mode-chords", "save explicit chord mode")
             self.invoke("p09.save-track")
             self.invoke("p09.save-profile")
             self.until("saved", lambda rows: self.sound(138) == self.sound(139) == 0)
             saved = list(music.rglob("*.pnv"))
             require(len(saved) == 1, "one persistent vocal binding required")
             self.retain(saved[0], "saved-vocal.pnv")
+            profile_record = music / "P09" / "acapella.v1"
+            self.retain(profile_record, "saved-profile.v1")
+            binding_bytes = saved[0].read_bytes()
+            profile_bytes = profile_record.read_bytes()
+            require(binding_bytes[:8] == b"PNVOCAL1"
+                    and sha256(binding_bytes[:-32]).digest() == binding_bytes[-32:]
+                    and binding_bytes[88] == 95
+                    and struct.unpack_from("<q", binding_bytes, 89)[0] == 100,
+                    "saved MP3 settings differ")
             self.capture("setup-attached-880.png")
             self.invoke("p09.target", "CI game selection safety")
             self.until("target refusal", lambda rows: self.sound(142) == 1 and self.sound(153) == 0)
@@ -214,12 +230,34 @@ class Proof(NativeProof):
             self.until("cable refusal", lambda rows: self.sound(142) == 1 and self.sound(141) == 0)
             self.idle("physical guards")
             self.invoke("p09.live", "visible launch")
-            self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
+            live = self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
                        ("p09.target", "p09.arm", "p09.arm-midi", "p09.back")))
+            for ident, value in (("mic", "Отпущен"), ("midi", "Ожидание"),
+                                 ("vocal", "Ожидание"), ("audio", "Не выбран"),
+                                 ("sync", "Не начато")):
+                node = live["p09.indicator." + ident]
+                require(node["name"].endswith(": " + value) and not node["offscreen"],
+                        "untruthful initial live indicator: " + ident)
+            self.evidence["idle_indicators_verified"] = True
             self.idle("launch")
             self.capture("launch-880.png")
             self.invoke("p09.back", "return settings")
             self.until("settings returned", lambda rows: self.sound(129) == 0)
+            self.invoke("p09.back", "discard panel object after saved changes")
+            self.until("adaptation returned", lambda rows: self.sound(129) == -1
+                       and "game.acapella" in rows)
+            self.invoke("game.acapella", "reopen saved MP3 settings")
+            restored = self.until("settings reloaded", lambda rows: self.sound(129) == 0
+                                  and self.sound(130) == self.sound(132) == 1
+                                  and self.sound(133) == 100
+                                  and self.sound(138) == self.sound(139) == 0)
+            require(restored["p09.mode-chords"]["name"].startswith("✓")
+                    and saved[0].read_bytes() == binding_bytes
+                    and profile_record.read_bytes() == profile_bytes,
+                    "panel reopen changed saved settings")
+            self.idle("reloaded")
+            self.capture("setup-reloaded-880.png")
+            self.evidence["persistent_mp3_settings_verified"] = True
         require(song.read_bytes() == source and assist_song.read_bytes() == playable
                 and unpartitioned_song.read_bytes() == unpartitioned
                 and vocal.read_bytes() == original_vocal,

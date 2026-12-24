@@ -3,6 +3,7 @@
 use super::*;
 mod chooser;
 mod controls;
+pub(crate) mod indicators;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
@@ -676,7 +677,12 @@ impl Panel {
             return Err("После переноса выберите соответствующий аудиофайл через «Найти».");
         }
         self.profile.validate(&[])?;
-        self.profile.route()?;
+        let route = self.profile.route()?;
+        indicators::check_inventory(
+            route.vocal(),
+            self.profile.monitor.as_deref(),
+            self.outputs.as_deref(),
+        )?;
         if self.review.report.speed != 100 {
             return Err("Исполнение с вокалом требует исходного темпа 100%.");
         }
@@ -965,14 +971,14 @@ impl Panel {
         self.vocal_access.profile_available() && self.saved_profile.as_ref() != Some(&self.profile)
     }
 
-    pub fn audio_availability(&self) -> (&'static str, bool) {
-        audio_availability(
+    pub(crate) fn live_indicators(&self) -> [indicators::Cell; 5] {
+        indicators::cells(
+            self.profile.mode,
+            self.live_status.as_ref(),
+            self.live_job.is_some(),
             self.profile.vocal.as_deref(),
             self.profile.monitor.as_deref(),
             self.outputs.as_deref(),
-            self.live_status
-                .as_ref()
-                .filter(|_| self.live_job.is_some()),
         )
     }
 
@@ -1302,7 +1308,12 @@ impl Panel {
                 self.report = Some(report);
                 self.preview_status = None;
                 self.preview_cue = 0;
-                self.notice("Дорожка декодирована. Сохраните привязку.", false);
+                let hint = if self.binding.as_ref().is_some_and(|b| b.settings.enabled) {
+                    "Дорожка декодирована. Сохраните привязку."
+                } else {
+                    "Дорожка готова. Включите акапеллу и сохраните привязку."
+                };
+                self.notice(hint, false);
             }
             Ok(ResultItem::Relocated(binding, report)) => {
                 self.binding = Some(binding);
@@ -1715,6 +1726,12 @@ impl Panel {
             ENABLED => {
                 let settings = self.settings()?;
                 settings.enabled = !settings.enabled;
+                let hint = if settings.enabled {
+                    "Акапелла включена в черновике. Сохраните привязку."
+                } else {
+                    "Акапелла отключена в черновике. Сохраните привязку."
+                };
+                self.notice(hint, false);
             }
             VOLUME_DOWN | VOLUME_UP => {
                 let settings = self.settings()?;
@@ -1953,40 +1970,6 @@ impl Panel {
     }
 }
 
-fn audio_availability(
-    vocal: Option<&str>,
-    monitor: Option<&str>,
-    outputs: Option<&[(String, String)]>,
-    live: Option<&Snapshot>,
-) -> (&'static str, bool) {
-    use live::Phase;
-    use pianino_output::State;
-
-    if let Some(s) = live {
-        if s.audio == State::Failed || s.error.is_some() {
-            return ("Ошибка", true);
-        }
-        match s.phase {
-            Phase::Preparing => return ("Проверяем", false),
-            Phase::AwaitingStart => return ("Подготовлен", false),
-            Phase::Running(_) if !s.cleanup_confirmed => return ("Открыт", false),
-            _ => {}
-        }
-    }
-    let Some(vocal) = vocal else {
-        return ("Не выбран", true);
-    };
-    let Some(outputs) = outputs else {
-        return ("Не проверен", false);
-    };
-    let available = |id: &str| outputs.iter().any(|(key, _)| key == id);
-    if !available(vocal) || monitor.is_some_and(|id| !available(id)) {
-        ("Недоступен", true)
-    } else {
-        ("Найден", false)
-    }
-}
-
 #[cfg(test)]
 mod control_tests {
     use super::*;
@@ -2038,44 +2021,6 @@ mod control_tests {
         // Explicit ordinary restart remains possible after the user has
         // seen the terminal failure; do not silently restart or apply.
         assert!(!close.request(false, true, true));
-    }
-
-    #[test]
-    fn audio_indicator_distinguishes_enumeration_from_owned_output() {
-        use live::Phase;
-        use pianino_output::State;
-
-        let rows = vec![("cable".into(), "Virtual cable".into())];
-        assert_eq!(
-            audio_availability(None, None, None, None),
-            ("Не выбран", true)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), None, None, None),
-            ("Не проверен", false)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), None, Some(&rows), None),
-            ("Найден", false)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), Some("monitor"), Some(&rows), None),
-            ("Недоступен", true)
-        );
-        let mut snapshot = Snapshot {
-            phase: Phase::AwaitingStart,
-            cleanup_confirmed: false,
-            ..Snapshot::default()
-        };
-        assert_eq!(
-            audio_availability(Some("cable"), None, None, Some(&snapshot)),
-            ("Подготовлен", false)
-        );
-        snapshot.audio = State::Failed;
-        assert_eq!(
-            audio_availability(Some("cable"), None, Some(&rows), Some(&snapshot)),
-            ("Ошибка", true)
-        );
     }
 
     #[test]

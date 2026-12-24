@@ -465,6 +465,16 @@ impl Builder<'_> {
                 let mut n = Node::button(format!("p09.{id}"), name, bounds);
                 n.enabled = p.button_enabled(key);
                 n.focused = p.focused() == Some(key);
+                if key == p09::ATTACH {
+                    let file = p.binding.as_ref().and_then(|b| b.path().file_name());
+                    n.help = file.map_or_else(
+                        || "Поддерживаются MP3, WAV, FLAC и OGG.".into(),
+                        |name| format!("Файл: {}. MP3, WAV, FLAC и OGG.", name.to_string_lossy()),
+                    );
+                }
+                if key == p09::VOICE {
+                    n.help = "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
+                }
                 if key == p09::ARM || key == p09::ARM_MIDI {
                     n.help = if key == p09::ARM_MIDI {
                         p.midi_readiness_hint()
@@ -482,6 +492,19 @@ impl Builder<'_> {
                         key,
                     }),
                 );
+            }
+            if p.page == p09::Page::Live && p.midi_status.is_none() {
+                for (i, cell) in p.live_indicators().into_iter().enumerate() {
+                    self.add(
+                        Node::new(
+                            format!("p09.indicator.{}", cell.id),
+                            format!("{}: {}", cell.label, cell.value),
+                            Role::Text,
+                            self.layout.accessible_live_cell(i as i32),
+                        ),
+                        None,
+                    );
+                }
             }
             let status = if p.page == p09::Page::Live && !p.live_active() {
                 format!(
@@ -1397,10 +1420,10 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         REMOVE => ("remove", "Убрать привязку вокала"),
         ENABLED => (
             "enabled",
-            if binding.is_some_and(|b| b.settings.enabled) {
-                "Акапелла включена"
-            } else {
-                "Акапелла выключена"
+            match binding {
+                Some(b) if b.settings.enabled => "Акапелла включена",
+                Some(_) => "Включить акапеллу",
+                None => "Сначала добавьте аудиофайл",
             },
         ),
         VOLUME_DOWN => ("volume-down", "Уменьшить громкость вокала"),

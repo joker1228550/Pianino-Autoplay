@@ -137,6 +137,11 @@ impl Layout {
         self.accessible_rect(x, y, width, height)
     }
 
+    pub(crate) fn accessible_live_cell(&self, index: i32) -> crate::accessibility::Bounds {
+        let Region(x, y, w, h) = self.p09_slot(Slot::CellValue(index)).2;
+        self.accessible_rect(x, y, w, h)
+    }
+
     fn p09_wave_plot(&self) -> Region {
         let col = (self.w - 84) / 2;
         Region(180 + col, 330, col - 216, 22)
@@ -213,17 +218,17 @@ impl Layout {
                 inner - 2 * third - 20,
                 34,
             ),
-            Button(p09::ANALYZE, r + 12, 324, 100, 34),
+            Button(p09::ANALYZE, r + 12, 322, 100, 30),
             Button(p09::SAVE_TRACK, l + 12, 382, inner, 34),
-            Button(p09::COMMAND_START, r + 12, 364, (inner - 12) / 2, 20),
+            Button(p09::COMMAND_START, r + 12, 358, (inner - 12) / 2, 28),
             Button(
                 p09::TARGET,
                 r + 24 + (inner - 12) / 2,
-                364,
+                358,
                 inner - 12 - (inner - 12) / 2,
-                20,
+                28,
             ),
-            Button(p09::SAVE_PROFILE, r + 12, 390, inner, 30),
+            Button(p09::SAVE_PROFILE, r + 12, 392, inner, 28),
             Button(p09::BACK, 34, h - 54, 130, 36),
             Button(p09::PREVIEW, 176, h - 54, 144, 36),
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
@@ -304,6 +309,15 @@ impl Layout {
             p09::Page::Settings => self.acapella_buttons().into_iter().find(hit),
         }
         .map(|b| b.0)
+    }
+}
+
+fn compact_key_label(key: pianino_neon::acapella::voice_key::PhysicalKey) -> String {
+    match key.0 {
+        0x38 => "LAlt".into(),
+        0xe049 => "PgUp".into(),
+        0xe051 => "PgDn".into(),
+        _ => key_label(key),
     }
 }
 
@@ -388,7 +402,7 @@ impl Canvas<'_> {
             );
         let vocal = p.endpoint_label(p.profile.vocal.as_deref(), false);
         let monitor = p.endpoint_label(p.profile.monitor.as_deref(), true);
-        let voice = key_label(p.profile.config.voice.physical());
+        let voice = compact_key_label(p.profile.config.voice.physical());
         self.p09_label(
             Slot::Volume,
             &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)),
@@ -438,10 +452,10 @@ impl Canvas<'_> {
                 p09::ATTACH => track.clone(),
                 p09::RELOCATE => "Найти".into(),
                 p09::REMOVE => "Убрать".into(),
-                p09::ENABLED => if settings.is_some_and(|s| s.enabled) {
-                    "✓ Акапелла включена"
-                } else {
-                    "Акапелла выключена"
+                p09::ENABLED => match settings {
+                    Some(s) if s.enabled => "✓ Акапелла включена",
+                    Some(_) => "Включить акапеллу",
+                    None => "Сначала добавьте аудиофайл",
                 }
                 .into(),
                 p09::VOLUME_DOWN | p09::OFFSET_DOWN => "−".into(),
@@ -480,7 +494,7 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::COMMAND_START => {
-                    format!("Старт: {}", command_label(p.profile.commands.start))
+                    format!("Старт: {} ▾", command_label(p.profile.commands.start))
                 }
                 p09::TARGET => if p.has_target() {
                     "Окно выбрано ✓"
@@ -713,7 +727,6 @@ impl Canvas<'_> {
 
     fn acapella_live(&mut self, p: &p09::Panel) {
         use pianino_neon::acapella::{launch::Stage, live::Phase};
-        use pianino_output::State;
         let w = self.layout.w;
         if p.midi_status.is_some() {
             return self.acapella_midi(p);
@@ -797,56 +810,15 @@ impl Canvas<'_> {
                 );
             }
         }
-        let (audio, audio_error) = p.audio_availability();
-        let cells = [
-            (
-                "MIC · приложение",
-                if s.is_some_and(|s| s.voice_held) {
-                    "Удерживается"
-                } else {
-                    "Отпущен"
-                },
-            ),
-            (
-                "MIDI",
-                if s.is_some_and(|s| s.midi_done) {
-                    "Завершён"
-                } else if s.is_some_and(|s| {
-                    matches!(s.phase, Phase::Running(Stage::Playing | Stage::Paused))
-                }) {
-                    "Активен"
-                } else {
-                    "Ожидание"
-                },
-            ),
-            (
-                "VOCAL",
-                match s.map(|s| s.audio) {
-                    Some(State::Playing) => "Воспроизведение",
-                    Some(State::Paused) => "Пауза",
-                    Some(State::Finished) => "Завершён",
-                    Some(State::Failed) => "Ошибка",
-                    _ => "Ожидание",
-                },
-            ),
-            ("AUDIO", audio),
-            (
-                "SYNC",
-                if s.is_some_and(|s| s.seeking) {
-                    "Перемотка"
-                } else if s.is_some_and(|s| s.waiting) {
-                    "Аккорд"
-                } else if s.is_some_and(|s| s.error.is_some()) {
-                    "Ошибка"
-                } else {
-                    "Общая шкала"
-                },
-            ),
-        ];
-        for (i, (label, value)) in cells.into_iter().enumerate() {
-            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
-            let color = if i == 3 && audio_error { PINK } else { CYAN };
-            self.p09_label(Slot::CellValue(i as i32), value, 700, color, 0);
+        use p09::indicators::Tone;
+        for (i, cell) in p.live_indicators().into_iter().enumerate() {
+            self.p09_label(Slot::CellLabel(i as i32), cell.label, 600, MUTED, 0);
+            let color = match cell.tone {
+                Tone::Neutral => MUTED,
+                Tone::Active => CYAN,
+                Tone::Error => PINK,
+            };
+            self.p09_label(Slot::CellValue(i as i32), cell.value, 700, color, 0);
         }
         let signal = s.map_or(0, |s| s.signal_peak);
         let Region(meter_x, meter_y, meter_width, meter_height) = self.layout.p09_meter();
