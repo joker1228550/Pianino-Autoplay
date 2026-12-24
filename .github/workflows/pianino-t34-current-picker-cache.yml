@@ -1,0 +1,159 @@
+name: Pianino T34 current exact candidate strict native resource screens
+on:
+  push:
+    branches: ['verification/t34-current-picker-cache-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PRODUCT: '9471bdad120cd69ea20edfebdd043dcb7e5a059a'
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PRODUCT }}
+          persist-credentials: false
+      - name: Build exactly once and bind original assets
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:PRODUCT) { throw 'Wrong product source' }
+          $root = Join-Path $env:RUNNER_TEMP 't34-current'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Product build failed' }
+          } finally { Pop-Location }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:PRODUCT
+          if ($LASTEXITCODE -ne 0) { throw 'Input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: t34-exact-inputs
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/t34-current/proof/inputs.json
+            ${{ runner.temp }}/t34-current/proof/bin/**
+          retention-days: 14
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PRODUCT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-exact-inputs
+          path: ${{ runner.temp }}/inputs
+      - name: Verify same exact executable and all retained inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT"
+          python -B - <<'PY'
+          import os,json
+          from pathlib import Path
+          from hashlib import sha256
+          root=Path(os.environ["RUNNER_TEMP"])/"inputs"
+          p=json.loads((root/"inputs.json").read_text(encoding="utf-8"))
+          assert p["commit"]==os.environ["PRODUCT"]
+          expected={"pianino-neon.exe":p["exe_sha256"],"pianino-profile.exe":p["worker_sha256"],
+                    "piano.bin":p["bank_sha256"],"WebView2Loader.dll":p["loader_sha256"],
+                    **{"fonts/"+k:v for k,v in p["fonts"].items()}}
+          binary=root/"bin"
+          assert {x.relative_to(binary).as_posix() for x in binary.rglob("*") if x.is_file()}==set(expected)
+          assert all(not (binary/k).is_symlink() and sha256((binary/k).read_bytes()).hexdigest()==v for k,v in expected.items())
+          print("EXACT_SHARED_PRODUCT_INPUTS_PASS",p["commit"],p["exe_sha256"])
+          PY
+      - name: Execute unchanged strict cycle screen and always read completed evidence
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          bin="$RUNNER_TEMP/inputs/bin"
+          out="$RUNNER_TEMP/cycles"
+          mkdir -p "$out"
+          opts=()
+          if [ "${{ matrix.route }}" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$out" "$PRODUCT" "${opts[@]}"
+          native=$?
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$out/diagnostic-export" "$PRODUCT" "$bin/pianino-neon.exe" "${opts[@]}" --diagnose > "$out/independent-native.json"
+          diagnosis=$?
+          if [ "$diagnosis" = 0 ]; then cat "$out/independent-native.json"; fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$out/diagnostic-export" "$PRODUCT" "$bin/pianino-neon.exe" "${opts[@]}" > "$out/strict-native.json"
+          strict=$?
+          printf 'native=%s\ndiagnosis=%s\nstrict=%s\n' "$native" "$diagnosis" "$strict" > "$out/exit.txt"
+          test "$native" = 0 && test "$diagnosis" = 0 && test "$strict" = 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-current-${{ matrix.route }}
+          path: ${{ runner.temp }}/cycles/**
+          if-no-files-found: error
+          retention-days: 14
+  independent-readback:
+    if: always() && !cancelled() && needs.build.result == 'success'
+    needs: [build,native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PRODUCT }}
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-exact-inputs
+          path: inputs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: t34-current-*
+          path: receipts
+      - name: Recompute all strict medians, provider counts, and actual transcript hashes without executing PE
+        run: |
+          set -euo pipefail
+          for route in short steady; do
+            opts=()
+            if [ "$route" = steady ]; then opts+=(--steady); fi
+            python -B rust/baseline/tools/diagnostic_cycle_receipt.py "receipts/t34-current-$route/diagnostic-export" "$PRODUCT" inputs/bin/pianino-neon.exe "${opts[@]}" --diagnose | tee "$route.readback.json"
+          done
+          python -B - <<'PY'
+          import json
+          from pathlib import Path
+          out={x:json.loads(Path(x+".readback.json").read_text()) for x in ("short","steady")}
+          assert all(x["full_t34"] is False and x["physical_acceptance"] is False for x in out.values())
+          Path("summary.json").write_text(json.dumps(out,sort_keys=True,indent=2)+"\n")
+          print("INDEPENDENT_COMPLETE_STRICT_READBACK",[(k,v["strict_screen_passed"]) for k,v in out.items()])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-current-independent-readback
+          path: |
+            *.readback.json
+            summary.json
+          retention-days: 14
