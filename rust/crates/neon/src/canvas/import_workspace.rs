@@ -60,7 +60,13 @@ impl Canvas<'_> {
                 r.y,
                 r.width,
                 r.height,
-                if focused { CYAN } else { PURPLE },
+                if focused {
+                    CYAN
+                } else if enabled {
+                    mix(PURPLE, CYAN, i32::from(app.motion.landing_value(action)), 100)
+                } else {
+                    PURPLE
+                },
             );
             if focused {
                 self.smooth_role_round(

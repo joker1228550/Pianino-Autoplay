@@ -37,6 +37,7 @@ pub(crate) enum Action {
 }
 
 impl Action {
+    pub(crate) const HOVER_COUNT: usize = Self::OverlayBack as usize + 1;
     pub(crate) const ALL: [Self; 10] = [
         Self::MidiFile,
         Self::Files,
@@ -462,6 +463,11 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             true
         }
         0x100..=0x109 => true,
+        0x200 => {
+            let layout = app_layout(hwnd, app);
+            motion::pointer(hwnd, app, &layout, lp as i16 as i32, (lp >> 16) as i16 as i32);
+            true
+        }
         0x201 => {
             let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
             if let Some(action) = app_layout(hwnd, app).workspace_import_hit(focus, x, y) {

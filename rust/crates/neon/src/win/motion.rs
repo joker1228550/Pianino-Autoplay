@@ -1,4 +1,4 @@
-//! Bounded presentation-only hover transitions for transport and Workspace rail.
+//! Bounded presentation-only hover transitions for transport and Workspace controls.
 //! A private timer exists only during a transition; it never advances audio,
 //! changes hit testing, sends input to the game or owns a playback session.
 use super::*;
@@ -6,7 +6,12 @@ use std::time::{Duration, Instant};
 
 const TIMER: usize = 0x4e454f4e;
 const TRANSPORT: usize = 3;
-const SLOTS: usize = TRANSPORT + workspace::Page::ALL.len();
+use workspace::{StudioAction, import_page, score};
+
+const SCORE: usize = TRANSPORT + workspace::Page::ALL.len();
+const STUDIO: usize = SCORE + score::Action::ALL.len();
+const LANDING: usize = STUDIO + StudioAction::HOVER_COUNT;
+const SLOTS: usize = LANDING + import_page::Action::HOVER_COUNT;
 #[cfg(test)]
 const LENGTH: Duration = Duration::from_millis(180);
 use crate::appearance_settings::MotionPolicy;
@@ -57,6 +62,18 @@ impl Hover {
     pub(crate) fn rail_value(&self, page: workspace::Page) -> u8 {
         self.value(TRANSPORT + page.index())
     }
+    pub(crate) fn score_value(&self, action: score::Action) -> u8 {
+        self.value(SCORE + action as usize)
+    }
+
+    pub(crate) fn studio_value(&self, action: StudioAction) -> u8 {
+        self.value(STUDIO + action.hover_index())
+    }
+
+    pub(crate) fn landing_value(&self, action: import_page::Action) -> u8 {
+        self.value(LANDING + action as usize)
+    }
+
     fn end_values(&self) -> [u8; SLOTS] {
         std::array::from_fn(|i| if self.target == Some(i) { 100 } else { 0 })
     }
@@ -161,10 +178,33 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i
     if !app.motion.enabled || !pianino_neon::appearance::system::current().decoration() {
         return;
     }
-    let target = music::quick::visible(app)
-        .then(|| layout.hit(x, y))
-        .flatten()
-        .filter(|&i| i < TRANSPORT);
+    let target = if let Some(focus) = app.workspace_import {
+        layout
+            .workspace_import_hit(focus, x, y)
+            .filter(|&action| import_page::available(app, action))
+            .map(|action| LANDING + action as usize)
+    } else if app.quick_music.more || app.quick_music.edit_kind().is_some() {
+        None
+    } else {
+        layout
+            .score_bar(app)
+            .then(|| layout.score_action_hit(x, y))
+            .flatten()
+            .filter(|&action| score::enabled(app, action))
+            .map(|action| SCORE + action as usize)
+            .or_else(|| {
+                layout
+                    .studio_action_hit(app, x, y)
+                    .filter(|&action| workspace::studio_action_enabled(app, action))
+                    .map(|action| STUDIO + action.hover_index())
+            })
+            .or_else(|| {
+                (music::quick::visible(app) && !app.workspace_assist.modal())
+                    .then(|| layout.hit(x, y))
+                    .flatten()
+                    .filter(|&i| i < TRANSPORT)
+            })
+    };
     track(hwnd, &mut app.motion, target);
 }
 
@@ -176,17 +216,40 @@ pub(super) fn rail_pointer(
 ) {
     if in_rail {
         track(hwnd, &mut app.motion, page.map(|p| TRANSPORT + p.index()));
-    } else if app.motion.target.is_some_and(|i| i >= TRANSPORT) {
+    } else if app.motion.target.is_some_and(|i| (TRANSPORT..SCORE).contains(&i)) {
         change(hwnd, &mut app.motion, None);
     }
 }
 
 fn valid_target(hwnd: Handle, app: &App) -> bool {
-    let rail = workspace::enabled(hwnd) && client_layout(hwnd).sidebar_px() > 0;
-    let transport = music::quick::visible(app);
+    let layout = client_layout(hwnd);
+    let rail = workspace::enabled(hwnd) && layout.sidebar_px() > 0;
+    let transport = music::quick::visible(app)
+        && !app.workspace_assist.modal()
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none();
     match app.motion.target {
-        Some(i) if i >= TRANSPORT => rail,
-        Some(_) => transport,
+        Some(i) if i < TRANSPORT => transport,
+        Some(i) if i < SCORE => rail,
+        Some(i) if i < STUDIO => {
+            layout.score_bar(app)
+                && score::Action::ALL
+                    .get(i - SCORE)
+                    .is_some_and(|&action| score::enabled(app, action))
+        }
+        Some(i) if i < LANDING => {
+            layout.studio_strip(app)
+                && StudioAction::from_hover_index(i - STUDIO)
+                    .is_some_and(|action| workspace::studio_action_enabled(app, action))
+        }
+        Some(i) if i < SLOTS => {
+            rail && app.workspace_import.is_some_and(|focus| {
+                focus.actions().iter().copied().any(|action| {
+                    LANDING + action as usize == i && import_page::available(app, action)
+                })
+            })
+        }
+        Some(_) => false,
         None => rail || transport,
     }
 }
@@ -204,10 +267,11 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> bool {
         invalidate(hwnd);
         return true;
     }
-    // Clear any completed or active transport highlight when another view
-    // owns the window. No old animation may reappear on returning to Studio.
+    // Clear completed or active highlights when their command disappears.
+    // No old animation may reappear on returning to the previous view.
     if app.motion.target.is_some() && !valid_target(hwnd, app) {
         app.motion.reset(hwnd);
+        invalidate(hwnd);
     }
     if msg == 0x2a3 {
         app.motion.tracking = false;
@@ -245,6 +309,62 @@ mod tests {
         assert_eq!(h.values, [0; SLOTS]);
         assert!(!h.change(now + LENGTH * 4, None));
     }
+    #[test]
+    fn all_workspace_controls_have_disjoint_bounded_slots() {
+        let mut slots = std::collections::BTreeSet::new();
+        slots.extend(0..TRANSPORT);
+        for page in workspace::Page::ALL {
+            assert!(slots.insert(TRANSPORT + page.index()));
+        }
+        for action in score::Action::ALL {
+            assert!(slots.insert(SCORE + action as usize));
+        }
+        for index in 0..StudioAction::HOVER_COUNT {
+            let action = StudioAction::from_hover_index(index).unwrap();
+            assert_eq!(action.hover_index(), index);
+            assert!(slots.insert(STUDIO + index));
+        }
+        assert!(StudioAction::from_hover_index(StudioAction::HOVER_COUNT).is_none());
+        for focus in [
+            import_page::Action::MidiFile,
+            import_page::Action::Sound,
+            import_page::Action::Assist,
+            import_page::Action::Instructions,
+            import_page::Action::RecognitionQueue,
+            import_page::Action::OverlayEdit,
+        ] {
+            for &action in focus.actions() {
+                assert!(slots.insert(LANDING + action as usize));
+            }
+        }
+        assert_eq!(slots.into_iter().collect::<Vec<_>>(), (0..SLOTS).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn score_studio_and_landing_share_one_bounded_transition() {
+        let mut h = Hover::new(true, MotionPolicy::Standard);
+        let now = Instant::now();
+        let score = score::Action::Wave;
+        let studio = StudioAction::VocalFile;
+        let landing = import_page::Action::OverlayToggle;
+        assert!(h.change(now, Some(SCORE + score as usize)));
+        assert!(h.advance(now + LENGTH / 2));
+        assert_eq!(h.score_value(score), 50);
+        assert!(h.change(now + LENGTH / 2, Some(STUDIO + studio.hover_index())));
+        assert!(h.advance(now + LENGTH));
+        assert_eq!(h.score_value(score), 25);
+        assert_eq!(h.studio_value(studio), 50);
+        assert!(h.change(now + LENGTH, Some(LANDING + landing as usize)));
+        assert!(!h.advance(now + LENGTH * 2));
+        assert_eq!(h.landing_value(landing), 100);
+        assert_eq!(h.studio_value(studio), 0);
+        assert_eq!(h.score_value(score), 0);
+        assert!(h.started.is_none());
+        assert!(h.change(now + LENGTH * 2, None));
+        assert!(!h.advance(now + LENGTH * 3));
+        assert_eq!(h.values, [0; SLOTS]);
+    }
+
     #[test]
     fn rail_and_transport_share_one_bounded_transition() {
         let mut h = Hover::new(true, MotionPolicy::Standard);

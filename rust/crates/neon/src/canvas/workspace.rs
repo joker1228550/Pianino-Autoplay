@@ -172,6 +172,11 @@ impl Canvas<'_> {
             } else {
                 0x171d2b
             };
+            let fill = if enabled {
+                mix(fill, 0x375f72, i32::from(app.motion.score_value(action)), 100)
+            } else {
+                fill
+            };
             self.smooth_role_round(Role::Button, (r.x, r.y, r.width, r.height), 7, fill);
             self.label(
                 (r.x + 3, r.center_y(), r.width - 6),
@@ -198,7 +203,17 @@ impl Canvas<'_> {
         }
         for (action, r) in self.layout.studio_actions(app) {
             let enabled = workspace::studio_action_enabled(app, action);
-            self.wash((r.x, r.y, r.width, r.height), 8, 0x18333c, 0x242840);
+            let hover = if enabled {
+                i32::from(app.motion.studio_value(action))
+            } else {
+                0
+            };
+            self.wash(
+                (r.x, r.y, r.width, r.height),
+                8,
+                mix(0x18333c, 0x2b555e, hover, 100),
+                mix(0x242840, 0x3c3c59, hover, 100),
+            );
             let label = if action == StudioAction::VocalFile {
                 "Файл вокала"
             } else if action == StudioAction::Register {

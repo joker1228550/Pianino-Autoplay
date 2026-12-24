@@ -386,6 +386,11 @@ pub(in crate::win) fn modal_route(
             true
         }
         0x102 | 0x103 | 0x106 => true,
+        0x200 => {
+            let layout = app_layout(hwnd, app);
+            motion::pointer(hwnd, app, &layout, lp as i16 as i32, (lp >> 16) as i16 as i32);
+            true
+        }
         0x201 => {
             let layout = app_layout(hwnd, app);
             if let Some(action) =
