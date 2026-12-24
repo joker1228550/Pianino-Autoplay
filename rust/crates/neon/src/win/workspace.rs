@@ -332,6 +332,7 @@ fn base(app: &App) -> bool {
         && app.practice.is_none()
         && app.pressed.is_none()
         && app.scrub_frame.is_none()
+        && app.quick_music.can_open()
         && app.quick_music.edit_kind().is_none()
         && !app.quick_music.more
         && !app.staged()

@@ -70,6 +70,10 @@ fn valid_edit(kind: EditKind, text: &str) -> bool {
 
 type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
 
+fn edition_is_open(song: Option<&Song>, link: Option<(Id, [u8; 32])>) -> bool {
+    song.is_some_and(|song| link == Some((song.id, song.digest)))
+}
+
 pub struct State {
     library: Option<Library>,
     octaves: octaves::State,
@@ -165,7 +169,11 @@ impl State {
     }
     pub(super) fn opened(&mut self, id: Id) {
         self.changed = None;
-        self.selected = Some(id);
+        self.remove = None;
+        self.selected = Some(id)
+            .filter(|id| self.positions.contains_key(id))
+            .or_else(|| self.selected.filter(|id| self.positions.contains_key(id)))
+            .or(self.rows.first().copied());
         self.notice("", false);
     }
     pub(super) fn notice(&mut self, text: impl Into<String>, error: bool) {
@@ -352,7 +360,7 @@ impl State {
                 ready && self.selected_song().is_some()
             }
             Command::Import | Command::Undo => ready && self.library.is_some(),
-            Command::Search | Command::Library | Command::Queue => ready,
+            Command::Search | Command::Library | Command::Queue | Command::More => ready,
             Command::ClearSearch => ready && !self.query.is_empty(),
             Command::AllSongs | Command::Favorites => ready && self.library.is_some(),
             Command::Performance => ready && self.selected_song().is_some(),
@@ -492,7 +500,9 @@ fn open_selected(hwnd: Handle, app: &mut App, id: Id) -> Result<(), String> {
 
 fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let id = app.quick_music.selected.ok_or("Выберите композицию")?;
-    if app.music_link.is_some_and(|(current, _)| current == id) && !app.quick_music.needs_update() {
+    if edition_is_open(app.quick_music.selected_song(), app.music_link)
+        && !app.quick_music.needs_update()
+    {
         return Ok(());
     }
     if app.book.dirty() {
@@ -535,6 +545,11 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
 fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(), String> {
     use self::Command::*;
     if matches!(cmd, More | Dismiss) {
+        if cmd == More
+            && !app.quick_music.enabled(cmd, app.loading.active())
+        {
+            return Err("Действие сейчас недоступно".into());
+        }
         let show = cmd == More && !app.quick_music.more;
         app.quick_music.dismiss_menu();
         app.quick_music.more = show;
@@ -560,7 +575,7 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
     if cmd == Performance {
         app.quick_music.dismiss_menu();
         let id = app.quick_music.selected.ok_or("Выберите композицию")?;
-        if app.music_link.is_some_and(|(current, _)| current == id)
+        if edition_is_open(app.quick_music.selected_song(), app.music_link)
             && !app.quick_music.needs_update()
         {
             return game::open_direct(hwnd, app).map_err(str::to_owned);
@@ -705,13 +720,9 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
         if !visible(app) || started.elapsed() > Duration::from_secs(10) {
             app.quick_music.pending = None;
             app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
             app.quick_music.notice("Переключение отменено", true);
         } else if !app.player.read().0.busy() {
             app.quick_music.pending = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
             refresh(hwnd, app);
             if let Err(error) = open_selected(hwnd, app, id) {
                 app.quick_music.performance_after_load = None;
@@ -981,6 +992,9 @@ pub(in crate::win) fn route(
             None
         }
         0x100 if focused && matches!(wp, 0x26 | 0x28 | 0x21 | 0x22) => {
+            if !app.quick_music.can_open() || app.loading.active() {
+                return true;
+            }
             let distance = if matches!(wp, 0x21 | 0x22) {
                 page as isize
             } else {
@@ -997,6 +1011,9 @@ pub(in crate::win) fn route(
             None
         }
         0x100 if focused && matches!(wp, 0x24 | 0x23) => {
+            if !app.quick_music.can_open() || app.loading.active() {
+                return true;
+            }
             let row = if wp == 0x24 {
                 0
             } else {
@@ -1015,12 +1032,15 @@ pub(in crate::win) fn route(
                     || !app.quick_music.query.is_empty()) =>
         {
             app.quick_music.dismiss_menu();
-            app.quick_music.pending = None;
+            let switching = app.quick_music.pending.take().is_some();
             app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
             if let Some((cancel, _)) = &app.quick_music.import {
                 cancel.store(true, Ordering::Relaxed);
+            } else if switching {
+                app.quick_music.notice("Переключение отменено", false);
+            } else {
+                app.quick_music.query.clear();
+                app.quick_music.filter_rows();
             }
             None
         }
@@ -1112,6 +1132,22 @@ pub(in crate::win) fn metric(app: &App, key: usize, lp: isize) -> isize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_edition_requires_both_id_and_digest() {
+        let song = Song {
+            id: 7,
+            title: "Test".into(),
+            path: std::path::PathBuf::from("test.mid"),
+            favorite: false,
+            digest: [1; 32],
+        };
+        assert!(edition_is_open(Some(&song), Some((7, [1; 32]))));
+        assert!(!edition_is_open(Some(&song), Some((7, [2; 32]))));
+        assert!(!edition_is_open(Some(&song), Some((8, [1; 32]))));
+        assert!(!edition_is_open(None, Some((7, [1; 32]))));
+        assert!(!edition_is_open(Some(&song), None));
+    }
 
     #[test]
     fn cached_title_filter_preserves_order_and_unicode_at_library_limit() {

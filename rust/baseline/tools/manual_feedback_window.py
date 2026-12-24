@@ -67,6 +67,12 @@ class Proof(Desktop):
         require(self.metric(792) == expected and self.metric(795) == 0
                 and self.metric(797) == 0 and self.metric(286) == 0,
                 "single row click did not select the song without opening it")
+        self.click(left + 45, top + 69)
+        require(self.metric(795) == 1, "filter editor did not open")
+        self.ui.message(self.hwnd, 0x102, ord("A" if expected == 1 else "B"), 1)
+        self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == expected,
+                  "filtered target is the exact selected row")
+        self.key(13)
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2, "original MIDI playing before switch")
         self.double_click(x, y)
@@ -74,6 +80,11 @@ class Proof(Desktop):
         self.wait(lambda: self.metric(286) == expected and not self.metric(690),
                   "double click stops and switches the current composition")
         require(self.metric(979) == 0, "switch implicitly started the selected MIDI")
+        require(self.metric(791) == 1 and self.metric(794, 0) == expected
+                and self.metric(792) == expected, "deferred switch lost active title filter")
+        self.evidence["observations"].append(dict(step="filter survives deferred switch", id=expected))
+        self.key(27)
+        self.wait(lambda: self.metric(791) == 2, "explicit Escape clears the retained filter")
         self.double_click(x, y + 26)
         self.release_fixture_load(other)
         self.wait(lambda: self.metric(286) == other and not self.metric(690),
