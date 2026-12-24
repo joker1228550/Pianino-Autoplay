@@ -673,17 +673,15 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     c.notification_bell(app);
     // The sidebar and original workspace render at native pixel density.
     // The complete composite is also the exact submitted frame for readback.
-    let source = if let (Some(composite), Some(layer)) =
-        (&mut surface.composite, &mut surface.rail)
+    let source = if let (Some(composite), Some(layer)) = (&mut surface.composite, &mut surface.rail)
     {
         let mut rail = layout.sidebar_layout();
         rail.width = layout.sidebar_px;
         let frame = workspace::RailFrame::capture(&rail, app);
         // A requested text-layout receipt records every draw, not only the
         // changed layers. The normal renderer can retain the exact rail pixels.
-        let audit = app.ci
-            && layout.text_scope != 0
-            && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some();
+        let audit =
+            app.ci && layout.text_scope != 0 && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some();
         if app.measure_rail_reference || audit || layer.frame.as_ref() != Some(&frame) {
             let mut sidebar = Canvas {
                 dc: layer.bitmap.context(),

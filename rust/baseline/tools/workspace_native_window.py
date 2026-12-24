@@ -259,6 +259,10 @@ class Proof(NativeProof):
             require(w > 0 and h > 0, f"missing bounds: {ident}")
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
+        self.snapshot("unlinked Studio explains saved vocal and target state", lambda n:
+            "Вне библиотеки" in n["workspace.vocal"]["help"] and
+            "не проверены" in n["workspace.play-game"]["help"] and
+            "Микрофон:" in n["workspace.vocal"]["help"])
         self.snapshot("saved octave of visible unopened library item", lambda n:
             "Без переноса" in n.get("studio.compact.song.1", {}).get("help", ""))
         require(self.metric(286) == 0, "metadata scan opened a library song")
@@ -452,6 +456,26 @@ class Proof(NativeProof):
             self.metric(286) == 1 and
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-restored-cover")
+        self.snapshot("linked edition has no vocal binding yet", lambda n:
+            "Акапелла: Не добавлена" in n["workspace.vocal"]["help"])
+        self.invoke("workspace.vocal")
+        self.snapshot("linked P09 settings available", lambda n:
+            n.get("p09.mode-chords", {}).get("enabled"))
+        self.invoke("p09.mode-chords")
+        self.snapshot("chord mode selected before saving", lambda n:
+            "выбран" in n["p09.mode-chords"]["name"])
+        self.invoke("p09.save-profile")
+        self.wait(lambda: (work / "Music/P09/acapella.v1").is_file(),
+                  "real profile saved")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close saved settings")
+        self.key(27)
+        self.snapshot("Studio reloads saved chord mode, not default", lambda n:
+            "Ручное · по аккордам" in n.get("workspace.manual", {}).get("help", "") and
+            "Профиль сохранён" in n["workspace.manual"]["help"])
+        require(self.game(141) != 1 and self.game(153) != 1,
+                "saved profile readback armed game input")
+        self.capture("workspace-saved-p09.png")
         self.invoke("workspace.assist")
         self.snapshot("playable source difficulty options", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("enabled"))

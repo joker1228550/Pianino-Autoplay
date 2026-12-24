@@ -266,7 +266,7 @@ impl Builder<'_> {
             n.help = if !n.enabled && self.app.book.dirty() {
                 "Сохраните текущую аранжировку кнопкой «Сохранить» или через «Ноты» перед игровой настройкой.".into()
             } else {
-                action.help().into()
+                workspace::readiness::help(self.app, action)
             };
             self.add(n, Some(Command::WorkspaceStudio(action)));
         }

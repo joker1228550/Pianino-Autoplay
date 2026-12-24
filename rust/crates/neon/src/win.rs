@@ -210,6 +210,7 @@ pub struct App {
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
     pub(crate) workspace_assist: workspace::assist::State,
+    pub(crate) workspace_readiness: workspace::readiness::State,
     pub(crate) workspace_import: Option<workspace::import_page::Action>,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
@@ -526,6 +527,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             player,
             practice,
             workspace_assist: workspace::assist::State::default(),
+            workspace_readiness: workspace::readiness::State::default(),
             workspace_import: None,
             saved_review_visit: None,
             manual: None,
@@ -2214,7 +2216,8 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         } else {
             let octave_changed = music::quick::octaves::sync(hwnd, app);
             let cover_changed = music::covers::studio::sync(hwnd, app);
-            octave_changed || cover_changed
+            let readiness_changed = workspace::readiness::sync(hwnd, app);
+            octave_changed || cover_changed || readiness_changed
         };
         accessible_frame = Some(if metadata_changed {
             accessibility::capture_after_mutation(hwnd, app)

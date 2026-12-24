@@ -190,14 +190,25 @@ impl Canvas<'_> {
             } else {
                 action.label()
             };
+            let secondary = workspace::readiness::secondary(app, action);
             self.label(
-                (r.x + 4, r.center_y(), r.width - 8),
+                (r.x + 4, r.center_y() - if secondary.is_some() { 6 } else { 0 }, r.width - 8),
                 label,
                 13,
                 700,
                 if enabled { WHITE } else { MUTED },
                 1,
             );
+            if let Some(status) = secondary {
+                self.label(
+                    (r.x + 4, r.center_y() + 9, r.width - 8),
+                    status,
+                    11,
+                    500,
+                    MUTED,
+                    1,
+                );
+            }
         }
     }
 
