@@ -465,6 +465,24 @@ impl Builder<'_> {
         use game::acapella as p09;
         if let Some(p) = &self.app.game.acapella {
             if let Some(picker) = &p.picker {
+                self.add(
+                    Node::new(
+                        "p09.picker.title",
+                        picker.kind.title(),
+                        Role::Text,
+                        self.layout.accessible_picker_heading(),
+                    ),
+                    None,
+                );
+                self.add(
+                    Node::new(
+                        "p09.picker.count",
+                        picker.count_label(),
+                        Role::Text,
+                        self.layout.accessible_picker_count(),
+                    ),
+                    None,
+                );
                 for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
                     let Some(label) = picker.label(key) else {
                         continue;

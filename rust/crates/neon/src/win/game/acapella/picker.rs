@@ -1,5 +1,6 @@
 //! Modeless choice list. Only a validated draft can be changed.
 use pianino_neon::acapella::{
+    input::windows::Selection,
     profile::{Profile, TransportAction, command_label, key_label},
     voice_key::PhysicalKey,
 };
@@ -17,6 +18,7 @@ static OWNER: AtomicU64 = AtomicU64::new(1);
 pub(crate) enum Kind {
     Vocal,
     Monitor,
+    Target,
     Voice,
     Interaction,
     Transport(TransportAction),
@@ -28,6 +30,7 @@ impl Kind {
         match self {
             Self::Vocal => VOCAL,
             Self::Monitor => MONITOR,
+            Self::Target => TARGET,
             Self::Voice => VOICE,
             Self::Interaction => INTERACTION,
             Self::Transport(TransportAction::Start) => COMMAND_START,
@@ -40,6 +43,7 @@ impl Kind {
         match self {
             Self::Vocal => "Основной выход MP3",
             Self::Monitor => "Локальный монитор",
+            Self::Target => "Игровое окно",
             Self::Voice => "Клавиша голосового чата",
             Self::Interaction => "Клавиша взаимодействия",
             Self::Transport(TransportAction::Start) => "Клавиша старта",
@@ -52,6 +56,8 @@ impl Kind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Value {
     Endpoint(Option<String>),
+    Target(Option<Selection>),
+    FixtureTarget,
     Key(PhysicalKey),
     Transport(Option<PhysicalKey>),
 }
@@ -132,6 +138,7 @@ impl Picker {
             }
         };
         match kind {
+            Kind::Target => return Err("Используйте список игровых окон."),
             Kind::Vocal | Kind::Monitor => {
                 let outputs = outputs.ok_or("Сначала обновите список аудиоустройств.")?;
                 if outputs.len() >= MAX_ROWS {
@@ -197,6 +204,64 @@ impl Picker {
                 }
             }
         }
+        Self::from_rows(kind, rows)
+    }
+
+    pub(super) fn targets(
+        rows: Vec<Selection>,
+        current: Option<&Selection>,
+    ) -> Result<Self, &'static str> {
+        if rows.is_empty() || rows.len() > 64 {
+            return Err("Не найдено доступное игровое окно.");
+        }
+        let mut choices = vec![Row {
+            value: Value::Target(None),
+            label: "Снять выбор окна".into(),
+            selected: current.is_none(),
+        }];
+        for (i, selection) in rows.into_iter().enumerate() {
+            let selected = current.is_some_and(|old| selection.same_window(old));
+            let label = format!("#{} · {}", i + 1, clean_label(&selection.label(), i));
+            choices.push(Row {
+                value: Value::Target(Some(selection)),
+                label,
+                selected,
+            });
+        }
+        Self::from_rows(Kind::Target, choices)
+    }
+
+    /// Contains no HWND, thread ID, PID or other usable capability.
+    /// The real application cannot enter this fixture through a normal run.
+    pub(super) fn fixture_targets() -> Result<Self, &'static str> {
+        let rows = (0..8)
+            .map(|i| Row {
+                value: Value::FixtureTarget,
+                label: format!("Тестовое окно {i} · без игрового доступа"),
+                selected: false,
+            })
+            .collect();
+        Self::from_rows(Kind::Target, rows)
+    }
+
+    pub(super) fn target_choice(&self, key: usize, ci: bool) -> Result<Option<Selection>, &'static str> {
+        if self.kind != Kind::Target || key < ROW || !self.enabled(key) {
+            return Err("Вариант больше не виден.");
+        }
+        match &self.rows[key - ROW].value {
+            Value::Target(None) => Ok(None),
+            Value::Target(Some(selection)) if !ci => selection
+                .refresh()
+                .map(Some)
+                .ok_or("Окно изменилось или закрылось. Выберите его снова."),
+            Value::FixtureTarget | Value::Target(Some(_)) => {
+                Err("Игровое окно не назначается в автоматическом тесте.")
+            }
+            _ => Err("Выбор не относится к игровому окну."),
+        }
+    }
+
+    fn from_rows(kind: Kind, rows: Vec<Row>) -> Result<Self, &'static str> {
         if rows.is_empty() || rows.len() > MAX_ROWS {
             return Err("Нет допустимых вариантов.");
         }
@@ -296,6 +361,8 @@ impl Picker {
             NEXT => self.first += PAGE_SIZE,
             _ => return false,
         }
+        // Returning to an earlier page is a new authority generation.
+        self.owner = OWNER.fetch_add(1, Ordering::Relaxed);
         true
     }
 
@@ -330,12 +397,28 @@ mod tests {
         let old = picker.stamp();
         assert!(picker.turn(NEXT));
         assert_ne!(old, picker.stamp());
+        assert!(picker.turn(PREVIOUS));
+        assert_ne!(old, picker.stamp());
+        assert!(picker.turn(NEXT));
         assert!(!picker.enabled(ROW + 1));
         assert!(picker.apply(ROW + 6, &mut profile).unwrap());
         assert_eq!(profile.vocal.as_deref(), Some("id-6"));
         assert_eq!(profile.monitor, before.monitor);
         assert_eq!(profile.correction_ms, 0);
         assert_eq!(profile.config, before.config);
+    }
+
+    #[test]
+    fn fixture_targets_never_create_a_native_target() {
+        let mut picker = Picker::fixture_targets().unwrap();
+        for _ in 0..2 {
+            for row in picker.visible() {
+                assert!(picker.target_choice(ROW + row, true).is_err());
+                assert!(picker.target_choice(ROW + row, false).is_err());
+            }
+            picker.turn(NEXT);
+        }
+        assert!(picker.target_choice(CANCEL, true).is_err());
     }
 
     #[test]

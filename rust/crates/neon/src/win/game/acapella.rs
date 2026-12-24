@@ -1,7 +1,6 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
-mod chooser;
 mod controls;
 pub(crate) mod indicators;
 pub(crate) mod picker;
@@ -291,6 +290,7 @@ enum ResultItem {
     Catalog(Catalog),
     Analysis(VerifiedReport),
     Outputs(Result<Vec<(String, String)>, String>),
+    Targets(Result<Vec<Selection>, String>),
 }
 
 struct Job {
@@ -810,27 +810,18 @@ impl Panel {
         false
     }
 
-    fn select_target(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+    fn select_target(&mut self, ci: bool) -> Result<(), String> {
         if ci {
-            return Err("Реальные окна не выбираются в автоматическом тесте.".into());
+            if !Self::fixture_picker(ci) {
+                return Err("Реальные окна не выбираются в автоматическом тесте.".into());
+            }
+            let picker = picker::Picker::fixture_targets()?;
+            self.focus = picker.focus(TARGET);
+            self.picker = Some(picker);
+            return Ok(());
         }
-        let rows = selectable_windows()?;
-        if rows.is_empty() {
-            self.target = None;
-            return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
-        }
-        let current = self
-            .target
-            .as_ref()
-            .and_then(|old| rows.iter().position(|row| row.same_window(old)));
-        let labels: Vec<_> = rows.iter().map(Selection::label).collect();
-        if let Some(index) = chooser::pick(hwnd, self.page, TARGET, &labels, current)? {
-            self.target = Some(rows[index].clone());
-            self.notice(
-                "Окно выбрано. Проверьте его название на странице запуска.",
-                false,
-            );
-        }
+        self.worker(|_, _| Ok(ResultItem::Targets(selectable_windows())))?;
+        self.notice("Ищем видимые игровые окна…", false);
         Ok(())
     }
 
@@ -1400,6 +1391,26 @@ impl Panel {
                 self.outputs = None;
                 self.notice(error, true);
             }
+            Ok(ResultItem::Targets(Ok(rows))) => {
+                if rows.is_empty() {
+                    self.target = None;
+                    self.notice("Не найдено видимое окно Majestic/GTA V/alt:V.", true);
+                } else if !self.window_close.waiting {
+                    if self.target.as_ref().is_some_and(|old| {
+                        !rows.iter().any(|row| row.same_window(old))
+                    }) {
+                        self.target = None;
+                    }
+                    match picker::Picker::targets(rows, self.target.as_ref()) {
+                        Ok(picker) => {
+                            self.focus = picker.focus(TARGET);
+                            self.picker = Some(picker);
+                        }
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+            }
+            Ok(ResultItem::Targets(Err(error))) => self.notice(error, true),
             Err(error) => self.notice(error, true),
         }
     }
@@ -1499,7 +1510,7 @@ impl Panel {
         }
     }
 
-    fn picker_command(&mut self, mut command: usize) {
+    fn picker_command(&mut self, ci: bool, mut command: usize) {
         if command == 9 {
             self.tab(false);
             return;
@@ -1530,6 +1541,26 @@ impl Panel {
             self.notice("Выбор отменён. Настройки не изменены.", false);
             return;
         }
+        if kind == picker::Kind::Target {
+            let result = picker.target_choice(command, ci);
+            self.picker = None;
+            self.focus = TARGET;
+            match result {
+                Ok(target) => {
+                    self.target = target;
+                    self.notice(
+                        if self.target.is_some() {
+                            "Окно выбрано. Проверьте название на странице запуска."
+                        } else {
+                            "Выбор окна снят."
+                        },
+                        false,
+                    );
+                }
+                Err(error) => self.notice(error, true),
+            }
+            return;
+        }
         let result = picker.apply(command, &mut self.profile);
         self.picker = None;
         self.focus = kind.origin();
@@ -1551,6 +1582,7 @@ impl Panel {
                     picker::Kind::Transport(_) => {
                         "Сохраните профиль. «Нет» оставляет только кнопку панели."
                     }
+                    picker::Kind::Target => unreachable!("target selection handled separately"),
                 };
                 self.notice(hint, false);
             }
@@ -1601,7 +1633,7 @@ impl Panel {
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
-            TARGET => self.select_target(hwnd, ci)?,
+            TARGET => self.select_target(ci)?,
             CABLE_TEST => {
                 if ci {
                     return Err("Физический тест выхода заблокирован в CI.".into());
@@ -1876,7 +1908,7 @@ impl Panel {
             return false;
         }
         if self.picker.is_some() {
-            self.picker_command(command);
+            self.picker_command(ci, command);
             return false;
         }
         if self.cable_test_active() {
@@ -1925,6 +1957,14 @@ impl Panel {
             }
             return false;
         }
+        // A pending target inventory on Live retains the same owner as
+        // the settings worker. Back cancels it before any page navigation.
+        if self.job.is_some() && self.page == Page::Live {
+            if command == BACK {
+                self.guard_close();
+            }
+            return false;
+        }
         if self.page == Page::Calibration {
             if !CALIBRATION_FOCUS.contains(&command) {
                 return false;
@@ -1956,7 +1996,7 @@ impl Panel {
                     self.show_settings(SHOW_LIVE);
                     Ok(())
                 }
-                TARGET => self.select_target(hwnd, ci),
+                TARGET => self.select_target(ci),
                 ARM => self.recover_or_arm(hwnd, ci, false),
                 ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
                 EXPORT_REPORT => self.export_report(hwnd, ci),

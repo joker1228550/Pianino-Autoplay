@@ -299,6 +299,14 @@ impl Layout {
         rows
     }
 
+    pub(crate) fn accessible_picker_heading(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(298, 20, self.w - 332, 24)
+    }
+
+    pub(crate) fn accessible_picker_count(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(48, 75, self.w - 96, 22)
+    }
+
     pub(crate) fn accessible_p09_current_buttons(
         &self,
         panel: &p09::Panel,
@@ -422,7 +430,11 @@ impl Canvas<'_> {
         }
         self.label(
             (48, h - 73, w - 96),
-            "Выберите вариант или отмените. Изменения сохраняются отдельно.",
+            if picker.kind == p09::picker::Kind::Target {
+                "Выберите точное окно. Это не запускает исполнение."
+            } else {
+                "Выберите вариант или отмените. Изменения сохраняются отдельно."
+            },
             13,
             600,
             MUTED,
