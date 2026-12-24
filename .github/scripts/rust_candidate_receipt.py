@@ -140,6 +140,56 @@ def parse_json(raw):
                       parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
 
 
+# An explicit internal acceptance run may use new, independently pinned
+# producer artifacts. Historical callers keep the original immutable APP_PINS.
+# Never derive these values from the package or native proof being verified.
+EXPLICIT_PINS_SCHEMA = "pianino.rust-candidate.explicit-internal-pins.v1"
+EXPLICIT_WORKFLOW = ".github/workflows/pianino-current-native-update.yml"
+
+
+def validate_application_pins(raw, commit):
+    identity(commit, 40)
+    require(0 < len(raw) <= 8192, "invalid explicit pin size")
+    doc = parse_json(raw)
+    require(type(doc) is dict and set(doc) == {"schema", "scope", "proof_commit", "slots"},
+            "invalid explicit pin document")
+    exact(doc["schema"], EXPLICIT_PINS_SCHEMA, "explicit pin schema")
+    exact(doc["scope"], "internal-test-only", "explicit pin scope")
+    exact(doc["proof_commit"], commit, "explicit pin proof commit")
+    slots = doc["slots"]
+    require(type(slots) is dict and set(slots) == {"A", "B"}, "expected exactly A and B")
+    for pin in slots.values():
+        require(type(pin) is dict and set(pin) == {"commit", "portable_sha256", "run_id", "sequence"},
+                "invalid explicit application pin")
+        identity(pin["commit"], 40)
+        identity(pin["portable_sha256"])
+        require(type(pin["run_id"]) is int and 0 < pin["run_id"] < 2**63,
+                "invalid explicit run identity")
+        require(type(pin["sequence"]) is int and 1 <= pin["sequence"] < 2**63,
+                "invalid explicit internal sequence")
+    a, b = slots["A"], slots["B"]
+    require(b["sequence"] == a["sequence"] + 1, "nonconsecutive internal sequence")
+    require(all(a[key] != b[key] for key in ("commit", "portable_sha256", "run_id")),
+            "identical or reused producer identity")
+    return slots
+
+
+def configure_application_pins(path, commit):
+    global APP_PINS, SOURCE_FILES
+    require(EXPLICIT_WORKFLOW not in SOURCE_FILES, "explicit pins already configured")
+    path = Path(path)
+    metadata = path.lstat()
+    require(stat.S_ISREG(metadata.st_mode) and not getattr(metadata, "st_file_attributes", 0) & 0x400
+            and 0 < metadata.st_size <= 8192, "invalid explicit pin file")
+    with path.open("rb") as stream:
+        raw = stream.read(8193)
+    require(len(raw) == metadata.st_size, "explicit pin file changed during read")
+    pins = validate_application_pins(raw, commit)
+    require((ROOT / EXPLICIT_WORKFLOW).is_file(), "missing explicit proof workflow")
+    APP_PINS = pins
+    SOURCE_FILES = (*SOURCE_FILES, EXPLICIT_WORKFLOW)
+
+
 def safe_relative(name):
     require(type(name) is str and 0 < len(name) <= 240, "invalid evidence path")
     path = PurePosixPath(name)
@@ -987,6 +1037,33 @@ def self_test():
         else:
             raise AssertionError("damaged bounded evidence was accepted")
 
+    # Explicit pins are validated independently from native proof/package
+    # inputs. Validate both normal and negative cases without changing defaults.
+    import copy
+    explicit_commit = "e" * 40
+    explicit = dict(schema=EXPLICIT_PINS_SCHEMA, scope="internal-test-only",
+                    proof_commit=explicit_commit, slots=copy.deepcopy(APP_PINS))
+    def encode(value):
+        return json.dumps(value, allow_nan=False).encode("utf-8")
+    exact(validate_application_pins(encode(explicit), explicit_commit), APP_PINS,
+          "explicit historical-shaped application pins")
+    for field, value in (("schema", "unknown"), ("scope", "production"),
+                         ("proof_commit", "f" * 40), ("extra", True)):
+        changed = copy.deepcopy(explicit)
+        changed[field] = value
+        rejects(lambda changed=changed: validate_application_pins(encode(changed), explicit_commit))
+    for field, value in (("commit", "bad"), ("portable_sha256", "0"),
+                         ("run_id", True), ("run_id", 0), ("sequence", False),
+                         ("sequence", explicit["slots"]["A"]["sequence"] + 2)):
+        changed = copy.deepcopy(explicit)
+        changed["slots"]["B"][field] = value
+        rejects(lambda changed=changed: validate_application_pins(encode(changed), explicit_commit))
+    for field in ("commit", "portable_sha256", "run_id"):
+        changed = copy.deepcopy(explicit)
+        changed["slots"]["B"][field] = changed["slots"]["A"][field]
+        rejects(lambda changed=changed: validate_application_pins(encode(changed), explicit_commit))
+    rejects(lambda: validate_application_pins(b'{"schema":1,"schema":2}', explicit_commit))
+    rejects(lambda: validate_application_pins(b" " * 8193, explicit_commit))
     package, nonce, process = APP_PINS["B"]["portable_sha256"], "1234567890abcdef" * 2, 4217
     ready = f"PNREADY1 {package} {process} {nonce} profile index library-open\n".encode("ascii")
     ready_frame(ready, package, process, nonce)
@@ -1103,11 +1180,16 @@ def main():
     for option in ("previous-full", "full", "update", "output"):
         parser.add_argument("--" + option, type=Path)
     parser.add_argument("--commit")
+    parser.add_argument("--application-pins", type=Path,
+                        help="explicit independently prepared internal-test pins; not native proof input")
     args = parser.parse_args()
     if args.self_test:
+        require(args.application_pins is None, "self-test uses immutable historical controls")
         value = self_test()
     else:
         identity(args.commit, 40)
+        if args.application_pins is not None:
+            configure_application_pins(args.application_pins, args.commit)
         if args.signature_inputs:
             require(all((args.previous_full, args.full, args.update, args.output)) and not args.packages,
                     "signature inputs require three exact candidate paths and a new output")

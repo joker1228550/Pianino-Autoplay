@@ -104,16 +104,23 @@ on:
       - "rust/fixtures/p06-*.mid"
       - "rust/fixtures/t08-*.mid"
   workflow_dispatch:
+    inputs:
+      closure:
+        description: 'Run dependent internal lessons, endurance and update acceptance after exact M0'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: pianino-rust3187-native-${{ github.ref }}
+  group: pianino-rust3187-native-${{ github.ref }}-${{ (inputs.closure == true || contains(github.event.head_commit.message || '', '[tz-closure]')) && github.sha || 'normal' }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    outputs:
+      portable_sha256: ${{ steps.batch-pin.outputs.sha256 }}
     runs-on: windows-2022
     timeout-minutes: 35
     env:
@@ -154,6 +161,8 @@ jobs:
       - name: Reject invalid settings-search and text-accessibility evidence before building
         shell: pwsh
         run: |
+          python -B rust/baseline/tools/legacy_recovery_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy recovery inventory controls failed' }
           python -B rust/baseline/tools/settings_search_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Settings-search evidence negative checks failed' }
           python -B rust/baseline/tools/accessibility_text_receipt.py --self-test
@@ -726,6 +735,14 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/manual_feedback_window.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/manual-feedback" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Manual feedback Windows acceptance failed' }
+      - name: Bind this exact verified Portable for dependent acceptance jobs
+        id: batch-pin
+        if: ${{ success() }}
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'reference3187/proof/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'No current verified Portable' }
+          "sha256=$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -826,3 +843,244 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-failure-*.bin
             ${{ runner.temp }}/reference3187/proof/window/p09-report.txt
             ${{ runner.temp }}/reference3187/proof/window/p09-shortcuts.bin
+
+  current-pin:
+    if: ${{ needs.verify.result == 'success' && (inputs.closure == true || contains(github.event.head_commit.message || '', '[tz-closure]')) }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      portable_sha: ${{ steps.bind.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bind the successful same-run native producer artifact
+        id: producer
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=context.runId;
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Missing actual successful M0');
+            const name='windows-piano-proof-'+run_id+'-'+process.env.GITHUB_RUN_ATTEMPT;
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==context.sha||a[0].size_in_bytes<=0) throw Error('Wrong producer artifact');
+            core.setOutput('artifact_id',String(a[0].id));
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-piano-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/current-proof
+      - name: Independently bind the tested PE and stock and window receipts
+        id: bind
+        env:
+          PN_ARTIFACT_ID: ${{ steps.producer.outputs.artifact_id }}
+          PN_EXPECTED_SHA: ${{ needs.verify.outputs.portable_sha256 }}
+        run: |
+          python -B - <<'PY'
+          import json, os, pathlib, shutil, sys
+          sys.path.insert(0, 'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof = root/'current-proof'
+          commit = os.environ['GITHUB_SHA']
+          def one(pattern):
+              paths = [p for p in proof.rglob(pattern) if p.is_file()]
+              if len(paths) != 1:
+                  raise ValueError('Expected exactly one '+pattern)
+              return paths[0]
+          archive = one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          windows = one('portable-stock.json')
+          native = [p for p in proof.rglob('check.json') if p.parent.name == 'portable-zip']
+          if len(native) != 1:
+              raise ValueError('Missing exact extracted Portable proof')
+          receipt = verify(native[0], archive, commit)
+          stock = json.loads(windows.read_text(encoding='utf-8'))
+          sha = receipt['portable']['portable_sha256']
+          if sha != os.environ['PN_EXPECTED_SHA']:
+              raise ValueError('Verified producer hash changed')
+          if not (receipt['passed'] is True and stock['commit'] == commit and stock['portable_sha256'] == sha and
+                  stock['checked_zip'] == stock['checked_folder'] == stock['checked_rust_folder'] == 128 and
+                  stock['overwrite_refused'] is True and stock['tamper_refused'] is True):
+              raise ValueError('Native Portable and stock proof mismatch')
+          out = root/'pinned-portable'
+          out.mkdir()
+          shutil.copyfile(archive, out/archive.name)
+          (out/'binding.json').write_text(json.dumps({'source_commit':commit,'portable_sha256':sha,
+                  'producer_run':int(os.environ['GITHUB_RUN_ID']),'producer_artifact':int(os.environ['PN_ARTIFACT_ID']),
+                  'native_receipt':receipt['receipt_sha256'],'production_acceptance':False}, indent=2)+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('sha256='+sha+'\n')
+          print((out/'binding.json').read_text())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable/
+          if-no-files-found: error
+          retention-days: 14
+
+  current-lessons:
+    needs: current-pin
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - name: Actual 100 lessons on the same tested Portable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import hashlib, os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          if hashlib.sha256(archive.read_bytes()).hexdigest()!=os.environ['PN_EXPECTED_PORTABLE']:
+              raise ValueError('Portable changed')
+          slots=root/'slots'
+          slots.mkdir()
+          stage_portable(archive, slots/'Студия A', os.environ['GITHUB_SHA'])
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact current lesson staging refused' }
+          python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" A "$env:RUNNER_TEMP/current-lessons.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Current Portable lesson gate failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: current-exact-lessons
+          path: ${{ runner.temp }}/current-lessons.json
+          retention-days: 14
+  current-soak:
+    needs: current-pin
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - name: T24/T34 actual 21000 continuous seconds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Soak reader controls failed' }
+          python -B rust/baseline/tools/portable_mixed_soak.py "$env:RUNNER_TEMP/pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip" $env:GITHUB_SHA $env:PN_EXPECTED_PORTABLE "$env:RUNNER_TEMP/soak-result" --seconds 21000
+          if ($LASTEXITCODE -ne 0) { throw 'Unchanged current long resource screen failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: current-exact-soak
+          path: ${{ runner.temp }}/soak-result/
+          retention-days: 14
+  current-soak-readback:
+    if: ${{ always() && needs.current-pin.result == 'success' && needs.current-soak.result != 'skipped' }}
+    needs: [current-pin, current-soak]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-soak
+          path: ${{ runner.temp }}/soak-result
+      - name: Independent unchanged long resource gate
+        run: |
+          python -B rust/baseline/tools/portable_soak_receipt.py --github-long \
+            --source-commit "$GITHUB_SHA" --portable-sha256 "$PN_EXPECTED_PORTABLE" \
+            --archive "$RUNNER_TEMP/pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip" \
+            --evidence "$RUNNER_TEMP/soak-result" --report "$RUNNER_TEMP/current-soak-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: current-exact-soak-readback
+          path: ${{ runner.temp }}/current-soak-readback.json
+          retention-days: 14
+  current-unsigned-update:
+    needs: current-pin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51502837393
+          name: windows-piano-proof-51502837393-1
+          path: ${{ runner.temp }}/previous-proof
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - name: Assemble exact unsigned Full/Update test packets, not a release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t old < <(find "$RUNNER_TEMP/previous-proof" -type f -name Pianino_Studio_3.18.7_Rust_Portable.zip)
+          test "${#old[@]}" -eq 1
+          python -B Release3187Package/rust_candidate.py build \
+            --previous-zip "${old[0]}" --previous-sha "d8d324acde4fdd7f42ded6419d362a7334bcff1cd7c8a937e4f24791f62c4b60" --previous-commit "00b57a92a5b7eb9c01f6c8aec256bc683c4b5aac" \
+            --candidate-zip "$RUNNER_TEMP/pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip" \
+            --candidate-sha "$PN_EXPECTED_PORTABLE" --candidate-commit "$GITHUB_SHA" \
+            --previous-sequence 19 --candidate-sequence 20 --output "$RUNNER_TEMP/unsigned-packets"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-unsigned-test-packets
+          path: ${{ runner.temp }}/unsigned-packets/
+          retention-days: 14
+          if-no-files-found: error
+
+  current-native-update:
+    needs: [current-pin, current-unsigned-update]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/pianino-current-native-update.yml
+    with:
+      portable_sha256: ${{ needs.current-pin.outputs.portable_sha }}

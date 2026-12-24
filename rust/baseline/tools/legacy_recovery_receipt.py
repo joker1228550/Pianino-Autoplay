@@ -271,8 +271,15 @@ def verify_migration(protected, first, receipt):
     native_names = {"native.manifest", "shortcuts.v1", "settings-review.v1", fixture.ARCHIVE,
                     "migration-map.v1", "Music/music.pnlib", "Music/queue.pnq",
                     "Music/" + active["path"], f"Music/{folder}/{active_hash}.info"}
+    # Preserve both historical layouts, but bind the exact inert lease to
+    # the sealed native index hash and to every subsequent working snapshot.
+    library_lease = "Music/music.pnlib.lease"
+    if library_lease in native:
+        require(native[library_lease] == b"", "native library lease is not inert")
+        native_names.add(library_lease)
     require(set(native) == native_names and native["Music/" + active["path"]] == raw["active"],
-            "native fixture membership or active bytes differ")
+            "native fixture membership or active bytes differ: missing="
+            + repr(sorted(native_names - set(native))) + "; added=" + repr(sorted(set(native) - native_names)))
     require(native[f"Music/{folder}/{active_hash}.info"] == active_metadata(),
             "native active sidecar lost its original identity")
     require(fixture.queue(native["Music/queue.pnq"]) == [], "legacy queue activated during migration")
@@ -304,6 +311,8 @@ def verify_migration(protected, first, receipt):
             "candidate source or directory identity differs")
     root_files = {key: value for key, value in native.items() if "/" not in key and key != "native.manifest"}
     music_files = {key: native["Music/" + key] for key in ("music.pnlib", "queue.pnq")}
+    if library_lease in native:
+        music_files["music.pnlib.lease"] = native[library_lease]
     assets = subtree(native, f"Music/{folder}/")
     native_marker = (
         f"PIANINO-NATIVE-LIBRARY-5\nsource={receipt['candidate_sha256']}\ntracks=1\ncollections=0\ndeferred=1\n"
@@ -539,7 +548,7 @@ def _test_library(count, favorite=True):
     return body + sha256(body).digest()
 
 
-def _test_migration():
+def _test_migration(*, durable=False):
     """Validator inputs only: no fabricated claim of companion/UI execution."""
     raw = fixture.sources()
     active, trash = (fixture.SOURCE_NAMES[kind][1] for kind in ("active", "trash"))
@@ -584,7 +593,10 @@ def _test_migration():
               f"Music/pn-import-1-1-0/{active}.autoplay": raw["active"],
               f"Music/pn-import-1-1-0/{active}.info": active_metadata()}
     root_hash = fingerprint({k: v for k, v in native.items() if "/" not in k})
-    music_hash = fingerprint({k: native["Music/" + k] for k in ("music.pnlib", "queue.pnq")})
+    if durable:
+        native["Music/music.pnlib.lease"] = b""
+    music_hash = fingerprint({k[6:]: v for k, v in native.items()
+                              if k.startswith("Music/") and "/" not in k[6:]})
     asset_hash = fingerprint(subtree(native, "Music/pn-import-1-1-0/"))
     marker = (f"PIANINO-NATIVE-LIBRARY-5\nsource={receipt['candidate_sha256']}\ntracks=1\ncollections=0\ndeferred=1\n"
               f"folder=pn-import-1-1-0\nroot.sha256={root_hash}\nindex.sha256={music_hash}\nassets.sha256={asset_hash}\n"
@@ -661,6 +673,31 @@ def self_test():
     # that a Windows process performed the operations. Native CI is separate.
     protected, initial, receipt = _test_migration()
     raw_files = _test_files(protected, initial, receipt)
+    verify_files(_test_zip(raw_files), receipt)
+    new_protected, new_initial, new_receipt = _test_migration(durable=True)
+    new_files = _test_files(new_protected, new_initial, new_receipt)
+    verify_files(_test_zip(new_files), new_receipt)
+    for field, value in (("Music/music.pnlib.lease", b"not inert"),
+                         ("Music/foreign.lease", b"")):
+        changed = copy.deepcopy(new_protected)
+        changed["Native"][field] = value
+        try:
+            verify_migration(changed, new_initial, new_receipt)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted altered native lease")
+    # Rehashing the outer archive must not bypass the sealed index identity.
+    removed = copy.deepcopy(new_protected)
+    removed["Native"].pop("Music/music.pnlib.lease")
+    removed_initial = dict(new_initial)
+    removed_initial.pop(MUSIC + "music.pnlib.lease")
+    try:
+        verify_migration(removed, removed_initial, new_receipt)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("accepted removed sealed lease")
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         data = dict(fixed_evidence(), commit="a" * 40, owner_exe_sha256="b" * 64, bank_sha256="e" * 64,
