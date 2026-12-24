@@ -212,7 +212,11 @@ impl Canvas<'_> {
         let cards = self.layout.settings_cards(p);
         self.label(
             (296, 32, 234),
-            if cards { "Настройки" } else { "Управление" },
+            if cards {
+                "Настройки"
+            } else {
+                "Управление"
+            },
             18,
             700,
             WHITE,
@@ -230,7 +234,11 @@ impl Canvas<'_> {
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
         self.label(
             (275, 90, w - 680),
-            if cards { "Все настройки" } else { GROUPS[p.group] },
+            if cards {
+                "Все настройки"
+            } else {
+                GROUPS[p.group]
+            },
             17,
             700,
             WHITE,

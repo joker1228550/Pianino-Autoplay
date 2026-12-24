@@ -1229,7 +1229,10 @@ impl Builder<'_> {
             };
             let mut n = Node::button(id, name, bounds);
             n.focused = p.focus == key;
-            if let Some(item) = sc::SETTING_DESTINATIONS.iter().find(|item| item.control == key) {
+            if let Some(item) = sc::SETTING_DESTINATIONS
+                .iter()
+                .find(|item| item.control == key)
+            {
                 n.help = item.description.into();
             }
             if key == C::Undo {
