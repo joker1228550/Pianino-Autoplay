@@ -446,6 +446,14 @@ impl Canvas<'_> {
         }
         let fallback = if app.loading.active() {
             "Открываем…"
+        } else if self.layout.sidebar_px > 0 {
+            match app.state {
+                Phase::Playing => "Воспроизведение",
+                Phase::Paused | Phase::CountPaused => "Пауза",
+                Phase::Error => "Ошибка воспроизведения",
+                _ if app.music_link.is_some() => "Композиция открыта · двойной щелчок",
+                _ => "Двойной щелчок — открыть",
+            }
         } else {
             "Двойной щелчок — открыть"
         };

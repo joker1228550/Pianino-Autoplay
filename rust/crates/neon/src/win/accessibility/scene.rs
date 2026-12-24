@@ -19,6 +19,7 @@ mod text_scale_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
+    Workspace(crate::win::workspace::Page),
     Home(usize),
     Transport(usize),
     Volume,
@@ -1236,6 +1237,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
+    if layout.sidebar_px() > 0 {
+        identity.push_str(":workspace");
+    }
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
             identity.push_str(&format!(
@@ -1303,6 +1307,14 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         origin,
     };
     b.add(root, None);
+    if b.layout.sidebar_px() > 0 {
+        for (entry, bounds) in crate::win::workspace::accessible(&b.layout, app) {
+            let mut n = Node::button(entry.page.id(), entry.page.label(), bounds);
+            n.help = entry.description();
+            n.enabled = entry.enabled;
+            b.add(n, Some(Command::Workspace(entry.page)));
+        }
+    }
     match context {
         "home" => b.home(),
         "import" => b.import(),

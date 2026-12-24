@@ -43,6 +43,7 @@ mod update_owner;
 mod updates;
 pub(crate) mod versions;
 mod writing;
+pub(crate) mod workspace;
 use super::{
     canvas,
     hud::Placement,
@@ -1202,7 +1203,11 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
         GetClientRect(hwnd, &mut rect);
         GetDpiForWindow(hwnd)
     };
-    canvas::Layout::new(rect.r, rect.b, dpi)
+    if workspace::enabled(hwnd) {
+        canvas::Layout::workspace(rect.r, rect.b, dpi)
+    } else {
+        canvas::Layout::new(rect.r, rect.b, dpi)
+    }
 }
 fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
@@ -1211,6 +1216,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if motion::route(hwnd, app, msg, wp) {
         return Some(0);
     }
+    let lp = match workspace::pointer(hwnd, app, msg, lp) {
+        Some(value) => value,
+        None => return Some(0),
+    };
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -1702,7 +1711,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             unsafe {
                 let mut paint: Paint = std::mem::zeroed();
                 let dc = BeginPaint(hwnd, &mut paint);
-                if !canvas::paint_tiles(dc, &layout, app, paint.rect) {
+                if layout.sidebar_px() > 0 || !canvas::paint_tiles(dc, &layout, app, paint.rect) {
                     canvas::paint(dc, &layout, app);
                 }
                 EndPaint(hwnd, &paint);
@@ -2270,6 +2279,7 @@ pub fn launch() -> Result<(), String> {
             finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось зарегистрировать окно".into());
         }
+        let workspace = workspace::requested();
         let hwnd = CreateWindowExW(
             0,
             class_name.as_ptr(),
@@ -2277,8 +2287,8 @@ pub fn launch() -> Result<(), String> {
             0x00cf0000,
             i32::MIN,
             0,
-            1160,
-            730,
+            if workspace { 1440 } else { 1160 },
+            if workspace { 810 } else { 730 },
             0,
             0,
             module,
@@ -2288,6 +2298,7 @@ pub fn launch() -> Result<(), String> {
             finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось создать окно".into());
         }
+        workspace::attach(hwnd);
         document::enable(hwnd);
         update_owner::initialize(hwnd);
         let accessible_frame = APP.with(|slot| {
@@ -2350,6 +2361,7 @@ pub fn launch() -> Result<(), String> {
                 }
             }
             sync_updates(hwnd);
+            workspace::sync(hwnd);
         }
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }

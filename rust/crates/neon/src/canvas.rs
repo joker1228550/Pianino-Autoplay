@@ -33,6 +33,7 @@ mod text_layout;
 mod text_scale;
 mod transfer;
 mod versions;
+mod workspace;
 use crate::layer::Dib;
 use crate::shortcuts as sc;
 use crate::{
@@ -123,6 +124,7 @@ fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
     (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 pub struct Layout {
+    sidebar_px: i32,
     width: i32,
     height: i32,
     w: i32,
@@ -177,6 +179,7 @@ impl Layout {
             .min(h as f32 / 500.0)
             .max(0.25);
         Self {
+            sidebar_px: 0,
             width: w,
             height: h,
             w: (w as f32 / scale).round() as i32,
@@ -188,6 +191,34 @@ impl Layout {
             transport_reflow: None,
             source_reflow: None,
         }
+    }
+    pub(crate) fn workspace(w: i32, h: i32, dpi: u32) -> Self {
+        // Keep at least the original 850×500 logical workspace and enough
+        // vertical space for all eleven labelled navigation rows.
+        if w < 1040 || h < 660 {
+            return Self::new(w, h, dpi);
+        }
+        let scale = (dpi as f32 / 96.0)
+            .min(w as f32 / 1038.0)
+            .min(h as f32 / 660.0)
+            .max(0.25);
+        let side = (188.0 * scale).round() as i32;
+        let mut layout = Self::new(w - side, h, dpi);
+        layout.sidebar_px = side;
+        layout.scale = scale;
+        layout.w = ((w - side) as f32 / scale).round() as i32;
+        layout.h = (h as f32 / scale).round() as i32;
+        layout
+    }
+    pub(crate) fn sidebar_px(&self) -> i32 {
+        self.sidebar_px
+    }
+    pub(crate) fn sidebar_layout(&self) -> Self {
+        let mut layout = Self::new(self.width + self.sidebar_px, self.height, 96);
+        layout.scale = self.scale;
+        layout.w = (self.sidebar_px as f32 / self.scale).round() as i32;
+        layout.h = self.h;
+        layout
     }
     pub fn logical_point(&self, x: i32, y: i32) -> (i32, i32) {
         (
@@ -486,11 +517,16 @@ impl Cache {
         let cache = self.0.try_borrow().ok()?;
         let surface = cache.as_ref().filter(|s| {
             s.size == (layout.width, layout.height)
+                && s.sidebar_px == layout.sidebar_px
                 && s.palette == pianino_neon::appearance::system::current()
                 && s.text_scale == layout.text_scale
                 && s.text_scope == layout.text_scope
         })?;
-        surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")?;
+        surface
+            .composite
+            .as_ref()
+            .unwrap_or(&surface.bitmap)
+            .write_frame("PIANINO_CLIENT_FRAME")?;
         if layout.text_scope != 0 && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some() {
             // The geometry/font receipt and both pixel buffers belong to this
             // same synchronous owner-thread capture, before another timer.
@@ -503,6 +539,8 @@ impl Cache {
 struct Surface {
     lights: neon::Lights,
     bitmap: Dib,
+    composite: Option<Dib>,
+    sidebar_px: i32,
     size: (i32, i32),
     letters: Letters,
     palette: Palette,
@@ -524,6 +562,8 @@ impl Surface {
         Some(Self {
             lights: neon::Lights::default(),
             bitmap,
+            composite: None,
+            sidebar_px: 0,
             size,
             letters: Letters::default(),
             palette: pianino_neon::appearance::system::current(),
@@ -542,9 +582,27 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     let mut cache = app.cache.0.borrow_mut();
     if cache
         .as_ref()
-        .is_none_or(|s| s.size != size || s.palette != palette || s.text_scale != layout.text_scale)
+        .is_none_or(|s| {
+            s.size != size
+                || s.sidebar_px != layout.sidebar_px
+                || s.palette != palette
+                || s.text_scale != layout.text_scale
+        })
     {
-        *cache = Surface::new(size);
+        *cache = Surface::new(size).and_then(|mut surface| {
+            surface.sidebar_px = layout.sidebar_px;
+            if layout.sidebar_px > 0 {
+                let composite = Dib::new([size.0 + layout.sidebar_px, size.1]).ok()?;
+                // SAFETY: configure only the private composite memory DC.
+                unsafe {
+                    SelectObject(composite.context(), GetStockObject(8));
+                    SelectObject(composite.context(), GetStockObject(18));
+                    SetBkMode(composite.context(), 1);
+                }
+                surface.composite = Some(composite);
+            }
+            Some(surface)
+        });
     }
     let Some(surface) = cache.as_mut() else {
         return;
@@ -563,11 +621,34 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     };
     c.draw(app, &mut surface.lights);
     c.notification_bell(app);
+    // The sidebar and original workspace render at native pixel density.
+    // The complete composite is also the exact submitted frame for readback.
+    let source = if let Some(composite) = &mut surface.composite {
+        let rail = layout.sidebar_layout();
+        let mut sidebar = Canvas {
+            dc: composite.context(),
+            layout: &rail,
+            bitmap: composite,
+            letters: &mut surface.letters,
+            palette,
+        };
+        sidebar.workspace_navigation(app);
+        let dc = sidebar.dc;
+        // SAFETY: both memory DCs and their backing bitmaps are still owned.
+        if unsafe {
+            BitBlt(dc, layout.sidebar_px, 0, size.0, size.1, surface.bitmap.context(), 0, 0, 0x00cc0020)
+        } == 0 {
+            *cache = None;
+            return;
+        }
+        dc
+    } else {
+        surface.bitmap.context()
+    };
     if let Some(rect) = crate::win::accessibility::focus_rect() {
-        // SAFETY: the UIA focus uses the same physical client rectangle as
-        // hit testing. DrawFocusRect reads this local RECT without retaining it.
+        // SAFETY: this rectangle is in complete physical client coordinates.
         unsafe {
-            DrawFocusRect(c.dc, &rect);
+            DrawFocusRect(source, &rect);
         }
     }
     // SAFETY: the destination and our memory DC remain live during BitBlt.
@@ -576,9 +657,9 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
             target,
             0,
             0,
-            size.0,
+            size.0 + layout.sidebar_px,
             size.1,
-            surface.bitmap.context(),
+            source,
             0,
             0,
             0x00cc0020,

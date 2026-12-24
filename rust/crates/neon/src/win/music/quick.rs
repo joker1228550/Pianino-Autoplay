@@ -281,6 +281,9 @@ impl State {
     pub fn len(&self) -> usize {
         self.rows.len()
     }
+    pub(crate) fn total(&self) -> Option<usize> {
+        self.library().map(|library| library.songs().len())
+    }
     pub fn selected_song(&self) -> Option<&Song> {
         self.library()?.live_song(self.selected?)
     }

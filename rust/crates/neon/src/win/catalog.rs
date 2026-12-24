@@ -541,6 +541,28 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     open_mode(hwnd, app, false);
 }
 
+/// Explicit source route for the persistent navigation. No search or download
+/// is started by opening a section.
+pub(super) fn open_workspace(hwnd: Handle, app: &mut App, source: Option<SourceId>) -> bool {
+    open(hwnd, app);
+    let Some(panel) = app.catalog.as_mut() else {
+        return false;
+    };
+    if panel.busy() || panel.writing() || panel.material.open || panel.queue_draft.is_some() {
+        return false;
+    }
+    if let Some(source) = source {
+        panel.change_tab(1);
+        if panel.query.source != source {
+            panel.switch_source(source);
+        }
+    } else {
+        panel.change_tab(0);
+    }
+    invalidate(hwnd);
+    true
+}
+
 pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if !source::available(app)
         || app.audition.is_some()
