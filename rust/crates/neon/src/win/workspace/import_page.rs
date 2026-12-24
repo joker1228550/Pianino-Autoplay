@@ -574,14 +574,20 @@ fn step_focus(hwnd: Handle, app: &mut App, focus: Action, backwards: bool, tab: 
     let at = slots.iter().position(|&slot| slot == current);
     if tab
         && super::shell_tab_available(app)
-        && at.is_some_and(|i| if backwards { i == 0 } else { i + 1 == slots.len() })
+        && at.is_some_and(|i| {
+            if backwards {
+                i == 0
+            } else {
+                i + 1 == slots.len()
+            }
+        })
         && accessibility::focus_rail(hwnd, app, backwards)
     {
         return;
     }
     let next = at.map_or(if backwards { slots.len() - 1 } else { 0 }, |at| {
-            (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len()
-        });
+        (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len()
+    });
     match slots[next] {
         LandingFocus::Card(card) => {
             app.workspace_import = Some(card);

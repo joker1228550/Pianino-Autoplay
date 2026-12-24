@@ -353,14 +353,7 @@ impl Canvas<'_> {
                 0,
             );
         }
-        self.label(
-            (14, h - 18, w - 28),
-            "Tab · ↑↓ · Enter",
-            10,
-            600,
-            MUTED,
-            0,
-        );
+        self.label((14, h - 18, w - 28), "Tab · ↑↓ · Enter", 10, 600, MUTED, 0);
     }
 
     // Stroke coverage is evaluated directly at the physical pixel centres.

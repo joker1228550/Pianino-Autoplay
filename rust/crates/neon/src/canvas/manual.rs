@@ -2,8 +2,64 @@
 //! at most three rows visible even on the smallest logical client.
 use super::*;
 use crate::manual::Guide;
+use reflow::Rect;
 
 impl Layout {
+    fn manual_panel_geometry(&self) -> (i32, i32, i32) {
+        let small = self.h < 620;
+        let top = if small { 148 } else { 172 };
+        let bottom = self.h - 153;
+        let keyboard = bottom - if small { 85 } else { (self.h / 5).min(155) };
+        (top, keyboard, bottom)
+    }
+
+    fn manual_tiles(&self, count: usize) -> Vec<Rect> {
+        if !(1..=61).contains(&count) {
+            return Vec::new();
+        }
+        let count = count as i32;
+        let rows = (count + 23) / 24;
+        let size = if count <= 10 && self.h >= 620 {
+            62
+        } else if count <= 14 {
+            44
+        } else {
+            30
+        };
+        let (top, ky, _) = self.manual_panel_geometry();
+        let tile = (size - 5).min((ky - top - 34) / rows - 3);
+        let first = top + 29 + (ky - top - 29 - rows * (tile + 3)) / 2;
+        (0..count)
+            .map(|i| {
+                let row = i / 24;
+                let n = (count - 24 * row).min(24);
+                Rect::new(
+                    (self.w - n * size) / 2 + (i % 24) * size + 2,
+                    first + row * (tile + 3),
+                    size - 4,
+                    tile,
+                )
+            })
+            .collect()
+    }
+
+    pub(crate) fn accessible_manual_chord(
+        &self,
+        guide: &Guide,
+    ) -> Vec<(u8, bool, crate::accessibility::Bounds)> {
+        guide
+            .chord()
+            .zip(self.manual_tiles(guide.chord().count()))
+            .map(|((pitch, accepted), r)| {
+                (
+                    pitch,
+                    accepted,
+                    self.accessible_rect(r.x, r.y, r.width, r.height),
+                )
+            })
+            .collect()
+    }
+
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
     }
@@ -146,10 +202,8 @@ impl Canvas<'_> {
             color,
             0,
         );
-        let top = if small { 148 } else { 172 };
-        let bottom = h - 153;
+        let (top, ky, bottom) = self.layout.manual_panel_geometry();
         self.panel(32, top, w - 64, bottom - top, PURPLE);
-        let ky = bottom - if small { 85 } else { (h / 5).min(155) };
         let mut lit = [0u32; 128];
         for pitch in 36..=96 {
             if g.held().contains(pitch) {
@@ -169,16 +223,6 @@ impl Canvas<'_> {
                 1,
             );
         } else {
-            let rows = (keys_count + 23) / 24;
-            let size = if keys_count <= 10 && !small {
-                62
-            } else if keys_count <= 14 {
-                44
-            } else {
-                30
-            };
-            let tile = (size - 5).min((ky - top - 34) / rows - 3);
-            let first = top + 29 + (ky - top - 29 - rows * (tile + 3)) / 2;
             let msg = if keys_count == 1 {
                 "Одна нота".into()
             } else {
@@ -193,24 +237,18 @@ impl Canvas<'_> {
                 MUTED,
                 2,
             );
-            for (i, (pitch, ok)) in g.chord().enumerate() {
-                let row = i as i32 / 24;
-                let n = (keys_count - 24 * row).min(24);
-                let x = (w - n * size) / 2 + (i as i32 % 24) * size + 2;
-                let y = first + row * (tile + 3);
-                self.round(
-                    x,
-                    y,
-                    size - 4,
-                    tile,
-                    (tile / 4).min(11),
+            for ((pitch, ok), r) in g.chord().zip(self.layout.manual_tiles(keys_count as usize)) {
+                self.smooth_role_round(
+                    if ok { Role::Selection } else { Role::Button },
+                    (r.x, r.y, r.width, r.height),
+                    (r.height / 4).min(11),
                     if ok { CYAN } else { 0xe4e9ff },
                 );
-                self.label(
-                    (x, y + tile / 2, size - 4),
+                self.label_as(
+                    if ok { Role::SelectionText } else { Role::ButtonText },
+                    (r.x, r.center_y(), r.width),
                     app.keyboard.label(pitch).unwrap_or(""),
-                    (tile * 3 / 5).clamp(12, 28),
-                    700,
+                    ((r.height * 3 / 5).clamp(12, 28), 700),
                     BG,
                     1,
                 );
@@ -225,5 +263,37 @@ impl Canvas<'_> {
         self.keyboard(kb, &lit, ky, bottom - 14);
         self.legends(kb, ky, bottom - 14, app.keyboard, &lit);
         self.transport(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manual_chord_tiles_fit_full_keyboard_and_never_overlap() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (1920, 1080), (2560, 1440)] {
+            for dpi in [96, 120, 144, 192] {
+                for layout in [Layout::new(w, h, dpi), Layout::workspace(w, h, dpi)] {
+                    let (top, ky, _) = layout.manual_panel_geometry();
+                    for count in 1..=61 {
+                        let tiles = layout.manual_tiles(count);
+                        assert_eq!(tiles.len(), count);
+                        for (i, r) in tiles.iter().enumerate() {
+                            assert!(r.x >= 32 && r.right() <= layout.w - 32);
+                            assert!(r.y >= top + 29 && r.bottom() <= ky);
+                            assert!(r.width > 0 && r.height > 0);
+                            assert!(tiles[i + 1..].iter().all(|b| {
+                                r.right() <= b.x || b.right() <= r.x
+                                    || r.bottom() <= b.y || b.bottom() <= r.y
+                            }));
+                            let physical = layout.accessible_rect(r.x, r.y, r.width, r.height);
+                            assert!(physical.width > 0. && physical.height > 0.);
+                        }
+                    }
+                    assert!(layout.manual_tiles(0).is_empty());
+                }
+            }
+        }
     }
 }

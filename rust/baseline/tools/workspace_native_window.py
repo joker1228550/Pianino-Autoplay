@@ -1025,17 +1025,58 @@ class Proof(NativeProof):
         self.invoke("studio.source")
         self.snapshot("return to ordinary score", lambda n: self.metric(1053) == 0)
         self.invoke("workspace.preview")
+        self.snapshot("manual preview retains the ordinary seek route", lambda n:
+            n.get("studio.seek", {}).get("enabled"))
+        self.client.call("retain ordinary cue", "range", id="studio.seek", number=0.5)
+        self.wait(lambda: self.metric(0) == 22050 and self.metric(979) == 0,
+                  "ordinary player cue before local manual visit")
         self.invoke("workspace.preview.manual")
         local = self.snapshot("original manual guide prepared without starting playback", lambda n:
             self.metric(140) == 0 and self.metric(141) > 0 and self.metric(979) == 0 and
             self.metric(286) == 1 and self.game(100) == 0 and
             n.get("manual.back", {}).get("enabled") and n.get("studio.play", {}).get("enabled"))
         require(local["studio.play"]["name"] == "Начать", "manual Start label differs")
+        pitches = (48, 50, 52, 53, 55, 57, 59, 60)
+        keys = (("8", 9), ("9", 10), ("0", 11), ("Q", 16),
+                ("W", 17), ("E", 18), ("R", 19), ("T", 20))
+        notes = {p: local["manual.note."+str(p)] for p in pitches}
+        require(all(row["control_type"] == 50020 and not row["focusable"] and
+                    row["name"].endswith("ожидается") and 10000 not in row["patterns"]
+                    for row in notes.values()), "chord hints must be read-only physical-key instructions")
         self.capture("workspace-preview-manual-original.png")
+        self.invoke("studio.play")
+        self.wait(lambda: self.metric(979) == 2, "manual guide starts real local worker")
+        self.ui.foreground(self.hwnd)
+        def press(letter, scan):
+            self.ui.message(self.hwnd, 0x100, ord(letter), 1 | (scan << 16))
+            self.ui.message(self.hwnd, 0x101, ord(letter), 1 | (scan << 16) | (1 << 30) | (1 << 31))
+        press(*keys[0])
+        self.snapshot("first manual key acknowledged by actual chord hint", lambda n:
+            self.metric(142) == 1 and self.metric(140) == 0 and
+            n["manual.note.48"]["name"].endswith("сыграна") and
+            n["manual.note.50"]["name"].endswith("ожидается"), transport_phase=2)
+        self.invoke("studio.pause")
+        self.wait(lambda: self.metric(979) == 3, "manual pause")
+        press(*keys[1])
+        require(self.metric(142) == 1, "paused manual guide accepted a note")
+        self.invoke("studio.pause")
+        self.wait(lambda: self.metric(979) == 2, "manual resume")
+        for letter, scan in keys[1:]:
+            press(letter, scan)
+        next_step = self.snapshot("actual chord completes without replaying accepted note", lambda n:
+            self.metric(140) == 1 and self.metric(142) == 8 and
+            all(n["manual.note."+str(p)]["name"].endswith("ожидается") for p in pitches),
+            transport_phase=2)
+        require(all(next_step["manual.note."+str(p)]["runtime_id"] != notes[p]["runtime_id"]
+                    for p in pitches), "previous-step hint retained stale identity")
+        self.capture("workspace-preview-manual-next-chord.png")
         self.invoke("manual.back")
-        self.snapshot("manual Back restores original library player and Preview", lambda n:
+        self.snapshot("manual Back restores exact original cue and Preview", lambda n:
             self.metric(140) == -1 and self.metric(286) == 1 and self.game(100) == 0 and
-            n.get("workspace.preview.manual", {}).get("enabled"))
+            self.metric(0) == 22050 and n.get("workspace.preview.manual", {}).get("enabled"),
+            transport_phase=0)
+        self.client.call("restore original zero cue", "range", id="studio.seek", number=0)
+        self.wait(lambda: self.metric(0) == 0, "ordinary cue reset after explicit user command")
         self.invoke("workspace.preview.back")
         self.snapshot("return to linked Studio from local manual", lambda n:
             self.metric(286) == 1 and n.get("workspace.vocal-file", {}).get("enabled"))

@@ -397,6 +397,22 @@ impl Builder<'_> {
         if let Some(visit) = &self.app.manual {
             let (step, total) = visit.guide.progress();
             let (hits, notes, extra) = visit.guide.counts();
+            let owner = self.app.player.accessibility_owner();
+            for (pitch, accepted, bounds) in self.layout.accessible_manual_chord(&visit.guide) {
+                let key = self.app.keyboard.label(pitch).unwrap_or("—");
+                let mut n = Node::new(
+                    format!("manual.note.{pitch}"),
+                    format!(
+                        "Клавиша {key}, нота MIDI {pitch}: {}",
+                        if accepted { "сыграна" } else { "ожидается" }
+                    ),
+                    Role::Text,
+                    bounds,
+                );
+                n.identity = format!("manual-note:{owner}:{step}");
+                n.help = "Подсказка текущего аккорда; играйте физической клавишей.".into();
+                self.add(n, None);
+            }
             self.status(format!(
                 "Локальная игра: шаг {step} из {total}, сыграно {hits} из {notes}, лишних {extra}."
             ));
