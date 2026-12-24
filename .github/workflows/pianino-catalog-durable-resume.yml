@@ -1,0 +1,125 @@
+name: Pianino T16 T34 retained native completion
+on:
+  push:
+    branches: ['verification/catalog-durable-native-recovery-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retained-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [virtual-p09, short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PN_RETAINED_COMMIT: 'c602e11a7222638eca11ac8b6dfe949f39c4c2db'
+      PN_RETAINED_EXE: 'b5951d553694b9c0293e440d35c17ddd9807da6d01fd825abd9a0f67522220af'
+      PN_RETAINED_WORKER: '6a85c379e6a1c7c769004bb95ae2dfd8ed6c48f117b39a65bba49ef0869c7fe6'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_RETAINED_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51532764266
+          name: catalog-next-page-windows-2022
+          path: ${{ runner.temp }}/catalog-retained
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51502837393
+          name: windows-piano-proof-51502837393-1
+          path: ${{ runner.temp }}/previous-proof
+      - name: Verify the exact retained binaries, original PASS receipts and pinned bank
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PN_RETAINED_COMMIT"
+          python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os, zipfile
+          root = Path(os.environ["RUNNER_TEMP"])
+          proof = root / "catalog-retained/catalog-native/proof"
+          digest = lambda path: sha256(path.read_bytes()).hexdigest()
+          pins = json.loads((proof / "inputs.json").read_text(encoding="utf-8-sig"))
+          commit = os.environ["PN_RETAINED_COMMIT"]
+          exe = os.environ["PN_RETAINED_EXE"]
+          worker = os.environ["PN_RETAINED_WORKER"]
+          assert pins["commit"] == commit and pins["exe_sha256"] == exe and pins["worker_sha256"] == worker
+          binary = proof / "bin"
+          expected = { "pianino-neon.exe": exe, "pianino-profile.exe": worker, "WebView2Loader.dll": pins["loader_sha256"], **{"fonts/" + k: v for k,v in pins["fonts"].items()} }
+          assert {p.relative_to(binary).as_posix() for p in binary.rglob("*") if p.is_file()} == set(expected)
+          assert all(not (binary / name).is_symlink() and digest(binary / name) == value for name,value in expected.items())
+          assert digest(Path("rust/fixtures/neon-etude.mid")) == pins["midi_sha256"]
+          for path in (proof / "download/window-check.json", proof / "window/prefetch/check.json"):
+              receipt = json.loads(path.read_text(encoding="utf-8-sig"))
+              assert receipt["commit"] == commit and receipt["exe_sha256"] == exe and receipt["passed"] is True
+          prior = list((root / "previous-proof").rglob("Pianino_Studio_3.18.7_Rust_Portable.zip"))
+          assert len(prior) == 1
+          assert digest(prior[0]) == "d8d324acde4fdd7f42ded6419d362a7334bcff1cd7c8a937e4f24791f62c4b60"
+          with zipfile.ZipFile(prior[0]) as z:
+              assert z.testzip() is None
+              files = [n for n in z.namelist() if Path(n).name == "piano.bin"]
+              assert len(files) == 1
+              bank = z.read(files[0])
+          assert sha256(bank).hexdigest() == pins["bank_sha256"] == "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+          (binary / "piano.bin").write_bytes(bank)
+          print("EXACT_RETAINED_CATALOG_BINARY_AND_BANK_PASS", commit, exe)
+          PY
+          python -B rust/baseline/tools/catalog_download_receipt.py "$RUNNER_TEMP/catalog-retained/catalog-native/proof/download/window-check.json" --allow-scoped
+      - name: Complete only Virtual Piano and P09 native routes that did not run
+        if: matrix.route == 'virtual-p09'
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = $env:PN_RETAINED_COMMIT
+          $proof = Join-Path $env:RUNNER_TEMP 'catalog-retained/catalog-native/proof'
+          $out = Join-Path $env:RUNNER_TEMP 'completed-native'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $bin = Join-Path $proof 'bin'
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir "$out/virtual" -CatalogVirtualDownloadOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Native Virtual Piano route refused' }
+          python -B rust/baseline/tools/catalog_virtual_download_receipt.py "$out/virtual/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Virtual Piano receipt refused' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir "$out/p09" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'P09 shared writer regression' }
+          python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); r=json.loads(p.read_text(encoding='utf-8-sig')); assert r['commit']==sys.argv[2] and r['exe_sha256']==sys.argv[3]; print(json.dumps(verify_native_receipt(r,p.parent,allow_scoped=True),sort_keys=True))" "$out/p09/window-check.json" $env:PN_RETAINED_COMMIT $env:PN_RETAINED_EXE
+          if ($LASTEXITCODE -ne 0) { throw 'Independent P09 receipt refused' }
+      - name: Complete unchanged strict T34 screen on retained executable
+        if: matrix.route != 'virtual-p09'
+        shell: bash
+        run: |
+          set -uo pipefail
+          bin="$RUNNER_TEMP/catalog-retained/catalog-native/proof/bin"
+          out="$RUNNER_TEMP/completed-native"
+          mkdir -p "$out"
+          opts=()
+          if [ "${{ matrix.route }}" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$out" "$PN_RETAINED_COMMIT" "${opts[@]}"
+          native=$?
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$out/diagnostic-export" "$PN_RETAINED_COMMIT" "$bin/pianino-neon.exe" "${opts[@]}"
+          receipt=$?
+          if [ "$receipt" != 0 ]; then
+            python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$out/diagnostic-export" "$PN_RETAINED_COMMIT" "$bin/pianino-neon.exe" "${opts[@]}" --diagnose
+          fi
+          test "$native" = 0 && test "$receipt" = 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-catalog-${{ matrix.route }}
+          path: ${{ runner.temp }}/completed-native/**
+          retention-days: 14

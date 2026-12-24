@@ -85,10 +85,18 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
           $bin = (Resolve-Path 'rust/target/release').Path
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
-          ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/download" -CatalogDownloadOnly
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/download" -CatalogDownloadOnly
           if ($LASTEXITCODE -ne 0) { throw 'Native catalog download route incomplete' }
-          ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09" -P09Only
+          python -B rust/baseline/tools/catalog_download_receipt.py "$root/proof/download/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Independent catalog download receipt refused' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/virtual" -CatalogVirtualDownloadOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Native Virtual Piano download route incomplete' }
+          python -B rust/baseline/tools/catalog_virtual_download_receipt.py "$root/proof/virtual/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Virtual Piano download receipt refused' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09" -P09Only
           if ($LASTEXITCODE -ne 0) { throw 'P09 shared writer regression' }
+          python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); print(json.dumps(verify_native_receipt(json.loads(p.read_text(encoding='utf-8-sig')),p.parent,allow_scoped=True),sort_keys=True))" "$root/proof/p09/window-check.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent P09 receipt refused' }
       - name: Original strict fifty and thousand cycle screens on the same executable
         if: runner.os == 'Windows'
         shell: pwsh
