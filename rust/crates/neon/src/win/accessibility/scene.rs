@@ -266,7 +266,8 @@ impl Builder<'_> {
                 "Адаптация Majestic",
                 self.layout.accessible_game_entry(self.app),
             );
-            n.help = "Сравнение и адаптация партии для Majestic. Режим игры и вокал — в плейлисте".into();
+            n.help = "Сравнение и адаптация партии для Majestic. Режим игры и вокал — в плейлисте"
+                .into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
         }

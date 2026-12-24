@@ -297,7 +297,12 @@ impl Canvas<'_> {
             for (index, (cmd, r)) in l.more.into_iter().enumerate() {
                 let enabled = p.enabled(cmd, app.loading.active());
                 if p.menu_cursor == index {
-                    self.smooth_role_round(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
+                    self.smooth_role_round(
+                        Role::Selection,
+                        (r.x, r.y, r.width, r.height),
+                        4,
+                        0x31445e,
+                    );
                 }
                 self.label(
                     (r.x + 8, r.center_y(), r.width - 16),
@@ -466,20 +471,34 @@ mod tests {
 
     #[test]
     fn search_and_performance_are_first_level_actions_at_supported_scales() {
-        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1920, 1080), (2560, 1440)] {
+        for (w, h) in [
+            (850, 500),
+            (880, 520),
+            (1280, 720),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
             for dpi in [96, 120, 144, 168, 192, 240] {
                 let l = Layout::new(w, h, dpi);
                 let q = Quick::new(&l);
                 assert!(q.row_count > 0);
                 assert!(q.actions.iter().any(|(cmd, _)| *cmd == Command::Search));
-                assert!(q.actions.iter().any(|(cmd, _)| *cmd == Command::Performance));
+                assert!(
+                    q.actions
+                        .iter()
+                        .any(|(cmd, _)| *cmd == Command::Performance)
+                );
                 for (i, (_, r)) in q.actions.iter().enumerate() {
                     assert!(q.panel.contains(r.x, r.y));
                     assert!(q.panel.contains(r.right() - 1, r.bottom() - 1));
                     assert!(r.bottom() <= q.rows_at);
                     for (_, other) in &q.actions[i + 1..] {
-                        assert!(r.right() <= other.x || other.right() <= r.x
-                            || r.bottom() <= other.y || other.bottom() <= r.y);
+                        assert!(
+                            r.right() <= other.x
+                                || other.right() <= r.x
+                                || r.bottom() <= other.y
+                                || other.bottom() <= r.y
+                        );
                     }
                 }
                 let last = q.row(q.row_count - 1);
