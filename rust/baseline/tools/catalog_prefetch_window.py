@@ -34,7 +34,14 @@ class Proof(NativeProof):
         require(self.ui.message(self.hwnd, 0x8164, key) == 1, f"catalog action {key}")
 
     def observe_catalog(self, step, **expected):
-        self.wait(lambda: all(self.catalog(int(k[1:])) == v for k,v in expected.items()), step, 12)
+        try:
+            self.wait(lambda: all(self.catalog(int(k[1:])) == v for k,v in expected.items()), step, 12)
+        except Exception:
+            self.evidence["failed_step"] = step
+            self.evidence["expected"] = expected
+            self.evidence["actual"] = {str(k): self.catalog(k) for k in KEYS}
+            print(json.dumps(self.evidence, sort_keys=True), flush=True)
+            raise
         values = {str(k): self.catalog(k) for k in KEYS}
         require(all(values[k[1:]] == v for k,v in expected.items()), "native observation changed")
         self.evidence["observations"].append(dict(step=step, values=values))
@@ -77,23 +84,25 @@ class Proof(NativeProof):
         self.observe_catalog("passive-admitted", k88=0,k89=2,k94=1,k95=1,k39=318702,k92=1,k3=0,k5=1)
         time.sleep(.9)
         self.observe_catalog("no-chain", k94=1,k89=2,k95=1,k92=1,k39=318702,k93=1)
+        # History is keyed by search, not page; explicit navigation updates
+        # that one entry, while passive prefetch never changes it.
         self.act(10)
-        self.observe_catalog("cached-page2", k92=2,k39=318703,k3=0,k91=1,k93=1,k5=2)
+        self.observe_catalog("cached-page2", k92=2,k39=318703,k3=0,k91=1,k93=1,k5=1)
         self.capture("catalog-page2.png")
         self.observe_catalog("passive-third-running", k88=1,k94=2,k92=2,k3=0)
         self.act(10)
-        self.observe_catalog("promoted-page3", k92=3,k39=318704,k3=0,k93=1,k94=2,k95=1,k96=1,k5=3)
+        self.observe_catalog("promoted-page3", k92=3,k39=318704,k3=0,k93=1,k94=2,k95=1,k96=1,k5=1)
         self.capture("catalog-page3.png")
         self.act(11)
-        self.observe_catalog("cached-return", k92=2,k39=318703,k91=1,k93=1)
+        self.observe_catalog("cached-return", k92=2,k39=318703,k91=1,k93=1,k5=1)
         self.act(19)
         self.ui.message(self.hwnd,0x102,ord("x"),1)
         self.act(6)
-        self.observe_catalog("new-query", k92=1,k39=318701,k93=2,k3=0,k5=4,k89=4)
+        self.observe_catalog("new-query", k92=1,k39=318701,k93=2,k3=0,k5=2,k89=4)
         self.observe_catalog("passive-new-running", k88=1,k94=3,k92=1,k3=0)
         self.act(19)
         self.ui.message(self.hwnd,0x102,ord("y"),1)
-        self.observe_catalog("cancelled-joined", k88=0,k90=0,k89=4,k94=3,k95=1,k93=2,k96=1,k5=4,k92=1,k39=318701,k3=0)
+        self.observe_catalog("cancelled-joined", k88=0,k90=0,k89=4,k94=3,k95=1,k93=2,k96=1,k5=2,k92=1,k39=318701,k3=0)
         require(self.doc()==initial and self.metric(43)==initial_player==0, "catalog changed active studio/audio")
         self.evidence["document_preserved"]=True
         self.evidence["studio_sha256"]=initial
@@ -117,11 +126,13 @@ def main():
     proof=Proof(a.exe,a.bank,a.midi,a.output,a.commit)
     try:
         with tempfile.TemporaryDirectory(prefix="pn-native-prefetch-") as tmp:
-            proof.run_catalog(Path(tmp))
+            try:
+                proof.run_catalog(Path(tmp))
+            finally:
+                if proof.process is not None and proof.process.poll() is None:
+                    proof.process.kill()
+                    proof.process.wait(timeout=10)
     finally:
-        if proof.process is not None and proof.process.poll() is None:
-            proof.process.kill()
-            proof.process.wait(timeout=10)
         (proof.output/"check.json").write_text(json.dumps(proof.evidence,indent=2)+"\n",encoding="utf-8")
 
 

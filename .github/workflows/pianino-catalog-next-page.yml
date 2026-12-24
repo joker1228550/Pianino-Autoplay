@@ -4,6 +4,7 @@ on:
     branches: ['verification/catalog-native-adjacent-current-20261224']
     paths:
       - 'rust/crates/neon/src/catalog/**'
+      - 'rust/baseline/tools/catalog_prefetch_window.py'
       - 'rust/crates/neon/src/win/catalog.rs'
       - 'rust/crates/neon/src/win/catalog/**'
       - '.github/workflows/pianino-catalog-next-page.yml'

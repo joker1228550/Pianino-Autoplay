@@ -675,6 +675,7 @@ fn adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation() {
     assert!(session.restore_cached(next.query.clone(), 106).unwrap());
     assert_eq!(session.view().page, Some(prefetched));
     assert_eq!(session.view().cache_age_ms, Some(2));
+    assert_eq!(session.history().entries(), &[next.query.clone()]);
     let third = session.begin_prefetch(107).unwrap();
     assert_eq!(third.query.page, 3);
     assert!(third.generation > first.generation);
@@ -769,6 +770,7 @@ fn explicit_next_promotes_only_the_exact_live_prefetch_generation() {
     assert!(visible.generation > next.generation);
     assert_eq!(visible.query, next.query);
     assert!(session.view().loading);
+    assert_eq!(session.history().entries(), &[visible.query.clone()]);
     assert!(!session.accept_prefetch(&next, Ok(page(&next.query, &[3])), 15));
     assert!(
         !session
