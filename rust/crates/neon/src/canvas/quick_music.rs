@@ -18,7 +18,7 @@ impl Quick {
     fn new(l: &Layout) -> Self {
         let width = if l.w < 1050 { 210 } else { 242 };
         let x = l.w - 32 - width;
-        let y = if l.h < 680 { 199 } else { 220 };
+        let y = if l.h < 680 { 199 } else { 220 } + if l.modern() && l.h >= 620 { 44 } else { 0 };
         let bottom = l.h - 164;
         let rows_at = y + 84;
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);

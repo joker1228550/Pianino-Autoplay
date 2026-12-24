@@ -79,6 +79,72 @@ impl Page {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StudioAction {
+    Automatic,
+    Window,
+    Vocal,
+    Manual,
+}
+impl StudioAction {
+    pub(crate) const ALL: [Self; 4] = [
+        Self::Automatic,
+        Self::Window,
+        Self::Vocal,
+        Self::Manual,
+    ];
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Automatic => "Автоматический",
+            Self::Window => "Выбрать окно игры",
+            Self::Vocal => "Акапелла и звук",
+            Self::Manual => "Ручной",
+        }
+    }
+
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Automatic => "workspace.auto",
+            Self::Window => "workspace.window",
+            Self::Vocal => "workspace.vocal",
+            Self::Manual => "workspace.manual",
+        }
+    }
+
+    pub(crate) fn help(self) -> &'static str {
+        match self {
+            Self::Automatic => "Настроить автоматическое исполнение, без запуска",
+            Self::Window => "Подготовить выбор игрового окна, без запуска",
+            Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
+            Self::Manual => "Настроить ручное исполнение с непрерывным вокалом, без запуска",
+        }
+    }
+}
+
+pub(crate) fn studio_action_visible(app: &App) -> bool {
+    music::quick::visible(app)
+}
+
+pub(crate) fn studio_action_enabled(app: &App) -> bool {
+    base(app) && !app.book.is_home() && app.audition.is_none()
+}
+
+pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) -> bool {
+    if !enabled(hwnd) || !studio_action_visible(app) || !studio_action_enabled(app) {
+        return false;
+    }
+    accessibility::product_focus();
+    let result = game::open_workspace(hwnd, app, command);
+    if let Err(error) = result {
+        app.hud_error = Some(error.into());
+        invalidate(hwnd);
+        false
+    } else {
+        true
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Tone {
     Neutral,
     Active,
@@ -461,12 +527,28 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
         return None;
     }
     let x = (x - side).clamp(i16::MIN as i32, i16::MAX as i32);
-    Some((lp & !0xffff) | isize::from(x as i16 as u16))
+    Some(pack_x(lp, x))
+}
+
+fn pack_x(lp: isize, x: i32) -> isize {
+    (lp & !0xffff) | ((x as i16 as isize) & 0xffff)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn client_and_screen_offsets_preserve_signed_message_coordinates() {
+        for y in [-32768i16, -1024, 0, 720, 32767] {
+            for x in [-32768i32, -188, -1, 0, 850, 32767] {
+                let lp = (isize::from(y) & 0xffff) << 16;
+                let packed = pack_x(lp, x);
+                assert_eq!(packed as i16 as i32, x);
+                assert_eq!((packed >> 16) as i16, y);
+            }
+        }
+    }
+
     #[test]
     fn navigation_has_eleven_unique_targets_and_real_phase_labels() {
         let mut ids = std::collections::BTreeSet::new();

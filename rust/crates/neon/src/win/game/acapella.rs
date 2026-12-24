@@ -2,6 +2,7 @@
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
 mod controls;
+mod picker;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
@@ -11,7 +12,7 @@ use pianino_neon::acapella::{
     live::{self, Snapshot},
     midi_only::MidiCommands,
     midi_only_live as notes,
-    profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction, key_label},
     receipt,
     recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
@@ -69,7 +70,20 @@ pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
 pub const ARM_MIDI: usize = 0x950;
+pub const MODE_AUTO: usize = 0x951;
+pub const MODE_CONTINUOUS: usize = 0x952;
+pub const MODE_CHORDS: usize = 0x953;
 pub const BACK: usize = 27;
+const VOICE_CHOICES: [u16; 17] = [0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049, 0xe04f, 0xe051, 0xe052];
+
+fn mode_for(key: usize) -> Option<Mode> {
+    match key {
+        MODE_AUTO => Some(Mode::Automatic),
+        MODE_CONTINUOUS => Some(Mode::Continuous),
+        MODE_CHORDS => Some(Mode::Chords),
+        _ => None,
+    }
+}
 const PENDING_HINT: &str =
     "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.";
 
@@ -104,6 +118,13 @@ const FOCUS: &[usize] = &[
     SHOW_CALIBRATION,
     SHOW_LIVE,
     BACK,
+];
+const MODERN_FOCUS: &[usize] = &[
+    MODE_AUTO, MODE_CONTINUOUS, MODE_CHORDS, ATTACH, RELOCATE, REMOVE, ENABLED,
+    VOLUME_DOWN, VOLUME_UP, OFFSET_DOWN, OFFSET_STEP, OFFSET_UP, NORMALIZE,
+    SHOW_TRACKS, ANALYZE, VOCAL, REFRESH, MONITOR, VOICE, INTERACTION, AUTO_E,
+    TARGET, CABLE_TEST, SAVE_TRACK, SAVE_PROFILE, PREVIEW, PREVIEW_STOP,
+    SEEK_BACK, SEEK_FORWARD, SHOW_CALIBRATION, SHOW_LIVE, BACK,
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
 const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
@@ -142,6 +163,14 @@ impl Page {
         }
     }
 
+    pub(crate) fn order(self, modern: bool) -> &'static [usize] {
+        if self == Self::Settings && modern {
+            MODERN_FOCUS
+        } else {
+            self.focus_order()
+        }
+    }
+
     pub(crate) fn focus_order(self) -> &'static [usize] {
         match self {
             Self::Settings => FOCUS,
@@ -166,6 +195,7 @@ enum ControlMode {
 
 #[derive(Clone, Copy)]
 struct Controls {
+    modern: bool,
     page: Page,
     mode: ControlMode,
     track: bool,
@@ -185,7 +215,7 @@ impl Controls {
     }
 
     fn enabled(self, key: usize) -> bool {
-        if !self.page.focus_order().contains(&key) {
+        if !self.page.order(self.modern).contains(&key) {
             return false;
         }
         match self.mode {
@@ -202,7 +232,7 @@ impl Controls {
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
                 ARM_MIDI => true,
-                SHOW_CALIBRATION | MODE | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
+                SHOW_CALIBRATION | MODE | MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
                 | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
                 | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
                 | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
@@ -235,7 +265,7 @@ impl Controls {
             Some(current)
         } else {
             self.page
-                .focus_order()
+                .order(self.modern)
                 .iter()
                 .copied()
                 .find(|&key| self.enabled(key))
@@ -243,7 +273,7 @@ impl Controls {
     }
 
     fn next(self, current: usize, reverse: bool) -> Option<usize> {
-        let order = self.page.focus_order();
+        let order = self.page.order(self.modern);
         let first = order.iter().position(|&key| key == current);
         let step = if reverse { order.len() - 1 } else { 1 };
         let start = first.map_or(if reverse { order.len() - 1 } else { 0 }, |i| {
@@ -296,6 +326,7 @@ impl WindowClose {
 }
 
 pub struct Panel {
+    modern: bool,
     pub(crate) ui_owner: u64,
     pub title: String,
     pub profile: Profile,
@@ -345,6 +376,7 @@ impl Panel {
         review: Arc<pianino_assist::majestic::Review>,
         mapping: keys::Mapping,
         ordinary_shortcuts: [u16; 3],
+        modern: bool,
     ) -> Result<Self, &'static str> {
         let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let root = music::directory(ci)
@@ -360,6 +392,7 @@ impl Panel {
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
         Ok(Self {
+            modern,
             ui_owner: PANEL_OWNER.fetch_add(1, Ordering::Relaxed),
             title,
             profile: saved_profile.clone().unwrap_or_default(),
@@ -493,6 +526,7 @@ impl Panel {
             ControlMode::Idle
         };
         Controls {
+            modern: self.modern,
             page: self.page,
             mode,
             track: self.binding.is_some(),
@@ -502,6 +536,18 @@ impl Panel {
             access: self.vocal_access,
             recovery_attention: self.recovery_state != RecoveryState::Ready,
         }
+    }
+
+    pub(crate) fn modern(&self) -> bool {
+        self.modern
+    }
+
+    pub(crate) fn selected_mode(&self, key: usize) -> bool {
+        mode_for(key) == Some(self.profile.mode)
+    }
+
+    pub(crate) fn has_target(&self) -> bool {
+        self.target.is_some()
     }
 
     pub fn button_enabled(&self, key: usize) -> bool {
@@ -753,7 +799,7 @@ impl Panel {
         false
     }
 
-    fn select_target(&mut self, ci: bool) -> Result<(), String> {
+    fn select_target(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
         if ci {
             return Err("Реальные окна не выбираются в автоматическом тесте.".into());
         }
@@ -762,11 +808,16 @@ impl Panel {
             self.target = None;
             return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
         }
-        let index = self
-            .target
-            .as_ref()
-            .and_then(|old| rows.iter().position(|row| row.same_window(old)))
-            .map_or(0, |i| (i + 1) % rows.len());
+        let current = self.target.as_ref().and_then(|old| rows.iter().position(|row| row.same_window(old)));
+        let index = if self.modern {
+            let labels = rows.iter().map(Selection::label).collect::<Vec<_>>();
+            let Some(index) = picker::choose(hwnd, &labels, current)? else {
+                return Ok(());
+            };
+            index
+        } else {
+            current.map_or(0, |i| (i + 1) % rows.len())
+        };
         self.target = Some(rows[index].clone());
         self.notice(
             format!(
@@ -1387,11 +1438,58 @@ impl Panel {
         Err("Нет другого допустимого аудиовыхода.".into())
     }
 
+    fn choose_output(&mut self, hwnd: Handle, monitor: bool) -> Result<(), String> {
+        let outputs = self.outputs.as_ref().ok_or("Обновите список аудиоустройств.")?;
+        let current = if monitor { &self.profile.monitor } else { &self.profile.vocal };
+        let mut choices = vec![(None, if monitor { "Без локального монитора".to_owned() } else { "Не выбран".to_owned() })];
+        choices.extend(outputs.iter().map(|(id, name)| (Some(id.clone()), name.clone())));
+        // Validate every choice against the same existing profile rules.
+        // Do not silently replace the other route or accept a conflict.
+        let mut valid = Vec::new();
+        for (id, name) in choices {
+            let mut profile = self.profile.clone();
+            let reset = if monitor {
+                profile.monitor = id.clone();
+                profile.validate(&[]).map(|()| false)
+            } else {
+                profile.set_vocal(id.clone())
+            };
+            if let Ok(reset) = reset {
+                valid.push((id, name, profile, reset));
+            }
+        }
+        let labels = valid.iter().map(|(_, label, _, _)| label.clone()).collect::<Vec<_>>();
+        let selected = valid.iter().position(|(id, _, _, _)| id == current);
+        let Some(index) = picker::choose(hwnd, &labels, selected)? else {
+            return Ok(());
+        };
+        let (_, _, profile, reset) = valid.swap_remove(index);
+        self.profile = profile;
+        if reset {
+            self.notice("Выход изменён · поправка сброшена. Проверьте синхронизацию.", false);
+        }
+        Ok(())
+    }
+
+    fn choose_voice(&mut self, hwnd: Handle) -> Result<(), String> {
+        let mut profiles = Vec::new();
+        for code in VOICE_CHOICES {
+            let key = PhysicalKey(code);
+            let mut draft = self.profile.clone();
+            if draft.set_voice(key, &[]).is_ok() {
+                profiles.push((key, draft));
+            }
+        }
+        let labels = profiles.iter().map(|(key, _)| key_label(*key)).collect::<Vec<_>>();
+        let current = profiles.iter().position(|(key, _)| *key == self.profile.config.voice.physical());
+        if let Some(index) = picker::choose(hwnd, &labels, current)? {
+            self.profile = profiles.swap_remove(index).1;
+        }
+        Ok(())
+    }
+
     fn cycle_voice(&mut self) -> Result<(), String> {
-        let keys = [
-            0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049,
-            0xe04f, 0xe051, 0xe052,
-        ];
+        let keys = VOICE_CHOICES;
         let start = keys
             .iter()
             .position(|&k| k == self.profile.config.voice.physical().0)
@@ -1451,6 +1549,7 @@ impl Panel {
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
+            TARGET if self.modern => self.select_target(hwnd, ci)?,
             TARGET => self.action(hwnd, ci, SHOW_LIVE)?,
             CABLE_TEST => {
                 if ci {
@@ -1674,6 +1773,17 @@ impl Panel {
                 self.profile.mode = self.profile.mode.next();
                 self.notice(self.mode_hint(), false);
             }
+            MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS => {
+                self.profile.mode = mode_for(command).expect("known explicit mode");
+                self.notice(self.mode_hint(), false);
+            }
+            VOCAL | MONITOR if self.modern && !ci => {
+                if self.outputs.is_none() {
+                    self.action(hwnd, ci, REFRESH)?;
+                } else {
+                    self.choose_output(hwnd, command == MONITOR)?;
+                }
+            }
             VOCAL => self.cycle_output(false)?,
             MONITOR => self.cycle_output(true)?,
             REFRESH => {
@@ -1687,11 +1797,16 @@ impl Panel {
                 })?;
             }
             VOICE => {
-                self.cycle_voice()?;
-                self.notice(
-                    "Повторное нажатие меняет клавишу. Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
-                    false,
-                );
+                if self.modern && !ci {
+                    self.choose_voice(hwnd)?;
+                    self.notice("Назначьте эту же клавишу голосового чата в игре и сохраните профиль.", false);
+                } else {
+                    self.cycle_voice()?;
+                    self.notice(
+                        "Повторное нажатие меняет клавишу. Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                        false,
+                    );
+                }
             }
             INTERACTION => {
                 self.profile.cycle_interaction(&[])?;
@@ -1818,7 +1933,7 @@ impl Panel {
                     self.show_settings(SHOW_LIVE);
                     Ok(())
                 }
-                TARGET => self.select_target(ci),
+                TARGET => self.select_target(hwnd, ci),
                 ARM => self.recover_or_arm(hwnd, ci, false),
                 ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
@@ -1840,7 +1955,7 @@ impl Panel {
                 SEEK_FORWARD => job.seek_by(5 * i64::from(pianino_preview::RATE)),
                 _ => {}
             }
-            if FOCUS.contains(&command) {
+            if self.page.order(self.modern).contains(&command) {
                 self.focus = command;
             }
             return false;
@@ -1851,7 +1966,7 @@ impl Panel {
             }
             return true;
         }
-        if !FOCUS.contains(&command) {
+        if !self.page.order(self.modern).contains(&command) {
             return false;
         }
         self.focus = command;
@@ -1983,6 +2098,7 @@ mod control_tests {
     #[test]
     fn controls_match_session_ownership_and_skip_unavailable_actions() {
         let mut c = Controls {
+            modern: false,
             page: Page::Settings,
             mode: ControlMode::Idle,
             track: false,
@@ -2061,6 +2177,7 @@ mod control_tests {
     #[test]
     fn unreadable_vocal_records_cannot_block_midi_or_authorize_a_vocal_save() {
         let mut controls = Controls {
+            modern: false,
             page: Page::Settings,
             mode: ControlMode::Idle,
             track: false,
@@ -2104,8 +2221,47 @@ mod control_tests {
     }
 
     #[test]
+    fn direct_settings_controls_obey_the_same_owner_guards() {
+        let mut c = Controls {
+            modern: true,
+            page: Page::Settings,
+            mode: ControlMode::Idle,
+            track: false,
+            cue: false,
+            tracks: 0,
+            saved_receipt: false,
+            access: Access::default(),
+            recovery_attention: false,
+        };
+        for key in [MODE_AUTO, MODE_CONTINUOUS, MODE_CHORDS, TARGET, CABLE_TEST] {
+            assert!(c.enabled(key));
+        }
+        assert!(!c.enabled(MODE));
+        assert!(!c.enabled(COMMAND_START));
+        assert_eq!(mode_for(MODE_AUTO), Some(Mode::Automatic));
+        assert_eq!(mode_for(MODE_CONTINUOUS), Some(Mode::Continuous));
+        assert_eq!(mode_for(MODE_CHORDS), Some(Mode::Chords));
+        c.access.profile_issue = Some("invalid profile");
+        assert!(!c.enabled(MODE_AUTO));
+        assert!(!c.enabled(CABLE_TEST));
+        assert!(c.enabled(TARGET));
+        c.access = Access::default();
+        for state in [ControlMode::Checking, ControlMode::Preview, ControlMode::Live, ControlMode::Closing, ControlMode::Locked] {
+            c.mode = state;
+            assert!(!c.enabled(MODE_AUTO));
+            assert!(!c.enabled(TARGET));
+            assert!(!c.enabled(CABLE_TEST));
+        }
+        c.mode = ControlMode::CableTest;
+        assert!(c.enabled(CABLE_TEST));
+        assert!(c.enabled(BACK));
+        assert!(!c.enabled(TARGET));
+    }
+
+    #[test]
     fn navigation_commands_only_change_pages_when_no_work_owns_the_panel() {
         let mut controls = Controls {
+            modern: false,
             page: Page::Settings,
             mode: ControlMode::Idle,
             track: false,

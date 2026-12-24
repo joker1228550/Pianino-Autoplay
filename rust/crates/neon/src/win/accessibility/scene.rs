@@ -20,6 +20,7 @@ mod text_scale_scene;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
     Workspace(crate::win::workspace::Page),
+    WorkspaceStudio(crate::win::workspace::StudioAction),
     Home(usize),
     Transport(usize),
     Volume,
@@ -247,6 +248,12 @@ impl Builder<'_> {
             self.add(n, Some(Command::Seek));
         }
         self.compact();
+        for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
+            let mut n = Node::button(action.id(), action.label(), bounds);
+            n.enabled = crate::win::workspace::studio_action_enabled(self.app);
+            n.help = action.help().into();
+            self.add(n, Some(Command::WorkspaceStudio(action)));
+        }
         if self.app.practice.is_none() && self.app.manual.is_none() {
             for (key, bounds, name) in self.layout.accessible_entries(self.app) {
                 let id = [
@@ -1397,6 +1404,14 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
         MODE => return ("mode", format!("Режим: {}", p.profile.mode.label())),
+        MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS => {
+            let (id, label) = match key {
+                MODE_AUTO => ("mode-auto", "Автоматический"),
+                MODE_CONTINUOUS => ("mode-manual", "Ручной, непрерывный вокал"),
+                _ => ("mode-chords", "Ручной, вокал по аккордам"),
+            };
+            return (id, if p.selected_mode(key) { format!("{label} · выбран") } else { label.into() });
+        }
         VOCAL => {
             return (
                 "vocal",
@@ -1457,7 +1472,7 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         SEEK_BACK => ("seek-back", "Назад на пять секунд"),
         SEEK_FORWARD => ("seek-forward", "Вперёд на пять секунд"),
         SHOW_LIVE => ("live", "Подготовка выступления"),
-        TARGET if p.page == Page::Live => return ("target", p.target_label()),
+        TARGET if p.page == Page::Live || p.modern() => return ("target", p.target_label()),
         TARGET => ("target", "Перейти к выбору игрового окна"),
         ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
         ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),

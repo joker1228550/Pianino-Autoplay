@@ -33,6 +33,7 @@ pub struct Panel {
     pub acapella_focus: bool,
     pub acapella: Option<acapella::Panel>,
     next_acapella: bool,
+    workspace_entry: Option<workspace::StudioAction>,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -64,6 +65,7 @@ impl Panel {
             acapella_focus: false,
             acapella: None,
             next_acapella: false,
+            workspace_entry: None,
             tails: None,
             inspecting: false,
             changes: None,
@@ -271,6 +273,24 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
     Ok(())
 }
 
+pub(super) fn open_workspace(
+    hwnd: Handle,
+    app: &mut App,
+    intent: workspace::StudioAction,
+) -> Result<(), &'static str> {
+    if !entry_available(app) || app.book.is_home() || app.book.dirty() {
+        return Err("Остановите исполнение и откройте сохранённую композицию.");
+    }
+    open(hwnd, app);
+    if !app.game.open || app.game.error || !app.game.loading() {
+        return Err("Не удалось начать подготовку партии.");
+    }
+    app.game.workspace_entry = Some(intent);
+    app.game.status = "Проверяем партию · запуск не выполняется".into();
+    invalidate(hwnd);
+    Ok(())
+}
+
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     if !source::available(app)
         || app.practice.is_some()
@@ -286,6 +306,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.open = true;
     p.next_acapella = false;
+    p.workspace_entry = None;
     p.confirm = 0;
     p.anchor = 0;
     p.tails = p
@@ -340,6 +361,7 @@ fn close(hwnd: Handle, app: &mut App) {
     p.stop();
     p.open = false;
     p.next_acapella = false;
+    p.workspace_entry = None;
     p.acapella = None;
     p.acapella_focus = false;
     p.confirm = 0;
@@ -383,9 +405,23 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             }
             Err(e) => p.error(e),
         }
-        let direct = std::mem::take(&mut p.next_acapella) && p.draft.is_some() && !p.error;
-        if direct {
+        let direct = std::mem::take(&mut p.next_acapella);
+        let workspace_entry = p.workspace_entry.take();
+        if (direct || workspace_entry.is_some()) && p.draft.is_some() && !p.error {
             command(hwnd, app, acapella::ENTRY);
+            if let Some(intent) = workspace_entry
+                && let Some(panel) = app.game.acapella.as_mut()
+            {
+                use workspace::StudioAction::*;
+                let key = match intent {
+                    Automatic => acapella::MODE_AUTO,
+                    Manual => acapella::MODE_CONTINUOUS,
+                    Window => acapella::SHOW_LIVE,
+                    Vocal => acapella::ENTRY,
+                };
+                panel.command(hwnd, app.ci, key);
+                invalidate(hwnd);
+            }
             return;
         }
         invalidate(hwnd);
@@ -578,6 +614,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             p.draft.as_ref().expect("checked review").clone(),
             app.keyboard,
             [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
+            workspace::enabled(hwnd),
         )?;
         if acapella::Page::from_command(k).is_some() {
             panel.command(hwnd, app.ci, k);

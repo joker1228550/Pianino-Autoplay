@@ -124,6 +124,7 @@ fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
     (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 pub struct Layout {
+    modern: bool,
     sidebar_px: i32,
     width: i32,
     height: i32,
@@ -179,6 +180,7 @@ impl Layout {
             .min(h as f32 / 500.0)
             .max(0.25);
         Self {
+            modern: false,
             sidebar_px: 0,
             width: w,
             height: h,
@@ -196,7 +198,9 @@ impl Layout {
         // Keep at least the original 850×500 logical workspace and enough
         // vertical space for all eleven labelled navigation rows.
         if w < 1040 || h < 660 {
-            return Self::new(w, h, dpi);
+            let mut layout = Self::new(w, h, dpi);
+            layout.modern = true;
+            return layout;
         }
         let scale = (dpi as f32 / 96.0)
             .min(w as f32 / 1038.0)
@@ -204,11 +208,15 @@ impl Layout {
             .max(0.25);
         let side = (188.0 * scale).round() as i32;
         let mut layout = Self::new(w - side, h, dpi);
+        layout.modern = true;
         layout.sidebar_px = side;
         layout.scale = scale;
         layout.w = ((w - side) as f32 / scale).round() as i32;
         layout.h = (h as f32 / scale).round() as i32;
         layout
+    }
+    pub(crate) fn modern(&self) -> bool {
+        self.modern
     }
     pub(crate) fn sidebar_px(&self) -> i32 {
         self.sidebar_px
@@ -335,7 +343,7 @@ struct Roll {
 impl Roll {
     fn new(layout: &Layout, app: &App) -> Self {
         let compact = layout.h < 680;
-        let y0 = if compact { 149 } else { 170 } + 82;
+        let y0 = if compact { 149 } else { 170 } + 82 + if layout.studio_strip(app) { 44 } else { 0 };
         let y1 = layout.h - 153 - if compact { 76 } else { 96 } - 19;
         let low = (i32::from(app.chart.low) - 3).max(0);
         let high = (i32::from(app.chart.high) + 3).max(low + 12);
@@ -1023,6 +1031,7 @@ impl Canvas<'_> {
             self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
         }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
+        self.workspace_studio_actions(app);
         self.transport(app);
         self.quick_music(app);
         if hud_toolbar_visible(app) {
