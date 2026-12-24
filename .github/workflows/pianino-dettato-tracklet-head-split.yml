@@ -1,4 +1,4 @@
-name: Pianino T18 frozen stitch origin relabel research
+name: Pianino T18 confirmed parent and subgroup consensus research
 on:
   push:
     branches: ['verification/dettato-tracklet-head-split-*']
@@ -41,6 +41,7 @@ jobs:
           git -C .. diff --exit-code --stat -- '*.rs'
           cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/partition.log"
           grep -F 'tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder ... ok' "$RUNNER_TEMP/partition.log"
+          grep -F 'tracklet_consensus_retains_parent_and_revalidates_all_subgroup_names ... ok' "$RUNNER_TEMP/partition.log"
           grep -F 'replay_guard_distinguishes_stitch_and_fifo_from_valid_label_change ... ok' "$RUNNER_TEMP/partition.log"
           grep -F 'replay_guard_local_multiset_is_exact_and_ignores_only_melodic_program ... ok' "$RUNNER_TEMP/partition.log"
           grep -F 'frozen_origin_preserves_baseline_boundary_continuation ... ok' "$RUNNER_TEMP/partition.log"
@@ -51,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        track: ['1819','2382','2106','2416','2628']
+        track: ['1819','2382','2106','2416','2628','2303']
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -122,18 +123,18 @@ jobs:
         with:
           pattern: tracklet-head-split-*
           path: ${{ runner.temp }}/results
-      - name: Require all five cases and preserve every refusal
+      - name: Require all six cases and preserve every refusal
         run: |
           python -B - <<'PY'
           import json,os,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
-          tracks=("1819","2382","2106","2416","2628")
+          tracks=("1819","2382","2106","2416","2628","2303")
           rows=[]
           for track in tracks:
               files=list((root/("tracklet-head-split-"+track)).rglob("report.json"))
               if len(files)!=1: raise ValueError("Missing case "+track)
               row=json.loads(files[0].read_text(encoding="utf-8"))
-              if row["track"]!=track or row["schema"]!="pianino.dettato.tracklet-frozen-origin-replay.v1" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
+              if row["track"]!=track or row["schema"]!="pianino.dettato.tracklet-confirmed-parent-replay.v1" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
               rows.append(row)
           output=dict(cases=len(rows),baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),actual_splits=sum(x["accepted"] for r in rows for x in r["split"]),changed=sum(r["metrics"]["changed"] for r in rows),identity_admitted=sum(r["identity_guard"]["accepted"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
           (root/"summary.json").write_text(json.dumps(output,indent=2,sort_keys=True)+"\n",encoding="utf-8")

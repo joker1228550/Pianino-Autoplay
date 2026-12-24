@@ -434,7 +434,14 @@ fn dettato_task_mode(
                 if variant.min_notes == 30 {
                     if std::env::var("PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY").as_deref() == Ok("1")
                     {
-                        "tracklet-frozen-origin-v1"
+                        if std::env::var("PIANINO_DETTATO_TRACKLET_CONSENSUS_REPLAY")
+                            .as_deref()
+                            == Ok("1")
+                        {
+                            "tracklet-confirmed-parent-v1"
+                        } else {
+                            "tracklet-frozen-origin-v1"
+                        }
                     } else if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref()
                         == Ok("1")
                     {

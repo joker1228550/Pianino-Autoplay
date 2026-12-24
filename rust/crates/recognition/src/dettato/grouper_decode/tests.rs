@@ -417,3 +417,62 @@ fn tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder
         .is_err()
     );
 }
+
+#[test]
+fn tracklet_consensus_retains_parent_and_revalidates_all_subgroup_names() {
+    let stop = AtomicBool::new(false);
+    let early: Vec<_> = (0..40).map(|i| i / 10).collect();
+    let ids: Vec<_> = (0..40).collect();
+    let classify = |part: &[usize]| -> Result<(u8, Option<u8>), String> {
+        Ok(match (part[0], part.len()) {
+            (10, 10) => (41, Some(41)),
+            (20, 10) => (42, Some(42)),
+            (30, 10) => (43, None),
+            _ => (40, Some(40)),
+        })
+    };
+    let mut counts = tracklet_head_split::Counts::default();
+    let result =
+        tracklet_head_split::recover_confirmed(&ids, &early, &stop, classify, &mut counts)
+            .unwrap()
+            .unwrap();
+    assert_eq!(
+        result,
+        [
+            (0..10).chain(30..40).collect::<Vec<_>>(),
+            (10..20).collect::<Vec<_>>(),
+            (20..30).collect::<Vec<_>>(),
+        ]
+    );
+    let mut counts = tracklet_head_split::Counts::default();
+    let refusal = tracklet_head_split::recover_confirmed(
+        &ids,
+        &early,
+        &stop,
+        |part| {
+            if part.len() == 20 {
+                Ok((43, Some(43)))
+            } else {
+                classify(part)
+            }
+        },
+        &mut counts,
+    )
+    .unwrap();
+    assert!(refusal.is_none());
+    let no_parent = tracklet_head_split::recover_confirmed(
+        &ids,
+        &early,
+        &stop,
+        |part| {
+            Ok(if part.len() == 40 {
+                (40, None)
+            } else {
+                (41, Some(41))
+            })
+        },
+        &mut tracklet_head_split::Counts::default(),
+    )
+    .unwrap();
+    assert!(no_parent.is_none());
+}

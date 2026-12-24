@@ -281,6 +281,11 @@ impl Engine {
         let replay = std::env::var("PIANINO_DETTATO_PARTITION_REPLAY").as_deref() == Ok("1");
         let split = std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1");
         let frozen = instrument_study::frozen_enabled();
+        let consensus =
+            std::env::var("PIANINO_DETTATO_TRACKLET_CONSENSUS_REPLAY").as_deref() == Ok("1");
+        if consensus && !(frozen && split && replay) {
+            return Err("Подтверждение подгрупп требует фиксации исходных владельцев".into());
+        }
         if frozen && !split {
             return Err("Фиксация владельцев требует replay разделения дорожек".into());
         }
