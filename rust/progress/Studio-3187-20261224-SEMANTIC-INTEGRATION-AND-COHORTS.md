@@ -58,3 +58,35 @@ Original T34 strict 50/1000 resource failures remain. No root-cause proof or thr
 - stage-3: in_progress/pending
 
 No repeat identical inference/soak; T18 annotated MusicNet strict 26/30 and URMP Jupiter remain open. All 9 stages, 42 routes, 46 P09 cases, 65 historical groups, 20 final delivery conditions retain original final acceptance states. Final exact build requires actual user-owned corpus, physical Windows 10/11, WASAPI/virtual cable/MIDI, approved game/Narrator/IME/DPI/multiscreen, eight-hour run and authorized production signing. No stable/main/release/keys changes.
+
+## 6. Завершение проверок в той же сессии, интеграция второй группы
+
+[51547903335](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51547903335) 2/2 SUCCESS on exact retained 07d4bd69; main-window 286 client and 13 HUD images, 150 clean exits; settings search 31 observations, 73 binding commands, 54 UIA commands, 4 destinations, 7 protected files, exact prepared MIDI; acapella transfer independent reader 290 checked values, 25 observations, 3 archives, 12 protected checkpoints, 4 clean exits. [Artifact 17753327250](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51547903335/artifacts/17753327250), 22 849 778 bytes, SHA256 60764078a4b351ca94720fbff4c19cf1d96589d4c81b55d71fc84746bea7fba4. Three exact product source blobs admitted at 369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd; no overlaps with semantic files, exact source hashes verified; guard workflow expanded only in branch/path triggers. Current combined 15 suites running/queued; old superseded jobs not claimed green.
+
+[51549531643](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51549531643) 2/2 diagnostic SUCCESS. Four actual fresh Studio processes, 200 modal cycles, 1200 samples and independent original-route + aggregate readback. [Artifact 17751694926](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51549531643/artifacts/17751694926), 306362 bytes, SHA256 0be01d13ea234f2578ebef75f3723da3043195024a12c64c35f70f53419e8820.
+
+| Arm/round | Median handles | Strict route screen | Final Event signatures | Initial continuously observed | New age >=6 |
+|---|---:|---|---:|---:|---:|
+| native/1 | 241→241 | PASS | 42 | 32 | 10 |
+| full-uia/1 | 256→269 | FAIL | 62 | 50 | 12 |
+| full-uia/2 | 257→259 | FAIL | 55 | 50 | 5 |
+| native/2 | 235→235 | PASS | 42 | 32 | 10 |
+
+All four had zero observed Event departures across sampled transitions. Native 10 new observed signatures during first warm-up (median screen stable), full UIA 7+4+1 and 4+1 new signatures during search/open/bind across cycles, none departed at observed times. This strengthens a lifetime/retention hypothesis; does not identify kernel object or prove causal allocation, since a slot may be reused with identical metadata between samples. Next materially different experiment: owned Studio stays alive after actual UIA client process has exited, compare tail with native control. Do not repeat unchanged strict screens or claim leak fixed. Exact artifact digests confirmed via API/log; archives not separately downloaded in this session.
+
+Current combined runs:
+- [51550229129](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229129) Pianino current UIA generation, indexed navigation and stale command refusal: in_progress/pending
+- [51550229134](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229134) P09 focused paused CPU and codec evidence: in_progress/pending
+- [51550229162](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229162) Pianino Versions focused Windows diagnosis: in_progress/pending
+- [51550229120](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229120) Pianino native built-in Help: in_progress/pending
+- [51550229183](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229183) Pianino audio profiles and calibration Windows checks: in_progress/pending
+- [51550229170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229170) Pianino editor appearance and MIDI output Windows proof: in_progress/pending
+- [51550229393](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229393) Pianino T21 T33 T34 T43 interaction and buffered PCM: in_progress/pending
+- [51550229218](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229218) Pianino piano roll focused Windows proof: in_progress/pending
+- [51550229280](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229280) Pianino update policy settings focused Windows proof: in_progress/pending
+- [51550229081](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229081) Pianino migration diagnostics focused: in_progress/pending
+- [51550229193](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229193) Pianino Rust M0 source recovery and Windows render: in_progress/pending
+- [51550229092](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229092) Pianino saved performance review focused Windows proof: in_progress/pending
+- [51550229266](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229266) Pianino Studio settings and text focused Windows diagnosis: in_progress/pending
+- [51550229274](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229274) Pianino Dettato dual output focused Windows proof: in_progress/pending
+- [51550229208](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229208) Pianino 3.18.7 Rust development checks: queued/pending

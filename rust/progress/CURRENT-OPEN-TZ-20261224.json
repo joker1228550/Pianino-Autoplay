@@ -1,6 +1,6 @@
 {
   "schema": "pianino.open-tz.checkpoint.v2",
-  "product_commit": "c33dc4487dae6346b5d4ab0dab2c431fd33a3b8a",
+  "product_commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd",
   "spec_sha": "d8d31f5d402fd2836624d41a7c36054a56d2b7b4",
   "acceptance_sha": "b3ded13c20e6e9061506557c663e0bd9a8eb15b8",
   "baseline_commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
@@ -2425,6 +2425,21 @@
       "focused_run": 51548644573,
       "status": "2/2 dual-OS core plus focused Windows diagnosis SUCCESS; exact blobs integrated",
       "claim": "5 alternating pairs each OS, 10066 nodes, 30 validations per pair. Median ordered/membership ns: Linux 40033741/12420085; Windows 79838000/18537900. Component-only; no end-to-end resource or T34 acceptance. Malformed scenes, old authority, Unicode and native COM controls preserved."
+    },
+    {
+      "area": "T21/T33/T43/P09",
+      "commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd",
+      "tested_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+      "run": 51547903335,
+      "status": "native gate and window/settings/transfer success; exact three source files integrated",
+      "claim": "Actual main window 286 client+13 HUD images and 150 clean exits; native settings 31 observations, 73 bindings, 54 UIA, 4 destinations, 7 protected files; native vocal transfer 290 checked values, 25 observations, 3 archives, 12 protected checkpoints, 4 clean exits. P09 scope 182 already passed. No physical or production acceptance."
+    },
+    {
+      "area": "T34",
+      "commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+      "run": 51549531643,
+      "status": "diagnostic-only gate and readback success, both full-UIA resource screens fail",
+      "claim": "200 real modal cycles across 4 fresh processes, 1200 original+cohort observations. Native handle medians 241→241 and 235→235; full UIA 256→269 and 257→259. Final full Event signatures 62/55, continuously present from first sample 50/50, new age>=6 12/5; zero observed departures. Sampled slot metadata does not identify kernel object or allocation origin."
     }
   ],
   "active_runs": [
@@ -2648,81 +2663,176 @@
       "commit": "c33dc4487dae6346b5d4ab0dab2c431fd33a3b8a",
       "runs": [
         {
-          "id": 51549671312,
-          "name": "Pianino audio profiles and calibration Windows checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671239,
-          "name": "Pianino Dettato dual output focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671184,
-          "name": "Pianino editor appearance and MIDI output Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671287,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671282,
-          "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671248,
-          "name": "Pianino update policy settings focused Windows proof",
+          "id": 51549671253,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
           "status": "in_progress",
           "conclusion": null
         },
         {
           "id": 51549671275,
           "name": "Pianino Versions focused Windows diagnosis",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51549671282,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671248,
+          "name": "Pianino update policy settings focused Windows proof",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671287,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671272,
+          "name": "Pianino native built-in Help",
+          "status": "completed",
+          "conclusion": "cancelled"
         },
         {
           "id": 51549671194,
           "name": "Pianino saved performance review focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "cancelled"
         },
         {
           "id": 51549671284,
           "name": "Pianino piano roll focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "cancelled"
         },
         {
           "id": 51549671205,
           "name": "Pianino Studio settings and text focused Windows diagnosis",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671239,
+          "name": "Pianino Dettato dual output focused Windows proof",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671312,
+          "name": "Pianino audio profiles and calibration Windows checks",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51549671184,
+          "name": "Pianino editor appearance and MIDI output Windows proof",
+          "status": "completed",
+          "conclusion": "cancelled"
         },
         {
           "id": 51549671230,
           "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "cancelled"
+        }
+      ]
+    },
+    {
+      "commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd",
+      "runs": [
+        {
+          "id": 51550229129,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671272,
+          "id": 51550229134,
+          "name": "P09 focused paused CPU and codec evidence",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229162,
+          "name": "Pianino Versions focused Windows diagnosis",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229120,
           "name": "Pianino native built-in Help",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671253,
-          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+          "id": 51550229183,
+          "name": "Pianino audio profiles and calibration Windows checks",
           "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229170,
+          "name": "Pianino editor appearance and MIDI output Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229393,
+          "name": "Pianino T21 T33 T34 T43 interaction and buffered PCM",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229218,
+          "name": "Pianino piano roll focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229280,
+          "name": "Pianino update policy settings focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229081,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229193,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229092,
+          "name": "Pianino saved performance review focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229266,
+          "name": "Pianino Studio settings and text focused Windows diagnosis",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229274,
+          "name": "Pianino Dettato dual output focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229208,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "queued",
           "conclusion": null
         }
       ]
@@ -2866,8 +2976,9 @@
       "commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "run": 51544421895,
       "scope": "T43 preserve exact queued PCM through buffered forward/equal seeks, complete off-grid refill without lowered prefill; T21/T33 reduce redundant settings group and per-character UIA work",
-      "status": "Windows/Linux core both passed; native validation required; first off-grid refill timeout corrected",
-      "previous_run": 51544295244
+      "status": "Dual OS full P09/app tests + Clippy and retained exact native main/settings/transfer passed; three exact source blobs integrated at 369afaf9.",
+      "previous_run": 51544295244,
+      "integration_commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd"
     },
     {
       "branch": "verification/interaction-native-current-20261224",
@@ -2987,7 +3098,7 @@
       "run": 51547903335,
       "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "scope": "Restore exact pinned legacy compatibility source and verify source map before original main receipt; same retained binary, no repeated compilation or resource screens",
-      "status": "in progress",
+      "status": "Both jobs SUCCESS. Actual main-window receipt + native settings search + independent vocal transfer succeeded; scoped P09 previously succeeded.",
       "jobs": [
         {
           "id": 159312482577,
@@ -2998,11 +3109,16 @@
         {
           "id": 159312543767,
           "name": "native",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
-      "artifact_id": 17751196808
+      "artifact_id": 17751196808,
+      "artifact_result": {
+        "id": 17753327250,
+        "bytes": 22849778,
+        "sha256": "60764078a4b351ca94720fbff4c19cf1d96589d4c81b55d71fc84746bea7fba4"
+      }
     },
     {
       "branch": "verification/studio-accessibility-generation-current-validation-20261224",
@@ -3042,7 +3158,7 @@
       "previous_run": 51549360315,
       "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "scope": "CI-only same retained executable matched native/full-UIA in reversed order; aggregate process-local observed slot metadata cohorts, independent cross-check; no identity or root cause claim",
-      "status": "First gate passed; native launch refused missing parent. Corrected directory creation; current gate/native status recorded separately.",
+      "status": "Both gate and native SUCCESS, 200 actual cycles, 1200 cohort observations, all four independently read back; native strict screens pass, full UIA strict screens fail.",
       "jobs": [
         {
           "id": 159317874998,
@@ -3070,21 +3186,26 @@
           "status": "completed",
           "conclusion": "failure"
         }
-      ]
+      ],
+      "artifact": {
+        "id": 17751694926,
+        "bytes": 306362,
+        "sha256": "0be01d13ea234f2578ebef75f3723da3043195024a12c64c35f70f53419e8820"
+      }
     }
   ],
   "blockers": [
-    "Integrated e97848f1 actual M0/Portable verify SUCCESS (51542740071); all 12 other integrated runs passed. Optional dependent closure jobs skipped. Newly integrated semantic optimization c33dc448 requires its own ordinary/full/native verification. Earlier 66944a2b continuous 21000s soak remains separate.",
+    "Previous integrated e97848f1 M0/Portable verify success; semantic c33dc448 and interaction 369afaf9 admitted after exact component and actual native evidence. Final combined 369afaf9 suites pending; prior candidate binaries not combined bytes. Old 66944a2b continuous soak separate.",
     "T18 annotated nonregression and MusicNet 26/30 strict, URMP Jupiter, independent original weights/1800s exact long run. First two stages succeeded, stage3 active. Cancellation and final source validation integrated; recognition model quality unchanged. Do not repeat identical inference.",
-    "T34 strict short/steady failed on interaction candidate as well: 50 cycles 272→286 handles, 15→16 USER; 1000 cycles 264→274 handles, 14→15 USER; 33003 retired providers accounted, no demonstrated reduction in provider turnover. No threshold relaxation or claim of cause.",
+    "Original strict short/steady fail: 272→286, 264→274 handles; 33003 retired providers accounted. New exact same-binary cohort 200 cycles, 1200 samples: native stable twice; full UIA +13/+2 medians, Event signatures entering search/open and not departing at observed times. Need causal client/host lifetime evidence; no threshold relaxation.",
     "T24/T43: physical Windows 10/11, WASAPI/virtual cable, MIDI input/output, Narrator/IME, owner MP3 and approved Majestic RP, eight hours, real DPI/multiscreen and permitted game check remain open.",
     "Current 65+90 exact private corpus migration proof is historical; final candidate must preserve it; no private assets or keys committed.",
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Read c33dc448 exact integrated Rust/focused/M0 results and retain exact product artifact. Do not reuse earlier Portable as new bytes.",
-    "Read 51547903335; confirm genuine main-window, independent settings and transfer receipts on exact 07d4bd69 executable; integrate only proven compatible source blobs. P09 scoped already passed.",
-    "Read corrected T34 cohort 51549531643; independently verify all four matched routes, compare Event slot counts and transitions; no claim of identity, allocation origin or fixed leak. Preserve original strict failures.",
+    "Read current exact combined 369afaf9 Rust, interaction, UIA, P09, M0 and focused runs; retain new exact Portable. Do not count canceled older integrated jobs as passed.",
+    "Preserve successful 07d4bd69 main/settings/transfer and scoped P09 evidence; exact three verified blobs integrated 369afaf9. Do not repeat separate native functional proof unless combined candidate changes require it.",
+    "Use cohort result to investigate whether new observed Event signatures survive actual independent UIA client exit while original Studio is alive; compare matched native control, preserve all strict failures. No object identity claim.",
     "Preserve existing long 51529635541 and 51498571988 runs; do not restart. Read continuous soak and exact 1800s stage3 evidence when complete.",
     "Continue T18 musical quality and T34 cause analysis without threshold changes. Final candidate needs exact private corpus, owner-controlled physical Windows 10/11, MIDI/audio/virtual cable, approved game, Narrator/DPI, eight-hour acceptance and production signing authorization; do not publish."
   ],
@@ -3334,84 +3455,96 @@
   },
   "latest_session": {
     "product": {
-      "commit": "c33dc4487dae6346b5d4ab0dab2c431fd33a3b8a",
+      "commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd",
       "runs": [
         {
-          "id": 51549671312,
-          "name": "Pianino audio profiles and calibration Windows checks",
+          "id": 51550229129,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671239,
-          "name": "Pianino Dettato dual output focused Windows proof",
+          "id": 51550229134,
+          "name": "P09 focused paused CPU and codec evidence",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671184,
-          "name": "Pianino editor appearance and MIDI output Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671287,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671282,
-          "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671248,
-          "name": "Pianino update policy settings focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671275,
+          "id": 51550229162,
           "name": "Pianino Versions focused Windows diagnosis",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671194,
-          "name": "Pianino saved performance review focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671284,
-          "name": "Pianino piano roll focused Windows proof",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671205,
-          "name": "Pianino Studio settings and text focused Windows diagnosis",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671230,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51549671272,
+          "id": 51550229120,
           "name": "Pianino native built-in Help",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51549671253,
-          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+          "id": 51550229183,
+          "name": "Pianino audio profiles and calibration Windows checks",
           "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229170,
+          "name": "Pianino editor appearance and MIDI output Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229393,
+          "name": "Pianino T21 T33 T34 T43 interaction and buffered PCM",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229218,
+          "name": "Pianino piano roll focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229280,
+          "name": "Pianino update policy settings focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229081,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229193,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229092,
+          "name": "Pianino saved performance review focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229266,
+          "name": "Pianino Studio settings and text focused Windows diagnosis",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229274,
+          "name": "Pianino Dettato dual output focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51550229208,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "queued",
           "conclusion": null
         }
       ]
@@ -3763,8 +3896,8 @@
       {
         "id": 159312543767,
         "name": "native",
-        "status": "in_progress",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "success"
       }
     ],
     "semantic_validation": {
@@ -3832,7 +3965,87 @@
           "conclusion": "failure"
         }
       ]
-    }
+    },
+    "semantic_integrated_runs": [
+      {
+        "id": 51549671253,
+        "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 51549671275,
+        "name": "Pianino Versions focused Windows diagnosis",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 51549671282,
+        "name": "Pianino migration diagnostics focused",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671248,
+        "name": "Pianino update policy settings focused Windows proof",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671287,
+        "name": "Pianino Rust M0 source recovery and Windows render",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671272,
+        "name": "Pianino native built-in Help",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671194,
+        "name": "Pianino saved performance review focused Windows proof",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671284,
+        "name": "Pianino piano roll focused Windows proof",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671205,
+        "name": "Pianino Studio settings and text focused Windows diagnosis",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671239,
+        "name": "Pianino Dettato dual output focused Windows proof",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671312,
+        "name": "Pianino audio profiles and calibration Windows checks",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671184,
+        "name": "Pianino editor appearance and MIDI output Windows proof",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 51549671230,
+        "name": "Pianino 3.18.7 Rust development checks",
+        "status": "completed",
+        "conclusion": "cancelled"
+      }
+    ]
   },
   "t34_b9_retained": {
     "commit": "b9babab0c1b8800123d5cd3b3b412ea18951fb5b",
@@ -4002,5 +4215,791 @@
         "conclusion": "skipped"
       }
     ]
+  },
+  "t34_slot_cohorts": {
+    "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+    "run": 51549531643,
+    "artifact": {
+      "id": 17751694926,
+      "bytes": 306362,
+      "sha256": "0be01d13ea234f2578ebef75f3723da3043195024a12c64c35f70f53419e8820"
+    },
+    "results": [
+      {
+        "arm": "native",
+        "calibrated_event_phase_changes": [
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "calibrated_handle_delta": {},
+        "cohort_samples": 300,
+        "cohort_sha256": "384da2f003e96d2f2d99e4428bfba63c0e8c8e0b8c95018b79b23cd3170be1c3",
+        "cycles": 50,
+        "event_final": {
+          "departed": 0,
+          "entered": 0,
+          "initial_continuous": 32,
+          "initial_present": 32,
+          "new_age_ge6": 10,
+          "present": 42,
+          "retained": 42
+        },
+        "event_transition_totals": {
+          "before -> search": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "bound -> closed": {
+            "departed": 0,
+            "entered": 10,
+            "retained": 2090,
+            "samples": 50
+          },
+          "closed -> settled": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2100,
+            "samples": 50
+          },
+          "opened -> bound": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "search -> opened": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "settled -> before": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2058,
+            "samples": 49
+          }
+        },
+        "full_T24_accepted": false,
+        "full_T34_accepted": false,
+        "owner": 196758,
+        "phase_handle_changes": [
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "pid": 6712,
+        "provider_lifetime": {
+          "created": 52,
+          "disconnect_failed": 0,
+          "disconnected": 51,
+          "dropped": 51,
+          "last_error": 0,
+          "registry": 1,
+          "retired": 0
+        },
+        "report_sha256": "1302e7d09d4190d9ca4bbb12495f454212f230b9cedb9e7b05eef1701e9c1e79",
+        "resources": {
+          "baseline": {
+            "gdi": 47,
+            "handles": 241,
+            "private_bytes": 51920896,
+            "user_objects": 12,
+            "working_set_bytes": 69406720
+          },
+          "final": {
+            "gdi": 47,
+            "handles": 241,
+            "private_bytes": 52019200,
+            "user_objects": 12,
+            "working_set_bytes": 69509120
+          },
+          "handle_medians_not_increased": true,
+          "measured_process_cpu_seconds": 1.546875,
+          "private_growth": 0.0018933417481855476,
+          "private_growth_within_10_percent": true,
+          "warmup_cycles": 3
+        },
+        "root_cause_proven": false,
+        "round": 1,
+        "settled_handle_type_delta": {},
+        "slot_signature_is_object_identity": false,
+        "strict_screen_passed": true,
+        "type_calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        }
+      },
+      {
+        "arm": "full-uia",
+        "calibrated_event_phase_changes": [
+          {
+            "maximum": 2,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 4,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 4,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 1,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "calibrated_handle_delta": {
+          "Event": 10,
+          "IoCompletion": 1,
+          "Thread": 1,
+          "Timer": 1
+        },
+        "cohort_samples": 300,
+        "cohort_sha256": "0b24e8855814775275bf02b34ee45b5482f97bdb44cdffc06b99304e28b1b793",
+        "cycles": 50,
+        "event_final": {
+          "departed": 0,
+          "entered": 0,
+          "initial_continuous": 50,
+          "initial_present": 50,
+          "new_age_ge6": 12,
+          "present": 62,
+          "retained": 62
+        },
+        "event_transition_totals": {
+          "before -> search": {
+            "departed": 0,
+            "entered": 7,
+            "retained": 2781,
+            "samples": 50
+          },
+          "bound -> closed": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2793,
+            "samples": 50
+          },
+          "closed -> settled": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2793,
+            "samples": 50
+          },
+          "opened -> bound": {
+            "departed": 0,
+            "entered": 1,
+            "retained": 2792,
+            "samples": 50
+          },
+          "search -> opened": {
+            "departed": 0,
+            "entered": 4,
+            "retained": 2788,
+            "samples": 50
+          },
+          "settled -> before": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2731,
+            "samples": 49
+          }
+        },
+        "full_T24_accepted": false,
+        "full_T34_accepted": false,
+        "owner": 197174,
+        "phase_handle_changes": [
+          {
+            "maximum": 3,
+            "median": 0,
+            "minimum": -1,
+            "negative": 10,
+            "positive": 19,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 3,
+            "median": 0,
+            "minimum": -1,
+            "negative": 15,
+            "positive": 13,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 1,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "pid": 4632,
+        "provider_lifetime": {
+          "created": 1666,
+          "disconnect_failed": 0,
+          "disconnected": 1653,
+          "dropped": 1653,
+          "last_error": 0,
+          "registry": 13,
+          "retired": 0
+        },
+        "report_sha256": "5f31ad53a15d335cdc5d007b696dc4d5a06b688927d7ea38f5985771ab2727d4",
+        "resources": {
+          "baseline": {
+            "gdi": 47,
+            "handles": 256,
+            "private_bytes": 52203520,
+            "user_objects": 14,
+            "working_set_bytes": 70352896
+          },
+          "final": {
+            "gdi": 47,
+            "handles": 269,
+            "private_bytes": 52764672,
+            "user_objects": 15,
+            "working_set_bytes": 70909952
+          },
+          "handle_medians_not_increased": false,
+          "measured_process_cpu_seconds": 2.8125,
+          "private_growth": 0.010749313456257356,
+          "private_growth_within_10_percent": true,
+          "warmup_cycles": 3
+        },
+        "root_cause_proven": false,
+        "round": 1,
+        "settled_handle_type_delta": {
+          "8": 1,
+          "18": 10,
+          "22": 1,
+          "37": 1
+        },
+        "slot_signature_is_object_identity": false,
+        "strict_screen_passed": false,
+        "type_calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        }
+      },
+      {
+        "arm": "full-uia",
+        "calibrated_event_phase_changes": [
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 2,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 1,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "calibrated_handle_delta": {
+          "Event": 3
+        },
+        "cohort_samples": 300,
+        "cohort_sha256": "4d41aae5f55bb3e1fedb4175207667fd5d85f23fefb531cc885ab3d060e7bc4f",
+        "cycles": 50,
+        "event_final": {
+          "departed": 0,
+          "entered": 0,
+          "initial_continuous": 50,
+          "initial_present": 50,
+          "new_age_ge6": 5,
+          "present": 55,
+          "retained": 55
+        },
+        "event_transition_totals": {
+          "before -> search": {
+            "departed": 0,
+            "entered": 4,
+            "retained": 2670,
+            "samples": 50
+          },
+          "bound -> closed": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2675,
+            "samples": 50
+          },
+          "closed -> settled": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2675,
+            "samples": 50
+          },
+          "opened -> bound": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2675,
+            "samples": 50
+          },
+          "search -> opened": {
+            "departed": 0,
+            "entered": 1,
+            "retained": 2674,
+            "samples": 50
+          },
+          "settled -> before": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2620,
+            "samples": 49
+          }
+        },
+        "full_T24_accepted": false,
+        "full_T34_accepted": false,
+        "owner": 1245312,
+        "phase_handle_changes": [
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": -1,
+            "negative": 13,
+            "positive": 20,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 1,
+            "median": 0,
+            "minimum": -1,
+            "negative": 18,
+            "positive": 14,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "pid": 2624,
+        "provider_lifetime": {
+          "created": 1666,
+          "disconnect_failed": 0,
+          "disconnected": 1653,
+          "dropped": 1653,
+          "last_error": 0,
+          "registry": 13,
+          "retired": 0
+        },
+        "report_sha256": "414a08d1d901b4d2325e1e8e8210875f5d644a26f2744c4abf692abb5c0a3371",
+        "resources": {
+          "baseline": {
+            "gdi": 47,
+            "handles": 257,
+            "private_bytes": 52113408,
+            "user_objects": 14,
+            "working_set_bytes": 70258688
+          },
+          "final": {
+            "gdi": 47,
+            "handles": 259,
+            "private_bytes": 52600832,
+            "user_objects": 14,
+            "working_set_bytes": 70729728
+          },
+          "handle_medians_not_increased": false,
+          "measured_process_cpu_seconds": 3.109375,
+          "private_growth": 0.00935313998270848,
+          "private_growth_within_10_percent": true,
+          "warmup_cycles": 3
+        },
+        "root_cause_proven": false,
+        "round": 2,
+        "settled_handle_type_delta": {
+          "18": 3
+        },
+        "slot_signature_is_object_identity": false,
+        "strict_screen_passed": false,
+        "type_calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        }
+      },
+      {
+        "arm": "native",
+        "calibrated_event_phase_changes": [
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "calibrated_handle_delta": {},
+        "cohort_samples": 300,
+        "cohort_sha256": "fabc23dfdfa280554331ec38f4f6fb61ff449ac5976c06e912b8c7af4e1c6f2f",
+        "cycles": 50,
+        "event_final": {
+          "departed": 0,
+          "entered": 0,
+          "initial_continuous": 32,
+          "initial_present": 32,
+          "new_age_ge6": 10,
+          "present": 42,
+          "retained": 42
+        },
+        "event_transition_totals": {
+          "before -> search": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "bound -> closed": {
+            "departed": 0,
+            "entered": 10,
+            "retained": 2090,
+            "samples": 50
+          },
+          "closed -> settled": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2100,
+            "samples": 50
+          },
+          "opened -> bound": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "search -> opened": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2090,
+            "samples": 50
+          },
+          "settled -> before": {
+            "departed": 0,
+            "entered": 0,
+            "retained": 2058,
+            "samples": 49
+          }
+        },
+        "full_T24_accepted": false,
+        "full_T34_accepted": false,
+        "owner": 1048742,
+        "phase_handle_changes": [
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "before -> search"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "search -> opened"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "opened -> bound"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "bound -> closed"
+          },
+          {
+            "maximum": 0,
+            "median": 0,
+            "minimum": 0,
+            "negative": 0,
+            "positive": 0,
+            "transition": "closed -> settled"
+          }
+        ],
+        "pid": 8076,
+        "provider_lifetime": {
+          "created": 52,
+          "disconnect_failed": 0,
+          "disconnected": 51,
+          "dropped": 51,
+          "last_error": 0,
+          "registry": 1,
+          "retired": 0
+        },
+        "report_sha256": "06132a31d44350616f58ee076d73d7d371fbc82f759d7c06e1c260b634c9a976",
+        "resources": {
+          "baseline": {
+            "gdi": 47,
+            "handles": 235,
+            "private_bytes": 51867648,
+            "user_objects": 12,
+            "working_set_bytes": 68734976
+          },
+          "final": {
+            "gdi": 47,
+            "handles": 235,
+            "private_bytes": 51957760,
+            "user_objects": 12,
+            "working_set_bytes": 68841472
+          },
+          "handle_medians_not_increased": true,
+          "measured_process_cpu_seconds": 1.53125,
+          "private_growth": 0.0017373450209271105,
+          "private_growth_within_10_percent": true,
+          "warmup_cycles": 3
+        },
+        "root_cause_proven": false,
+        "round": 2,
+        "settled_handle_type_delta": {},
+        "slot_signature_is_object_identity": false,
+        "strict_screen_passed": true,
+        "type_calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        }
+      }
+    ],
+    "interpretation": "All observed Event signatures still present at end, no departure at sampled phases. Native first-cycle warm-up then stable; full UIA new signatures during search/open/bind. Metadata signature is not object identity. No root cause or repair proof."
   }
 }
