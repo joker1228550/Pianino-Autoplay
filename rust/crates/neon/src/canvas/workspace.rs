@@ -14,9 +14,17 @@ impl Layout {
         let actions = StudioAction::actions(app);
         let count = actions.len() as i32;
         let width = (self.w - 96 - (count - 1) * 8) / count;
-        actions.iter().copied().enumerate().map(|(i, action)| {
-            (action, Rect::new(x + i as i32 * (width + 8), top + 49, width, 34))
-        }).collect()
+        actions
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(i, action)| {
+                (
+                    action,
+                    Rect::new(x + i as i32 * (width + 8), top + 49, width, 34),
+                )
+            })
+            .collect()
     }
 
     pub(crate) fn studio_action_hit(&self, app: &App, x: i32, y: i32) -> Option<StudioAction> {

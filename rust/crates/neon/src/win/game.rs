@@ -278,8 +278,13 @@ pub(super) fn open_workspace(
     app: &mut App,
     intent: usize,
 ) -> Result<(), &'static str> {
-    if !matches!(intent, acapella::MODE_AUTO | acapella::MODE_CONTINUOUS | acapella::SHOW_LIVE | acapella::ENTRY)
-        || !entry_available(app) || app.book.is_home() || app.book.dirty() {
+    if !matches!(
+        intent,
+        acapella::MODE_AUTO | acapella::MODE_CONTINUOUS | acapella::SHOW_LIVE | acapella::ENTRY
+    ) || !entry_available(app)
+        || app.book.is_home()
+        || app.book.dirty()
+    {
         return Err("Остановите исполнение и откройте сохранённую композицию.");
     }
     open(hwnd, app);

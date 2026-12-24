@@ -93,7 +93,13 @@ pub(crate) enum StudioAction {
     ExitAssist,
 }
 impl StudioAction {
-    const MAIN: [Self; 5] = [Self::Automatic, Self::Assist, Self::Manual, Self::Window, Self::Vocal];
+    const MAIN: [Self; 5] = [
+        Self::Automatic,
+        Self::Assist,
+        Self::Manual,
+        Self::Window,
+        Self::Vocal,
+    ];
     const LEVELS: [Self; 6] = [
         Self::Level(assist::Level::Beginner),
         Self::Level(assist::Level::Easy),
@@ -172,12 +178,16 @@ pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
         return false;
     }
     match action {
-        StudioAction::CancelAssist => app.workspace_assist.choosing() || app.workspace_assist.preparing(),
+        StudioAction::CancelAssist => {
+            app.workspace_assist.choosing() || app.workspace_assist.preparing()
+        }
         StudioAction::Lesson => assist::can_return(app) && lesson::enabled(app, 0x42),
         StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
         StudioAction::ExitAssist => assist::can_return(app),
         StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
-        _ => base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open(),
+        _ => {
+            base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
+        }
     }
 }
 

@@ -2,7 +2,10 @@
 //! preserves the ordinary player. No foreground game, MIDI-out or vocal
 //! route is armed by any of these commands.
 use super::*;
-use std::{sync::Arc, thread::{self, JoinHandle}};
+use std::{
+    sync::Arc,
+    thread::{self, JoinHandle},
+};
 
 const TIMER: usize = 0x41535354;
 
@@ -155,7 +158,10 @@ pub(super) fn can_return(app: &App) -> bool {
         && app.saved_review_visit.is_none()
         && app.pressed.is_none()
         && app.scrub_frame.is_none()
-        && app.practice.as_ref().is_some_and(|t| !t.history_busy() && !t.is_saved_clip_active())
+        && app
+            .practice
+            .as_ref()
+            .is_some_and(|t| !t.history_busy() && !t.is_saved_clip_active())
         && !notice_bridge::performing(app)
 }
 
@@ -173,14 +179,23 @@ pub(super) fn prepare(hwnd: Handle, app: &mut App, level: Level) -> Result<(), &
     if unsafe { SetTimer(hwnd, TIMER, 35, 0) } == 0 {
         return Err("Не удалось запустить таймер подготовки Assist.");
     }
-    let job = thread::Builder::new().name("workspace-assist".into()).spawn(move || {
-        source::PreparedDocument::with_training(
-            &project, bank, tone, Some(source::StartupTraining {
-                level: level.engine().into(), speed: 100, hints: true,
-                fixed: keyboard == keys::Mapping::Virtual, keyboard, skill: None,
-            }),
-        )
-    });
+    let job = thread::Builder::new()
+        .name("workspace-assist".into())
+        .spawn(move || {
+            source::PreparedDocument::with_training(
+                &project,
+                bank,
+                tone,
+                Some(source::StartupTraining {
+                    level: level.engine().into(),
+                    speed: 100,
+                    hints: true,
+                    fixed: keyboard == keys::Mapping::Virtual,
+                    keyboard,
+                    skill: None,
+                }),
+            )
+        });
     let job = match job {
         Ok(job) => job,
         Err(_) => {
@@ -190,7 +205,10 @@ pub(super) fn prepare(hwnd: Handle, app: &mut App, level: Level) -> Result<(), &
     };
     app.workspace_assist.choosing = false;
     app.workspace_assist.pending = Some(Pending {
-        identity, cursor: app.player.read(), cancelled: false, job,
+        identity,
+        cursor: app.player.read(),
+        cancelled: false,
+        job,
     });
     app.hud_error = Some("Готовим Assist · воспроизведение не запущено.".into());
     invalidate(hwnd);
@@ -198,12 +216,24 @@ pub(super) fn prepare(hwnd: Handle, app: &mut App, level: Level) -> Result<(), &
 }
 
 fn poll(hwnd: Handle, app: &mut App) {
-    if !app.workspace_assist.pending.as_ref().is_some_and(|p| p.job.is_finished()) {
+    if !app
+        .workspace_assist
+        .pending
+        .as_ref()
+        .is_some_and(|p| p.job.is_finished())
+    {
         return;
     }
     unsafe { KillTimer(hwnd, TIMER) };
-    let pending = app.workspace_assist.pending.take().expect("finished preparation");
-    let result = pending.job.join().unwrap_or(Err("Подготовка Assist прервана."));
+    let pending = app
+        .workspace_assist
+        .pending
+        .take()
+        .expect("finished preparation");
+    let result = pending
+        .job
+        .join()
+        .unwrap_or(Err("Подготовка Assist прервана."));
     if pending.cancelled {
         invalidate(hwnd);
         return;
@@ -219,7 +249,10 @@ fn poll(hwnd: Handle, app: &mut App) {
             let adapted = app.game.active.take();
             let ordinary = take.exchange(app);
             app.workspace_assist.visit = Some(Visit {
-                identity: pending.identity, ordinary, adapted, overlay,
+                identity: pending.identity,
+                ordinary,
+                adapted,
+                overlay,
             });
             app.hud_error = None;
             app.shifts = 0;
@@ -241,7 +274,11 @@ pub(super) fn leave(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
     if !can_return(app) {
         return Err("Остановите Assist, закройте упражнение и дождитесь записи истории.");
     }
-    let saved = app.workspace_assist.visit.as_ref().ok_or("Нет открытого Assist.")?;
+    let saved = app
+        .workspace_assist
+        .visit
+        .as_ref()
+        .ok_or("Нет открытого Assist.")?;
     let unchanged = saved.identity.matches(app);
     // Prepare the replacement before touching the retained player or the
     // current training journal. On failure the user remains in Assist.
@@ -265,7 +302,9 @@ pub(super) fn leave(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
     if unchanged {
         app.overlay = saved.overlay;
     }
-    app.hud_error = if unchanged { None } else {
+    app.hud_error = if unchanged {
+        None
+    } else {
         Some("Обычный режим подготовлен из текущей редакции. Позиция сброшена.".into())
     };
     app.shifts = 0;
@@ -285,7 +324,10 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) ->
     }
     // Only the pending choice is cancelled. Never bypass a running lesson's
     // own Escape, Stop, save or window-close contract.
-    if msg == 0x100 && wp == 27 && (app.workspace_assist.choosing() || app.workspace_assist.preparing()) {
+    if msg == 0x100
+        && wp == 27
+        && (app.workspace_assist.choosing() || app.workspace_assist.preparing())
+    {
         app.workspace_assist.cancel();
         app.hud_error = Some("Подготовка Assist отменена.".into());
         invalidate(hwnd);
@@ -299,9 +341,25 @@ mod tests {
     use super::*;
     #[test]
     fn levels_are_exact_existing_engine_choices_and_unique_routes() {
-        let levels = [Level::Beginner, Level::Easy, Level::Medium, Level::Hard, Level::Expert];
-        assert_eq!(levels.map(Level::engine), ["beginner","easy","medium","hard","expert"]);
-        assert_eq!(levels.map(Level::id).into_iter().collect::<std::collections::BTreeSet<_>>().len(), 5);
+        let levels = [
+            Level::Beginner,
+            Level::Easy,
+            Level::Medium,
+            Level::Hard,
+            Level::Expert,
+        ];
+        assert_eq!(
+            levels.map(Level::engine),
+            ["beginner", "easy", "medium", "hard", "expert"]
+        );
+        assert_eq!(
+            levels
+                .map(Level::id)
+                .into_iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            5
+        );
         let mut state = State::default();
         state.choose();
         assert!(state.choosing());

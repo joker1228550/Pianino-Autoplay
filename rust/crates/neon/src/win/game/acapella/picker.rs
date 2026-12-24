@@ -34,7 +34,7 @@ fn caption(text: &str) -> String {
         .replace('&', "&&")
 }
 
-pub(super) fn choose(
+pub(in crate::win) fn choose(
     hwnd: Handle,
     labels: &[String],
     selected: Option<usize>,

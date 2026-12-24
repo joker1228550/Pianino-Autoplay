@@ -16,6 +16,10 @@ pub(crate) struct State {
     pub hud_focus: Option<usize>,
     hud_import_failed: bool,
     pub hud_choosing: bool,
+    monitor_saved: Option<String>,
+    monitor_draft: Option<String>,
+    displays: Vec<layer::Display>,
+    drag_before: Option<(crate::desktop_settings::Hud, Option<String>)>,
 }
 impl State {
     pub fn new(ci: bool) -> Self {
@@ -38,9 +42,16 @@ impl State {
                 .and_then(Store::load)
                 .map(Some)
         };
-        let (initial, warning) = match loaded {
-            Ok(snapshot) => (snapshot.map(|s| s.settings).unwrap_or_default(), None),
-            Err(error) => (Settings::default(), Some(error.to_owned())),
+        let (initial, monitor_saved, warning) = match loaded {
+            Ok(snapshot) => {
+                let monitor = snapshot.as_ref().and_then(|s| s.monitor.clone());
+                (
+                    snapshot.map(|s| s.settings).unwrap_or_default(),
+                    monitor,
+                    None,
+                )
+            }
+            Err(error) => (Settings::default(), None, Some(error.to_owned())),
         };
         Self {
             store,
@@ -53,6 +64,10 @@ impl State {
             hud_focus: None,
             hud_import_failed: false,
             hud_choosing: false,
+            monitor_draft: monitor_saved.clone(),
+            monitor_saved,
+            displays: Vec::new(),
+            drag_before: None,
         }
     }
 
@@ -106,13 +121,42 @@ impl State {
             .hud_snapshot
             .as_ref()
             .ok_or("Снова откройте настройку HUD, чтобы перечитать профиль перед сохранением.")?;
-        match self.hud_review.as_ref() {
-            Some(source) => store.save_hud_review(next, expected, Some(source)),
-            None => store.save_hud(next, expected),
-        }
-        .map(|_| ())
-        .map_err(str::to_owned)
+        store
+            .save_hud_placement(
+                next,
+                self.monitor_draft.clone(),
+                expected,
+                self.hud_review.as_ref(),
+            )
+            .map(|_| ())
+            .map_err(str::to_owned)
     }
+    pub(crate) fn refresh_displays(&mut self, hwnd: Handle) {
+        self.displays = layer::displays(unsafe { GetDpiForWindow(hwnd) }.max(96));
+    }
+
+    fn monitor(&self, editing: bool) -> Option<&str> {
+        if editing {
+            self.monitor_draft.as_deref()
+        } else {
+            self.monitor_saved.as_deref()
+        }
+    }
+
+    pub(crate) fn display(&self, editing: bool) -> Option<&layer::Display> {
+        let name = self.monitor(editing)?;
+        self.displays.iter().find(|display| display.device == name)
+    }
+
+    pub(crate) fn monitor_label(&self) -> String {
+        match self.monitor(true) {
+            None => "По окну студии".into(),
+            Some(_) => self
+                .display(true)
+                .map_or_else(|| "Монитор отключён".into(), layer::Display::label),
+        }
+    }
+
     pub fn hud_identity(&self) -> String {
         format!(
             "hud:{}:{}",
@@ -166,6 +210,9 @@ fn hud_actions(app: &App) -> Vec<usize> {
             crate::hud::ALL_KEYS,
         ]);
     }
+    if workspace::requested() {
+        keys.extend([crate::hud::MONITOR, crate::hud::RESET_POSITION]);
+    }
     keys.extend([0x52, crate::hud::IMPORT, 27, 13]);
     keys
 }
@@ -191,16 +238,63 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
                 let value = snapshot
                     .as_ref()
                     .map_or(app.placement.saved.stored(), |s| s.settings.hud);
+                app.desktop.monitor_draft = snapshot
+                    .as_ref()
+                    .map_or_else(|| app.desktop.monitor_saved.clone(), |s| s.monitor.clone());
+                app.desktop
+                    .monitor_saved
+                    .clone_from(&app.desktop.monitor_draft);
+                app.desktop.refresh_displays(hwnd);
                 app.placement.draft(value);
                 app.desktop.hud_snapshot = snapshot;
                 app.hud_error = None;
             }
             Err(error) => {
+                app.desktop
+                    .monitor_draft
+                    .clone_from(&app.desktop.monitor_saved);
+                app.desktop.refresh_displays(hwnd);
                 app.placement.key(key, false);
                 app.hud_error = Some(error);
             }
         }
         return true;
+    }
+    if !repeat && app.placement.editing() && workspace::enabled(hwnd) {
+        if key == crate::hud::MONITOR {
+            app.desktop.refresh_displays(hwnd);
+            let mut labels = vec!["По окну студии".to_owned()];
+            labels.extend(app.desktop.displays.iter().map(layer::Display::label));
+            let selected = match app.desktop.monitor_draft.as_deref() {
+                None => Some(0),
+                Some(name) => app
+                    .desktop
+                    .displays
+                    .iter()
+                    .position(|d| d.device == name)
+                    .map(|i| i + 1),
+            };
+            app.desktop.hud_choosing = true;
+            app.layer.hide();
+            let result = game::acapella::picker::choose(hwnd, &labels, selected);
+            app.desktop.hud_choosing = false;
+            match result {
+                Ok(Some(0)) => app.desktop.monitor_draft = None,
+                Ok(Some(i)) => {
+                    if let Some(d) = app.desktop.displays.get(i - 1) {
+                        app.desktop.monitor_draft = Some(d.device.clone());
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => app.hud_error = Some(error),
+            }
+            return true;
+        }
+        if key == crate::hud::RESET_POSITION {
+            app.placement.reset_position();
+            app.desktop.monitor_draft = None;
+            return true;
+        }
     }
     if key == crate::hud::IMPORT && !repeat && app.placement.editing() {
         app.desktop.hud_choosing = true;
@@ -234,6 +328,9 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
             app.hud_error = Some(error);
             return true;
         }
+        app.desktop
+            .monitor_saved
+            .clone_from(&app.desktop.monitor_draft);
         app.placement.key(key, false);
         app.desktop.hud_snapshot = None;
         app.desktop.hud_review = None;
@@ -255,6 +352,10 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
     let was_editing = app.placement.editing();
     let result = app.placement.key(key, repeat);
     if !app.placement.editing() {
+        app.desktop
+            .monitor_draft
+            .clone_from(&app.desktop.monitor_saved);
+        app.desktop.drag_before = None;
         app.desktop.hud_snapshot = None;
         app.desktop.hud_review = None;
         app.desktop.hud_focus = None;
@@ -267,6 +368,99 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
         }
     }
     result
+}
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetCursorPos(point: *mut [i32; 2]) -> i32;
+    fn GetCapture() -> Handle;
+}
+
+fn move_pointer(hwnd: Handle, app: &mut App) {
+    let mut point = [0; 2];
+    // SAFETY: live POINT; signed physical desktop coordinates.
+    if unsafe { GetCursorPos(&mut point) } == 0 {
+        return;
+    }
+    let Some(display) = app.desktop.displays.iter().find(|d| d.contains(point)) else {
+        return;
+    };
+    let keys = canvas::overlay::keyboard(app);
+    let whites = (keys.first..=keys.last)
+        .filter(|p| !matches!(p % 12, 1 | 3 | 6 | 8 | 10))
+        .count();
+    if app
+        .placement
+        .move_to(display.work, display.dpi, whites, point)
+    {
+        app.desktop.monitor_draft = Some(display.device.clone());
+        sync_layer(hwnd, app);
+        invalidate(hwnd);
+    }
+}
+
+pub(super) fn drag_route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
+    if app.desktop.drag_before.is_some() {
+        if msg == 0x200 {
+            move_pointer(hwnd, app);
+            return true;
+        }
+        if msg == 0x202 {
+            app.desktop.drag_before = None;
+            if unsafe { GetCapture() } == hwnd {
+                unsafe { ReleaseCapture() };
+            }
+            invalidate(hwnd);
+            return true;
+        }
+        if matches!(msg, 0x08 | 0x1f | 0x215 | 0x10 | 0x7e)
+            || (msg == 0x05 && wp == 1)
+            || (msg == 0x100 && wp == 27)
+        {
+            if let Some((geometry, monitor)) = app.desktop.drag_before.take() {
+                if app.placement.editing() {
+                    app.placement.draft(geometry);
+                    app.desktop.monitor_draft = monitor;
+                }
+            }
+            if unsafe { GetCapture() } == hwnd {
+                unsafe { ReleaseCapture() };
+            }
+            sync_layer(hwnd, app);
+            invalidate(hwnd);
+            return msg == 0x100;
+        }
+        if matches!(msg, 0x201 | 0x203..=0x209 | 0x20a | 0x20e | 0x100..=0x109) {
+            return true;
+        }
+    }
+    if msg != 0x201
+        || !app.placement.editing()
+        || !workspace::enabled(hwnd)
+        || app.pressed.is_some()
+        || app.scrub_frame.is_some()
+        || app.data.is_some()
+    {
+        return false;
+    }
+    let layout = app_layout(hwnd, app);
+    let x = lp as i16 as i32;
+    let y = (lp >> 16) as i16 as i32;
+    if !layout.hud_drag_hit(x, y, app.placement.settings().legacy().is_some()) {
+        return false;
+    }
+    app.desktop.refresh_displays(hwnd);
+    app.desktop.drag_before = Some((
+        app.placement.settings().stored(),
+        app.desktop.monitor_draft.clone(),
+    ));
+    // SAFETY: capture belongs exclusively to the explicit edit gesture.
+    unsafe { SetCapture(hwnd) };
+    if unsafe { GetCapture() } != hwnd {
+        app.desktop.drag_before = None;
+    }
+    invalidate(hwnd);
+    true
 }
 
 pub(super) fn metric(app: &App, key: usize, part: isize) -> isize {

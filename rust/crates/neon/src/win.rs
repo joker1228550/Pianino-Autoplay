@@ -855,7 +855,16 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
     let whites = (keys.first..=keys.last)
         .filter(|p| !matches!(p % 12, 1 | 3 | 6 | 8 | 10))
         .count();
-    let Some(bounds) = layer::viewport(hwnd).and_then(|r| options.bounds(r, dpi, whites)) else {
+    let Some(owner_area) = layer::viewport(hwnd) else {
+        app.layer.hide();
+        return;
+    };
+    // A missing display falls back to the owner without changing its saved ID.
+    let (area, target_dpi) = app
+        .desktop
+        .display(app.placement.editing())
+        .map_or((owner_area, dpi), |d| (d.work, d.dpi));
+    let Some(bounds) = options.bounds(area, target_dpi, whites) else {
         app.layer.hide();
         return;
     };
@@ -868,10 +877,15 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         // SAFETY: both output buffers live throughout these same-thread calls.
         if unsafe { GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut origin) != 0 }
         {
-            let layout = canvas::Layout::new(rect.r, rect.b, dpi);
-            toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some())
-                - bounds[1])
-                .clamp(0, bounds[3]);
+            let layout = app_layout(hwnd, app);
+            if bounds[0] < origin[0] + rect.r
+                && bounds[0] + bounds[2] > origin[0]
+                && bounds[1] + bounds[3] > origin[1]
+            {
+                toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some())
+                    - bounds[1])
+                    .clamp(0, bounds[3]);
+            }
         }
     }
     let mut layer = std::mem::take(&mut app.layer);
@@ -1225,6 +1239,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         Some(value) => value,
         None => return Some(0),
     };
+    if desktop_settings::drag_route(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -1810,12 +1827,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             return None;
         }
         0x7e => {
+            app.desktop.refresh_displays(hwnd);
             calibrate::changed(hwnd, app);
             app.cache = canvas::Cache::default();
             sync_layer(hwnd, app);
             invalidate(hwnd);
         }
         0x2e0 if lp != 0 => {
+            app.desktop.refresh_displays(hwnd);
             app.cache = canvas::Cache::default();
             // SAFETY: WM_DPICHANGED supplies a suggested window rectangle.
             unsafe {
@@ -2328,6 +2347,7 @@ pub fn launch() -> Result<(), String> {
         ShowWindow(hwnd, 5);
         APP.with(|slot| {
             if let Some(app) = slot.borrow_mut().as_mut() {
+                app.desktop.refresh_displays(hwnd);
                 calibrate::reload(hwnd, app);
                 if let Some(request) = startup {
                     document::start_loading(hwnd, app, request);
