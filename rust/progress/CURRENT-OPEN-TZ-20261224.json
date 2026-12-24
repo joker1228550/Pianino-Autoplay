@@ -5048,6 +5048,215 @@
     }
   },
   "latest_session": {
+    "workspace_keyboard_manual_resource_readback": {
+      "product_commit": "187ac373a44c56f3477c4c20df2803f1ff79c242",
+      "previous_exact_product": {
+        "commit": "a3f72508a4b8a0e21c622fa19c877eeea6862065",
+        "native_run": 51656715342,
+        "native": "success",
+        "rust_run": 51656715424,
+        "rust_jobs_success": 6,
+        "scale_run": 51656715276,
+        "scale": "success",
+        "m0_run": 51656715395,
+        "m0": "in_progress"
+      },
+      "keyboard_rail": {
+        "commit": "61d6e3a6212cf980cc2b7c8274a37de0db52fa34",
+        "native_run": 51657871966,
+        "native": "success",
+        "artifact": 17798265880,
+        "sha256": "0635a60473f1f787fd3c5c172baea4f9f8acaa6dc080a4b512e30eb0709e6d0a",
+        "scope": "Tab and arrow navigation, Enter/Space, Escape, Ctrl+Tab and unchanged modal ownership; native product proof; prior formatting failure corrected in descendant."
+      },
+      "manual_chord": {
+        "implementation": "5c69c2a7e95f8b6a145cc5686ca4e43a35f5f37d",
+        "formatted": "187ac373a44c56f3477c4c20df2803f1ff79c242",
+        "scope": "Shared responsive tile geometry, pitch/physical-key/accepted-state read-only UIA semantics, owner-and-step identity, native held/paused/resumed chord and Back-to-original-cue regression; not physical game input verification.",
+        "runs": {
+          "native": 51659117192,
+          "rust": 51659117293,
+          "scale": 51659117174,
+          "migration": 51659117200,
+          "m0": 51659117122
+        },
+        "observed": {
+          "format": "success",
+          "scale": "success",
+          "native": "in_progress",
+          "rust": "in_progress",
+          "migration": "in_progress",
+          "m0": "in_progress"
+        }
+      },
+      "t34_allocation_attribution": {
+        "commit": "e5f6a2148464641a89ca1214ec394e961d416b48",
+        "run": 51658312251,
+        "job_50": 159681037210,
+        "job_1000": 159681037658,
+        "feature": "allocation-diagnostics",
+        "counter_unit_test": "success",
+        "artifact_50": 17797614652,
+        "sha256_verified": "32068014f8db4606b9bc7cf42a792467cdfac8d94412a8ab8367436276c39352",
+        "same_exe_sha256": "591b73d89940e1154794f60d72179dcdf08680cc5cdcaa34d33e592c2937cb63",
+        "cycles_per_arm": 50,
+        "arms": [
+          {
+            "arm": "pointer",
+            "private_bytes": [
+              71327744,
+              71327744
+            ],
+            "rust_live_bytes": [
+              30071610,
+              30071610
+            ],
+            "rust_live_blocks": [
+              930,
+              930
+            ],
+            "handles": [
+              211,
+              211
+            ],
+            "provider_creations": 100,
+            "strict_screen": "pass"
+          },
+          {
+            "arm": "pointer-snapshot",
+            "private_bytes": [
+              72228864,
+              78413824
+            ],
+            "rust_live_bytes": [
+              30075330,
+              30075330
+            ],
+            "rust_live_blocks": [
+              958,
+              958
+            ],
+            "handles": [
+              253,
+              254
+            ],
+            "provider_creations": 600,
+            "strict_screen": "fail"
+          },
+          {
+            "arm": "uia-invoke",
+            "private_bytes": [
+              72372224,
+              78778368
+            ],
+            "rust_live_bytes": [
+              30076054,
+              30076054
+            ],
+            "rust_live_blocks": [
+              986,
+              986
+            ],
+            "handles": [
+              254,
+              254
+            ],
+            "provider_creations": 600,
+            "strict_screen": "pass"
+          }
+        ],
+        "overall_50": "failure",
+        "cycles_1000": "in_progress",
+        "interpretation": "Stable outstanding requested Rust allocations in all three sampled arms; additional private bytes observed with UIA-client traversal, not native pointer navigation alone. This does not identify the native allocation owner or exclude heap retention. No strict threshold relaxed; no production allocator change; no full T34 acceptance."
+      },
+      "retained_prior_readback": "3f3caa944bdd112ed3c110972b9576f9d7f9a7ea",
+      "status": "Full TЗ OPEN. No EXE publication or physical owner acceptance. Keep native, Rust, M0, and long-resource results bound to their exact commits; T18 and T34 remain open."
+    },
+    "workspace_live_score_cycle_readback": {
+      "product_commit": "a3f72508a4b8a0e21c622fa19c877eeea6862065",
+      "product_runs": {
+        "rust": 51656715424,
+        "m0": 51656715395,
+        "native": 51656715342,
+        "scale": 51656715276
+      },
+      "previous_common_native": {
+        "run": 51655552496,
+        "conclusion": "failure",
+        "geometry_and_ownership_unit_tests": "passed",
+        "failure": "same explicit phase/clock assertion; longer real fixture committed, exact rerun pending"
+      },
+      "confirmed_parent_readback": {
+        "commit": "e4a3a321294c9cdfa1a3034200110b9b11df2bfa",
+        "run": 51655177065,
+        "jobs_success": 9,
+        "summary_artifact": 17797645630,
+        "sha256": "83a6b751b61ab1abb847d8f4ca993731e2b4bb0464c309ba19a93f5b8120ab18",
+        "baseline_exact": 6,
+        "identity_admitted": 6,
+        "changed": 4,
+        "eligible": 1,
+        "eligible_track": 1819,
+        "onset_f1": [
+          0.31024930747922436,
+          0.3601108033240997
+        ],
+        "offset_f1": [
+          0.13850415512465375,
+          0.16066481994459833
+        ],
+        "merged_pairs": [
+          490,
+          298
+        ],
+        "split_pairs": [
+          323,
+          194
+        ],
+        "solo_control_2303": "unchanged",
+        "full_T18_accepted": false,
+        "production_default_changed": false
+      },
+      "common_resource_50": {
+        "run": 51655871099,
+        "job": 159672972186,
+        "common_replacements": [
+          600,
+          0
+        ],
+        "provider_creation_and_disconnect": [
+          1200,
+          600
+        ],
+        "private_growth_percent": [
+          7.609805924412666,
+          8.262124384584913
+        ],
+        "handles_reference": [
+          259,
+          268
+        ],
+        "handles_stable": [
+          253,
+          254
+        ],
+        "user_reference": [
+          13,
+          14
+        ],
+        "user_stable": [
+          13,
+          13
+        ],
+        "cpu_seconds": [
+          12.90625,
+          11.875
+        ],
+        "strict_gate": "failure",
+        "cycles_1000": "in progress"
+      },
+      "status": "No full acceptance; no production release; current exact product checks not completed."
+    },
     "workspace_live_score_and_common_authority": {
       "scope": "Latest workspace/T18/T34 cycle; not full acceptance or publication authorization",
       "previous_native": {
