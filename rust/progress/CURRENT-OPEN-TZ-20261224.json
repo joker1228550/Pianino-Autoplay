@@ -1,6 +1,6 @@
 {
   "schema": "pianino.open-tz.checkpoint.v2",
-  "product_commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
+  "product_commit": "53b0b6fc23977f3cea05c75e38e7d23c076ff624",
   "spec_sha": "d8d31f5d402fd2836624d41a7c36054a56d2b7b4",
   "acceptance_sha": "b3ded13c20e6e9061506557c663e0bd9a8eb15b8",
   "baseline_commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
@@ -2359,6 +2359,28 @@
       "run": 51529635541,
       "status": "verify, current-pin, current-lessons, current-unsigned-update, native update contract and bind succeeded",
       "claim": "Actual current integrated Windows packaging and extracted native startup passed. 15 files; 128 exact stock files on ZIP and directory import; 4 ranked speeds; 100 starts and stops. Independent exact Portable pin verified. Same-run unsigned Full/Update produced. No production authorization or physical acceptance."
+    },
+    {
+      "area": "T16/T43",
+      "commit": "53b0b6fc23977f3cea05c75e38e7d23c076ff624",
+      "tested_commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
+      "run": 51534711133,
+      "status": "native Virtual Piano/P09 and independent Online Sequencer readback success; five independent catalog/shared writer source files integrated without T34 shutdown changes",
+      "claim": "Native prefetch 11 observations; Online Sequencer 184 native checks, Virtual Piano 218, P09 182. Six forced-kill history/queue boundaries and existing P09 recovery verified on Linux/Windows. No live HTTP or physical acceptance. New integrated normal validation executing."
+    },
+    {
+      "area": "T23",
+      "commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
+      "run": 51529635541,
+      "status": "all four native-update jobs successful",
+      "claim": "Current exact Full/Update A/19→B/20 native Windows activation acknowledgement, interruption and rollback, independent delivery passed. Test authority only, no production signature or publisher."
+    },
+    {
+      "area": "T34",
+      "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
+      "run": 51534711133,
+      "status": "strict 50 FAIL; rejected shutdown candidate isolated",
+      "claim": "50 actual cycles; clean process exit 0; raw ZIP CRC verified; median handles 262→274, USER14→15, GDI47→47, private +0.7371%, all 1653 retired providers disconnected/dropped, zero failed disconnects. Independent reader not reached because shell retained -e. Exact failed evidence retained; 1000 cycle separate job continues."
     }
   ],
   "active_runs": [
@@ -2446,13 +2468,19 @@
       ]
     },
     {
-      "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
+      "commit": "53b0b6fc23977f3cea05c75e38e7d23c076ff624",
       "runs": [
         {
-          "id": 51532764266,
-          "name": "Pianino T16 T34 durable stores and native ownership",
-          "status": "completed",
-          "conclusion": "failure"
+          "id": 51535344217,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51535344424,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     },
@@ -2462,8 +2490,8 @@
         {
           "id": 51534711133,
           "name": "Pianino T16 T34 retained native completion",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         }
       ]
     }
@@ -2498,14 +2526,14 @@
       "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
       "run": 51532764266,
       "scope": "durable catalog history and both queue formats; exact cancellation/peer/backup protection, final UIA retirement, corrected unsigned-update permissions",
-      "status": "actual Rust and native download/prefetch passed; wrapper failed before P09/T34; not integrated"
+      "status": "independent five catalog/shared writer files integrated at 53b0b6fc; T34 three files explicitly excluded"
     },
     {
       "branch": "verification/catalog-durable-native-recovery-20261224",
       "commit": "6dac683ac89384892438088c77a5c5e121be2818",
       "run": 51534711133,
       "scope": "same exact c602 binary, independent original receipt + missing virtual/P09 native route and strict 50/1000 cycles; no recompile",
-      "status": "in progress",
+      "status": "VP/P09 SUCCESS; strict short FAIL; steady pending",
       "jobs": [
         {
           "id": 159269122546,
@@ -2516,8 +2544,8 @@
         {
           "id": 159269122830,
           "name": "retained-native (steady)",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         },
         {
           "id": 159269122967,
@@ -2529,7 +2557,7 @@
     }
   ],
   "blockers": [
-    "Integrated M0 verify, exact pin, 100 lessons, unsigned Full/Update, update contract and bind now PASS. Earlier suspected cross-run permission issue did not occur in this run. Preserve exact long soak and native Windows update/independent delivery. Do not rebuild or repeat successful work.",
+    "M0/Portable, current pin, 100 starts/stops, unsigned Full/Update and all four native-update jobs passed on 66944a2b. Its continuous soak remains active. Five verified T16/shared writer source files integrated separately at 53b0b6fc; normal new Rust and M0 checks started without replacing old long runs.",
     "T18: annotated nonregression, MusicNet 26/30 strict, URMP Jupiter, independent exact original weights and continuous 1800-second run; existing long stage2 must finish. Paired window workers PR54 not admitted (no material CPU speed gain, memory regression). Do not repeat identical inference.",
     "T34 strict resource screen failed; COM/UIA class attribution is not a root-cause fix. New final HWND cleanup addresses omitted shutdown boundary only. No threshold relaxation.",
     "T24/T43: physical Windows 10/11, WASAPI/virtual cable, MIDI input/output, Narrator/IME, owner MP3 and approved Majestic RP, eight hours, real DPI/multiscreen and permitted game check remain open.",
@@ -2537,8 +2565,8 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Read current-soak/soak-readback and native-update/windows/delivery on 51529635541; use exact SHA-bound retained artifacts for corrections, never replace already passed M0 or 100 lessons.",
-    "Read 51534711133 exact retained c602 Windows VP/P09 and strict 50/1000 results. Integrate only verified durable catalog source; if T34 fails, separate shutdown ownership from catalog durability, retain strict open status.",
+    "Read continuous current-soak and independent readback on 51529635541; retain exact 6694 artifact, already completed M0/100 lessons/native update do not repeat.",
+    "Read 51535344217 and 51535344424 normal integrated source checks for 53b0b6fc; preserve separate T34 short refusal and read steady 51534711133. Do not integrate rejected shutdown candidate or relax resource predicate.",
     "Continue T18 from actual original-weight mismatch evidence and long run; retain strict gates and no production regression.",
     "Advance hardware-ready owner acceptance with one exact candidate only after software gates pass."
   ],
