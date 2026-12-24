@@ -92,14 +92,21 @@ jobs:
           run-id: 51556201252
           name: windows-piano-proof-51556201252-1
           path: ${{ runner.temp }}/current-proof
+      - name: Recover the exact historical source used by the delivered native receipt
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f3cfa2c2db34ee0cc010cbd790b47a9e9e15c927
+          path: receipt-source
+          persist-credentials: false
       - name: Independently verify current archive, both exact producer hashes and stock proof
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git -C receipt-source rev-parse HEAD)" = "$PN_CURRENT_COMMIT"
           python -B - <<'PY'
           import json, os, pathlib, shutil, sys
-          sys.path.insert(0,'rust/baseline/tools')
-          sys.path.insert(0,'Release3187Package')
+          sys.path.insert(0,'receipt-source/rust/baseline/tools')
+          sys.path.insert(0,'receipt-source/Release3187Package')
           from portable_zip_receipt import verify
           import rust_contract as contract
           root=pathlib.Path(os.environ['RUNNER_TEMP'])
