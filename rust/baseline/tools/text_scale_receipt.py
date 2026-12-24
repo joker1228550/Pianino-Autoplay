@@ -129,22 +129,25 @@ def geometry(nodes, page, percent):
 
 def visible_action_label(key, node):
     name = node["name"].split("  ")[0].strip()
-    # These are intentional icon-only actions. Their UIA names must
-    # describe the action, not merely pronounce its glyph. Still require
-    # exactly one real glyph inside the corresponding clickable rectangle.
+    # Explicit compact captions and icons, not arbitrary text aliases.
+    # The descriptive UIA name and exact drawn text must both match.
+    # The caller still checks unique in-rectangle paint and natural width.
     symbols = {
         "studio.compact.import": {"Добавить MIDI": "+"},
         "studio.compact.favorite": {"В избранное": "☆", "Убрать из избранного": "★"},
         "studio.compact.more": {"Действия с композицией": "···"},
         "studio.compact.dismiss": {"Закрыть меню": "×"},
+        "studio.compact.search": {"Найти композицию": "Поиск"},
+        "studio.compact.performance": {"Игра и акапелла": "Игра / вокал"},
     }
     if key in symbols:
         require(name in symbols[key], "text-scale compact semantic name differs: " + key)
         return symbols[key][name]
     if key == "studio.game":
-        require(name == "Игра и акапелла", "text-scale game semantic name differs")
-        # This proof's fixed 880px logical client uses the compact caption.
-        return "Игра / вокал"
+        captions = {"Игра и акапелла": "Игра / вокал", "Адаптация Majestic": "Majestic"}
+        require(name in captions, "text-scale game semantic name differs")
+        # Fixed 880px logical client: verify the exact drawn compact caption.
+        return captions[name]
     return {"studio.source": "Ноты", "studio.new": "+ Новая партия"}.get(key, name)
 
 
