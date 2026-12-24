@@ -1,0 +1,5 @@
+# T15/T17/T34 exact library authority reuse candidate
+
+Actual two-OS streaming digest A/B run 51670027638: Linux 1 mark 38.283 -> 38.823 ms, all 87.519 -> 79.707 ms; Windows 1 mark 45.015 -> 45.266 ms, all 100.855 -> 91.556 ms (seven paired medians, 128 hashes per arm). Exact SHA identities in all iterations. Streaming reduced temporary payload; not uniformly faster.
+
+Candidate keeps the original digest and makes the rows and marks private. A view lazily caches the two exact digests. Row mutation/filter clears visible digest, mark/selection/range/all/sort mutations clear mark digest. Cached visible value can only be reused for the exact library path and committed revision already bound by SearchIndex; mismatched snapshots recompute and cannot populate that cache. UIA uses the cached methods, all previous identity fields preserved. New mutation/readback controls and seven paired warm-state comparisons on both OS. No stale generation shortcut, no process-wide resource claim or T34 acceptance. This is an independent candidate, not merged with the selector work yet.

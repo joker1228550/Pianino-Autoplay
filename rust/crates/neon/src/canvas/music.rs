@@ -181,7 +181,7 @@ impl Layout {
         let n = self.music_count();
         let row = ((y - TOP) / HEIGHT) as usize;
         let i = p.view.first_row(n) + row;
-        (row < n && i < p.view.rows.len()).then_some(if x < 80 {
+        (row < n && i < p.view.rows().len()).then_some(if x < 80 {
             Mark(i)
         } else if x < 117 {
             Cover(i)
@@ -245,7 +245,7 @@ impl Canvas<'_> {
         let n = self.layout.music_count();
         let view = &p.view;
         let first = view.first_row(n);
-        let total = view.rows.len();
+        let total = view.rows().len();
         if total == 0 {
             self.panel(36, 150, w - 72, 177, PURPLE);
             let (a, b) = if p.lib.songs().is_empty() {
@@ -266,7 +266,7 @@ impl Canvas<'_> {
         for i in first..(first + n).min(total) {
             let s = view.song(&p.lib, i).unwrap();
             let y = TOP + (i - first) as i32 * HEIGHT;
-            let selected = view.marked.contains(&s.id);
+            let selected = view.marked().contains(&s.id);
             if p.focus == Row(i) {
                 self.round(35, y - 1, w - 70, 39, 11, PURPLE);
             }
@@ -307,7 +307,7 @@ impl Canvas<'_> {
             &format!(
                 "{} / {total}     ·     Выбрано  {}",
                 view.current + 1,
-                view.marked.len()
+                view.marked().len()
             ),
             13,
             600,
@@ -396,7 +396,7 @@ impl Canvas<'_> {
                 format!(
                     "Подборка   ·   {}     /     Показано  {}",
                     s.title,
-                    p.view.rows.len()
+                    p.view.rows().len()
                 )
             });
         let status;
@@ -454,8 +454,8 @@ impl Canvas<'_> {
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
             if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
                 let enabled = match a {
-                    All => !p.view.rows.is_empty(),
-                    Details => !p.view.marked.is_empty(),
+                    All => !p.view.rows().is_empty(),
+                    Details => !p.view.marked().is_empty(),
                     Review => !p.lib.songs().is_empty(),
                     Arrange | Preserved => true,
                     _ => {
@@ -503,7 +503,7 @@ impl Canvas<'_> {
             let active = a == Sets && p.view.set.is_some()
                 || a == Starred && p.view.favorites
                 || a == Sort && p.view.alphabetical;
-            let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
+            let primary = a == Open && p.view.marked().len() == 1 || a == Name && p.name.is_some();
             let warning = a == Remove && p.removing()
                 || a == Clear && p.clearing()
                 || a == SaveStudio && p.saving();

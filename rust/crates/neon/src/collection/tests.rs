@@ -892,3 +892,123 @@ fn visible_semantic_digest_tracks_exact_order_scope_and_empty_view() {
     oracle(&view, &lib);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn cached_authorities_revalidate_every_mutation_and_library_snapshot() {
+    use pianino_midi::project_file::sha256;
+
+    let (dir, mut lib, mut view) = four("cached-authority");
+    let oracle = |view: &View, lib: &Library| {
+        let visible: Vec<_> = view
+            .visible_ids(lib)
+            .iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        let selected: Vec<_> = view.marked().iter().flat_map(|id| id.to_le_bytes()).collect();
+        let expected = (sha256(&visible), sha256(&selected));
+        for _ in 0..3 {
+            assert_eq!((view.visible_digest(lib), view.selected_digest()), expected);
+        }
+        assert_eq!(view.rows().len(), view.visible_ids(lib).len());
+    };
+    oracle(&view, &lib);
+    assert!(view.visible_authority.get().is_some());
+    assert!(view.marked_authority.get().is_some());
+    view.set_mark(1, true);
+    assert!(view.marked_authority.get().is_none());
+    oracle(&view, &lib);
+    view.set_mark(1, false);
+    oracle(&view, &lib);
+    view.toggle_all(&lib);
+    oracle(&view, &lib);
+    view.scroll_to(2, 1);
+    oracle(&view, &lib);
+    view.select(&lib, 0, false, false);
+    oracle(&view, &lib);
+    view.reorder(&mut lib, true).unwrap();
+    oracle(&view, &lib);
+    view.resort(&lib);
+    oracle(&view, &lib);
+    view.query = "Март".into();
+    view.filter(&lib, None);
+    oracle(&view, &lib);
+    view.reset_filters(&lib);
+    oracle(&view, &lib);
+    // A different library can have the same row count but distinct IDs.
+    // No cache reuse on a mismatched path/revision, even before rebuild.
+    let (other, other_lib, _) = four("cached-authority-other");
+    assert_eq!(
+        view.visible_digest(&other_lib),
+        digest_ids(view.visible_ids(&other_lib))
+    );
+    assert!(view.visible_authority.get().is_none());
+    oracle(&view, &lib);
+    lib.favorite(&[1], true).unwrap();
+    assert_eq!(view.visible_digest(&lib), digest_ids(view.visible_ids(&lib)));
+    assert!(view.visible_authority.get().is_none());
+    view.rebuild(&lib, Some(1));
+    oracle(&view, &lib);
+    fs::remove_dir_all(other).unwrap();
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "paired exact cached authority comparison after warm-up"]
+fn measured_cached_authority_10000() {
+    use std::{hint::black_box, time::Instant};
+
+    let dir = std::env::temp_dir().join(format!("pn-view-cached-ab-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        (1..=10_000u64)
+            .map(|id| {
+                let mut digest = [0; 32];
+                digest[..8].copy_from_slice(&id.to_le_bytes());
+                (dir.join(format!("Композиция-{id:05}.mid")), digest)
+            })
+            .collect(),
+    )
+    .unwrap();
+    let mut view = View::default();
+    view.rebuild(&lib, None);
+    for selected in [1usize, 10_000] {
+        view.select(&lib, 0, false, false);
+        if selected > 1 {
+            view.toggle_all(&lib);
+        }
+        assert_eq!(view.marked().len(), selected);
+        let streaming = |view: &View| {
+            (
+                digest_ids(view.marked().iter().copied()),
+                digest_ids(view.rows().iter().map(|&i| lib.songs()[i].id)),
+            )
+        };
+        let cached = |view: &View| (view.selected_digest(), view.visible_digest(&lib));
+        let expected = streaming(&view);
+        assert_eq!(cached(&view), expected);
+        let mut times = [Vec::new(), Vec::new()];
+        for pair in 0..7 {
+            for arm in [pair % 2, 1 - pair % 2] {
+                let start = Instant::now();
+                for _ in 0..128 {
+                    let result = if arm == 0 {
+                        streaming(black_box(&view))
+                    } else {
+                        cached(black_box(&view))
+                    };
+                    assert_eq!(black_box(result), expected);
+                }
+                times[arm].push(start.elapsed().as_nanos());
+            }
+        }
+        for arm in &mut times {
+            arm.sort_unstable();
+        }
+        println!(
+            "PN_CACHED_AUTHORITY_AB rows=10000 marks={selected} pairs=7 iterations=128 streaming_ns={} cached_ns={} exact=true",
+            times[0][3], times[1][3]
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

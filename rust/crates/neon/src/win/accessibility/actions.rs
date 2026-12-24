@@ -605,7 +605,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             let scroll = crate::accessibility::Scroll::new(
                 p.view.first_row(count),
                 count,
-                p.view.rows.len(),
+                p.view.rows().len(),
             );
             let first = match scroll_target(scroll, op) {
                 Ok(first) => first,
@@ -618,13 +618,13 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
-            let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == *id) else {
+            let Some(index) = p.view.rows().iter().position(|&i| p.lib.songs()[i].id == *id) else {
                 return ffi::UNAVAILABLE;
             };
             let scroll = crate::accessibility::Scroll::new(
                 p.view.first_row(count),
                 count,
-                p.view.rows.len(),
+                p.view.rows().len(),
             );
             p.view.scroll_to(scroll.reveal(index), count);
         }
