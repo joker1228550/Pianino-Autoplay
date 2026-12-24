@@ -13,7 +13,7 @@ pub mod launch;
 pub mod live;
 pub mod live_input;
 pub mod manual_sync;
-mod metadata_writer;
+pub(crate) mod metadata_writer;
 pub mod midi_only;
 #[cfg(windows)]
 pub mod midi_only_live;

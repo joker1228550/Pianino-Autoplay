@@ -821,7 +821,7 @@ impl Queue {
             }
         })?;
         let store = storage::Store::new(directory);
-        let result = store.commit_with_hook(&bytes, None, cancel, verify_source);
+        let result = store.commit_detached(&bytes, cancel, verify_source);
         match result {
             Ok(fingerprint) => Ok(Self {
                 kind: Kind::OnlineSequencer,

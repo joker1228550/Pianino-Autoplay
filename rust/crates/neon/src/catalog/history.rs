@@ -1,12 +1,9 @@
 //! Bounded, versioned catalog state. The legacy download queue and browser
 //! profiles are never read or overwritten by this independent history store.
 use super::{Query, SourceId};
+use crate::acapella::metadata_writer::{Fault, Layout, Writer, read_record};
 use pianino_midi::project_file::sha256;
-use std::{
-    fs::{self, OpenOptions},
-    io::{Read, Write},
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "catalog-history.bin";
 pub const MAX_HISTORY: usize = 10;
@@ -225,25 +222,22 @@ impl Reader<'_> {
     }
 }
 
+fn storage_error(error: Fault) -> &'static str {
+    match error {
+        Fault::Busy => BUSY,
+        Fault::Conflict => CHANGED,
+        Fault::Unknown => BAD,
+        Fault::Full => "Слишком много сохранённых незавершённых записей истории каталога.",
+        Fault::Io => IO,
+    }
+}
+
 fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(IO),
-    };
-    if !metadata.is_file() || metadata.len() > MAX_BYTES as u64 {
+    let bytes = read_record(path, MAX_BYTES).map_err(storage_error)?;
+    if bytes.as_ref().is_some_and(|raw| raw.len() > MAX_BYTES) {
         return Err(BAD);
     }
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .map_err(|_| IO)?
-        .take(MAX_BYTES as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| IO)?;
-    if bytes.len() > MAX_BYTES {
-        return Err(BAD);
-    }
-    Ok(Some(bytes))
+    Ok(bytes)
 }
 
 /// A loaded store owns an exact read token. A second process/window cannot
@@ -266,50 +260,20 @@ impl Store {
 
     pub fn save(&mut self, history: &History) -> Result<(), &'static str> {
         let bytes = history.encode()?;
-        let parent = self
-            .path
-            .parent()
-            .filter(|path| !path.as_os_str().is_empty())
-            .ok_or(IO)?;
-        fs::create_dir_all(parent).map_err(|_| IO)?;
-        let mut staged = self.path.as_os_str().to_owned();
-        staged.push(".catalog-writing");
-        let staged = PathBuf::from(staged);
-        let mut output = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&staged)
-            .map_err(|error| {
-                if error.kind() == std::io::ErrorKind::AlreadyExists {
-                    BUSY
-                } else {
-                    IO
-                }
-            })?;
-        let result = (|| {
-            if read(&self.path)? != self.expected {
-                return Err(CHANGED);
-            }
-            if self.expected.as_deref() == Some(bytes.as_slice()) {
-                drop(output);
-                fs::remove_file(&staged).map_err(|_| IO)?;
-                return Ok(());
-            }
-            output
-                .write_all(&bytes)
-                .and_then(|()| output.sync_all())
-                .map_err(|_| IO)?;
-            drop(output);
-            if read(&self.path)? != self.expected {
-                return Err(CHANGED);
-            }
-            fs::rename(&staged, &self.path).map_err(|_| IO)?;
-            self.expected = Some(bytes);
-            Ok(())
-        })();
-        if result.is_err() {
-            let _ = fs::remove_file(staged);
+        let path = std::path::absolute(&self.path).map_err(|_| IO)?;
+        let layout = Layout::CatalogHistory;
+        layout.check_stage(&path).map_err(storage_error)?;
+        if read(&path)? != self.expected {
+            return Err(CHANGED);
         }
-        result
+        if self.expected.as_deref() == Some(bytes.as_slice()) {
+            return Ok(());
+        }
+        let mut writer = Writer::begin_with(&path, MAX_BYTES, layout).map_err(storage_error)?;
+        writer
+            .publish(&bytes, self.expected.as_deref())
+            .map_err(storage_error)?;
+        self.expected = Some(bytes);
+        Ok(())
     }
 }

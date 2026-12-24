@@ -1,0 +1,128 @@
+name: Pianino T16 T34 durable stores and native ownership
+on:
+  push:
+    branches: ['verification/catalog-durable-current-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format with repair diff
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Catalog domain, response parsers, preview and transfer owners
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'catalog_crash_recovery_keeps_history_and_both_queue_formats ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'killed_profile_and_binding_writers_preserve_old_or_committed_revision_and_retry ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-main.log"
+          grep -F 'adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'cancelled_or_malformed_prefetch_cannot_replace_cache_history_or_new_query ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'prefetch_preserves_global_cache_bound_and_does_not_renew_existing_age ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'explicit_next_promotes_only_the_exact_live_prefetch_generation ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          if [ "$RUNNER_OS" = Windows ]; then
+            grep -F 'passive_catalog_owner_keeps_navigation_and_selection_available ... ok' "$RUNNER_TEMP/catalog-main.log"
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Actual native page 1, passive page 2, promoted page 3, cancellation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned catalog assets unavailable' }
+          Push-Location rust
+          try {
+            cargo build --release --frozen --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Exact current Studio build failed' }
+          } finally { Pop-Location }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native input binding failed' }
+          python -B rust/baseline/tools/catalog_prefetch_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native passive/promoted/cancelled page route incomplete' }
+      - name: Actual download recovery and P09 regression
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/download" -CatalogDownloadOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Native catalog download route incomplete' }
+          python -B rust/baseline/tools/catalog_download_receipt.py "$root/proof/download/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Independent catalog download receipt refused' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/virtual" -CatalogVirtualDownloadOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Native Virtual Piano download route incomplete' }
+          python -B rust/baseline/tools/catalog_virtual_download_receipt.py "$root/proof/virtual/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Virtual Piano download receipt refused' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/p09" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'P09 shared writer regression' }
+          python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); print(json.dumps(verify_native_receipt(json.loads(p.read_text(encoding='utf-8-sig')),p.parent,allow_scoped=True),sort_keys=True))" "$root/proof/p09/window-check.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent P09 receipt refused' }
+      - name: Original strict fifty and thousand cycle screens on the same executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+          $failed = $false
+          foreach ($mode in @('short', 'steady')) {
+            $output = Join-Path $root "proof/cycles-$mode"
+            New-Item -ItemType Directory -Force $output | Out-Null
+            $opts = @()
+            if ($mode -eq 'steady') { $opts += '--steady' }
+            python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$root/piano.bin" $output $env:GITHUB_SHA @opts
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+            python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$output/diagnostic-export" $env:GITHUB_SHA "$bin/pianino-neon.exe" @opts
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw 'Unchanged T34 resource screen failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: catalog-next-page-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/catalog-lib.log
+            ${{ runner.temp }}/catalog-main.log
+            ${{ runner.temp }}/catalog-native/proof/**
+          retention-days: 14

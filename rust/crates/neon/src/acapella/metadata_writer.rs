@@ -1,4 +1,4 @@
-//! Durable P09 metadata writer shared by song bindings and local controls.
+//! Durable metadata publication for P09, catalog history and download queues.
 //! A regular old .writing file is never reclaimed. Only the bounded new
 //! directory protocol can be archived, under a process-owned native lease.
 //! No incomplete data is promoted and no source audio/MIDI is ever opened.
@@ -13,7 +13,7 @@ const CANDIDATE: &str = "candidate.p09";
 const RECOVERIES: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Fault {
+pub(crate) enum Fault {
     Busy,
     Conflict,
     Unknown,
@@ -21,6 +21,66 @@ pub(super) enum Fault {
     Io,
 }
 type Result<T> = std::result::Result<T, Fault>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Layout {
+    P09,
+    CatalogHistory,
+    CatalogQueue,
+}
+
+impl Layout {
+    fn lease(self) -> &'static str {
+        match self {
+            Self::P09 => LEASE,
+            Self::CatalogHistory => ".catalog-history.lease",
+            Self::CatalogQueue => ".catalog-queue.lease",
+        }
+    }
+
+    fn candidate(self) -> &'static str {
+        match self {
+            Self::P09 => CANDIDATE,
+            Self::CatalogHistory => "candidate.pnhistory",
+            Self::CatalogQueue => "candidate.pnqueue",
+        }
+    }
+
+    fn recovery_prefix(self) -> &'static str {
+        match self {
+            Self::P09 => ".p09-recovery-",
+            Self::CatalogHistory => ".catalog-history-recovery-",
+            Self::CatalogQueue => ".catalog-queue-recovery-",
+        }
+    }
+
+    fn limit(self) -> usize {
+        match self {
+            Self::P09 => 128 * 1024,
+            Self::CatalogHistory => 192 * 1024,
+            Self::CatalogQueue => 2 * 1024 * 1024,
+        }
+    }
+
+    pub(crate) fn stage(self, target: &Path) -> PathBuf {
+        match self {
+            Self::P09 => target.with_extension("writing"),
+            Self::CatalogHistory | Self::CatalogQueue => {
+                let mut name = target.as_os_str().to_owned();
+                name.push(match self {
+                    Self::CatalogHistory => ".catalog-writing",
+                    Self::CatalogQueue => ".queue-writing",
+                    Self::P09 => unreachable!(),
+                });
+                PathBuf::from(name)
+            }
+        }
+    }
+
+    pub(crate) fn check_stage(self, target: &Path) -> Result<()> {
+        inspect_stage(&self.stage(target), self.limit(), self).map(|_| ())
+    }
+}
 
 fn redirected(meta: &Metadata) -> bool {
     #[cfg(windows)]
@@ -88,9 +148,9 @@ impl Drop for Lease {
 }
 
 impl Lease {
-    fn acquire(parent: &Path) -> Result<Self> {
+    fn acquire(parent: &Path, layout: Layout) -> Result<Self> {
         ordinary_dir(parent)?;
-        let path = parent.join(LEASE);
+        let path = parent.join(layout.lease());
         match fs::symlink_metadata(&path) {
             Ok(meta) if ordinary_file(&meta) && meta.len() == 0 => {}
             Ok(_) => return Err(Fault::Unknown),
@@ -135,7 +195,7 @@ impl Lease {
 
 // Read at most one record plus the invalid-length sentinel. A redirected
 // target or replacement is not a writable record.
-fn read_record(path: &Path, limit: usize) -> Result<Option<Vec<u8>>> {
+pub(crate) fn read_record(path: &Path, limit: usize) -> Result<Option<Vec<u8>>> {
     let before = match fs::symlink_metadata(path) {
         Ok(meta) if ordinary_file(&meta) => meta,
         Ok(_) => return Err(Fault::Unknown),
@@ -168,7 +228,7 @@ fn read_record(path: &Path, limit: usize) -> Result<Option<Vec<u8>>> {
     Ok(Some(raw))
 }
 
-fn inspect_stage(stage: &Path, limit: usize) -> Result<bool> {
+fn inspect_stage(stage: &Path, limit: usize, layout: Layout) -> Result<bool> {
     match fs::symlink_metadata(stage) {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
         Err(_) => return Err(Fault::Io),
@@ -180,20 +240,23 @@ fn inspect_stage(stage: &Path, limit: usize) -> Result<bool> {
     for entry in fs::read_dir(stage).map_err(|_| Fault::Io)? {
         let entry = entry.map_err(|_| Fault::Io)?;
         let meta = fs::symlink_metadata(entry.path()).map_err(|_| Fault::Io)?;
-        if entry.file_name() != CANDIDATE || !ordinary_file(&meta) || meta.len() > limit as u64 {
+        if entry.file_name() != layout.candidate()
+            || !ordinary_file(&meta)
+            || meta.len() > limit as u64
+        {
             return Err(Fault::Unknown);
         }
     }
     Ok(true)
 }
 
-fn preserve(parent: &Path, stage: &Path, limit: usize) -> Result<()> {
-    if !inspect_stage(stage, limit)? {
+fn preserve(parent: &Path, stage: &Path, limit: usize, layout: Layout) -> Result<()> {
+    if !inspect_stage(stage, limit, layout)? {
         return Ok(());
     }
     let name = stage.file_name().ok_or(Fault::Io)?;
     for index in 0..RECOVERIES {
-        let archive = parent.join(format!(".p09-recovery-{index:02}"));
+        let archive = parent.join(format!("{}{index:02}", layout.recovery_prefix()));
         match fs::create_dir(&archive) {
             Ok(()) => {
                 // The exact original record name travels with its candidate.
@@ -223,19 +286,24 @@ fn sync_directory(_: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(super) struct Writer {
+pub(crate) struct Writer {
     original_parent: PathBuf,
     parent: PathBuf,
     target: PathBuf,
     stage: PathBuf,
     limit: usize,
+    layout: Layout,
     lease: Lease,
     stage_owned: bool,
 }
 
 impl Writer {
     pub(super) fn begin(target: &Path, limit: usize) -> Result<Self> {
-        if !target.is_absolute() || limit == 0 || limit > 128 * 1024 {
+        Self::begin_with(target, limit, Layout::P09)
+    }
+
+    pub(crate) fn begin_with(target: &Path, limit: usize, layout: Layout) -> Result<Self> {
+        if !target.is_absolute() || limit == 0 || limit > layout.limit() {
             return Err(Fault::Io);
         }
         let original_parent = target.parent().ok_or(Fault::Io)?.to_owned();
@@ -245,16 +313,17 @@ impl Writer {
         let parent = fs::canonicalize(&original_parent).map_err(|_| Fault::Io)?;
         ordinary_dir(&parent)?;
         let target = parent.join(target.file_name().ok_or(Fault::Io)?);
-        let stage = target.with_extension("writing");
-        inspect_stage(&stage, limit)?;
-        let lease = Lease::acquire(&parent)?;
-        inspect_stage(&stage, limit)?;
+        let stage = layout.stage(&target);
+        inspect_stage(&stage, limit, layout)?;
+        let lease = Lease::acquire(&parent, layout)?;
+        inspect_stage(&stage, limit, layout)?;
         Ok(Self {
             original_parent,
             parent,
             target,
             stage,
             limit,
+            layout,
             lease,
             stage_owned: false,
         })
@@ -269,7 +338,7 @@ impl Writer {
         Ok(())
     }
 
-    pub(super) fn current(&self) -> Result<Option<Vec<u8>>> {
+    pub(crate) fn current(&self) -> Result<Option<Vec<u8>>> {
         self.check_parent()?;
         read_record(&self.target, self.limit)
     }
@@ -282,9 +351,9 @@ impl Writer {
         }
     }
 
-    fn prepare(&mut self, expected: Option<&[u8]>) -> Result<()> {
+    pub(crate) fn prepare(&mut self, expected: Option<&[u8]>) -> Result<()> {
         self.compare(expected)?;
-        preserve(&self.parent, &self.stage, self.limit)?;
+        preserve(&self.parent, &self.stage, self.limit, self.layout)?;
         // The directory also excludes older cooperating versions whose
         // create-new writer uses the same .writing path as a regular file.
         fs::create_dir(&self.stage).map_err(|e| {
@@ -300,15 +369,16 @@ impl Writer {
 
     fn verify_candidate(&self, bytes: &[u8]) -> Result<()> {
         ordinary_dir(&self.stage)?;
-        if !inspect_stage(&self.stage, self.limit)?
-            || read_record(&self.stage.join(CANDIDATE), self.limit)?.as_deref() != Some(bytes)
+        if !inspect_stage(&self.stage, self.limit, self.layout)?
+            || read_record(&self.stage.join(self.layout.candidate()), self.limit)?.as_deref()
+                != Some(bytes)
         {
             return Err(Fault::Conflict);
         }
         Ok(())
     }
 
-    fn write_candidate(&self, bytes: &[u8]) -> Result<()> {
+    pub(crate) fn write_candidate(&self, bytes: &[u8]) -> Result<()> {
         if !self.stage_owned || bytes.is_empty() || bytes.len() > self.limit {
             return Err(Fault::Io);
         }
@@ -321,7 +391,7 @@ impl Writer {
             options.mode(0o600);
         }
         let mut file = options
-            .open(self.stage.join(CANDIDATE))
+            .open(self.stage.join(self.layout.candidate()))
             .map_err(|_| Fault::Io)?;
         file.write_all(bytes)
             .and_then(|()| file.sync_all())
@@ -331,10 +401,10 @@ impl Writer {
         sync_directory(&self.stage)
     }
 
-    fn commit_candidate(&self, bytes: &[u8], expected: Option<&[u8]>) -> Result<()> {
+    pub(crate) fn commit_candidate(&self, bytes: &[u8], expected: Option<&[u8]>) -> Result<()> {
         self.verify_candidate(bytes)?;
         self.compare(expected)?;
-        let candidate = self.stage.join(CANDIDATE);
+        let candidate = self.stage.join(self.layout.candidate());
         if expected.is_none() {
             // First creation must never replace a newly introduced target.
             fs::hard_link(&candidate, &self.target).map_err(|_| Fault::Io)?;
@@ -350,7 +420,15 @@ impl Writer {
         Ok(())
     }
 
-    pub(super) fn publish(&mut self, bytes: &[u8], expected: Option<&[u8]>) -> Result<()> {
+    /// Retire only a complete candidate written by this transaction.
+    /// Partial or foreign bytes remain for bounded recovery after a crash.
+    pub(crate) fn discard_candidate(&self, bytes: &[u8]) {
+        if self.stage_owned && self.check_parent().is_ok() && self.verify_candidate(bytes).is_ok() {
+            let _ = fs::remove_file(self.stage.join(self.layout.candidate()));
+        }
+    }
+
+    pub(crate) fn publish(&mut self, bytes: &[u8], expected: Option<&[u8]>) -> Result<()> {
         self.prepare(expected)?;
         self.write_candidate(bytes)?;
         self.commit_candidate(bytes, expected)
@@ -466,7 +544,12 @@ mod tests {
         let candidate = fs::read(std::env::var_os("PN_METADATA_CHILD_CANDIDATE").unwrap()).unwrap();
         let ready = PathBuf::from(std::env::var_os("PN_METADATA_CHILD_READY").unwrap());
         let after = std::env::var("PN_METADATA_CHILD_AFTER").unwrap() == "1";
-        let mut writer = Writer::begin(&target, 128 * 1024).unwrap();
+        let layout = match std::env::var("PN_METADATA_CHILD_LAYOUT").as_deref() {
+            Ok("history") => Layout::CatalogHistory,
+            Ok("queue") => Layout::CatalogQueue,
+            _ => Layout::P09,
+        };
+        let mut writer = Writer::begin_with(&target, layout.limit(), layout).unwrap();
         let expected = writer.current().unwrap();
         writer.prepare(expected.as_deref()).unwrap();
         writer.write_candidate(&candidate).unwrap();
@@ -485,6 +568,16 @@ mod tests {
     }
 
     fn terminate_writer(target: &Path, candidate: &Path, ready: &Path, after: bool) {
+        terminate_writer_with(target, candidate, ready, after, Layout::P09);
+    }
+
+    fn terminate_writer_with(
+        target: &Path,
+        candidate: &Path,
+        ready: &Path,
+        after: bool,
+        layout: Layout,
+    ) {
         let mut child = ChildGuard(
             Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -496,6 +589,14 @@ mod tests {
                 .env("PN_METADATA_CHILD_CANDIDATE", candidate)
                 .env("PN_METADATA_CHILD_READY", ready)
                 .env("PN_METADATA_CHILD_AFTER", if after { "1" } else { "0" })
+                .env(
+                    "PN_METADATA_CHILD_LAYOUT",
+                    match layout {
+                        Layout::P09 => "p09",
+                        Layout::CatalogHistory => "history",
+                        Layout::CatalogQueue => "queue",
+                    },
+                )
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -512,10 +613,168 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(fs::read(ready).unwrap(), b"owned-stage-ready");
-        assert_eq!(Writer::begin(target, 128 * 1024).err(), Some(Fault::Busy));
+        assert_eq!(
+            Writer::begin_with(target, layout.limit(), layout).err(),
+            Some(Fault::Busy)
+        );
+        if layout == Layout::CatalogQueue {
+            let peer = target.with_file_name("another-provider.json");
+            assert_eq!(
+                Writer::begin_with(&peer, layout.limit(), layout).err(),
+                Some(Fault::Busy)
+            );
+        }
         child.0.kill().unwrap();
         assert!(!child.0.wait().unwrap().success());
         fs::remove_file(ready).unwrap();
+    }
+
+    #[test]
+    fn catalog_crash_recovery_keeps_history_and_both_queue_formats() {
+        use crate::{
+            catalog::{Query, SourceId, Store as HistoryStore},
+            catalog_queue::{Destination, FILE_NAME, NewJob, Queue, State, VP_FILE_NAME},
+        };
+
+        let root = TestDir::new("catalog-crash");
+        let stop = AtomicBool::new(false);
+        let ready = root.0.join("catalog-ready");
+        for after in [false, true] {
+            let dir = root.0.join(if after { "after" } else { "before" });
+            let detached = dir.join("fixture");
+            fs::create_dir_all(&detached).unwrap();
+            let history_path = dir.join(crate::catalog::history::FILE_NAME);
+            let (mut store, mut history) = HistoryStore::load(history_path.clone()).unwrap();
+            history
+                .remember(Query::new(SourceId::OnlineSequencer, "first").unwrap())
+                .unwrap();
+            store.save(&history).unwrap();
+            let old_history = fs::read(&history_path).unwrap();
+            let mut next = history.clone();
+            next.remember(Query::new(SourceId::OnlineSequencer, "next").unwrap())
+                .unwrap();
+            let new_history = detached.join("next-history.bin");
+            fs::write(&new_history, next.encode().unwrap()).unwrap();
+            terminate_writer_with(
+                &history_path,
+                &new_history,
+                &ready,
+                after,
+                Layout::CatalogHistory,
+            );
+            let (mut reopened, mut loaded) = HistoryStore::load(history_path.clone()).unwrap();
+            assert_eq!(loaded, if after { next } else { history });
+            assert_eq!(
+                fs::read(&history_path).unwrap(),
+                if after {
+                    fs::read(&new_history).unwrap()
+                } else {
+                    old_history
+                }
+            );
+            loaded
+                .remember(Query::new(SourceId::OnlineSequencer, "retry").unwrap())
+                .unwrap();
+            reopened.save(&loaded).unwrap();
+            assert_eq!(HistoryStore::load(history_path.clone()).unwrap().1, loaded);
+            let archive = dir.join(".catalog-history-recovery-00").join(
+                Layout::CatalogHistory
+                    .stage(&history_path)
+                    .file_name()
+                    .unwrap(),
+            );
+            assert!(archive.is_dir());
+            if after {
+                assert_eq!(fs::read_dir(archive).unwrap().count(), 0);
+            } else {
+                assert_eq!(
+                    fs::read(archive.join(Layout::CatalogHistory.candidate())).unwrap(),
+                    fs::read(&new_history).unwrap()
+                );
+            }
+
+            for (name, url, virtual_piano, index) in [
+                (FILE_NAME, "https://onlinesequencer.net/1", false, 0),
+                (
+                    VP_FILE_NAME,
+                    "https://virtualpiano.net/music-sheet/fixture/",
+                    true,
+                    1,
+                ),
+            ] {
+                let open = |path: &Path| {
+                    if virtual_piano {
+                        Queue::open_virtual(path)
+                    } else {
+                        Queue::open(path)
+                    }
+                };
+                let mut queue = open(&dir).unwrap();
+                queue
+                    .enqueue(
+                        &[NewJob {
+                            url: url.into(),
+                            title: "Fixture".into(),
+                        }],
+                        Destination::default(),
+                        1,
+                        &stop,
+                    )
+                    .unwrap();
+                let id = queue.snapshot()[0].id.clone();
+                let path = dir.join(name);
+                let old = fs::read(&path).unwrap();
+                let backup = dir.join(format!("{name}.bak"));
+                fs::write(&backup, b"immutable backup").unwrap();
+                fs::write(detached.join(name), &old).unwrap();
+                let mut candidate = open(&detached).unwrap();
+                candidate.cancel(&[&id], 2, &stop).unwrap();
+                let new = detached.join(name);
+                let other = dir.join(if virtual_piano {
+                    FILE_NAME
+                } else {
+                    VP_FILE_NAME
+                });
+                let peer_before = fs::read(&other).ok();
+                terminate_writer_with(&path, &new, &ready, after, Layout::CatalogQueue);
+                let mut loaded = open(&dir).unwrap();
+                assert_eq!(
+                    loaded.snapshot()[0].state,
+                    if after {
+                        State::Canceled
+                    } else {
+                        State::Waiting
+                    }
+                );
+                assert_eq!(
+                    fs::read(&path).unwrap(),
+                    if after { fs::read(&new).unwrap() } else { old }
+                );
+                if after {
+                    loaded.retry(&[&id], 3, &stop).unwrap();
+                    assert_eq!(open(&dir).unwrap().snapshot()[0].state, State::Waiting);
+                } else {
+                    loaded.cancel(&[&id], 3, &stop).unwrap();
+                    assert_eq!(open(&dir).unwrap().snapshot()[0].state, State::Canceled);
+                }
+                assert_eq!(fs::read(&other).ok(), peer_before);
+                assert_eq!(fs::read(&backup).unwrap(), b"immutable backup");
+                let stage = Layout::CatalogQueue.stage(&path);
+                let archive = dir
+                    .join(format!(".catalog-queue-recovery-{index:02}"))
+                    .join(stage.file_name().unwrap());
+                assert!(!stage.exists());
+                assert!(archive.is_dir());
+                if after {
+                    assert_eq!(fs::read_dir(archive).unwrap().count(), 0);
+                } else {
+                    assert_eq!(
+                        fs::read(archive.join(Layout::CatalogQueue.candidate())).unwrap(),
+                        fs::read(new).unwrap()
+                    );
+                }
+            }
+        }
     }
 
     #[test]
