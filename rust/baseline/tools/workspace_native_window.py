@@ -42,7 +42,7 @@ class Proof(NativeProof):
         self.extra_environment = {"PIANINO_WORKSPACE_PREVIEW": "1",
                                   "PIANINO_CATALOG_OFFLINE": "1"}
 
-    def snapshot(self, why, condition):
+    def snapshot(self, why, condition, transport_phase=None):
         latest = None
         def ready():
             nonlocal latest
@@ -58,11 +58,17 @@ class Proof(NativeProof):
             # reasons. Never replace a failed observation with a fixture.
             self.evidence["last_native_tree"] = latest
             raise
-        require(self.metric(0) == 0 and self.metric(43) == 0,
-                "navigation unexpectedly started local playback")
+        frame, audition, phase = self.metric(0), self.metric(43), self.metric(979)
+        require(audition == 0, "navigation unexpectedly started an audition")
+        if transport_phase is None:
+            require(frame == 0, "navigation unexpectedly started local playback")
+        else:
+            require(phase == transport_phase and 0 <= frame <= self.metric(316),
+                    "explicit transport observation has unexpected phase or clock")
         self.evidence["observations"].append(dict(step=why,
             navigation={p: latest["workspace."+p]["help"] for p in PAGES
-                        if "workspace."+p in latest}, frame=0, audition=0))
+                        if "workspace."+p in latest}, frame=frame, audition=audition,
+            phase=phase, run_id=self.metric(741)))
         return latest
 
     def invoke(self, ident):
@@ -499,29 +505,56 @@ class Proof(NativeProof):
             all(n.get("workspace.preview."+p, {}).get("enabled") for p in
                 ("sound", "midi-input", "audio-diagnostics", "back")))
         self.capture("workspace-preview-hub.png")
+        # Real landing controls share their displayed geometry with pointer
+        # routing and use the same current player as Studio.
+        controls = self.snapshot("hub exposes current transport", lambda n:
+            all(n.get("studio."+part, {}).get("enabled")
+                for part in ("play", "seek", "volume")))
+        volume_before = self.metric(717)
+        root = controls["pianino.studio"]["bounds"]
+        x, y, w, h = controls["studio.volume"]["bounds"]
+        require(w > 2 and h > 2, "missing hub volume target")
+        self.click(int(x - root[0] + w / 2), int(y - root[1] + h / 2))
+        self.wait(lambda: 45 <= self.metric(717) <= 55, "hub pointer adjusts actual volume")
+        self.client.call("restore real volume", "range", id="studio.volume", number=volume_before)
+        self.snapshot("hub UIA volume uses same player", lambda n: self.metric(717) == volume_before)
+        self.client.call("focus real hub seek", "focus", id="studio.seek")
+        self.key(0x23)
+        self.wait(lambda: self.metric(0) == self.metric(316) - 1,
+                  "hub focused End selects last frame")
+        self.key(0x24)
+        self.snapshot("hub focused Home seeks without opening HUD", lambda n:
+            self.metric(0) == 0 and self.metric(710) == 0 and
+            n.get("studio.seek", {}).get("focused"))
         # The current player remains the only audio owner in safe tool hubs.
         self.invoke("studio.play")
         self.snapshot("local transport starts inside the native hub", lambda n:
             self.metric(979) == 2 and n.get("studio.pause", {}).get("enabled") and
-            n.get("workspace.preview.midi-input", {}).get("enabled") is False)
+            n.get("workspace.preview.midi-input", {}).get("enabled") is False and
+            self.metric(0) > 0, transport_phase=2)
         run_id = self.metric(741)
+        require(run_id > 0, "playing hub has no real player generation")
         self.invoke("workspace.help")
         self.snapshot("local playback survives navigation to help", lambda n:
             self.metric(979) == 2 and self.metric(741) == run_id and
             "workspace.help.instructions" in n and
             n.get("workspace.help.instructions", {}).get("enabled") is False and
-            n.get("workspace.settings", {}).get("enabled") is False)
+            n.get("workspace.settings", {}).get("enabled") is False,
+            transport_phase=2)
         self.invoke("studio.pause")
         self.snapshot("pause remains available in another hub", lambda n:
             self.metric(979) == 3 and self.metric(741) == run_id and
-            n.get("studio.pause", {}).get("enabled"))
+            n.get("studio.pause", {}).get("enabled"), transport_phase=3)
+        paused_frame = self.metric(0)
         self.key(27)
         self.snapshot("Escape returns to Studio without replacing paused player", lambda n:
-            self.metric(979) == 3 and self.metric(741) == run_id and "studio.compact" in n)
+            self.metric(979) == 3 and self.metric(741) == run_id and
+            self.metric(0) == paused_frame and "studio.compact" in n, transport_phase=3)
         self.invoke("workspace.preview")
         self.snapshot("paused player is retained in Preview", lambda n:
             self.metric(979) == 3 and self.metric(741) == run_id and
-            n.get("studio.stop", {}).get("enabled"))
+            self.metric(0) == paused_frame and n.get("studio.stop", {}).get("enabled"),
+            transport_phase=3)
         self.key(0x73)
         self.snapshot("configured Stop works inside a tool hub", lambda n:
             self.metric(979) == 4 and self.metric(0) == 0 and

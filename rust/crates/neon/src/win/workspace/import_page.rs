@@ -482,20 +482,10 @@ fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
     if down(16) || down(18) || down(91) || down(92) {
         return false;
     }
-    let key = wp as u16 | if down(17) { sc::CTRL } else { 0 };
-    if let Some(command) = app.keys.resolve(sc::STUDIO, key)
-        && (sc::START..=sc::STOP).contains(&command)
-    {
-        let index = command - sc::START;
-        if playback::control_enabled(app, index) {
-            super::super::action(hwnd, app, index);
-        }
-        return true;
-    }
-    if down(17) {
-        return false;
-    }
-    if app.focus == Some(playback::SEEK_FOCUS)
+    let ctrl = down(17);
+    // Match Studio's focused timeline precedence before shortcut dispatch.
+    if !ctrl
+        && app.focus == Some(playback::SEEK_FOCUS)
         && playback::seek_visible(app)
         && matches!(wp, 0x23 | 0x24 | 0x25 | 0x27)
     {
@@ -511,7 +501,17 @@ fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
         playback::seek_to(hwnd, app, next);
         return true;
     }
-    if app.focus == Some(3) && matches!(wp, 0x25..=0x28) {
+    let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+    if let Some(command) = app.keys.resolve(sc::STUDIO, key)
+        && (sc::START..=sc::STOP).contains(&command)
+    {
+        let index = command - sc::START;
+        if playback::control_enabled(app, index) {
+            super::super::action(hwnd, app, index);
+        }
+        return true;
+    }
+    if !ctrl && app.focus == Some(3) && matches!(wp, 0x25..=0x28) {
         let volume = app.player.volume();
         app.player.set_volume(if wp == 0x25 || wp == 0x28 {
             volume.saturating_sub(5)
@@ -576,7 +576,10 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
     // A native modal owner or an actual async document operation retains
     // its original message/close contract. Do not intercept WM_CLOSE.
     match msg {
-        0x100 if lp & (1 << 30) == 0 => {
+        0x100 | 0x104
+            if lp & (1 << 30) == 0
+                && (msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0)) =>
+        {
             accessibility::product_focus();
             if transport_key(hwnd, app, wp) {
                 invalidate(hwnd);
@@ -584,7 +587,13 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             }
             // Ctrl/Alt/Win combinations not assigned to the transport do not
             // become an unrelated landing action.
-            if [17, 18, 91, 92].into_iter().any(|key| unsafe { GetKeyState(key) < 0 }) {
+            if [17, 18, 91, 92]
+                .into_iter()
+                .any(|key| unsafe { GetKeyState(key) < 0 })
+            {
+                return true;
+            }
+            if msg == 0x104 {
                 return true;
             }
             match wp {
