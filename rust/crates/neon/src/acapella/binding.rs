@@ -208,7 +208,8 @@ fn fingerprint_open(
     })?;
     let after = input.metadata().map_err(|_| IO)?;
     #[cfg(windows)]
-    let current_file = crate::file_identity::reopen_same(input, path, false).map_err(|_| CHANGED)?;
+    let current_file =
+        crate::file_identity::reopen_same(input, path, false).map_err(|_| CHANGED)?;
     #[cfg(windows)]
     let current = current_file.metadata().map_err(|_| CHANGED)?;
     #[cfg(not(windows))]
@@ -264,8 +265,8 @@ impl PinnedSource {
             return Err(CHANGED.into());
         }
         let held = self.file.metadata().map_err(|_| CHANGED)?;
-        let current_file =
-            crate::file_identity::reopen_same(&self.file, &self.path, false).map_err(|_| CHANGED)?;
+        let current_file = crate::file_identity::reopen_same(&self.file, &self.path, false)
+            .map_err(|_| CHANGED)?;
         let current = current_file.metadata().map_err(|_| CHANGED)?;
         for info in [held, current] {
             if !info.is_file()
@@ -1004,6 +1005,7 @@ mod tests {
         let stop = AtomicBool::new(false);
         let binding =
             Binding::attach(song(1, 1), path.clone(), Settings::default(), &stop).unwrap();
+        fs::hard_link(&path, &alias).unwrap();
         let mut pin = binding.pin(&stop).unwrap();
         File::options()
             .write(true)
@@ -1011,10 +1013,12 @@ mod tests {
             .unwrap()
             .set_times(fs::FileTimes::new().set_modified(pin.modified))
             .unwrap();
-        fs::hard_link(&path, &alias).unwrap();
         assert!(crate::file_identity::reopen_same(&pin.file, &alias, false).is_ok());
         assert!(crate::file_identity::reopen_same(&pin.file, &other, false).is_err());
-        assert_eq!(fs::metadata(&other).unwrap().modified().unwrap(), pin.modified);
+        assert_eq!(
+            fs::metadata(&other).unwrap().modified().unwrap(),
+            pin.modified
+        );
         assert_eq!(fs::metadata(&other).unwrap().len(), pin.bytes);
         // Deterministically emulate the result of resolving a redirected
         // parent to another object, without relying on junction privileges
@@ -1037,7 +1041,9 @@ mod tests {
             .write(true)
             .open(&other)
             .unwrap()
-            .set_times(fs::FileTimes::new().set_modified(file.metadata().unwrap().modified().unwrap()))
+            .set_times(
+                fs::FileTimes::new().set_modified(file.metadata().unwrap().modified().unwrap()),
+            )
             .unwrap();
         assert_eq!(
             fingerprint_open(&other, &mut file, &AtomicBool::new(false), None),

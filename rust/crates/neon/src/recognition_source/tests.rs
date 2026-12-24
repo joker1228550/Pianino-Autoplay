@@ -484,6 +484,7 @@ fn recognition_lease_refuses_distinct_object_with_same_bytes_and_time() {
     let path = folder.file("original.ogg", STEREO);
     let other = folder.file("other.ogg", STEREO);
     let alias = folder.0.join("alias.ogg");
+    fs::hard_link(&path, &alias).unwrap();
     let mut lease = Lease::open(&path, &stop).unwrap();
     File::options()
         .write(true)
@@ -491,10 +492,12 @@ fn recognition_lease_refuses_distinct_object_with_same_bytes_and_time() {
         .unwrap()
         .set_times(fs::FileTimes::new().set_modified(lease.modified))
         .unwrap();
-    fs::hard_link(&path, &alias).unwrap();
     assert!(crate::file_identity::reopen_same(&lease.file, &alias, true).is_ok());
     assert!(crate::file_identity::reopen_same(&lease.file, &other, true).is_err());
-    assert_eq!(fs::metadata(&other).unwrap().modified().unwrap(), lease.modified);
+    assert_eq!(
+        fs::metadata(&other).unwrap().modified().unwrap(),
+        lease.modified
+    );
     assert_eq!(fs::metadata(&other).unwrap().len(), lease.bytes);
     // Simulate the exact resolved-path/metadata state after a parent
     // redirect, not a claim of a real junction race on this runner.
