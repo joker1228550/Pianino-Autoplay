@@ -180,12 +180,9 @@ impl DirectoryPin {
         #[cfg(windows)]
         {
             use std::os::windows::fs::OpenOptionsExt;
-            // Metadata-only directory handle, sharing read/write but not
-            // DELETE. No enumeration or write access is requested.
-            options
-                .access_mode(0)
-                .share_mode(3)
-                .custom_flags(0x02200000);
+            // Read access participates in the Windows sharing contract.
+            // Deny DELETE without requesting write access.
+            options.share_mode(3).custom_flags(0x02200000);
         }
         let file = options.open(path).map_err(|_| Fault::Io)?;
         let meta = file.metadata().map_err(|_| Fault::Io)?;
@@ -214,7 +211,7 @@ impl DirectoryPin {
         {
             use std::os::windows::fs::OpenOptionsExt;
             let current = OpenOptions::new()
-                .access_mode(0)
+                .read(true)
                 .share_mode(3)
                 .custom_flags(0x02200000)
                 .open(&self.path)
@@ -684,7 +681,10 @@ mod tests {
         let mut writer = Writer::begin(&separate, 64).unwrap();
         fs::rename(root.0.join(LEASE), root.0.join("old-lease")).unwrap();
         fs::write(root.0.join(LEASE), b"").unwrap();
-        assert_eq!(writer.publish(b"second", Some(b"first")), Err(Fault::Conflict));
+        assert_eq!(
+            writer.publish(b"second", Some(b"first")),
+            Err(Fault::Conflict)
+        );
         assert_eq!(fs::read(separate).unwrap(), b"first");
     }
 
