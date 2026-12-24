@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Интеграция T15/T17/T22 · 24 декабря 2026
+
+[Журнал](Studio-3187-20261224-LIBRARY-DEV-ADMISSION.md): exact a8fa3fca, [Windows/Linux core](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51501332250) SUCCESS, [native bundle + independent readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51501332313) SUCCESS. 397 passing test executions; 10000 rows, 90 restores and repeated exact no-op; existing ZIP sidecars and changed replacement protected. Состояния строк и финальный чек-лист не повышены.
+
 ## Рабочая точка · проверенное завершение P09 и точный JOB-4 · 24 декабря 2026
 
 [Журнал текущей интеграции](Studio-3187-20261224-TERMINAL-AND-JOB4-DEV-ADMISSION.md). Предыдущий exact 8a33e441: полный M0 [51441256735](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51441256735) SUCCESS, Rust [51441256726](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51441256726) 6/6 SUCCESS. P09 [51443511171](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51443511171) 8/8 actual WM_CLOSE with synthetic workers; admitted only tested production terminal logic. Dettato [51443875101](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51443875101) actual original JOB-4 exact old/new MIDI, four notes, quiet-tail removed 0. T34 [51445633620](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51445633620) strict FAIL, handles 262→277; 294 duplicate posts prevented, zero failed posts. Candidate not admitted. Long 960s resume PASS, fresh and T24 pending. No full acceptance or release.
