@@ -592,9 +592,7 @@ fn scope_interval_archive_preserves_nested_baseline_and_candidate_without_retimi
         exact(&candidate);
     }
     assert_eq!(baseline.midi().unwrap().unwrap().transcription, ordinary);
-    assert!(
-        apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 0])], true, &stop).is_err()
-    );
+    assert!(apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 0])], true, &stop).is_err());
     stop.store(true, std::sync::atomic::Ordering::Release);
     assert!(apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 1])], true, &stop).is_err());
 }
