@@ -61,6 +61,12 @@ pub(super) fn parallel_distances() -> bool {
     *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_PARALLEL").as_deref() != Ok("0"))
 }
 
+// Exact alternative retained for paired original-weight A/B.
+fn fast_cluster_scan() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_SCAN").as_deref() != Ok("0"))
+}
+
 const PARALLEL_MIN_ROWS: usize = 512;
 
 fn distance_workers(n: usize, enabled: bool, cap: usize) -> usize {
@@ -166,14 +172,26 @@ pub(super) fn linkage(
 ) -> Result<Vec<usize>, String> {
     let n = weights.len();
     let workers = distance_workers(n, parallel_distances(), parallel::worker_cap());
-    linkage_mode(weights, tau, stop, workers, distance)
+    linkage_scan(weights, tau, stop, workers, fast_cluster_scan(), distance)
 }
 
+#[cfg(test)]
 fn linkage_mode(
+    weights: Vec<usize>,
+    tau: f64,
+    stop: &AtomicBool,
+    workers: usize,
+    distance: impl Fn(usize, usize) -> f64 + Sync,
+) -> Result<Vec<usize>, String> {
+    linkage_scan(weights, tau, stop, workers, true, distance)
+}
+
+fn linkage_scan(
     mut weights: Vec<usize>,
     tau: f64,
     stop: &AtomicBool,
     workers: usize,
+    fast: bool,
     distance: impl Fn(usize, usize) -> f64 + Sync,
 ) -> Result<Vec<usize>, String> {
     check(stop)?;
@@ -209,9 +227,24 @@ fn linkage_mode(
                     .map(|(j, _)| j)
             })
             .ok_or(INVALID)?;
-        for (j, &alive) in active.iter().enumerate() {
-            if alive && j != i && distances.get(i, j) < distances.get(i, nearest) {
-                nearest = j;
+        if fast {
+            // The matrix is immutable during this scan. Hoist the current
+            // minimum while preserving strict predecessor/first-index ties.
+            let mut best = distances.get(i, nearest);
+            for (j, &alive) in active.iter().enumerate() {
+                if alive && j != i {
+                    let candidate = distances.get(i, j);
+                    if candidate < best {
+                        nearest = j;
+                        best = candidate;
+                    }
+                }
+            }
+        } else {
+            for (j, &alive) in active.iter().enumerate() {
+                if alive && j != i && distances.get(i, j) < distances.get(i, nearest) {
+                    nearest = j;
+                }
             }
         }
         if Some(nearest) == previous {
@@ -344,6 +377,16 @@ pub(super) fn overlap(
     old: &[Option<usize>],
     stop: &AtomicBool,
 ) -> Result<Vec<Option<usize>>, String> {
+    overlap_mode(count, local, old, stop, fast_cluster_scan())
+}
+
+fn overlap_mode(
+    count: usize,
+    local: &[usize],
+    old: &[Option<usize>],
+    stop: &AtomicBool,
+    fast: bool,
+) -> Result<Vec<Option<usize>>, String> {
     check(stop)?;
     if count > MAX_WINDOW || local.len() != old.len() || local.len() > MAX_WINDOW {
         return Err(INVALID.into());
@@ -375,6 +418,26 @@ pub(super) fn overlap(
     let mut result = vec![None; count];
     for edges in components.into_values() {
         check(stop)?;
+        // Ordered count-map edges preserve the exact first maximum chosen
+        // by the one-row Hungarian problem, including equal weights.
+        // Skip sorting and dense assignment for one-sided components.
+        if fast {
+            let first = edges[0];
+            let mut best = first;
+            let mut single_left = true;
+            let mut single_right = true;
+            for &edge in &edges[1..] {
+                single_left &= edge.0 == first.0;
+                single_right &= edge.1 == first.1;
+                if edge.2 > best.2 {
+                    best = edge;
+                }
+            }
+            if single_left || single_right {
+                result[best.0] = Some(best.1);
+                continue;
+            }
+        }
         let mut left: Vec<_> = edges.iter().map(|e| e.0).collect();
         let mut right: Vec<_> = edges.iter().map(|e| e.1).collect();
         left.sort_unstable();
@@ -560,6 +623,105 @@ mod tests {
             println!(
                 "M1_CLUSTER_DISTANCE n={n} width={width} workers={workers} serial_us={} parallel_us={} exact=true",
                 serial[1], parallel[1]
+            );
+        }
+    }
+
+    #[test]
+    fn cached_nearest_and_one_sided_overlap_match_exact_reference() {
+        let stop = AtomicBool::new(false);
+        let mut seed = 17u64;
+        let mut random = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 32) as usize
+        };
+        for trial in 0..384 {
+            let n = trial % 37;
+            let weights: Vec<_> = (0..n).map(|_| 1 + random() % 11).collect();
+            let table: Vec<_> = (0..n * n)
+                .map(|_| match random() % 11 {
+                    0 => -0.0,
+                    v => v as f64 / 10.,
+                })
+                .collect();
+            let distance = |i: usize, j: usize| table[i * n + j];
+            let a = linkage_scan(weights.clone(), 0.4, &stop, 1, false, distance);
+            let b = linkage_scan(weights, 0.4, &stop, 1, true, distance);
+            assert_eq!(a, b, "linkage case {trial}");
+            let count = 1 + trial % 64;
+            let mut local = Vec::new();
+            let mut old = Vec::new();
+            for _ in 0..trial % 257 {
+                local.push(random() % count);
+                old.push(match random() % 7 {
+                    0 => None,
+                    v => Some(usize::MAX - v * (1 + random() % 7)),
+                });
+            }
+            assert_eq!(
+                overlap_mode(count, &local, &old, &stop, false),
+                overlap_mode(count, &local, &old, &stop, true),
+                "overlap case {trial}"
+            );
+        }
+        for n in [1, 2, 17, 512, 4096] {
+            let local: Vec<_> = (0..n).collect();
+            let old = vec![Some(usize::MAX); n];
+            let expected = overlap_mode(n, &local, &old, &stop, false).unwrap();
+            assert_eq!(expected[0], Some(usize::MAX));
+            assert!(expected[1..].iter().all(Option::is_none));
+            assert_eq!(
+                overlap_mode(n, &local, &old, &stop, true).unwrap(),
+                expected
+            );
+            let local = vec![0; n];
+            let old: Vec<_> = (0..n).rev().map(Some).collect();
+            assert_eq!(
+                overlap_mode(1, &local, &old, &stop, true).unwrap(),
+                overlap_mode(1, &local, &old, &stop, false).unwrap()
+            );
+        }
+        assert!(overlap_mode(1, &[1], &[Some(0)], &stop, true).is_err());
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(overlap_mode(1, &[0], &[Some(0)], &stop, true).is_err());
+        assert!(linkage_scan(vec![1, 1], 1., &stop, 1, true, |_, _| 0.).is_err());
+    }
+
+    #[test]
+    #[ignore = "paired exact component measurement"]
+    fn measured_cluster_scan_and_sparse_overlap() {
+        use std::{hint::black_box, time::Instant};
+
+        let stop = AtomicBool::new(false);
+        let n = 4096;
+        let local: Vec<_> = (0..n).collect();
+        let old: Vec<_> = (0..n).map(|i| Some(usize::MAX - i)).collect();
+        let oracle = overlap_mode(n, &local, &old, &stop, false).unwrap();
+        let weights = vec![1; 512];
+        let distance = |i: usize, j: usize| ((i * 47 + j * 13) % 97) as f64 / 97.;
+        let expected = linkage_scan(weights.clone(), 0.8, &stop, 1, false, distance).unwrap();
+        for pair in 0..5 {
+            let mut overlap_ns = [0; 2];
+            let mut scan_ns = [0; 2];
+            for arm in [pair % 2, 1 - pair % 2] {
+                let begin = Instant::now();
+                for _ in 0..10 {
+                    let result = overlap_mode(n, black_box(&local), black_box(&old), &stop, arm == 1)
+                        .unwrap();
+                    assert_eq!(result, oracle);
+                }
+                overlap_ns[arm] = begin.elapsed().as_nanos();
+                let begin = Instant::now();
+                for _ in 0..3 {
+                    let result =
+                        linkage_scan(weights.clone(), 0.8, &stop, 1, arm == 1, distance).unwrap();
+                    assert_eq!(result, expected);
+                }
+                scan_ns[arm] = begin.elapsed().as_nanos();
+            }
+            println!(
+                "PN_CLUSTER_EXACT_PAIR pair={pair} overlap_old_ns={} overlap_new_ns={} linkage_old_ns={} linkage_new_ns={} exact=true",
+                overlap_ns[0], overlap_ns[1], scan_ns[0], scan_ns[1]
             );
         }
     }
