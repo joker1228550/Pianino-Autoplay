@@ -16,8 +16,7 @@ from browser_window import Win32
 from desktop_settings_window import Proof as NativeProof
 from portable_mixed_soak import Resources
 
-BURST = 8
-BURSTS = 10
+FRAMES = 40
 
 class Proof(NativeProof):
     def __init__(self, exe, bank, midi, commit):
@@ -29,29 +28,27 @@ class Proof(NativeProof):
                              midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
                              passed=False, samples=[], groups=[], clean_exits=0,
                              physical_game=False, physical_audio=False,
-                             frames_per_sample=BURST * BURSTS)
+                             frames_per_sample=FRAMES,
+                             includes_native_readback_io=True)
 
-    def raw_frame(self, count=1):
-        require(self.ui.message(self.hwnd, 0x815a, count if count > 1 else 0) == 1,
-                "owner WM_PRINTCLIENT burst refused")
+    def raw_frame(self):
+        require(self.ui.message(self.hwnd, 0x815a) == 1,
+                "owner WM_PRINTCLIENT capture refused")
         raw = (self.work / "direct.bgra").read_bytes()
         require(raw == (self.work / "submitted.bgra").read_bytes(),
                 "destination and source frame disagree")
         require(len(raw) == self.size[0] * self.size[1] * 4, "frame dimensions differ")
         return raw
 
-    @staticmethod
-    def rail_hash(raw, size):
+    def rail_hash(self, raw, size):
         w, h = size
-        rail, min_h = (164, 620) if w < 1040 or h < 660 else (188, 660)
-        scale = min(1, w / (850 + rail), h / min_h)
-        side = int(rail * scale + .5)
+        side = self.metric(1052)
+        require(0 < side < w, "native sidebar geometry unavailable")
         return sha256(b"".join(raw[y*w*4:(y*w+side)*4] for y in range(h))).hexdigest()
 
     def case(self, work, size, reference):
         work.mkdir()
         self.extra_environment = {"PIANINO_WORKSPACE_PREVIEW": "1",
-                                  "PIANINO_WORKSPACE_RENDER_MEASURE": "1",
                                   "PIANINO_CATALOG_OFFLINE": "1"}
         if reference:
             self.extra_environment["PIANINO_WORKSPACE_RAIL_REFERENCE"] = "1"
@@ -65,22 +62,24 @@ class Proof(NativeProof):
         try:
             resources = Resources(handle)
             # Warm DIB, fonts and semantic key; no playback or metadata work.
+            self.wait(lambda: self.metric(979) == 0 and self.metric(690) == 0,
+                      "settled loaded score")
             self.raw_frame()
-            initial_hash = self.rail_hash(self.raw_frame(BURST), size)
+            initial_hash = self.rail_hash(self.raw_frame(), size)
             before = resources.sample()
             draws = self.metric(1050)
             reuses = self.metric(1051)
             started = time.perf_counter()
             raw = None
-            for _ in range(BURSTS):
-                raw = self.raw_frame(BURST)
+            for _ in range(FRAMES):
+                raw = self.raw_frame()
             elapsed = time.perf_counter() - started
             after = resources.sample()
             draw_count = self.metric(1050) - draws
             reuse_count = self.metric(1051) - reuses
             final_hash = self.rail_hash(raw, size)
             require(initial_hash == final_hash, "unchanged rail pixels drifted")
-            frames = BURST * BURSTS
+            frames = FRAMES
             require(draw_count >= frames if reference else draw_count == 0,
                     "reference/cached raster count differs")
             require(reuse_count == 0 if reference else reuse_count >= frames,
@@ -107,7 +106,8 @@ class Proof(NativeProof):
                 self.wait(lambda: self.metric(979) == 4 and self.metric(0) == 0,
                           "local playback stops")
                 stopped = self.rail_hash(self.raw_frame(), size)
-                require(stopped != playing, "stopped state retained playing rail")
+                require(stopped != playing and self.metric(1050) > draws,
+                        "stopped state retained playing rail")
                 row["state_invalidation"] = dict(playing_sha256=playing, stopped_sha256=stopped)
             self.close()
         finally:

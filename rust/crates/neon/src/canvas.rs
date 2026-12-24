@@ -532,12 +532,16 @@ impl Cache {
         let Ok(cache) = self.0.try_borrow() else {
             return -1;
         };
-        let Some(rail) = cache.as_ref().and_then(|s| s.rail.as_ref()) else {
+        let Some(surface) = cache.as_ref() else {
+            return -1;
+        };
+        let Some(rail) = surface.rail.as_ref() else {
             return -1;
         };
         match key {
             1050 => rail.draws as isize,
             1051 => rail.reuses as isize,
+            1052 => surface.sidebar_px as isize,
             _ => -1,
         }
     }

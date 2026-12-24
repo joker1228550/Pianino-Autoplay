@@ -97,7 +97,13 @@ impl Summary {
         let mic = self.mic.as_deref().unwrap_or("неизвестен");
         let mut text = format!(
             "Профиль {}: {}. Микрофон: {}. {}. Акапелла: {}",
-            if self.saved_profile { "сохранён" } else { "по умолчанию" },
+            if self.mode.is_none() {
+                "недоступен"
+            } else if self.saved_profile {
+                "сохранён"
+            } else {
+                "по умолчанию"
+            },
             mode,
             mic,
             self.output_label(),
@@ -158,7 +164,9 @@ pub(in crate::win) fn sync(hwnd: Handle, app: &mut App) -> bool {
     }
     let pin = (music::quick::visible(app) && !app.loading.active()).then(|| Pin {
         root: music::directory(app.ci).map(|root| root.join("P09")),
-        song: app.music_link.map(|(id, digest)| SongIdentity { id, digest }),
+        song: app
+            .music_link
+            .map(|(id, digest)| SongIdentity { id, digest }),
     });
     let idle = !app.state.busy() && !app.player.read().0.busy() && app.audition.is_none();
     let state = &mut app.workspace_readiness;
@@ -186,9 +194,11 @@ pub(in crate::win) fn sync(hwnd: Handle, app: &mut App) -> bool {
         state.armed = unsafe { SetTimer(hwnd, TIMER, 50, 0) } != 0;
         if state.armed
             && let Ok(task) = state.lane.submit(move |_| {
-                pin.root.as_deref().map_or_else(Summary::unavailable, |root| {
-                    Summary::from_records(SavedVocal::load(root, pin.song))
-                })
+                pin.root
+                    .as_deref()
+                    .map_or_else(Summary::unavailable, |root| {
+                        Summary::from_records(SavedVocal::load(root, pin.song))
+                    })
             })
         {
             state.active = Some(task);
@@ -258,7 +268,10 @@ mod tests {
         assert!(plain.description().contains("не проверены"));
 
         let damaged = Summary::from_records(SavedVocal {
-            song: Some(SongIdentity { id: 1, digest: [1; 32] }),
+            song: Some(SongIdentity {
+                id: 1,
+                digest: [1; 32],
+            }),
             profile: None,
             binding: None,
             access: Access {
@@ -272,8 +285,15 @@ mod tests {
         assert_eq!(damaged.vocal, "Ошибка привязки");
 
         let saved = Summary::from_records(SavedVocal {
-            song: Some(SongIdentity { id: 1, digest: [1; 32] }),
-            profile: Some(Profile { mode: Mode::Chords, vocal: Some("endpoint-id".into()), ..Profile::default() }),
+            song: Some(SongIdentity {
+                id: 1,
+                digest: [1; 32],
+            }),
+            profile: Some(Profile {
+                mode: Mode::Chords,
+                vocal: Some("endpoint-id".into()),
+                ..Profile::default()
+            }),
             binding: None,
             access: Access::default(),
         });

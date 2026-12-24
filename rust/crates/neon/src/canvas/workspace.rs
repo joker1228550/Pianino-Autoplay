@@ -192,7 +192,11 @@ impl Canvas<'_> {
             };
             let secondary = workspace::readiness::secondary(app, action);
             self.label(
-                (r.x + 4, r.center_y() - if secondary.is_some() { 6 } else { 0 }, r.width - 8),
+                (
+                    r.x + 4,
+                    r.center_y() - if secondary.is_some() { 6 } else { 0 },
+                    r.width - 8,
+                ),
                 label,
                 13,
                 700,
