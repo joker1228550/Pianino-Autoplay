@@ -648,7 +648,9 @@ extern "system" fn get_value(p: *mut Interface, out: *mut *mut u16) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        match read_node(p, |n| Variant::string(n.value.as_deref().ok_or(NOT_SUPPORTED)?)) {
+        match read_node(p, |n| {
+            Variant::string(n.value.as_deref().ok_or(NOT_SUPPORTED)?)
+        }) {
             Ok(v) => unsafe { write(out, v.data.pointer.cast()) },
             Err(e) => e,
         }
@@ -680,10 +682,12 @@ int_property!(scroll_vertical, |n: &Node| i32::from(
 macro_rules! number_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match read_node(p, |node| node.range.map($value).ok_or(NOT_SUPPORTED)) {
-                Ok(value) => write(out, value),
-                Err(e) => e,
-            })
+            protect(
+                || match read_node(p, |node| node.range.map($value).ok_or(NOT_SUPPORTED)) {
+                    Ok(value) => write(out, value),
+                    Err(e) => e,
+                },
+            )
         }
     };
 }
@@ -695,10 +699,12 @@ number_property!(range_small, |r: crate::accessibility::Range| r.step);
 macro_rules! scroll_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match read_node(p, |node| node.scroll.map($value).ok_or(NOT_SUPPORTED)) {
-                Ok(value) => write(out, value),
-                Err(e) => e,
-            })
+            protect(
+                || match read_node(p, |node| node.scroll.map($value).ok_or(NOT_SUPPORTED)) {
+                    Ok(value) => write(out, value),
+                    Err(e) => e,
+                },
+            )
         }
     };
 }
