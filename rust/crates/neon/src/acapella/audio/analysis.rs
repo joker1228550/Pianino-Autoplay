@@ -239,8 +239,49 @@ impl Default for Accumulator {
     }
 }
 
+// PCM16 squares fit in signed i32, even at negative full scale. Four
+// independent accumulators remove the long serial dependency without
+// changing the integer energy, signed extrema or report boundaries.
+fn reduce_part(part: &[i16], fast: bool) -> (Peak, u64) {
+    let mut min = i16::MAX;
+    let mut max = i16::MIN;
+    let mut squares = 0u64;
+    let tail = if fast && part.len() >= 64 {
+        let mut mins = [i16::MAX; 4];
+        let mut maxs = [i16::MIN; 4];
+        let mut sums = [0u64; 4];
+        let mut chunks = part.chunks_exact(4);
+        for chunk in &mut chunks {
+            for i in 0..4 {
+                let sample = chunk[i];
+                mins[i] = mins[i].min(sample);
+                maxs[i] = maxs[i].max(sample);
+                let value = i32::from(sample);
+                sums[i] += (value * value) as u64;
+            }
+        }
+        min = mins.into_iter().min().unwrap();
+        max = maxs.into_iter().max().unwrap();
+        squares = sums.into_iter().sum();
+        chunks.remainder()
+    } else {
+        part
+    };
+    for &sample in tail {
+        min = min.min(sample);
+        max = max.max(sample);
+        let magnitude = u64::from(sample.unsigned_abs());
+        squares += magnitude * magnitude;
+    }
+    (Peak { min, max }, squares)
+}
+
 impl Accumulator {
-    pub(super) fn push(&mut self, mut pcm: &[i16]) -> Result<(), String> {
+    pub(super) fn push(&mut self, pcm: &[i16]) -> Result<(), String> {
+        self.push_mode(pcm, true)
+    }
+
+    fn push_mode(&mut self, mut pcm: &[i16], fast: bool) -> Result<(), String> {
         let frames = self
             .report
             .analysis
@@ -272,20 +313,13 @@ impl Accumulator {
             let room = self.report.frames_per_bin - used;
             let count = room.min(pcm.len() as u64) as usize;
             let (part, rest) = pcm.split_at(count);
-            let mut min = i16::MAX;
-            let mut max = i16::MIN;
-            for &sample in part {
-                min = min.min(sample);
-                max = max.max(sample);
-                let magnitude = u64::from(sample.unsigned_abs());
-                squares += magnitude * magnitude;
-            }
-            let peak = Peak { min, max };
+            let (peak, part_squares) = reduce_part(part, fast);
+            squares += part_squares;
             self.report.analysis.peak = self
                 .report
                 .analysis
                 .peak
-                .max(min.unsigned_abs().max(max.unsigned_abs()));
+                .max(peak.min.unsigned_abs().max(peak.max.unsigned_abs()));
             if fresh {
                 self.report.bins.push(peak);
             } else {
@@ -783,6 +817,66 @@ mod tests {
                 acc.push(part).unwrap();
             }
             assert_eq!(acc.finish().unwrap(), reference);
+        }
+    }
+
+    #[test]
+    fn exact_waveform_reduction_matches_scalar_all_values_and_partitions() {
+        let pcm: Vec<i16> = (0..=u16::MAX).map(|i| i as i16).collect();
+        for len in [0, 1, 3, 4, 63, 64, 65, 67, 137, 1023, 4096, pcm.len()] {
+            for offset in 0..=3 {
+                let part = &pcm[offset..(offset + len).min(pcm.len())];
+                assert_eq!(reduce_part(part, true), reduce_part(part, false));
+            }
+        }
+        let negative = vec![i16::MIN; 65_539];
+        assert_eq!(
+            reduce_part(&negative, true),
+            (Peak { min: i16::MIN, max: i16::MIN }, (negative.len() as u64) << 30)
+        );
+        let pcm: Vec<_> = pcm.into_iter().cycle().take(1_000_003).collect();
+        let mut old = Accumulator::default();
+        for block in pcm.chunks(117) {
+            old.push_mode(block, false).unwrap();
+        }
+        let expected = old.finish().unwrap();
+        for size in [1, 63, 64, 67, BLOCK, 8193, pcm.len()] {
+            let mut candidate = Accumulator::default();
+            for block in pcm.chunks(size) {
+                candidate.push_mode(block, true).unwrap();
+            }
+            assert_eq!(candidate.finish().unwrap(), expected, "partition {size}");
+        }
+    }
+
+    #[test]
+    #[ignore = "actual paired complete PCM report component, not decoder or output"]
+    fn measured_exact_waveform_reduction() {
+        use std::{hint::black_box, time::Instant};
+
+        let frames = 44_100u64 * 180;
+        let pcm: [i16; BLOCK] =
+            std::array::from_fn(|i| (i as u16).wrapping_mul(40503) as i16);
+        for pair in 0..5 {
+            let mut results = [None, None];
+            let mut elapsed = [0; 2];
+            for arm in [pair % 2, 1 - pair % 2] {
+                let mut acc = Accumulator::default();
+                let start = Instant::now();
+                let mut at = 0;
+                while at < frames {
+                    let count = (frames - at).min(BLOCK as u64) as usize;
+                    acc.push_mode(black_box(&pcm[..count]), arm == 1).unwrap();
+                    at += count as u64;
+                }
+                results[arm] = Some(acc.finish().unwrap());
+                elapsed[arm] = start.elapsed().as_nanos();
+            }
+            assert_eq!(results[0], results[1]);
+            println!(
+                "PN_WAVEFORM_REDUCTION_PAIR pair={pair} frames={frames} scalar_ns={} candidate_ns={} report_exact=true",
+                elapsed[0], elapsed[1]
+            );
         }
     }
 
