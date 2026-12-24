@@ -31,12 +31,8 @@ jobs:
             if(artifact.expired || artifact.name!=='interaction-exact-native' || artifact.digest!=='sha256:5076b05ebda11e9cf770d42567219db1a90a7b8077d717dc1d63dff53922d4c3' || artifact.workflow_run?.id!==51544985233) throw Error('Retained artifact mismatch');
   native:
     needs: gate
-    strategy:
-      fail-fast: false
-      matrix:
-        route: [settings, p09, transfer]
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -45,7 +41,6 @@ jobs:
       GIT_CONFIG_VALUE_1: lf
       GIT_CONFIG_KEY_2: core.longpaths
       GIT_CONFIG_VALUE_2: 'true'
-      PN_ROUTE: ${{ matrix.route }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -79,37 +74,44 @@ jobs:
               assert not f.is_symlink() and sha256(f.read_bytes()).hexdigest()==v, k
           assert sha256(Path('rust/fixtures/neon-etude.mid').read_bytes()).hexdigest()==p['midi_sha256']
           PY
-      - name: Actual settings and vocal proof using retained executable
+      - name: Produce actual main-window receipt with retained executable
+        id: window
         shell: pwsh
         run: |
           $env:GITHUB_SHA = $env:PN_SOURCE_COMMIT
           $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
-          $out = Join-Path $env:RUNNER_TEMP 'interaction-result'
-          New-Item -ItemType Directory -Force "$out/window" | Out-Null
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result/window'
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
-          switch ($env:PN_ROUTE) {
-            'settings' {
-              python -B rust/baseline/tools/settings_search_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
-              if ($LASTEXITCODE -ne 0) { throw 'Native settings search failed' }
-            }
-            'p09' {
-              & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir "$out/p09" -P09Only
-              if ($LASTEXITCODE -ne 0) { throw 'Native P09 failed' }
-              python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); r=json.loads(p.read_text(encoding='utf-8-sig')); assert r['commit']==sys.argv[2]; print(json.dumps(verify_native_receipt(r,p.parent,allow_scoped=True),sort_keys=True))" "$out/p09/window-check.json" $env:PN_SOURCE_COMMIT
-              if ($LASTEXITCODE -ne 0) { throw 'P09 readback failed' }
-            }
-            'transfer' {
-              python -B rust/baseline/tools/acapella_transfer_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
-              if ($LASTEXITCODE -ne 0) { throw 'Native P09 transfer failed' }
-              python -B rust/baseline/tools/acapella_transfer_receipt.py "$out/window" "$bin/pianino-neon.exe" $env:PN_SOURCE_COMMIT
-              if ($LASTEXITCODE -ne 0) { throw 'P09 transfer readback failed' }
-            }
-            default { throw 'Unknown route' }
-          }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir $out
+          if ($LASTEXITCODE -ne 0) { throw 'Main-window proof failed' }
+          $main = Get-Content -Raw "$out/window-check.json" | ConvertFrom-Json
+          if (-not $main.passed -or $main.commit -ne $env:PN_SOURCE_COMMIT) { throw 'Missing successful exact main-window receipt' }
+      - name: Actual settings search with genuine same-build main receipt
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = $env:PN_SOURCE_COMMIT
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result/window'
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          python -B rust/baseline/tools/settings_search_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi $out $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Native settings search failed' }
+      - name: Actual vocal transfer and independent readback with same-build receipt
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = $env:PN_SOURCE_COMMIT
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result/window'
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          python -B rust/baseline/tools/acapella_transfer_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi $out $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 transfer failed' }
+          python -B rust/baseline/tools/acapella_transfer_receipt.py $out "$bin/pianino-neon.exe" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'P09 transfer readback failed' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: interaction-retained-${{ matrix.route }}
+          name: interaction-retained-main-settings-transfer
           path: ${{ runner.temp }}/interaction-result/**
           retention-days: 14
           if-no-files-found: warn
