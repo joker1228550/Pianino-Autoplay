@@ -1,0 +1,215 @@
+name: Pianino exact interaction native settings PCM and strict resource readback
+on:
+  push:
+    branches: ['verification/interaction-native-current-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5'
+  PN_CORE_RUN: '51544421895'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Reuse successful exact cross-platform core and format gates
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        timeout-minutes: 23
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const id=Number(process.env.PN_CORE_RUN);
+            for(let i=0;i<44;i++){
+              const r=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:id})).data;
+              if(r.head_sha!==process.env.PN_SOURCE_COMMIT || r.run_attempt!==1 ||
+                 r.path!=='.github/workflows/pianino-interaction-buffered-seek.yml') throw Error('Wrong exact source gate');
+              if(r.status==='completed'){
+                if(r.conclusion!=='success') throw Error('Core failed; no redundant native build');
+                const j=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:id,per_page:100});
+                const names=j.filter(x=>x.conclusion==='success').map(x=>x.name).sort();
+                if(JSON.stringify(names)!==JSON.stringify(['core (ubuntu-24.04)','core (windows-2022)'])) throw Error('Incomplete core matrix');
+                return;
+              }
+              await new Promise(resolve=>setTimeout(resolve,30000));
+            }
+            throw Error('Exact core gate did not finish');
+  build:
+    needs: gate
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          persist-credentials: false
+      - name: Build once and bind actual executable, companion, bank, fonts and loader
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:PN_SOURCE_COMMIT) { throw 'Wrong source' }
+          $root = Join-Path $env:RUNNER_TEMP 'interaction'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          } finally { Pop-Location }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Native exact input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interaction-exact-native
+          path: |
+            ${{ runner.temp }}/interaction/proof/bin/**
+            ${{ runner.temp }}/interaction/proof/inputs.json
+          retention-days: 14
+          if-no-files-found: error
+  native:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [settings-p09, short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PN_ROUTE: ${{ matrix.route }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interaction-exact-native
+          path: ${{ runner.temp }}/interaction-input
+      - name: Check exact retained native input before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PN_SOURCE_COMMIT"
+          python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json,os
+          root=Path(os.environ['RUNNER_TEMP'])/'interaction-input'
+          p=json.loads((root/'inputs.json').read_text(encoding='utf-8-sig'))
+          assert p['commit']==os.environ['PN_SOURCE_COMMIT']
+          expected={'pianino-neon.exe':p['exe_sha256'],'pianino-profile.exe':p['worker_sha256'],
+                    'piano.bin':p['bank_sha256'],'WebView2Loader.dll':p['loader_sha256'],
+                    **{'fonts/'+k:v for k,v in p['fonts'].items()}}
+          actual={f.relative_to(root/'bin').as_posix() for f in (root/'bin').rglob('*') if f.is_file()}
+          assert actual==set(expected), 'Unexpected retained files'
+          for k,v in expected.items():
+              f=root/'bin'/k
+              assert not f.is_symlink() and sha256(f.read_bytes()).hexdigest()==v, k
+          assert sha256(Path('rust/fixtures/neon-etude.mid').read_bytes()).hexdigest()==p['midi_sha256']
+          PY
+      - name: Actual settings search, P09 profile and vocal transfer
+        if: matrix.route == 'settings-p09'
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = $env:PN_SOURCE_COMMIT
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          python -B rust/baseline/tools/settings_search_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Native settings search failed' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir "$out/p09" -P09Only
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 failed' }
+          python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); r=json.loads(p.read_text(encoding='utf-8-sig')); assert r['commit']==sys.argv[2]; print(json.dumps(verify_native_receipt(r,p.parent,allow_scoped=True),sort_keys=True))" "$out/p09/window-check.json" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'P09 readback failed' }
+          python -B rust/baseline/tools/acapella_transfer_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Native P09 transfer failed' }
+          python -B rust/baseline/tools/acapella_transfer_receipt.py "$out/window" "$bin/pianino-neon.exe" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'P09 transfer readback failed' }
+      - name: Original exact strict resource workload, no threshold changes
+        if: matrix.route != 'settings-p09'
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $opts = @()
+          if ($env:PN_ROUTE -eq 'steady') { $opts += '--steady' }
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$bin/pianino-neon.exe" "$bin/piano.bin" $out $env:PN_SOURCE_COMMIT @opts
+          $nativeCode = $LASTEXITCODE
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py "$out/diagnostic-export" $env:PN_SOURCE_COMMIT "$bin/pianino-neon.exe" @opts --diagnose
+          $readerCode = $LASTEXITCODE
+          if ($nativeCode -ne 0 -or $readerCode -ne 0) { throw 'Strict native gate or complete diagnostic readback refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: interaction-native-${{ matrix.route }}
+          path: ${{ runner.temp }}/interaction-result/**
+          retention-days: 14
+          if-no-files-found: warn
+  readback:
+    needs: [build,native]
+    if: always() && needs.build.result == 'success' && needs.native.result != 'cancelled'
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PN_ROUTE: ${{ matrix.route }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interaction-exact-native
+          path: input
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interaction-native-${{ matrix.route }}
+          path: result
+      - name: Read the exact actual evidence even after strict failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          opts=()
+          if [ "$PN_ROUTE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py result/diagnostic-export "$PN_SOURCE_COMMIT" input/bin/pianino-neon.exe "${opts[@]}" --diagnose | tee diagnosis.json
+      - name: Enforce the unchanged gate independently
+        if: always()
+        shell: bash
+        run: |
+          opts=()
+          if [ "$PN_ROUTE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py result/diagnostic-export "$PN_SOURCE_COMMIT" input/bin/pianino-neon.exe "${opts[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: interaction-independent-${{ matrix.route }}
+          path: diagnosis.json
+          retention-days: 14
