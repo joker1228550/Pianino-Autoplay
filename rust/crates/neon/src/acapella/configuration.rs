@@ -108,12 +108,14 @@ mod tests {
         assert_eq!(good.binding.as_ref(), Some(&binding));
         assert_eq!(midi_lateness(good.profile.as_ref()), 37);
 
-        let record = fs::read_dir(root.0.join("vocals.v1"))
+        let mut records = fs::read_dir(root.0.join("vocals.v1"))
             .unwrap()
-            .next()
-            .unwrap()
-            .unwrap()
-            .path();
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("pnv"));
+        let record = records.next().unwrap();
+        assert!(records.next().is_none());
+        let lease = root.0.join("vocals.v1/.p09-writer.lease");
+        assert!(fs::read(&lease).unwrap().is_empty());
         let profile_path = root.0.join("acapella.v1");
         let original_binding = fs::read(&record).unwrap();
         let original_profile = fs::read(&profile_path).unwrap();
@@ -138,6 +140,7 @@ mod tests {
         assert_eq!(fs::read(&record).unwrap(), original_binding);
 
         fs::write(&profile_path, original_profile).unwrap();
+        assert!(fs::read(&lease).unwrap().is_empty());
         let recovered = SavedVocal::load(&root.0, Some(song()));
         assert_eq!(recovered.access, Access::default());
         assert_eq!(midi_lateness(recovered.profile.as_ref()), 37);

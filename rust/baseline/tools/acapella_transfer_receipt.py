@@ -21,6 +21,7 @@ SUBDIR = "acapella-transfer"
 RECEIPT = "check.json"
 SOURCE_FILES = (
     "rust/crates/neon/src/acapella/binding.rs",
+    "rust/crates/neon/src/acapella/metadata_writer.rs",
     "rust/crates/neon/src/acapella/binding/portable.rs",
     "rust/crates/neon/src/acapella/binding/portable_tests.rs",
     "rust/crates/neon/src/acapella/profile.rs",
