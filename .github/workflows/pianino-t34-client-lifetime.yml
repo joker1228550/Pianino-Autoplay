@@ -1,0 +1,105 @@
+name: Pianino T34 observed Event lifetime after actual UIA client exit
+on:
+  push:
+    branches: ['verification/t34-client-lifetime-tail-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5'
+  PN_CORE_RUN: '51544421895'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require exact successful source gate and retained build from original attempt
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const coreRun=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544421895})).data;
+            if(coreRun.head_sha!==process.env.PN_SOURCE_COMMIT || coreRun.conclusion!=='success') throw Error('Core source mismatch');
+            const original=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544985233})).data;
+            if(original.head_sha!=='83d5145fe630bb66019315588d688bde2b590bce' || original.run_attempt!==1) throw Error('Original workflow mismatch');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:51544985233,per_page:100});
+            if(!['gate','build'].every(name=>jobs.some(j=>j.name===name&&j.conclusion==='success'))) throw Error('Original input is unverified');
+            const artifact=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17751196808})).data;
+            if(artifact.expired || artifact.name!=='interaction-exact-native' || artifact.digest!=='sha256:5076b05ebda11e9cf770d42567219db1a90a7b8077d717dc1d63dff53922d4c3' || artifact.workflow_run?.id!==51544985233) throw Error('Retained artifact mismatch');
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Cohort conservation and existing attribution controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p 'test_diagnostic*.py'
+  native:
+    needs: gate
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interaction-exact-native
+          run-id: 51544985233
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/interaction-input
+      - name: Check exact retained native input before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$PN_SOURCE_COMMIT" HEAD -- rust/crates rust/fixtures rust/Cargo.toml rust/Cargo.lock
+          python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json,os
+          root=Path(os.environ['RUNNER_TEMP'])/'interaction-input'
+          p=json.loads((root/'inputs.json').read_text(encoding='utf-8-sig'))
+          assert p['commit']==os.environ['PN_SOURCE_COMMIT']
+          expected={'pianino-neon.exe':p['exe_sha256'],'pianino-profile.exe':p['worker_sha256'],
+                    'piano.bin':p['bank_sha256'],'WebView2Loader.dll':p['loader_sha256'],
+                    **{'fonts/'+k:v for k,v in p['fonts'].items()}}
+          actual={f.relative_to(root/'bin').as_posix() for f in (root/'bin').rglob('*') if f.is_file()}
+          assert actual==set(expected), 'Unexpected retained files'
+          for k,v in expected.items():
+              f=root/'bin'/k
+              assert not f.is_symlink() and sha256(f.read_bytes()).hexdigest()==v, k
+          assert sha256(Path('rust/fixtures/neon-etude.mid').read_bytes()).hexdigest()==p['midi_sha256']
+          PY
+      - name: Matched native and full UIA observations with reversed order
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'client-lifetime-result'
+          foreach ($round in 1,2) {
+            $arms = if ($round -eq 1) { @('native','full-uia') } else { @('full-uia','native') }
+            foreach ($arm in $arms) {
+              New-Item -ItemType Directory -Path "$out/round-$round-$arm" -Force | Out-Null
+              python -B rust/baseline/tools/diagnostic_route_attribution_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$out/round-$round-$arm" $env:PN_SOURCE_COMMIT --arm $arm --round $round --calibrate --slot-cohorts --client-tail
+              if ($LASTEXITCODE -ne 0) { throw "Route failed: $round $arm" }
+            }
+          }
+          python -B rust/baseline/tools/diagnostic_slot_cohort_receipt.py $out $env:PN_SOURCE_COMMIT "$bin/pianino-neon.exe" | Tee-Object -FilePath "$out/cohort-summary.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent cohort readback failed' }
+          python -B rust/baseline/tools/diagnostic_client_lifetime_receipt.py $out $env:PN_SOURCE_COMMIT "$bin/pianino-neon.exe" | Tee-Object -FilePath "$out/lifetime-summary.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent lifetime readback failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-client-lifetime-diagnostic
+          path: ${{ runner.temp }}/client-lifetime-result/**
+          retention-days: 14
+          if-no-files-found: warn

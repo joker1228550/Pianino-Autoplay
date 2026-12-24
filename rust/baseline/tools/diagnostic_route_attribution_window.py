@@ -14,17 +14,21 @@ import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
 from diagnostic_slot_cohorts import SlotCohorts
+from diagnostic_client_lifetime import TARGETS
 from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify, digest, route_plan
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, slot_cohorts=False):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, slot_cohorts=False, client_tail=False):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
         self.plan = route_plan(arm)
         self.calibrate = calibrate
         self.slot_cohorts = slot_cohorts
+        self.client_tail = client_tail
+        require(not client_tail or (slot_cohorts and calibrate and arm in ("native", "full-uia")),
+                "Lifetime tail requires calibrated matched cohort routes")
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -154,7 +158,37 @@ class Route(Proof):
             summary = self.evidence["resources"]
             self.evidence["strict_screen_passed"] = (summary["private_growth_within_10_percent"]
                                                      and summary["handle_medians_not_increased"])
-            if self.client:
+            if self.client_tail:
+                client = self.client
+                client_pid = client.process.pid if client else None
+
+                def tail_sample(phase, target=None, boundary=None):
+                    self.owned()
+                    exit_code = client.process.poll() if client else None
+                    require(exit_code == (0 if client and target is not None else None),
+                            "Unexpected client lifetime")
+                    histogram = types.sample()
+                    require(types.cohort is not None, "Lifetime cohort unavailable")
+                    row = dict(cycle=COUNT+1, phase=phase, pid=self.host.process.pid,
+                               owner=int(self.host.main), client_pid=client_pid,
+                               client_exit=exit_code, target_ms=target,
+                               after_ms=None if boundary is None else int((time.monotonic()-boundary)*1000),
+                               elapsed_ms=round((time.monotonic()-origin)*1000),
+                               handle_types=histogram, counts=types.cohort, **resources.sample())
+                    with (self.output / "client-lifetime-tail.jsonl").open("a", encoding="utf-8") as out:
+                        out.write(json.dumps(row, allow_nan=False)+"\n")
+
+                tail_sample("before-quit")
+                if client:
+                    client.finish()
+                    self.client = None
+                boundary = time.monotonic()
+                for target in TARGETS:
+                    delay = boundary + target/1000 - time.monotonic()
+                    if delay > 0:
+                        time.sleep(delay)
+                    tail_sample(f"after-{target}ms", target, boundary)
+            elif self.client:
                 self.client.finish()
                 self.client = None
             self.host.close()
@@ -186,5 +220,6 @@ if __name__ == "__main__":
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
     p.add_argument("--calibrate", action="store_true")
     p.add_argument("--slot-cohorts", action="store_true")
+    p.add_argument("--client-tail", action="store_true")
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, a.slot_cohorts).run_route()
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, a.slot_cohorts, a.client_tail).run_route()
