@@ -8,20 +8,15 @@ impl Layout {
         self.modern() && self.h >= 620 && workspace::studio_action_visible(app)
     }
 
-    fn studio_actions(&self) -> [(StudioAction, Rect); 4] {
+    fn studio_actions(&self, app: &App) -> Vec<(StudioAction, Rect)> {
         let top = if self.h < 680 { 149 } else { 170 };
         let x = 48;
-        let width = (self.w - 96 - 3 * 8) / 4;
-        StudioAction::ALL.map(|action| {
-            let index = StudioAction::ALL
-                .iter()
-                .position(|&item| item == action)
-                .unwrap() as i32;
-            (
-                action,
-                Rect::new(x + index * (width + 8), top + 49, width, 34),
-            )
-        })
+        let actions = StudioAction::actions(app);
+        let count = actions.len() as i32;
+        let width = (self.w - 96 - (count - 1) * 8) / count;
+        actions.iter().copied().enumerate().map(|(i, action)| {
+            (action, Rect::new(x + i as i32 * (width + 8), top + 49, width, 34))
+        }).collect()
     }
 
     pub(crate) fn studio_action_hit(&self, app: &App, x: i32, y: i32) -> Option<StudioAction> {
@@ -29,7 +24,7 @@ impl Layout {
             return None;
         }
         let (x, y) = self.logical_point(x, y);
-        self.studio_actions()
+        self.studio_actions(app)
             .into_iter()
             .find(|(_, r)| r.contains(x, y))
             .map(|(action, _)| action)
@@ -42,7 +37,7 @@ impl Layout {
         if !self.studio_strip(app) {
             return Vec::new();
         }
-        self.studio_actions()
+        self.studio_actions(app)
             .into_iter()
             .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
@@ -54,8 +49,8 @@ impl Canvas<'_> {
         if !self.layout.studio_strip(app) {
             return;
         }
-        let enabled = workspace::studio_action_enabled(app);
-        for (action, r) in self.layout.studio_actions() {
+        for (action, r) in self.layout.studio_actions(app) {
+            let enabled = workspace::studio_action_enabled(app, action);
             self.wash((r.x, r.y, r.width, r.height), 8, 0x18333c, 0x242840);
             self.label(
                 (r.x + 4, r.center_y(), r.width - 8),

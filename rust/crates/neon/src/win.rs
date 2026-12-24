@@ -209,6 +209,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub(crate) workspace_assist: workspace::assist::State,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -518,6 +519,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             audition: None,
             player,
             practice,
+            workspace_assist: workspace::assist::State::default(),
             saved_review_visit: None,
             manual: None,
             focused: false,
@@ -1214,6 +1216,9 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     if motion::route(hwnd, app, msg, wp) {
+        return Some(0);
+    }
+    if workspace::assist::route(hwnd, app, msg, wp) {
         return Some(0);
     }
     let lp = match workspace::pointer(hwnd, app, msg, lp) {

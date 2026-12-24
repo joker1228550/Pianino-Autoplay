@@ -33,7 +33,7 @@ pub struct Panel {
     pub acapella_focus: bool,
     pub acapella: Option<acapella::Panel>,
     next_acapella: bool,
-    workspace_entry: Option<workspace::StudioAction>,
+    workspace_entry: Option<usize>,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -276,9 +276,10 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
 pub(super) fn open_workspace(
     hwnd: Handle,
     app: &mut App,
-    intent: workspace::StudioAction,
+    intent: usize,
 ) -> Result<(), &'static str> {
-    if !entry_available(app) || app.book.is_home() || app.book.dirty() {
+    if !matches!(intent, acapella::MODE_AUTO | acapella::MODE_CONTINUOUS | acapella::SHOW_LIVE | acapella::ENTRY)
+        || !entry_available(app) || app.book.is_home() || app.book.dirty() {
         return Err("Остановите исполнение и откройте сохранённую композицию.");
     }
     open(hwnd, app);
@@ -409,16 +410,9 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         let workspace_entry = p.workspace_entry.take();
         if (direct || workspace_entry.is_some()) && p.draft.is_some() && !p.error {
             command(hwnd, app, acapella::ENTRY);
-            if let Some(intent) = workspace_entry
+            if let Some(key) = workspace_entry
                 && let Some(panel) = app.game.acapella.as_mut()
             {
-                use workspace::StudioAction::*;
-                let key = match intent {
-                    Automatic => acapella::MODE_AUTO,
-                    Manual => acapella::MODE_CONTINUOUS,
-                    Window => acapella::SHOW_LIVE,
-                    Vocal => acapella::ENTRY,
-                };
                 panel.command(hwnd, app.ci, key);
                 invalidate(hwnd);
             }

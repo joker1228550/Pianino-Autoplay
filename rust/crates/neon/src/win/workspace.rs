@@ -1,6 +1,7 @@
 //! Opt-in native navigation shell. Existing command owners remain authoritative.
 //! The shell does not open an audio stream, inject game input or invent progress.
 use super::*;
+pub(crate) mod assist;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;
@@ -12,7 +13,7 @@ thread_local! {
 #[link(name = "user32")]
 unsafe extern "system" {
     fn GetCapture() -> Handle;
-    fn ScreenToClient(hwnd: Handle, point: *mut [i32; 2]) -> i32;
+    fn ScreenToClient(hwnd: Handle, point: *mut i32) -> i32;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,60 +82,147 @@ impl Page {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StudioAction {
     Automatic,
+    Assist,
+    Manual,
     Window,
     Vocal,
-    Manual,
+    Level(assist::Level),
+    CancelAssist,
+    Lesson,
+    SkillTest,
+    ExitAssist,
 }
 impl StudioAction {
-    pub(crate) const ALL: [Self; 4] = [Self::Automatic, Self::Window, Self::Vocal, Self::Manual];
+    const MAIN: [Self; 5] = [Self::Automatic, Self::Assist, Self::Manual, Self::Window, Self::Vocal];
+    const LEVELS: [Self; 6] = [
+        Self::Level(assist::Level::Beginner),
+        Self::Level(assist::Level::Easy),
+        Self::Level(assist::Level::Medium),
+        Self::Level(assist::Level::Hard),
+        Self::Level(assist::Level::Expert),
+        Self::CancelAssist,
+    ];
+    const WAITING: [Self; 1] = [Self::CancelAssist];
+    const TRAINING: [Self; 3] = [Self::Lesson, Self::SkillTest, Self::ExitAssist];
+
+    pub(crate) fn actions(app: &App) -> &'static [Self] {
+        if app.workspace_assist.visiting() {
+            &Self::TRAINING
+        } else if app.workspace_assist.preparing() {
+            &Self::WAITING
+        } else if app.workspace_assist.choosing() {
+            &Self::LEVELS
+        } else {
+            &Self::MAIN
+        }
+    }
 
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Автоматический",
+            Self::Assist => "Полуавтоматический",
+            Self::Manual => "Ручной",
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
-            Self::Manual => "Ручной",
+            Self::Level(level) => level.label(),
+            Self::CancelAssist => "Отмена",
+            Self::Lesson => "Обучение и разбор",
+            Self::SkillTest => "Проверка навыков",
+            Self::ExitAssist => "Выйти из Assist",
         }
     }
 
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Automatic => "workspace.auto",
+            Self::Assist => "workspace.assist",
+            Self::Manual => "workspace.manual",
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
-            Self::Manual => "workspace.manual",
+            Self::Level(level) => level.id(),
+            Self::CancelAssist => "workspace.assist.cancel",
+            Self::Lesson => "workspace.assist.lesson",
+            Self::SkillTest => "workspace.assist.test",
+            Self::ExitAssist => "workspace.assist.exit",
         }
     }
 
     pub(crate) fn help(self) -> &'static str {
         match self {
             Self::Automatic => "Настроить автоматическое исполнение, без запуска",
+            Self::Assist => "Выбрать сложность локального полуавтомата Assist",
+            Self::Manual => "Настроить ручное исполнение с непрерывным вокалом, без запуска",
             Self::Window => "Подготовить выбор игрового окна, без запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
-            Self::Manual => "Настроить ручное исполнение с непрерывным вокалом, без запуска",
+            Self::Level(_) => "Верхняя граница сложности. Подготовка без запуска музыки",
+            Self::CancelAssist => "Отменить выбор или подготовку, сохранить композицию",
+            Self::Lesson => "Открыть существующий стол обучения и разбора Assist",
+            Self::SkillTest => "Открыть проверку навыков Virtual Piano, без игрового ввода",
+            Self::ExitAssist => "Вернуться к обычной студии, сохранив композицию",
         }
     }
 }
 
 pub(crate) fn studio_action_visible(app: &App) -> bool {
-    music::quick::visible(app)
+    music::quick::visible(app) || assist::strip_visible(app)
 }
 
-pub(crate) fn studio_action_enabled(app: &App) -> bool {
-    base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
+pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
+    if !StudioAction::actions(app).contains(&action) {
+        return false;
+    }
+    match action {
+        StudioAction::CancelAssist => app.workspace_assist.choosing() || app.workspace_assist.preparing(),
+        StudioAction::Lesson => assist::can_return(app) && lesson::enabled(app, 0x42),
+        StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
+        StudioAction::ExitAssist => assist::can_return(app),
+        StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
+        _ => base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open(),
+    }
 }
 
 pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) -> bool {
-    if !enabled(hwnd) || !studio_action_visible(app) || !studio_action_enabled(app) {
+    if !enabled(hwnd) || !studio_action_visible(app) || !studio_action_enabled(app, command) {
         return false;
     }
     accessibility::product_focus();
-    let result = game::open_workspace(hwnd, app, command);
+    let result = match command {
+        StudioAction::Assist => {
+            app.workspace_assist.choose();
+            Ok(())
+        }
+        StudioAction::Level(level) => assist::prepare(hwnd, app, level),
+        StudioAction::CancelAssist => {
+            app.workspace_assist.cancel();
+            app.hud_error = Some("Выбор или подготовка Assist отменены.".into());
+            Ok(())
+        }
+        StudioAction::Lesson => {
+            lesson::handle(hwnd, app, 0x42);
+            Ok(())
+        }
+        StudioAction::SkillTest => {
+            calibrate::exercise::open(hwnd, app);
+            Ok(())
+        }
+        StudioAction::ExitAssist => assist::leave(hwnd, app),
+        other => {
+            let key = match other {
+                StudioAction::Automatic => game::acapella::MODE_AUTO,
+                StudioAction::Manual => game::acapella::MODE_CONTINUOUS,
+                StudioAction::Window => game::acapella::SHOW_LIVE,
+                StudioAction::Vocal => game::acapella::ENTRY,
+                _ => unreachable!("Assist commands handled above"),
+            };
+            game::open_workspace(hwnd, app, key)
+        }
+    };
     if let Err(error) = result {
         app.hud_error = Some(error.into());
         invalidate(hwnd);
         false
     } else {
+        invalidate(hwnd);
         true
     }
 }
@@ -257,6 +345,12 @@ fn settings_idle(app: &App) -> bool {
 }
 
 fn can_route(app: &App, page: Page) -> bool {
+    if app.workspace_assist.visiting() {
+        return page == Page::Studio && assist::can_return(app);
+    }
+    if app.workspace_assist.preparing() || app.workspace_assist.choosing() {
+        return false;
+    }
     if page == current(app) {
         return false;
     }
@@ -281,8 +375,6 @@ fn phase(phase: Phase) -> (&'static str, Tone) {
 pub(crate) fn entries(app: &App) -> Vec<Entry> {
     let active = current(app);
     let owner = OWNER.get();
-    let can_leave = base(app) || catalog_idle(app) || settings_idle(app);
-    let home = app.book.is_home();
     let catalog_status = |source| {
         app.catalog
             .as_ref()
@@ -361,7 +453,11 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
                     }
                 }
                 Page::Training => {
-                    if app.calibration.active() {
+                    if app.workspace_assist.preparing() {
+                        ("Подготовка Assist…".into(), Tone::Active)
+                    } else if app.workspace_assist.choosing() {
+                        ("Выбор сложности".into(), Tone::Warning)
+                    } else if app.calibration.active() {
                         ("Калибровка".into(), Tone::Active)
                     } else if app.practice.is_some() {
                         ("Тренировка".into(), Tone::Active)
@@ -396,9 +492,7 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
                 status,
                 tone,
                 selected: page == active,
-                enabled: page != active
-                    && can_leave
-                    && (!home || !matches!(page, Page::Preview | Page::Training | Page::Overlay)),
+                enabled: can_route(app, page),
             }
         })
         .collect()
@@ -441,6 +535,9 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
     if !enabled(hwnd) || !can_route(app, page) {
         return false;
     }
+    if app.workspace_assist.visiting() {
+        return studio_action(hwnd, app, StudioAction::ExitAssist);
+    }
     if catalog_idle(app) {
         if matches!(page, Page::Midi | Page::Notes | Page::Help) {
             return catalog_page(hwnd, app, page);
@@ -460,7 +557,11 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
         Page::Import => document::request(hwnd, app, None),
         Page::Recognition => recognition::open(hwnd, app),
         Page::Preview => sound::open(hwnd, app),
-        Page::Training => calibrate::command(hwnd, app, 0x75),
+        Page::Training => {
+            if !studio_action(hwnd, app, StudioAction::Assist) {
+                return false;
+            }
+        }
         Page::Overlay => {
             desktop_settings::hud_command(hwnd, app, 0x50, false);
             sync_layer(hwnd, app);
@@ -500,7 +601,7 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
     let mut local = [x, y];
     if matches!(msg, 0x20a | 0x20e) {
         // SAFETY: one initialized POINT, synchronously translated.
-        if unsafe { ScreenToClient(hwnd, &mut local) } == 0 {
+        if unsafe { ScreenToClient(hwnd, local.as_mut_ptr()) } == 0 {
             return None;
         }
     }

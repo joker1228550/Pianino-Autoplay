@@ -250,7 +250,7 @@ impl Builder<'_> {
         self.compact();
         for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
             let mut n = Node::button(action.id(), action.label(), bounds);
-            n.enabled = crate::win::workspace::studio_action_enabled(self.app);
+            n.enabled = crate::win::workspace::studio_action_enabled(self.app, action);
             n.help = action.help().into();
             self.add(n, Some(Command::WorkspaceStudio(action)));
         }

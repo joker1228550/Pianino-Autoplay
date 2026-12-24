@@ -18,7 +18,7 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "window", "vocal", "manual")
+ACTIONS = ("auto", "assist", "window", "vocal", "manual")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
 
@@ -130,6 +130,20 @@ class Proof(NativeProof):
         self.wait(lambda: self.game(129) == -1, "close settings")
         self.key(27)
         self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.assist")
+        self.snapshot("five explicit Assist levels", lambda n: all(
+            "workspace.assist.level."+level in n
+            for level in ("beginner","easy","medium","hard","expert")))
+        self.capture("workspace-assist-levels.png")
+        self.invoke("workspace.assist.level.beginner")
+        self.snapshot("real local Assist prepared without starting", lambda n:
+            all("workspace.assist."+a in n for a in ("lesson","test","exit")))
+        require(self.metric(981) == 1 and self.metric(9) == 0,
+                "real beginner Assist owner or level missing")
+        self.capture("workspace-assist.png")
+        self.invoke("workspace.assist.exit")
+        self.snapshot("return to ordinary composition", lambda n: n.get("workspace.assist",{}).get("enabled"))
+        require(self.metric(981) == 0, "training owner retained after return")
         self.close()
         require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
                 "navigation modified protected library or MIDI")
