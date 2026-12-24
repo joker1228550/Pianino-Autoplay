@@ -24,22 +24,28 @@ impl Quick {
         let rows_at = y + if filters { 112 } else { 84 };
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         let mut actions = vec![
-                (Command::Open, Rect::new(x + 9, y + 30, width - 113, 24)),
-                (Command::Import, Rect::new(x + width - 100, y + 30, 28, 24)),
-                (Command::Favorite, Rect::new(x + width - 68, y + 30, 28, 24)),
-                (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
-                (Command::Search, Rect::new(x + 9, y + 57, 72, 24)),
-                (
-                    Command::Performance,
-                    Rect::new(x + 86, y + 57, width - 95, 24),
-                ),
+            (Command::Open, Rect::new(x + 9, y + 30, width - 113, 24)),
+            (Command::Import, Rect::new(x + width - 100, y + 30, 28, 24)),
+            (Command::Favorite, Rect::new(x + width - 68, y + 30, 28, 24)),
+            (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
+            (Command::Search, Rect::new(x + 9, y + 57, 72, 24)),
+            (
+                Command::Performance,
+                Rect::new(x + 86, y + 57, width - 95, 24),
+            ),
         ];
         if filters {
             let third = (width - 28) / 3;
             actions.extend([
                 (Command::AllSongs, Rect::new(x + 9, y + 85, third, 24)),
-                (Command::Favorites, Rect::new(x + 14 + third, y + 85, third, 24)),
-                (Command::Queue, Rect::new(x + 19 + 2 * third, y + 85, width - 28 - 2 * third, 24)),
+                (
+                    Command::Favorites,
+                    Rect::new(x + 14 + third, y + 85, third, 24),
+                ),
+                (
+                    Command::Queue,
+                    Rect::new(x + 19 + 2 * third, y + 85, width - 28 - 2 * third, 24),
+                ),
             ]);
         }
         Self {
@@ -338,7 +344,7 @@ impl Canvas<'_> {
             }
             return;
         }
-        for (cmd, r) in l.actions {
+        for &(cmd, r) in &l.actions {
             let enabled = p.enabled(cmd, app.loading.active());
             let main = matches!(cmd, Command::Open | Command::Performance)
                 || (cmd == Command::AllSongs && !p.favorites_only)
@@ -541,7 +547,13 @@ mod tests {
                     let (_, r) = q.actions.iter().find(|(a, _)| *a == cmd).unwrap();
                     assert!(r.bottom() <= q.rows_at);
                     assert!(q.panel.contains(r.right() - 1, r.bottom() - 1));
-                    assert!(q.actions.iter().filter(|(_, other)| other.contains(r.x, r.y)).count() == 1);
+                    assert!(
+                        q.actions
+                            .iter()
+                            .filter(|(_, other)| other.contains(r.x, r.y))
+                            .count()
+                            == 1
+                    );
                 }
             }
         }
