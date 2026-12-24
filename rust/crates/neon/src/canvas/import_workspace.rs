@@ -4,15 +4,17 @@ use super::*;
 use crate::win::workspace::import_page::{self, Action};
 
 impl Layout {
-    fn workspace_import_areas(&self) -> [(Action, reflow::Rect); 10] {
+    fn workspace_import_areas(&self, focus: Action) -> Vec<(Action, reflow::Rect)> {
         let left = 32;
         let width = (self.w - 80) / 2;
-        let height = ((self.h - 220) / 5).clamp(52, 78);
-        std::array::from_fn(|i| {
+        let actions = focus.actions();
+        let rows = actions.len().div_ceil(2) as i32;
+        let height = ((self.h - 220) / rows).clamp(52, 78);
+        (0..actions.len()).map(|i| {
             let column = (i % 2) as i32;
             let row = (i / 2) as i32;
             (
-                Action::ALL[i],
+                actions[i],
                 reflow::Rect::new(
                     left + column * (width + 16),
                     138 + row * (height + 10),
@@ -20,19 +22,20 @@ impl Layout {
                     height,
                 ),
             )
-        })
+        }).collect()
     }
-    pub(crate) fn workspace_import_hit(&self, x: i32, y: i32) -> Option<Action> {
+    pub(crate) fn workspace_import_hit(&self, focus: Action, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
-        self.workspace_import_areas()
+        self.workspace_import_areas(focus)
             .into_iter()
             .find(|(_, r)| r.contains(x, y))
             .map(|(a, _)| a)
     }
     pub(crate) fn accessible_workspace_import(
         &self,
+        focus: Action,
     ) -> Vec<(Action, crate::accessibility::Bounds)> {
-        self.workspace_import_areas()
+        self.workspace_import_areas(focus)
             .into_iter()
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
@@ -41,10 +44,11 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn workspace_import(&mut self, app: &App) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((298, 32, w - 330), "Импорт", 17, 700, WHITE, 0);
+        let Some(focus) = app.workspace_import else { return };
+        self.label((298, 32, w - 330), focus.page().label(), 17, 700, WHITE, 0);
         self.label(
             (32, 92, w - 64),
-            "Добавить музыку в студию",
+            focus.heading(),
             24,
             700,
             WHITE,
@@ -52,13 +56,13 @@ impl Canvas<'_> {
         );
         self.label(
             (32, 116, w - 64),
-            "Выберите источник. Музыка не изменится до подтверждения операции.",
+            focus.introduction(),
             13,
             600,
             MUTED,
             0,
         );
-        for (action, r) in self.layout.workspace_import_areas() {
+        for (action, r) in self.layout.workspace_import_areas(focus) {
             let enabled = import_page::available(app, action);
             let focused = app.workspace_import == Some(action);
             self.panel(
@@ -114,17 +118,20 @@ mod tests {
         for (w, h) in [(850, 500), (1280, 720), (1440, 810), (1920, 1080)] {
             for dpi in [96, 120, 144, 192] {
                 let l = Layout::workspace(w, h, dpi);
-                let areas = l.workspace_import_areas();
-                for (i, (a, r)) in areas.iter().enumerate() {
-                    assert!(r.x >= 0 && r.y >= 64 && r.right() <= l.w && r.bottom() <= l.h - 35);
-                    assert_eq!(
-                        l.workspace_import_hit(l.px(r.x + r.width / 2), l.px(r.center_y())),
-                        Some(*a)
-                    );
-                    assert!(areas[i + 1..].iter().all(|(_, other)| r.right() <= other.x
-                        || other.right() <= r.x
-                        || r.bottom() <= other.y
-                        || other.bottom() <= r.y));
+                for focus in [Action::MidiFile, Action::Sound, Action::Assist, Action::Instructions] {
+                    let areas = l.workspace_import_areas(focus);
+                    assert_eq!(areas.len(), focus.actions().len());
+                    for (i, (a, r)) in areas.iter().enumerate() {
+                        assert!(r.x >= 0 && r.y >= 64 && r.right() <= l.w && r.bottom() <= l.h - 35);
+                        assert_eq!(
+                            l.workspace_import_hit(focus, l.px(r.x + r.width / 2), l.px(r.center_y())),
+                            Some(*a)
+                        );
+                        assert!(areas[i + 1..].iter().all(|(_, other)| r.right() <= other.x
+                            || other.right() <= r.x
+                            || r.bottom() <= other.y
+                            || other.bottom() <= r.y));
+                    }
                 }
             }
         }

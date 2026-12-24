@@ -1,5 +1,5 @@
-//! Import landing delegates to existing owners. Merely visiting never opens a
-//! picker, changes a document, copies a file or starts an audio route.
+//! Native section landings delegate to existing owners. Merely visiting
+//! never opens a picker, changes the document or starts an audio route.
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +14,18 @@ pub(crate) enum Action {
     Settings,
     Profile,
     Back,
+    Sound,
+    MidiInput,
+    AudioDiagnostics,
+    PreviewBack,
+    Assist,
+    Calibration,
+    TrainingGuide,
+    TrainingBack,
+    Instructions,
+    DiagnosticExport,
+    Sources,
+    HelpBack,
 }
 
 impl Action {
@@ -29,6 +41,70 @@ impl Action {
         Self::Profile,
         Self::Back,
     ];
+    const PREVIEW: [Self; 4] = [
+        Self::Sound,
+        Self::MidiInput,
+        Self::AudioDiagnostics,
+        Self::PreviewBack,
+    ];
+    const TRAINING: [Self; 4] = [
+        Self::Assist,
+        Self::Calibration,
+        Self::TrainingGuide,
+        Self::TrainingBack,
+    ];
+    const HELP: [Self; 4] = [
+        Self::Instructions,
+        Self::DiagnosticExport,
+        Self::Sources,
+        Self::HelpBack,
+    ];
+
+    pub(crate) fn page(self) -> Page {
+        match self {
+            Self::Sound | Self::MidiInput | Self::AudioDiagnostics | Self::PreviewBack => Page::Preview,
+            Self::Assist | Self::Calibration | Self::TrainingGuide | Self::TrainingBack => Page::Training,
+            Self::Instructions | Self::DiagnosticExport | Self::Sources | Self::HelpBack => Page::Help,
+            _ => Page::Import,
+        }
+    }
+
+    pub(crate) fn actions(self) -> &'static [Self] {
+        match self.page() {
+            Page::Preview => &Self::PREVIEW,
+            Page::Training => &Self::TRAINING,
+            Page::Help => &Self::HELP,
+            _ => &Self::ALL,
+        }
+    }
+
+    fn back(self) -> Self {
+        match self.page() {
+            Page::Preview => Self::PreviewBack,
+            Page::Training => Self::TrainingBack,
+            Page::Help => Self::HelpBack,
+            _ => Self::Back,
+        }
+    }
+
+    pub(crate) fn heading(self) -> &'static str {
+        match self.page() {
+            Page::Preview => "Предпросмотр и звук",
+            Page::Training => "Обучение и калибровка",
+            Page::Help => "Помощь и поддержка",
+            _ => "Добавить музыку в студию",
+        }
+    }
+
+    pub(crate) fn introduction(self) -> &'static str {
+        match self.page() {
+            Page::Preview => "Выберите локальный инструмент. Игровой ввод не запускается.",
+            Page::Training => "Выберите тренировку или проверку задержки.",
+            Page::Help => "Инструкции, диагностика и каталог источников.",
+            _ => "Выберите источник. Музыка не изменится до подтверждения операции.",
+        }
+    }
+
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::MidiFile => "workspace.import.midi",
@@ -41,6 +117,18 @@ impl Action {
             Self::Settings => "workspace.import.settings",
             Self::Profile => "workspace.import.profile",
             Self::Back => "workspace.import.back",
+            Self::Sound => "workspace.preview.sound",
+            Self::MidiInput => "workspace.preview.midi-input",
+            Self::AudioDiagnostics => "workspace.preview.audio-diagnostics",
+            Self::PreviewBack => "workspace.preview.back",
+            Self::Assist => "workspace.training.assist",
+            Self::Calibration => "workspace.training.calibration",
+            Self::TrainingGuide => "workspace.training.guide",
+            Self::TrainingBack => "workspace.training.back",
+            Self::Instructions => "workspace.help.instructions",
+            Self::DiagnosticExport => "workspace.help.diagnostics",
+            Self::Sources => "workspace.help.sources",
+            Self::HelpBack => "workspace.help.back",
         }
     }
     pub(crate) fn label(self) -> &'static str {
@@ -54,7 +142,16 @@ impl Action {
             Self::New => "Новая буквенная партия",
             Self::Settings => "Настройки импорта MIDI",
             Self::Profile => "Перенос профиля",
-            Self::Back => "Вернуться в студию",
+            Self::Sound => "Локальное прослушивание",
+            Self::MidiInput => "MIDI-вход и запись",
+            Self::AudioDiagnostics => "Диагностика аудио",
+            Self::Assist => "Assist и уроки",
+            Self::Calibration => "Калибровка задержки",
+            Self::TrainingGuide => "Руководство по обучению",
+            Self::Instructions => "Инструкции и первый запуск",
+            Self::DiagnosticExport => "Отчёт диагностики",
+            Self::Sources => "Все источники нот и MIDI",
+            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => "Вернуться в студию",
         }
     }
     pub(crate) fn description(self) -> &'static str {
@@ -68,13 +165,29 @@ impl Action {
             Self::New => "Открыть пустой редактор для вставки буквенных нот.",
             Self::Settings => "Октава и параметры преобразования MIDI.",
             Self::Profile => "Перенос прежних данных. Доступен из пустой студии.",
-            Self::Back => "Сохранить текущую композицию без изменений.",
+            Self::Sound => "A/B, выбор звука и устройств, экспорт WAV.",
+            Self::MidiInput => "Настроить MIDI-клавиатуру и открыть репетицию.",
+            Self::AudioDiagnostics => "Отдельное окно проверки звука и PCM.",
+            Self::Assist => "Выбрать уровень, затем урок, навыки и разбор.",
+            Self::Calibration => "Измерение реакции; результат сохраняется явно.",
+            Self::TrainingGuide => "Режимы, упражнения и подсказки.",
+            Self::Instructions => "Справка по игре, вокалу, кабелю и HUD.",
+            Self::DiagnosticExport => "Подготовить локальный отчёт после выбора.",
+            Self::Sources => "Открыть существующий список музыкальных источников.",
+            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => "Сохранить текущую композицию без изменений.",
         }
     }
 }
 
 pub(crate) fn available(app: &App, action: Action) -> bool {
-    app.workspace_import.is_some() && base(app) && (action != Action::Profile || app.book.is_home())
+    app.workspace_import.is_some_and(|focus| focus.page() == action.page())
+        && base(app)
+        && match action {
+            Action::Profile => app.book.is_home(),
+            Action::Sound | Action::MidiInput | Action::Calibration => !app.book.is_home(),
+            Action::Assist => assist::can_enter(app),
+            _ => true,
+        }
 }
 
 pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> bool {
@@ -83,6 +196,7 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     }
     accessibility::product_focus();
     app.workspace_import = None;
+    app.hud_error = None;
     match action {
         Action::MidiFile => {
             document::request(hwnd, app, None);
@@ -137,7 +251,54 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
             }
         }
         Action::Profile => import::open(app),
-        Action::Back => {}
+        Action::Sound => {
+            sound::open(hwnd, app);
+            if !app.sound.open {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::MidiInput => {
+            rehearsal::open(hwnd, app);
+            if app.midi.step == 0 {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::Assist => {
+            if !studio_action(hwnd, app, StudioAction::Assist) {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::Calibration => {
+            calibrate::command(hwnd, app, 0x75);
+            if !app.calibration.active() {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::Sources => {
+            if !catalog_page(hwnd, app, Page::Help) {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::AudioDiagnostics | Action::TrainingGuide | Action::Instructions | Action::DiagnosticExport => {
+            // The native owner handles dialog lifetime and disables Studio.
+            // Keep the landing unchanged when its dialog is dismissed.
+            app.workspace_import = Some(action);
+            let result = match action {
+                Action::AudioDiagnostics => audio_diagnostics::open(hwnd, app),
+                Action::DiagnosticExport => diagnostic_export::open(hwnd, app.ci),
+                _ => help::open(
+                    hwnd,
+                    app.ci,
+                    app.keys,
+                    app.appearance.applied.text_scale.percent(),
+                    true,
+                ),
+            };
+            if let Err(error) = result {
+                app.hud_error = Some(error);
+            }
+        }
+        Action::Back | Action::PreviewBack | Action::TrainingBack | Action::HelpBack => {}
     }
     invalidate(hwnd);
     true
@@ -154,15 +315,16 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             accessibility::product_focus();
             match wp {
                 27 => {
-                    activate(hwnd, app, Action::Back);
+                    activate(hwnd, app, focus.back());
                 }
                 9 | 0x25..=0x28 => {
                     let back =
                         wp == 0x25 || wp == 0x26 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
-                    let i = Action::ALL.iter().position(|&a| a == focus).unwrap_or(0);
-                    for step in 1..=Action::ALL.len() {
-                        let offset = if back { Action::ALL.len() - step } else { step };
-                        let next = Action::ALL[(i + offset) % Action::ALL.len()];
+                    let actions = focus.actions();
+                    let i = actions.iter().position(|&a| a == focus).unwrap_or(0);
+                    for step in 1..=actions.len() {
+                        let offset = if back { actions.len() - step } else { step };
+                        let next = actions[(i + offset) % actions.len()];
                         if available(app, next) {
                             app.workspace_import = Some(next);
                             break;
@@ -180,13 +342,19 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
         0x100..=0x109 => true,
         0x201 => {
             let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
-            if let Some(action) = app_layout(hwnd, app).workspace_import_hit(x, y) {
+            if let Some(action) = app_layout(hwnd, app).workspace_import_hit(focus, x, y) {
                 activate(hwnd, app, action);
             }
             true
         }
         0x200..=0x20e => true,
         0x233 => {
+            if focus.page() != Page::Import {
+                document::discard_drop(wp);
+                app.hud_error = Some("Откройте раздел «Импорт» для добавления файла.".into());
+                invalidate(hwnd);
+                return true;
+            }
             app.workspace_import = None;
             document::request(hwnd, app, Some(wp));
             retain_after_request(app, focus);
@@ -221,6 +389,20 @@ fn parse_link(raw: &str) -> Result<(SourceId, String), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn section_actions_are_distinct_and_do_not_escape_their_page() {
+        let mut ids = std::collections::BTreeSet::new();
+        for first in [Action::MidiFile, Action::Sound, Action::Assist, Action::Instructions] {
+            let actions = first.actions();
+            assert!(actions.contains(&first.back()));
+            for &action in actions {
+                assert_eq!(action.page(), first.page());
+                assert!(ids.insert(action.id()));
+            }
+        }
+        assert_eq!(ids.len(), 22);
+    }
 
     #[test]
     fn clipboard_score_links_only_use_existing_source_authority() {

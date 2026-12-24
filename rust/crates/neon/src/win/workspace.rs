@@ -361,7 +361,9 @@ fn current(app: &App) -> Page {
         }
     } else if app.music.is_some() || app.history.panel.is_some() {
         Page::Music
-    } else if app.import.is_some() || app.workspace_import.is_some() {
+    } else if let Some(action) = app.workspace_import {
+        action.page()
+    } else if app.import.is_some() {
         Page::Import
     } else if app.placement.editing() {
         Page::Overlay
@@ -669,7 +671,7 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
         return studio_action(hwnd, app, StudioAction::ExitAssist);
     }
     if catalog_idle(app) {
-        if matches!(page, Page::Midi | Page::Notes | Page::Help) {
+        if matches!(page, Page::Midi | Page::Notes) {
             return catalog_page(hwnd, app, page);
         }
         catalog::close(hwnd, app);
@@ -690,17 +692,23 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
     match page {
         Page::Studio => {}
         Page::Music => music::open(hwnd, app),
-        Page::Midi | Page::Notes | Page::Help => return catalog_page(hwnd, app, page),
+        Page::Midi | Page::Notes => return catalog_page(hwnd, app, page),
+        Page::Help => {
+            app.workspace_import = Some(import_page::Action::Instructions);
+            app.hud_error = None;
+        }
         Page::Import => {
             app.workspace_import = Some(import_page::Action::MidiFile);
             app.hud_error = None;
         }
         Page::Recognition => recognition::open(hwnd, app),
-        Page::Preview => sound::open(hwnd, app),
+        Page::Preview => {
+            app.workspace_import = Some(import_page::Action::Sound);
+            app.hud_error = None;
+        }
         Page::Training => {
-            if !studio_action(hwnd, app, StudioAction::Assist) {
-                return false;
-            }
+            app.workspace_import = Some(import_page::Action::Assist);
+            app.hud_error = None;
         }
         Page::Overlay => {
             desktop_settings::hud_command(hwnd, app, 0x50, false);

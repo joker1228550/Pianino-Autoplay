@@ -1356,6 +1356,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             identity.push_str(":compact-menu");
         }
     }
+    if context == "workspace-import" && let Some(action) = app.workspace_import {
+        identity.push_str(&format!(":{:?}", action.page()));
+    }
     if context == "game"
         && let Some(panel) = &app.game.acapella
     {
@@ -1425,7 +1428,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "home" => b.home(),
         "import" => b.import(),
         "workspace-import" => {
-            for (action, bounds) in b.layout.accessible_workspace_import() {
+            for (action, bounds) in b.layout.accessible_workspace_import(app.workspace_import.expect("landing context")) {
                 let mut node = Node::button(action.id(), action.label(), bounds);
                 node.help = action.description().into();
                 node.enabled = workspace::import_page::available(app, action);

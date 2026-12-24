@@ -375,8 +375,19 @@ class Proof(NativeProof):
         self.snapshot("return from library without changing party", lambda n:
             n.get("workspace.vocal", {}).get("enabled"))
         self.invoke("workspace.preview")
-        self.snapshot("sound section", lambda n: "sound.back" in n or
-            not n["workspace.preview"]["enabled"])
+        self.snapshot("preview hub has four actual routes", lambda n:
+            all(n.get("workspace.preview."+p, {}).get("enabled") for p in
+                ("sound", "midi-input", "audio-diagnostics", "back")))
+        self.capture("workspace-preview-hub.png")
+        self.invoke("workspace.preview.midi-input")
+        self.wait(lambda: self.ui.message(self.hwnd, 0x8153, 60) == 1, "actual MIDI input setup")
+        self.capture("workspace-midi-input.png")
+        self.key(27)
+        self.snapshot("MIDI input cancel returns without recording", lambda n:
+            n.get("workspace.preview", {}).get("enabled"))
+        self.invoke("workspace.preview")
+        self.invoke("workspace.preview.sound")
+        self.snapshot("sound section", lambda n: "sound.back" in n)
         self.capture("workspace-preview.png")
         # Sound analysis may still own a worker. Its Back remains explicit
         # and the persistent Studio route must appear once work has settled.
@@ -461,11 +472,42 @@ class Proof(NativeProof):
             not n["workspace.notes"]["enabled"] and n["workspace.help"]["enabled"])
         self.capture("workspace-notes.png")
         self.invoke("workspace.help")
+        self.snapshot("help hub exposes real destinations", lambda n:
+            all(n.get("workspace.help."+p, {}).get("enabled") for p in
+                ("instructions", "diagnostics", "sources", "back")))
+        self.capture("workspace-help.png")
+        self.invoke("workspace.help.instructions")
+        self.wait(lambda: bool(self.ui.find(self.process, "Pianino.Neon.Help")), "real help window")
+        dialog = self.ui.find(self.process, "Pianino.Neon.Help")[0]
+        self.ui.message(dialog, 0x10)
+        self.wait(lambda: not self.ui.find(self.process, "Pianino.Neon.Help"), "help window dismissed")
+        self.ui.foreground(self.hwnd)
+        self.snapshot("help owner returns to the same hub", lambda n:
+            n.get("workspace.help.sources", {}).get("enabled"))
+        self.invoke("workspace.help.sources")
         self.snapshot("sources route", lambda n:
             not n["workspace.help"]["enabled"] and n["workspace.studio"]["enabled"])
         self.capture("workspace-sources.png")
         self.invoke("workspace.studio")
         self.snapshot("return to the same composition", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.training")
+        self.snapshot("training hub has explicit local routes", lambda n:
+            all(n.get("workspace.training."+p, {}).get("enabled") for p in
+                ("assist", "calibration", "guide", "back")))
+        self.capture("workspace-training-hub.png")
+        self.invoke("workspace.training.calibration")
+        self.wait(lambda: self.metric(50) != 0, "actual calibration owner")
+        self.capture("workspace-training-calibration.png")
+        self.key(27)
+        self.snapshot("cancel calibration returns to unchanged Studio", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
+        self.invoke("workspace.training")
+        self.invoke("workspace.training.assist")
+        self.snapshot("training Assist opens actual level choice", lambda n:
+            n.get("workspace.assist.level.beginner", {}).get("enabled"))
+        self.invoke("workspace.assist.cancel")
+        self.snapshot("cancel Assist returns to Studio", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
         self.client.call("direct window picker refuses CI target", "invoke",
                          id="workspace.window", allow_error=True)
         self.snapshot("CI target selection has no preparation or input owner", lambda n:
