@@ -32,6 +32,16 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Check exact native picker, layout and existing P09 contracts
+        shell: bash
+        working-directory: rust
+        run: |
+          set -o pipefail
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::game::acapella::picker::tests
+          cargo test --frozen -p pianino-neon --bin pianino-neon all_p09_pages_fit_text_graphics_and_focus_at_fractional_dpi
       - name: Recover pinned piano and fonts
         shell: pwsh
         run: |

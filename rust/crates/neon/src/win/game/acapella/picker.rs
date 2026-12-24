@@ -469,6 +469,50 @@ mod tests {
     }
 
     #[test]
+    fn vocal_catalog_picker_rejects_hidden_and_changed_rows() {
+        use pianino_neon::acapella::binding::Settings;
+        use std::{fs, sync::atomic::AtomicBool};
+        let dir = std::env::temp_dir().join(format!("pn-picker-vocal-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let stop = AtomicBool::new(false);
+        let mut tracks = Vec::new();
+        for i in 0..8u64 {
+            let folder = dir.join(format!("part-{i}"));
+            fs::create_dir(&folder).unwrap();
+            let path = folder.join("Same.mp3");
+            fs::write(&path, b"fixture audio identity").unwrap();
+            tracks.push(
+                Binding::attach(
+                    SongIdentity {
+                        id: i + 1,
+                        digest: [i as u8; 32],
+                    },
+                    path,
+                    Settings::default(),
+                    &stop,
+                )
+                .unwrap(),
+            );
+        }
+        let mut picker = Picker::tracks(&tracks, 0).unwrap();
+        assert_eq!(picker.label(ROW).unwrap(), "✓ #1 · Same.mp3 · part-0");
+        assert!(picker.track_choice(ROW + 7, &tracks).is_err());
+        let first = picker.stamp();
+        assert!(picker.turn(NEXT));
+        assert_ne!(picker.stamp(), first);
+        assert_eq!(picker.track_choice(ROW + 7, &tracks).unwrap(), 7);
+        let mut changed = tracks.clone();
+        changed.swap(6, 7);
+        assert!(picker.track_choice(ROW + 7, &changed).is_err());
+        assert!(picker.track_choice(ROW + 7, &tracks[..7]).is_err());
+        assert!(picker.track_choice(CANCEL, &tracks).is_err());
+        assert!(picker.turn(PREVIOUS));
+        assert_ne!(picker.stamp(), first);
+        assert!(Picker::tracks(&[], 0).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn fixture_targets_never_create_a_native_target() {
         let mut picker = Picker::fixture_targets().unwrap();
         for _ in 0..2 {
