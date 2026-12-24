@@ -11,39 +11,98 @@ impl Layout {
         std::array::from_fn(|i| {
             let column = (i % 2) as i32;
             let row = (i / 2) as i32;
-            (Action::ALL[i], reflow::Rect::new(
-                left + column * (width + 16), 138 + row * (height + 10),
-                width, height,
-            ))
+            (
+                Action::ALL[i],
+                reflow::Rect::new(
+                    left + column * (width + 16),
+                    138 + row * (height + 10),
+                    width,
+                    height,
+                ),
+            )
         })
     }
     pub(crate) fn workspace_import_hit(&self, x: i32, y: i32) -> Option<Action> {
-        let (x,y) = self.logical_point(x,y);
-        self.workspace_import_areas().into_iter().find(|(_, r)| r.contains(x,y)).map(|(a,_)| a)
+        let (x, y) = self.logical_point(x, y);
+        self.workspace_import_areas()
+            .into_iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map(|(a, _)| a)
     }
-    pub(crate) fn accessible_workspace_import(&self) -> Vec<(Action, crate::accessibility::Bounds)> {
-        self.workspace_import_areas().into_iter().map(|(a,r)| {
-            (a, self.accessible_rect(r.x, r.y, r.width, r.height))
-        }).collect()
+    pub(crate) fn accessible_workspace_import(
+        &self,
+    ) -> Vec<(Action, crate::accessibility::Bounds)> {
+        self.workspace_import_areas()
+            .into_iter()
+            .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
+            .collect()
     }
 }
 impl Canvas<'_> {
     pub(super) fn workspace_import(&mut self, app: &App) {
-        let (w,h) = (self.layout.w, self.layout.h);
-        self.label((298,32,w-330), "Импорт", 17, 700, WHITE, 0);
-        self.label((32,92,w-64), "Добавить музыку в студию", 24,700,WHITE,0);
-        self.label((32,116,w-64), "Выберите источник. Музыка не изменится до подтверждения операции.", 13,600,MUTED,0);
-        for (action,r) in self.layout.workspace_import_areas() {
-            let enabled = import_page::available(app,action);
+        let (w, h) = (self.layout.w, self.layout.h);
+        self.label((298, 32, w - 330), "Импорт", 17, 700, WHITE, 0);
+        self.label(
+            (32, 92, w - 64),
+            "Добавить музыку в студию",
+            24,
+            700,
+            WHITE,
+            0,
+        );
+        self.label(
+            (32, 116, w - 64),
+            "Выберите источник. Музыка не изменится до подтверждения операции.",
+            13,
+            600,
+            MUTED,
+            0,
+        );
+        for (action, r) in self.layout.workspace_import_areas() {
+            let enabled = import_page::available(app, action);
             let focused = app.workspace_import == Some(action);
-            self.panel(r.x,r.y,r.width,r.height, if focused { CYAN } else { PURPLE });
+            self.panel(
+                r.x,
+                r.y,
+                r.width,
+                r.height,
+                if focused { CYAN } else { PURPLE },
+            );
             if focused {
-                self.smooth_role_round(Role::Accent,(r.x+6,r.y+10,3,r.height-20),2,CYAN);
+                self.smooth_role_round(
+                    Role::Accent,
+                    (r.x + 6, r.y + 10, 3, r.height - 20),
+                    2,
+                    CYAN,
+                );
             }
-            self.label((r.x+17,r.y+17,r.width-34),action.label(),15,700,if enabled {WHITE} else {MUTED},0);
-            self.label((r.x+17,r.y+37,r.width-34),action.description(),12,500,MUTED,0);
+            self.label(
+                (r.x + 17, r.y + 17, r.width - 34),
+                action.label(),
+                15,
+                700,
+                if enabled { WHITE } else { MUTED },
+                0,
+            );
+            self.label(
+                (r.x + 17, r.y + 37, r.width - 34),
+                action.description(),
+                12,
+                500,
+                MUTED,
+                0,
+            );
         }
-        self.label((32,h-24,w-64), app.hud_error.as_deref().unwrap_or("Tab — выбор · Enter — открыть · Esc — в студию"), 12,600,MUTED,0);
+        self.label(
+            (32, h - 24, w - 64),
+            app.hud_error
+                .as_deref()
+                .unwrap_or("Tab — выбор · Enter — открыть · Esc — в студию"),
+            12,
+            600,
+            MUTED,
+            0,
+        );
     }
 }
 
@@ -52,14 +111,20 @@ mod tests {
     use super::*;
     #[test]
     fn import_landing_rectangles_are_distinct_and_inside_workspace() {
-        for (w,h) in [(850,500),(1280,720),(1440,810),(1920,1080)] {
-            for dpi in [96,120,144,192] {
-                let l=Layout::workspace(w,h,dpi);
-                let areas=l.workspace_import_areas();
-                for (i,(a,r)) in areas.iter().enumerate() {
-                    assert!(r.x>=0 && r.y>=64 && r.right()<=l.w && r.bottom()<=l.h-35);
-                    assert_eq!(l.workspace_import_hit(l.px(r.x+r.width/2),l.px(r.center_y())),Some(*a));
-                    assert!(areas[i+1..].iter().all(|(_,other)| r.right()<=other.x || other.right()<=r.x || r.bottom()<=other.y || other.bottom()<=r.y));
+        for (w, h) in [(850, 500), (1280, 720), (1440, 810), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let l = Layout::workspace(w, h, dpi);
+                let areas = l.workspace_import_areas();
+                for (i, (a, r)) in areas.iter().enumerate() {
+                    assert!(r.x >= 0 && r.y >= 64 && r.right() <= l.w && r.bottom() <= l.h - 35);
+                    assert_eq!(
+                        l.workspace_import_hit(l.px(r.x + r.width / 2), l.px(r.center_y())),
+                        Some(*a)
+                    );
+                    assert!(areas[i + 1..].iter().all(|(_, other)| r.right() <= other.x
+                        || other.right() <= r.x
+                        || r.bottom() <= other.y
+                        || other.bottom() <= r.y));
                 }
             }
         }

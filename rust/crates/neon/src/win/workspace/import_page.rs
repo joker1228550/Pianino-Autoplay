@@ -16,8 +16,14 @@ pub(crate) enum Action {
 
 impl Action {
     pub(crate) const ALL: [Self; 8] = [
-        Self::MidiFile, Self::Files, Self::Folder, Self::Notes,
-        Self::New, Self::Settings, Self::Profile, Self::Back,
+        Self::MidiFile,
+        Self::Files,
+        Self::Folder,
+        Self::Notes,
+        Self::New,
+        Self::Settings,
+        Self::Profile,
+        Self::Back,
     ];
     pub(crate) fn id(self) -> &'static str {
         match self {
@@ -58,9 +64,7 @@ impl Action {
 }
 
 pub(crate) fn available(app: &App, action: Action) -> bool {
-    app.workspace_import.is_some()
-        && base(app)
-        && (action != Action::Profile || app.book.is_home())
+    app.workspace_import.is_some() && base(app) && (action != Action::Profile || app.book.is_home())
 }
 
 pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> bool {
@@ -79,11 +83,15 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
         Action::Files | Action::Folder => {
             music::open(hwnd, app);
             if app.music.is_some() {
-                music::accessibility_action(hwnd, app, if action == Action::Files {
-                    music::Action::Add
-                } else {
-                    music::Action::Folder
-                });
+                music::accessibility_action(
+                    hwnd,
+                    app,
+                    if action == Action::Files {
+                        music::Action::Add
+                    } else {
+                        music::Action::Folder
+                    },
+                );
             } else {
                 app.workspace_import = Some(action);
             }
@@ -108,17 +116,21 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
 }
 
 pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
-    let Some(focus) = app.workspace_import else { return false; };
+    let Some(focus) = app.workspace_import else {
+        return false;
+    };
     // A native modal owner or an actual async document operation retains
     // its original message/close contract. Do not intercept WM_CLOSE.
     match msg {
         0x100 if lp & (1 << 30) == 0 => {
             accessibility::product_focus();
             match wp {
-                27 => { activate(hwnd, app, Action::Back); }
+                27 => {
+                    activate(hwnd, app, Action::Back);
+                }
                 9 | 0x25..=0x28 => {
-                    let back = wp == 0x25 || wp == 0x26 ||
-                        (wp == 9 && unsafe { GetKeyState(16) < 0 });
+                    let back =
+                        wp == 0x25 || wp == 0x26 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
                     let i = Action::ALL.iter().position(|&a| a == focus).unwrap_or(0);
                     for step in 1..=Action::ALL.len() {
                         let offset = if back { Action::ALL.len() - step } else { step };
@@ -129,7 +141,9 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
                         }
                     }
                 }
-                13 | 32 => { activate(hwnd, app, focus); }
+                13 | 32 => {
+                    activate(hwnd, app, focus);
+                }
                 _ => {}
             }
             invalidate(hwnd);
@@ -144,6 +158,14 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             true
         }
         0x200..=0x20e => true,
+        0x233 => {
+            app.workspace_import = None;
+            document::request(hwnd, app, Some(wp));
+            if !app.loading.active() && base(app) {
+                app.workspace_import = Some(focus);
+            }
+            true
+        }
         _ => false,
     }
 }
