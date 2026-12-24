@@ -404,7 +404,11 @@ impl Builder<'_> {
                     format!("manual.note.{pitch}"),
                     format!(
                         "Клавиша {key}, нота MIDI {pitch}: {}",
-                        if accepted { "сыграна" } else { "ожидается" }
+                        if accepted {
+                            "сыграна"
+                        } else {
+                            "ожидается"
+                        }
                     ),
                     Role::Text,
                     bounds,

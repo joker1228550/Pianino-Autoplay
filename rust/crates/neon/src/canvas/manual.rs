@@ -245,7 +245,11 @@ impl Canvas<'_> {
                     if ok { CYAN } else { 0xe4e9ff },
                 );
                 self.label_as(
-                    if ok { Role::SelectionText } else { Role::ButtonText },
+                    if ok {
+                        Role::SelectionText
+                    } else {
+                        Role::ButtonText
+                    },
                     (r.x, r.center_y(), r.width),
                     app.keyboard.label(pitch).unwrap_or(""),
                     ((r.height * 3 / 5).clamp(12, 28), 700),
@@ -272,7 +276,14 @@ mod tests {
 
     #[test]
     fn manual_chord_tiles_fit_full_keyboard_and_never_overlap() {
-        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (1920, 1080), (2560, 1440)] {
+        for (w, h) in [
+            (850, 500),
+            (880, 520),
+            (1280, 720),
+            (1440, 810),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
             for dpi in [96, 120, 144, 192] {
                 for layout in [Layout::new(w, h, dpi), Layout::workspace(w, h, dpi)] {
                     let (top, ky, _) = layout.manual_panel_geometry();
@@ -284,8 +295,10 @@ mod tests {
                             assert!(r.y >= top + 29 && r.bottom() <= ky);
                             assert!(r.width > 0 && r.height > 0);
                             assert!(tiles[i + 1..].iter().all(|b| {
-                                r.right() <= b.x || b.right() <= r.x
-                                    || r.bottom() <= b.y || b.bottom() <= r.y
+                                r.right() <= b.x
+                                    || b.right() <= r.x
+                                    || r.bottom() <= b.y
+                                    || b.bottom() <= r.y
                             }));
                             let physical = layout.accessible_rect(r.x, r.y, r.width, r.height);
                             assert!(physical.width > 0. && physical.height > 0.);
