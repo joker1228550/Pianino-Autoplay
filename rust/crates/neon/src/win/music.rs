@@ -249,7 +249,12 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     if p.writer.is_some() || p.name.is_some() || p.card.is_some() {
         return false;
     }
-    let Some(index) = p.view.rows().iter().position(|&i| p.lib.songs()[i].id == id) else {
+    let Some(index) = p
+        .view
+        .rows()
+        .iter()
+        .position(|&i| p.lib.songs()[i].id == id)
+    else {
         return false;
     };
     match operation {

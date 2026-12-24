@@ -904,7 +904,11 @@ fn cached_authorities_revalidate_every_mutation_and_library_snapshot() {
             .iter()
             .flat_map(|id| id.to_le_bytes())
             .collect();
-        let selected: Vec<_> = view.marked().iter().flat_map(|id| id.to_le_bytes()).collect();
+        let selected: Vec<_> = view
+            .marked()
+            .iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
         let expected = (sha256(&visible), sha256(&selected));
         for _ in 0..3 {
             assert_eq!((view.visible_digest(lib), view.selected_digest()), expected);
@@ -944,7 +948,10 @@ fn cached_authorities_revalidate_every_mutation_and_library_snapshot() {
     assert!(view.visible_authority.get().is_none());
     oracle(&view, &lib);
     lib.favorite(&[1], true).unwrap();
-    assert_eq!(view.visible_digest(&lib), digest_ids(view.visible_ids(&lib)));
+    assert_eq!(
+        view.visible_digest(&lib),
+        digest_ids(view.visible_ids(&lib))
+    );
     assert!(view.visible_authority.get().is_none());
     view.rebuild(&lib, Some(1));
     oracle(&view, &lib);
