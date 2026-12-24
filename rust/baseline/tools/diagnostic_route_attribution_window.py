@@ -91,6 +91,7 @@ class Route(Proof):
                                ("created","dropped","disconnected","disconnect_failed",
                                 "registry","retired","last_error"))})
                 if self.call_trace and (index, phase) in OBSERVATIONS:
+                    self.wait(lambda: self.host.metric(2000) == 1, "complete API counter snapshot")
                     values = {site: {field: self.host.metric(2001 + i*len(FIELDS) + j)
                                      for j, field in enumerate(FIELDS)}
                               for i, site in enumerate(SITES)}

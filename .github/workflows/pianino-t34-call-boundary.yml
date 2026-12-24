@@ -35,6 +35,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Exact formatting and native non-overlap counter tests
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon outer_api_observations_count_nested_once_without_double_attribution -- --test-threads=1 | tee "$RUNNER_TEMP/api-boundary-test.log"
+          grep -F 'outer_api_observations_count_nested_once_without_double_attribution ... ok' "$RUNNER_TEMP/api-boundary-test.log"
       - name: Recover pinned piano and fonts
         shell: pwsh
         run: |

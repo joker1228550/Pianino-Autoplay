@@ -3,7 +3,10 @@
 use super::ffi;
 use std::{
     cell::Cell,
-    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
 };
 
 pub(super) const ENABLED_METRIC: usize = 2000;
@@ -81,6 +84,7 @@ impl Drop for Outer {
 #[derive(Default)]
 pub(super) struct Trace {
     sites: [Stats; SITES],
+    snapshot: Mutex<[[usize; FIELDS]; SITES]>,
 }
 
 impl Trace {
@@ -113,14 +117,24 @@ impl Trace {
 
     pub(super) fn metric(&self, key: usize) -> isize {
         if key == ENABLED_METRIC {
+            // Refuse a reentrant sample while an outer API call is incomplete.
+            if ACTIVE.get() {
+                return -1;
+            }
+            let mut snapshot = self.snapshot.lock().unwrap_or_else(|p| p.into_inner());
+            *snapshot = std::array::from_fn(|i| {
+                std::array::from_fn(|field| self.sites[i].metric(field))
+            });
             return 1;
         }
         let Some(offset) = key.checked_sub(FIRST) else {
             return -1;
         };
-        self.sites
+        self.snapshot
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
             .get(offset / FIELDS)
-            .map_or(-1, |site| site.metric(offset % FIELDS) as isize)
+            .map_or(-1, |site| site[offset % FIELDS] as isize)
     }
 }
 
@@ -143,9 +157,13 @@ mod tests {
         let result = trace.measure_with(
             Site::ReturnRaw,
             || samples.next().unwrap(),
-            || trace.measure_with(Site::Host, || panic!("nested sample"), || 17),
+            || {
+                assert_eq!(trace.metric(ENABLED_METRIC), -1);
+                trace.measure_with(Site::Host, || panic!("nested sample"), || 17)
+            },
         );
         assert_eq!(result, 17);
+        assert_eq!(trace.metric(ENABLED_METRIC), 1);
         assert_eq!(trace.metric(FIRST), 1);
         assert_eq!(trace.metric(FIRST + 2), 1);
         assert_eq!(trace.metric(FIRST + 4), 1);
@@ -155,9 +173,12 @@ mod tests {
         assert_eq!(trace.metric(FIRST + FIELDS + 2), 0);
         let mut samples = [Some(103), Some(101)].into_iter();
         trace.measure_with(Site::ReturnRaw, || samples.next().unwrap(), || ());
+        assert_eq!(trace.metric(FIRST), 1); // Prior snapshot remains immutable.
+        assert_eq!(trace.metric(ENABLED_METRIC), 1);
         assert_eq!(trace.metric(FIRST + 5), 1);
         assert_eq!(trace.metric(FIRST + 7), 2);
         trace.measure_with(Site::ReturnRaw, || None, || ());
+        assert_eq!(trace.metric(ENABLED_METRIC), 1);
         assert_eq!(trace.metric(FIRST + 3), 1);
         assert_eq!(trace.metric(FIRST), 3);
         assert_eq!(trace.metric(FIRST + 2), 2);

@@ -87,7 +87,11 @@ impl CallbackTrace {
 }
 impl Bridge {
     fn observed<T>(&self, site: call_trace::Site, work: impl FnOnce() -> T) -> T {
-        if let Some(trace) = self.ci_lifetime.as_ref().and_then(|life| life.calls.as_ref()) {
+        if let Some(trace) = self
+            .ci_lifetime
+            .as_ref()
+            .and_then(|life| life.calls.as_ref())
+        {
             trace.measure(site, work)
         } else {
             work()
@@ -859,7 +863,9 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
 /// No process-global disconnection or live provider changes.
 pub(super) fn release_window_map(hwnd: Handle) {
     let bridge = RUNTIME.with(|slot| {
-        slot.try_borrow().ok().and_then(|owner| owner.as_ref().map(|r| r.bridge.clone()))
+        slot.try_borrow()
+            .ok()
+            .and_then(|owner| owner.as_ref().map(|r| r.bridge.clone()))
     });
     let work = || unsafe { ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut()) };
     if let Some(bridge) = bridge {
@@ -953,7 +959,10 @@ pub fn flush() {
     if let Some(trace) = &bridge.ci_lifetime {
         trace.listener.fetch_add(1, Relaxed);
     }
-    if bridge.observed(call_trace::Site::Listening, || unsafe { ffi::UiaClientsAreListening() }) == 0 {
+    if bridge.observed(call_trace::Site::Listening, || unsafe {
+        ffi::UiaClientsAreListening()
+    }) == 0
+    {
         return;
     }
     for event in events {
@@ -977,24 +986,36 @@ pub fn flush() {
         unsafe {
             match event {
                 Event::Structure => {
-                    bridge.observed(call_trace::Site::Structure, || ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0));
+                    bridge.observed(call_trace::Site::Structure, || {
+                        ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0)
+                    });
                 }
                 Event::Focus(_) => {
-                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, 20005));
+                    bridge.observed(call_trace::Site::Automation, || {
+                        ffi::UiaRaiseAutomationEvent(ptr, 20005)
+                    });
                 }
                 Event::Text(_, event) => {
-                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, event));
+                    bridge.observed(call_trace::Site::Automation, || {
+                        ffi::UiaRaiseAutomationEvent(ptr, event)
+                    });
                 }
                 Event::Invoked(_) => {
-                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, 20009));
+                    bridge.observed(call_trace::Site::Automation, || {
+                        ffi::UiaRaiseAutomationEvent(ptr, 20009)
+                    });
                 }
                 Event::Selected(_, yes) => {
-                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 }));
+                    bridge.observed(call_trace::Site::Automation, || {
+                        ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 })
+                    });
                 }
                 Event::Property(_, pair, id) => {
                     if let Ok(mut a) = pair.0.variant() {
                         if let Ok(mut b) = pair.1.variant() {
-                            bridge.observed(call_trace::Site::Property, || ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b));
+                            bridge.observed(call_trace::Site::Property, || {
+                                ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b)
+                            });
                             ffi::VariantClear(&mut b);
                         }
                         ffi::VariantClear(&mut a);
