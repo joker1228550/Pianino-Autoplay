@@ -44,3 +44,34 @@ pub(crate) fn identity(file: &File) -> io::Result<[u64; 2]> {
         Err(io::ErrorKind::Unsupported.into())
     }
 }
+
+// Compare the actual objects, not their canonical spelling, size or
+// timestamps. Windows has no stable Rust MetadataExt file-index accessor;
+// open a short-lived read handle with the same no-write/no-delete share
+// contract. A leaf reparse point is refused when the caller requests it.
+// The returned handle stays alive through the caller's metadata checks.
+#[cfg(windows)]
+pub(crate) fn reopen_same(
+    file: &File,
+    path: &std::path::Path,
+    no_follow: bool,
+) -> io::Result<File> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+
+    let mut options = File::options();
+    options.read(true).share_mode(1);
+    if no_follow {
+        options.custom_flags(0x00200000); // FILE_FLAG_OPEN_REPARSE_POINT
+    }
+    let current = options.open(path)?;
+    let metadata = current.metadata()?;
+    let expected = identity(file)?;
+    if !metadata.is_file()
+        || no_follow && metadata.file_attributes() & 0x400 != 0
+        || expected[1] == 0
+        || identity(&current)? != expected
+    {
+        return Err(io::Error::other("source file identity changed"));
+    }
+    Ok(current)
+}
