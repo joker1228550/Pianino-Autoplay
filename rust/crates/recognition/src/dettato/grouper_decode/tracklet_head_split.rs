@@ -15,6 +15,20 @@ fn strong(top: [(u8, f64); 2]) -> Option<u8> {
     (top[0].1 >= MASS && top[0].1 - top[1].1 >= MARGIN).then_some(top[0].0)
 }
 
+// The blended score already includes the learned head. Agreement of the
+// head with its blend alone is not corroboration by the raw note scores.
+fn corroborated(note: [(u8, f64); 2], head: [(u8, f64); 2]) -> Option<u8> {
+    strong(note).filter(|label| Some(*label) == strong(head))
+}
+
+fn subgroup_label(
+    note: [(u8, f64); 2],
+    head: [(u8, f64); 2],
+    blended: [(u8, f64); 2],
+) -> Option<u8> {
+    corroborated(note, head).filter(|label| Some(*label) == strong(blended))
+}
+
 #[derive(Default)]
 pub(super) struct Counts {
     examined: usize,
@@ -24,10 +38,12 @@ pub(super) struct Counts {
     split_rows: usize,
     aggregate_refusals: usize,
     remainder_refusals: usize,
+    protected_parents: usize,
+    note_refusals: usize,
 }
 
 /// Intersect an existing final group with the exact pre-global
-/// tracklets. Require independent learned head and blended agreement
+/// tracklets. Require corroboration from the raw note and track scores
 /// on each supported piece. Ambiguous pieces stay together, never
 /// receive a guessed class. Refuse a too-small ambiguous remainder.
 pub(super) fn recover(
@@ -123,6 +139,26 @@ pub(super) fn apply(
     let mut counts = Counts::default();
     for ids in groups {
         check(stop)?;
+        // Only inspect parents with at least two distinct pre-global pieces.
+        // A confident parent supported by both raw scores is kept intact.
+        if ids.len() >= 2 * MIN_SUPPORT {
+            let first = early.get(ids[0]).ok_or(INVALID)?;
+            let mut mixed = false;
+            for &id in &ids {
+                check(stop)?;
+                mixed |= early.get(id).ok_or(INVALID)? != first;
+            }
+            if mixed {
+                let (note, head) = track_components(model, rows, pred, &ids, true, stop)?;
+                let head = head.ok_or(INVALID)?;
+                if corroborated(posterior_top_two(&note)?, posterior_top_two(&head)?).is_some() {
+                    counts.protected_parents += 1;
+                    result.push(ids);
+                    continue;
+                }
+            }
+        }
+        let mut note_refusals = 0;
         let parts = recover(
             &ids,
             &early,
@@ -131,12 +167,19 @@ pub(super) fn apply(
                 let (note, head) = track_components(model, rows, pred, piece, true, stop)?;
                 let head = head.ok_or(INVALID)?;
                 let blended = blend_track_log(note, Some(&head), cfg.alpha, stop)?;
-                let a = strong(posterior_top_two(&head)?);
-                let b = strong(posterior_top_two(&blended)?);
-                Ok(a.filter(|label| Some(*label) == b))
+                let raw_note = posterior_top_two(&note)?;
+                let raw_head = posterior_top_two(&head)?;
+                let combined = posterior_top_two(&blended)?;
+                let old = strong(raw_head).filter(|label| Some(*label) == strong(combined));
+                let proposed = subgroup_label(raw_note, raw_head, combined);
+                if old.is_some() && proposed.is_none() {
+                    note_refusals += 1;
+                }
+                Ok(proposed)
             },
             &mut counts,
         )?;
+        counts.note_refusals += note_refusals;
         if let Some(parts) = parts {
             result.extend(parts);
         } else {
@@ -144,7 +187,7 @@ pub(super) fn apply(
         }
     }
     eprintln!(
-        r#"{{"tracklet_head_split":"v2","before":{before},"after":{},"examined":{},"supported":{},"ambiguous":{},"accepted":{},"split_rows":{},"aggregate_refusals":{},"remainder_refusals":{},"rows":{}}}"#,
+        r#"{{"tracklet_head_split":"v4","before":{before},"after":{},"examined":{},"supported":{},"ambiguous":{},"accepted":{},"split_rows":{},"aggregate_refusals":{},"remainder_refusals":{},"protected_parents":{},"note_refusals":{},"rows":{}}}"#,
         result.len(),
         counts.examined,
         counts.supported,
@@ -153,7 +196,29 @@ pub(super) fn apply(
         counts.split_rows,
         counts.aggregate_refusals,
         counts.remainder_refusals,
+        counts.protected_parents,
+        counts.note_refusals,
         rows.len()
     );
     Ok(result)
+}
+
+#[cfg(test)]
+mod corroboration_tests {
+    use super::{corroborated, subgroup_label};
+
+    #[test]
+    fn tracklet_v4_requires_raw_note_corroboration_and_protects_supported_parent() {
+        let strong_a = [(40, 0.91), (41, 0.05)];
+        let strong_b = [(41, 0.92), (40, 0.04)];
+        let ambiguous = [(40, 0.55), (41, 0.4)];
+        assert_eq!(corroborated(strong_a, strong_a), Some(40));
+        assert_eq!(corroborated(strong_a, strong_b), None);
+        assert_eq!(corroborated(ambiguous, strong_a), None);
+        assert_eq!(subgroup_label(ambiguous, strong_a, strong_a), None);
+        assert_eq!(subgroup_label(strong_b, strong_a, strong_a), None);
+        assert_eq!(subgroup_label(strong_a, strong_a, strong_b), None);
+        assert_eq!(subgroup_label(strong_a, strong_a, strong_a), Some(40));
+        assert_eq!(subgroup_label(strong_b, strong_b, strong_b), Some(41));
+    }
 }

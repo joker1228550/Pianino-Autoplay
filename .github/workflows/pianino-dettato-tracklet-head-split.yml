@@ -1,4 +1,4 @@
-name: Pianino T18 frozen-event label projection on five real development windows
+name: Pianino T18 corroborated tracklet split on five frozen development windows
 on:
   push:
     branches: ['verification/dettato-tracklet-head-split-*']
@@ -43,6 +43,7 @@ jobs:
           grep -F 'tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder ... ok' "$RUNNER_TEMP/partition.log"
           grep -F 'tracklet_head_recovery_refuses_contradictory_unions_and_remainders ... ok' "$RUNNER_TEMP/partition.log"
           grep -F 'frozen_replay_changes_only_unambiguous_programs_and_refuses_wire_drift ... ok' "$RUNNER_TEMP/partition.log"
+          grep -F 'tracklet_v4_requires_raw_note_corroboration_and_protects_supported_parent ... ok' "$RUNNER_TEMP/partition.log"
           cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
   measure:
     needs: core
@@ -78,24 +79,44 @@ jobs:
           run-id: 51315339111
           pattern: expanded-*
           path: ${{ runner.temp }}/retained
+      - name: Bind exact V3 reference producer and archive
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const run_id=51664317024;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(run.head_sha!=='6207d374b9c50ae517c7c271e0cdbd17da56d184'||run.conclusion!=='success'||run.run_attempt!==1)throw Error('Wrong V3 producer');
+            const pinned={
+              '1819':[17800481725,15462,'56cfbcf057490520319b0ccbc94c7d219bc457254bdc92a638b6254c410c9efb'],
+              '2106':[17799988415,16165,'fa48ca750d381296413f496e9fad91b5271c43cc6235834e9a3d7260e2bcab11'],
+              '2382':[17800457170,26409,'737bc9fc33c4cbb8a9298df666edf093b3bf9c81aac4fedfdd5c59ab90d0672f'],
+              '2416':[17800826673,16095,'21673af7487ea2406183881138a6dacb8ba5bae71196d14eb33a9f3295ee8632'],
+              '2303':[17799819517,13409,'d0ea6c9bb1eaca556281a241783c2facef4d27b994465b92c75307ee770c770b']
+            };
+            const track='${{ matrix.track }}';
+            const [id,bytes,digest]=pinned[track];
+            const actual=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100});
+            const a=actual.find(v=>v.id===id);
+            if(!a||a.expired||a.name!=='tracklet-head-split-'+track||a.size_in_bytes!==bytes||a.digest!=='sha256:'+digest)throw Error('Changed V3 archive');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51664317024
+          name: tracklet-head-split-${{ matrix.track }}
+          path: ${{ runner.temp }}/prior-v3
       - name: Build exact native original-model host
         working-directory: rust
         run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
-      - name: Recover pinned upstream source and exact historical CPU dependencies
+      - name: Install original corpus processing dependencies
         run: |
           set -euo pipefail
-          src="$RUNNER_TEMP/dettato-upstream"
-          git init "$src"
-          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
-          git -C "$src" checkout --detach FETCH_HEAD
-          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
           python -m venv "$RUNNER_TEMP/dettato-venv"
           py="$RUNNER_TEMP/dettato-venv/bin/python"
-          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
           "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
-      - name: Recreate one actual reference and run shared native predictions
+      - name: Reuse exact V3 reference and run new native predictions
         run: |
-          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_tracklet_head_split.py --host rust/target/release/pianino-recognize --upstream "$RUNNER_TEMP/dettato-upstream" --artifacts "$RUNNER_TEMP/retained" --track "${{ matrix.track }}" --work "$RUNNER_TEMP/split"
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_tracklet_head_split.py --host rust/target/release/pianino-recognize --prior-v3 "$RUNNER_TEMP/prior-v3" --artifacts "$RUNNER_TEMP/retained" --track "${{ matrix.track }}" --work "$RUNNER_TEMP/split"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -130,7 +151,7 @@ jobs:
               files=list((root/("tracklet-head-split-"+track)).rglob("report.json"))
               if len(files)!=1: raise ValueError("Missing case "+track)
               row=json.loads(files[0].read_text(encoding="utf-8"))
-              if row["track"]!=track or row["schema"]!="pianino.dettato.tracklet-head-split-replay.v3" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
+              if row["track"]!=track or row["schema"]!="pianino.dettato.tracklet-head-split-replay.v4" or row["full_T18_accepted"] is not False or row["reference_reused_from_v3"] is not True: raise ValueError("Wrong receipt")
               rows.append(row)
           output=dict(cases=len(rows),baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),actual_splits=sum(x["accepted"] for r in rows for x in r["split"]),changed=sum(r["metrics"]["changed"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
           (root/"summary.json").write_text(json.dumps(output,indent=2,sort_keys=True)+"\n",encoding="utf-8")

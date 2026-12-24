@@ -415,7 +415,7 @@ fn dettato_task_mode(
                 variant.min_notes,
                 if variant.min_notes == 30 {
                     if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1") {
-                        "tracklet-head-frozen-v3"
+                        "tracklet-head-corroborated-v4"
                     } else {
                         "distinct-evidence-v1"
                     }
