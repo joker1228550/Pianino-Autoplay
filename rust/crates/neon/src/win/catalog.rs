@@ -361,10 +361,15 @@ impl Panel {
     }
     fn navigate(&mut self) {
         let now = self.now();
-        if let Some(job) = self.job.as_mut().filter(|job| {
-            job.prefetch && !job.cancel.load(Ordering::Acquire)
-        }) {
-            match self.session.promote_prefetch(&job.request, &self.query, now) {
+        if let Some(job) = self
+            .job
+            .as_mut()
+            .filter(|job| job.prefetch && !job.cancel.load(Ordering::Acquire))
+        {
+            match self
+                .session
+                .promote_prefetch(&job.request, &self.query, now)
+            {
                 Ok(Some(request)) => {
                     self.prefetch_due = None;
                     job.request = request;

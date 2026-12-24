@@ -77,7 +77,10 @@ impl Panel {
             let job = self.job.take().expect("finished search owner");
             let reply = job.work.join().unwrap_or(Err(Failure::InvalidRequest));
             if job.prefetch {
-                if self.session.accept_prefetch(&job.request, reply, self.now()) {
+                if self
+                    .session
+                    .accept_prefetch(&job.request, reply, self.now())
+                {
                     self.prefetch_admitted = self.prefetch_admitted.saturating_add(1);
                 }
             } else {

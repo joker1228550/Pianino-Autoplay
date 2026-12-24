@@ -64,8 +64,11 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
           python -B Release3187/native.py prepare --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Pinned catalog assets unavailable' }
-          cargo build --manifest-path rust/Cargo.toml --release --frozen --bin pianino-neon --bin pianino-profile
-          if ($LASTEXITCODE -ne 0) { throw 'Exact current Studio build failed' }
+          Push-Location rust
+          try {
+            cargo build --release --frozen --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Exact current Studio build failed' }
+          } finally { Pop-Location }
           $bin = (Resolve-Path 'rust/target/release').Path
           python -B rust/baseline/tools/webview2_loader.py $bin
           if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }

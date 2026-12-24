@@ -755,7 +755,12 @@ fn explicit_next_promotes_only_the_exact_live_prefetch_generation() {
     let mut wrong = next.query.clone();
     wrong.sort = 2;
     let before = session.history().encode().unwrap();
-    assert!(session.promote_prefetch(&next, &wrong, 13).unwrap().is_none());
+    assert!(
+        session
+            .promote_prefetch(&next, &wrong, 13)
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(session.history().encode().unwrap(), before);
     let visible = session
         .promote_prefetch(&next, &next.query, 14)
@@ -765,7 +770,18 @@ fn explicit_next_promotes_only_the_exact_live_prefetch_generation() {
     assert_eq!(visible.query, next.query);
     assert!(session.view().loading);
     assert!(!session.accept_prefetch(&next, Ok(page(&next.query, &[3])), 15));
-    assert!(!session.accept(&next, Ok(page(&next.query, &[3])), 16).unwrap());
-    assert!(session.accept(&visible, Ok(page(&visible.query, &[3])), 17).unwrap());
-    assert_eq!(session.view().selected_item().unwrap().id, "https://onlinesequencer.net/3");
+    assert!(
+        !session
+            .accept(&next, Ok(page(&next.query, &[3])), 16)
+            .unwrap()
+    );
+    assert!(
+        session
+            .accept(&visible, Ok(page(&visible.query, &[3])), 17)
+            .unwrap()
+    );
+    assert_eq!(
+        session.view().selected_item().unwrap().id,
+        "https://onlinesequencer.net/3"
+    );
 }
