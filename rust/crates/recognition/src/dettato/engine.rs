@@ -279,8 +279,7 @@ impl Engine {
             return Err("Диагностика инструментов принимает запись от 16 до 128 секунд".into());
         }
         let replay = std::env::var("PIANINO_DETTATO_PARTITION_REPLAY").as_deref() == Ok("1");
-        let split =
-            std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1");
+        let split = std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1");
         if split && !replay {
             return Err("Разделение групп доступно только в диагностическом replay".into());
         }

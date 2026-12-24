@@ -74,7 +74,11 @@ fn try_split(
         if let Some(class) = confident(p)
             && let Some(a) = anchors.iter_mut().find(|a| a.class == class)
         {
-            for (dst, &v) in a.embedding.iter_mut().zip(pred.embedding(id).ok_or(INVALID)?) {
+            for (dst, &v) in a
+                .embedding
+                .iter_mut()
+                .zip(pred.embedding(id).ok_or(INVALID)?)
+            {
                 *dst += f64::from(v);
             }
             for (dst, &v) in a.posterior.iter_mut().zip(p) {
@@ -116,9 +120,8 @@ fn try_split(
             return Ok(None);
         }
         unit(&mut embedding);
-        let score = |a: &Anchor| {
-            dot(&embedding, &a.embedding) + cfg.lam * dot(&posterior, &a.posterior)
-        };
+        let score =
+            |a: &Anchor| dot(&embedding, &a.embedding) + cfg.lam * dot(&posterior, &a.posterior);
         let (mut best, mut high, mut second) = (0usize, f64::NEG_INFINITY, f64::NEG_INFINITY);
         for (i, a) in anchors.iter().enumerate() {
             let value = score(a);

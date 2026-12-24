@@ -414,7 +414,8 @@ fn dettato_task_mode(
                 r#"{{"partition_replay":"shared-predictions-v2","min_notes":{},"policy":"{}","notes":{},"midi_hex":"{hex}"}}"#,
                 variant.min_notes,
                 if variant.min_notes == 30 {
-                    if std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1") {
+                    if std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1")
+                    {
                         "posterior-split-v1"
                     } else {
                         "distinct-evidence-v1"
