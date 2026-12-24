@@ -475,3 +475,34 @@ fn same_size_and_mtime_replacement_is_refused_and_decoder_stays_on_original_inod
     }
     assert_eq!(fs::read(moved).unwrap(), STEREO);
 }
+
+#[cfg(windows)]
+#[test]
+fn recognition_lease_refuses_distinct_object_with_same_bytes_and_time() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let path = folder.file("original.ogg", STEREO);
+    let other = folder.file("other.ogg", STEREO);
+    let alias = folder.0.join("alias.ogg");
+    let mut lease = Lease::open(&path, &stop).unwrap();
+    File::options()
+        .write(true)
+        .open(&other)
+        .unwrap()
+        .set_times(fs::FileTimes::new().set_modified(lease.modified))
+        .unwrap();
+    fs::hard_link(&path, &alias).unwrap();
+    assert!(crate::file_identity::reopen_same(&lease.file, &alias, true).is_ok());
+    assert!(crate::file_identity::reopen_same(&lease.file, &other, true).is_err());
+    assert_eq!(fs::metadata(&other).unwrap().modified().unwrap(), lease.modified);
+    assert_eq!(fs::metadata(&other).unwrap().len(), lease.bytes);
+    // Simulate the exact resolved-path/metadata state after a parent
+    // redirect, not a claim of a real junction race on this runner.
+    lease.path = other.clone();
+    lease.canonical = fs::canonicalize(&other).unwrap();
+    assert_eq!(lease.check(&stop), Err(CHANGED.into()));
+    assert_eq!(fs::read(&path).unwrap(), STEREO);
+    assert_eq!(fs::read(&other).unwrap(), STEREO);
+    drop(lease);
+    assert!(verify_encoded_source(&other, &stop).is_ok());
+}

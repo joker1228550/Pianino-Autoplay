@@ -171,7 +171,7 @@ impl Lease {
                 return Err(BAD.into());
             }
             // A decoder cannot race a writer or rename of this file on Windows.
-            options.share_mode(1);
+            options.share_mode(1).custom_flags(0x00200000); // OPEN_REPARSE_POINT
         }
         let file = options
             .open(path)
@@ -199,10 +199,14 @@ impl Lease {
         if fs::canonicalize(&self.path).map_err(|_| CHANGED)? != self.canonical {
             return Err(CHANGED.into());
         }
-        for m in [
-            self.file.metadata().map_err(|_| CHANGED)?,
-            fs::symlink_metadata(&self.path).map_err(|_| CHANGED)?,
-        ] {
+        #[cfg(windows)]
+        let current_file =
+            crate::file_identity::reopen_same(&self.file, &self.path, true).map_err(|_| CHANGED)?;
+        #[cfg(windows)]
+        let current = current_file.metadata().map_err(|_| CHANGED)?;
+        #[cfg(not(windows))]
+        let current = fs::symlink_metadata(&self.path).map_err(|_| CHANGED)?;
+        for m in [self.file.metadata().map_err(|_| CHANGED)?, current] {
             if !m.is_file()
                 || m.len() != self.bytes
                 || m.len() > SOURCE_LIMIT as u64

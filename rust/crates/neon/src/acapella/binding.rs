@@ -127,7 +127,16 @@ fn path_text(path: &Path) -> Result<&str, &'static str> {
 
 fn fingerprint(path: &Path, stop: &AtomicBool) -> Result<Fingerprint, String> {
     path_text(path)?;
-    let mut input = File::open(path).map_err(|_| "Вокальный файл недоступен.")?;
+    let mut options = File::options();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(1);
+    }
+    let mut input = options
+        .open(path)
+        .map_err(|_| "Вокальный файл недоступен.")?;
     fingerprint_open(path, &mut input, stop, None)
 }
 
@@ -198,7 +207,21 @@ fn fingerprint_open(
         }
     })?;
     let after = input.metadata().map_err(|_| IO)?;
+    #[cfg(windows)]
+    let current_file = crate::file_identity::reopen_same(input, path, false).map_err(|_| CHANGED)?;
+    #[cfg(windows)]
+    let current = current_file.metadata().map_err(|_| CHANGED)?;
+    #[cfg(not(windows))]
     let current = fs::metadata(path).map_err(|_| CHANGED)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        // Compare the same inode and change clock before and after hashing.
+        let identity = |m: &fs::Metadata| (m.dev(), m.ino(), m.ctime(), m.ctime_nsec());
+        if identity(&before) != identity(&after) || identity(&after) != identity(&current) {
+            return Err(CHANGED.into());
+        }
+    }
     if after.len() != before.len()
         || after.modified().map_err(|_| IO)? != modified
         || !current.is_file()
@@ -241,7 +264,9 @@ impl PinnedSource {
             return Err(CHANGED.into());
         }
         let held = self.file.metadata().map_err(|_| CHANGED)?;
-        let current = fs::metadata(&self.path).map_err(|_| CHANGED)?;
+        let current_file =
+            crate::file_identity::reopen_same(&self.file, &self.path, false).map_err(|_| CHANGED)?;
+        let current = current_file.metadata().map_err(|_| CHANGED)?;
         for info in [held, current] {
             if !info.is_file()
                 || info.len() != self.bytes
@@ -967,6 +992,57 @@ mod tests {
         binding.relocate(moved.clone(), &stop).unwrap();
         fs::write(&moved, b"changed! PCM").unwrap();
         assert!(binding.pin(&stop).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn pinned_vocal_refuses_distinct_object_with_same_bytes_and_time() {
+        let fixture = TestDir::new("pin-object");
+        let path = fixture.file("original.wav", b"original PCM");
+        let other = fixture.file("other.wav", b"original PCM");
+        let alias = fixture.0.join("alias.wav");
+        let stop = AtomicBool::new(false);
+        let binding =
+            Binding::attach(song(1, 1), path.clone(), Settings::default(), &stop).unwrap();
+        let mut pin = binding.pin(&stop).unwrap();
+        File::options()
+            .write(true)
+            .open(&other)
+            .unwrap()
+            .set_times(fs::FileTimes::new().set_modified(pin.modified))
+            .unwrap();
+        fs::hard_link(&path, &alias).unwrap();
+        assert!(crate::file_identity::reopen_same(&pin.file, &alias, false).is_ok());
+        assert!(crate::file_identity::reopen_same(&pin.file, &other, false).is_err());
+        assert_eq!(fs::metadata(&other).unwrap().modified().unwrap(), pin.modified);
+        assert_eq!(fs::metadata(&other).unwrap().len(), pin.bytes);
+        // Deterministically emulate the result of resolving a redirected
+        // parent to another object, without relying on junction privileges
+        // or racing a filesystem operation on a CI runner.
+        pin.path = other.clone();
+        pin.canonical = fs::canonicalize(&other).unwrap();
+        assert_eq!(pin.check_path(&stop), Err(CHANGED.into()));
+        assert_eq!(fs::read(path).unwrap(), b"original PCM");
+        assert_eq!(fs::read(other).unwrap(), b"original PCM");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn vocal_fingerprint_refuses_other_inode_with_same_length_and_time() {
+        let fixture = TestDir::new("fingerprint-object");
+        let path = fixture.file("original.wav", b"original PCM");
+        let other = fixture.file("other.wav", b"original PCM");
+        let mut file = File::open(&path).unwrap();
+        File::options()
+            .write(true)
+            .open(&other)
+            .unwrap()
+            .set_times(fs::FileTimes::new().set_modified(file.metadata().unwrap().modified().unwrap()))
+            .unwrap();
+        assert_eq!(
+            fingerprint_open(&other, &mut file, &AtomicBool::new(false), None),
+            Err(CHANGED.into())
+        );
     }
 
     #[test]
