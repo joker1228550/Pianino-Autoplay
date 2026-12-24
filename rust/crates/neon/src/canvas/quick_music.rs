@@ -7,7 +7,7 @@ const ROW: i32 = 26;
 
 struct Quick {
     panel: Rect,
-    actions: [(Command, Rect); 4],
+    actions: [(Command, Rect); 6],
     more: [(Command, Rect); 6],
     rows_at: i32,
     rows_left: i32,
@@ -20,7 +20,7 @@ impl Quick {
         let x = l.w - 32 - width;
         let y = if l.h < 680 { 199 } else { 220 };
         let bottom = l.h - 164;
-        let rows_at = y + 60;
+        let rows_at = y + 84;
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
             panel: Rect::new(x, y, width, bottom - y),
@@ -29,6 +29,11 @@ impl Quick {
                 (Command::Import, Rect::new(x + width - 100, y + 30, 28, 24)),
                 (Command::Favorite, Rect::new(x + width - 68, y + 30, 28, 24)),
                 (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
+                (Command::Search, Rect::new(x + 9, y + 57, 72, 24)),
+                (
+                    Command::Performance,
+                    Rect::new(x + 86, y + 57, width - 95, 24),
+                ),
             ],
             more: std::array::from_fn(|i| {
                 let action = quick::MENU[i];
@@ -193,14 +198,14 @@ impl Canvas<'_> {
             width,
             height,
         } = l.panel;
-        self.round_as(Role::Surface, (x, y, width, height), 12, 0x0d1223);
-        self.round_as(Role::Button, (x + 8, y + 8, 3, 14), 1, CYAN);
+        self.smooth_role_round(Role::Surface, (x, y, width, height), 12, 0x0d1223);
+        self.smooth_role_round(Role::Button, (x + 8, y + 8, 3, 14), 1, CYAN);
         self.label(
             (x + 17, y + 16, width - 52),
             match p.edit_kind() {
                 Some(EditKind::Search) => "Поиск",
                 Some(EditKind::Rename) => "Название",
-                None if p.query.is_empty() => "Композиции",
+                None if p.query.is_empty() => "Плейлист",
                 None => &p.query,
             },
             15,
@@ -210,7 +215,7 @@ impl Canvas<'_> {
         );
         if p.more {
             let r = l.dismiss();
-            self.round_as(Role::Button, (r.x, r.y, r.width, r.height), 5, 0x1a2237);
+            self.smooth_role_round(Role::Button, (r.x, r.y, r.width, r.height), 5, 0x1a2237);
             self.label(
                 (r.x, r.center_y(), r.width),
                 p.painted_label(Command::Dismiss),
@@ -233,7 +238,7 @@ impl Canvas<'_> {
             let value = p.edit_value().unwrap_or("");
             for (action, r) in l.editor() {
                 let selected = p.edit_focus == action;
-                self.round_as(
+                self.smooth_role_round(
                     if action == EditAction::Value {
                         Role::Background
                     } else {
@@ -283,7 +288,7 @@ impl Canvas<'_> {
             return;
         }
         if p.more {
-            self.round_as(
+            self.smooth_role_round(
                 Role::Surface,
                 (x + 7, y + 22, width - 14, height - 40),
                 8,
@@ -292,7 +297,7 @@ impl Canvas<'_> {
             for (index, (cmd, r)) in l.more.into_iter().enumerate() {
                 let enabled = p.enabled(cmd, app.loading.active());
                 if p.menu_cursor == index {
-                    self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
+                    self.smooth_role_round(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
                 }
                 self.label(
                     (r.x + 8, r.center_y(), r.width - 16),
@@ -320,9 +325,13 @@ impl Canvas<'_> {
         }
         for (cmd, r) in l.actions {
             let enabled = p.enabled(cmd, app.loading.active());
-            let main = cmd == Command::Open;
-            let label = p.painted_label(cmd);
-            self.round_as(
+            let main = matches!(cmd, Command::Open | Command::Performance);
+            let label = match cmd {
+                Command::Search => "Поиск",
+                Command::Performance => "Игра / вокал",
+                _ => p.painted_label(cmd),
+            };
+            self.smooth_role_round(
                 if main && enabled {
                     Role::Selection
                 } else {
@@ -358,7 +367,7 @@ impl Canvas<'_> {
             let selected = Some(song.id) == p.selected;
             let playing = app.music_link.is_some_and(|(id, _)| id == song.id);
             if selected || playing {
-                self.round_as(
+                self.smooth_role_round(
                     Role::Selection,
                     (row.x, row.y, row.width, row.height),
                     6,
@@ -366,7 +375,7 @@ impl Canvas<'_> {
                 );
             }
             if playing || selected {
-                self.round_as(
+                self.smooth_role_round(
                     Role::Button,
                     (row.x, row.y + 4, 2, row.height - 8),
                     2,
@@ -417,13 +426,23 @@ impl Canvas<'_> {
             let track = (span * l.row_count as i32 / p.len() as i32).max(8);
             let offset =
                 (span - track) * first as i32 / p.len().saturating_sub(l.row_count).max(1) as i32;
-            self.round(x + width - 7, l.rows_at, 2, span, 1, 0x273149);
-            self.round(x + width - 7, l.rows_at + offset, 2, track, 1, 0x607994);
+            self.smooth_role_round(
+                Role::Border,
+                (x + width - 7, l.rows_at, 2, span),
+                1,
+                0x273149,
+            );
+            self.smooth_role_round(
+                Role::Accent,
+                (x + width - 7, l.rows_at + offset, 2, track),
+                1,
+                0x607994,
+            );
         }
         let fallback = if app.loading.active() {
             "Открываем…"
         } else {
-            "Двойной щелчок · меню: клавиша ≡"
+            "Двойной щелчок — открыть"
         };
         let text = if p.message.is_empty() {
             fallback
@@ -444,6 +463,30 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn search_and_performance_are_first_level_actions_at_supported_scales() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1920, 1080), (2560, 1440)] {
+            for dpi in [96, 120, 144, 168, 192, 240] {
+                let l = Layout::new(w, h, dpi);
+                let q = Quick::new(&l);
+                assert!(q.row_count > 0);
+                assert!(q.actions.iter().any(|(cmd, _)| *cmd == Command::Search));
+                assert!(q.actions.iter().any(|(cmd, _)| *cmd == Command::Performance));
+                for (i, (_, r)) in q.actions.iter().enumerate() {
+                    assert!(q.panel.contains(r.x, r.y));
+                    assert!(q.panel.contains(r.right() - 1, r.bottom() - 1));
+                    assert!(r.bottom() <= q.rows_at);
+                    for (_, other) in &q.actions[i + 1..] {
+                        assert!(r.right() <= other.x || other.right() <= r.x
+                            || r.bottom() <= other.y || other.bottom() <= r.y);
+                    }
+                }
+                let last = q.row(q.row_count - 1);
+                assert!(last.bottom() <= q.panel.bottom() - 18);
+            }
+        }
+    }
 
     #[test]
     fn compact_menu_stays_inside_panel_at_supported_scales() {

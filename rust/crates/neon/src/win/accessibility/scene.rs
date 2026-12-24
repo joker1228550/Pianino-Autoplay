@@ -263,10 +263,10 @@ impl Builder<'_> {
         if game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",
-                "Игра и акапелла",
+                "Адаптация Majestic",
                 self.layout.accessible_game_entry(self.app),
             );
-            n.help = "Подготовка партии для Majestic, выбор режима исполнения и вокала".into();
+            n.help = "Сравнение и адаптация партии для Majestic. Режим игры и вокал — в плейлисте".into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
         }

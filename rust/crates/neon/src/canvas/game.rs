@@ -215,11 +215,11 @@ impl Canvas<'_> {
         if app.focus == Some(crate::win::game::ENTRY_FOCUS) {
             self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
         }
-        self.round(x, y, w, h, 8, 0x19323e);
+        self.smooth_role_round(Role::Button, (x, y, w, h), 8, 0x19323e);
         let text = if self.layout.w < 983 {
-            "Игра / вокал"
+            "Majestic"
         } else {
-            "Игра и акапелла"
+            "Адаптация Majestic"
         };
         let hint = app.keys.label(sc::STUDIO, 0x78);
         let width = cap_width(&hint, w - if self.layout.w < 983 { 100 } else { 160 });

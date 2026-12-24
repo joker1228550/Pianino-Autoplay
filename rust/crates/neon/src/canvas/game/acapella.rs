@@ -308,11 +308,11 @@ impl Canvas<'_> {
         let Button(key, x, y, w, h) = button;
         let enabled = p.button_enabled(key);
         if enabled && p.focused() == Some(key) {
-            self.round(x - 2, y - 2, w + 4, h + 4, 12, WHITE);
+            self.smooth_role_round(Role::Focus, (x - 2, y - 2, w + 4, h + 4), 12, WHITE);
         }
         let primary = primary && enabled;
         let color = if !enabled {
-            self.round(x, y, w, h, 11, 0x24283f);
+            self.smooth_role_round(Role::Button, (x, y, w, h), 11, 0x24283f);
             0x929ab5
         } else {
             self.cta(x, y, w, h, primary);
@@ -358,8 +358,8 @@ impl Canvas<'_> {
         self.p09_label(Slot::SettingsTitle, "Акапелла", 700, WHITE, 0);
         self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
-        self.round(34, 104, col, 318, 12, 0x171932);
-        self.round(50 + col, 104, col, 318, 12, 0x171932);
+        self.panel(34, 104, col, 318, PURPLE);
+        self.panel(50 + col, 104, col, 318, CYAN);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
         self.p09_label(Slot::RouteHeading, "2. Режим и клавиши", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
