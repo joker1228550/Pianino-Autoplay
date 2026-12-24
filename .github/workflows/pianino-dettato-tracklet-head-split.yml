@@ -1,0 +1,141 @@
+name: Pianino T18 pre-global tracklet head split on fixed real development windows
+on:
+  push:
+    branches: ['verification/dettato-tracklet-head-split-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact formatting, old and new partition controls
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/partition.log"
+          grep -F 'tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder ... ok' "$RUNNER_TEMP/partition.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+  measure:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        track: ['1819','2303','2382']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Verify original producer and exact retained artifacts
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const p=JSON.parse(require('fs').readFileSync('rust/baseline/fixtures/musicnet-program-ceiling-input.json','utf8'));
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:p.run_id})).data;
+            if(run.head_sha!==p.producer||run.conclusion!=='failure'||run.run_attempt!==1)throw Error('Wrong original producer');
+            const actual=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id:p.run_id,per_page:100});
+            for(const x of p.artifacts){
+              const a=actual.find(v=>v.id===x.id);
+              if(!a||a.expired||a.name!==x.name||a.digest!==x.digest||a.size_in_bytes!==x.bytes)throw Error('Changed retained evidence');
+            }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51315339111
+          pattern: expanded-*
+          path: ${{ runner.temp }}/retained
+      - name: Build exact native original-model host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Recover pinned upstream source and exact historical CPU dependencies
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/dettato-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          python -m venv "$RUNNER_TEMP/dettato-venv"
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          "$py" -m pip install --disable-pip-version-check numpy==1.26.4 scipy==1.14.1 soundfile==0.13.1 soxr==0.5.0.post1 pretty_midi==0.2.10 safetensors==0.5.3 mido==1.3.3
+      - name: Recreate one actual reference and run shared native predictions
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_tracklet_head_split.py --host rust/target/release/pianino-recognize --upstream "$RUNNER_TEMP/dettato-upstream" --artifacts "$RUNNER_TEMP/retained" --track "${{ matrix.track }}" --work "$RUNNER_TEMP/split"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tracklet-head-split-${{ matrix.track }}
+          path: |
+            ${{ runner.temp }}/split/report.json
+            ${{ runner.temp }}/split/stage/evidence/baseline.mid
+            ${{ runner.temp }}/split/stage/evidence/candidate.mid
+            ${{ runner.temp }}/split/stage/evidence/shared.measurement.json
+            ${{ runner.temp }}/split/stage/evidence/reference-recreated.measurement.json
+            ${{ runner.temp }}/split/stage/evidence/*.reference.json
+            ${{ runner.temp }}/split/stage/evidence/graph-verification.json
+            ${{ runner.temp }}/split/stage/evidence/shared.stderr.txt
+          retention-days: 14
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: tracklet-head-split-*
+          path: ${{ runner.temp }}/results
+      - name: Require all three cases and preserve every refusal
+        run: |
+          python -B - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
+          tracks=("1819","2303","2382")
+          rows=[]
+          for track in tracks:
+              files=list((root/("tracklet-head-split-"+track)).rglob("report.json"))
+              if len(files)!=1: raise ValueError("Missing case "+track)
+              row=json.loads(files[0].read_text(encoding="utf-8"))
+              if row["track"]!=track or row["schema"]!="pianino.dettato.tracklet-head-split-replay.v1" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
+              rows.append(row)
+          output=dict(cases=len(rows),baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),actual_splits=sum(x["accepted"] for r in rows for x in r["split"]),changed=sum(r["metrics"]["changed"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
+          (root/"summary.json").write_text(json.dumps(output,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          print(json.dumps({k:v for k,v in output.items() if k!="results"},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tracklet-head-split-summary
+          path: ${{ runner.temp }}/results/summary.json
+          retention-days: 14

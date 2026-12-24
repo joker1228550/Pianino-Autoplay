@@ -30,7 +30,7 @@ const CENTRE_BYTES: usize = 128 * 1024 * 1024;
 // Experimental post-absorption split of mixed groups. Reuse learned
 // note posteriors and embeddings; ordinary grouping and learned naming
 // remain unchanged. No source labels, pitch heuristic or forced GM label.
-mod posterior_split;
+mod tracklet_head_split;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -767,7 +767,7 @@ pub(super) fn replay_partitions(
     for (tracks, min_notes) in result.iter_mut().zip(instrument_study::REPLAY_MIN_NOTES) {
         check(stop)?;
         let split = min_notes == 30
-            && std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1");
+            && std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1");
         let variant = Config {
             min_notes,
             protect_distinct: min_notes == 30 && !split,
@@ -956,7 +956,7 @@ fn decode_inner(
         (groups(rows, pred, cfg, stop)?, [0; 4])
     };
     let groups = if cfg.split_distinct {
-        posterior_split::apply(groups, pred, cfg, stop)?
+        tracklet_head_split::apply(model, rows, pred, groups, cfg, stop)?
     } else {
         groups
     };

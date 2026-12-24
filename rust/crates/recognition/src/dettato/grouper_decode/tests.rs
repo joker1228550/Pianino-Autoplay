@@ -354,54 +354,65 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
     }
 }
 
+
 #[test]
-fn posterior_split_requires_distinct_supported_embeddings_and_complete_assignment() {
+fn tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder() {
     use std::sync::atomic::Ordering;
 
     let stop = AtomicBool::new(false);
-    let rows: Vec<_> = (0..40)
-        .map(|i| row(i as f32 * 0.3, if i < 23 { 60 } else { 72 }))
-        .collect();
-    let mut pred = song(&rows, &stop);
-    let cfg = Config {
-        split_distinct: true,
-        ..Config::default()
-    };
-    let mixed = || vec![(0..40).collect::<Vec<_>>()];
-    let parts = posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap();
+    let early: Vec<_> = (0..40).map(|i| i / 10).collect();
+    let ids: Vec<_> = (0..40).collect();
+    let mut counts = tracklet_head_split::Counts::default();
+    let result = tracklet_head_split::recover(
+        &ids,
+        &early,
+        &stop,
+        |part| Ok(match part[0] {
+            0 => Some(40),
+            10 => Some(41),
+            20 => Some(40),
+            _ => None,
+        }),
+        &mut counts,
+    )
+    .unwrap()
+    .unwrap();
     assert_eq!(
-        parts,
-        [(0..23).collect::<Vec<_>>(), (23..40).collect::<Vec<_>>()]
+        result,
+        [
+            (0..10).chain(20..30).collect::<Vec<_>>(),
+            (10..20).collect::<Vec<_>>(),
+            (30..40).collect::<Vec<_>>(),
+        ]
     );
-
-    // Without independent embedding separation, labels alone do not split.
-    let original = pred.embeddings.clone();
-    for embedding in pred.embeddings.chunks_exact_mut(2) {
-        embedding.copy_from_slice(&[1., 0.]);
-    }
-    assert_eq!(
-        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
-        mixed()
-    );
-    pred.embeddings = original;
-    // A row equally compatible with both groups preserves the entire old
-    // partition; a new group is never manufactured from ambiguous notes.
-    let probability = pred.probabilities[0];
-    pred.probabilities[0].fill(0.);
-    pred.probabilities[0][0] = 0.5;
-    pred.probabilities[0][30] = 0.5;
-    pred.embeddings[..2].copy_from_slice(&[0.5f32.sqrt(), 0.5f32.sqrt()]);
-    assert_eq!(
-        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
-        mixed()
-    );
-    pred.probabilities[0] = probability;
-    pred.embeddings[..2].copy_from_slice(&[1., 0.]);
-    assert_eq!(
-        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
-        parts
-    );
-    assert!(posterior_split::apply(mixed(), &pred, Config::default(), &stop).is_err());
+    let short = &ids[..31];
+    let unchanged = tracklet_head_split::recover(
+        short,
+        &early,
+        &stop,
+        |part| Ok(Some(if part[0] == 10 { 41 } else { 40 })),
+        &mut tracklet_head_split::Counts::default(),
+    )
+    .unwrap();
+    assert!(unchanged.is_none());
+    let unchanged = tracklet_head_split::recover(
+        &ids,
+        &early,
+        &stop,
+        |_| Ok(Some(40)),
+        &mut tracklet_head_split::Counts::default(),
+    )
+    .unwrap();
+    assert!(unchanged.is_none());
     stop.store(true, Ordering::Release);
-    assert!(posterior_split::apply(mixed(), &pred, cfg, &stop).is_err());
+    assert!(
+        tracklet_head_split::recover(
+            &ids,
+            &early,
+            &stop,
+            |_| panic!("cancelled tracklet classified"),
+            &mut tracklet_head_split::Counts::default(),
+        )
+        .is_err()
+    );
 }
