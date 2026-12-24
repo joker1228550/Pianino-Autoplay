@@ -776,6 +776,24 @@ impl Panel {
         }
     }
 
+    pub(super) fn restore_target(&mut self, selection: Option<Selection>) {
+        self.target = selection.filter(|s| self.recovery_state == RecoveryState::Ready && s.available());
+    }
+
+    pub(super) fn take_target(&mut self) -> Option<Selection> {
+        self.target.take().filter(|s| {
+            !self.blocks_update() && self.recovery_state == RecoveryState::Ready && s.available()
+        })
+    }
+
+    fn checked_target(&mut self) -> Result<Selection, String> {
+        if self.target.as_ref().is_some_and(|s| !s.available()) {
+            self.target = None;
+            return Err("Выбранное окно больше недоступно. Выберите его снова.".into());
+        }
+        self.target.clone().ok_or_else(|| "Сначала выберите игровое окно.".into())
+    }
+
     pub fn target_label(&self) -> String {
         self.target
             .as_ref()
@@ -852,6 +870,10 @@ impl Panel {
         } else {
             current.map_or(0, |i| (i + 1) % rows.len())
         };
+        if !rows[index].available() {
+            self.target = None;
+            return Err("Выбранное окно больше недоступно.".into());
+        }
         self.target = Some(rows[index].clone());
         self.notice(
             format!(
@@ -912,10 +934,7 @@ impl Panel {
             );
         }
         self.readiness()?;
-        let target = self
-            .target
-            .clone()
-            .ok_or("Сначала выберите игровое окно.")?;
+        let target = self.checked_target()?;
         let binding = self.binding.clone().ok_or("Включите акапеллу.")?;
         let prompt = format!(
             "Выбранное окно: {}\n\nПроверьте голосовую клавишу и виртуальный микрофон в игре. Подтвердите, что правила вашего сервера разрешают выбранный способ исполнения.\n\nПосле подготовки перейдите в это окно. Нажмите «Старт» на компактной панели в правом верхнем углу или используйте назначенную клавишу: {}. Для панели нужен доступный курсор и оконный либо безрамочный режим. Голос будет удержан до посадки и конца исполнения. Разрешить только этот сеанс?",
@@ -962,10 +981,7 @@ impl Panel {
         }
         self.require_recovered()?;
         self.midi_readiness()?;
-        let target = self
-            .target
-            .clone()
-            .ok_or("Сначала выберите игровое окно.")?;
+        let target = self.checked_target()?;
         let prompt = format!(
             "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nПерейдите в окно, самостоятельно сядьте за пианино, затем нажмите {}. Pianino отправит только музыкальные ноты, без автоматической посадки, микрофона или MP3. Разрешить только этот сеанс?",
             target.label(),

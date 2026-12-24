@@ -402,10 +402,17 @@ class Proof(NativeProof):
         self.capture("workspace-sources.png")
         self.invoke("workspace.studio")
         self.snapshot("return to the same composition", lambda n: n.get("workspace.vocal",{}).get("enabled"))
-        self.invoke("workspace.window")
-        self.snapshot("direct game target page", lambda n: "p09.target" in n and "p09.arm-midi" in n)
+        self.client.call("direct window picker refuses CI target", "invoke",
+                         id="workspace.window", allow_error=True)
+        self.snapshot("CI target selection has no preparation or input owner", lambda n:
+            "автоматическом тесте" in n.get("screen.status", {}).get("name", "") and
+            "Окно игры не выбрано" in n["workspace.window"]["help"] and
+            self.game(129) == -1 and self.game(141) == -1)
+        self.capture("workspace-target-no-game.png")
+        self.invoke("workspace.play-game")
+        self.snapshot("separate game readiness page", lambda n: "p09.target" in n and "p09.arm-midi" in n)
         require(self.game(129) == 2 and self.game(141) == 0 and self.game(153) == 0,
-                "target route selected or armed an actual game")
+                "readiness route selected or armed an actual game")
         self.capture("workspace-target.png")
         self.invoke("p09.back")
         self.snapshot("target back to P09 settings", lambda n: all("p09."+p in n for p in MODES))

@@ -653,6 +653,9 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
             workspace::enabled(hwnd),
         )?;
+        if workspace::enabled(hwnd) {
+            panel.restore_target(app.workspace_target.take(hwnd));
+        }
         if acapella::Page::from_command(k).is_some() {
             panel.command(hwnd, app.ci, k);
         }
@@ -790,6 +793,12 @@ pub(super) fn acapella_tab(hwnd: Handle, app: &mut App, reverse: bool) {
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
     if let Some(panel) = &mut app.game.acapella {
         if panel.command(hwnd, app.ci, k) {
+            if workspace::enabled(hwnd) {
+                let selected = panel.take_target();
+                if let Err(error) = app.workspace_target.replace(hwnd, selected) {
+                    app.hud_error = Some(error);
+                }
+            }
             app.game.acapella = None;
         }
         invalidate(hwnd);

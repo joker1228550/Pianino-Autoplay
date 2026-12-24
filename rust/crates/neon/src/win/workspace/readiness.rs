@@ -113,7 +113,7 @@ impl Summary {
             text.push_str(" — ");
             text.push_str(name);
         }
-        text.push_str(". Файл и устройства не проверены. Игровое окно выбирается отдельно.");
+        text.push_str(". Файл и устройства не проверены.");
         if let Some(issue) = self.issue {
             text.push(' ');
             text.push_str(issue);
@@ -217,7 +217,7 @@ pub(in crate::win) fn sync(hwnd: Handle, app: &mut App) -> bool {
 pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
     let summary = app.workspace_readiness.result.as_ref();
     Some(match action {
-        StudioAction::Window => "Не выбрано",
+        StudioAction::Window => app.workspace_target.label().unwrap_or("Не выбрано"),
         StudioAction::Assist => "Локально",
         StudioAction::Automatic => summary.map_or("Чтение…", |s| s.mode_label(true)),
         StudioAction::Manual => summary.map_or("Чтение…", |s| s.mode_label(false)),
@@ -244,10 +244,14 @@ pub(crate) fn help(app: &App, action: StudioAction) -> String {
             | StudioAction::GamePlay
     ) {
         let summary = app.workspace_readiness.result.as_ref().map_or_else(
-            || "Чтение сохранённой конфигурации. Окно игры не выбрано.".into(),
+            || "Чтение сохранённой конфигурации.".into(),
             Summary::description,
         );
-        format!("{}. {}", action.help(), summary)
+        let target = app.workspace_target.label().map_or_else(
+            || "Окно игры не выбрано.".to_owned(),
+            |label| format!("Выбранное окно: {label}. Перед запуском проверяется заново."),
+        );
+        format!("{}. {} {}", action.help(), summary, target)
     } else {
         action.help().into()
     }

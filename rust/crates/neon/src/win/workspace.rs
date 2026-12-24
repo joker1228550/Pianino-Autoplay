@@ -5,6 +5,7 @@ pub(crate) mod assist;
 pub(crate) mod import_page;
 pub(crate) mod readiness;
 pub(crate) mod score;
+pub(crate) mod target;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;
@@ -194,7 +195,7 @@ impl StudioAction {
             Self::Manual => {
                 "Открыть ручное исполнение; сохранённый режим по аккордам не заменяется"
             }
-            Self::Window => "Подготовить выбор игрового окна, без запуска",
+            Self::Window => "Выбрать или сбросить игровое окно без подготовки и запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
             Self::VocalFile => {
                 "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку"
@@ -259,11 +260,17 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
             Ok(())
         }
         StudioAction::ExitAssist => assist::leave(hwnd, app),
+        StudioAction::Window => {
+            let result = target::choose(hwnd, app);
+            app.hud_error = result.as_ref().err().cloned();
+            invalidate(hwnd);
+            return result.is_ok();
+        }
         other => {
             let key = match other {
                 StudioAction::Automatic => game::acapella::MODE_AUTO,
                 StudioAction::Manual => game::acapella::MODE_CONTINUOUS,
-                StudioAction::Window | StudioAction::GamePlay => game::acapella::SHOW_LIVE,
+                StudioAction::GamePlay => game::acapella::SHOW_LIVE,
                 StudioAction::Vocal => game::acapella::ENTRY,
                 StudioAction::VocalFile => game::acapella::ATTACH,
                 _ => unreachable!("Assist commands handled above"),

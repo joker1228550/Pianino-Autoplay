@@ -60,11 +60,24 @@ unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process: u32) -> Handle;
     fn GetCurrentProcessId() -> u32;
     fn GetProcessId(process: Handle) -> u32;
+    fn GetProcessTimes(process: Handle, created: *mut [u32; 2], exited: *mut [u32; 2], kernel: *mut [u32; 2], user: *mut [u32; 2]) -> i32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
     fn CloseHandle(handle: Handle) -> i32;
 }
 
 struct Process(NonNull<c_void>);
+
+impl Process {
+    fn creation(&self) -> Option<u64> {
+        let (mut created, mut exited, mut kernel, mut user) = ([0; 2], [0; 2], [0; 2], [0; 2]);
+        // SAFETY: four distinct writable FILETIME layouts; this is a query
+        // on the owned process handle, not a memory read of the application.
+        let ok = unsafe {
+            GetProcessTimes(self.0.as_ptr(), &mut created, &mut exited, &mut kernel, &mut user)
+        };
+        (ok != 0).then(|| u64::from(created[0]) | (u64::from(created[1]) << 32))
+    }
+}
 
 impl Drop for Process {
     fn drop(&mut self) {
@@ -89,6 +102,7 @@ pub struct Selection {
     hwnd: isize,
     thread: u32,
     pid: u32,
+    creation: u64,
     title: String,
 }
 
@@ -98,7 +112,27 @@ impl Selection {
     }
 
     pub fn same_window(&self, other: &Self) -> bool {
-        (self.hwnd, self.thread, self.pid) == (other.hwnd, other.thread, other.pid)
+        (self.hwnd, self.thread, self.pid, self.creation)
+            == (other.hwnd, other.thread, other.pid, other.creation)
+    }
+
+    /// Fresh non-foreground identity check for a remembered selection.
+    /// No retained input owner, activation or keyboard edge is created.
+    pub fn available(&self) -> bool {
+        unsafe { IsWindowVisible(self.hwnd as Handle) != 0 }
+            && WindowInput::selected(self).is_ok()
+    }
+
+    fn identify(window: Handle, thread: u32, pid: u32, title: String) -> Option<Self> {
+        let retained = WindowInput::retain(NonNull::new(window)?, thread, pid).ok()?;
+        let creation = retained.process.creation()?;
+        retained.target_exists().then_some(Self {
+            hwnd: window as isize,
+            thread,
+            pid,
+            creation,
+            title,
+        })
     }
 }
 
@@ -131,13 +165,10 @@ pub fn selectable_windows() -> Result<Vec<Selection>, String> {
             return 1;
         }
         let title = String::from_utf16_lossy(&text[..n as usize]);
-        if game_title(&title) {
-            rows.push(Selection {
-                hwnd: hwnd as isize,
-                thread,
-                pid,
-                title,
-            });
+        if game_title(&title)
+            && let Some(row) = Selection::identify(hwnd, thread, pid, title)
+        {
+            rows.push(row);
         }
         1
     }
@@ -221,8 +252,8 @@ impl WindowInput {
             return Err("Выбранное окно изменилось. Выберите его снова.".into());
         }
         let result = Self::retain(window, selection.thread, selection.pid)?;
-        if !result.target_exists() {
-            return Err("Выбранный процесс завершён.".into());
+        if !result.target_exists() || result.process.creation() != Some(selection.creation) {
+            return Err("Выбранный процесс завершён или заменён. Выберите окно снова.".into());
         }
         Ok(result)
     }
@@ -347,6 +378,39 @@ mod tests {
         assert!(game_title("alt:V Multiplayer"));
         assert!(!game_title("Untitled - Notepad"));
         assert!(!game_title(""));
+    }
+
+    #[test]
+    fn remembered_window_rejects_replaced_process_and_destroyed_hwnd() {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn CreateWindowExW(ex: u32, class: *const u16, title: *const u16, style: u32,
+                x: i32, y: i32, w: i32, h: i32, parent: Handle, menu: Handle,
+                instance: Handle, param: *const c_void) -> Handle;
+            fn DestroyWindow(window: Handle) -> i32;
+        }
+        let class: Vec<u16> = "STATIC".encode_utf16().chain(Some(0)).collect();
+        let name: Vec<u16> = "Pianino identity fixture".encode_utf16().chain(Some(0)).collect();
+        // Owned hidden native fixture; never enumerated as a game or armed.
+        let hwnd = unsafe { CreateWindowExW(0, class.as_ptr(), name.as_ptr(), 0,
+            0, 0, 40, 40, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null()) };
+        assert!(!hwnd.is_null());
+        struct Window(Handle);
+        impl Drop for Window {
+            fn drop(&mut self) {
+                unsafe { DestroyWindow(self.0) };
+            }
+        }
+        let guard = Window(hwnd);
+        let (thread, pid) = identity(hwnd).unwrap();
+        let selected = Selection::identify(hwnd, thread, pid, "fixture".into()).unwrap();
+        assert!(WindowInput::selected(&selected).is_ok());
+        let mut replaced = selected.clone();
+        replaced.creation ^= 1;
+        assert!(!selected.same_window(&replaced));
+        assert!(WindowInput::selected(&replaced).is_err());
+        drop(guard);
+        assert!(WindowInput::selected(&selected).is_err());
     }
 
     #[test]
