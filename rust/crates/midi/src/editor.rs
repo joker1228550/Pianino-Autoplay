@@ -153,6 +153,7 @@ type Step = Arc<Delta>;
 #[derive(Debug)]
 struct Projection {
     song: Song,
+    track_octaves: Option<(i8, i8)>,
     order: Vec<usize>,
     info: Vec<SourceInfo>,
     groups: Vec<Range<usize>>,
@@ -259,8 +260,30 @@ impl Projection {
             info[i].index = Some(index);
             song.notes.push(info[i].edited.clone());
         }
+        // Compute this metadata once per successfully published musical
+        // projection, never in paint/UIA. It describes configured melodic
+        // tracks including muted ones, not per-note transposition.
+        let track_octaves = if a.sheet.is_some() {
+            None
+        } else if let Some((catalog, mix)) = layer
+            && !mix.octaves.is_empty()
+        {
+            let mut offsets = catalog
+                .voices
+                .iter()
+                .filter(|voice| !voice.drums)
+                .map(|voice| mix.octave(voice.id));
+            offsets.next().map(|first| {
+                offsets.fold((first, first), |(lo, hi), octave| {
+                    (lo.min(octave), hi.max(octave))
+                })
+            })
+        } else {
+            a.song.notes.iter().any(|note| note.channel != 9).then_some((0, 0))
+        };
         let mut result = Self {
             song,
+            track_octaves,
             order,
             info,
             groups: Vec::new(),
@@ -494,6 +517,14 @@ impl Project {
     }
     pub fn mix(&self) -> &Mixer {
         &self.mixer
+    }
+
+    /// Minimum/maximum configured octave among original melodic voices.
+    /// None means no melodic voice (or a non-MIDI sheet). The projection
+    /// keeps this value in step with undo, redo, mix and saved restoration.
+    /// Constant-time read, independent of source size and note count.
+    pub fn track_octave_range(&self) -> Option<(i8, i8)> {
+        self.view.track_octaves
     }
     pub fn bookmarks(&self) -> &Bookmarks {
         &self.bookmarks

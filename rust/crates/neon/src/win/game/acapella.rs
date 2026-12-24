@@ -777,7 +777,8 @@ impl Panel {
     }
 
     pub(super) fn restore_target(&mut self, selection: Option<Selection>) {
-        self.target = selection.filter(|s| self.recovery_state == RecoveryState::Ready && s.available());
+        self.target =
+            selection.filter(|s| self.recovery_state == RecoveryState::Ready && s.available());
     }
 
     pub(super) fn take_target(&mut self) -> Option<Selection> {
@@ -791,7 +792,9 @@ impl Panel {
             self.target = None;
             return Err("Выбранное окно больше недоступно. Выберите его снова.".into());
         }
-        self.target.clone().ok_or_else(|| "Сначала выберите игровое окно.".into())
+        self.target
+            .clone()
+            .ok_or_else(|| "Сначала выберите игровое окно.".into())
     }
 
     pub fn target_label(&self) -> String {

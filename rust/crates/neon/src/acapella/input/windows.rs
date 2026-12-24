@@ -60,7 +60,13 @@ unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process: u32) -> Handle;
     fn GetCurrentProcessId() -> u32;
     fn GetProcessId(process: Handle) -> u32;
-    fn GetProcessTimes(process: Handle, created: *mut [u32; 2], exited: *mut [u32; 2], kernel: *mut [u32; 2], user: *mut [u32; 2]) -> i32;
+    fn GetProcessTimes(
+        process: Handle,
+        created: *mut [u32; 2],
+        exited: *mut [u32; 2],
+        kernel: *mut [u32; 2],
+        user: *mut [u32; 2],
+    ) -> i32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
     fn CloseHandle(handle: Handle) -> i32;
 }
@@ -73,7 +79,13 @@ impl Process {
         // SAFETY: four distinct writable FILETIME layouts; this is a query
         // on the owned process handle, not a memory read of the application.
         let ok = unsafe {
-            GetProcessTimes(self.0.as_ptr(), &mut created, &mut exited, &mut kernel, &mut user)
+            GetProcessTimes(
+                self.0.as_ptr(),
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
         };
         (ok != 0).then(|| u64::from(created[0]) | (u64::from(created[1]) << 32))
     }
@@ -119,8 +131,8 @@ impl Selection {
     /// Fresh non-foreground identity check for a remembered selection.
     /// No retained input owner, activation or keyboard edge is created.
     pub fn available(&self) -> bool {
-        unsafe { IsWindowVisible(self.hwnd as Handle) != 0 }
-            && WindowInput::selected(self).is_ok()
+        let visible = unsafe { IsWindowVisible(self.hwnd as Handle) != 0 };
+        visible && WindowInput::selected(self).is_ok()
     }
 
     fn identify(window: Handle, thread: u32, pid: u32, title: String) -> Option<Self> {
@@ -384,16 +396,44 @@ mod tests {
     fn remembered_window_rejects_replaced_process_and_destroyed_hwnd() {
         #[link(name = "user32")]
         unsafe extern "system" {
-            fn CreateWindowExW(ex: u32, class: *const u16, title: *const u16, style: u32,
-                x: i32, y: i32, w: i32, h: i32, parent: Handle, menu: Handle,
-                instance: Handle, param: *const c_void) -> Handle;
+            fn CreateWindowExW(
+                ex: u32,
+                class: *const u16,
+                title: *const u16,
+                style: u32,
+                x: i32,
+                y: i32,
+                w: i32,
+                h: i32,
+                parent: Handle,
+                menu: Handle,
+                instance: Handle,
+                param: *const c_void,
+            ) -> Handle;
             fn DestroyWindow(window: Handle) -> i32;
         }
         let class: Vec<u16> = "STATIC".encode_utf16().chain(Some(0)).collect();
-        let name: Vec<u16> = "Pianino identity fixture".encode_utf16().chain(Some(0)).collect();
+        let name: Vec<u16> = "Pianino identity fixture"
+            .encode_utf16()
+            .chain(Some(0))
+            .collect();
         // Owned hidden native fixture; never enumerated as a game or armed.
-        let hwnd = unsafe { CreateWindowExW(0, class.as_ptr(), name.as_ptr(), 0,
-            0, 0, 40, 40, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null()) };
+        let hwnd = unsafe {
+            CreateWindowExW(
+                0,
+                class.as_ptr(),
+                name.as_ptr(),
+                0,
+                0,
+                0,
+                40,
+                40,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            )
+        };
         assert!(!hwnd.is_null());
         struct Window(Handle);
         impl Drop for Window {

@@ -17,8 +17,12 @@ impl State {
         self.label.as_deref()
     }
 
-    pub(in crate::win) fn replace(&mut self, hwnd: Handle, next: Option<Selection>) -> Result<(), String> {
-        self.take(hwnd);
+    pub(in crate::win) fn replace(
+        &mut self,
+        hwnd: Handle,
+        next: Option<Selection>,
+    ) -> Result<(), String> {
+        drop(self.take(hwnd));
         if let Some(next) = next {
             if !next.available() {
                 return Err("Выбранное окно больше недоступно.".into());
@@ -53,15 +57,17 @@ pub(super) fn choose(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let mut labels = vec!["Сбросить выбор".into()];
     labels.extend(rows.iter().map(Selection::label));
     let selected = app.workspace_target.selected.as_ref().and_then(|old| {
-        rows.iter().position(|row| row.same_window(old)).map(|index| index + 1)
+        rows.iter()
+            .position(|row| row.same_window(old))
+            .map(|index| index + 1)
     });
-    // If nothing exists, still offer an explicit clear option, without
-    // substituting a different process.
+    // If nothing exists, clear the old selection without substituting a
+    // different process.
     if rows.is_empty() {
         app.workspace_target.replace(hwnd, None)?;
         return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
     }
-    let Some(index) = game::acapella::picker::choose(hwnd, &labels, selected) ? else {
+    let Some(index) = game::acapella::picker::choose(hwnd, &labels, selected)? else {
         return Ok(());
     };
     let next = index.checked_sub(1).and_then(|i| rows.get(i)).cloned();
@@ -72,8 +78,13 @@ pub(in crate::win) fn sync(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> 
     if !enabled(hwnd) || !(msg == 0x07 || (msg == 0x113 && wp == TIMER)) {
         return false;
     }
-    if app.workspace_target.selected.as_ref().is_some_and(|s| !s.available()) {
-        app.workspace_target.take(hwnd);
+    if app
+        .workspace_target
+        .selected
+        .as_ref()
+        .is_some_and(|s| !s.available())
+    {
+        drop(app.workspace_target.take(hwnd));
         invalidate(hwnd);
         return true;
     }

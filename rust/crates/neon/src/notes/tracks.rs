@@ -132,34 +132,11 @@ pub(crate) fn actual_octave(project: &Project) -> Option<ArrangementOctave> {
     if project.sheet().is_some() {
         return None;
     }
-    let mix = &project.mix().current;
-    // No parsing of the original stream during the ordinary zero-offset
-    // paint path. A non-empty mix already required a validated catalog.
-    if mix.octaves.is_empty() {
-        return Some(ArrangementOctave::Uniform(0));
-    }
-    let Ok(catalog) = project.catalog() else {
-        return Some(ArrangementOctave::Unknown);
-    };
-    Some(summarize_octaves(
-        catalog
-            .voices
-            .iter()
-            .filter(|voice| !voice.drums)
-            .map(|voice| mix.octave(voice.id)),
-    ))
-}
-
-#[cfg(any(windows, test))]
-fn summarize_octaves(mut offsets: impl Iterator<Item = i8>) -> ArrangementOctave {
-    let Some(first) = offsets.next() else {
-        return ArrangementOctave::Unknown;
-    };
-    if offsets.any(|value| value != first) {
-        ArrangementOctave::Mixed
-    } else {
-        ArrangementOctave::Uniform(first)
-    }
+    Some(match project.track_octave_range() {
+        Some((lo, hi)) if lo == hi => ArrangementOctave::Uniform(lo),
+        Some(_) => ArrangementOctave::Mixed,
+        None => ArrangementOctave::Unknown,
+    })
 }
 
 pub fn workspace(b: &Book) -> Option<&MusicWorkspace> {
@@ -774,14 +751,41 @@ mod tests {
         assert_eq!(b.project.song().notes[0].pitch, 48);
         assert_eq!(b.project.original().notes[0].pitch, 60);
         assert_eq!(b.project.bytes(), midi);
-        assert_eq!(
-            summarize_octaves([-1, 0].into_iter()),
-            ArrangementOctave::Mixed
-        );
-        assert_eq!(
-            summarize_octaves(std::iter::empty()),
-            ArrangementOctave::Unknown
-        );
+        assert_eq!(b.project.track_octave_range(), Some((-1, -1)));
+        assert!(b.project.undo().unwrap());
+        assert_eq!(actual_octave(&b.project), Some(ArrangementOctave::Uniform(0)));
+        assert!(b.project.redo().unwrap());
+        assert_eq!(actual_octave(&b.project), Some(ArrangementOctave::Uniform(-1)));
+    }
+
+    #[test]
+    fn octave_metadata_follows_independent_mixes_and_drums_only() {
+        let midi = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x14\0\x90\x3c\x50\0\x91\x40\x50\x60\x80\x3c\0\0\x81\x40\0\0\xff\x2f\0";
+        let mut project = Project::new(midi).unwrap();
+        let voices = project.catalog().unwrap().voices.clone();
+        assert_eq!(voices.len(), 2);
+        let mut mix = project.mix().clone();
+        mix.current.set_octave(voices[0].id, -1).unwrap();
+        project.set_mix(mix.clone()).unwrap();
+        assert_eq!(project.track_octave_range(), Some((-1, 0)));
+        assert_eq!(actual_octave(&project), Some(ArrangementOctave::Mixed));
+
+        let mut sibling = project.clone();
+        mix.current.set_octave(voices[1].id, -1).unwrap();
+        sibling.set_mix(mix).unwrap();
+        assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Uniform(-1)));
+        assert_eq!(actual_octave(&project), Some(ArrangementOctave::Mixed));
+        assert!(sibling.undo().unwrap());
+        assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Mixed));
+        assert!(sibling.redo().unwrap());
+        assert!(sibling.reset().unwrap());
+        assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Uniform(0)));
+        assert_eq!(project.bytes(), midi);
+
+        let drums = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x99\x3c\x50\x60\x89\x3c\0\0\xff\x2f\0";
+        let project = Project::new(drums).unwrap();
+        assert_eq!(project.track_octave_range(), None);
+        assert_eq!(actual_octave(&project), Some(ArrangementOctave::Unknown));
     }
 
     #[test]
