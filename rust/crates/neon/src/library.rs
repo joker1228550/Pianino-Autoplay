@@ -1603,7 +1603,7 @@ impl Library {
                     .permissions()
                     .readonly()
             {
-                return Err(ACCESS.into());
+                return Err(ACCESS);
             }
             pending
                 .publish(&self.path, self.revision.is_none())

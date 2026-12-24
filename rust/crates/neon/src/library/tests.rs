@@ -2103,8 +2103,7 @@ fn actual_library_crash_keeps_index_and_restores_write_authority_without_promoti
     for mode in ["pending", "published"] {
         let dir = temp("kill");
         let mut lib = Library::open(dir.clone()).unwrap();
-        lib.add((1..=3).map(|n| track(&dir, n)).collect())
-            .unwrap();
+        lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
         let set = lib.create_set("Сцена", &[1, 2, 3]).unwrap();
         lib.shift_song(Some(set), 3, false).unwrap();
         lib.favorite(&[1], true).unwrap();

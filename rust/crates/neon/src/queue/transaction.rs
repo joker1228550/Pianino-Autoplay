@@ -94,9 +94,15 @@ impl Scope {
     pub(crate) fn notice(self, stage: &Path) -> Option<&'static str> {
         match fs::symlink_metadata(stage) {
             Ok(meta) if meta.is_dir() && !redirected(&meta) => Some(match self {
-                Self::Queue => "Сохранённая очередь открыта. Незавершённая запись будет сохранена отдельно при следующем изменении.",
-                Self::Studio(_) => "Незавершённая запись сеанса будет сохранена отдельно при следующей записи.",
-                Self::Library(_) => "Незавершённая запись библиотеки будет сохранена отдельно при следующем изменении.",
+                Self::Queue => {
+                    "Сохранённая очередь открыта. Незавершённая запись будет сохранена отдельно при следующем изменении."
+                }
+                Self::Studio(_) => {
+                    "Незавершённая запись сеанса будет сохранена отдельно при следующей записи."
+                }
+                Self::Library(_) => {
+                    "Незавершённая запись библиотеки будет сохранена отдельно при следующем изменении."
+                }
             }),
             Ok(meta) if ordinary_file(&meta) => Some(self.error(OLD)),
             Ok(_) => Some(self.error(UNKNOWN)),
@@ -382,8 +388,7 @@ impl Pending {
         let _ = sync_directory(target.parent().ok_or(IO)?);
         Ok(())
     }
-
- }
+}
 
 #[cfg(unix)]
 pub(crate) fn sync_directory(path: &Path) -> Result<(), &'static str> {
