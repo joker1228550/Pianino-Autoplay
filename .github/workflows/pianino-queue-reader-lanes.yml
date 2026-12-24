@@ -47,6 +47,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --lib queue_work:: -- --test-threads=1 | tee "$RUNNER_TEMP/queue-lanes.log"
           grep -F 'thousand_replacements_run_only_active_and_latest_without_stale_results ... ok' "$RUNNER_TEMP/queue-lanes.log"
           grep -F 'dropping_lane_cancels_active_and_pending_and_retires_worker ... ok' "$RUNNER_TEMP/queue-lanes.log"
+          grep -F 'replaced_and_closed_requests_dispose_outside_owner_lock ... ok' "$RUNNER_TEMP/queue-lanes.log"
           cargo test --release --frozen -p pianino-neon --bin pianino-neon queue::tests:: -- --test-threads=1
           cargo build --release --frozen -p pianino-neon --bin pianino-neon
           cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
