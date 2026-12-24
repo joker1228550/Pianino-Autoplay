@@ -24,6 +24,7 @@ pub(crate) mod manual;
 mod midi_import_settings;
 mod modal_owner;
 mod model_manager;
+pub(crate) mod motion;
 pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
@@ -41,6 +42,7 @@ mod source;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
+pub(crate) mod workspace;
 mod writing;
 use super::{
     canvas,
@@ -207,6 +209,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub(crate) workspace_assist: workspace::assist::State,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -247,6 +250,7 @@ pub struct App {
     text_paint_ns: isize,
     polling: bool,
     pub hover: Option<usize>,
+    pub(crate) motion: motion::Hover,
     pub focus: Option<usize>,
     pub state: Phase,
     pub frame: u64,
@@ -515,6 +519,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             audition: None,
             player,
             practice,
+            workspace_assist: workspace::assist::State::default(),
             saved_review_visit: None,
             manual: None,
             focused: false,
@@ -557,6 +562,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
             polling: false,
             hover: None,
+            motion: motion::Hover::new(ci),
             focus: None,
             pressed: None,
             scrub_frame: None,
@@ -1199,12 +1205,26 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
         GetClientRect(hwnd, &mut rect);
         GetDpiForWindow(hwnd)
     };
-    canvas::Layout::new(rect.r, rect.b, dpi)
+    if workspace::enabled(hwnd) {
+        canvas::Layout::workspace(rect.r, rect.b, dpi)
+    } else {
+        canvas::Layout::new(rect.r, rect.b, dpi)
+    }
 }
 fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if motion::route(hwnd, app, msg, wp) {
+        return Some(0);
+    }
+    if workspace::assist::route(hwnd, app, msg, wp) {
+        return Some(0);
+    }
+    let lp = match workspace::pointer(hwnd, app, msg, lp) {
+        Some(value) => value,
+        None => return Some(0),
+    };
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -1260,11 +1280,27 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     let layout = app_layout(hwnd, app);
+    if msg == 0x200 {
+        let x = (lp as i16) as i32;
+        let y = ((lp >> 16) as i16) as i32;
+        motion::pointer(hwnd, app, &layout, x, y);
+    }
     if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
         return Some(0);
     }
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
+    }
+    if msg == 0x201
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none()
+        && let Some(command) =
+            layout.studio_action_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+    {
+        workspace::studio_action(hwnd, app, command);
+        return Some(0);
     }
     if msg == 0x10
         && (!modal_owner::close_guard()
@@ -1691,7 +1727,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             unsafe {
                 let mut paint: Paint = std::mem::zeroed();
                 let dc = BeginPaint(hwnd, &mut paint);
-                if !canvas::paint_tiles(dc, &layout, app, paint.rect) {
+                if layout.sidebar_px() > 0 || !canvas::paint_tiles(dc, &layout, app, paint.rect) {
                     canvas::paint(dc, &layout, app);
                 }
                 EndPaint(hwnd, &paint);
@@ -2259,6 +2295,7 @@ pub fn launch() -> Result<(), String> {
             finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось зарегистрировать окно".into());
         }
+        let workspace = workspace::requested();
         let hwnd = CreateWindowExW(
             0,
             class_name.as_ptr(),
@@ -2266,8 +2303,8 @@ pub fn launch() -> Result<(), String> {
             0x00cf0000,
             i32::MIN,
             0,
-            1160,
-            730,
+            if workspace { 1440 } else { 1160 },
+            if workspace { 810 } else { 730 },
             0,
             0,
             module,
@@ -2277,6 +2314,7 @@ pub fn launch() -> Result<(), String> {
             finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось создать окно".into());
         }
+        workspace::attach(hwnd);
         document::enable(hwnd);
         update_owner::initialize(hwnd);
         let accessible_frame = APP.with(|slot| {
@@ -2339,6 +2377,7 @@ pub fn launch() -> Result<(), String> {
                 }
             }
             sync_updates(hwnd);
+            workspace::sync(hwnd);
         }
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }

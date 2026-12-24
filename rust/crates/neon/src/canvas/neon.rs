@@ -255,6 +255,22 @@ impl Canvas<'_> {
         }
     }
 
+    /// Native-resolution antialiased geometry for ordinary controls while
+    /// retaining the system high-contrast role and border contract.
+    pub(super) fn smooth_role_round(
+        &mut self,
+        role: Role,
+        bounds: (i32, i32, i32, i32),
+        radius: i32,
+        color: u32,
+    ) {
+        if self.palette.decoration() {
+            self.soft_round(bounds, radius, color, color);
+        } else {
+            self.round_as(role, bounds, radius, color);
+        }
+    }
+
     pub(super) fn wash(&mut self, bounds: (i32, i32, i32, i32), radius: i32, a: u32, b: u32) {
         if !self.palette.decoration() {
             self.round_as(Role::Surface, bounds, radius, a);

@@ -2439,6 +2439,13 @@ pub(super) fn translate(message: &mut Msg) -> bool {
         && unsafe { IsDialogMessageW(hwnd, message) } != 0
 }
 
+pub(super) fn opened(owner: Handle) -> bool {
+    PANEL.with(|slot| {
+        slot.try_borrow()
+            .is_ok_and(|panel| panel.as_ref().is_some_and(|p| p.owner == owner))
+    })
+}
+
 pub(super) fn busy(owner: Handle) -> bool {
     // A reentrant observation cannot prove that the owner is idle.
     PANEL.with(|slot| {

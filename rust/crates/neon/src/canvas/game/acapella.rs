@@ -171,7 +171,7 @@ impl Layout {
 }
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 30] {
+    fn acapella_buttons(&self) -> Vec<Button> {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -179,7 +179,7 @@ impl Layout {
         let r = 50 + col;
         let inner = col - 24;
         let third = (inner - 20) / 3;
-        [
+        let mut buttons = vec![
             Button(p09::ATTACH, l + 12, 132, inner - 190, 34),
             Button(p09::RELOCATE, l + 12 + inner - 180, 132, 85, 34),
             Button(p09::REMOVE, l + 12 + inner - 85, 132, 85, 34),
@@ -222,7 +222,24 @@ impl Layout {
             Button(p09::SEEK_FORWARD, 496, h - 54, 64, 36),
             Button(p09::SHOW_CALIBRATION, w - 374, 15, 150, 34),
             Button(p09::SHOW_LIVE, w - 214, 15, 180, 34),
-        ]
+        ];
+        if self.modern() {
+            buttons.retain(|b| !matches!(b.0, p09::MODE | p09::COMMAND_START));
+            for (i, key) in [p09::MODE_AUTO, p09::MODE_CONTINUOUS, p09::MODE_CHORDS]
+                .into_iter()
+                .enumerate()
+            {
+                let i = i as i32;
+                let width = if i == 2 {
+                    inner - 2 * (third + 10)
+                } else {
+                    third
+                };
+                buttons.push(Button(key, r + 12 + i * (third + 10), 132, width, 34));
+            }
+            buttons.push(Button(p09::CABLE_TEST, r + 12, 364, (inner - 12) / 2, 20));
+        }
+        buttons
     }
 
     fn p09_track_buttons(&self) -> [Button; 5] {
@@ -275,7 +292,7 @@ impl Layout {
         page: p09::Page,
     ) -> Vec<(usize, crate::accessibility::Bounds)> {
         let buttons = match page {
-            p09::Page::Settings => self.acapella_buttons().to_vec(),
+            p09::Page::Settings => self.acapella_buttons(),
             p09::Page::Calibration => self.calibration_buttons().to_vec(),
             p09::Page::Tracks => self.p09_track_buttons().to_vec(),
             p09::Page::Live => self.live_buttons().to_vec(),
@@ -308,11 +325,11 @@ impl Canvas<'_> {
         let Button(key, x, y, w, h) = button;
         let enabled = p.button_enabled(key);
         if enabled && p.focused() == Some(key) {
-            self.round(x - 2, y - 2, w + 4, h + 4, 12, WHITE);
+            self.smooth_role_round(Role::Focus, (x - 2, y - 2, w + 4, h + 4), 12, WHITE);
         }
         let primary = primary && enabled;
         let color = if !enabled {
-            self.round(x, y, w, h, 11, 0x24283f);
+            self.smooth_role_round(Role::Button, (x, y, w, h), 11, 0x24283f);
             0x929ab5
         } else {
             self.cta(x, y, w, h, primary);
@@ -358,8 +375,8 @@ impl Canvas<'_> {
         self.p09_label(Slot::SettingsTitle, "Акапелла", 700, WHITE, 0);
         self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
-        self.round(34, 104, col, 318, 12, 0x171932);
-        self.round(50 + col, 104, col, 318, 12, 0x171932);
+        self.panel(34, 104, col, 318, PURPLE);
+        self.panel(50 + col, 104, col, 318, CYAN);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
         self.p09_label(Slot::RouteHeading, "2. Режим и клавиши", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
@@ -445,10 +462,13 @@ impl Canvas<'_> {
                 .into(),
                 p09::ANALYZE => "Анализ".into(),
                 p09::MODE => format!("Режим: {}", p.profile.mode.label()),
+                p09::MODE_AUTO => "Авто".into(),
+                p09::MODE_CONTINUOUS => "Ручной".into(),
+                p09::MODE_CHORDS => "Аккорды".into(),
                 p09::VOCAL => format!("Кабель: {vocal}"),
                 p09::MONITOR => format!("Монитор: {monitor}"),
                 p09::REFRESH => "Обновить".into(),
-                p09::VOICE => format!("Микр.: {voice}"),
+                p09::VOICE => format!("Микрофон: {voice}"),
                 p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
                 p09::AUTO_E => if p.profile.config.automatic_interaction {
                     "Автопосадка ✓"
@@ -459,7 +479,11 @@ impl Canvas<'_> {
                 p09::COMMAND_START => {
                     format!("Старт: {}", command_label(p.profile.commands.start))
                 }
+                p09::TARGET if p.modern() && p.has_target() => "Окно выбрано".into(),
+                p09::TARGET if p.modern() => "Выбрать окно".into(),
                 p09::TARGET => "3. Окно игры →".into(),
+                p09::CABLE_TEST if p.cable_test_active() => "Стоп теста".into(),
+                p09::CABLE_TEST => "Проверить звук".into(),
                 p09::SAVE_TRACK => if p.track_changed() {
                     "Сохранить привязку *"
                 } else {
@@ -499,7 +523,7 @@ impl Canvas<'_> {
                 p,
                 Button(key, x, y, bw, bh),
                 &label,
-                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
+                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK) || p.selected_mode(key),
             );
         }
         self.p09_label(
@@ -1133,6 +1157,31 @@ mod tests {
     }
 
     #[test]
+    fn modern_settings_use_distinct_direct_targets_at_supported_sizes() {
+        use p09::Page;
+        for (width, height) in [(850, 500), (1280, 720), (1440, 810), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::workspace(width, height, dpi);
+                let buttons = layout.acapella_buttons();
+                let mut painted: Vec<_> = buttons.iter().map(|b| b.0).collect();
+                let mut focus = Page::Settings.order(true).to_vec();
+                painted.sort_unstable();
+                focus.sort_unstable();
+                assert_eq!(painted, focus);
+                let regions: Vec<_> = buttons.iter().map(|&b| Region::button(b, 3)).collect();
+                check_regions(&layout, &regions);
+                for &b in &buttons {
+                    let Region(x, y, w, h) = Region::button(b, 0).pixels(&layout);
+                    assert_eq!(
+                        layout.acapella_hit(Page::Settings, x + w / 2, y + h / 2),
+                        Some(b.0)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn all_p09_pages_fit_text_graphics_and_focus_at_fractional_dpi() {
         use Slot::*;
         use p09::Page;
@@ -1153,7 +1202,7 @@ mod tests {
                 for (page, buttons, slots, graphics) in [
                     (
                         Page::Settings,
-                        layout.acapella_buttons().to_vec(),
+                        layout.acapella_buttons(),
                         vec![
                             SettingsTitle,
                             Song,
@@ -1169,7 +1218,7 @@ mod tests {
                     ),
                     (
                         Page::Settings,
-                        layout.acapella_buttons().to_vec(),
+                        layout.acapella_buttons(),
                         vec![
                             SettingsTitle,
                             Song,

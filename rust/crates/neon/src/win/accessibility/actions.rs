@@ -362,6 +362,16 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             editor.find = true;
             editor.focused = 0;
         }
+        (Command::Workspace(page), Operation::Invoke) => {
+            if client_layout(hwnd).sidebar_px() == 0 || !workspace::navigate(hwnd, app, *page) {
+                return ffi::NOT_ENABLED;
+            }
+        }
+        (Command::WorkspaceStudio(action), Operation::Invoke) => {
+            if !client_layout(hwnd).modern() || !workspace::studio_action(hwnd, app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
@@ -675,6 +685,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Workspace(_) | Command::WorkspaceStudio(_) => {}
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;

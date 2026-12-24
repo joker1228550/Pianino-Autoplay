@@ -273,6 +273,50 @@ impl Take {
         })
     }
 
+    /// A mode visit retains the old owned player and exact cursor rather than
+    /// rebuilding or reopening its source. Neither player is started here.
+    pub(super) fn exchange(mut self, app: &mut App) -> Self {
+        if let Some(t) = &mut self.practice {
+            t.set_title(&app.title);
+            t.focused = app.focused;
+        }
+        self.player.rehearse = app.player.rehearse;
+        self.player.set_volume(app.player.volume());
+        let previous = Self {
+            player: std::mem::replace(&mut app.player, self.player),
+            practice: std::mem::replace(&mut app.practice, self.practice),
+            chart: std::mem::replace(&mut app.chart, self.chart),
+            duration: std::mem::replace(&mut app.duration, self.duration),
+        };
+        app.frame = app.player.read().1;
+        app.overlay = canvas::overlay::Storage::default();
+        previous
+    }
+
+    /// An edit during a training visit makes the retained ordinary player
+    /// obsolete. Build a fresh ordinary take from current bytes before
+    /// discarding either owner. Never restore the preceding source.
+    pub(super) fn ordinary_after_assist(app: &App) -> Result<Self, &'static str> {
+        let project = &app.book.project;
+        let song = if app.sound.play_version {
+            project.song()
+        } else {
+            project.original()
+        };
+        let duration = pianino_preview::document_timing(song, &app.bank, app.sound.applied)
+            .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
+            .frames;
+        let mut player = Player::new(song.clone(), Arc::clone(&app.bank), app.ci, duration, None)
+            .map_err(|_| "Не удалось подготовить обычное прослушивание")?;
+        player.set_sound(app.sound.applied, 1., 0, duration);
+        Ok(Self {
+            player,
+            practice: None,
+            chart: Chart::new(song),
+            duration,
+        })
+    }
+
     pub(super) fn activate(mut self, app: &mut App) {
         if let Some(t) = &mut self.practice {
             // Document installation sets its final title before publishing

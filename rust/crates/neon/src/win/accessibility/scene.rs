@@ -19,6 +19,8 @@ mod text_scale_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
+    Workspace(crate::win::workspace::Page),
+    WorkspaceStudio(crate::win::workspace::StudioAction),
     Home(usize),
     Transport(usize),
     Volume,
@@ -246,6 +248,12 @@ impl Builder<'_> {
             self.add(n, Some(Command::Seek));
         }
         self.compact();
+        for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
+            let mut n = Node::button(action.id(), action.label(), bounds);
+            n.enabled = crate::win::workspace::studio_action_enabled(self.app, action);
+            n.help = action.help().into();
+            self.add(n, Some(Command::WorkspaceStudio(action)));
+        }
         if self.app.practice.is_none() && self.app.manual.is_none() {
             for (key, bounds, name) in self.layout.accessible_entries(self.app) {
                 let id = [
@@ -263,10 +271,11 @@ impl Builder<'_> {
         if game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",
-                "Игра и акапелла",
+                "Адаптация Majestic",
                 self.layout.accessible_game_entry(self.app),
             );
-            n.help = "Подготовка партии для Majestic, выбор режима исполнения и вокала".into();
+            n.help = "Сравнение и адаптация партии для Majestic. Режим игры и вокал — в плейлисте"
+                .into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
         }
@@ -1235,6 +1244,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
+    if layout.sidebar_px() > 0 {
+        identity.push_str(":workspace");
+    }
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
             identity.push_str(&format!(
@@ -1302,6 +1314,14 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         origin,
     };
     b.add(root, None);
+    if b.layout.sidebar_px() > 0 {
+        for (entry, bounds) in crate::win::workspace::accessible(&b.layout, app) {
+            let mut n = Node::button(entry.page.id(), entry.page.label(), bounds);
+            n.help = entry.description();
+            n.enabled = entry.enabled;
+            b.add(n, Some(Command::Workspace(entry.page)));
+        }
+    }
     match context {
         "home" => b.home(),
         "import" => b.import(),
@@ -1384,6 +1404,21 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
         MODE => return ("mode", format!("Режим: {}", p.profile.mode.label())),
+        MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS => {
+            let (id, label) = match key {
+                MODE_AUTO => ("mode-auto", "Автоматический"),
+                MODE_CONTINUOUS => ("mode-manual", "Ручной, непрерывный вокал"),
+                _ => ("mode-chords", "Ручной, вокал по аккордам"),
+            };
+            return (
+                id,
+                if p.selected_mode(key) {
+                    format!("{label} · выбран")
+                } else {
+                    label.into()
+                },
+            );
+        }
         VOCAL => {
             return (
                 "vocal",
@@ -1444,7 +1479,7 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         SEEK_BACK => ("seek-back", "Назад на пять секунд"),
         SEEK_FORWARD => ("seek-forward", "Вперёд на пять секунд"),
         SHOW_LIVE => ("live", "Подготовка выступления"),
-        TARGET if p.page == Page::Live => return ("target", p.target_label()),
+        TARGET if p.page == Page::Live || p.modern() => return ("target", p.target_label()),
         TARGET => ("target", "Перейти к выбору игрового окна"),
         ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
         ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),
