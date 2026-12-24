@@ -216,6 +216,7 @@ pub struct App {
     pub(crate) workspace_import: Option<workspace::import_page::Action>,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
+    pub(crate) manual_prepare: manual::PreviewPreparation,
     focused: bool,
     layer: layer::Layer,
     pub placement: Placement,
@@ -534,6 +535,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             workspace_import: None,
             saved_review_visit: None,
             manual: None,
+            manual_prepare: manual::PreviewPreparation::default(),
             focused: false,
             layer: layer::Layer::default(),
             placement: Placement::from_stored(desktop.initial.hud),
@@ -746,6 +748,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || app.staged()
         || app.pressed.is_some()
         || app.calibration.active()
+        || app.manual_prepare.busy()
         || app.game.loading()
         || app
             .game
@@ -1248,6 +1251,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     if workspace::assist::route(hwnd, app, msg, wp) {
+        return Some(0);
+    }
+    if manual::preview_route(hwnd, app, msg, wp) {
         return Some(0);
     }
     let lp = match workspace::pointer(hwnd, app, msg, lp) {

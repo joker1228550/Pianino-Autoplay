@@ -84,7 +84,7 @@ impl Canvas<'_> {
             }
             self.label(
                 (r.x + 17, r.y + 17, r.width - 34),
-                action.label(),
+                action.live_label(app),
                 15,
                 700,
                 if enabled { WHITE } else { MUTED },

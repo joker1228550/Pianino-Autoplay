@@ -2,13 +2,29 @@
 //! edits, prepared version and A/B anchor intact until the user returns.
 use super::*;
 use crate::manual::Guide;
+mod preview;
+pub(super) use preview::{prepare_preview, preview_route};
+pub(crate) use preview::PreviewPreparation;
+
 pub(crate) const ENTRY: usize = 0x808;
+
+enum ReturnTo {
+    Game,
+    Preview(Box<canvas::overlay::Storage>),
+}
 
 pub struct Visit {
     pub guide: Guide,
     player: Player,
     chart: Chart,
     duration: u64,
+    return_to: ReturnTo,
+}
+
+impl Visit {
+    pub(crate) fn preview(&self) -> bool {
+        matches!(self.return_to, ReturnTo::Preview(_))
+    }
 }
 
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
@@ -26,6 +42,7 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
         player: std::mem::replace(&mut app.player, player),
         chart: std::mem::replace(&mut app.chart, Chart::new(&draft.song)),
         duration: std::mem::replace(&mut app.duration, duration),
+        return_to: ReturnTo::Game,
     });
     app.game.open = false;
     reset_view(hwnd, app);
@@ -46,7 +63,15 @@ fn leave(hwnd: Handle, app: &mut App) {
         app.player = v.player;
         app.chart = v.chart;
         app.duration = v.duration;
-        app.game.open = true;
+        match v.return_to {
+            ReturnTo::Game => app.game.open = true,
+            ReturnTo::Preview(overlay) => {
+                app.overlay = *overlay;
+                app.workspace_import = Some(workspace::import_page::Action::PreviewManual);
+                app.cache = canvas::Cache::default();
+            }
+        }
+        accessibility::product_focus();
         reset_view(hwnd, app);
     }
 }

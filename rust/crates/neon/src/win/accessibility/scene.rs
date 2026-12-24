@@ -24,6 +24,7 @@ pub(super) enum Command {
     WorkspaceScore(crate::win::workspace::score::Action),
     WorkspaceImport(crate::win::workspace::import_page::Action),
     LandingNotice,
+    Manual(usize),
     Home(usize),
     Transport(usize),
     Volume,
@@ -317,8 +318,12 @@ impl Builder<'_> {
             }
             let state = self.app.state;
             let enabled = playback::control_enabled(self.app, index);
-            if index == 0 && state == Phase::Finished {
-                name = "Повторить".into();
+            if index == 0 {
+                if state == Phase::Finished {
+                    name = "Повторить".into();
+                } else if self.app.manual.is_some() || self.app.practice.is_some() {
+                    name = "Начать".into();
+                }
             }
             if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
                 name = "Продолжить".into();
@@ -352,6 +357,34 @@ impl Builder<'_> {
             n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
             n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
             self.add(n, Some(Command::Seek));
+        }
+    }
+
+    fn manual(&mut self) {
+        self.transport();
+        for (key, bounds) in self.layout.accessible_manual_options() {
+            let (id, name) = if key == 4 {
+                (
+                    "manual.hud",
+                    if self.app.placement.visible() {
+                        "Скрыть HUD"
+                    } else {
+                        "Показать HUD"
+                    },
+                )
+            } else {
+                ("manual.back", "Назад")
+            };
+            let mut n = Node::button(id, name, bounds);
+            n.focused = self.app.focus == Some(key);
+            self.add(n, Some(Command::Manual(key)));
+        }
+        if let Some(visit) = &self.app.manual {
+            let (step, total) = visit.guide.progress();
+            let (hits, notes, extra) = visit.guide.counts();
+            self.status(format!(
+                "Локальная игра: шаг {step} из {total}, сыграно {hits} из {notes}, лишних {extra}."
+            ));
         }
     }
 
@@ -1445,7 +1478,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
                 .layout
                 .accessible_workspace_import(app.workspace_import.expect("landing context"))
             {
-                let mut node = Node::button(action.id(), action.label(), bounds);
+                let mut node = Node::button(action.id(), action.live_label(app), bounds);
                 node.help = action.live_description(app).into();
                 node.enabled = workspace::import_page::available(app, action);
                 node.focused = app.focus.is_none() && app.workspace_import == Some(action);
@@ -1471,6 +1504,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             }
         }
         "studio" => b.studio(),
+        "manual" => b.manual(),
         "hud" => {
             b.tools();
             b.status(app.desktop.hud_status(

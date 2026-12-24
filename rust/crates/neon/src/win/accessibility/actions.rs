@@ -397,6 +397,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
         }
+        (Command::Manual(key), Operation::Invoke) => {
+            if app.manual.is_none() || !matches!(key, 4 | 5) {
+                return ffi::NOT_ENABLED;
+            }
+            manual::button(hwnd, app, *key);
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => {
             if app.workspace_import.is_some()
@@ -822,6 +828,12 @@ fn focus(app: &mut App, command: &Command) -> i32 {
                 0
             };
             editor.confirm = 0;
+        }
+        Command::Manual(key) => {
+            if app.manual.is_none() || !matches!(key, 4 | 5) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(*key);
         }
         Command::Home(index) => app.focus = Some(*index),
         Command::Transport(index) => app.focus = Some(*index),

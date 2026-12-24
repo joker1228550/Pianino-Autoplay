@@ -7,6 +7,14 @@ impl Layout {
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
     }
+    pub(crate) fn accessible_manual_options(&self) -> [(usize, crate::accessibility::Bounds); 2] {
+        let rows = self.manual_options();
+        std::array::from_fn(|i| {
+            let (x, width) = rows[i];
+            (i + 4, self.accessible_rect(x, 13, width, 38))
+        })
+    }
+
     pub fn manual_hit(&self, x: i32, y: i32) -> Option<usize> {
         if !(self.px(13)..self.px(51)).contains(&y) {
             return None;
@@ -22,7 +30,18 @@ impl Canvas<'_> {
     pub(super) fn manual(&mut self, app: &App, g: &Guide) {
         let (w, h) = (self.layout.w, self.layout.h);
         let small = h < 620;
-        self.label((296, 32, w - 630), "Игра по шагам", 16, 700, WHITE, 0);
+        self.label(
+            (296, 32, w - 630),
+            if app.manual.as_ref().is_some_and(|visit| visit.preview()) {
+                "Локальная репетиция"
+            } else {
+                "Игра по шагам"
+            },
+            16,
+            700,
+            WHITE,
+            0,
+        );
         for (i, (x, width)) in self.layout.manual_options().into_iter().enumerate() {
             if app.focus == Some(i + 4) || app.hover == Some(i + 4) {
                 self.round(

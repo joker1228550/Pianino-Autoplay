@@ -909,6 +909,32 @@ class Proof(NativeProof):
             self.metric(286) == 1 and
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-restored-cover")
+        # Use the fully playable fixture (not the mixed-range demo). Entering
+        # the explicit local manual route never opens game settings or output.
+        self.invoke("workspace.preview")
+        self.snapshot("Preview exposes real manual, keyboard, waveform and mixer routes", lambda n:
+            all(n.get("workspace.preview."+part, {}).get("enabled")
+                for part in ("manual", "keys", "wave", "tracks")))
+        self.invoke("workspace.preview.keys")
+        self.snapshot("Preview keyboard action opens real Studio keyboard", lambda n:
+            self.metric(1053) == 1 and self.metric(286) == 1 and "studio.keys" in n)
+        self.invoke("studio.source")
+        self.snapshot("return to ordinary score", lambda n: self.metric(1053) == 0)
+        self.invoke("workspace.preview")
+        self.invoke("workspace.preview.manual")
+        local = self.snapshot("original manual guide prepared without starting playback", lambda n:
+            self.metric(140) == 0 and self.metric(141) > 0 and self.metric(979) == 0 and
+            self.metric(286) == 1 and self.game(100) == 0 and
+            n.get("manual.back", {}).get("enabled") and n.get("studio.play", {}).get("enabled"))
+        require(local["studio.play"]["name"] == "Начать", "manual Start label differs")
+        self.capture("workspace-preview-manual-original.png")
+        self.invoke("manual.back")
+        self.snapshot("manual Back restores original library player and Preview", lambda n:
+            self.metric(140) == -1 and self.metric(286) == 1 and self.game(100) == 0 and
+            n.get("workspace.preview.manual", {}).get("enabled"))
+        self.invoke("workspace.preview.back")
+        self.snapshot("return to linked Studio from local manual", lambda n:
+            self.metric(286) == 1 and n.get("workspace.vocal-file", {}).get("enabled"))
         self.snapshot("linked edition has no vocal binding yet", lambda n:
             "Акапелла: Не добавлена" in n["workspace.vocal"]["help"] and
             n["workspace.vocal-file"]["enabled"])

@@ -34,10 +34,14 @@ pub(crate) enum Action {
     OverlayToggle,
     OverlayHelp,
     OverlayBack,
+    PreviewManual,
+    PreviewKeys,
+    PreviewWave,
+    PreviewTracks,
 }
 
 impl Action {
-    pub(crate) const HOVER_COUNT: usize = Self::OverlayBack as usize + 1;
+    pub(crate) const HOVER_COUNT: usize = Self::PreviewTracks as usize + 1;
     pub(crate) const ALL: [Self; 10] = [
         Self::MidiFile,
         Self::Files,
@@ -50,9 +54,13 @@ impl Action {
         Self::Profile,
         Self::Back,
     ];
-    const PREVIEW: [Self; 4] = [
+    const PREVIEW: [Self; 8] = [
         Self::Sound,
+        Self::PreviewManual,
         Self::MidiInput,
+        Self::PreviewKeys,
+        Self::PreviewWave,
+        Self::PreviewTracks,
         Self::AudioDiagnostics,
         Self::PreviewBack,
     ];
@@ -84,9 +92,14 @@ impl Action {
 
     pub(crate) fn page(self) -> Page {
         match self {
-            Self::Sound | Self::MidiInput | Self::AudioDiagnostics | Self::PreviewBack => {
-                Page::Preview
-            }
+            Self::Sound
+            | Self::MidiInput
+            | Self::AudioDiagnostics
+            | Self::PreviewBack
+            | Self::PreviewManual
+            | Self::PreviewKeys
+            | Self::PreviewWave
+            | Self::PreviewTracks => Page::Preview,
             Self::Assist | Self::Calibration | Self::TrainingGuide | Self::TrainingBack => {
                 Page::Training
             }
@@ -180,6 +193,10 @@ impl Action {
             Self::OverlayToggle => "workspace.overlay.toggle",
             Self::OverlayHelp => "workspace.overlay.help",
             Self::OverlayBack => "workspace.overlay.back",
+            Self::PreviewManual => "workspace.preview.manual",
+            Self::PreviewKeys => "workspace.preview.keys",
+            Self::PreviewWave => "workspace.preview.wave",
+            Self::PreviewTracks => "workspace.preview.tracks",
         }
     }
     pub(crate) fn label(self) -> &'static str {
@@ -194,6 +211,10 @@ impl Action {
             Self::Settings => "Настройки импорта MIDI",
             Self::Profile => "Перенос профиля",
             Self::Sound => "Локальное прослушивание",
+            Self::PreviewManual => "Играть самому",
+            Self::PreviewKeys => "Клавиши в студии",
+            Self::PreviewWave => "Звуковая волна в студии",
+            Self::PreviewTracks => "Дорожки текущей партии",
             Self::MidiInput => "MIDI-вход и запись",
             Self::AudioDiagnostics => "Диагностика аудио",
             Self::Assist => "Assist и уроки",
@@ -228,6 +249,10 @@ impl Action {
             Self::Settings => "Октава и параметры преобразования MIDI.",
             Self::Profile => "Перенос прежних данных. Доступен из пустой студии.",
             Self::Sound => "A/B, выбор звука и устройств, экспорт WAV.",
+            Self::PreviewManual => "Текущая редакция без адаптации и ударных; Start запускает локальный звук.",
+            Self::PreviewKeys => "Открыть партитуру с подписями текущей раскладки.",
+            Self::PreviewWave => "Показать измеренную PCM-волну текущего источника.",
+            Self::PreviewTracks => "Открыть реальный микшер и перенос октавы.",
             Self::MidiInput => "Настроить MIDI-клавиатуру и открыть репетицию.",
             Self::AudioDiagnostics => "Отдельное окно проверки звука и PCM.",
             Self::Assist => "Выбрать уровень, затем урок, навыки и разбор.",
@@ -251,7 +276,29 @@ impl Action {
         }
     }
 
+    pub(crate) fn live_label(self, app: &App) -> &'static str {
+        if self == Self::PreviewManual && app.manual_prepare.busy() {
+            "Отменить подготовку"
+        } else {
+            self.label()
+        }
+    }
+
     pub(crate) fn live_description(self, app: &App) -> &'static str {
+        if app.manual_prepare.busy() {
+            return match self {
+                Self::PreviewManual | Self::PreviewBack => {
+                    "Отменить подготовку без замены текущей композиции."
+                }
+                _ => "Дождитесь подготовки или отмените её.",
+            };
+        }
+        if self == Self::PreviewManual && app.player.midi_output().is_some() {
+            return "Для ручной репетиции сначала отключите внешний MIDI-выход.";
+        }
+        if self == Self::PreviewWave && !app.player.waveform_available() {
+            return "Нужна обычная локальная партия без внешнего MIDI-выхода.";
+        }
         if self != self.back() && super::listening_navigation(app) {
             return "Остановите прослушивание, чтобы открыть инструмент.";
         }
@@ -272,12 +319,22 @@ impl Action {
 }
 
 pub(crate) fn available(app: &App, action: Action) -> bool {
+    if app.manual_prepare.busy() {
+        return app
+            .workspace_import
+            .is_some_and(|focus| focus.page() == Page::Preview)
+            && matches!(action, Action::PreviewManual | Action::PreviewBack);
+    }
     app.workspace_import
         .is_some_and(|focus| focus.page() == action.page())
         && (base(app) || action == action.back() && super::listening_navigation(app))
         && match action {
             Action::Profile => app.book.is_home(),
+            Action::PreviewManual => super::manual_preview_available(app),
+            Action::PreviewWave => app.player.waveform_available(),
+            Action::PreviewTracks => app.book.has_tracks(),
             Action::Sound
+            | Action::PreviewKeys
             | Action::MidiInput
             | Action::Calibration
             | Action::OverlayEdit
@@ -292,10 +349,23 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
         return false;
     }
     accessibility::product_focus();
-    app.workspace_import = None;
     app.focus = None;
     app.hover = None;
     app.hud_error = None;
+    if action == Action::PreviewManual {
+        app.workspace_import = Some(action);
+        if app.manual_prepare.busy() {
+            app.manual_prepare.cancel(hwnd);
+        } else if let Err(error) = manual::prepare_preview(hwnd, app) {
+            app.hud_error = Some(error);
+        }
+        invalidate(hwnd);
+        return true;
+    }
+    if app.manual_prepare.busy() {
+        app.manual_prepare.cancel(hwnd);
+    }
+    app.workspace_import = None;
     match action {
         Action::MidiFile => {
             document::request(hwnd, app, None);
@@ -356,6 +426,20 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
                 app.workspace_import = Some(action);
             }
         }
+        Action::PreviewKeys | Action::PreviewWave | Action::PreviewTracks => {
+            let target = match action {
+                Action::PreviewKeys => score::Action::Keys,
+                Action::PreviewWave => score::Action::Wave,
+                _ => score::Action::Tracks,
+            };
+            let already = target == score::Action::Keys && app.workspace_wave.keys()
+                || target == score::Action::Wave && app.workspace_wave.wave();
+            if !already && !score::activate(hwnd, app, target) {
+                app.workspace_import = Some(action);
+                app.hud_error = Some("Не удалось открыть инструмент текущей партии.".into());
+            }
+        }
+        Action::PreviewManual => unreachable!("handled before clearing the landing"),
         Action::MidiInput => {
             rehearsal::open(hwnd, app);
             if app.midi.step == 0 {
@@ -483,6 +567,7 @@ fn step_focus(app: &mut App, focus: Action, backwards: bool) {
 pub(crate) fn notifications_available(app: &App) -> bool {
     app.workspace_import.is_some()
         && !app.loading.active()
+        && !app.manual_prepare.busy()
         && app.pressed.is_none()
         && app.scrub_frame.is_none()
         && !app.workspace_assist.modal()
@@ -747,7 +832,7 @@ mod tests {
                 assert!(ids.insert(action.id()));
             }
         }
-        assert_eq!(ids.len(), 30);
+        assert_eq!(ids.len(), 34);
     }
 
     #[test]

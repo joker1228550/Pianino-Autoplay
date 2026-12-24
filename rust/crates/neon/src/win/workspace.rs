@@ -429,7 +429,10 @@ fn current(app: &App) -> Page {
         Page::Overlay
     } else if app.calibration.active() || app.practice.is_some() {
         Page::Training
-    } else if app.sound.open || app.midi.step != 0 {
+    } else if app.sound.open
+        || app.midi.step != 0
+        || app.manual.as_ref().is_some_and(manual::Visit::preview)
+    {
         Page::Preview
     } else {
         Page::Studio
@@ -450,6 +453,7 @@ fn shell_clear(app: &App) -> bool {
         && app.piano_edit.is_none()
         && app.history.panel.is_none()
         && app.manual.is_none()
+        && !app.manual_prepare.busy()
         && !app.sound.open
         && app.midi.step == 0
         && !app.calibration.active()
@@ -467,6 +471,17 @@ fn base(app: &App) -> bool {
         && !notice_bridge::performing(app)
         && app.pressed.is_none()
         && app.scrub_frame.is_none()
+}
+
+pub(super) fn manual_preview_available(app: &App) -> bool {
+    app.workspace_import
+        .is_some_and(|action| action.page() == Page::Preview)
+        && base(app)
+        && !app.book.is_home()
+        && app.audition.is_none()
+        && app.player.midi_output().is_none()
+        && !app.workspace_assist.modal()
+        && !app.workspace_assist.visiting()
 }
 
 /// A landing is only navigation, not an editor, a game or a new owner.
@@ -668,6 +683,10 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
                         (label.into(), tone)
                     } else if app.midi.step != 0 {
                         ("MIDI-вход".into(), Tone::Active)
+                    } else if app.manual_prepare.busy() {
+                        ("Подготовка…".into(), Tone::Active)
+                    } else if app.manual.as_ref().is_some_and(manual::Visit::preview) {
+                        ("Ручная репетиция".into(), Tone::Active)
                     } else {
                         ("Звук и клавиши".into(), Tone::Neutral)
                     }
