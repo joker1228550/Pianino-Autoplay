@@ -1004,6 +1004,22 @@ impl Canvas<'_> {
                 mode,
                 app.chart.notes.len()
             )
+        } else if self.layout.modern() {
+            let octave = crate::notes::tracks::actual_octave(&app.book.project)
+                .map_or("Перенос не определён", |value| value.label());
+            if app.book.dirty() {
+                format!("{octave}  ·  Сохраните в «Ноты»")
+            } else {
+                format!(
+                    "{octave}  /  MIDI: {} нот  /  {}",
+                    app.chart.notes.len(),
+                    if app.player.rehearse {
+                        "Вступление 3 с"
+                    } else {
+                        "Фортепиано"
+                    }
+                )
+            }
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",

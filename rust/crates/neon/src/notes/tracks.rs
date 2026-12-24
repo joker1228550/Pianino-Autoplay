@@ -88,6 +88,80 @@ pub struct Rack {
     viewport: Option<(usize, usize)>,
 }
 
+/// The current arrangement's melodic track offsets, not the default for
+/// future imports and not the separate Majestic adaptation.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ArrangementOctave {
+    Uniform(i8),
+    Mixed,
+    Unknown,
+}
+
+#[cfg(any(windows, test))]
+impl ArrangementOctave {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Uniform(octave) => crate::midi_import_settings::Settings {
+                automatic: false,
+                octave,
+            }
+            .octave_label(),
+            Self::Mixed => "Разные октавы",
+            Self::Unknown => "Перенос не определён",
+        }
+    }
+
+    pub(crate) fn compact(self) -> &'static str {
+        match self {
+            Self::Uniform(-3) => "−3 окт.",
+            Self::Uniform(-2) => "−2 окт.",
+            Self::Uniform(-1) => "−1 окт.",
+            Self::Uniform(0) => "0 окт.",
+            Self::Uniform(1) => "+1 окт.",
+            Self::Uniform(2) => "+2 окт.",
+            Self::Uniform(3) => "+3 окт.",
+            Self::Mixed => "Разные",
+            _ => "—",
+        }
+    }
+}
+
+#[cfg(any(windows, test))]
+pub(crate) fn actual_octave(project: &Project) -> Option<ArrangementOctave> {
+    if project.sheet().is_some() {
+        return None;
+    }
+    let mix = &project.mix().current;
+    // No parsing of the original stream during the ordinary zero-offset
+    // paint path. A non-empty mix already required a validated catalog.
+    if mix.octaves.is_empty() {
+        return Some(ArrangementOctave::Uniform(0));
+    }
+    let Ok(catalog) = project.catalog() else {
+        return Some(ArrangementOctave::Unknown);
+    };
+    Some(summarize_octaves(
+        catalog
+            .voices
+            .iter()
+            .filter(|voice| !voice.drums)
+            .map(|voice| mix.octave(voice.id)),
+    ))
+}
+
+#[cfg(any(windows, test))]
+fn summarize_octaves(mut offsets: impl Iterator<Item = i8>) -> ArrangementOctave {
+    let Some(first) = offsets.next() else {
+        return ArrangementOctave::Unknown;
+    };
+    if offsets.any(|value| value != first) {
+        ArrangementOctave::Mixed
+    } else {
+        ArrangementOctave::Uniform(first)
+    }
+}
+
 pub fn workspace(b: &Book) -> Option<&MusicWorkspace> {
     b.root().sheet()?.workspace.as_ref()
 }
@@ -675,6 +749,39 @@ mod tests {
     }
     fn rack(b: &mut Book, action: usize) {
         b.rack_action(action, 4).unwrap();
+    }
+
+    #[test]
+    fn actual_import_octave_is_not_a_future_default_or_a_mixed_track_guess() {
+        let midi =
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0";
+        let mut b = Book::read(Path::new("octave.mid"), midi).unwrap();
+        assert_eq!(
+            actual_octave(&b.project),
+            Some(ArrangementOctave::Uniform(0))
+        );
+        let applied = crate::midi_import_settings::Settings {
+            automatic: false,
+            octave: -1,
+        }
+        .arrange(&mut b.project)
+        .unwrap()
+        .unwrap();
+        assert_eq!(applied.octave, -1);
+        let actual = actual_octave(&b.project).unwrap();
+        assert_eq!(actual.label(), "−1 октава");
+        assert_eq!(actual.compact(), "−1 окт.");
+        assert_eq!(b.project.song().notes[0].pitch, 48);
+        assert_eq!(b.project.original().notes[0].pitch, 60);
+        assert_eq!(b.project.bytes(), midi);
+        assert_eq!(
+            summarize_octaves([-1, 0].into_iter()),
+            ArrangementOctave::Mixed
+        );
+        assert_eq!(
+            summarize_octaves(std::iter::empty()),
+            ArrangementOctave::Unknown
+        );
     }
 
     #[test]

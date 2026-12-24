@@ -252,7 +252,11 @@ impl Builder<'_> {
         for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
             let mut n = Node::button(action.id(), action.label(), bounds);
             n.enabled = crate::win::workspace::studio_action_enabled(self.app, action);
-            n.help = action.help().into();
+            n.help = if !n.enabled && self.app.book.dirty() {
+                "Сохраните текущую аранжировку через «Ноты». Игровые настройки не запускаются для несохранённой партии.".into()
+            } else {
+                action.help().into()
+            };
             self.add(n, Some(Command::WorkspaceStudio(action)));
         }
         if self.app.practice.is_none() && self.app.manual.is_none() {
@@ -284,25 +288,41 @@ impl Builder<'_> {
             self.lesson_controls();
         }
         self.tools();
-        self.status(
-            self.app
-                .hud_error
-                .as_deref()
-                .unwrap_or(match self.app.state {
-                    Phase::Ready => "Готово",
-                    Phase::Playing if self.app.player.repeat_snapshot().armed => {
-                        "Повтор прослушивания"
-                    }
-                    Phase::Playing => "Воспроизведение",
-                    Phase::Paused if self.app.player.repeat_snapshot().armed => {
-                        "Повтор прослушивания на паузе"
-                    }
-                    Phase::Paused | Phase::CountPaused => "Пауза",
-                    Phase::Finished => "Завершено",
-                    Phase::Error => "Ошибка вывода",
-                    _ => "Подготовка воспроизведения",
-                }),
-        );
+        let status = self
+            .app
+            .hud_error
+            .as_deref()
+            .unwrap_or(match self.app.state {
+                Phase::Ready => "Готово",
+                Phase::Playing if self.app.player.repeat_snapshot().armed => {
+                    "Повтор прослушивания"
+                }
+                Phase::Playing => "Воспроизведение",
+                Phase::Paused if self.app.player.repeat_snapshot().armed => {
+                    "Повтор прослушивания на паузе"
+                }
+                Phase::Paused | Phase::CountPaused => "Пауза",
+                Phase::Finished => "Завершено",
+                Phase::Error => "Ошибка вывода",
+                _ => "Подготовка воспроизведения",
+            });
+        if self.layout.modern()
+            && self.app.practice.is_none()
+            && self.app.game.active.is_none()
+            && let Some(octave) = crate::notes::tracks::actual_octave(&self.app.book.project)
+        {
+            self.status(format!(
+                "{status}. Перенос мелодических дорожек: {}{}",
+                octave.label(),
+                if self.app.book.dirty() {
+                    ". Сохраните в «Ноты» перед игровой настройкой."
+                } else {
+                    ""
+                }
+            ));
+        } else {
+            self.status(status);
+        }
     }
     fn compact(&mut self) {
         use music::quick::{self, Command as C};
@@ -459,7 +479,12 @@ impl Builder<'_> {
             n.identity = format!("{:?}", song.digest);
             if let Some((_, digest)) = self.app.music_link.filter(|(id, _)| *id == song.id) {
                 n.help = if digest == song.digest {
-                    "Открытая редакция".into()
+                    let octave = crate::notes::tracks::actual_octave(&self.app.book.project)
+                        .map_or("Не применимо", |value| value.label());
+                    format!(
+                        "Открытая редакция. Перенос мелодических дорожек: {octave}{}",
+                        if self.app.book.dirty() { " (черновик)" } else { "" }
+                    )
                 } else {
                     "Открыта предыдущая редакция; доступно обновление".into()
                 };

@@ -119,9 +119,52 @@ class Proof(NativeProof):
         self.extra_environment.pop("PIANINO_DROP_DIR")
         self.extra_environment.pop("PIANINO_PAUSE_LOCAL_LOAD")
 
+    def octave_import(self, work):
+        drop = work / "drop"
+        drop.mkdir(parents=True)
+        midi = (b"MThd\0\0\0\x06\0\0\0\x01\0\x60"
+                b"MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0")
+        source = drop / "Этюд 🎵.mid"
+        source.write_bytes(midi)
+        settings = work / "midi-import-settings.v1"
+        settings.write_bytes(b"PNMIMP1\0\0\x02")
+        self.extra_environment["PIANINO_DROP_DIR"] = str(drop)
+        self.extra_environment["PIANINO_MIDI_IMPORT_PROFILE"] = str(settings)
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.launch(work, profile, song=False)
+        self.resize(1440, 810)
+        self.ui.foreground(self.hwnd)
+        self.client.call("bind octave import", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        self.invoke("workspace.import")
+        self.snapshot("octave import ready", lambda n:
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.ui.message(self.hwnd, 0x8157, 1)
+        self.snapshot("actual minus-one octave and saved-party guard", lambda n:
+            self.metric(692) == 1 and self.metric(697) == 1 and
+            self.metric(71) == 48 and self.metric(74) == 1 and
+            "−1 октава" in n.get("screen.status", {}).get("name", "") and
+            "Сохраните" in n.get("workspace.vocal", {}).get("help", "") and
+            n.get("workspace.vocal", {}).get("enabled") is False)
+        self.capture("workspace-octave-minus-one.png")
+        self.key(0x45)
+        self.wait(lambda: self.metric(30) == 1, "open actual note editor")
+        self.key(0x5a)
+        self.wait(lambda: self.metric(71) == 60 and self.metric(74) == 0 and
+                  self.metric(38) == 0, "undo actual import without altering MIDI")
+        self.key(27)
+        self.snapshot("undo restores zero and direct game configuration", lambda n:
+            "Без переноса" in n.get("screen.status", {}).get("name", "") and
+            n.get("workspace.vocal", {}).get("enabled"))
+        require(source.read_bytes() == midi and settings.read_bytes() == b"PNMIMP1\0\0\x02",
+                "octave observation altered source or next-import settings")
+        self.close()
+        self.extra_environment.pop("PIANINO_DROP_DIR")
+        self.extra_environment.pop("PIANINO_MIDI_IMPORT_PROFILE")
+
     def run(self, work):
         self.client = Client(self.output, self.evidence, startup_timeout=45)
         self.clean_import(work / "clean")
+        self.octave_import(work / "octave")
         for relative, data in library_fixture(workspace=True).items():
             path = work / "Music" / relative
             path.parent.mkdir(parents=True, exist_ok=True)

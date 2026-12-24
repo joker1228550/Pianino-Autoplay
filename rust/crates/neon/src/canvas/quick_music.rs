@@ -422,14 +422,30 @@ impl Canvas<'_> {
                     },
                 );
             }
+            let octave = if self.layout.modern() && playing {
+                crate::notes::tracks::actual_octave(&app.book.project)
+            } else {
+                None
+            };
+            let reserved = if octave.is_some() { 88 } else { 28 };
             self.label(
-                (row.x + 9, row.center_y(), row.width - 28),
+                (row.x + 9, row.center_y(), row.width - reserved),
                 &song.title,
                 13,
                 if playing { 700 } else { 600 },
                 WHITE,
                 0,
             );
+            if let Some(octave) = octave {
+                self.label(
+                    (row.right() - 77, row.center_y(), 55),
+                    octave.compact(),
+                    11,
+                    600,
+                    MUTED,
+                    1,
+                );
+            }
             if song.favorite {
                 self.label(
                     (row.right() - 20, row.center_y(), 18),

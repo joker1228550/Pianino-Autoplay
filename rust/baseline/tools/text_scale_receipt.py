@@ -138,6 +138,8 @@ def visible_action_label(key, node):
         "studio.compact.more": {"Действия с композицией": "···"},
         "studio.compact.dismiss": {"Закрыть меню": "×"},
         "studio.compact.search": {"Найти композицию": "Поиск"},
+        "studio.compact.clear-search": {"Сбросить поиск": "×"},
+        "studio.compact.favorites": {"Избранное": "Избр."},
         "studio.compact.performance": {"Игра и акапелла": "Игра / вокал"},
     }
     if key in symbols:
