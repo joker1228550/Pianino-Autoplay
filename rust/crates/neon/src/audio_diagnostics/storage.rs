@@ -121,6 +121,35 @@ impl Directory {
 struct Lease {
     _file: File,
 }
+
+#[cfg(unix)]
+fn lock_operation(file: &File, operation: i32) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    unsafe extern "C" {
+        fn flock(fd: i32, operation: i32) -> i32;
+    }
+    loop {
+        // SAFETY: a live, retained descriptor; LOCK_EX|LOCK_NB or LOCK_UN.
+        if unsafe { flock(file.as_raw_fd(), operation) } == 0 {
+            return Ok(());
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() != std::io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Lease {
+    fn drop(&mut self) {
+        // flock owns the open description. Another thread can briefly fork
+        // while CLOEXEC descriptors still exist. Release our completed
+        // transaction without waiting for that inherited copy to close.
+        let _ = lock_operation(&self._file, 8);
+    }
+}
+
 impl Lease {
     fn open(root: &Path, new: bool) -> Result<Self, String> {
         let path = root.join("capture.lock");
@@ -142,35 +171,30 @@ impl Lease {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(0x20000);
         }
-        let mut file = options
+        let file = options
             .open(&path)
             .map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
         #[cfg(unix)]
-        {
-            use std::os::fd::AsRawFd;
-            unsafe extern "C" {
-                fn flock(fd: i32, operation: i32) -> i32;
-            }
-            // SAFETY: flock operates only on this newly retained descriptor.
-            if unsafe { flock(file.as_raw_fd(), 6) } != 0 {
-                return Err("Запись сейчас занята другим владельцем.".into());
-            }
-        }
+        lock_operation(&file, 2 | 4)
+            .map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
+        // From here every return, including failed validation, unlocks
+        // exactly the description that we successfully acquired.
+        let mut lease = Self { _file: file };
+        let file = &mut lease._file;
         if new {
             file.write_all(LOCK)
                 .and_then(|()| file.sync_all())
                 .map_err(|_| BAD)?;
         } else {
             let mut bytes = Vec::new();
-            (&mut file)
-                .take(LOCK.len() as u64 + 1)
+            file.take(LOCK.len() as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| BAD)?;
             if bytes != LOCK {
                 return Err(BAD.into());
             }
         }
-        Ok(Self { _file: file })
+        Ok(lease)
     }
 }
 
