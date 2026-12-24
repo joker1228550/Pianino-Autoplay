@@ -849,7 +849,8 @@ mod tests {
         assert!(!starts.contains(&profile.commands.stop));
         for key in starts {
             let mut draft = profile.clone();
-            draft.set_command(TransportAction::Start, key, &occupied)
+            draft
+                .set_command(TransportAction::Start, key, &occupied)
                 .unwrap();
             assert_eq!(draft.commands.start, key);
             assert_eq!(draft.commands.pause, profile.commands.pause);

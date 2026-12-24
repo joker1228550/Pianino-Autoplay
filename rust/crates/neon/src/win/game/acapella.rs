@@ -13,7 +13,8 @@ use pianino_neon::acapella::{
     midi_only::MidiCommands,
     midi_only_live as notes,
     profile::{
-        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction, command_label, key_label,
+        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction, command_label,
+        key_label,
     },
     receipt,
     recovery::{self, RecoveryState},
@@ -1464,7 +1465,8 @@ impl Panel {
                 .iter()
                 .position(|&key| key == self.profile.config.interaction);
             let labels: Vec<_> = choices.iter().copied().map(key_label).collect();
-            let Some(index) = chooser::pick(hwnd, self.page, INTERACTION, &labels, selected)? else {
+            let Some(index) = chooser::pick(hwnd, self.page, INTERACTION, &labels, selected)?
+            else {
                 return Ok(());
             };
             self.profile.set_interaction(choices[index], &[])?;

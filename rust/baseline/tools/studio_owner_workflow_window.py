@@ -13,7 +13,6 @@ from hashlib import sha256
 
 from accessibility_window import Client
 from accessibility_receipt import tree, require
-from acapella_transfer_window import source_index
 from browser_window import Win32
 from desktop_settings_window import Proof as NativeProof
 
@@ -70,7 +69,8 @@ class Proof(NativeProof):
             if predicate(rows):
                 return rows
             time.sleep(.15)
-        raise AssertionError("missing native destination: " + step)
+        status = rows.get("screen.status", {}).get("name") if "rows" in locals() else None
+        raise AssertionError(f"missing native destination: {step}; status={status!r}")
 
     def invoke(self, name, step=None):
         self.call(step or name, "invoke", id=name)
@@ -106,7 +106,20 @@ class Proof(NativeProof):
         song = music / "Owner etude.mid"
         source = self.midi.read_bytes()
         song.write_bytes(source)
-        (music / "music.pnlib").write_bytes(source_index(song, sha256(source).digest()))
+        # Keep the original wide-range fixture and its refusal in the real
+        # workflow; add a second, separately pinned playable MIDI for Assist.
+        assist_song = music / "Owner playable.mid"
+        playable = self.midi.with_name("t10-wide.mid").read_bytes()
+        assist_song.write_bytes(playable)
+        self.evidence["assist_midi_sha256"] = sha256(playable).hexdigest()
+        index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 43, 2, 0))
+        for ident, title, path, data in ((41, "Owner etude", song, source),
+                                        (42, "Owner playable", assist_song, playable)):
+            index.extend(struct.pack("<QB", ident, 0) + sha256(data).digest())
+            for value in (title, str(path)):
+                encoded = value.encode("utf-8")
+                index.extend(struct.pack("<I", len(encoded)) + encoded)
+        (music / "music.pnlib").write_bytes(index + sha256(index).digest())
         vocal = work / "Owner vocal.wav"
         with wave.open(str(vocal), "wb") as wav:
             wav.setparams((1, 2, 44100, 44100, "NONE", "not compressed"))
@@ -129,6 +142,17 @@ class Proof(NativeProof):
         self.check_visible("studio-1280", self.read("wide studio"), STUDIO)
         self.capture("studio-1280.png")
         self.resize()
+        self.invoke("studio.assist", "wide source range refusal")
+        self.until("wide source kept", lambda rows: self.metric(981) == 0
+                   and self.metric(286) == 41
+                   and "вне C2–C7" in rows.get("screen.status", {}).get("name", ""))
+        require(song.read_bytes() == source, "range refusal rewrote MIDI")
+        self.idle("wide source kept")
+        self.capture("assist-range-refusal-880.png")
+        self.invoke("studio.music", "open playlist for playable Assist source")
+        self.until("second library row", lambda rows: "library.song.42" in rows)
+        self.invoke("library.song.42", "open separately pinned playable song")
+        self.until("playable studio", lambda rows: "studio.assist" in rows and self.metric(286) == 42)
         self.invoke("studio.assist", "enter local Assist from visible button")
         rows = self.until("assist", lambda rows: self.metric(981) == 1 and "studio.assist" in rows)
         require(rows["studio.assist"]["name"] == "Выйти из Assist", "local Assist exit missing")
@@ -136,6 +160,11 @@ class Proof(NativeProof):
         self.capture("local-assist-880.png")
         self.invoke("studio.assist", "exit local Assist")
         self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)
+        require(assist_song.read_bytes() == playable, "Assist rewrote playable source")
+        self.invoke("studio.music", "return to original source")
+        self.until("original library row", lambda rows: "library.song.41" in rows)
+        self.invoke("library.song.41", "original source for Majestic adaptation")
+        self.until("original studio", lambda rows: "studio.performance" in rows and self.metric(286) == 41)
         self.invoke("studio.game", "separate Majestic adaptation")
         self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
         self.idle("adaptation")
@@ -179,7 +208,8 @@ class Proof(NativeProof):
         self.capture("launch-880.png")
         self.invoke("p09.back", "return settings")
         self.until("settings returned", lambda rows: self.sound(129) == 0)
-        require(song.read_bytes() == source and vocal.read_bytes() == original_vocal,
+        require(song.read_bytes() == source and assist_song.read_bytes() == playable
+                and vocal.read_bytes() == original_vocal,
                 "navigation rewrote a source")
         self.client.finish()
         self.client = None

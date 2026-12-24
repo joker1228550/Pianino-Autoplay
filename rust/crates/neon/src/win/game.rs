@@ -275,6 +275,22 @@ pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
+    // The original fixed Virtual Piano planner requires every melodic note
+    // to have a physical key. Do not silently transpose or discard the source.
+    if app.practice.is_none()
+        && app.keyboard == keys::Mapping::Virtual
+        && app
+            .book
+            .project
+            .song()
+            .notes
+            .iter()
+            .any(|n| n.channel != 9 && !(36..=96).contains(&n.pitch))
+    {
+        app.hud_error = Some("Assist: вне C2–C7. Сначала адаптируйте MIDI.".into());
+        invalidate(hwnd);
+        return;
+    }
     let result = source::Take::switch_assist(app);
     match result {
         Ok(take) => {
