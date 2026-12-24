@@ -88,11 +88,14 @@ pub(super) fn finish(hwnd: Handle, app: &mut App) {
         .unwrap()
         .join()
         .unwrap_or_else(|_| Err("Запись прервалась.".into()));
+    let requested_setup = std::mem::take(&mut p.performance_after_save);
+    let mut open_setup = false;
     match result {
         Err(why) => p.notice(why, true),
         Ok(Written { lib, id, saved }) => {
             p.lib = lib;
             if saved {
+                open_setup = requested_setup;
                 p.saves += 1;
                 let s = p
                     .lib
@@ -112,6 +115,12 @@ pub(super) fn finish(hwnd: Handle, app: &mut App) {
                 "Путь обновлён. Содержимое файла совпадает с прежней записью."
             };
             p.notice(message, false)
+        }
+    }
+    if open_setup {
+        super::close(hwnd, app);
+        if let Err(error) = game::open_direct(hwnd, app) {
+            app.hud_error = Some(error.into());
         }
     }
     invalidate(hwnd)

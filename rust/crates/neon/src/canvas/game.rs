@@ -52,27 +52,21 @@ impl Button {
     }
 }
 impl Layout {
-    fn game_entry(&self, app: &App) -> Button {
-        let key = app.keys.label(sc::STUDIO, 0x78).len() > 3;
-        let width = if self.w < 983 {
-            if key { 148 } else { 116 }
-        } else if key {
-            233
-        } else {
-            200
-        };
-        let x = if self.w < 983 {
-            self.w - 554 - width
-        } else {
-            self.w - 569 - width
-        };
+    /// The normal Studio's primary actions share one visible row. The
+    /// minimum logical width is 850; no actions hide in a menu or overlap.
+    /// Keep the legacy adaptation route separate from performance setup.
+    pub(super) fn studio_nav_button(&self, slot: usize) -> Button {
+        let widths = [160, 112, 104, 112, 78, 70, 82];
+        let extra = ((self.w - 850).max(0) / 7).min(64);
+        let x = 48 + widths[..slot].iter().sum::<i32>() + slot as i32 * (6 + extra);
         let top = if self.h < 680 { 149 } else { 170 };
-        Button(0x78, x, top + 9, width, 34)
+        Button(slot, x, top + 9, widths[slot] + extra, 34)
     }
-    pub(super) fn compose_button(&self, app: &App) -> Button {
-        let Button(_, right, y, _, _) = self.game_entry(app);
-        let left = if right >= 406 { 176 } else { 48 };
-        Button(sc::NEW, left, y, (right - left - 10).min(221), 34)
+    fn game_entry(&self, _app: &App) -> Button {
+        self.studio_nav_button(1)
+    }
+    pub(super) fn compose_button(&self, _app: &App) -> Button {
+        self.studio_nav_button(4)
     }
     pub fn compose_hit(&self, app: &App, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
@@ -80,6 +74,30 @@ impl Layout {
     }
     pub(crate) fn accessible_game_entry(&self, app: &App) -> crate::accessibility::Bounds {
         let Button(_, x, y, w, h) = self.game_entry(app);
+        self.accessible_rect(x, y, w, h)
+    }
+    pub(crate) fn performance_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        crate::win::game::entry_available(app) && self.studio_nav_button(0).hit(x, y)
+    }
+    pub(crate) fn accessible_performance_entry(&self) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.studio_nav_button(0);
+        self.accessible_rect(x, y, w, h)
+    }
+    fn assist_button(&self, app: &App) -> Button {
+        if app.practice.is_some() {
+            let top = if self.h < 680 { 149 } else { 170 };
+            Button(2, 48, top + 9, 164, 34)
+        } else {
+            self.studio_nav_button(2)
+        }
+    }
+    pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        crate::win::game::assist_available(app) && self.assist_button(app).hit(x, y)
+    }
+    pub(crate) fn accessible_assist_entry(&self, app: &App) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.assist_button(app);
         self.accessible_rect(x, y, w, h)
     }
 
@@ -190,44 +208,45 @@ impl Layout {
 }
 
 impl Canvas<'_> {
-    pub(super) fn composition_entry(&mut self, app: &App, top: i32) {
-        let Button(_, x, y, w, h) = self.layout.compose_button(app);
-        if x > 48 {
-            self.label((56, top + 26, 115), "Партитура", 17, 700, WHITE, 0);
-        }
-        if app.focus == Some(7) {
-            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE);
-        }
-        self.round(x, y, w, h, 10, 0x292344);
-        let label = match w {
-            ..145 => "+ Новая",
-            145..184 => "+ Новая партия",
-            _ => "+ Новая композиция",
-        };
-        self.action_label(
-            (x, y + h / 2, w),
-            &app.keys.caption(sc::STUDIO, sc::NEW, label),
-            0xd4c5ff,
-        );
-    }
-    pub(super) fn game_entry(&mut self, app: &App, top: i32) {
-        let Button(_, x, y, w, h) = self.layout.game_entry(app);
-        if app.focus == Some(crate::win::game::ENTRY_FOCUS) {
+    fn studio_nav_label(&mut self, slot: usize, label: &str, focus: bool, primary: bool) {
+        let Button(_, x, y, w, h) = self.layout.studio_nav_button(slot);
+        if focus {
             self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
         }
-        self.round(x, y, w, h, 8, 0x19323e);
-        let text = if self.layout.w < 983 {
-            "Игра / вокал"
-        } else {
-            "Игра и акапелла"
-        };
-        let hint = app.keys.label(sc::STUDIO, 0x78);
-        let width = cap_width(&hint, w - if self.layout.w < 983 { 100 } else { 160 });
-        self.label((x, top + 26, w - width - 5), text, 14, 700, WHITE, 1);
-        if width > 0 {
-            self.round(x + w - width, top + 16, width, 20, 6, 0x173741);
-            self.label((x + w - width, top + 26, width), &hint, 12, 700, CYAN, 1);
+        self.cta(x, y, w, h, primary);
+        self.label_as(
+            if primary { Role::SelectionText } else { Role::ButtonText },
+            (x + 4, y + h / 2, w - 8),
+            label,
+            (13, 700),
+            if primary { BG } else { WHITE },
+            1,
+        );
+    }
+    pub(super) fn composition_entry(&mut self, app: &App, _top: i32) {
+        self.studio_nav_label(4, "+ Новая", app.focus == Some(7), false);
+    }
+    pub(super) fn game_entry(&mut self, app: &App, _top: i32) {
+        self.studio_nav_label(1, "Адаптация", app.focus == Some(crate::win::game::ENTRY_FOCUS), false);
+    }
+    pub(super) fn performance_entry(&mut self, app: &App) {
+        self.studio_nav_label(
+            0, "Игра / MP3", app.focus == Some(crate::win::game::SETUP_FOCUS), true,
+        );
+    }
+    pub(super) fn assist_entry(&mut self, app: &App) {
+        self.studio_nav_label(2, "Полуавто", app.focus == Some(crate::win::game::ASSIST_FOCUS), false);
+    }
+    pub(super) fn preview_exit(&mut self, app: &App, top: i32) {
+        // Local Assist keeps its existing toolbar and note area; a separate
+        // explicit return replaces the otherwise unused left heading.
+        let x = 48;
+        self.cta(x, top + 9, 164, 34, false);
+        if app.focus == Some(crate::win::game::ASSIST_FOCUS) {
+            self.round(x - 2, top + 7, 168, 38, 10, PURPLE);
+            self.cta(x, top + 9, 164, 34, false);
         }
+        self.label((x + 4, top + 26, 156), "Выйти из Assist", 13, 700, WHITE, 1);
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;

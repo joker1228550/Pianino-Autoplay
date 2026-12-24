@@ -102,15 +102,20 @@ impl PreparedDocument {
     }
 
     pub(super) fn finish(self, app: &App) -> Result<Take, &'static str> {
-        self.finish_for(app, None)
+        self.finish_for(app, None, false)
     }
 
     pub(super) fn finish_startup(self, app: &App, title: &str) -> Result<Take, &'static str> {
-        self.finish_for(app, Some(title))
+        self.finish_for(app, Some(title), false)
     }
 
-    fn finish_for(self, app: &App, title: Option<&str>) -> Result<Take, &'static str> {
-        if app.practice.is_some()
+    fn finish_for(
+        self,
+        app: &App,
+        title: Option<&str>,
+        leave_assist: bool,
+    ) -> Result<Take, &'static str> {
+        if (app.practice.is_some() && !leave_assist) || (leave_assist && self.practice.is_some())
             || app.sound.applied != self.tone
             || !Arc::ptr_eq(&app.bank, &self.bank)
             || self
@@ -207,6 +212,24 @@ impl Take {
         } else {
             PreparedDocument::new(project, Arc::clone(&app.bank), app.sound.applied)?.finish(app)
         }
+    }
+    pub(super) fn switch_assist(app: &App) -> Result<Self, &'static str> {
+        let project = &app.book.project;
+        let bank = Arc::clone(&app.bank);
+        let tone = app.sound.applied;
+        if app.practice.is_some() {
+            return PreparedDocument::new(project, bank, tone)?.finish_for(app, None, true);
+        }
+        let options = StartupTraining {
+            level: "medium".into(),
+            speed: 100,
+            hints: true,
+            fixed: true,
+            keyboard: app.keyboard,
+            skill: None,
+        };
+        PreparedDocument::with_training(project, bank, tone, Some(options))?
+            .finish_startup(app, &app.title)
     }
     pub(super) fn for_home(app: &App, project: &Project) -> Result<Self, &'static str> {
         let song = project.song();

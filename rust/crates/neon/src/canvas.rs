@@ -901,7 +901,7 @@ impl Canvas<'_> {
             )
         } else {
             format!(
-                "MIDI    /    Нот: {}    /    Фортепиано",
+                "MIDI · {} нот · Игра / MP3 — настройка Majestic",
                 app.chart.notes.len()
             )
         };
@@ -967,15 +967,22 @@ impl Canvas<'_> {
             } else {
                 "Партитура".to_owned()
             };
-            self.label(
-                (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
-                &heading,
-                16,
-                700,
-                WHITE,
-                0,
-            );
+    if crate::win::game::assist_available(app) {
+                self.preview_exit(app, top);
+            } else {
+                self.label(
+                    (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
+                    &heading,
+                    16,
+                    700,
+                    WHITE,
+                    0,
+                );
+            }
         } else if !app.state.busy() && !app.placement.editing() {
+            self.performance_entry(app);
+            self.game_entry(app, top);
+            self.assist_entry(app);
             self.composition_entry(app, top);
             self.versions_entry(app);
             self.music_entry(app);
@@ -986,13 +993,16 @@ impl Canvas<'_> {
             && !app.placement.editing()
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
-            self.action_label(
-                (w - 547, top + 26, 106),
-                &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
-                CYAN,
-            );
             if app.practice.is_none() {
-                self.game_entry(app, top);
+                let game::Button(_, x, y, width, height) = self.layout.studio_nav_button(5);
+                self.cta(x, y, width, height, false);
+                self.label((x + 2, y + height / 2, width - 4), "Ноты", 13, 700, WHITE, 1);
+            } else {
+                self.action_label(
+                    (w - 547, top + 26, 106),
+                    &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
+                    CYAN,
+                );
             }
         }
         let channels = app.chart.channels;
@@ -1020,7 +1030,10 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-        } else if count <= 1 || (count <= 3 && (app.state.busy() || app.placement.editing())) {
+        } else if !app.state.busy() && !app.placement.editing() {
+            // The seven visible workflow actions own the whole row.
+            // Channel colours remain on the piano roll.
+        } else if count <= 3 {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);

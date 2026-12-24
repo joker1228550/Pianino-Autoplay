@@ -108,6 +108,7 @@ pub struct Panel {
     pub resume: Option<Pane>,
     pub legacy: Option<legacy::Pane>,
     writer: Option<storage::Writer>,
+    performance_after_save: bool,
     saves: usize,
     pub audit: Option<Audit>,
     audit_lane: pianino_neon::queue_work::Lane<Result<crate::audit::Report, String>>,
@@ -424,6 +425,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         resume: None,
         legacy: None,
         writer: None,
+        performance_after_save: false,
         saves: 0,
         audit: None,
         audit_lane: pianino_neon::queue_work::Lane::new("music-duplicates"),
@@ -455,6 +457,22 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd)
 }
+/// Called only after the main Studio's explicit snapshot confirmation.
+pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if app.book.is_home() || app.book.dirty() || app.music_link.is_some() {
+        return Err("Нужна открытая сохранённая композиция без привязки.".into());
+    }
+    let bytes = app.book.recovery_bytes()?;
+    let title = app.title.clone();
+    open(hwnd, app);
+    let p = app.music.as_mut().ok_or("Библиотека недоступна.")?;
+    storage::start_write(hwnd, p, storage::Task::Save {
+        bytes, title, link: None, set: None,
+    })?;
+    p.performance_after_save = true;
+    Ok(())
+}
+
 fn supported_file(path: &Path) -> bool {
     crate::notes::loading::supported(path)
 }

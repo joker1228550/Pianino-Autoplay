@@ -1858,6 +1858,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     music::open(hwnd, app);
                     return Some(0);
                 }
+                if msg == 0x201 && layout.performance_hit(app, x, y) {
+                    game::open_setup(hwnd, app);
+                    return Some(0);
+                }
+                if msg == 0x201 && layout.assist_hit(app, x, y) {
+                    game::toggle_assist(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.compose_hit(app, x, y) {
                     document::create(hwnd, app);
                     return Some(0);

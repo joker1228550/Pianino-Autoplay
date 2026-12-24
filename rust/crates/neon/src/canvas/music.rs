@@ -25,12 +25,13 @@ fn button_at(buttons: &[Button], x: i32, y: i32) -> Option<Action> {
 
 impl Layout {
     pub(super) fn music_pos(&self) -> (i32, i32) {
-        (self.w - 316, if self.h < 680 { 158 } else { 179 })
+        let super::game::Button(_, x, y, _, _) = self.studio_nav_button(3);
+        (x, y)
     }
     pub fn music_entry_hit(&self, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
-        let (l, t) = self.music_pos();
-        (l..l + 132).contains(&x) && (t..t + 34).contains(&y)
+        let super::game::Button(_, l, t, w, h) = self.studio_nav_button(3);
+        (l..l + w).contains(&x) && (t..t + h).contains(&y)
     }
     pub fn music_count(&self) -> usize {
         ((self.h - TOP - 118) / HEIGHT).max(1) as usize
@@ -232,12 +233,12 @@ impl Layout {
 }
 impl Canvas<'_> {
     pub(super) fn music_entry(&mut self, app: &App) {
-        let (x, y) = self.layout.music_pos();
+        let super::game::Button(_, x, y, w, h) = self.layout.studio_nav_button(3);
         if app.focus == Some(9) {
-            self.round(x - 2, y - 2, 136, 38, 12, PURPLE);
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE);
         }
-        self.round(x, y, 132, 34, 10, 0x173741);
-        self.label((x, y + 17, 132), "Моя музыка", 14, 700, CYAN, 1)
+        self.round(x, y, w, h, 10, 0x173741);
+        self.label((x, y + h / 2, w), "Плейлист", 13, 700, CYAN, 1)
     }
     fn music_rows(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);

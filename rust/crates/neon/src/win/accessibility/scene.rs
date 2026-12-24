@@ -32,6 +32,8 @@ pub(super) enum Command {
         action: music::quick::EditAction,
     },
     GameEntry,
+    PerformanceEntry,
+    AssistEntry,
     P09Entry,
     P09 {
         owner: u64,
@@ -263,12 +265,30 @@ impl Builder<'_> {
         if game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",
-                "Игра и акапелла",
+                "Адаптация Majestic",
                 self.layout.accessible_game_entry(self.app),
             );
-            n.help = "Подготовка партии для Majestic, выбор режима исполнения и вокала".into();
+            n.help = "Сравнить исходную и адаптированную партии, F9".into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
+            let mut n = Node::button(
+                "studio.performance",
+                "Игра / MP3",
+                self.layout.accessible_performance_entry(),
+            );
+            n.help = "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.".into();
+            n.focused = self.app.focus == Some(game::SETUP_FOCUS);
+            self.add(n, Some(Command::PerformanceEntry));
+        }
+        if game::assist_available(self.app) {
+            let mut n = Node::button(
+                "studio.assist",
+                if self.app.practice.is_some() { "Выйти из Assist" } else { "Полуавто" },
+                self.layout.accessible_assist_entry(self.app),
+            );
+            n.help = "Локальный полуавтомат Assist: часть нот играет человек, часть — приложение".into();
+            n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
+            self.add(n, Some(Command::AssistEntry));
         }
         if self.app.practice.is_some() {
             self.lesson_controls();

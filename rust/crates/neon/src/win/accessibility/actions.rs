@@ -371,6 +371,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             game::open(hwnd, app);
         }
+        (Command::PerformanceEntry, Operation::Invoke) => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            game::open_setup(hwnd, app);
+        }
+        (Command::AssistEntry, Operation::Invoke) => {
+            if !game::assist_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            game::toggle_assist(hwnd, app);
+        }
         (Command::P09Entry, Operation::Invoke) => {
             if !app.game.open
                 || app.game.loading()
@@ -759,6 +771,18 @@ fn focus(app: &mut App, command: &Command) -> i32 {
                 return ffi::NOT_ENABLED;
             }
             app.focus = Some(game::ENTRY_FOCUS);
+        }
+        Command::PerformanceEntry => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(game::SETUP_FOCUS);
+        }
+        Command::AssistEntry => {
+            if !game::assist_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(game::ASSIST_FOCUS);
         }
         Command::P09Entry => app.game.acapella_focus = true,
         Command::P09 { owner, page, key } => {

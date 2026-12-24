@@ -59,24 +59,21 @@ impl Layout {
             .collect()
     }
     pub fn accessible_entries(&self, app: &App) -> Vec<Area<usize>> {
-        let (x, y) = self.music_pos();
-        let top = if self.h < 680 { 149 } else { 170 };
-        let (vx, vy) = self.versions_button();
-        let game::Button(_, nx, ny, nw, nh) = self.compose_button(app);
-        vec![
-            (0, self.accessible_rect(x, y, 132, 34), "Моя музыка".into()),
-            (
-                1,
-                self.accessible_rect(self.w - 547, top + 8, 106, 36),
-                "Разбор нот".into(),
-            ),
-            (2, self.accessible_rect(vx, vy, 100, 34), "Версии".into()),
-            (
-                3,
-                self.accessible_rect(nx, ny, nw, nh),
-                "Новая партия".into(),
-            ),
-        ]
+        let mut result = Vec::new();
+        for (key, slot, name) in [
+            (0, 3, "Плейлист"),
+            (1, 5, "Разбор нот"),
+            (2, 6, "Версии"),
+            (3, 4, "Новая партия"),
+        ] {
+            let game::Button(_, x, y, w, h) = self.studio_nav_button(slot);
+            result.push((key, self.accessible_rect(x, y, w, h), name.into()));
+        }
+        // Keep the same geometry source for the legacy helper methods.
+        let _ = self.compose_button(app);
+        let _ = self.music_pos();
+        let _ = self.versions_button();
+        result
     }
     pub fn accessible_music(&self, p: &win::music::Panel) -> Vec<Area<win::music::Action>> {
         use win::music::Action::*;

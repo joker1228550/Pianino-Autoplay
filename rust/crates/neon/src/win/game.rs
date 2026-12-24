@@ -8,6 +8,8 @@ pub const INSPECT: usize = 0x809;
 pub const SOURCE: usize = 0x80a;
 pub const ROW: usize = 0x20000;
 pub(crate) const ENTRY_FOCUS: usize = 14;
+pub(crate) const SETUP_FOCUS: usize = 15;
+pub(crate) const ASSIST_FOCUS: usize = 16;
 use pianino_assist::majestic::{self, Review, Tempo};
 use pianino_midi::Song;
 use std::{
@@ -247,6 +249,79 @@ pub(in crate::win) fn entry_available(app: &App) -> bool {
         && app.pressed.is_none()
         && !app.calibration.active()
         && !app.game.open
+}
+
+pub(in crate::win) fn assist_available(app: &App) -> bool {
+    source::available(app)
+        && !app.book.is_home()
+        && !app.book.open
+        && !app.book.dirty()
+        && !app.game.open
+        && app.game.active.is_none()
+        && app.pending.is_none()
+        && app.pressed.is_none()
+        && !app.calibration.active()
+        && app.practice.as_ref().is_none_or(|t| !t.active && t.panel().is_none())
+}
+
+/// This is the local Assist route, not the P09 chord-synchronised mode.
+/// Build the replacement fully before the old preview is replaced.
+pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
+    if !assist_available(app) {
+        app.hud_error = Some("Сначала остановите исполнение и сохраните исходную партию.".into());
+        invalidate(hwnd);
+        return;
+    }
+    let result = source::Take::switch_assist(app);
+    match result {
+        Ok(take) => {
+            take.activate(app);
+            app.focus = None;
+            app.hover = None;
+            app.hud_error = None;
+            refresh(hwnd, app);
+            sync_layer(hwnd, app);
+        }
+        Err(error) => app.hud_error = Some(error.into()),
+    }
+    invalidate(hwnd);
+}
+
+/// One explicit main Studio action reaches the actual settings page.
+/// A loose file needs a stable library identity for a persistent MP3
+/// attachment. Ask before creating a managed snapshot; MIDI-only remains
+/// available without a write. No selection or game input is sent here.
+pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
+    if !entry_available(app) || app.book.is_home() {
+        return;
+    }
+    if app.book.dirty() {
+        app.hud_error = Some("Сначала сохраните текущую редакцию композиции.".into());
+        invalidate(hwnd);
+        return;
+    }
+    if app.music_link.is_none() && !app.ci {
+        let text = wide("Для сохранения акапеллы вместе с композицией нужна запись в плейлисте.\n\nДа — добавить текущую партию и открыть настройки.\nНет — открыть настройки только для MIDI.\nОтмена — вернуться в студию.\n\nИсходный MIDI не изменяется.");
+        let title = wide("Игра в Majestic / MP3");
+        // SAFETY: the owned window and UTF-16 strings live for this call.
+        match unsafe { MessageBoxW(hwnd, text.as_ptr(), title.as_ptr(), 0x123) } {
+            6 => {
+                if let Err(error) = music::save_for_performance(hwnd, app) {
+                    app.hud_error = Some(error);
+                    invalidate(hwnd);
+                }
+                return;
+            }
+            7 => {}
+            _ => return,
+        }
+    }
+    open(hwnd, app);
+    if app.game.open && !app.game.error && app.game.loading() {
+        app.game.next_acapella = true;
+        app.game.status = "Открываем настройки режима, окна игры и MP3…".into();
+    }
+    invalidate(hwnd);
 }
 
 /// Explicit navigation only. The reviewed party is prepared in the same
