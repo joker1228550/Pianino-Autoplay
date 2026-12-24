@@ -225,7 +225,14 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
         StudioAction::VocalFile => summary.map_or("Чтение…", |s| {
             s.filename.as_deref().unwrap_or(s.vocal)
         }),
-        StudioAction::GamePlay => summary.map_or("Чтение…", Summary::output_label),
+        StudioAction::Output => summary.map_or("Чтение…", Summary::output_label),
+        StudioAction::Voice => summary.map_or("Чтение…", |s| s.mic.as_deref().unwrap_or("Неизвестно")),
+        StudioAction::CableTest => "По запросу",
+        StudioAction::GamePlay => if app.workspace_target.label().is_some() {
+            "Окно выбрано"
+        } else {
+            "Не выбрано"
+        },
         _ => return None,
     })
 }
@@ -241,6 +248,9 @@ pub(crate) fn help(app: &App, action: StudioAction) -> String {
             | StudioAction::Window
             | StudioAction::Vocal
             | StudioAction::VocalFile
+            | StudioAction::Output
+            | StudioAction::Voice
+            | StudioAction::CableTest
             | StudioAction::GamePlay
     ) {
         let summary = app.workspace_readiness.result.as_ref().map_or_else(

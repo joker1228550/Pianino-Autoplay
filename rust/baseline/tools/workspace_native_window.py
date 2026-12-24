@@ -19,7 +19,8 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "play-game")
+ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "play-game",
+           "output", "voice", "cable-test")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
 
@@ -424,6 +425,7 @@ class Proof(NativeProof):
         self.snapshot("direct vocal settings", lambda n:
             all("p09."+p in n for p in MODES+("target","cable-test","vocal","voice","attach")))
         self.capture("workspace-vocal.png")
+        original_voice = self.game(152)
         for mode in ("mode-manual", "mode-chords", "mode-auto"):
             self.invoke("p09."+mode)
             self.snapshot("explicit "+mode, lambda n:
@@ -434,6 +436,37 @@ class Proof(NativeProof):
         self.wait(lambda: self.game(129) == -1, "close settings")
         self.key(27)
         self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.output")
+        self.snapshot("direct output inventories existing endpoints without opening audio", lambda n:
+            self.game(129) == 0 and self.game(140) == 0 and
+            n.get("p09.vocal", {}).get("enabled") and
+            ("Выходов:" in n.get("screen.status", {}).get("name", "") or self.game(142) == 1))
+        require(self.game(141) == 0 and self.game(146) == -1 and self.game(153) == 0,
+                "output inventory started audio or input")
+        self.capture("workspace-direct-output.png")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close output settings")
+        self.key(27)
+        self.snapshot("return from output inventory", lambda n: n.get("workspace.voice", {}).get("enabled"))
+        self.invoke("workspace.voice")
+        self.snapshot("direct voice command edits only the P09 draft", lambda n:
+            self.game(129) == 0 and self.game(152) > 0 and self.game(152) != original_voice and
+            n.get("p09.save-profile", {}).get("enabled"))
+        require(self.game(141) == 0 and self.game(153) == 0, "voice picker armed an input owner")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "cancel voice draft")
+        self.key(27)
+        self.snapshot("return from discarded voice draft", lambda n:
+            n.get("workspace.cable-test", {}).get("enabled"))
+        self.invoke("workspace.cable-test")
+        self.snapshot("physical test is refused in CI and leaves audio and input unarmed", lambda n:
+            self.game(129) == 0 and self.game(141) == 0 and self.game(146) == -1 and
+            self.game(153) == 0 and "заблокирован в CI" in n.get("screen.status", {}).get("name", ""))
+        require(self.game(152) == original_voice, "cancelled voice draft changed saved profile")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close test-output screen")
+        self.key(27)
+        self.snapshot("return from direct test", lambda n: n.get("workspace.assist", {}).get("enabled"))
         # No UIA SetFocus or Invoke: ordinary Tab/Enter must reach the
         # first-level mode strip and then the chosen difficulty.
         self.click(205, 68)

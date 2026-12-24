@@ -753,9 +753,15 @@ mod tests {
         assert_eq!(b.project.bytes(), midi);
         assert_eq!(b.project.track_octave_range(), Some((-1, -1)));
         assert!(b.project.undo().unwrap());
-        assert_eq!(actual_octave(&b.project), Some(ArrangementOctave::Uniform(0)));
+        assert_eq!(
+            actual_octave(&b.project),
+            Some(ArrangementOctave::Uniform(0))
+        );
         assert!(b.project.redo().unwrap());
-        assert_eq!(actual_octave(&b.project), Some(ArrangementOctave::Uniform(-1)));
+        assert_eq!(
+            actual_octave(&b.project),
+            Some(ArrangementOctave::Uniform(-1))
+        );
     }
 
     #[test]
@@ -773,7 +779,10 @@ mod tests {
         let mut sibling = project.clone();
         mix.current.set_octave(voices[1].id, -1).unwrap();
         sibling.set_mix(mix).unwrap();
-        assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Uniform(-1)));
+        assert_eq!(
+            actual_octave(&sibling),
+            Some(ArrangementOctave::Uniform(-1))
+        );
         assert_eq!(actual_octave(&project), Some(ArrangementOctave::Mixed));
         assert!(sibling.undo().unwrap());
         assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Mixed));
@@ -782,7 +791,8 @@ mod tests {
         assert_eq!(actual_octave(&sibling), Some(ArrangementOctave::Uniform(0)));
         assert_eq!(project.bytes(), midi);
 
-        let drums = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x99\x3c\x50\x60\x89\x3c\0\0\xff\x2f\0";
+        let drums =
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x99\x3c\x50\x60\x89\x3c\0\0\xff\x2f\0";
         let project = Project::new(drums).unwrap();
         assert_eq!(project.track_octave_range(), None);
         assert_eq!(actual_octave(&project), Some(ArrangementOctave::Unknown));

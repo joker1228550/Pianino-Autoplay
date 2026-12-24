@@ -276,6 +276,10 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
 fn workspace_intent(key: usize, mode: pianino_neon::acapella::profile::Mode) -> usize {
     if key == acapella::MODE_CONTINUOUS && mode == pianino_neon::acapella::profile::Mode::Chords {
         acapella::MODE_CHORDS
+    } else if key == acapella::VOCAL {
+        // An explicit entry opens the real output inventory. A subsequent
+        // deliberate selection is required; no delayed popup on completion.
+        acapella::REFRESH
     } else {
         key
     }
@@ -300,6 +304,18 @@ fn broad_manual_entry_preserves_the_saved_manual_variant() {
         workspace_intent(acapella::ATTACH, Mode::Chords),
         acapella::ATTACH
     );
+    assert_eq!(
+        workspace_intent(acapella::VOCAL, Mode::Chords),
+        acapella::REFRESH
+    );
+    assert_eq!(
+        workspace_intent(acapella::VOICE, Mode::Chords),
+        acapella::VOICE
+    );
+    assert_eq!(
+        workspace_intent(acapella::CABLE_TEST, Mode::Chords),
+        acapella::CABLE_TEST
+    );
 }
 
 pub(super) fn open_workspace(
@@ -314,6 +330,9 @@ pub(super) fn open_workspace(
             | acapella::SHOW_LIVE
             | acapella::ENTRY
             | acapella::ATTACH
+            | acapella::VOCAL
+            | acapella::VOICE
+            | acapella::CABLE_TEST
     ) || !entry_available(app)
         || app.book.is_home()
         || app.book.dirty()

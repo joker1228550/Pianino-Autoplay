@@ -16,8 +16,8 @@ struct Quick {
 }
 impl Quick {
     fn new(l: &Layout) -> Self {
-        let width = if l.w < 1050 { 210 } else { 242 };
-        let x = l.w - 32 - width;
+        let x = l.quick_panel_left();
+        let width = l.w - 32 - x;
         let y = if l.h < 680 { 199 } else { 220 } + if l.modern() && l.h >= 620 { 44 } else { 0 };
         let bottom = l.h - 164;
         let filters = l.modern() && l.h >= 620;
@@ -98,6 +98,10 @@ impl Quick {
     }
 }
 impl Layout {
+    pub(super) fn quick_panel_left(&self) -> i32 {
+        self.w - 32 - if self.w < 1050 { 210 } else { 242 }
+    }
+
     pub(super) fn quick_score_right(&self, app: &App) -> i32 {
         if quick::visible(app) {
             Quick::new(self).panel.x + 43

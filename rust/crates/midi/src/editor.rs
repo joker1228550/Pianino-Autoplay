@@ -279,7 +279,11 @@ impl Projection {
                 })
             })
         } else {
-            a.song.notes.iter().any(|note| note.channel != 9).then_some((0, 0))
+            a.song
+                .notes
+                .iter()
+                .any(|note| note.channel != 9)
+                .then_some((0, 0))
         };
         let mut result = Self {
             song,

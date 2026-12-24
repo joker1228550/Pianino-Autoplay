@@ -99,23 +99,35 @@ impl Layout {
         self.modern() && self.h >= 620 && workspace::studio_action_visible(app)
     }
 
+    pub(super) fn studio_audio_strip(&self, app: &App) -> bool {
+        self.studio_strip(app) && StudioAction::actions(app) == StudioAction::MAIN.as_slice()
+    }
+
+    fn studio_action_rects(&self, actions: &[StudioAction]) -> Vec<(StudioAction, Rect)> {
+        let top = self.score_top();
+        let left = 48;
+        let mut rows = Vec::with_capacity(actions.len());
+        let mut append = |actions: &[StudioAction], right: i32, y: i32| {
+            let count = actions.len() as i32;
+            let width = (right - left - (count - 1) * 8) / count;
+            rows.extend(actions.iter().copied().enumerate().map(|(i, action)| {
+                (action, Rect::new(left + i as i32 * (width + 8), y, width, 34))
+            }));
+        };
+        if actions == StudioAction::MAIN.as_slice() {
+            let (modes, audio) = actions.split_at(StudioAction::MODE_COUNT);
+            append(modes, self.w - 48, top + 49);
+            // The second strip occupies only the score's left region;
+            // the playlist remains the same size and in the same place.
+            append(audio, self.quick_panel_left() - 8, top + 89);
+        } else {
+            append(actions, self.w - 48, top + 49);
+        }
+        rows
+    }
+
     fn studio_actions(&self, app: &App) -> Vec<(StudioAction, Rect)> {
-        let top = if self.h < 680 { 149 } else { 170 };
-        let x = 48;
-        let actions = StudioAction::actions(app);
-        let count = actions.len() as i32;
-        let width = (self.w - 96 - (count - 1) * 8) / count;
-        actions
-            .iter()
-            .copied()
-            .enumerate()
-            .map(|(i, action)| {
-                (
-                    action,
-                    Rect::new(x + i as i32 * (width + 8), top + 49, width, 34),
-                )
-            })
-            .collect()
+        self.studio_action_rects(StudioAction::actions(app))
     }
 
     pub(crate) fn studio_action_hit(&self, app: &App, x: i32, y: i32) -> Option<StudioAction> {
@@ -185,6 +197,8 @@ impl Canvas<'_> {
                     StudioAction::Assist => "Полуавто",
                     StudioAction::Window => "Окно игры",
                     StudioAction::Vocal => "Акапелла",
+                    StudioAction::Output => "Выход",
+                    StudioAction::Voice => "Микрофон",
                     StudioAction::GamePlay => "В игре",
                     StudioAction::Lesson => "Обучение",
                     StudioAction::SkillTest => "Проверка",
@@ -531,6 +545,33 @@ mod tests {
                             .all(|(_, other)| r.right() <= other.x)
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn direct_audio_strip_keeps_playlist_and_score_time_labels_clear() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (2560, 1440)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let l = Layout::workspace(w, h, dpi);
+                let rows = l.studio_action_rects(&StudioAction::MAIN);
+                assert_eq!(rows.len(), StudioAction::MAIN.len());
+                for (i, (_, r)) in rows.iter().enumerate() {
+                    assert!(r.width >= 90 && r.right() <= l.w - 32);
+                    if i >= StudioAction::MODE_COUNT {
+                        assert!(r.right() <= l.quick_panel_left() - 8);
+                        assert!(r.bottom() <= l.score_top() + 123);
+                    }
+                    assert!(rows[i + 1..].iter().all(|(_, other)| {
+                        r.right() <= other.x || other.right() <= r.x
+                            || r.bottom() <= other.y || other.bottom() <= r.y
+                    }));
+                }
+                let compact = l.h < 680;
+                let roll_start = l.score_top() + 152;
+                let roll_end = l.h - 153 - if compact { 76 } else { 96 } - 19;
+                assert!(roll_end - roll_start >= 60);
+                assert!(l.score_top() + 123 < roll_start - 16);
             }
         }
     }

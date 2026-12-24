@@ -95,6 +95,9 @@ pub(crate) enum StudioAction {
     Window,
     Vocal,
     VocalFile,
+    Output,
+    Voice,
+    CableTest,
     GamePlay,
     Level(assist::Level),
     CancelAssist,
@@ -104,14 +107,18 @@ pub(crate) enum StudioAction {
 }
 impl StudioAction {
     const FOCUS_BASE: usize = 0x6900;
-    const MAIN: [Self; 7] = [
+    pub(crate) const MODE_COUNT: usize = 5;
+    pub(crate) const MAIN: [Self; 10] = [
         Self::Automatic,
         Self::Assist,
         Self::Manual,
         Self::Window,
-        Self::Vocal,
-        Self::VocalFile,
         Self::GamePlay,
+        Self::VocalFile,
+        Self::Vocal,
+        Self::Output,
+        Self::Voice,
+        Self::CableTest,
     ];
     const LEVELS: [Self; 6] = [
         Self::Level(assist::Level::Beginner),
@@ -162,6 +169,9 @@ impl StudioAction {
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
             Self::VocalFile => "Добавить или заменить вокал",
+            Self::Output => "Аудиовыход",
+            Self::Voice => "Клавиша микрофона",
+            Self::CableTest => "Тест звука",
             Self::GamePlay => "Играть в игре",
             Self::Level(level) => level.label(),
             Self::CancelAssist => "Отмена",
@@ -179,6 +189,9 @@ impl StudioAction {
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
             Self::VocalFile => "workspace.vocal-file",
+            Self::Output => "workspace.output",
+            Self::Voice => "workspace.voice",
+            Self::CableTest => "workspace.cable-test",
             Self::GamePlay => "workspace.play-game",
             Self::Level(level) => level.id(),
             Self::CancelAssist => "workspace.assist.cancel",
@@ -200,6 +213,9 @@ impl StudioAction {
             Self::VocalFile => {
                 "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку"
             }
+            Self::Output => "Обновить список выходов, затем явно выбрать основной выход и сохранить профиль",
+            Self::Voice => "Выбрать допустимую физическую голосовую клавишу и сохранить профиль",
+            Self::CableTest => "Отдельный тест основного выхода после подтверждения, без игрового ввода",
             Self::GamePlay => "Открыть проверку готовности и явное подтверждение игрового запуска",
             Self::Level(_) => "Верхняя граница сложности. Подготовка без запуска музыки",
             Self::CancelAssist => "Отменить выбор или подготовку, сохранить композицию",
@@ -273,6 +289,9 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
                 StudioAction::GamePlay => game::acapella::SHOW_LIVE,
                 StudioAction::Vocal => game::acapella::ENTRY,
                 StudioAction::VocalFile => game::acapella::ATTACH,
+                StudioAction::Output => game::acapella::VOCAL,
+                StudioAction::Voice => game::acapella::VOICE,
+                StudioAction::CableTest => game::acapella::CABLE_TEST,
                 _ => unreachable!("Assist commands handled above"),
             };
             game::open_workspace(hwnd, app, key)
