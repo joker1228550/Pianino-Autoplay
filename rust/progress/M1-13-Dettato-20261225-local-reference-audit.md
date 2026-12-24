@@ -1,0 +1,3 @@
+# Exact retained reference flags
+
+Actual run 51676996118 core 2/2 passed. Before native inference, the 2303/2382 arms refused because the new reader incorrectly required every retained V3 reference metric flag to be true. Independently inspected the original five archived receipts: both flags are explicitly false; the other three true. Recompute the same four historical comparisons and require equality to the retained boolean for every case. Keep exact_reference_metrics as a mandatory promotion condition; a nonexact reference permits diagnostic measurement only, never eligibility. This follow-up runs just the two previously refused arms, marks the aggregate incomplete, and does not repeat the three other active arms. No source/model/threshold change.

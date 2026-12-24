@@ -160,7 +160,7 @@ def run(args):
     previous,_=bounded_read(v3/"report.json")
     require(previous["schema"]=="pianino.dettato.tracklet-head-split-replay.v3"
             and previous["case"]==name and previous["track"]==track
-            and previous["baseline_exact"] is True and previous["historical_reference_metrics_exact"] is True
+            and previous["baseline_exact"] is True and type(previous["historical_reference_metrics_exact"]) is bool
             and previous["source_sha256"]==case["source_sha256"]
             and previous["original_midi_sha256"]==ev.digest(old)
             and previous["model_lock"]==ev.LOCK and previous["full_T18_accepted"] is False,
@@ -177,6 +177,8 @@ def run(args):
         (ev.annotation_comparison(case,ref["notes"],True),prior["gm_annotation"]["upstream"]),
         (ev.compare(ref["notes"],before),prior["scores"]["parity_pitch"]),
         (ev.compare(ref["notes"],before,True),prior["scores"]["parity_program"])))
+    require(exact_reference_metrics is previous["historical_reference_metrics_exact"],
+            "Retained reference no longer reproduces its recorded exact/nonexact flag")
     env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_LOCAL_SUPPORT_REPLAY="1")
     proc,stdout=ev.measured([args.host,"--dettato-native-instrument-scope",models,source,midi],
                             evidence,"shared",1200,env)

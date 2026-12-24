@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        track: ['1819','2106','2303','2382','2416']
+        track: ${{ fromJSON(endsWith(github.ref_name, '-reference-audit') && '["2303","2382"]' || '["1819","2106","2303","2382","2416"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -138,7 +138,7 @@ jobs:
           python -B - <<'PY'
           import json,os,pathlib
           root=pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
-          tracks=("1819","2106","2303","2382","2416")
+          tracks=(("2303","2382") if os.environ["GITHUB_REF_NAME"].endswith("-reference-audit") else ("1819","2106","2303","2382","2416"))
           rows=[]
           for track in tracks:
               files=list((root/("local-supported-owners-"+track)).rglob("report.json"))
@@ -146,7 +146,7 @@ jobs:
               row=json.loads(files[0].read_text(encoding="utf-8"))
               if row["track"]!=track or row["schema"]!="pianino.dettato.local-supported-owners.v1" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
               rows.append(row)
-          output=dict(cases=len(rows),baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),supported=sum(r["support"]["supported"] for r in rows),ambiguous_remainder=sum(r["support"]["remainder"] for r in rows),refused=sum(r["support"]["status"]=="refused" for r in rows),changed=sum(r["metrics"]["changed"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
+          output=dict(cases=len(rows),complete_development_cohort=len(rows)==5,baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),supported=sum(r["support"]["supported"] for r in rows),ambiguous_remainder=sum(r["support"]["remainder"] for r in rows),refused=sum(r["support"]["status"]=="refused" for r in rows),changed=sum(r["metrics"]["changed"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
           (root/"summary.json").write_text(json.dumps(output,indent=2,sort_keys=True)+"\n",encoding="utf-8")
           print(json.dumps({k:v for k,v in output.items() if k!="results"},sort_keys=True))
           PY
