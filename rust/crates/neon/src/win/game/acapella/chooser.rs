@@ -6,20 +6,33 @@ unsafe extern "system" {
     fn CreatePopupMenu() -> usize;
     fn AppendMenuW(menu: usize, flags: u32, id: usize, text: *const u16) -> i32;
     fn DestroyMenu(menu: usize) -> i32;
-    fn TrackPopupMenuEx(menu: usize, flags: u32, x: i32, y: i32, owner: Handle, params: usize) -> u32;
+    fn TrackPopupMenuEx(
+        menu: usize,
+        flags: u32,
+        x: i32,
+        y: i32,
+        owner: Handle,
+        params: usize,
+    ) -> u32;
 }
 struct Menu(usize);
 impl Drop for Menu {
     fn drop(&mut self) {
         // SAFETY: unique owned native menu; released on all paths.
-        unsafe { DestroyMenu(self.0); }
+        unsafe {
+            DestroyMenu(self.0);
+        }
     }
 }
 
 fn caption(label: &str) -> Vec<u16> {
     // Do not interpret ampersands as menu accelerators, or allow embedded
     // newlines/tabs from an endpoint or process title to alter the rows.
-    let s: String = label.chars().filter(|c| !c.is_control()).take(200).collect();
+    let s: String = label
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(200)
+        .collect();
     wide(&s.replace('&', "&&"))
 }
 

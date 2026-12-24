@@ -193,7 +193,13 @@ impl Layout {
             Button(p09::SHOW_TRACKS, l + 12 + inner - 116, 324, 116, 34),
             Button(p09::MODE, r + 12, 132, third, 34),
             Button(p09::MODE_MANUAL, r + 22 + third, 132, third, 34),
-            Button(p09::MODE_CHORDS, r + 32 + 2 * third, 132, inner - 2 * third - 20, 34),
+            Button(
+                p09::MODE_CHORDS,
+                r + 32 + 2 * third,
+                132,
+                inner - 2 * third - 20,
+                34,
+            ),
             Button(p09::VOCAL, r + 12, 180, inner - 110, 34),
             Button(p09::REFRESH, r + 12 + inner - 100, 180, 100, 34),
             Button(p09::MONITOR, r + 12, 228, inner - 124, 34),
@@ -364,7 +370,13 @@ impl Canvas<'_> {
         self.round(34, 104, col, 318, 12, 0x171932);
         self.round(50 + col, 104, col, 318, 12, 0x171932);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
-        self.p09_label(Slot::RouteHeading, "2. Режим, звук и окно игры", 700, CYAN, 0);
+        self.p09_label(
+            Slot::RouteHeading,
+            "2. Режим, звук и окно игры",
+            700,
+            CYAN,
+            0,
+        );
         let settings = p.binding.as_ref().map(|b| b.settings);
         let track = p
             .binding
@@ -456,7 +468,8 @@ impl Canvas<'_> {
                     "Стоп теста"
                 } else {
                     "Тест выхода"
-                }.into(),
+                }
+                .into(),
                 p09::REFRESH => "Обновить".into(),
                 p09::VOICE => format!("Микр.: {voice}"),
                 p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
@@ -473,7 +486,8 @@ impl Canvas<'_> {
                     "Окно выбрано ✓"
                 } else {
                     "Выбрать окно…"
-                }.into(),
+                }
+                .into(),
                 p09::SAVE_TRACK => if p.track_changed() {
                     "Сохранить привязку *"
                 } else {

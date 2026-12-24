@@ -765,7 +765,9 @@ mod studio_workflow_tests {
         for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {
             for dpi in [96, 120, 144, 192, 240] {
                 let l = Layout::new(width, height, dpi);
-                let buttons = (0..7).map(|slot| l.studio_nav_button(slot)).collect::<Vec<_>>();
+                let buttons = (0..7)
+                    .map(|slot| l.studio_nav_button(slot))
+                    .collect::<Vec<_>>();
                 for (i, b) in buttons.iter().enumerate() {
                     assert!(b.1 >= 48 && b.1 + b.3 <= l.w - 48);
                     assert!(b.3 > 0 && b.4 == 34);

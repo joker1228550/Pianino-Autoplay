@@ -1,9 +1,9 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
+mod chooser;
 mod controls;
 mod preview;
-mod chooser;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
@@ -231,10 +231,10 @@ impl Controls {
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
                 ARM_MIDI => true,
-                SHOW_CALIBRATION | MODE | MODE_MANUAL | MODE_CHORDS | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
-                | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
-                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
-                | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
+                SHOW_CALIBRATION | MODE | MODE_MANUAL | MODE_CHORDS | VOCAL | MONITOR | REFRESH
+                | VOICE | INTERACTION | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP
+                | SAVE_PROFILE | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP
+                | SEATING_DOWN | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
                     if !self.access.profile_available() =>
                 {
                     false
@@ -795,13 +795,17 @@ impl Panel {
             self.target = None;
             return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
         }
-        let current = self.target.as_ref().and_then(|old| {
-            rows.iter().position(|row| row.same_window(old))
-        });
+        let current = self
+            .target
+            .as_ref()
+            .and_then(|old| rows.iter().position(|row| row.same_window(old)));
         let labels: Vec<_> = rows.iter().map(Selection::label).collect();
         if let Some(index) = chooser::pick(hwnd, self.page, TARGET, &labels, current)? {
             self.target = Some(rows[index].clone());
-            self.notice("Окно выбрано. Проверьте его название на странице запуска.", false);
+            self.notice(
+                "Окно выбрано. Проверьте его название на странице запуска.",
+                false,
+            );
         }
         Ok(())
     }
@@ -1367,14 +1371,32 @@ impl Panel {
     fn choose_output(&mut self, hwnd: Handle, monitor: bool) -> Result<(), String> {
         if self.outputs.is_none() {
             self.action(hwnd, false, REFRESH)?;
-            self.notice("Обновляем список. Затем нажмите кнопку выбора выхода ещё раз.", false);
+            self.notice(
+                "Обновляем список. Затем нажмите кнопку выбора выхода ещё раз.",
+                false,
+            );
             return Ok(());
         }
         let outputs = self.outputs.as_ref().expect("checked output inventory");
-        let current = if monitor { &self.profile.monitor } else { &self.profile.vocal };
-        let other = if monitor { &self.profile.vocal } else { &self.profile.monitor };
+        let current = if monitor {
+            &self.profile.monitor
+        } else {
+            &self.profile.vocal
+        };
+        let other = if monitor {
+            &self.profile.vocal
+        } else {
+            &self.profile.monitor
+        };
         let mut choices = vec![None];
-        let mut labels = vec![if monitor { "Без локального монитора" } else { "Не выбран" }.into()];
+        let mut labels = vec![
+            if monitor {
+                "Без локального монитора"
+            } else {
+                "Не выбран"
+            }
+            .into(),
+        ];
         for (id, label) in outputs.iter().filter(|(id, _)| other.as_ref() != Some(id)) {
             choices.push(Some(id.clone()));
             labels.push(label.clone());
@@ -1395,11 +1417,14 @@ impl Panel {
             draft.set_vocal(choices[index].clone())?
         };
         self.profile = draft;
-        self.notice(if reset {
-            "Выход изменён · поправка сброшена. Проверьте синхронизацию."
-        } else {
-            "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
-        }, false);
+        self.notice(
+            if reset {
+                "Выход изменён · поправка сброшена. Проверьте синхронизацию."
+            } else {
+                "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
+            },
+            false,
+        );
         Ok(())
     }
 
