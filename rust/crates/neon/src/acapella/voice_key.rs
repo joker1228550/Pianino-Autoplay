@@ -7,6 +7,13 @@ pub struct PhysicalKey(pub u16);
 /// Physical left Alt (Set-1 0x38), distinct from right Alt / AltGr.
 pub const DEFAULT_VOICE_KEY: PhysicalKey = PhysicalKey(0x38);
 
+/// Exactly the physical keys admitted for voice. The menu and validator
+/// share this list; letters, digits, numeric keypad and system keys never appear.
+pub const VOICE_CHOICES: &[u16] = &[
+    0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049,
+    0xe04f, 0xe051, 0xe052,
+];
+
 /// Interaction is separate from voice. Only physical keys already
 /// supported by the runtime ledger; ordinary piano keys may be used
 /// again as notes after seating, never concurrently with interaction.
@@ -68,10 +75,7 @@ impl VoiceKey {
         // Left Alt is the owner's explicit exception. Other modifiers,
         // including right Alt/AltGr and both Shift keys, remain forbidden.
         // F12 is reserved by Windows for debugging.
-        if !matches!(
-            code,
-            0x38 | 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
-        ) {
+        if !VOICE_CHOICES.contains(&code) {
             return Err(KeyError::ReservedOrUnsupported);
         }
         if key == interaction

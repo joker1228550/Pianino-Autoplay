@@ -5,7 +5,7 @@ use super::{
     audio::{MonitorRoute, Route},
     launch::{Config, TRANSPORT_CHOICES, TransportKeys},
     metadata_writer,
-    voice_key::{INTERACTION_CHOICES, PhysicalKey, VoiceKey, interaction_allowed},
+    voice_key::{INTERACTION_CHOICES, PhysicalKey, VOICE_CHOICES, VoiceKey, interaction_allowed},
 };
 use pianino_midi::project_file::sha256;
 use std::{
@@ -111,6 +111,40 @@ pub enum TransportAction {
 }
 
 impl Profile {
+    /// The picker is a read-only projection of the same transactional
+    /// validation used for publication. No invalid choice can mutate the draft.
+    pub fn voice_choices(&self, occupied: &[PhysicalKey]) -> Vec<PhysicalKey> {
+        VOICE_CHOICES
+            .iter()
+            .copied()
+            .map(PhysicalKey)
+            .filter(|&key| self.clone().set_voice(key, occupied).is_ok())
+            .collect()
+    }
+
+    pub fn interaction_choices(&self, occupied: &[PhysicalKey]) -> Vec<PhysicalKey> {
+        INTERACTION_CHOICES
+            .iter()
+            .copied()
+            .map(PhysicalKey)
+            .filter(|&key| self.clone().set_interaction(key, occupied).is_ok())
+            .collect()
+    }
+
+    pub fn command_choices(
+        &self,
+        action: TransportAction,
+        occupied: &[PhysicalKey],
+    ) -> Vec<Option<PhysicalKey>> {
+        TRANSPORT_CHOICES
+            .iter()
+            .copied()
+            .map(|code| Some(PhysicalKey(code)))
+            .chain(std::iter::once(None))
+            .filter(|&key| self.clone().set_command(action, key, occupied).is_ok())
+            .collect()
+    }
+
     /// Keep every other assignment and the fixed voice lead unchanged.
     pub fn set_interaction(
         &mut self,
@@ -782,6 +816,47 @@ mod tests {
             assert!(MonitorRoute::new(Some(invalid), None).is_err());
         }
         assert!(MonitorRoute::new(None, Some("cable")).is_err());
+    }
+
+    #[test]
+    fn chooser_options_are_valid_and_do_not_modify_the_profile() {
+        let profile = Profile::default();
+        let before = profile.clone();
+        let occupied = [PhysicalKey(0xe052)];
+        let voices = profile.voice_choices(&occupied);
+        assert!(voices.contains(&profile.config.voice.physical()));
+        assert!(!voices.contains(&PhysicalKey(0x32))); // M
+        assert!(!voices.contains(&PhysicalKey(0x02))); // 1
+        assert!(!voices.contains(&occupied[0]));
+        for key in voices {
+            let mut draft = profile.clone();
+            draft.set_voice(key, &occupied).unwrap();
+            assert_eq!(draft.config.voice.physical(), key);
+            assert_eq!(draft.commands, profile.commands);
+        }
+        let interactions = profile.interaction_choices(&occupied);
+        assert!(interactions.contains(&profile.config.interaction));
+        assert!(!interactions.contains(&profile.config.voice.physical()));
+        for key in interactions {
+            let mut draft = profile.clone();
+            draft.set_interaction(key, &occupied).unwrap();
+            assert_eq!(draft.config.interaction, key);
+            assert_eq!(draft.commands, profile.commands);
+        }
+        let starts = profile.command_choices(TransportAction::Start, &occupied);
+        assert!(starts.contains(&None));
+        assert!(!starts.contains(&profile.commands.pause));
+        assert!(!starts.contains(&profile.commands.stop));
+        for key in starts {
+            let mut draft = profile.clone();
+            draft.set_command(TransportAction::Start, key, &occupied)
+                .unwrap();
+            assert_eq!(draft.commands.start, key);
+            assert_eq!(draft.commands.pause, profile.commands.pause);
+            assert_eq!(draft.commands.stop, profile.commands.stop);
+            assert_eq!(draft.config, profile.config);
+        }
+        assert_eq!(profile, before);
     }
 
     #[test]

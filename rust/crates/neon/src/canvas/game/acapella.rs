@@ -471,8 +471,8 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::REFRESH => "Обновить".into(),
-                p09::VOICE => format!("Микр.: {voice}"),
-                p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
+                p09::VOICE => format!("Микр.: {voice} ▾"),
+                p09::INTERACTION => format!("Вход: {} ▾", key_label(p.profile.config.interaction)),
                 p09::AUTO_E => if p.profile.config.automatic_interaction {
                     "Автопосадка ✓"
                 } else {

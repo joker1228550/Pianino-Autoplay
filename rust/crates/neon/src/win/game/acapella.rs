@@ -12,7 +12,9 @@ use pianino_neon::acapella::{
     live::{self, Snapshot},
     midi_only::MidiCommands,
     midi_only_live as notes,
-    profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    profile::{
+        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction, command_label, key_label,
+    },
     receipt,
     recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
@@ -1428,25 +1430,80 @@ impl Panel {
         Ok(())
     }
 
-    fn cycle_voice(&mut self) -> Result<(), String> {
-        let keys = [
-            0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049,
-            0xe04f, 0xe051, 0xe052,
-        ];
-        let start = keys
-            .iter()
-            .position(|&k| k == self.profile.config.voice.physical().0)
-            .unwrap_or(0);
-        for i in 1..=keys.len() {
-            if self
-                .profile
-                .set_voice(PhysicalKey(keys[(start + i) % keys.len()]), &[])
-                .is_ok()
-            {
-                return Ok(());
-            }
+    fn choose_voice(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        let choices = self.profile.voice_choices(&[]);
+        if choices.is_empty() {
+            return Err("Нет свободной голосовой клавиши.".into());
         }
-        Err("Нет свободной голосовой клавиши.".into())
+        let current = self.profile.config.voice.physical();
+        let selected = choices.iter().position(|&key| key == current);
+        let index = if ci {
+            // Legacy headless pointer probes cannot drive modal native menus.
+            // Use the next validated choice, without dispatching any key.
+            Some(selected.map_or(0, |i| (i + 1) % choices.len()))
+        } else {
+            let labels: Vec<_> = choices.iter().copied().map(key_label).collect();
+            chooser::pick(hwnd, self.page, VOICE, &labels, selected)?
+        };
+        if let Some(index) = index {
+            self.profile.set_voice(choices[index], &[])?;
+            self.notice(
+                "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                false,
+            );
+        }
+        Ok(())
+    }
+
+    fn choose_interaction(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if ci {
+            self.profile.cycle_interaction(&[])?;
+        } else {
+            let choices = self.profile.interaction_choices(&[]);
+            let selected = choices
+                .iter()
+                .position(|&key| key == self.profile.config.interaction);
+            let labels: Vec<_> = choices.iter().copied().map(key_label).collect();
+            let Some(index) = chooser::pick(hwnd, self.page, INTERACTION, &labels, selected)? else {
+                return Ok(());
+            };
+            self.profile.set_interaction(choices[index], &[])?;
+        }
+        self.notice(
+            "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
+            false,
+        );
+        Ok(())
+    }
+
+    fn choose_command(
+        &mut self,
+        hwnd: Handle,
+        ci: bool,
+        key: usize,
+        action: TransportAction,
+    ) -> Result<(), String> {
+        if ci {
+            self.profile.cycle_command(action, &[])?;
+        } else {
+            let choices = self.profile.command_choices(action, &[]);
+            let current = match action {
+                TransportAction::Start => self.profile.commands.start,
+                TransportAction::Pause => self.profile.commands.pause,
+                TransportAction::Stop => self.profile.commands.stop,
+            };
+            let selected = choices.iter().position(|&choice| choice == current);
+            let labels: Vec<_> = choices.iter().copied().map(command_label).collect();
+            let Some(index) = chooser::pick(hwnd, self.page, key, &labels, selected)? else {
+                return Ok(());
+            };
+            self.profile.set_command(action, choices[index], &[])?;
+        }
+        self.notice(
+            "«Нет» оставляет только кнопку на панели. Сохраните профиль.",
+            false,
+        );
+        Ok(())
     }
 
     fn settings(&mut self) -> Result<&mut Settings, String> {
@@ -1691,8 +1748,7 @@ impl Panel {
                     COMMAND_PAUSE => TransportAction::Pause,
                     _ => TransportAction::Stop,
                 };
-                self.profile.cycle_command(action, &[])?;
-                self.notice("Повторное нажатие меняет клавишу. «Нет» оставляет только кнопку на панели. Сохраните профиль.", false);
+                self.choose_command(hwnd, ci, command, action)?;
             }
             RESET_TIMING => {
                 let defaults = Profile::default();
@@ -1727,20 +1783,8 @@ impl Panel {
                     ))
                 })?;
             }
-            VOICE => {
-                self.cycle_voice()?;
-                self.notice(
-                    "Повторное нажатие меняет клавишу. Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
-                    false,
-                );
-            }
-            INTERACTION => {
-                self.profile.cycle_interaction(&[])?;
-                self.notice(
-                    "Клавиша изменена в черновике. Сверьте назначение в игре и сохраните профиль.",
-                    false,
-                );
-            }
+            VOICE => self.choose_voice(hwnd, ci)?,
+            INTERACTION => self.choose_interaction(hwnd, ci)?,
             AUTO_E => {
                 self.profile.config.automatic_interaction =
                     !self.profile.config.automatic_interaction
