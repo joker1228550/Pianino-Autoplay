@@ -52,6 +52,7 @@ pub fn incompatible_parameters() -> bool {
         "PIANINO_DETTATO_PARTITION_PROBE",
         "PIANINO_DETTATO_GLOBAL_PROBE",
         "PIANINO_DETTATO_PARTITION_REPLAY",
+        "PIANINO_DETTATO_PARTITION_LINEAGE",
         "PIANINO_DETTATO_CONTEXT_TRACE",
     ]
     .into_iter()
@@ -92,6 +93,14 @@ impl StitchTrace {
     fn refuse(&mut self, reason: &'static str) {
         self.refusal.get_or_insert(reason);
         self.owners = Vec::new();
+    }
+
+    pub(super) fn owners(&self) -> Result<&[Origin], &'static str> {
+        if let Some(reason) = self.refusal {
+            Err(reason)
+        } else {
+            Ok(&self.owners)
+        }
     }
 
     pub(super) fn raw_row(&mut self) {
@@ -856,7 +865,10 @@ fn pairing_witness(a: PairingInterval, b: PairingInterval) -> String {
     )
 }
 
-fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'static str> {
+pub(super) fn midi_pairing_preserved(
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<bool, &'static str> {
     Ok(midi_pairing_check(song, stop)? == PairingCheck::Preserved)
 }
 
