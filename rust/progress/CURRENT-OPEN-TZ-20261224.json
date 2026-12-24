@@ -7959,7 +7959,9 @@
     "Both actual local-owner cases 1819/2106 refused due to baseline SMF FIFO pairing ambiguity. Preserve actual serialized events and collect remaining results before any new hypothesis. Focused text scale now 2/2, including independent Linux reader.",
     "Read 29d72893 actual collection native route and exact full Rust/UIA/M0; no UIA Invoke retry, verify focus/destination/confirmation. Read retained manual feedback 51679979179 and fix only actual remaining issues.",
     "T18 V1 exact independent five-archive readback complete; 2416 eligible for further validation only. Read frozen-FIFO v2 1819/2106 actual reports, no promotion without independent held-out and full music gates.",
-    "T34 actual current 50 and 1000 strict both fail, independent Linux reader complete and local 6307 response/1050 cycle readback. No identical rerun until a new causal hypothesis; do not relax threshold or claim leak cause."
+    "T34 actual current 50 and 1000 strict both fail, independent Linux reader complete and local 6307 response/1050 cycle readback. No identical rerun until a new causal hypothesis; do not relax threshold or claim leak cause.",
+    "29d72893 native 4/4 passed; collection CRC, 84 exact command-response hashes, three screenshots, final persisted library verified. Retained manual feedback 64 exact responses and four frames passes (pre-package only). Await exact candidate Rust/UIA/M0 result; no stable promotion.",
+    "Frozen FIFO v2 actual 1819/2106 complete: exact serialized identity and frozen route multisets independently verified; 1819 eligible for further validation, 2106 rejected by existing nonregression gates. Together with prior 2416 v1, two research candidates qualify only on development evidence. Do not select by track ID, promote production defaults, relax gates, or assert independent holdout acceptance."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -11272,7 +11274,72 @@
       ],
       "scope": "Freeze ambiguous original route and inbound/outbound changes; preserve original raw events and actual ordinary serialized MIDI multiset; separate diagnostic policy, original ordinary and v1 guards unchanged.",
       "production_default_changed": false,
-      "full_T18_accepted": false
+      "full_T18_accepted": false,
+      "completed": true,
+      "successful_jobs": 5,
+      "eligible_cases": 1,
+      "local_exact_midi_and_frozen_routes_verified": true,
+      "summary_artifact": {
+        "id": 17806865776,
+        "sha256": "19778c82c20ec46e1f5132138df4d055432a23201a5515bb98d57840036df69f"
+      },
+      "results": [
+        {
+          "track": "1819",
+          "artifact": 17807125972,
+          "sha256": "16eeb15f9c09dc01652edf12617b1da468ec7f39e2e983919c262c7adb4274c6",
+          "notes": 171,
+          "changed": 14,
+          "frozen_routes": 1,
+          "annotation_onset": [
+            0.31024930747922436,
+            0.35457063711911363
+          ],
+          "annotation_offset": [
+            0.13850415512465375,
+            0.15512465373961218
+          ],
+          "merge_pairs": [
+            490,
+            315
+          ],
+          "split_pairs": [
+            323,
+            217
+          ],
+          "eligible_for_further_validation": true
+        },
+        {
+          "track": "2106",
+          "artifact": 17805648550,
+          "sha256": "ee1f15ee6df6a4140cf122dbe38e7489b92ebc88ec0e7bdebadb7937ac9da1e4",
+          "notes": 197,
+          "changed": 25,
+          "frozen_routes": 2,
+          "annotation_onset": [
+            0.395,
+            0.465
+          ],
+          "annotation_offset": [
+            0.295,
+            0.355
+          ],
+          "merge_pairs": [
+            3363,
+            1859
+          ],
+          "split_pairs": [
+            174,
+            332
+          ],
+          "upstream_onset": [
+            0.9207161125319694,
+            0.9156010230179028
+          ],
+          "eligible_for_further_validation": false
+        }
+      ],
+      "heldout_confirmed": false
     },
     "collections_accessibility_20261225": {
       "initial": "20c8af488733b1ec53772f957d7e45ea4af33e64",
@@ -11302,7 +11369,25 @@
       },
       "fix": "Focus must not mutate destination or invalidate the target before Invoke; Enter selects different focused row before Open; owner barriers wait without retry. Causal hypothesis until native rerun.",
       "latest_run": 51679895019,
-      "full_collections_accepted": false
+      "full_collections_accepted": false,
+      "native_latest_success": 4,
+      "native_latest_total": 4,
+      "collection_route_success": true,
+      "local_artifact": {
+        "id": 17806801308,
+        "sha256": "52321b799a479e2786bb1cd631a5e66ac751c57ef67fb6073123c5e3ce340b57",
+        "exe_sha256": "f5be709f2c71b4ef87845c37550f43e4b5646df304faef2c734741612a5fbe8b",
+        "response_hashes": 84,
+        "frame_hashes": 3,
+        "final_library_sha256": "301cb9e648de7f696146821255f8a162389c45598897e9f22d2f2d748a54faf9",
+        "crc_verified": true,
+        "clean_exits": 1,
+        "collections_accessibility_verified": true,
+        "stale_delete_rejected": true,
+        "physical_input": false,
+        "user_acceptance": false
+      },
+      "fix_verification": "Actual collection route passes on 29d72893; retained focus/destination correction verified with real owner navigation and stale-delete refusal. Full collections acceptance still open."
     },
     "manual_feedback_selectors_20261225": {
       "commit": "3749ba177deebecd73d5b4a58edad0704534772f",
@@ -11317,7 +11402,23 @@
       },
       "focused_run": 51679979179,
       "scope": "Native actual selectors, no fixture target capability, actual voice/start selection, no legacy CI cycling. Focused development binary is not Portable.",
-      "full_manual_portable_accepted": false
+      "full_manual_portable_accepted": false,
+      "focused_success": true,
+      "focused_artifact": {
+        "id": 17805708897,
+        "sha256": "7b8221b0940111a51786d2f49721f7c24779673519421356929f2df3d09f7e93",
+        "local_crc_verified": true,
+        "local_exact_response_hashes": 64,
+        "local_exact_frame_hashes": 4,
+        "clean_exits": 1,
+        "modeless_selectors_verified": true,
+        "physical_audio": false,
+        "physical_game": false,
+        "physical_input": false,
+        "portable_sha256": null
+      },
+      "additional_native_run": 51679979074,
+      "additional_native_success": true
     }
   },
   "t34_b9_retained": {
