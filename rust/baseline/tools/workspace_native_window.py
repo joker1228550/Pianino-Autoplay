@@ -128,6 +128,16 @@ class Proof(NativeProof):
         self.resize(1280, 720)
         self.snapshot("1280 workspace reflow", lambda n: all("workspace."+p in n for p in PAGES+ACTIONS))
         self.capture("workspace-studio-1280.png")
+        self.resize(880, 520)
+        compact = self.snapshot("minimum supported workspace keeps navigation and game routes", lambda n:
+            all("workspace."+p in n for p in PAGES+ACTIONS) and
+            all("studio.compact."+p in n for p in ("all", "favorites", "search", "queue")))
+        for ident in ("workspace.help", "workspace.play-game", "studio.compact.search"):
+            x, y, w, h = compact[ident]["bounds"]
+            require(w > 0 and h > 0, "missing compact target")
+            result = self.client.call("compact hit "+ident, "point", x=x+w/2, y=y+h/2)
+            require(result["result"]["automation_id"] == ident, "compact hit target differs")
+        self.capture("workspace-studio-880.png")
         self.resize(1440, 810)
         self.invoke("workspace.midi")
         self.snapshot("MIDI catalog route", lambda n:

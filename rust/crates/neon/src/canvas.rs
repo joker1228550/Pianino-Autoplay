@@ -197,16 +197,23 @@ impl Layout {
     pub(crate) fn workspace(w: i32, h: i32, dpi: u32) -> Self {
         // Keep at least the original 850×500 logical workspace and enough
         // vertical space for all eleven labelled navigation rows.
-        if w < 1040 || h < 660 {
+        if w < 850 || h < 500 {
             let mut layout = Self::new(w, h, dpi);
             layout.modern = true;
             return layout;
         }
+        // Keep labelled navigation at the supported minimum client size.
+        // Reflow in logical units before rendering into physical pixels.
+        let (rail, min_height) = if w < 1040 || h < 660 {
+            (164.0, 620.0)
+        } else {
+            (188.0, 660.0)
+        };
         let scale = (dpi as f32 / 96.0)
-            .min(w as f32 / 1038.0)
-            .min(h as f32 / 660.0)
+            .min(w as f32 / (850.0 + rail))
+            .min(h as f32 / min_height)
             .max(0.25);
-        let side = (188.0 * scale).round() as i32;
+        let side = (rail * scale).round() as i32;
         let mut layout = Self::new(w - side, h, dpi);
         layout.modern = true;
         layout.sidebar_px = side;
