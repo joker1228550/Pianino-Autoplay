@@ -180,7 +180,7 @@ pub(crate) fn displays(fallback_dpi: u32) -> Vec<Display> {
         }
         1
     }
-    let mut state = (Vec::new(), fallback_dpi);
+    let mut state: (Vec<Display>, u32) = (Vec::new(), fallback_dpi);
     // SAFETY: the callback is synchronous and does not retain the state.
     unsafe {
         EnumDisplayMonitors(
