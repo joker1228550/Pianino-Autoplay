@@ -1,0 +1,62 @@
+name: Pianino T15/T17/T34 exact library authority digest timing
+on:
+  push:
+    branches: ['verification/library-semantic-digest-ab-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_INCREMENTAL: '0'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Exact formatting and real library state oracle
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon semantic_digest | tee "$RUNNER_TEMP/digest-contracts.log"
+          grep -F 'streamed_semantic_digest_is_exact_at_all_block_boundaries_and_library_limit ... ok' "$RUNNER_TEMP/digest-contracts.log"
+          grep -F 'visible_semantic_digest_tracks_exact_order_scope_and_empty_view ... ok' "$RUNNER_TEMP/digest-contracts.log"
+      - name: Alternate original and streaming digest arms, exact outputs on every iteration
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_semantic_authority_digest_10000 -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/digest-ab.log"
+          grep -E 'PN_SEMANTIC_DIGEST_AB rows=10000 marks=1 pairs=7 iterations=128 old_ns=[0-9]+ new_ns=[0-9]+ old_payload_bytes=160008 new_block_bytes=64 exact=true' "$RUNNER_TEMP/digest-ab.log"
+          grep -E 'PN_SEMANTIC_DIGEST_AB rows=10000 marks=10000 pairs=7 iterations=128 old_ns=[0-9]+ new_ns=[0-9]+ old_payload_bytes=240000 new_block_bytes=64 exact=true' "$RUNNER_TEMP/digest-ab.log"
+          cargo clippy --frozen -p pianino-neon --bin pianino-neon --tests -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: library-semantic-digest-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/digest-contracts.log
+            ${{ runner.temp }}/digest-ab.log
+          retention-days: 14

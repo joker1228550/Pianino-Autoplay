@@ -1,0 +1,3 @@
+# T15/T17/T34 paired authority digest performance
+
+New measurement uses the exact old selected/visible ID byte vectors and new streaming function from the candidate, 10,000 actual collection entries, one selected and all selected cases, seven alternating A/B pairs of 128 computations per arm, comparing the full SHA-256 outputs on every iteration. Both Windows and Linux release tests and Clippy. Reports elapsed component time, not CPU time or whole-app memory. Exact old transient logical payload is 160,008 or 240,000 bytes; new staging block is 64 bytes plus existing incremental SHA state. No performance benefit assumed and no acceptance threshold changed. This independent research branch has no new product behavior or release authority.

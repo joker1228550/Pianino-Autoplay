@@ -892,3 +892,80 @@ fn visible_semantic_digest_tracks_exact_order_scope_and_empty_view() {
     oracle(&view, &lib);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+#[ignore = "explicit paired timing of actual 10000-row authority digests"]
+fn measured_semantic_authority_digest_10000() {
+    use pianino_midi::project_file::sha256;
+    use std::{hint::black_box, time::Instant};
+
+    let dir = std::env::temp_dir().join(format!("pn-view-digest-ab-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        (1..=10_000u64)
+            .map(|id| {
+                let mut digest = [0; 32];
+                digest[..8].copy_from_slice(&id.to_le_bytes());
+                (dir.join(format!("Композиция-{id:05}.mid")), digest)
+            })
+            .collect(),
+    )
+    .unwrap();
+    let mut view = View::default();
+    view.rebuild(&lib, None);
+    assert_eq!(view.visible_ids(&lib).len(), 10_000);
+    let old = |view: &View| {
+        let selected_bytes: Vec<_> = view
+            .marked
+            .iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        let visible_bytes: Vec<_> = view
+            .visible_ids(&lib)
+            .into_iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        (sha256(&selected_bytes), sha256(&visible_bytes))
+    };
+    let new = |view: &View| {
+        (
+            digest_ids(view.marked.iter().copied()),
+            view.visible_digest(&lib),
+        )
+    };
+    for selected in [1usize, 10_000] {
+        view.select(&lib, 0, false, false);
+        if selected > 1 {
+            view.toggle_all(&lib);
+        }
+        assert_eq!(view.marked.len(), selected);
+        let expected = old(&view);
+        assert_eq!(new(&view), expected);
+        let mut times = [Vec::new(), Vec::new()];
+        for pair in 0..7 {
+            for arm in [pair % 2, 1 - pair % 2] {
+                let start = Instant::now();
+                for _ in 0..128 {
+                    let actual = if arm == 0 {
+                        old(black_box(&view))
+                    } else {
+                        new(black_box(&view))
+                    };
+                    assert_eq!(black_box(actual), expected);
+                }
+                times[arm].push(start.elapsed().as_nanos());
+            }
+        }
+        for arm in &mut times {
+            arm.sort_unstable();
+        }
+        println!(
+            "PN_SEMANTIC_DIGEST_AB rows=10000 marks={selected} pairs=7 iterations=128 old_ns={} new_ns={} old_payload_bytes={} new_block_bytes=64 exact=true",
+            times[0][3],
+            times[1][3],
+            selected * 8 + 160_000,
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
