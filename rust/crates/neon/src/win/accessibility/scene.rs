@@ -294,9 +294,7 @@ impl Builder<'_> {
             .as_deref()
             .unwrap_or(match self.app.state {
                 Phase::Ready => "Готово",
-                Phase::Playing if self.app.player.repeat_snapshot().armed => {
-                    "Повтор прослушивания"
-                }
+                Phase::Playing if self.app.player.repeat_snapshot().armed => "Повтор прослушивания",
                 Phase::Playing => "Воспроизведение",
                 Phase::Paused if self.app.player.repeat_snapshot().armed => {
                     "Повтор прослушивания на паузе"
@@ -483,7 +481,11 @@ impl Builder<'_> {
                         .map_or("Не применимо", |value| value.label());
                     format!(
                         "Открытая редакция. Перенос мелодических дорожек: {octave}{}",
-                        if self.app.book.dirty() { " (черновик)" } else { "" }
+                        if self.app.book.dirty() {
+                            " (черновик)"
+                        } else {
+                            ""
+                        }
                     )
                 } else {
                     "Открыта предыдущая редакция; доступно обновление".into()

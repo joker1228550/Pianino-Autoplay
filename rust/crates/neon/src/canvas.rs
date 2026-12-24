@@ -1006,7 +1006,9 @@ impl Canvas<'_> {
             )
         } else if self.layout.modern() {
             let octave = crate::notes::tracks::actual_octave(&app.book.project)
-                .map_or("Перенос не определён", |value| value.label());
+                .map_or("Перенос не определён", |value| {
+                    value.label()
+                });
             if app.book.dirty() {
                 format!("{octave}  ·  Сохраните в «Ноты»")
             } else {
