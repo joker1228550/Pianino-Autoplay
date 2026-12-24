@@ -1376,6 +1376,12 @@ impl Library {
                     if path != old.path && !source_matches(old) {
                         return Err(BUNDLED.into());
                     }
+                    if paths
+                        .insert(path_key(&old.path)?, digest)
+                        .is_some_and(|other| other != digest)
+                    {
+                        return Err(CHANGED.into());
+                    }
                     (*old).clone()
                 } else {
                     Song {

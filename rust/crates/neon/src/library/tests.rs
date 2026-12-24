@@ -1896,12 +1896,19 @@ fn streaming_source_verification_refuses_prefixes_growth_and_mid_read_cancellati
     let bytes: Vec<_> = (0..SOURCE_BLOCK * 3 + 17)
         .map(|i| (i % 251) as u8)
         .collect();
-    for size in [0, 1, 55, 56, 63, 64, SOURCE_BLOCK - 1, SOURCE_BLOCK, bytes.len()] {
+    for size in [
+        0,
+        1,
+        55,
+        56,
+        63,
+        64,
+        SOURCE_BLOCK - 1,
+        SOURCE_BLOCK,
+        bytes.len(),
+    ] {
         let data = &bytes[..size];
-        assert_eq!(
-            hash_source(data, size as u64, None).unwrap(),
-            sha256(data)
-        );
+        assert_eq!(hash_source(data, size as u64, None).unwrap(), sha256(data));
         assert!(hash_source(data, size as u64 + 1, None).is_err());
         if size != 0 {
             assert!(hash_source(data, size as u64 - 1, None).is_err());
@@ -2009,8 +2016,38 @@ fn ordinary_group_import_cannot_detach_archive_assets_or_partially_publish() {
         assert_eq!(fs::read(&copy).unwrap(), bytes);
         assert!(!path.exists());
     }
+    // The old bundle path might meanwhile be occupied by another row.
+    // Even if its bytes return to the original digest, neither identity
+    // can silently displace the other in the active index.
+    let other = snapshot("w");
+    fs::write(&path, &other).unwrap();
+    lib.add(vec![(path.clone(), sha256(&other))]).unwrap();
+    fs::write(&path, &bytes).unwrap();
+    let before = lib.index.clone();
+    assert_eq!(
+        lib.add(vec![(copy.clone(), digest)]).unwrap_err(),
+        CHANGED
+    );
+    assert_eq!(lib.index, before);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, before);
+    // Removing the other row would replace the current undo group.
+    // Use a separate fixture for the successful restoration below.
+    fs::remove_dir_all(&dir).unwrap();
+
+    let dir = temp("bundle-folder-restore");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let folder = dir.join("pn-import-owned");
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(format!("{name}.pianino"));
+    let copy = dir.join("copy.pianino");
+    fs::write(&path, &bytes).unwrap();
+    fs::write(&copy, &bytes).unwrap();
+    lib.add(vec![(path.clone(), digest)]).unwrap();
+    let set = lib.create_set("Подборка", &[1]).unwrap();
+    lib.remove(&[1]).unwrap();
     // Reinstalling the original file enables ordinary restoration, with
     // the same ID and its original set. No replacement path is written.
+    fs::remove_file(&path).unwrap();
     fs::write(&path, &bytes).unwrap();
     assert_eq!(lib.add(vec![(copy, digest)]).unwrap(), 1);
     assert_eq!(lib.songs()[0].path, path);
