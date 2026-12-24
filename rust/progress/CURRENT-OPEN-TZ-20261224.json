@@ -4661,6 +4661,50 @@
         }
       ],
       "status": "Seven exact combined gates triggered after correcting branch/path trigger; admission open."
+    },
+    {
+      "branch": "verification/dettato-tracklet-head-split-20261224",
+      "commit": "59fbba6308a895598b737bc86c3dff68f0d37be0",
+      "initial_commit": "60f7b2a3e96e8f59a051486c593370e5e51b23db",
+      "initial_run": 51570643594,
+      "runs": [
+        {
+          "id": 51570798387,
+          "name": "Pianino T18 pre-global tracklet head split on fixed real development windows",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "scope": "Research-only pre-global tracklet intersection preserving learned head and blended agreement; two actual failed fragments and one fixed solo control",
+      "status": "Actual retained four failed-case artifacts downloaded, hashes and local stage/naming counts read; new candidate implemented, initial format failure corrected, no new musical benefit or acceptance yet.",
+      "observed_stages": {
+        "1819_second": [
+          21,
+          5,
+          1,
+          1
+        ],
+        "2106_second": [
+          11,
+          3,
+          1,
+          1
+        ],
+        "2382_first": [
+          8,
+          2,
+          2,
+          2
+        ],
+        "2416_second": [
+          13,
+          4,
+          1,
+          1
+        ]
+      },
+      "eligible_requires_actual_split_and_changed_output": true,
+      "full_T18_accepted": false
     }
   ],
   "blockers": [
@@ -6592,6 +6636,50 @@
         }
       ],
       "status": "Seven exact combined gates triggered after correcting branch/path trigger; admission open."
+    },
+    "tracklet_head_split": {
+      "branch": "verification/dettato-tracklet-head-split-20261224",
+      "commit": "59fbba6308a895598b737bc86c3dff68f0d37be0",
+      "initial_commit": "60f7b2a3e96e8f59a051486c593370e5e51b23db",
+      "initial_run": 51570643594,
+      "runs": [
+        {
+          "id": 51570798387,
+          "name": "Pianino T18 pre-global tracklet head split on fixed real development windows",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "scope": "Research-only pre-global tracklet intersection preserving learned head and blended agreement; two actual failed fragments and one fixed solo control",
+      "status": "Actual retained four failed-case artifacts downloaded, hashes and local stage/naming counts read; new candidate implemented, initial format failure corrected, no new musical benefit or acceptance yet.",
+      "observed_stages": {
+        "1819_second": [
+          21,
+          5,
+          1,
+          1
+        ],
+        "2106_second": [
+          11,
+          3,
+          1,
+          1
+        ],
+        "2382_first": [
+          8,
+          2,
+          2,
+          2
+        ],
+        "2416_second": [
+          13,
+          4,
+          1,
+          1
+        ]
+      },
+      "eligible_requires_actual_split_and_changed_output": true,
+      "full_T18_accepted": false
     }
   },
   "t34_b9_retained": {
