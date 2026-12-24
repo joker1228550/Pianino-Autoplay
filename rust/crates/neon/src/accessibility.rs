@@ -426,18 +426,16 @@ fn persistent_common(node: &Node) -> bool {
             && node.role == Role::Button
             && node.invoke;
     }
-    if !node
+    if node
         .identity
         .strip_prefix(WORKSPACE_TRANSPORT_PREFIX)
         .and_then(|value| value.parse::<u64>().ok())
-        .is_some_and(|id| id != 0)
+        .is_none_or(|id| id == 0)
     {
         return false;
     }
     match node.id.as_str() {
-        "studio.play" | "studio.pause" | "studio.stop" => {
-            node.role == Role::Button && node.invoke
-        }
+        "studio.play" | "studio.pause" | "studio.stop" => node.role == Role::Button && node.invoke,
         "studio.volume" | "studio.seek" => {
             node.role == Role::Slider && node.range.is_some() && !node.invoke
         }
@@ -830,7 +828,8 @@ mod tests {
         assert!(p.resolve(&seek).is_none());
         assert_eq!(p.ticket("workspace.notifications"), Some(notice.clone()));
         let second_seek = p.ticket("studio.seek").unwrap();
-        next.nodes.retain(|n| n.id != "studio.seek" && n.id != "workspace.notifications");
+        next.nodes
+            .retain(|n| n.id != "studio.seek" && n.id != "workspace.notifications");
         assert!(p.publish(next));
         assert!(p.resolve(&second_seek).is_none());
         assert!(p.resolve(&notice).is_none());

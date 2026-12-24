@@ -307,7 +307,10 @@ impl Builder<'_> {
             && common_authority(self.app)
             && let Some(owner) = workspace::transport_owner(self.app)
         {
-            format!("{}{owner}", crate::accessibility::WORKSPACE_TRANSPORT_PREFIX)
+            format!(
+                "{}{owner}",
+                crate::accessibility::WORKSPACE_TRANSPORT_PREFIX
+            )
         } else {
             String::new()
         };
@@ -1336,8 +1339,7 @@ impl Builder<'_> {
 fn common_authority(app: &App) -> bool {
     // Exact same-binary comparison is exclusively an isolated CI mode.
     !app.ci
-        || std::env::var_os("PIANINO_WORKSPACE_COMMON_AUTHORITY_REFERENCE")
-            .is_none_or(|v| v != "1")
+        || std::env::var_os("PIANINO_WORKSPACE_COMMON_AUTHORITY_REFERENCE").is_none_or(|v| v != "1")
 }
 
 pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
