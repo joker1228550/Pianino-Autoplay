@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.dettato.frozen-transition-readback.v1",
+  "source_commit": "6207d374b9c50ae517c7c271e0cdbd17da56d184",
+  "run": 51664317024,
+  "reader": "mido FIFO per native track, exact tick/pitch/drum/velocity identity, mutually unique reference onset within 50ms",
+  "reference_is_annotation": false,
+  "full_T18_accepted": false,
+  "heldout_confirmed": false,
+  "production_default_changed": false,
+  "cases": [
+    {
+      "track": "1819",
+      "artifact": 17800481725,
+      "archive_sha256": "56cfbcf057490520319b0ccbc94c7d219bc457254bdc92a638b6254c410c9efb",
+      "notes": 171,
+      "changed": 35,
+      "transitions": [
+        {
+          "old": 71,
+          "new": 60,
+          "count": 7,
+          "attribution": {
+            "parity_gained": 7
+          }
+        },
+        {
+          "old": 71,
+          "new": 68,
+          "count": 20,
+          "attribution": {
+            "parity_lost": 13,
+            "other_label": 7
+          }
+        },
+        {
+          "old": 71,
+          "new": 70,
+          "count": 8,
+          "attribution": {
+            "parity_gained": 8
+          }
+        }
+      ],
+      "attribution": {
+        "parity_gained": 15,
+        "parity_lost": 13,
+        "other_label": 7
+      }
+    },
+    {
+      "track": "2106",
+      "artifact": 17799988415,
+      "archive_sha256": "fa48ca750d381296413f496e9fad91b5271c43cc6235834e9a3d7260e2bcab11",
+      "notes": 197,
+      "changed": 39,
+      "transitions": [
+        {
+          "old": 40,
+          "new": 41,
+          "count": 27,
+          "attribution": {
+            "parity_lost": 26,
+            "other_label": 1
+          }
+        },
+        {
+          "old": 40,
+          "new": 42,
+          "count": 12,
+          "attribution": {
+            "parity_gained": 12
+          }
+        }
+      ],
+      "attribution": {
+        "parity_lost": 26,
+        "other_label": 1,
+        "parity_gained": 12
+      }
+    },
+    {
+      "track": "2303",
+      "artifact": 17799819517,
+      "archive_sha256": "d0ea6c9bb1eaca556281a241783c2facef4d27b994465b92c75307ee770c770b",
+      "notes": 173,
+      "changed": 0,
+      "transitions": [],
+      "attribution": {}
+    },
+    {
+      "track": "2382",
+      "artifact": 17800457170,
+      "archive_sha256": "737bc9fc33c4cbb8a9298df666edf093b3bf9c81aac4fedfdd5c59ab90d0672f",
+      "notes": 414,
+      "changed": 61,
+      "transitions": [
+        {
+          "old": 42,
+          "new": 41,
+          "count": 61,
+          "attribution": {
+            "no_reference": 2,
+            "parity_gained": 59
+          }
+        }
+      ],
+      "attribution": {
+        "no_reference": 2,
+        "parity_gained": 59
+      }
+    },
+    {
+      "track": "2416",
+      "artifact": 17800826673,
+      "archive_sha256": "21673af7487ea2406183881138a6dacb8ba5bae71196d14eb33a9f3295ee8632",
+      "notes": 212,
+      "changed": 0,
+      "transitions": [],
+      "attribution": {}
+    }
+  ]
+}
