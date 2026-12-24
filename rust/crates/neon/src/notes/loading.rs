@@ -116,6 +116,32 @@ pub(crate) fn read(path: &Path, library: bool, cancel: &AtomicBool) -> Result<Lo
     Ok(Loaded { input, digest })
 }
 
+/// Validate on the reader lane. Saved projects use a checksum of the
+/// authenticated payload as their edit token, while the library binds the
+/// SHA-256 of the whole file including its checksum. Never conflate them.
+pub(crate) fn registration_read(
+    path: &Path,
+    revision: Option<[u8; 32]>,
+    captured: &pianino_midi::Project,
+    cancel: &AtomicBool,
+) -> Result<[u8; 32], String> {
+    let loaded = read(path, true, cancel)?;
+    let exact = match &loaded.input {
+        Input::Score(book) if book.pending_kind().is_none() && book.text.is_none() => {
+            match revision {
+                Some(token) => book.disk == Some(token),
+                None => book.disk.is_none() && loaded.digest == sha256(captured.bytes()),
+            }
+        }
+        _ => false,
+    };
+    check(cancel)?;
+    if !exact {
+        return Err("Файл или открытая редакция изменились. Повторите добавление.".into());
+    }
+    Ok(loaded.digest)
+}
+
 pub(crate) struct Task<T> {
     cancel: Arc<AtomicBool>,
     worker: Option<JoinHandle<Result<T, String>>>,
@@ -221,6 +247,35 @@ mod tests {
         assert_eq!(book.project.bytes(), bytes);
         assert_eq!(book.project.ids(), expected.ids());
         assert_eq!(book.project.song(), expected.song());
+    }
+
+    #[test]
+    fn registration_distinguishes_saved_revision_from_whole_file_digest() {
+        let bytes = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let original = Fixture::new("mid", bytes);
+        let mut book = super::super::Book::read(&original.0, bytes).unwrap();
+        let cancel = AtomicBool::new(false);
+        assert_eq!(
+            registration_read(&original.0, None, &book.project, &cancel).unwrap(),
+            sha256(bytes)
+        );
+        let saved = Fixture(original.0.with_extension("pianino"));
+        book.save().unwrap();
+        let (path, revision) = book.registration_source(&original.0).unwrap();
+        assert_eq!(path, saved.0);
+        let disk = fs::read(path).unwrap();
+        let digest = registration_read(path, revision, &book.project, &cancel).unwrap();
+        assert_eq!(digest, sha256(&disk));
+        assert_ne!(Some(digest), revision);
+        let reopened = super::super::Book::read(path, &disk).unwrap();
+        assert_eq!(reopened.registration_source(path).unwrap().1, revision);
+        assert!(registration_read(path, Some(digest), &book.project, &cancel).is_err());
+        assert!(registration_read(path, None, &book.project, &cancel).is_err());
+        let other = Fixture::new("mid", include_bytes!("../../../../fixtures/p06-dusk.mid"));
+        assert!(registration_read(&other.0, None, &book.project, &cancel).is_err());
+        assert!(registration_read(path, revision, &book.project, &AtomicBool::new(true)).is_err());
+        assert_eq!(fs::read(&original.0).unwrap(), bytes);
+        assert_eq!(fs::read(&saved.0).unwrap(), disk);
     }
 
     #[test]

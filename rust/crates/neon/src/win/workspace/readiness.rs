@@ -256,7 +256,7 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
 
 pub(crate) fn help(app: &App, action: StudioAction) -> String {
     if action == StudioAction::Register && !music::quick::registration_available(app) {
-        return "Откройте неизменённый MIDI или сохранённый проект; библиотека должна быть доступна.".into();
+        return "Сохраните правки в проекте .pianino или откройте неизменённый MIDI; библиотека должна быть доступна.".into();
     }
     if action == StudioAction::VocalFile && app.music_link.is_none() {
         return "Сначала добавьте и откройте композицию из библиотеки. MIDI без вокала доступно отдельно.".into();

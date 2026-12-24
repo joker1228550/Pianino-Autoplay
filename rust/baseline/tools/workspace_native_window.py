@@ -260,8 +260,21 @@ class Proof(NativeProof):
             n.get("studio.save", {}).get("enabled") is False and
             n.get("workspace.vocal", {}).get("enabled"))
         saved = target.read_bytes()
-        require(source.read_bytes() == midi and settings.read_bytes() == b"PNMIMP1\0\0\x02",
-                "octave observation altered source or next-import settings")
+        self.snapshot("saved arrangement can be registered without reopening", lambda n:
+            n.get("workspace.register-current", {}).get("enabled") and self.metric(286) == 0)
+        self.invoke("workspace.register-current")
+        self.snapshot("saved project gets exact library identity, not the original MIDI", lambda n:
+            self.metric(286) > 0 and self.metric(791) == 1 and
+            self.metric(71) == 48 and n.get("workspace.vocal-file", {}).get("enabled"))
+        registered_id = self.metric(286)
+        index = work / "Music/music.pnlib"
+        registered = index.read_bytes()
+        require(sha256(saved).digest() in registered and sha256(midi).digest() not in registered,
+                "library identity is not the entire saved project")
+        self.capture("workspace-registered-saved-octave.png")
+        require(target.read_bytes() == saved and source.read_bytes() == midi and
+                settings.read_bytes() == b"PNMIMP1\0\0\x02",
+                "saved project registration modified input or settings")
         self.close()
         original_midi = self.midi
         self.midi = target
@@ -278,6 +291,12 @@ class Proof(NativeProof):
             n.get("workspace.vocal", {}).get("enabled"))
         require(target.read_bytes() == saved and source.read_bytes() == midi,
                 "reopen modified saved arrangement or source")
+        self.invoke("workspace.register-current")
+        self.snapshot("reopened saved project reuses its exact registered ID", lambda n:
+            self.metric(286) == registered_id and self.metric(791) == 1 and
+            self.metric(71) == 48 and n.get("workspace.vocal-file", {}).get("enabled"))
+        require(index.read_bytes() == registered and target.read_bytes() == saved and
+                source.read_bytes() == midi, "repeat registration rewrote an unchanged edition")
         self.close()
         self.extra_environment.pop("PIANINO_DROP_DIR")
         self.extra_environment.pop("PIANINO_MIDI_IMPORT_PROFILE")

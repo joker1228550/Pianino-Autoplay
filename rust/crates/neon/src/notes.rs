@@ -139,13 +139,10 @@ fn registration_pins_original_midi_and_refuses_home_or_relative_paths() {
     let path = std::env::temp_dir().join("pianino-registration.mid");
     let bytes = include_bytes!("../../../fixtures/neon-etude.mid");
     let book = Book::read(&path, bytes).unwrap();
+    assert_eq!(book.registration_source(&path), Some((path.as_path(), None)));
+    assert_eq!(book.registration_source(Path::new("relative.mid")), None);
     assert_eq!(
-        book.registration_digest(&path),
-        Some(project_file::sha256(bytes))
-    );
-    assert_eq!(book.registration_digest(Path::new("relative.mid")), None);
-    assert_eq!(
-        Book::empty_home(&path).unwrap().registration_digest(&path),
+        Book::empty_home(&path).unwrap().registration_source(&path),
         None
     );
 }
@@ -165,28 +162,35 @@ impl Book {
         self.home
     }
 
-    /// Only a clean, exactly opened edition can be registered without
-    /// reopening or replacing the current arrangement.
+    /// Registration names the saved project when it exists, not the raw
+    /// MIDI that was originally opened. The optional token is the internal
+    /// project revision, NOT the SHA-256 of the complete on-disk file.
     #[cfg(any(windows, test))]
-    pub(crate) fn registration_available(&self, opened: &Path) -> bool {
-        !self.home
-            && !self.dirty()
-            && opened.is_absolute()
-            && loading::supported(opened)
-            && if self.disk.is_some() {
-                self.saved && self.path == opened
-            } else {
-                self.path == opened.with_extension("pianino")
-                    && self.root().bytes().starts_with(b"MThd")
-            }
-    }
-
-    #[cfg(any(windows, test))]
-    pub(crate) fn registration_digest(&self, opened: &Path) -> Option<[u8; 32]> {
-        self.registration_available(opened).then(|| {
-            self.disk
-                .unwrap_or_else(|| project_file::sha256(self.root().bytes()))
-        })
+    pub(crate) fn registration_source<'a>(
+        &'a self,
+        opened: &'a Path,
+    ) -> Option<(&'a Path, Option<[u8; 32]>)> {
+        if self.home
+            || self.dirty()
+            || self.open
+            || self.text.is_some()
+            || self.pending_kind().is_some()
+            || !opened.is_absolute()
+        {
+            return None;
+        }
+        if let Some(revision) = self.disk {
+            (self.saved
+                && self.path.is_absolute()
+                && loading::supported(&self.path)
+                && (self.path == opened || self.path == opened.with_extension("pianino")))
+                .then_some((self.path.as_path(), Some(revision)))
+        } else {
+            (loading::supported(opened)
+                && self.path == opened.with_extension("pianino")
+                && self.root().bytes().starts_with(b"MThd"))
+                .then_some((opened, None))
+        }
     }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         Self::plain_mode(path, bytes, false)

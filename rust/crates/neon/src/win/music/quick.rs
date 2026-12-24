@@ -72,7 +72,9 @@ type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
 
 struct Registration {
     path: PathBuf,
-    digest: [u8; 32],
+    opened_path: PathBuf,
+    revision: Option<[u8; 32]>,
+    project: pianino_midi::Project,
     library_path: PathBuf,
     library_revision: Option<[u8; 32]>,
     document_generation: u64,
@@ -82,9 +84,12 @@ impl Registration {
     fn capture(app: &App) -> Option<Self> {
         let library = app.quick_music.library()?;
         let (library_path, library_revision) = library.view_stamp();
+        let (path, revision) = app.book.registration_source(&app.midi.path)?;
         Some(Self {
-            path: app.midi.path.clone(),
-            digest: app.book.registration_digest(&app.midi.path)?,
+            path: path.to_owned(),
+            opened_path: app.midi.path.clone(),
+            revision,
+            project: app.book.project.clone(),
             library_path: library_path.to_owned(),
             library_revision,
             document_generation: app.loading.generation(),
@@ -98,8 +103,10 @@ impl Registration {
             && app.loading.generation() == self.document_generation
             && !app.player.read().0.busy()
             && !app.state.busy()
-            && app.midi.path == self.path
-            && app.book.registration_digest(&app.midi.path) == Some(self.digest)
+            && app.midi.path == self.opened_path
+            && app.book.project.shares_snapshot(&self.project)
+            && app.book.registration_source(&app.midi.path)
+                == Some((self.path.as_path(), self.revision))
             && app.quick_music.library().is_some_and(|library| {
                 library.view_stamp() == (self.library_path.as_path(), self.library_revision)
             })
@@ -570,7 +577,7 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
 pub(in crate::win) fn registration_available(app: &App) -> bool {
     app.music_link.is_none()
         && app.quick_music.library.is_some()
-        && app.book.registration_available(&app.midi.path)
+        && app.book.registration_source(&app.midi.path).is_some()
 }
 
 pub(in crate::win) fn register_current(hwnd: Handle, app: &mut App) -> Result<(), String> {
@@ -583,7 +590,13 @@ pub(in crate::win) fn register_current(hwnd: Handle, app: &mut App) -> Result<()
         return Err("Откройте неизменённый MIDI или сохранённый проект.".into());
     }
     let pin = Registration::capture(app).ok_or("Не удалось проверить текущую редакцию")?;
-    start_import_paths(hwnd, app, vec![pin.path.clone()])?;
+    let path = pin.path.clone();
+    let revision = pin.revision;
+    let project = pin.project.clone();
+    start_import_job(hwnd, app, move |cancel| {
+        let digest = crate::notes::loading::registration_read(&path, revision, &project, cancel)?;
+        Ok(vec![(path, digest)])
+    })?;
     app.quick_music.registration = Some(pin);
     Ok(())
 }
@@ -592,13 +605,27 @@ fn start_import_paths(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) -> Resul
     if paths.is_empty() {
         return Ok(());
     }
+    start_import_job(hwnd, app, move |cancel| prepare(paths, cancel, |_, _| {}))
+}
+
+fn start_import_job(
+    hwnd: Handle,
+    app: &mut App,
+    work: impl FnOnce(&AtomicBool) -> Result<Files, String> + Send + 'static,
+) -> Result<(), String> {
     run_watch(hwnd)?;
     let cancel = Arc::new(AtomicBool::new(false));
     let child = cancel.clone();
-    let task = std::thread::Builder::new()
+    let task = match std::thread::Builder::new()
         .name("quick-music-import".into())
-        .spawn(move || prepare(paths, &child, |_, _| {}))
-        .map_err(|_| "Не удалось запустить проверку файлов")?;
+        .spawn(move || work(&child))
+    {
+        Ok(task) => task,
+        Err(_) => {
+            unsafe { KillTimer(hwnd, TIMER) };
+            return Err("Не удалось запустить проверку файлов".into());
+        }
+    };
     app.quick_music.import = Some((cancel, task));
     app.quick_music
         .notice("Проверяем файлы…  Esc — отменить", false);
@@ -759,15 +786,19 @@ fn finish_registration(
     pin: Registration,
     files: Files,
 ) -> Result<(), String> {
-    if !pin.current(app) || files.as_slice() != [(pin.path.clone(), pin.digest)] {
+    let [(path, digest)] = files.as_slice() else {
+        return Err("Не получена точная редакция композиции.".into());
+    };
+    if !pin.current(app) || path != &pin.path {
         return Err("Файл или открытая редакция изменились. Повторите добавление.".into());
     }
+    let digest = *digest;
     let p = &mut app.quick_music;
     let lib = p.library_mut()?;
     lib.verify_current()?;
     lib.add(files)?;
     let row = lib
-        .known_song_id(pin.digest)
+        .known_song_id(digest)
         .and_then(|id| lib.live_song(id))
         .cloned();
     p.rebuild();
@@ -777,10 +808,15 @@ fn finish_registration(
             "Эта редакция уже есть в библиотеке по другому пути. Откройте её из списка.".into(),
         );
     }
+    // The player remains unchanged. Future exports and sidecars follow
+    // the explicitly registered saved edition rather than its raw MIDI.
+    if app.midi.path != row.path {
+        document::retarget(app, row.path);
+    }
     app.music_link = Some((row.id, row.digest));
     app.title = row.title;
-    p.opened(row.id);
-    p.notice(
+    app.quick_music.opened(row.id);
+    app.quick_music.notice(
         "Композиция в библиотеке. Теперь выберите файл вокала.",
         false,
     );
