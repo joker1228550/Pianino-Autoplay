@@ -45,6 +45,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
         Ok(saved) => {
             if saved {
                 app.cache = canvas::Cache::default();
+                motion::apply_policy(hwnd, app);
                 if let Some(panel) = &mut app.preferences {
                     panel.notice = format!(
                         "Масштаб текста {} сохранён",
@@ -71,7 +72,7 @@ fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<
                 0x1b => select(hwnd, app, Action::Cancel),
                 9 => {
                     // SAFETY: modifier state of this focused window's event.
-                    app.appearance.advance(unsafe { GetKeyState(16) < 0 });
+                    app.appearance.advance(unsafe { GetKeyState(16) < 0 }, app_layout(hwnd, app).modern());
                     invalidate(hwnd);
                 }
                 13 | 32 => {

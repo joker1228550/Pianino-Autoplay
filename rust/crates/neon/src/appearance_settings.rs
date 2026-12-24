@@ -9,6 +9,7 @@ use std::{
 
 pub const NAME: &str = "appearance-settings.v1";
 const MAGIC: &[u8; 8] = b"PNAPPR1\0";
+const MOTION_MAGIC: &[u8; 8] = b"PNAPPR2\0";
 const LIMIT: usize = 512;
 const BAD: &str =
     "Файл appearance-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -24,22 +25,52 @@ const ERRORS: Errors = Errors {
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MotionPolicy {
+    Off,
+    Minimal,
+    #[default]
+    Standard,
+}
+impl MotionPolicy {
+    pub const fn duration_ms(self) -> u64 {
+        match self {
+            Self::Off => 0,
+            Self::Minimal => 90,
+            Self::Standard => 180,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     pub text_scale: TextScale,
+    pub motion: MotionPolicy,
 }
 impl Settings {
-    pub fn encode(self) -> [u8; 9] {
-        let mut bytes = [0; 9];
-        bytes[..8].copy_from_slice(MAGIC);
-        bytes[8] = self.text_scale.percent();
-        bytes
+    pub fn encode(self) -> Vec<u8> {
+        if self.motion == MotionPolicy::Standard {
+            let mut bytes = MAGIC.to_vec();
+            bytes.push(self.text_scale.percent());
+            bytes
+        } else {
+            let mut bytes = MOTION_MAGIC.to_vec();
+            bytes.push(self.text_scale.percent());
+            bytes.push(u8::from(self.motion == MotionPolicy::Minimal));
+            bytes
+        }
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        if bytes.len() != 9 || &bytes[..8] != MAGIC {
-            return Err(BAD);
-        }
+        let motion = match bytes {
+            [magic @ .., _] if magic == MAGIC => MotionPolicy::Standard,
+            [magic @ .., _, policy] if magic == MOTION_MAGIC => match policy {
+                0 => MotionPolicy::Off,
+                1 => MotionPolicy::Minimal,
+                _ => return Err(BAD),
+            },
+            _ => return Err(BAD),
+        };
         Ok(Self {
             text_scale: TextScale::from_percent(bytes[8]).ok_or(BAD)?,
+            motion,
         })
     }
 }
@@ -118,7 +149,7 @@ impl Store {
                 if let Some(bytes) = before {
                     Settings::decode(bytes)?;
                 }
-                let bytes = settings.encode().to_vec();
+                let bytes = settings.encode();
                 Ok((
                     bytes.clone(),
                     Snapshot {
@@ -154,6 +185,7 @@ pub fn location() -> Option<PathBuf> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Scale(TextScale),
+    Motion(MotionPolicy),
     Reset,
     Cancel,
     Save,
@@ -167,11 +199,27 @@ impl Action {
         Self::Cancel,
         Self::Save,
     ];
+    pub const MOTION: [Self; 3] = [
+        Self::Motion(MotionPolicy::Off),
+        Self::Motion(MotionPolicy::Minimal),
+        Self::Motion(MotionPolicy::Standard),
+    ];
+    pub fn ordered(modern: bool) -> Vec<Self> {
+        let mut actions = Self::ALL[..3].to_vec();
+        if modern {
+            actions.extend(Self::MOTION);
+        }
+        actions.extend_from_slice(&Self::ALL[3..]);
+        actions
+    }
     pub const fn id(self) -> &'static str {
         match self {
             Self::Scale(TextScale::Normal) => "appearance.scale.100",
             Self::Scale(TextScale::Large) => "appearance.scale.110",
             Self::Scale(TextScale::Larger) => "appearance.scale.125",
+            Self::Motion(MotionPolicy::Off) => "appearance.motion.off",
+            Self::Motion(MotionPolicy::Minimal) => "appearance.motion.minimal",
+            Self::Motion(MotionPolicy::Standard) => "appearance.motion.standard",
             Self::Reset => "appearance.reset",
             Self::Cancel => "appearance.cancel",
             Self::Save => "appearance.save",
@@ -180,6 +228,9 @@ impl Action {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Scale(scale) => scale.label(),
+            Self::Motion(MotionPolicy::Off) => "Без анимаций",
+            Self::Motion(MotionPolicy::Minimal) => "Минимальные",
+            Self::Motion(MotionPolicy::Standard) => "Стандартные",
             Self::Reset => "По умолчанию",
             Self::Cancel => "Отмена",
             Self::Save => "Сохранить",
@@ -232,6 +283,7 @@ impl State {
         panel.focus = action;
         match action {
             Action::Scale(scale) => panel.editor.set_text_scale(scale),
+            Action::Motion(policy) => panel.editor.draft.motion = policy,
             Action::Reset => panel.editor.reset(),
             Action::Cancel => self.panel = None,
             Action::Save => {
@@ -242,13 +294,12 @@ impl State {
         }
         Ok(false)
     }
-    pub fn advance(&mut self, backwards: bool) {
+    pub fn advance(&mut self, backwards: bool, modern: bool) {
         if let Some(panel) = &mut self.panel {
-            let index = Action::ALL
-                .iter()
-                .position(|&a| a == panel.focus)
-                .unwrap_or(0);
-            panel.focus = Action::ALL[(index + if backwards { 5 } else { 1 }) % 6];
+            let actions = Action::ordered(modern);
+            let index = actions.iter().position(|&a| a == panel.focus).unwrap_or(0);
+            let step = if backwards { actions.len() - 1 } else { 1 };
+            panel.focus = actions[(index + step) % actions.len()];
         }
     }
 }
