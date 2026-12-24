@@ -4,12 +4,13 @@
 use super::{
     audio::{MonitorRoute, Route},
     launch::{Config, TRANSPORT_CHOICES, TransportKeys},
+    metadata_writer,
     voice_key::{INTERACTION_CHOICES, PhysicalKey, VoiceKey, interaction_allowed},
 };
 use pianino_midi::project_file::sha256;
 use std::{
     fs::{self, File},
-    io::{Read, Write},
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -440,38 +441,28 @@ impl Store {
 
     pub fn save(&self, next: &Profile, expected: Option<&Profile>) -> Result<(), &'static str> {
         let bytes = next.encode()?;
-        let parent = self
-            .path
-            .parent()
-            .filter(|_| self.path.is_absolute())
-            .ok_or(IO)?;
-        fs::create_dir_all(parent).map_err(|_| IO)?;
-        let stage = self.path.with_extension("writing");
-        let mut file = File::options()
-            .write(true)
-            .create_new(true)
-            .open(&stage)
-            .map_err(|error| {
-                if error.kind() == std::io::ErrorKind::AlreadyExists {
-                    BUSY
-                } else {
-                    IO
-                }
-            })?;
-        let result = (|| {
-            if self.load()?.as_ref() != expected {
-                return Err(CONFLICT);
-            }
-            file.write_all(&bytes)
-                .and_then(|()| file.sync_all())
-                .map_err(|_| IO)
-        })();
-        drop(file);
-        let result = result.and_then(|()| fs::rename(&stage, &self.path).map_err(|_| IO));
-        if result.is_err() {
-            let _ = fs::remove_file(stage);
+        let mut writer = metadata_writer::Writer::begin(&self.path, LIMIT).map_err(write_error)?;
+        let current = writer.current().map_err(write_error)?;
+        let stored = current
+            .as_deref()
+            .map(|raw| Profile::decode(raw).ok_or(BAD))
+            .transpose()?;
+        if stored.as_ref() != expected {
+            return Err(CONFLICT);
         }
-        result
+        writer
+            .publish(&bytes, current.as_deref())
+            .map_err(write_error)
+    }
+}
+
+fn write_error(error: metadata_writer::Fault) -> &'static str {
+    match error {
+        metadata_writer::Fault::Busy => BUSY,
+        metadata_writer::Fault::Conflict => CONFLICT,
+        metadata_writer::Fault::Unknown => "Неизвестная незавершённая запись профиля. Файлы сохранены.",
+        metadata_writer::Fault::Full => "Достигнут предел сохранённых незавершённых профилей акапеллы.",
+        metadata_writer::Fault::Io => IO,
     }
 }
 

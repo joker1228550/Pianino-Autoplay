@@ -2,11 +2,11 @@
 //! source audio. Loading a record never opens the audio or starts playback.
 //! A song's stable library ID AND source digest are required.
 
-use super::audio::analysis::ScanProgress;
+use super::{audio::analysis::ScanProgress, metadata_writer};
 use pianino_midi::project_file::{sha256, sha256_reader};
 use std::{
     fs::{self, File},
-    io::{self, Read, Write},
+    io::{self, Read},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -769,59 +769,44 @@ impl Store {
         Ok(catalog)
     }
 
-    // The create-new stage is both writer lease and temporary file. Another
-    // process's existing stage is never deleted, even after an error.
-    fn stage(&self, song: SongIdentity) -> Result<(PathBuf, PathBuf, File), &'static str> {
-        let target = self.record(song)?;
-        fs::create_dir_all(&self.root).map_err(|_| IO)?;
-        let stage = target.with_extension("writing");
-        let file = File::options()
-            .write(true)
-            .create_new(true)
-            .open(&stage)
-            .map_err(|e| {
-                if e.kind() == io::ErrorKind::AlreadyExists {
-                    BUSY
-                } else {
-                    IO
-                }
-            })?;
-        Ok((target, stage, file))
-    }
-
-    /// Compare the displayed revision under the writer lease. Save only
-    /// metadata; never copy, alter or delete MIDI or audio.
+    /// Compare the displayed revision under a native store lease. The
+    /// existing record and original MIDI/audio remain authoritative until
+    /// the exact new metadata has been synced and atomically published.
     pub fn save(&self, next: &Binding, expected: Option<&Binding>) -> Result<(), &'static str> {
         let bytes = next.encode()?;
-        let (target, stage, mut file) = self.stage(next.song)?;
-        let result = (|| {
-            if self.load(next.song)?.as_ref() != expected {
-                return Err(CONFLICT);
-            }
-            file.write_all(&bytes)
-                .and_then(|()| file.sync_all())
-                .map_err(|_| IO)?;
-            Ok(())
-        })();
-        drop(file);
-        let result = result.and_then(|()| fs::rename(&stage, target).map_err(|_| IO));
-        if result.is_err() {
-            let _ = fs::remove_file(stage);
+        let mut writer = metadata_writer::Writer::begin(&self.record(next.song)?, MAX_RECORD)
+            .map_err(write_error)?;
+        let current = writer.current().map_err(write_error)?;
+        let stored = current
+            .as_deref()
+            .map(|raw| Binding::decode(raw, next.song).ok_or(BAD))
+            .transpose()?;
+        if stored.as_ref() != expected {
+            return Err(CONFLICT);
         }
-        result
+        writer
+            .publish(&bytes, current.as_deref())
+            .map_err(write_error)
     }
 
     pub fn remove(&self, expected: &Binding) -> Result<(), &'static str> {
-        let (target, stage, file) = self.stage(expected.song)?;
-        let result = (|| {
-            if self.load(expected.song)?.as_ref() != Some(expected) {
-                return Err(CONFLICT);
-            }
-            fs::remove_file(target).map_err(|_| IO)
-        })();
-        drop(file);
-        let cleanup = fs::remove_file(stage).map_err(|_| IO);
-        result.and(cleanup)
+        let mut writer = metadata_writer::Writer::begin(&self.record(expected.song)?, MAX_RECORD)
+            .map_err(write_error)?;
+        let current = writer.current().map_err(write_error)?.ok_or(CONFLICT)?;
+        if Binding::decode(&current, expected.song).ok_or(BAD)? != *expected {
+            return Err(CONFLICT);
+        }
+        writer.remove(&current).map_err(write_error)
+    }
+}
+
+fn write_error(error: metadata_writer::Fault) -> &'static str {
+    match error {
+        metadata_writer::Fault::Busy => BUSY,
+        metadata_writer::Fault::Conflict => CONFLICT,
+        metadata_writer::Fault::Unknown => "Неизвестная незавершённая привязка вокала. Файлы сохранены.",
+        metadata_writer::Fault::Full => "Достигнут предел сохранённых незавершённых привязок вокала.",
+        metadata_writer::Fault::Io => IO,
     }
 }
 
