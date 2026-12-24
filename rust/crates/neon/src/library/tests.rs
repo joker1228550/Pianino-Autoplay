@@ -2024,10 +2024,7 @@ fn ordinary_group_import_cannot_detach_archive_assets_or_partially_publish() {
     lib.add(vec![(path.clone(), sha256(&other))]).unwrap();
     fs::write(&path, &bytes).unwrap();
     let before = lib.index.clone();
-    assert_eq!(
-        lib.add(vec![(copy.clone(), digest)]).unwrap_err(),
-        CHANGED
-    );
+    assert_eq!(lib.add(vec![(copy.clone(), digest)]).unwrap_err(), CHANGED);
     assert_eq!(lib.index, before);
     assert_eq!(Library::open(dir.clone()).unwrap().index, before);
     // Removing the other row would replace the current undo group.
