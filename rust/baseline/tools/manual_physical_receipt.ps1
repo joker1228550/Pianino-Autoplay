@@ -78,7 +78,7 @@ if ($fullOutput.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::Ordinal
     throw 'Write evidence outside the Portable bundle'
 }
 $file = [IO.File]::Open($fullOutput,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
-$writer = New-Object IO.StreamWriter($file,$utf8)
+$writer = [IO.StreamWriter]::new($file,$utf8)
 $writer.AutoFlush = $true
 function Emit($row) { $writer.WriteLine(($row | ConvertTo-Json -Compress -Depth 5)) }
 $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -92,13 +92,14 @@ try {
         pid=$StudioPid; process_start_ticks=$start; os_build=$osBuild; os_revision=$osRevision;
         os_64bit=[Environment]::Is64BitOperatingSystem; requested_seconds=$DurationSeconds;
         interval_seconds=$IntervalSeconds; diagnostic_only=$true; physical_acceptance=$false})
-    $next = [long]0
+    $first = [long]-1
     $duration = [long]$DurationSeconds * 1000
     while ($true) {
         $proc.Refresh()
         if ($proc.HasExited) { $reason='process-exited'; break }
         if ($proc.StartTime.ToUniversalTime().Ticks -ne $start) { $reason='process-changed'; break }
         $elapsed = [long]$clock.ElapsedMilliseconds
+        if ($first -lt 0) { $first = $elapsed }
         $sample = [ordered]@{kind='sample'; ordinal=$number+1; elapsed_ms=$elapsed; pid=$StudioPid;
             cpu_100ns=[long]$proc.TotalProcessorTime.Ticks; private_bytes=[long]$proc.PrivateMemorySize64;
             working_set_bytes=[long]$proc.WorkingSet64; handles=[long]$proc.HandleCount;
@@ -106,7 +107,7 @@ try {
             user_objects=[long][PianinoPassiveResources]::Read($proc.Handle,1)}
         Emit $sample
         $number++
-        if ($elapsed -ge $duration) {
+        if ($elapsed - $first -ge $duration) {
             $lastBinding = VerifyBundle
             $proc.Refresh()
             if ($proc.HasExited) { $reason='process-exited'; break }
@@ -118,7 +119,7 @@ try {
             $complete=$true; $reason='elapsed'; break
         }
         # No drift accumulation, no synthetic replacement of missing samples.
-        $next = [Math]::Min($duration, ([long]([Math]::Floor($elapsed / ($IntervalSeconds*1000)))+1)*$IntervalSeconds*1000)
+        $next = $first + [Math]::Min($duration, ([long]([Math]::Floor(($elapsed-$first) / ($IntervalSeconds*1000)))+1)*$IntervalSeconds*1000)
         $delay = $next - $clock.ElapsedMilliseconds
         if ($delay -gt 0) { Start-Sleep -Milliseconds ([int]$delay) }
     }
