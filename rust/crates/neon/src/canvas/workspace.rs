@@ -522,6 +522,7 @@ mod tests {
             tone: Tone::Neutral,
             selected: true,
             enabled: false,
+            listening: false,
         };
         let frame = |geometry, entry, hover| RailFrame {
             geometry,

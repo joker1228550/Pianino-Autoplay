@@ -827,9 +827,9 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     owner.as_ref().is_some_and(|r| {
                         let state = r.bridge.lock();
                         request.matches_epoch(r.epoch)
-                            && state.resolve(&request.ticket).is_some_and(|node| {
-                                actions::allowed(node, &request.operation) >= 0
-                            })
+                            && state
+                                .resolve(&request.ticket)
+                                .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
                     })
                 });
                 if !allowed {
