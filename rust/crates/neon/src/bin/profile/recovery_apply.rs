@@ -290,10 +290,7 @@ fn publish(
             // session mutation. Publish the exact existing PNSTUD01 format
             // with create_new; no live-writer lease enters the sealed copy.
             music_guard.check()?;
-            bundle::create(
-                &music.join("studio.pns"),
-                &choice.detached_session_bytes()?,
-            )?;
+            bundle::create(&music.join("studio.pns"), &choice.detached_session_bytes()?)?;
         }
         if !app.manuals.is_empty() {
             let versions = profile.join("Versions");
