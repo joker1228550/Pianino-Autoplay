@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Интеграция T04/T07/T12/T15/T17/T22 · 24 декабря 2026
+
+[Журнал](Studio-3187-20261224-DURABLE-PROFILE-ADMISSION.md). Exact 71ac3bc6: [51504345441](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51504345441) Windows/Linux SUCCESS, реальные принудительные завершения до/после публикации для трёх независимых хранилищ, восстановление прав записи, сохранение прежних байтов, 10 000 записей / 90 восстановлений и точный повтор. Предыдущая интеграция 00b57a92: M0 [51502837393](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837393), Rust [51502837363](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837363) 6/6, нативный ZIP [51502837352](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837352) 2/2 SUCCESS. Строки полной приёмки не повышены.
+
 ## Интеграция T15/T17/T22 · 24 декабря 2026
 
 [Журнал](Studio-3187-20261224-LIBRARY-DEV-ADMISSION.md): exact a8fa3fca, [Windows/Linux core](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51501332250) SUCCESS, [native bundle + independent readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51501332313) SUCCESS. 397 passing test executions; 10000 rows, 90 restores and repeated exact no-op; existing ZIP sidecars and changed replacement protected. Состояния строк и финальный чек-лист не повышены.
