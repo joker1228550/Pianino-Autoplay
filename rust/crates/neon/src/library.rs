@@ -1593,7 +1593,7 @@ impl Library {
         self.verify_current()?;
         scope.preserve(parent, &stage).map_err(map)?;
         let pending = scope.pending(&stage).map_err(map)?;
-        let result = (|| {
+        let result: Result<(), String> = (|| {
             pending.write(&data).map_err(map)?;
             self.verify_current()?;
             pending.verify(&data).map_err(map)?;
@@ -1603,11 +1603,12 @@ impl Library {
                     .permissions()
                     .readonly()
             {
-                return Err(ACCESS);
+                return Err(ACCESS.into());
             }
             pending
                 .publish(&self.path, self.revision.is_none())
-                .map_err(map)
+                .map_err(map)?;
+            Ok(())
         })();
         pending.retire_matching(&data);
         result?;
