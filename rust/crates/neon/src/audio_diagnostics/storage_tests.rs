@@ -125,7 +125,10 @@ fn completed_lease_unlocks_even_with_an_inherited_description() {
     drop(inherited);
     assert!(Lease::open(&f.root, false).is_err());
     drop(next);
-    assert_eq!(Inspection::open(&f.root).unwrap().report.state, State::Interrupted);
+    assert_eq!(
+        Inspection::open(&f.root).unwrap().report.state,
+        State::Interrupted
+    );
 }
 
 #[test]

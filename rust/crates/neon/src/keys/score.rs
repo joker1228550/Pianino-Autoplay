@@ -71,8 +71,7 @@ pub(crate) fn allocate_local(
 ) -> Result<(), &'static str> {
     const BAD: &str = "Не удалось распределить партию Virtual Piano";
     if notes.iter().all(|n| n.auto_supported) {
-        return pianino_assist::fixed::with_skill(notes, level, speed, skill)
-            .map_err(|_| BAD);
+        return pianino_assist::fixed::with_skill(notes, level, speed, skill).map_err(|_| BAD);
     }
     let mut mapped: Vec<_> = notes.iter().filter(|n| n.auto_supported).copied().collect();
     if mapped.is_empty() {
@@ -150,7 +149,10 @@ mod tests {
             assert_eq!((before.id, before.pitch), (after.id, after.pitch));
             assert_eq!(after.start_ms, before.start_ms * (100.0 / 85.0));
             if !before.auto_supported {
-                assert_eq!((after.key, after.modifier, after.key_position, after.owner), (0, 0, -1, 1));
+                assert_eq!(
+                    (after.key, after.modifier, after.key_position, after.owner),
+                    (0, 0, -1, 1)
+                );
                 assert!(!human);
             }
         }

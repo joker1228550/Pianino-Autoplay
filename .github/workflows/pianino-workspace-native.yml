@@ -9,6 +9,10 @@ on:
       - 'rust/crates/neon/src/canvas/**'
       - 'rust/crates/neon/src/win.rs'
       - 'rust/crates/neon/src/win/**'
+      - 'rust/crates/neon/src/keys/**'
+      - 'rust/crates/neon/src/training.rs'
+      - 'rust/crates/preview/src/practice/**'
+      - 'rust/crates/neon/src/audio_diagnostics/**'
       - 'rust/baseline/tools/workspace_native_window.py'
       - 'rust/baseline/tools/accessibility_client.cs'
   workflow_dispatch:
