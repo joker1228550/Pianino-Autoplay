@@ -5048,6 +5048,91 @@
     }
   },
   "latest_session": {
+    "workspace_live_score_cycle_readback": {
+      "product_commit": "a3f72508a4b8a0e21c622fa19c877eeea6862065",
+      "product_runs": {
+        "rust": 51656715424,
+        "m0": 51656715395,
+        "native": 51656715342,
+        "scale": 51656715276
+      },
+      "previous_common_native": {
+        "run": 51655552496,
+        "conclusion": "failure",
+        "geometry_and_ownership_unit_tests": "passed",
+        "failure": "same explicit phase/clock assertion; longer real fixture committed, exact rerun pending"
+      },
+      "confirmed_parent_readback": {
+        "commit": "e4a3a321294c9cdfa1a3034200110b9b11df2bfa",
+        "run": 51655177065,
+        "jobs_success": 9,
+        "summary_artifact": 17797645630,
+        "sha256": "83a6b751b61ab1abb847d8f4ca993731e2b4bb0464c309ba19a93f5b8120ab18",
+        "baseline_exact": 6,
+        "identity_admitted": 6,
+        "changed": 4,
+        "eligible": 1,
+        "eligible_track": 1819,
+        "onset_f1": [
+          0.31024930747922436,
+          0.3601108033240997
+        ],
+        "offset_f1": [
+          0.13850415512465375,
+          0.16066481994459833
+        ],
+        "merged_pairs": [
+          490,
+          298
+        ],
+        "split_pairs": [
+          323,
+          194
+        ],
+        "solo_control_2303": "unchanged",
+        "full_T18_accepted": false,
+        "production_default_changed": false
+      },
+      "common_resource_50": {
+        "run": 51655871099,
+        "job": 159672972186,
+        "common_replacements": [
+          600,
+          0
+        ],
+        "provider_creation_and_disconnect": [
+          1200,
+          600
+        ],
+        "private_growth_percent": [
+          7.609805924412666,
+          8.262124384584913
+        ],
+        "handles_reference": [
+          259,
+          268
+        ],
+        "handles_stable": [
+          253,
+          254
+        ],
+        "user_reference": [
+          13,
+          14
+        ],
+        "user_stable": [
+          13,
+          13
+        ],
+        "cpu_seconds": [
+          12.90625,
+          11.875
+        ],
+        "strict_gate": "failure",
+        "cycles_1000": "in progress"
+      },
+      "status": "No full acceptance; no production release; current exact product checks not completed."
+    },
     "workspace_live_score_and_common_authority": {
       "scope": "Latest workspace/T18/T34 cycle; not full acceptance or publication authorization",
       "previous_native": {
