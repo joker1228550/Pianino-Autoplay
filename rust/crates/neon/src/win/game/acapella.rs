@@ -1396,9 +1396,11 @@ impl Panel {
                     self.target = None;
                     self.notice("Не найдено видимое окно Majestic/GTA V/alt:V.", true);
                 } else if !self.window_close.waiting {
-                    if self.target.as_ref().is_some_and(|old| {
-                        !rows.iter().any(|row| row.same_window(old))
-                    }) {
+                    if self
+                        .target
+                        .as_ref()
+                        .is_some_and(|old| !rows.iter().any(|row| row.same_window(old)))
+                    {
                         self.target = None;
                     }
                     match picker::Picker::targets(rows, self.target.as_ref()) {

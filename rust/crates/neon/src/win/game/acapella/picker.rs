@@ -244,7 +244,11 @@ impl Picker {
         Self::from_rows(Kind::Target, rows)
     }
 
-    pub(super) fn target_choice(&self, key: usize, ci: bool) -> Result<Option<Selection>, &'static str> {
+    pub(super) fn target_choice(
+        &self,
+        key: usize,
+        ci: bool,
+    ) -> Result<Option<Selection>, &'static str> {
         if self.kind != Kind::Target || key < ROW || !self.enabled(key) {
             return Err("Вариант больше не виден.");
         }
