@@ -5,6 +5,10 @@ on:
     branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
+      # Exact composed candidates must include changes to their focused gates.
+      - ".github/workflows/pianino-recognition-selected-cursor.yml"
+      - ".github/workflows/pianino-p09-waveform-reduction.yml"
+      - ".github/workflows/pianino-uia-generation-current.yml"
       - ".github/actions/pinned-public-source/**"
       - "Release3180/pinned_source_cache.py"
       - "Release3180/test_pinned_source_cache.py"

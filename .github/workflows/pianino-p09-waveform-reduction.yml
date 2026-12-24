@@ -1,7 +1,7 @@
 name: Pianino T43 exact waveform and PCM energy reduction
 on:
   push:
-    branches: ['verification/p09-waveform-reduction-20261224']
+    branches: ['verification/p09-waveform-reduction-20261224', 'verification/current-retirement-transfer-combined-all-safe-*']
   workflow_dispatch:
 permissions:
   contents: read
