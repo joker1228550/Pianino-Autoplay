@@ -21,8 +21,8 @@ jobs:
         with:
           script: |
             const {owner,repo}=context.repo;
-            const core=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544421895})).data;
-            if(core.head_sha!==process.env.PN_SOURCE_COMMIT || core.conclusion!=='success') throw Error('Core source mismatch');
+            const coreRun=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544421895})).data;
+            if(coreRun.head_sha!==process.env.PN_SOURCE_COMMIT || coreRun.conclusion!=='success') throw Error('Core source mismatch');
             const original=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544985233})).data;
             if(original.head_sha!=='83d5145fe630bb66019315588d688bde2b590bce' || original.run_attempt!==1) throw Error('Original workflow mismatch');
             const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:51544985233,per_page:100});
