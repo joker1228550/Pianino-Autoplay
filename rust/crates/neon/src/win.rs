@@ -2175,7 +2175,15 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
-        accessible_frame = Some(accessibility::capture_dispatch(hwnd, app, msg, wp));
+        let octave_changed = !matches!(
+            msg,
+            0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x10 | 0x8152 | 0x8153 | 0x8158 | 0x317 | 0x318
+        ) && music::quick::octaves::sync(hwnd, app);
+        accessible_frame = Some(if octave_changed {
+            accessibility::capture_after_mutation(hwnd, app)
+        } else {
+            accessibility::capture_dispatch(hwnd, app, msg, wp)
+        });
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {

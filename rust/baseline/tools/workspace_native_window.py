@@ -187,6 +187,9 @@ class Proof(NativeProof):
             require(w > 0 and h > 0, f"missing bounds: {ident}")
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
+        self.snapshot("saved octave of visible unopened library item", lambda n:
+            "Без переноса" in n.get("studio.compact.song.1", {}).get("help", ""))
+        require(self.metric(286) == 0, "metadata scan opened a library song")
         self.capture("workspace-studio-1440.png")
         self.client.call("focus native navigation", "focus", id="workspace.music")
         self.snapshot("real sidebar keyboard focus", lambda n: n["workspace.music"]["focused"])
@@ -217,6 +220,9 @@ class Proof(NativeProof):
         self.invoke("studio.compact.editor.accept")
         self.snapshot("one real search result", lambda n:
             self.metric(791) == 1 and n.get("studio.compact.clear-search", {}).get("enabled"))
+        self.snapshot("filtered offscreen song obtains its own verified saved octave", lambda n:
+            "Без переноса" in n.get("studio.compact.song.48", {}).get("help", ""))
+        require(self.metric(286) == 0, "filtered metadata scan changed the open MIDI")
         self.invoke("studio.compact.clear-search")
         self.snapshot("clear query restores all songs", lambda n:
             self.metric(791) == 48 and

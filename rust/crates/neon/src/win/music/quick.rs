@@ -4,6 +4,7 @@ use super::*;
 use crate::{collection::CompactTitleIndex, library::Song};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+pub(crate) mod octaves;
 
 pub(crate) const FOCUS: usize = 12;
 pub(in crate::win) const TIMER: usize = 60;
@@ -71,6 +72,7 @@ type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
 
 pub struct State {
     library: Option<Library>,
+    octaves: octaves::State,
     rows: Vec<Id>,
     // Cache normalized titles only when the live library changes. The
     // per-character filter never sorts or lowercases every song again.
@@ -102,6 +104,7 @@ impl State {
     pub(in crate::win) fn new(ci: bool) -> Self {
         let mut panel = Self {
             library: None,
+            octaves: octaves::State::default(),
             rows: Vec::new(),
             titles: CompactTitleIndex::default(),
             favorites_only: false,
@@ -149,6 +152,7 @@ impl State {
                 None
             }
         };
+        self.octaves.retain(self.library.as_ref(), true);
         self.rebuild();
     }
     pub(super) fn library(&self) -> Option<&Library> {
@@ -169,6 +173,7 @@ impl State {
         self.error = error;
     }
     fn rebuild(&mut self) {
+        self.octaves.retain(self.library.as_ref(), false);
         let mut titles = Vec::new();
         if let Some(library) = &self.library {
             let songs = library.songs();

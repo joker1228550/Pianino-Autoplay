@@ -422,11 +422,10 @@ impl Canvas<'_> {
                     },
                 );
             }
-            let octave = if self.layout.modern() && playing {
-                crate::notes::tracks::actual_octave(&app.book.project)
-            } else {
-                None
-            };
+            let octave = self
+                .layout
+                .modern()
+                .then(|| quick::octaves::badge(app, song));
             let reserved = if octave.is_some() { 88 } else { 28 };
             self.label(
                 (row.x + 9, row.center_y(), row.width - reserved),

@@ -490,6 +490,8 @@ impl Builder<'_> {
                 } else {
                     "Открыта предыдущая редакция; доступно обновление".into()
                 };
+            } else if self.layout.modern() {
+                n.help = quick::octaves::saved(self.app, song).saved_help();
             }
             self.add(n, Some(Command::CompactSong(song.id)));
         }
