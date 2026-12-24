@@ -47,6 +47,10 @@ jobs:
           grep -E '^PN_UIA_NAV_RESULT .*exact=true' generation-nav.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_owned_publication -- --ignored --nocapture 2>&1 | tee generation-publish.log
           grep -E '^PN_OWNED_PUBLICATION .*exact=true' generation-publish.log
+          grep -F 'membership_validation_matches_ordered_reference_including_malformed_scenes ... ok' generation-core.log
+          grep -F 'owned_unicode_truncation_matches_scalar_collection_and_reuses_storage ... ok' generation-core.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_exact_scene_validation -- --ignored --nocapture 2>&1 | tee generation-validation.log
+          test "$(grep -cE '^PN_SCENE_VALIDATION_PAIR .*exact=true' generation-validation.log)" = 5
           if [ "${{ runner.os }}" = Windows ]; then
             cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee generation-native.log
             grep -F 'native_pattern_change_revokes_old_com_provider ... ok' generation-native.log

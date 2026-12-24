@@ -111,8 +111,8 @@ impl Builder<'_> {
                 cell.bounds.y += self.origin[1] as f64;
             }
         }
-        node.name = node.name.chars().take(4096).collect();
-        node.help = node.help.chars().take(8192).collect();
+        crate::accessibility::truncate_scalars(&mut node.name, 4096);
+        crate::accessibility::truncate_scalars(&mut node.help, 8192);
         if node.focused {
             node.focused = self.app.focused;
         }
