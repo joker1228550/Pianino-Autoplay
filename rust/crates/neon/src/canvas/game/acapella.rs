@@ -239,13 +239,14 @@ impl Layout {
         ]
     }
 
-    fn p09_track_buttons(&self) -> [Button; 5] {
+    fn p09_track_buttons(&self) -> [Button; 6] {
         let w = self.w;
         let h = self.h;
         [
             Button(p09::TRACK_PREV, 48, 216, 70, 40),
             Button(p09::TRACK_NEXT, w - 118, 216, 70, 40),
             Button(p09::BACK, 34, h - 54, 130, 36),
+            Button(p09::TRACK_CHOOSE, 174, h - 54, 168, 36),
             Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
             Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
         ]
@@ -793,8 +794,9 @@ impl Canvas<'_> {
             let label = match key {
                 p09::TRACK_PREV => "‹",
                 p09::TRACK_NEXT => "›",
+                p09::TRACK_CHOOSE => "Список дорожек",
                 p09::TRACK_REFRESH => "Обновить",
-                p09::TRACK_USE => "Выбрать",
+                p09::TRACK_USE => "Привязать",
                 _ => "Назад · Esc",
             };
             self.p09_button(p, Button(key, x, y, bw, bh), label, key == p09::TRACK_USE);

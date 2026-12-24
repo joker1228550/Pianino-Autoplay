@@ -72,6 +72,7 @@ pub const EXPORT_REPORT: usize = 0x94f;
 pub const ARM_MIDI: usize = 0x950;
 pub const MODE_MANUAL: usize = 0x951;
 pub const MODE_CHORDS: usize = 0x952;
+pub const TRACK_CHOOSE: usize = 0x953;
 
 /// Explicit mode buttons never silently advance to the next mode.
 pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
@@ -135,7 +136,14 @@ const FOCUS: &[usize] = &[
     BACK,
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
-const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
+const TRACK_FOCUS: &[usize] = &[
+    TRACK_PREV,
+    TRACK_NEXT,
+    TRACK_CHOOSE,
+    TRACK_USE,
+    TRACK_REFRESH,
+    BACK,
+];
 const CALIBRATION_FOCUS: &[usize] = &[
     CABLE_TEST,
     CORRECTION_DOWN,
@@ -241,7 +249,7 @@ impl Controls {
                 }
                 ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
                 | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS | TRACK_PREV | TRACK_NEXT
-                | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
+                | TRACK_CHOOSE | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
                     if !self.access.binding_available() =>
                 {
                     false
@@ -250,7 +258,7 @@ impl Controls {
                 RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN | OFFSET_UP
                 | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
                 SEEK_BACK | SEEK_FORWARD | PREVIEW_STOP => self.cue,
-                TRACK_USE => self.tracks != 0,
+                TRACK_CHOOSE | TRACK_USE => self.tracks != 0,
                 TRACK_PREV | TRACK_NEXT => self.tracks > 1,
                 LIVE_STOP => false,
                 EXPORT_REPORT => self.saved_receipt,
@@ -492,6 +500,7 @@ impl Panel {
             149 => self.button_enabled(TRACK_NEXT) as isize,
             152 => self.profile.config.voice.physical().0 as isize,
             153 => self.target.is_some() as isize,
+            154 => self.track_cursor as isize,
             _ => -1,
         }
     }
@@ -1339,6 +1348,7 @@ impl Panel {
                 let skipped = catalog.skipped;
                 let truncated = catalog.truncated;
                 self.catalog = catalog;
+                self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 self.notice(
                     format!(
                         "Дорожек: {count} · пропущено: {skipped}{}",
@@ -1543,6 +1553,19 @@ impl Panel {
             self.notice("Выбор отменён. Настройки не изменены.", false);
             return;
         }
+        if kind == picker::Kind::Track {
+            let result = picker.track_choice(command, &self.catalog.tracks);
+            self.picker = None;
+            self.focus = TRACK_CHOOSE;
+            match result {
+                Ok(index) => {
+                    self.select_catalog_track(index);
+                    self.notice("Дорожка выбрана. Нажмите «Привязать», чтобы проверить файл.", false);
+                }
+                Err(error) => self.notice(error, true),
+            }
+            return;
+        }
         if kind == picker::Kind::Target {
             let result = picker.target_choice(command, ci);
             self.picker = None;
@@ -1584,11 +1607,21 @@ impl Panel {
                     picker::Kind::Transport(_) => {
                         "Сохраните профиль. «Нет» оставляет только кнопку панели."
                     }
-                    picker::Kind::Target => unreachable!("target selection handled separately"),
+                    picker::Kind::Target | picker::Kind::Track => {
+                        unreachable!("catalog and target selection handled separately")
+                    }
                 };
                 self.notice(hint, false);
             }
             Err(error) => self.notice(error, true),
+        }
+    }
+
+    fn select_catalog_track(&mut self, index: usize) {
+        if index < self.catalog.tracks.len() && index != self.track_cursor {
+            self.track_cursor = index;
+            // A retained Bind button must never apply to a different track.
+            self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
         }
     }
 
@@ -1722,6 +1755,7 @@ impl Panel {
                 self.focus = TRACK_USE;
                 self.catalog = Catalog::default();
                 self.track_cursor = 0;
+                self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 let root = self.diagnostic_root.clone();
                 self.worker(move |stop, _| {
                     Bindings::new(&root)
@@ -1733,12 +1767,18 @@ impl Panel {
             TRACK_PREV | TRACK_NEXT => {
                 let count = self.catalog.tracks.len();
                 if count != 0 {
-                    self.track_cursor = if command == TRACK_PREV {
+                    let index = if command == TRACK_PREV {
                         (self.track_cursor + count - 1) % count
                     } else {
                         (self.track_cursor + 1) % count
                     };
+                    self.select_catalog_track(index);
                 }
+            }
+            TRACK_CHOOSE => {
+                let picker = picker::Picker::tracks(&self.catalog.tracks, self.track_cursor)?;
+                self.focus = picker.focus(TRACK_CHOOSE);
+                self.picker = Some(picker);
             }
             TRACK_USE => {
                 let selected = self
@@ -2149,8 +2189,10 @@ mod control_tests {
         c.mode = ControlMode::Idle;
         c.page = Page::Tracks;
         assert!(!c.enabled(TRACK_USE));
+        assert!(!c.enabled(TRACK_CHOOSE));
         c.tracks = 1;
         assert!(c.enabled(TRACK_USE));
+        assert!(c.enabled(TRACK_CHOOSE));
         assert!(!c.enabled(TRACK_NEXT));
         c.tracks = 2;
         assert!(c.enabled(TRACK_NEXT));

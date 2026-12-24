@@ -30,7 +30,7 @@ class Proof(NativeProof):
         self.client = None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
-        require(route in ("assist", "performance", "pickers", "collections"), "unknown owner route")
+        require(route in ("assist", "performance", "pickers", "collections", "vocal-library"), "unknown owner route")
         self.route = route
         self.evidence = dict(schema="pianino.owner-workflow.native.v2", commit=commit, route=route,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
@@ -290,6 +290,81 @@ class Proof(NativeProof):
             self.retain(music / "music.pnlib", "collections-final.pnlib")
             self.idle("collections complete")
             self.evidence["collections_accessibility_verified"] = True
+        elif self.route == "vocal-library":
+            self.invoke("studio.performance", "open vocal settings")
+            self.until("vocal settings", lambda rows: "p09.attach" in rows)
+            self.invoke("p09.attach")
+            self.until("initial attachment", lambda rows: self.sound(130) == 1
+                       and self.sound(131) > 0 and self.sound(140) == 0)
+            self.invoke("p09.offset-up")
+            self.until("per-song offset", lambda rows: self.sound(133) == 100)
+            self.invoke("p09.save-track")
+            self.until("first binding saved", lambda rows: self.sound(138) == 0)
+            records = list(music.rglob("*.pnv"))
+            require(len(records) == 1, "one real saved binding required")
+            record = records[0]
+            original = record.read_bytes()
+            require(original[:8] == b"PNVOCAL1" and sha256(original[:-32]).digest() == original[-32:],
+                    "invalid saved binding")
+            # Seven isolated, checksummed metadata records, each with real
+            # audio bytes. Equal basenames are deliberately different paths.
+            for i in range(7):
+                folder = work / f"Vocal-{i}"
+                folder.mkdir()
+                path = folder / "Same.mp3"
+                path.write_bytes(original_vocal)
+                digest = sha256(f"fixture-song-{i}".encode()).digest()
+                body = (original[:8] + struct.pack("<Q", 100+i) + digest + original[48:98]
+                        + struct.pack("<I", len(str(path).encode())) + str(path).encode())
+                name = f"{100+i:016x}-{digest.hex()}.pnv"
+                (record.parent / name).write_bytes(body + sha256(body).digest())
+            self.invoke("p09.tracks")
+            page = self.until("actual vocal catalog", lambda rows: self.sound(145) == 8
+                              and self.sound(140) == 0 and "p09.track-choose" in rows)
+            self.check_visible("vocal-library", page, ("p09.track-choose", "p09.track-use", "p09.track-refresh"))
+            self.call("retain original bind", "keep", id="p09.track-use", key="old-track-bind")
+            self.invoke("p09.track-choose")
+            first = self.until("first vocal page", lambda rows: "p09.picker.row.0" in rows)
+            require(first["p09.picker.count"]["name"] == "1–6 из 8", "first page count")
+            self.call("retain old vocal row", "keep", id="p09.picker.row.0", key="old-vocal-row")
+            self.invoke("p09.picker.next")
+            second = self.until("second vocal page", lambda rows: "p09.picker.row.7" in rows)
+            require(second["p09.picker.count"]["name"] == "7–8 из 8", "second page count")
+            self.capture("vocal-list-880.png")
+            stale = self.call("reject stale vocal row", "retained-invoke", allow_error=True, key="old-vocal-row")
+            require(stale.get("ok") is False and stale.get("hresult") == -2147220991,
+                    "old vocal row authorized")
+            self.invoke("p09.picker.cancel")
+            self.until("cancel preserves cursor", lambda rows: "p09.track-use" in rows and self.sound(154) == 0)
+            require(record.read_bytes() == original and self.sound(138) == 0, "cancel changed saved attachment")
+            self.invoke("p09.track-choose")
+            self.until("vocal picker reopened", lambda rows: "p09.picker.row.0" in rows)
+            self.invoke("p09.picker.next")
+            self.until("second vocal page reopened", lambda rows: "p09.picker.row.7" in rows)
+            self.invoke("p09.picker.row.7")
+            selected = self.until("select without binding", lambda rows: self.sound(154) == 7
+                                  and "p09.track-use" in rows)
+            require("Same.mp3" in selected["p09.track-use"]["help"], "wrong catalog selection")
+            require(record.read_bytes() == original and self.sound(138) == 0, "selection changed binding")
+            stale = self.call("reject old bind", "retained-invoke", allow_error=True, key="old-track-bind")
+            require(stale.get("ok") is False and stale.get("hresult") == -2147220991,
+                    "old bind authorized different vocal")
+            self.invoke("p09.track-use", "explicit verified attachment")
+            self.until("selected vocal verified", lambda rows: "p09.save-track" in rows
+                       and self.sound(140) == 0 and self.sound(138) == 1)
+            require(self.sound(133) == 100 and self.sound(132) == 0, "target settings changed")
+            require(record.read_bytes() == original, "draft changed saved record")
+            self.invoke("p09.save-track")
+            self.until("new attachment saved", lambda rows: self.sound(138) == 0)
+            saved = record.read_bytes()
+            length = struct.unpack_from("<I", saved, 98)[0]
+            chosen = Path(saved[102:102+length].decode())
+            require(chosen.name == "Same.mp3" and chosen.read_bytes() == original_vocal
+                    and saved[88:98] == original[88:98]
+                    and sha256(saved[:-32]).digest() == saved[-32:], "saved vocal identity or settings differ")
+            self.retain(record, "vocal-library-saved.pnv")
+            self.idle("vocal library")
+            self.evidence["vocal_library_picker_verified"] = True
         elif self.route == "pickers":
             self.invoke("studio.performance", "open explicit selector fixture")
             setup = self.until("settings", lambda rows: "p09.vocal" in rows)

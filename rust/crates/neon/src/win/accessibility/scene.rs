@@ -527,6 +527,14 @@ impl Builder<'_> {
                     n.help =
                         "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
                 }
+                if key == p09::TRACK_USE {
+                    n.identity = format!("{}:{}", p.ui_owner, p.track_cursor);
+                    n.help = p
+                        .catalog
+                        .tracks
+                        .get(p.track_cursor)
+                        .map_or_else(String::new, |track| track.path().to_string_lossy().into_owned());
+                }
                 if key == p09::ARM || key == p09::ARM_MIDI {
                     n.help = if key == p09::ARM_MIDI {
                         p.midi_readiness_hint()
@@ -1564,6 +1572,7 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         SHOW_TRACKS => ("tracks", "Библиотека вокала"),
         TRACK_PREV => ("track-prev", "Предыдущая дорожка"),
         TRACK_NEXT => ("track-next", "Следующая дорожка"),
+        TRACK_CHOOSE => ("track-choose", "Открыть список дорожек"),
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
         MODE => return ("mode", mode_button_label(key, p.profile.mode)),

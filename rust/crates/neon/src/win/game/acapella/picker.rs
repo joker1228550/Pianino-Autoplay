@@ -1,5 +1,6 @@
 //! Modeless choice list. Only a validated draft can be changed.
 use pianino_neon::acapella::{
+    binding::{Binding, SongIdentity},
     input::windows::Selection,
     profile::{Profile, TransportAction, command_label, key_label},
     voice_key::PhysicalKey,
@@ -19,6 +20,7 @@ pub(crate) enum Kind {
     Vocal,
     Monitor,
     Target,
+    Track,
     Voice,
     Interaction,
     Transport(TransportAction),
@@ -31,6 +33,7 @@ impl Kind {
             Self::Vocal => VOCAL,
             Self::Monitor => MONITOR,
             Self::Target => TARGET,
+            Self::Track => TRACK_CHOOSE,
             Self::Voice => VOICE,
             Self::Interaction => INTERACTION,
             Self::Transport(TransportAction::Start) => COMMAND_START,
@@ -44,6 +47,7 @@ impl Kind {
             Self::Vocal => "Основной выход MP3",
             Self::Monitor => "Локальный монитор",
             Self::Target => "Игровое окно",
+            Self::Track => "Сохранённые аудиодорожки",
             Self::Voice => "Клавиша голосового чата",
             Self::Interaction => "Клавиша взаимодействия",
             Self::Transport(TransportAction::Start) => "Клавиша старта",
@@ -58,6 +62,7 @@ enum Value {
     Endpoint(Option<String>),
     Target(Option<Selection>),
     FixtureTarget,
+    Track(usize, SongIdentity),
     Key(PhysicalKey),
     Transport(Option<PhysicalKey>),
 }
@@ -139,6 +144,7 @@ impl Picker {
         };
         match kind {
             Kind::Target => return Err("Используйте список игровых окон."),
+            Kind::Track => return Err("Используйте библиотеку вокала."),
             Kind::Vocal | Kind::Monitor => {
                 let outputs = outputs.ok_or("Сначала обновите список аудиоустройств.")?;
                 if outputs.len() >= MAX_ROWS {
@@ -205,6 +211,56 @@ impl Picker {
             }
         }
         Self::from_rows(kind, rows)
+    }
+
+    /// This picker only selects a catalog cursor. It never binds, opens
+    /// audio, changes a profile, or starts a performance.
+    pub(super) fn tracks(tracks: &[Binding], current: usize) -> Result<Self, &'static str> {
+        let rows = tracks
+            .iter()
+            .enumerate()
+            .map(|(i, binding)| {
+                let path = binding.path();
+                let part = |value: Option<&std::ffi::OsStr>| -> String {
+                    value
+                        .map(|value| {
+                            value
+                                .to_string_lossy()
+                                .chars()
+                                .filter(|c| !c.is_control())
+                                .take(100)
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                };
+                let name = part(path.file_name());
+                let folder = part(path.parent().and_then(|dir| dir.file_name()));
+                Row {
+                    value: Value::Track(i, binding.song()),
+                    label: format!("#{} · {name} · {folder}", i + 1),
+                    selected: i == current,
+                }
+            })
+            .collect();
+        Self::from_rows(Kind::Track, rows)
+    }
+
+    pub(super) fn track_choice(
+        &self,
+        key: usize,
+        tracks: &[Binding],
+    ) -> Result<usize, &'static str> {
+        if self.kind != Kind::Track || key < ROW || !self.enabled(key) {
+            return Err("Вариант больше не виден.");
+        }
+        match &self.rows[key - ROW].value {
+            Value::Track(index, song)
+                if tracks.get(*index).is_some_and(|track| track.song() == *song) =>
+            {
+                Ok(*index)
+            }
+            _ => Err("Библиотека изменилась. Выберите дорожку снова."),
+        }
     }
 
     pub(super) fn targets(
