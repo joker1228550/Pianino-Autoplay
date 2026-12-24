@@ -667,17 +667,16 @@ fn archive_rollback_retains_replaced_output_and_refuses_false_writer_success() {
     let f = Temp::new();
     let mut target = f.ready();
     let mut replaced = None;
-    let result = import(&target, f.zip(), &GO).unwrap().apply_with(
-        &mut target,
-        |path, bytes| {
+    let result = import(&target, f.zip(), &GO)
+        .unwrap()
+        .apply_with(&mut target, |path, bytes| {
             create(path, bytes)?;
             if replaced.is_none() {
                 fs::write(path, b"external replacement").unwrap();
                 replaced = Some(path.to_owned());
             }
             Ok(())
-        },
-    );
+        });
     let error = result.unwrap_err();
     assert!(error.contains("Часть подготовленных файлов сохранена"));
     assert!(target.songs().is_empty());
