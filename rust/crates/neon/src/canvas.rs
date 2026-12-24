@@ -12,6 +12,7 @@ mod game;
 mod home;
 mod hud_controls;
 mod import;
+mod import_workspace;
 mod legacy;
 mod lesson;
 mod manual;
@@ -800,6 +801,10 @@ impl Canvas<'_> {
                 2,
             );
             self.rehearsal(app);
+            return;
+        }
+        if app.workspace_import.is_some() {
+            self.workspace_import(app);
             return;
         }
         if app.book.is_home() && !app.book.open {

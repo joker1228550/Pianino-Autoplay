@@ -93,6 +93,17 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.capture("workspace-studio-1440.png")
+        self.client.call("focus native navigation", "focus", id="workspace.music")
+        self.snapshot("real sidebar keyboard focus", lambda n: n["workspace.music"]["focused"])
+        self.key(9)
+        self.snapshot("Tab moves to the next enabled sidebar destination", lambda n:
+            n["workspace.midi"]["focused"])
+        self.key(13)
+        self.snapshot("Enter invokes focused native sidebar destination", lambda n:
+            not n["workspace.midi"]["enabled"] and n["workspace.studio"]["enabled"])
+        self.invoke("workspace.studio")
+        self.snapshot("return from keyboard navigation", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
         self.invoke("studio.compact.favorites")
         self.snapshot("empty real favorites filter", lambda n:
             n["studio.compact.favorites"]["help"] == "Активный фильтр" and
@@ -129,6 +140,22 @@ class Proof(NativeProof):
         self.snapshot("1280 workspace reflow", lambda n: all("workspace."+p in n for p in PAGES+ACTIONS))
         self.capture("workspace-studio-1280.png")
         self.resize(1440, 810)
+        self.invoke("workspace.import")
+        self.snapshot("native import landing with actual routes", lambda n:
+            all("workspace.import."+name in n for name in
+                ("midi","files","folder","notes","new","settings","profile","back")) and
+            n["workspace.import.midi"]["enabled"] and
+            not n["workspace.import.profile"]["enabled"])
+        self.capture("workspace-import.png")
+        self.invoke("workspace.import.notes")
+        self.snapshot("import notes opens existing note catalog", lambda n:
+            not n["workspace.notes"]["enabled"] and n["workspace.import"]["enabled"])
+        self.invoke("workspace.import")
+        self.snapshot("return to native import landing", lambda n:
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.invoke("workspace.import.back")
+        self.snapshot("cancel import landing leaves ordinary composition unchanged", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
         self.invoke("workspace.midi")
         self.snapshot("MIDI catalog route", lambda n:
             not n["workspace.midi"]["enabled"] and n["workspace.notes"]["enabled"])
