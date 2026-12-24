@@ -640,3 +640,97 @@ fn malformed_page_never_enters_cache_and_unknown_metrics_are_not_zero() {
     huge.source = SourceId::VirtualPiano;
     assert!(huge.validate(&request.query).is_err());
 }
+
+
+#[test]
+fn adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation() {
+    let mut session = Session::default();
+    let first = session.begin(query("Muse"), 100).unwrap();
+    let mut shown = page(&first.query, &[1, 2, 3]);
+    shown.has_more = true;
+    assert!(session.accept(&first, Ok(shown.clone()), 101).unwrap());
+    assert!(session.select(Some("https://onlinesequencer.net/3")));
+    assert!(session.set_top(Some("https://onlinesequencer.net/2")));
+    let history = session.history().encode().unwrap();
+    let next = session.begin_prefetch(102).unwrap();
+    assert_eq!(next.generation, first.generation);
+    assert_eq!(next.query.page, 2);
+    assert!(next.query.same_search(&first.query));
+    assert!(session.begin_prefetch(103).is_none());
+    let mut prefetched = page(&next.query, &[4, 5]);
+    prefetched.has_more = true;
+    assert!(session.accept_prefetch(&next, Ok(prefetched.clone()), 104));
+    assert_eq!(session.view().page.as_ref(), Some(&shown));
+    assert_eq!(session.view().selected.as_deref(), Some("https://onlinesequencer.net/3"));
+    assert_eq!(session.view().top.as_deref(), Some("https://onlinesequencer.net/2"));
+    assert_eq!(session.history().encode().unwrap(), history);
+    assert!(!session.view().loading && session.view().failure.is_none());
+    assert!(session.begin_prefetch(105).is_none());
+    assert_eq!(session.cache_len(), 2);
+    assert!(session.restore_cached(next.query.clone(), 106).unwrap());
+    assert_eq!(session.view().page, Some(prefetched));
+    assert_eq!(session.view().cache_age_ms, Some(2));
+    let third = session.begin_prefetch(107).unwrap();
+    assert_eq!(third.query.page, 3);
+    assert!(third.generation > first.generation);
+    assert!(!session.accept_prefetch(&next, Err(Failure::Offline), 108));
+    assert!(!session.accept_prefetch(&third, Err(Failure::Offline), 109));
+    assert!(session.view().failure.is_none());
+    assert!(session.begin_prefetch(110).is_none());
+}
+
+#[test]
+fn cancelled_or_malformed_prefetch_cannot_replace_cache_history_or_new_query() {
+    for mode in ["cancel", "search", "source", "invalid"] {
+        let mut session = Session::default();
+        let first = session.begin(query("Original"), 10).unwrap();
+        let mut shown = page(&first.query, &[1, 2]);
+        shown.has_more = true;
+        session.accept(&first, Ok(shown), 11).unwrap();
+        let next = session.begin_prefetch(12).unwrap();
+        match mode {
+            "cancel" => session.cancel(),
+            "search" => {
+                session.begin(query("New query"), 13).unwrap();
+            }
+            "source" => session.switch_source(SourceId::VirtualPiano),
+            _ => {}
+        }
+        let before = session.history().encode().unwrap();
+        let before_page = session.view().page.clone();
+        let before_query = session.view().query.clone();
+        let mut reply = page(&next.query, &[4]);
+        if mode == "invalid" {
+            reply.number = 9;
+        }
+        assert!(!session.accept_prefetch(&next, Ok(reply), 14));
+        assert_eq!(session.cache_len(), 1);
+        assert_eq!(session.history().encode().unwrap(), before);
+        assert_eq!(session.view().page, before_page);
+        assert_eq!(session.view().query, before_query);
+    }
+}
+
+#[test]
+fn prefetch_preserves_global_cache_bound_and_does_not_renew_existing_age() {
+    let mut session = Session::default();
+    for n in 0..browse::MAX_PAGES {
+        let request = session.begin(query(&format!("Query {n}")), n as u64).unwrap();
+        session.accept(&request, Ok(page(&request.query, &[1])), n as u64).unwrap();
+    }
+    let request = session.begin(query("Final"), 100).unwrap();
+    let mut shown = page(&request.query, &[2]);
+    shown.has_more = true;
+    session.accept(&request, Ok(shown), 101).unwrap();
+    let next = session.begin_prefetch(102).unwrap();
+    session.accept_prefetch(&next, Ok(page(&next.query, &[3])), 103);
+    assert_eq!(session.cache_len(), browse::MAX_PAGES);
+    assert!(session.restore_cached(request.query.clone(), 104).unwrap());
+    assert!(session.begin_prefetch(105).is_none());
+    assert!(session.restore_cached(next.query.clone(), 106).unwrap());
+    assert_eq!(session.view().cache_age_ms, Some(3));
+    let vp = Query::new(SourceId::VirtualPiano, "Piano").unwrap();
+    let request = session.begin(vp.clone(), 107).unwrap();
+    session.accept(&request, Ok(Page::new(&vp)), 108).unwrap();
+    assert!(session.begin_prefetch(109).is_none());
+}

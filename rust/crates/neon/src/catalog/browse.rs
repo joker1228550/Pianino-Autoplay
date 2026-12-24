@@ -224,6 +224,9 @@ pub struct Session {
     current: SourceId,
     generation: u64,
     active: Option<Request>,
+    prefetch: Option<Request>,
+    #[cfg(any(windows, test))]
+    prefetch_generation: Option<u64>,
     views: [View; 8],
     cache: VecDeque<Cached>,
     history: History,
@@ -251,6 +254,9 @@ impl Session {
             current: SourceId::OnlineSequencer,
             generation: 0,
             active: None,
+            prefetch: None,
+            #[cfg(any(windows, test))]
+            prefetch_generation: None,
             views,
             cache: VecDeque::new(),
             history,
@@ -433,7 +439,103 @@ impl Session {
         }
     }
 
+    /// At most one speculative adjacent page per explicit visible generation.
+    /// Unlike begin(), this never changes visible data, history or selection.
+    #[cfg(any(windows, test))]
+    pub fn begin_prefetch(&mut self, now_ms: u64) -> Option<Request> {
+        let view = self.view();
+        if self.generation == 0
+            || self.active.is_some()
+            || self.prefetch.is_some()
+            || self.prefetch_generation == Some(self.generation)
+            || view.loading
+            || view.failure.is_some()
+            || view.query.source != SourceId::OnlineSequencer
+            || !view.page.as_ref().is_some_and(|page| page.has_more)
+        {
+            return None;
+        }
+        let mut query = view.query.clone();
+        query.page = query.page.checked_add(1)?;
+        query.validate().ok()?;
+        self.prefetch_generation = Some(self.generation);
+        if self.cache.iter().any(|entry| {
+            entry.query == query
+                && now_ms
+                    .checked_sub(entry.created)
+                    .is_some_and(|age| age < CACHE_LIFETIME_MS)
+        }) {
+            return None;
+        }
+        let request = Request {
+            generation: self.generation,
+            query,
+        };
+        self.prefetch = Some(request.clone());
+        Some(request)
+    }
+
+    /// A passive reply can populate only its exact adjacent page in the
+    /// bounded cache. A failure is not a visible search failure, and a
+    /// completed prefetch cannot recursively schedule another request.
+    #[cfg(any(windows, test))]
+    pub fn accept_prefetch(
+        &mut self,
+        request: &Request,
+        reply: Result<Page, Failure>,
+        now_ms: u64,
+    ) -> bool {
+        if self.prefetch.as_ref() != Some(request)
+            || self.active.is_some()
+            || self.generation != request.generation
+        {
+            return false;
+        }
+        self.prefetch = None;
+        let Ok(page) = reply else {
+            return false;
+        };
+        let view = self.view();
+        if !view.query.same_search(&request.query)
+            || view.query.page.checked_add(1) != Some(request.query.page)
+            || view.failure.is_some()
+            || !view.page.as_ref().is_some_and(|page| page.has_more)
+            || page.validate(&request.query).is_err()
+        {
+            return false;
+        }
+        let old = self
+            .cache
+            .iter()
+            .position(|entry| entry.query == request.query)
+            .and_then(|index| self.cache.remove(index));
+        let retain = |previous: Option<&String>| {
+            previous
+                .filter(|id| page.items.iter().any(|item| &item.id == *id))
+                .cloned()
+                .or_else(|| page.items.first().map(|item| item.id.clone()))
+        };
+        let selected = retain(old.as_ref().and_then(|entry| entry.selected.as_ref()));
+        let top = retain(old.as_ref().and_then(|entry| entry.top.as_ref()));
+        if self.cache.len() >= MAX_PAGES {
+            self.cache.pop_front();
+        }
+        self.cache.push_back(Cached {
+            query: request.query.clone(),
+            page,
+            created: now_ms,
+            selected,
+            top,
+        });
+        true
+    }
+
+    pub fn cancel_prefetch(&mut self) {
+        self.prefetch = None;
+    }
+
     pub fn cancel(&mut self) {
+        self.cancel_prefetch();
         if let Some(request) = self.active.take() {
             let view = &mut self.views[request.query.source.index()];
             view.loading = false;

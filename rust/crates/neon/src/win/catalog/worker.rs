@@ -5,64 +5,111 @@ use domain::{Failure, Page, Request};
 
 pub(super) struct Search {
     pub request: Request,
+    pub prefetch: bool,
     pub cancel: Arc<AtomicBool>,
     pub work: JoinHandle<Result<Page, Failure>>,
 }
 
 impl Panel {
+    // Only a successful explicitly displayed page schedules its successor.
+    // Existing CI fixture routes do not contain independent page bodies.
+    pub(super) fn schedule_prefetch(&mut self) {
+        self.prefetch_due = if !self.ci
+            && self.tab == 1
+            && self.query == self.session.view().query
+            && self.session.view().failure.is_none()
+            && self.session.view().page.as_ref().is_some_and(|page| page.has_more)
+        {
+            Some(self.now().saturating_add(750))
+        } else {
+            None
+        };
+    }
+
+    fn launch_search(&mut self, request: Request, prefetch: bool) {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        let query = request.query.clone();
+        match std::thread::Builder::new()
+            .name(
+                if prefetch {
+                    "catalog-prefetch"
+                } else {
+                    "catalog-search"
+                }
+                .into(),
+            )
+            .spawn(move || crate::catalog_fetch::fetch(&query, &flag))
+        {
+            Ok(work) => {
+                self.job = Some(Search {
+                    request,
+                    prefetch,
+                    cancel,
+                    work,
+                });
+            }
+            Err(_) if prefetch => {
+                self.session.accept_prefetch(&request, Err(Failure::Busy), self.now());
+            }
+            Err(_) => {
+                let _ = self.session.accept(&request, Err(Failure::Busy), self.now());
+                self.message("Не удалось начать поиск. Повторите попытку.", true);
+            }
+        }
+    }
+
     pub(super) fn tick(&mut self) {
         if self.job.as_ref().is_some_and(|job| job.work.is_finished()) {
             let job = self.job.take().expect("finished search owner");
             let reply = job.work.join().unwrap_or(Err(Failure::InvalidRequest));
-            match self.session.accept(&job.request, reply, self.now()) {
-                Ok(true) => {
-                    self.restore_position();
-                    let view = self.session.view();
-                    if let Some(failure) = &view.failure {
-                        self.message(failure.label(), true);
-                    } else if let Some(page) = &view.page {
-                        let text = if page.items.is_empty() {
-                            "По этому запросу композиций нет.".into()
-                        } else if page.unreadable > 0 {
-                            format!(
-                                "Найдено: {}. Пропущено нераспознанных карточек: {}.",
-                                page.items.len(),
-                                page.unreadable
-                            )
-                        } else {
-                            format!("Найдено композиций: {}.", page.items.len())
-                        };
-                        self.message(text, false);
+            if job.prefetch {
+                self.session.accept_prefetch(&job.request, reply, self.now());
+            } else {
+                match self.session.accept(&job.request, reply, self.now()) {
+                    Ok(true) => {
+                        self.restore_position();
+                        let view = self.session.view();
+                        if let Some(failure) = &view.failure {
+                            self.message(failure.label(), true);
+                        } else if let Some(page) = &view.page {
+                            let text = if page.items.is_empty() {
+                                "По этому запросу композиций нет.".into()
+                            } else if page.unreadable > 0 {
+                                format!(
+                                    "Найдено: {}. Пропущено нераспознанных карточек: {}.",
+                                    page.items.len(),
+                                    page.unreadable
+                                )
+                            } else {
+                                format!("Найдено композиций: {}.", page.items.len())
+                            };
+                            self.message(text, false);
+                        }
+                        self.save_history();
+                        self.schedule_prefetch();
                     }
-                    self.save_history();
+                    Ok(false) => {} // An obsolete owner cannot change any UI state.
+                    Err(error) => self.message(error, true),
                 }
-                Ok(false) => {} // An obsolete owner cannot change any UI state.
-                Err(error) => self.message(error, true),
             }
         }
         if self.job.is_none()
             && let Some(request) = self.pending.take()
         {
-            let cancel = Arc::new(AtomicBool::new(false));
-            let flag = cancel.clone();
-            let query = request.query.clone();
-            match std::thread::Builder::new()
-                .name("catalog-search".into())
-                .spawn(move || crate::catalog_fetch::fetch(&query, &flag))
+            self.launch_search(request, false);
+        }
+        if self.job.is_none() && self.prefetch_due.is_some_and(|due| self.now() >= due) {
+            self.prefetch_due = None;
+            if self.tab == 1
+                && self.query == self.session.view().query
+                && !self.material.open
+                && !self.material.polls()
+                && self.queue_draft.is_none()
+                && self.queue_idle()
+                && let Some(request) = self.session.begin_prefetch(self.now())
             {
-                Ok(work) => {
-                    self.job = Some(Search {
-                        request,
-                        cancel,
-                        work,
-                    })
-                }
-                Err(_) => {
-                    let _ = self
-                        .session
-                        .accept(&request, Err(Failure::Busy), self.now());
-                    self.message("Не удалось начать поиск. Повторите попытку.", true);
-                }
+                self.launch_search(request, true);
             }
         }
     }

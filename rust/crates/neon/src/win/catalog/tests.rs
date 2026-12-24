@@ -402,3 +402,61 @@ fn queue_confirmation_waits_for_its_own_durable_outcome_and_preserves_rejected_d
     assert_eq!(panel.tab, 3);
     assert!(!panel.error);
 }
+
+
+#[test]
+fn passive_catalog_owner_keeps_navigation_and_selection_available() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(1);
+    panel.query.search = "Muse".into();
+    let request = panel.session.begin(panel.query.clone(), 0).unwrap();
+    let mut shown = domain::Page::new(&request.query);
+    shown.has_more = true;
+    shown.items.push(
+        domain::Item::new(
+            SourceId::OnlineSequencer,
+            "https://onlinesequencer.net/318701",
+            "Current",
+        )
+        .unwrap(),
+    );
+    panel.session.accept(&request, Ok(shown), 1).unwrap();
+    panel.restore_position();
+    let next = panel.session.begin_prefetch(2).unwrap();
+    let mut reply = domain::Page::new(&next.query);
+    reply.items.push(
+        domain::Item::new(
+            SourceId::OnlineSequencer,
+            "https://onlinesequencer.net/318702",
+            "Next",
+        )
+        .unwrap(),
+    );
+    panel.job = Some(worker::Search {
+        request: next,
+        prefetch: true,
+        cancel: Arc::new(AtomicBool::new(false)),
+        work: std::thread::spawn(move || Ok(reply)),
+    });
+    let layout = canvas::Layout::new(880, 520, 96);
+    assert!(!panel.busy());
+    assert!(panel.polls());
+    assert!(layout.catalog_controls(&panel).iter().any(|c| c.hit == Hit::Next && c.enabled));
+    let history = panel.session.history().encode().unwrap();
+    let deadline = Instant::now() + std::time::Duration::from_secs(2);
+    while panel.job.is_some() {
+        assert!(Instant::now() < deadline);
+        panel.tick();
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert_eq!(panel.session.history().encode().unwrap(), history);
+    assert_eq!(panel.session.view().query.page, 1);
+    assert_eq!(panel.session.cache_len(), 2);
+    assert!(!panel.polls());
+    // Normal navigation adopts the exact passive page without a new fetch.
+    panel.query.page = 2;
+    panel.navigate();
+    assert!(!panel.busy());
+    assert!(panel.session.view().from_cache);
+    assert_eq!(panel.session.view().selected_item().unwrap().title, "Next");
+}

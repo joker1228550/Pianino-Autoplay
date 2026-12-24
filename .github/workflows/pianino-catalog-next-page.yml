@@ -1,0 +1,70 @@
+name: Pianino T16 catalog adjacent-page owner and navigation contracts
+on:
+  push:
+    branches: ['verification/catalog-next-page-owner-20261224']
+    paths:
+      - 'rust/crates/neon/src/catalog/**'
+      - 'rust/crates/neon/src/win/catalog.rs'
+      - 'rust/crates/neon/src/win/catalog/**'
+      - '.github/workflows/pianino-catalog-next-page.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Exact formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Catalog domain, response parsers, preview and transfer owners
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib catalog -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-lib.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon catalog -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-main.log"
+          grep -F 'adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation ... ok' "$RUNNER_TEMP/catalog-main.log"
+          grep -F 'cancelled_or_malformed_prefetch_cannot_replace_cache_history_or_new_query ... ok' "$RUNNER_TEMP/catalog-main.log"
+          grep -F 'prefetch_preserves_global_cache_bound_and_does_not_renew_existing_age ... ok' "$RUNNER_TEMP/catalog-main.log"
+          if [ "$RUNNER_OS" = Windows ]; then
+            grep -F 'passive_catalog_owner_keeps_navigation_and_selection_available ... ok' "$RUNNER_TEMP/catalog-main.log"
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: catalog-next-page-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/catalog-lib.log
+            ${{ runner.temp }}/catalog-main.log
+          retention-days: 14
