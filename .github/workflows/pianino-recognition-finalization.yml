@@ -1,0 +1,219 @@
+name: Pianino T18 cancellable final validation and native dual output
+on:
+  push:
+    branches: ['verification/recognition-finalization-cancel-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  queue:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatting
+        shell: bash
+        working-directory: rust
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Actual queue recovery, cancellation, source validation and output contracts
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_ -- --test-threads=1 | tee "$RUNNER_TEMP/queue.log"
+          grep -F 'post_inference_source_verification_can_be_cancelled_without_midi_publication ... ok' "$RUNNER_TEMP/queue.log"
+          grep -F 'already_cancelled_result_does_not_repeat_the_large_source_scan ... ok' "$RUNNER_TEMP/queue.log"
+          grep -F 'disappearing_cancel_marker_never_authorizes_unverified_result ... ok' "$RUNNER_TEMP/queue.log"
+          grep -F 'changed_input_during_inference_never_publishes_a_result ... ok' "$RUNNER_TEMP/queue.log"
+          cargo clippy --frozen -p pianino-neon --bin pianino-profile --tests -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: recognition-finalization-${{ matrix.os }}
+          path: ${{ runner.temp }}/queue.log
+          retention-days: 14
+  focused:
+    needs: queue
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $recognitionRoot = Join-Path $env:RUNNER_TEMP 'rec3187'
+          python -B Release3187/native.py prepare --root $recognitionRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned recognition assets unavailable' }
+      - name: Build exact production Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind actual executables and pinned assets
+        id: assets
+        shell: pwsh
+        run: |
+          $recognitionRoot = Join-Path $env:RUNNER_TEMP 'rec3187'
+          $recognitionBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $recognitionBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Recognition pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $recognitionRoot $recognitionBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Recognition exact input binding failed' }
+          Copy-Item -LiteralPath "$recognitionRoot/piano.bin" -Destination "$recognitionRoot/proof/bin/piano.bin"
+      - name: Produce bounded queues with the real Rust test writer without inference
+        id: fixture
+        shell: python
+        timeout-minutes: 6
+        run: |
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os, shutil, subprocess, sys, time
+          repo = Path.cwd()
+          sys.path.insert(0, str(repo / 'rust/baseline/tools'))
+          from recognition_output_receipt import TEST, canonical, inventory, tree_bytes
+          proof = Path(os.environ['RUNNER_TEMP']) / 'rec3187/proof'
+          logs = proof / 'logs'
+          logs.mkdir(exist_ok=True)
+          build_out = logs / 'fixture-build.jsonl'
+          build_err = logs / 'fixture-build.stderr.log'
+          build_argv = ['cargo', 'test', '--frozen', '--release', '-p', 'pianino-neon',
+                        '--bin', 'pianino-profile', '--no-run', '--message-format=json']
+          with build_out.open('xb') as out, build_err.open('xb') as err:
+              code = subprocess.run(build_argv,
+                    cwd=repo / 'rust', stdout=out, stderr=err, timeout=300).returncode
+          if code:
+              print(build_err.read_text(encoding='utf-8'))
+              raise SystemExit(code)
+          artifacts = [json.loads(line) for line in build_out.read_bytes().splitlines() if line.strip()]
+          selected = [v for v in artifacts if v.get('reason') == 'compiler-artifact'
+                      and v.get('target', {}).get('name') == 'pianino-profile'
+                      and v.get('profile', {}).get('test') is True and v.get('executable')]
+          assert len(selected) == 1, 'No unique real cfg(test) executable'
+          exe = Path(selected[0]['executable']).resolve(strict=True)
+          assert exe.suffix == '.exe' and exe.read_bytes().startswith(b'MZ')
+          kept = proof / 'bin/recognition-fixture-tests.exe'
+          shutil.copyfile(exe, kept)
+          fixture = proof / 'native-fixture'
+          assert not fixture.exists(), 'Fixture must be a new isolated directory'
+          env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PIANINO_')}
+          env['PIANINO_DUAL_RESULT_FIXTURE_DIR'] = str(fixture)
+          argv = [str(exe), '--ignored', '--exact', TEST, '--nocapture']
+          stdout, stderr = logs / 'fixture-test.stdout.log', logs / 'fixture-test.stderr.log'
+          started = time.monotonic()
+          with stdout.open('xb') as out, stderr.open('xb') as err:
+              child = subprocess.Popen(argv, env=env, stdout=out, stderr=err)
+              try:
+                  code = child.wait(timeout=45)
+              except BaseException:
+                  child.kill()
+                  child.wait(timeout=5)
+                  raise
+          duration = round((time.monotonic() - started) * 1000)
+          print(stdout.read_text(encoding='utf-8'))
+          print(stderr.read_text(encoding='utf-8'))
+          def descriptor(path):
+              raw = path.read_bytes()
+              return dict(file=path.name, bytes=len(raw), sha256=sha256(raw).hexdigest())
+          raw = exe.read_bytes()
+          info = dict(schema='pianino.recognition-output.fixture-producer.v1',
+              commit=os.environ['GITHUB_SHA'], test=TEST, inference=False, cfg_test=True,
+              pid=child.pid, exit_code=code, duration_ms=duration, argv=argv,
+              build_argv=build_argv, build_exit_code=0, compiler_cwd=str(repo / 'rust'),
+              fixture_dir=str(fixture), exe_bytes=len(raw), exe_sha256=sha256(raw).hexdigest(),
+              compiler_artifacts=descriptor(build_out), stdout=descriptor(stdout), stderr=descriptor(stderr),
+              inventory=inventory(tree_bytes(fixture)) if fixture.is_dir() else [])
+          (logs / 'fixture-producer.json').write_text(json.dumps(info, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          assert code == 0 and tree_bytes(fixture) == canonical(), 'Actual writer fixture failed or differs'
+      - name: Verify export and open selected piano with corruption and stale receipt refusals
+        id: native
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $recognitionRoot = Join-Path $env:RUNNER_TEMP 'rec3187'
+          $recognitionBinary = (Resolve-Path 'rust/target/release').Path
+          $recognitionProof = "$recognitionRoot/proof"
+          python -B rust/baseline/tools/recognition_output_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Recognition reader controls failed' }
+          python -B rust/baseline/tools/recognition_output_window.py "$recognitionBinary/pianino-neon.exe" "$recognitionRoot/piano.bin" "$recognitionProof/native-fixture" "$recognitionProof/window" $env:GITHUB_SHA --fixture-proof "$recognitionProof/logs/fixture-producer.json" 1> "$recognitionProof/logs/recognition-output.stdout.log" 2> "$recognitionProof/logs/recognition-output.stderr.log"
+          $recognitionCode = $LASTEXITCODE
+          "exit_code=$recognitionCode" | Set-Content -Encoding utf8 "$recognitionProof/logs/recognition-output.exit.txt"
+          Get-Content -LiteralPath "$recognitionProof/logs/recognition-output.stdout.log", "$recognitionProof/logs/recognition-output.stderr.log"
+          if ($recognitionCode -ne 0) { throw 'Recognition actual native route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/recognition_output_receipt.py "$recognitionProof/window/recognition-output" "$recognitionProof/bin/pianino-neon.exe" "$recognitionProof/bin/piano.bin" "$recognitionProof/bin/pianino-profile.exe" $env:GITHUB_SHA --negative-controls 1> "$recognitionProof/logs/recognition-output-reader.json" 2> "$recognitionProof/logs/recognition-output-reader.stderr.log"
+          $recognitionReadbackCode = $LASTEXITCODE
+          Get-Content -LiteralPath "$recognitionProof/logs/recognition-output-reader.json", "$recognitionProof/logs/recognition-output-reader.stderr.log"
+          if ($recognitionReadbackCode -ne 0) { throw 'Recognition independent Windows readback failed' }
+      - name: Retain exact focused proof and native writer binary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-recognition-output-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/rec3187/proof/**
+  readback:
+    needs: focused
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-recognition-output-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently decode retained native bytes without executing a PE
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/recognition_output_receipt.py --self-test
+          python -B rust/baseline/tools/recognition_output_receipt.py proof/window/recognition-output proof/bin/pianino-neon.exe proof/bin/piano.bin proof/bin/pianino-profile.exe "$GITHUB_SHA" --negative-controls | tee recognition-output-linux-readback.json
+      - name: Retain Linux readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-recognition-output-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: recognition-output-linux-readback.json
