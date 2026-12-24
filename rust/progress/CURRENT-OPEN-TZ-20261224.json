@@ -2515,6 +2515,12 @@
       {
         "id": 159216819441,
         "name": "stage-2",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159278588985,
+        "name": "stage-3",
         "status": "in_progress",
         "conclusion": null
       }
@@ -2554,6 +2560,67 @@
           "conclusion": "failure"
         }
       ]
+    },
+    {
+      "branch": "verification/recognition-finalization-cancel-20261224",
+      "commit": "97b44df7cedf722bc8d669c7706a1e74a1f49270",
+      "run": 51536682950,
+      "scope": "T18 cancellation during final 512 MiB source verification; no duplicate post-cancel scan; inference clock closed; unverified Ready/NoNotes refused",
+      "status": "Linux and Windows queue tests passed; exact native dual output and readback still required",
+      "jobs": [
+        {
+          "id": 159275531621,
+          "name": "queue (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159275532212,
+          "name": "queue (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159278037413,
+          "name": "focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159279864236,
+          "name": "readback",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "branch": "verification/durable-owner-identity-20261224",
+      "commit": "6bd21579ccb7a6658151ab99efc1700d66b128b1",
+      "run": 51537140667,
+      "scope": "T04/T16/T22/T43 pin actual directory/stage/lease identity; T33 exact UIA query optimization from previously tested source blobs; isolated T34 shutdown candidate; unchanged strict limits",
+      "status": "First candidate 11856da7 passed Linux and failed actual Windows stage rename exclusion with metadata-only handle; corrected to readable no-delete-share handle, format/Linux passed on corrected candidate; Windows native gates required",
+      "previous_run": 51535867900,
+      "jobs": [
+        {
+          "id": 159277015593,
+          "name": "core (windows-2022)",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 159277015972,
+          "name": "core (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159277016093,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
     }
   ],
   "blockers": [
@@ -2565,10 +2632,11 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Read continuous current-soak and independent readback on 51529635541; retain exact 6694 artifact, already completed M0/100 lessons/native update do not repeat.",
-    "Read 51535344217 and 51535344424 for integrated catalog source; both retained T34 gates now failed. Use the retained raw evidence for exact independent recomputation, do not repeat identical cycles. New T34 source candidate requires a concrete ownership remedy, not another global final shutdown.",
-    "Continue T18 from actual original-weight mismatch evidence and long run; retain strict gates and no production regression.",
-    "Advance hardware-ready owner acceptance with one exact candidate only after software gates pass."
+    "Read native dual-output and independent readback of 51536682950; integrate its two verified source files only after exact scope passes.",
+    "Read Windows ownership and native routes of 51537140667; distinguish the guard/selection improvement from T34 unchanged resource gate. If resource screen fails, retain exact guard/native evidence independently and exclude unproven T34 shutdown changes.",
+    "Read integrated 53b0b6fc M0 51535344424; six ordinary Rust jobs passed on 51535344217. Preserve continuous earlier 66944a2b soak 51529635541 and long Dettato 51498571988, no cancellation or duplicate run.",
+    "Continue T18 annotated quality and owner-scoped T34 cause analysis from retained evidence; no threshold relaxation or automatic model promotion.",
+    "Final candidate still needs exact private corpus and owner-controlled physical Windows 10/11, MIDI/audio/virtual cable, approved game, Narrator/DPI and eight-hour acceptance; do not publish."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -2799,6 +2867,200 @@
     "raw_zip_crc_verified": true,
     "independent_reader_executed": false,
     "reader_not_executed_reason": "Actions shell default -e remained enabled, exits immediately after strict native failure. Do not repeat the native screen for readback; use retained exact inputs. No weakened acceptance.",
-    "disposition": "Final shutdown correction does not resolve per-cycle resource growth; not integrated. Preserve independent T16 source. Investigate actual OS/COM handle lifetime using prior retained evidence, not another identical 50/1000 run."
+    "disposition": "Both strict screens failed; all retired custom providers accounted, USER and handle medians increased. Original complete reader not reached due shell -e; local independent subset readback verified 1050 cycles/6307 responses and exact retained executable. No proven causal leak repair; do not admit final shutdown changes or relax gates.",
+    "local_independent_subset": {
+      "scope": "CRC, exact retained executable SHA, complete cycle-progress equality, actual client response bytes and hashes, owned close actions and resource median recomputation. Not original complete independent reader.",
+      "short": {
+        "cycles": 50,
+        "responses": 304,
+        "strict_pass": false
+      },
+      "steady": {
+        "cycles": 1000,
+        "responses": 6003,
+        "strict_pass": false
+      }
+    }
+  },
+  "latest_session": {
+    "recognition_finalization": [
+      {
+        "id": 159275531621,
+        "name": "queue (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159275532212,
+        "name": "queue (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159278037413,
+        "name": "focused",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159279864236,
+        "name": "readback",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "durable_identity": [
+      {
+        "id": 159277015593,
+        "name": "core (windows-2022)",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 159277015972,
+        "name": "core (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159277016093,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "integrated_catalog_core": [
+      {
+        "id": 159271170009,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159271170533,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159271170561,
+        "name": "historical-controls (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159271170593,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159271170646,
+        "name": "historical-controls (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159279076831,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "integrated_catalog_m0": [
+      {
+        "id": 159271170695,
+        "name": "verify",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "previous_exact_m0_and_soak": [
+      {
+        "id": 159252621575,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268066269,
+        "name": "current-pin",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268211432,
+        "name": "current-lessons",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268211470,
+        "name": "current-soak",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 159268211507,
+        "name": "current-unsigned-update",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268493133,
+        "name": "current-native-update / contract",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268493162,
+        "name": "current-native-update / bind",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159268689062,
+        "name": "current-native-update / windows",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159269621130,
+        "name": "current-native-update / delivery",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "long_recognition": [
+      {
+        "id": 159151336015,
+        "name": "controls",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159151433327,
+        "name": "stage-1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159216819441,
+        "name": "stage-2",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159278588985,
+        "name": "stage-3",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "decisions": [
+      "Do not restart identical original-weight inference, strict screens, or the 21000-second continuous soak merely to report status.",
+      "Keep isolated new source candidates until exact native/readback gates finish. Do not merge the unproven T34 shutdown changes as collateral to T16/T43.",
+      "Preserve all existing product acceptance requirements and signing authority."
+    ]
   }
 }
