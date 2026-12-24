@@ -19,8 +19,8 @@ from portable_stock import stage_portable
 from diagnostic_route_attribution_window import Route
 from diagnostic_route_attribution import verify
 
-PRODUCT = "8a33e44162e2a12969042a31ab4cef96fb4b3a58"
-PORTABLE = "831597c07d227f809587d62b29f9095396b0ea7e60c0711b3b4a69c2ee728651"
+PRODUCT = "ea8d9ee98750f8a201e19f39691a55d71e90c573"
+PORTABLE = "cf810242255be4eceee615d7666abf6c43df52a14742e5780a780c553212d5e7"
 
 kernel = C.WinDLL("kernel32", use_last_error=True)
 def api(name, result, *args):
