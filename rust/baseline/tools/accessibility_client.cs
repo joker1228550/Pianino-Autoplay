@@ -11,6 +11,7 @@ using System.Windows.Automation;
 public static class PianinoUiaClient
 {
     static AutomationElement root;
+    static List<AutomationElement> readOnlyCache;
     static int process;
     static IntPtr ownerWindow;
     static bool nativeSettings;
@@ -69,6 +70,7 @@ public static class PianinoUiaClient
     public static object Bind(long handle, int expectedProcess)
     {
         Unwatch();
+        readOnlyCache = null;
         nativeSettings = false;
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
@@ -216,6 +218,76 @@ public static class PianinoUiaClient
         result["focused"] = focused != null && focused.Current.ProcessId == process
             ? focused.Current.AutomationId : "";
         return result;
+    }
+
+    // Explicit diagnostic-only read families. Keep the same immutable
+    // owned tree; no focus, action, subscription, or provider mutation.
+    static List<AutomationElement> EnumerateOwned()
+    {
+        if (root == null || nativeSettings)
+            throw new InvalidOperationException("Need owned semantic root.");
+        AutomationElementCollection all = root.FindAll(TreeScope.Subtree, Condition.TrueCondition);
+        if (all.Count < 2 || all.Count > 512)
+            throw new InvalidOperationException("Invalid read-only tree size.");
+        var result = new List<AutomationElement>();
+        foreach (AutomationElement element in all)
+            if (element.Current.ProcessId == process && Ours(element.Current.AutomationId))
+                result.Add(element);
+        return result;
+    }
+
+    static object ReadOnlyRows(List<AutomationElement> elements, string family)
+    {
+        var rows = new List<Dictionary<string, object>>();
+        foreach (AutomationElement element in elements)
+        {
+            var info = element.Current;
+            if (info.ProcessId != process || !Ours(info.AutomationId))
+                throw new InvalidOperationException("Cached identity no longer belongs to owner.");
+            var row = Map();
+            row["automation_id"] = info.AutomationId;
+            row["runtime_id"] = element.GetRuntimeId();
+            switch (family)
+            {
+                case "enumerate": break;
+                case "properties":
+                    row["name"] = info.Name;
+                    row["control_type"] = info.ControlType.Id;
+                    row["enabled"] = info.IsEnabled;
+                    row["focusable"] = info.IsKeyboardFocusable;
+                    row["offscreen"] = info.IsOffscreen;
+                    row["help"] = info.HelpText;
+                    row["bounds"] = Bounds(info.BoundingRectangle, info.IsOffscreen);
+                    break;
+                case "parents":
+                    AutomationElement parent = TreeWalker.RawViewWalker.GetParent(element);
+                    row["parent"] = parent != null && parent.Current.ProcessId == process
+                        ? parent.Current.AutomationId : "";
+                    break;
+                case "patterns":
+                    row["patterns"] = Array.ConvertAll(element.GetSupportedPatterns(), a => a.Id);
+                    break;
+                default: throw new InvalidOperationException("Unknown diagnostic read family.");
+            }
+            rows.Add(row);
+        }
+        var result = Map();
+        result["process_id"] = process;
+        result["nodes"] = rows.ToArray();
+        return result;
+    }
+
+    public static object CacheReadOnly()
+    {
+        readOnlyCache = EnumerateOwned();
+        return ReadOnlyRows(readOnlyCache, "enumerate");
+    }
+
+    public static object ProbeReadOnly(string family)
+    {
+        if (readOnlyCache == null)
+            throw new InvalidOperationException("No bounded read-only cache.");
+        return ReadOnlyRows(family == "enumerate" ? EnumerateOwned() : readOnlyCache, family);
     }
 
     static double[] Bounds(Rect rect, bool offscreen)

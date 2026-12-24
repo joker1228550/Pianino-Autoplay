@@ -10,9 +10,38 @@ from diagnostic_api_counts import METRICS, validate
 from diagnostic_cycle_receipt import validate_detail, screen_summary, histogram_delta
 from diagnostic_route_attribution import calibrated_types, named_delta, digest, read, require, KEYS
 
-ARMS = ("native-idle", "rebind-only", "snapshot-only")
+FAMILIES = {"enumerate-only": "enumerate", "cached-properties": "properties",
+            "cached-parents": "parents", "cached-patterns": "patterns"}
+ARMS = ("native-idle", *FAMILIES, "snapshot-only")
 COUNT = 50
-SCHEMA = "pianino.diagnostic-stable-tree.v1"
+SCHEMA = "pianino.diagnostic-stable-query-families.v1"
+FIELDS = {"enumerate": (), "properties": ("name", "control_type", "enabled",
+          "focusable", "offscreen", "help", "bounds"), "parents": ("parent",),
+          "patterns": ("patterns",)}
+
+
+def check_probe(value, pid, initial, family):
+    require(set(value) == {"process_id", "nodes"} and value["process_id"] == pid
+            and type(value["nodes"]) is list and len(value["nodes"]) == len(initial),
+            "wrong read-only probe scope")
+    fields = FIELDS[family]
+    seen = set()
+    for row in value["nodes"]:
+        require(set(row) == {"automation_id", "runtime_id", *fields},
+                "wrong read-only probe fields")
+        name = row["automation_id"]
+        require(name in initial and name not in seen
+                and row["runtime_id"] == initial[name]["runtime_id"], "changed cached identity")
+        seen.add(name)
+        for field in fields:
+            expected, actual = initial[name][field], row[field]
+            if field == "patterns":
+                require(type(actual) is list and sorted(actual) == sorted(expected),
+                        "changed supported patterns")
+            else:
+                require(actual == expected, "changed stable property " + field)
+    require(seen == set(initial), "incomplete stable read-only probe")
+    return True
 
 
 def identity(value, pid):
@@ -62,6 +91,7 @@ def verify(folder, commit, exe, arm, round_index):
     first, last = counters[0]["counters"], counters[-1]["counters"]
     delta = {k: last[k] - first[k] for k in METRICS}
     stable_ids = None
+    initial = None
     if arm == "native-idle":
         require("uia" not in e, "native idle unexpectedly uses UIA")
     else:
@@ -73,7 +103,9 @@ def verify(folder, commit, exe, arm, round_index):
                 and session["transcript"]["bytes"] == len(tr), "changed transcript")
         lines = tr.splitlines(keepends=True)
         expected = [("initial-bind", "bind"), ("initial-tree", "snapshot")]
-        expected += [(f"read-{i}", "bind" if arm == "rebind-only" else "snapshot")
+        if arm in FAMILIES:
+            expected.append(("cache", "read-only-cache"))
+        expected += [(f"read-{i}", "read-only-probe" if arm in FAMILIES else "snapshot")
                      for i in range(1, COUNT+1)]
         expected += [("final-tree", "snapshot"), ("client_quit", "quit")]
         commands = session["commands"]
@@ -92,12 +124,16 @@ def verify(folder, commit, exe, arm, round_index):
                 ids = identity(reply["result"], pid)
                 require(stable_ids is None or ids == stable_ids, "UIA runtime identities changed")
                 stable_ids = ids
+                if initial is None:
+                    initial = tree(reply["result"], pid)
+            elif op in ("read-only-cache", "read-only-probe"):
+                family = "enumerate" if op == "read-only-cache" else FAMILIES[arm]
+                require(command["request"] == (dict(op=op) if op == "read-only-cache"
+                        else dict(op=op, family=family)), "wrong actual read family")
+                check_probe(reply["result"], pid, initial, family)
         require(stable_ids and "controls.find" in stable_ids, "not an actual settings tree")
-        if arm == "rebind-only":
-            require(delta["return_calls"] > 0, "no actual root marshaling observed")
-        if arm == "snapshot-only":
-            require(delta["host_calls"] > 0 or delta["return_calls"] > 0,
-                    "no actual provider reads observed")
+        require(delta["host_calls"] > 0 or delta["return_calls"] > 0,
+                "no actual provider reads observed")
     summary, strict = screen_summary(rows, e["resources"])
     calibration = calibrated_types(e["type_calibration"])
     return dict(arm=arm, round=round_index, pid=pid, type_calibration=calibration,
@@ -117,7 +153,7 @@ def main():
     a = p.parse_args()
     results = [verify(a.folder / f"round-{r}-{arm}" / "diagnostic-export", a.commit, a.exe, arm, r)
                for r in (1, 2) for arm in (ARMS if r == 1 else reversed(ARMS))]
-    require(len({r["pid"] for r in results}) == 6, "reused process")
+    require(len({r["pid"] for r in results}) == 2 * len(ARMS), "reused process")
     require(all(r["type_calibration"] == results[0]["type_calibration"] for r in results),
             "changed calibration")
     print(json.dumps(dict(schema=SCHEMA, commit=a.commit, results=results,

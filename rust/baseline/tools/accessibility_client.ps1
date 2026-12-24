@@ -37,6 +37,8 @@ try {
                 'watch-values' { $result = [PianinoUiaClient]::WatchValues($false) }
                 'watch-values-and-names' { $result = [PianinoUiaClient]::WatchValues($true) }
                 'snapshot' { $result = [PianinoUiaClient]::Snapshot() }
+                'read-only-cache' { $result = [PianinoUiaClient]::CacheReadOnly() }
+                'read-only-probe' { $result = [PianinoUiaClient]::ProbeReadOnly([string]$request.family) }
                 'node' { $result = [PianinoUiaClient]::Node([string]$request.id) }
                 'keep' { $result = [PianinoUiaClient]::Keep([string]$request.id, [string]$request.key) }
                 'retained' { $result = [PianinoUiaClient]::Retained([string]$request.key) }

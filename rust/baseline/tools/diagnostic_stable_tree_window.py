@@ -10,7 +10,8 @@ from diagnostic_export_window import CLASS
 from diagnostic_route_attribution_window import Route
 from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
 from diagnostic_api_counts import METRICS
-from diagnostic_stable_tree_receipt import ARMS, COUNT, SCHEMA, identity, verify
+from diagnostic_stable_tree_receipt import ARMS, COUNT, SCHEMA, FAMILIES, identity, verify, check_probe
+from accessibility_receipt import tree
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_route_attribution import require
 
@@ -33,13 +34,20 @@ class Stable(Route):
                 e["uia"] = dict(commands=[])
                 self.client = Client(self.output, e["uia"], startup_timeout=45, command_limit=256)
                 self.call("initial-bind", "bind", pid=pid, hwnd=hwnd)
-                initial = identity(self.call("initial-tree", "snapshot")["result"], pid)
+                initial_tree = self.call("initial-tree", "snapshot")["result"]
+                initial = identity(initial_tree, pid)
+                nodes = tree(initial_tree, pid)
                 require("controls.find" in initial, "settings tree absent")
+                if self.arm in FAMILIES:
+                    check_probe(self.call("cache", "read-only-cache")["result"],
+                                pid, nodes, "enumerate")
             start = time.monotonic()
             for i in range(1, COUNT+1):
                 self.owned()
-                if self.arm == "rebind-only":
-                    self.call(f"read-{i}", "bind", pid=pid, hwnd=hwnd)
+                if self.arm in FAMILIES:
+                    family = FAMILIES[self.arm]
+                    check_probe(self.call(f"read-{i}", "read-only-probe", family=family)["result"],
+                                pid, nodes, family)
                 elif self.arm == "snapshot-only":
                     require(identity(self.call(f"read-{i}", "snapshot")["result"], pid) == initial,
                             "read-only UIA identity changed")
