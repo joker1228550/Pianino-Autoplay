@@ -47,7 +47,7 @@ jobs:
       - name: Bind exact native inputs
         shell: pwsh
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $root = Join-Path $env:RUNNER_TEMP 'uia-api-attribution'
           $bin = (Resolve-Path 'rust/target/release').Path
           python -B rust/baseline/tools/webview2_loader.py $bin
           if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
@@ -56,7 +56,7 @@ jobs:
       - name: Two reversed rounds of native, reused UIA and explicitly subscribed UIA
         shell: pwsh
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $root = Join-Path $env:RUNNER_TEMP 'uia-api-attribution'
           $bin = (Resolve-Path 'rust/target/release').Path
           $out = "$root/proof/isolation"
           $failed = $false
@@ -75,7 +75,7 @@ jobs:
       - name: Independent strict diagnostic-only readback
         shell: pwsh
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
+          $root = Join-Path $env:RUNNER_TEMP 'uia-api-attribution'
           $bin = (Resolve-Path 'rust/target/release').Path
           python -B rust/baseline/tools/diagnostic_api_counts_receipt.py "$root/proof/isolation" $env:GITHUB_SHA "$bin/pianino-neon.exe" | Tee-Object -FilePath "$root/proof/isolation/api-summary.json"
           if ($LASTEXITCODE -ne 0) { throw 'Isolation readback failed' }
@@ -84,7 +84,9 @@ jobs:
         with:
           name: t34-api-attribution-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/uia-isolation/proof/isolation/**/route.json
-            ${{ runner.temp }}/uia-isolation/proof/isolation/**/route-progress.jsonl
-            ${{ runner.temp }}/uia-isolation/proof/isolation/**/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/uia-api-attribution/proof/isolation/api-summary.json
+            ${{ runner.temp }}/uia-api-attribution/proof/isolation/**/api-counts.jsonl
+            ${{ runner.temp }}/uia-api-attribution/proof/isolation/**/route.json
+            ${{ runner.temp }}/uia-api-attribution/proof/isolation/**/route-progress.jsonl
+            ${{ runner.temp }}/uia-api-attribution/proof/isolation/**/accessibility-client-transcript.jsonl
           retention-days: 14
