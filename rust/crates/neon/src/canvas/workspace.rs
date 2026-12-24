@@ -13,8 +13,14 @@ impl Layout {
         let x = 48;
         let width = (self.w - 96 - 3 * 8) / 4;
         StudioAction::ALL.map(|action| {
-            let index = StudioAction::ALL.iter().position(|&item| item == action).unwrap() as i32;
-            (action, Rect::new(x + index * (width + 8), top + 49, width, 34))
+            let index = StudioAction::ALL
+                .iter()
+                .position(|&item| item == action)
+                .unwrap() as i32;
+            (
+                action,
+                Rect::new(x + index * (width + 8), top + 49, width, 34),
+            )
         })
     }
 
@@ -23,17 +29,25 @@ impl Layout {
             return None;
         }
         let (x, y) = self.logical_point(x, y);
-        self.studio_actions().into_iter().find(|(_, r)| r.contains(x, y)).map(|(action, _)| action)
+        self.studio_actions()
+            .into_iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map(|(action, _)| action)
     }
 
-    pub(crate) fn accessible_studio_actions(&self, app: &App) -> Vec<(StudioAction, crate::accessibility::Bounds)> {
+    pub(crate) fn accessible_studio_actions(
+        &self,
+        app: &App,
+    ) -> Vec<(StudioAction, crate::accessibility::Bounds)> {
         if !self.studio_strip(app) {
             return Vec::new();
         }
-        self.studio_actions().into_iter().map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height))).collect()
+        self.studio_actions()
+            .into_iter()
+            .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
+            .collect()
     }
 }
-
 
 impl Canvas<'_> {
     pub(super) fn workspace_studio_actions(&mut self, app: &App) {

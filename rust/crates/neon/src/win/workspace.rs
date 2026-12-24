@@ -86,12 +86,7 @@ pub(crate) enum StudioAction {
     Manual,
 }
 impl StudioAction {
-    pub(crate) const ALL: [Self; 4] = [
-        Self::Automatic,
-        Self::Window,
-        Self::Vocal,
-        Self::Manual,
-    ];
+    pub(crate) const ALL: [Self; 4] = [Self::Automatic, Self::Window, Self::Vocal, Self::Manual];
 
     pub(crate) fn label(self) -> &'static str {
         match self {
@@ -126,7 +121,7 @@ pub(crate) fn studio_action_visible(app: &App) -> bool {
 }
 
 pub(crate) fn studio_action_enabled(app: &App) -> bool {
-    base(app) && !app.book.is_home() && app.audition.is_none()
+    base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
 }
 
 pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) -> bool {

@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Native opt-in Workspace readback; never exercise physical game/audio.
+The real application, UIA provider and WM_PRINTCLIENT are tested together.
+This is a diagnostic of first-use routes, not acceptance of all eleven pages.
+"""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
+import time
+
+from accessibility_fixture import files as library_fixture
+from accessibility_window import Client
+from desktop_settings_window import Proof as NativeProof
+from browser_window import Win32
+from accessibility_receipt import require, tree
+
+PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
+         "preview", "training", "overlay", "settings", "help")
+ACTIONS = ("auto", "window", "vocal", "manual")
+MODES = ("mode-auto", "mode-manual", "mode-chords")
+
+
+class Proof(NativeProof):
+    def __init__(self, exe, bank, midi, output, commit):
+        self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
+        self.output = Path(output).resolve()
+        self.output.mkdir(parents=True, exist_ok=True)
+        self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
+        self.waiting_for, self.expected = "initialization", {}
+        self.started = time.monotonic()
+        self.evidence = dict(schema="pianino.workspace.native.v1", commit=commit,
+            exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
+            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
+            bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
+            passed=False, clean_exits=0, commands=[], observations=[], captures=[],
+            physical_game=False, physical_audio=False, complete_ui_acceptance=False)
+        self.extra_environment = {"PIANINO_WORKSPACE_PREVIEW": "1",
+                                  "PIANINO_CATALOG_OFFLINE": "1"}
+
+    def snapshot(self, why, condition):
+        latest = None
+        def ready():
+            nonlocal latest
+            result = self.client.call(why, "snapshot", allow_error=True)
+            if result.get("ok") is not True:
+                return False
+            latest = tree(result["result"], self.process.pid)
+            return condition(latest)
+        self.wait(ready, why, seconds=15)
+        require(self.metric(0) == 0 and self.metric(43) == 0,
+                "navigation unexpectedly started local playback")
+        self.evidence["observations"].append(dict(step=why,
+            navigation={p: latest["workspace."+p]["help"] for p in PAGES
+                        if "workspace."+p in latest}, frame=0, audition=0))
+        return latest
+
+    def invoke(self, ident):
+        self.client.call("invoke " + ident, "invoke", id=ident)
+
+    def game(self, key):
+        return self.ui.message(self.hwnd, 0x8153, key)
+
+    def run(self, work):
+        for relative, data in library_fixture().items():
+            path = work / "Music" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        index = work / "Music/music.pnlib"
+        original = index.read_bytes()
+        midi_before = self.midi.read_bytes()
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.client = Client(self.output, self.evidence, startup_timeout=45)
+        self.launch(work, profile)
+        self.resize(1440, 810)
+        self.ui.foreground(self.hwnd)
+        self.client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        studio = self.snapshot("wide studio with real sidebar count", lambda n:
+            all("workspace."+p in n for p in PAGES + ACTIONS)
+            and "48" in n["workspace.music"]["help"]
+            and n["workspace.vocal"]["enabled"])
+        # UIA hit test verifies the offset mapping on a real displayed control.
+        for ident in ("workspace.midi", "workspace.vocal", "workspace.window"):
+            x, y, w, h = studio[ident]["bounds"]
+            require(w > 0 and h > 0, f"missing bounds: {ident}")
+            result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
+            require(result["result"]["automation_id"] == ident, "UIA hit target differs")
+        self.capture("workspace-studio-1440.png")
+        self.resize(1280, 720)
+        self.snapshot("1280 workspace reflow", lambda n: all("workspace."+p in n for p in PAGES+ACTIONS))
+        self.capture("workspace-studio-1280.png")
+        self.resize(1440, 810)
+        self.invoke("workspace.midi")
+        self.snapshot("MIDI catalog route", lambda n:
+            not n["workspace.midi"]["enabled"] and n["workspace.notes"]["enabled"])
+        self.capture("workspace-midi.png")
+        self.invoke("workspace.notes")
+        self.snapshot("notes catalog route", lambda n:
+            not n["workspace.notes"]["enabled"] and n["workspace.help"]["enabled"])
+        self.capture("workspace-notes.png")
+        self.invoke("workspace.help")
+        self.snapshot("sources route", lambda n:
+            not n["workspace.help"]["enabled"] and n["workspace.studio"]["enabled"])
+        self.capture("workspace-sources.png")
+        self.invoke("workspace.studio")
+        self.snapshot("return to the same composition", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.window")
+        self.snapshot("direct game target page", lambda n: "p09.target" in n and "p09.arm-midi" in n)
+        require(self.game(129) == 2 and self.game(141) == 0 and self.game(153) == 0,
+                "target route selected or armed an actual game")
+        self.capture("workspace-target.png")
+        self.invoke("p09.back")
+        self.snapshot("target back to P09 settings", lambda n: all("p09."+p in n for p in MODES))
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close P09")
+        self.key(27)
+        self.snapshot("return from preparation", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.vocal")
+        self.snapshot("direct vocal settings", lambda n:
+            all("p09."+p in n for p in MODES+("target","cable-test","vocal","voice","attach")))
+        self.capture("workspace-vocal.png")
+        for mode in ("mode-manual", "mode-chords", "mode-auto"):
+            self.invoke("p09."+mode)
+            self.snapshot("explicit "+mode, lambda n:
+                "выбран" in n["p09."+mode]["name"] and
+                all("выбран" not in n["p09."+other]["name"] for other in MODES if other != mode))
+        require(self.game(141) == 0 and self.game(153) == 0, "mode selected or armed a game")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close settings")
+        self.key(27)
+        self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.close()
+        require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
+                "navigation modified protected library or MIDI")
+        self.client.finish()
+        self.evidence["passed"] = True
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for name in ("exe", "bank", "midi", "output", "commit"):
+        p.add_argument(name)
+    args = p.parse_args()
+    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit)
+    with tempfile.TemporaryDirectory(prefix="pianino-workspace-") as tmp:
+        try:
+            proof.run(Path(tmp))
+        except BaseException as error:
+            proof.evidence["failure"] = f"{type(error).__name__}: {error}"
+            proof.evidence["failure_state"] = proof.failure_state()
+            raise
+        finally:
+            if proof.process is not None and proof.process.poll() is None:
+                proof.process.kill()
+                proof.process.wait(timeout=10)
+            if proof.client is not None:
+                proof.client.cleanup()
+            proof.evidence["duration_ms"] = round((time.monotonic()-proof.started)*1000)
+            (proof.output/"workspace-check.json").write_text(
+                json.dumps(proof.evidence, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -1410,7 +1410,14 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
                 MODE_CONTINUOUS => ("mode-manual", "Ручной, непрерывный вокал"),
                 _ => ("mode-chords", "Ручной, вокал по аккордам"),
             };
-            return (id, if p.selected_mode(key) { format!("{label} · выбран") } else { label.into() });
+            return (
+                id,
+                if p.selected_mode(key) {
+                    format!("{label} · выбран")
+                } else {
+                    label.into()
+                },
+            );
         }
         VOCAL => {
             return (

@@ -225,9 +225,16 @@ impl Layout {
         ];
         if self.modern() {
             buttons.retain(|b| !matches!(b.0, p09::MODE | p09::COMMAND_START));
-            for (i, key) in [p09::MODE_AUTO, p09::MODE_CONTINUOUS, p09::MODE_CHORDS].into_iter().enumerate() {
+            for (i, key) in [p09::MODE_AUTO, p09::MODE_CONTINUOUS, p09::MODE_CHORDS]
+                .into_iter()
+                .enumerate()
+            {
                 let i = i as i32;
-                let width = if i == 2 { inner - 2 * (third + 10) } else { third };
+                let width = if i == 2 {
+                    inner - 2 * (third + 10)
+                } else {
+                    third
+                };
                 buttons.push(Button(key, r + 12 + i * (third + 10), 132, width, 34));
             }
             buttons.push(Button(p09::CABLE_TEST, r + 12, 364, (inner - 12) / 2, 20));
@@ -1165,7 +1172,10 @@ mod tests {
                 check_regions(&layout, &regions);
                 for &b in &buttons {
                     let Region(x, y, w, h) = Region::button(b, 0).pixels(&layout);
-                    assert_eq!(layout.acapella_hit(Page::Settings, x+w/2, y+h/2), Some(b.0));
+                    assert_eq!(
+                        layout.acapella_hit(Page::Settings, x + w / 2, y + h / 2),
+                        Some(b.0)
+                    );
                 }
             }
         }

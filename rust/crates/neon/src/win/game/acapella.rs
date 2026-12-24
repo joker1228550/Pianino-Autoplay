@@ -74,7 +74,10 @@ pub const MODE_AUTO: usize = 0x951;
 pub const MODE_CONTINUOUS: usize = 0x952;
 pub const MODE_CHORDS: usize = 0x953;
 pub const BACK: usize = 27;
-const VOICE_CHOICES: [u16; 17] = [0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049, 0xe04f, 0xe051, 0xe052];
+const VOICE_CHOICES: [u16; 17] = [
+    0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049, 0xe04f,
+    0xe051, 0xe052,
+];
 
 fn mode_for(key: usize) -> Option<Mode> {
     match key {
@@ -120,11 +123,38 @@ const FOCUS: &[usize] = &[
     BACK,
 ];
 const MODERN_FOCUS: &[usize] = &[
-    MODE_AUTO, MODE_CONTINUOUS, MODE_CHORDS, ATTACH, RELOCATE, REMOVE, ENABLED,
-    VOLUME_DOWN, VOLUME_UP, OFFSET_DOWN, OFFSET_STEP, OFFSET_UP, NORMALIZE,
-    SHOW_TRACKS, ANALYZE, VOCAL, REFRESH, MONITOR, VOICE, INTERACTION, AUTO_E,
-    TARGET, CABLE_TEST, SAVE_TRACK, SAVE_PROFILE, PREVIEW, PREVIEW_STOP,
-    SEEK_BACK, SEEK_FORWARD, SHOW_CALIBRATION, SHOW_LIVE, BACK,
+    MODE_AUTO,
+    MODE_CONTINUOUS,
+    MODE_CHORDS,
+    ATTACH,
+    RELOCATE,
+    REMOVE,
+    ENABLED,
+    VOLUME_DOWN,
+    VOLUME_UP,
+    OFFSET_DOWN,
+    OFFSET_STEP,
+    OFFSET_UP,
+    NORMALIZE,
+    SHOW_TRACKS,
+    ANALYZE,
+    VOCAL,
+    REFRESH,
+    MONITOR,
+    VOICE,
+    INTERACTION,
+    AUTO_E,
+    TARGET,
+    CABLE_TEST,
+    SAVE_TRACK,
+    SAVE_PROFILE,
+    PREVIEW,
+    PREVIEW_STOP,
+    SEEK_BACK,
+    SEEK_FORWARD,
+    SHOW_CALIBRATION,
+    SHOW_LIVE,
+    BACK,
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
 const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
@@ -232,10 +262,11 @@ impl Controls {
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
                 ARM_MIDI => true,
-                SHOW_CALIBRATION | MODE | MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
-                | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
-                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
-                | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
+                SHOW_CALIBRATION | MODE | MODE_AUTO | MODE_CONTINUOUS | MODE_CHORDS | VOCAL
+                | MONITOR | REFRESH | VOICE | INTERACTION | AUTO_E | COMMAND_START
+                | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE | CABLE_TEST | CORRECTION_DOWN
+                | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN | SEATING_UP | LATE_DOWN
+                | LATE_UP | RESET_TIMING
                     if !self.access.profile_available() =>
                 {
                     false
@@ -808,7 +839,10 @@ impl Panel {
             self.target = None;
             return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
         }
-        let current = self.target.as_ref().and_then(|old| rows.iter().position(|row| row.same_window(old)));
+        let current = self
+            .target
+            .as_ref()
+            .and_then(|old| rows.iter().position(|row| row.same_window(old)));
         let index = if self.modern {
             let labels = rows.iter().map(Selection::label).collect::<Vec<_>>();
             let Some(index) = picker::choose(hwnd, &labels, current)? else {
@@ -1439,10 +1473,28 @@ impl Panel {
     }
 
     fn choose_output(&mut self, hwnd: Handle, monitor: bool) -> Result<(), String> {
-        let outputs = self.outputs.as_ref().ok_or("Обновите список аудиоустройств.")?;
-        let current = if monitor { &self.profile.monitor } else { &self.profile.vocal };
-        let mut choices = vec![(None, if monitor { "Без локального монитора".to_owned() } else { "Не выбран".to_owned() })];
-        choices.extend(outputs.iter().map(|(id, name)| (Some(id.clone()), name.clone())));
+        let outputs = self
+            .outputs
+            .as_ref()
+            .ok_or("Обновите список аудиоустройств.")?;
+        let current = if monitor {
+            &self.profile.monitor
+        } else {
+            &self.profile.vocal
+        };
+        let mut choices = vec![(
+            None,
+            if monitor {
+                "Без локального монитора".to_owned()
+            } else {
+                "Не выбран".to_owned()
+            },
+        )];
+        choices.extend(
+            outputs
+                .iter()
+                .map(|(id, name)| (Some(id.clone()), name.clone())),
+        );
         // Validate every choice against the same existing profile rules.
         // Do not silently replace the other route or accept a conflict.
         let mut valid = Vec::new();
@@ -1458,7 +1510,10 @@ impl Panel {
                 valid.push((id, name, profile, reset));
             }
         }
-        let labels = valid.iter().map(|(_, label, _, _)| label.clone()).collect::<Vec<_>>();
+        let labels = valid
+            .iter()
+            .map(|(_, label, _, _)| label.clone())
+            .collect::<Vec<_>>();
         let selected = valid.iter().position(|(id, _, _, _)| id == current);
         let Some(index) = picker::choose(hwnd, &labels, selected)? else {
             return Ok(());
@@ -1466,7 +1521,10 @@ impl Panel {
         let (_, _, profile, reset) = valid.swap_remove(index);
         self.profile = profile;
         if reset {
-            self.notice("Выход изменён · поправка сброшена. Проверьте синхронизацию.", false);
+            self.notice(
+                "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
+                false,
+            );
         }
         Ok(())
     }
@@ -1480,8 +1538,13 @@ impl Panel {
                 profiles.push((key, draft));
             }
         }
-        let labels = profiles.iter().map(|(key, _)| key_label(*key)).collect::<Vec<_>>();
-        let current = profiles.iter().position(|(key, _)| *key == self.profile.config.voice.physical());
+        let labels = profiles
+            .iter()
+            .map(|(key, _)| key_label(*key))
+            .collect::<Vec<_>>();
+        let current = profiles
+            .iter()
+            .position(|(key, _)| *key == self.profile.config.voice.physical());
         if let Some(index) = picker::choose(hwnd, &labels, current)? {
             self.profile = profiles.swap_remove(index).1;
         }
@@ -1799,7 +1862,10 @@ impl Panel {
             VOICE => {
                 if self.modern && !ci {
                     self.choose_voice(hwnd)?;
-                    self.notice("Назначьте эту же клавишу голосового чата в игре и сохраните профиль.", false);
+                    self.notice(
+                        "Назначьте эту же клавишу голосового чата в игре и сохраните профиль.",
+                        false,
+                    );
                 } else {
                     self.cycle_voice()?;
                     self.notice(
@@ -2246,7 +2312,13 @@ mod control_tests {
         assert!(!c.enabled(CABLE_TEST));
         assert!(c.enabled(TARGET));
         c.access = Access::default();
-        for state in [ControlMode::Checking, ControlMode::Preview, ControlMode::Live, ControlMode::Closing, ControlMode::Locked] {
+        for state in [
+            ControlMode::Checking,
+            ControlMode::Preview,
+            ControlMode::Live,
+            ControlMode::Closing,
+            ControlMode::Locked,
+        ] {
             c.mode = state;
             assert!(!c.enabled(MODE_AUTO));
             assert!(!c.enabled(TARGET));

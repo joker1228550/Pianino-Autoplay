@@ -1280,21 +1280,22 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         let y = ((lp >> 16) as i16) as i32;
         motion::pointer(hwnd, app, &layout, x, y);
     }
-    if msg == 0x201
-        && app.pressed.is_none()
-        && app.scrub_frame.is_none()
-        && !app.quick_music.more
-        && app.quick_music.edit_kind().is_none()
-        && let Some(command) = layout.studio_action_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
-    {
-        workspace::studio_action(hwnd, app, command);
-        return Some(0);
-    }
     if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
         return Some(0);
     }
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
+    }
+    if msg == 0x201
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none()
+        && let Some(command) =
+            layout.studio_action_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+    {
+        workspace::studio_action(hwnd, app, command);
+        return Some(0);
     }
     if msg == 0x10
         && (!modal_owner::close_guard()

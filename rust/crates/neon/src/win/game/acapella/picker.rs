@@ -8,7 +8,14 @@ unsafe extern "system" {
     fn CreatePopupMenu() -> Handle;
     fn AppendMenuW(menu: Handle, flags: u32, id: usize, text: *const u16) -> i32;
     fn DestroyMenu(menu: Handle) -> i32;
-    fn TrackPopupMenuEx(menu: Handle, flags: u32, x: i32, y: i32, owner: Handle, params: *const c_void) -> u32;
+    fn TrackPopupMenuEx(
+        menu: Handle,
+        flags: u32,
+        x: i32,
+        y: i32,
+        owner: Handle,
+        params: *const c_void,
+    ) -> u32;
 }
 
 struct Menu(Handle);
@@ -27,7 +34,11 @@ fn caption(text: &str) -> String {
         .replace('&', "&&")
 }
 
-pub(super) fn choose(hwnd: Handle, labels: &[String], selected: Option<usize>) -> Result<Option<usize>, String> {
+pub(super) fn choose(
+    hwnd: Handle,
+    labels: &[String],
+    selected: Option<usize>,
+) -> Result<Option<usize>, String> {
     if labels.is_empty() {
         return Err("Нет доступных вариантов.".into());
     }
@@ -44,7 +55,7 @@ pub(super) fn choose(hwnd: Handle, labels: &[String], selected: Option<usize>) -
         for (index, label) in labels.iter().enumerate() {
             let text = wide(&caption(label));
             let flags = if selected == Some(index) { 8 } else { 0 };
-            if AppendMenuW(menu.0, flags, index+1, text.as_ptr()) == 0 {
+            if AppendMenuW(menu.0, flags, index + 1, text.as_ptr()) == 0 {
                 return Err("Не удалось заполнить список выбора.".into());
             }
         }
@@ -57,7 +68,10 @@ pub(super) fn choose(hwnd: Handle, labels: &[String], selected: Option<usize>) -
             return Err("Не удалось расположить список выбора.".into());
         }
         let picked = TrackPopupMenuEx(menu.0, 0x100 | 0x80, at[0], at[1], hwnd, std::ptr::null());
-        Ok(picked.checked_sub(1).map(|id| id as usize).filter(|&id| id < labels.len()))
+        Ok(picked
+            .checked_sub(1)
+            .map(|id| id as usize)
+            .filter(|&id| id < labels.len()))
     }
 }
 
