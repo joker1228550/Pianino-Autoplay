@@ -3,8 +3,8 @@
 use super::*;
 use crate::manual::Guide;
 mod preview;
-pub(super) use preview::{prepare_preview, preview_route};
 pub(crate) use preview::PreviewPreparation;
+pub(super) use preview::{prepare_preview, preview_route};
 
 pub(crate) const ENTRY: usize = 0x808;
 

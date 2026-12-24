@@ -79,7 +79,8 @@ impl Guide {
         Self::new_cancellable(song, mapping, || Ok(()))
     }
 
-    pub(crate) fn new_cancellable(
+    /// Prepare an exact guide with cooperative cancellation before publishing it.
+    pub fn new_cancellable(
         song: &Song,
         mapping: Mapping,
         check: impl FnMut() -> Result<(), &'static str>,

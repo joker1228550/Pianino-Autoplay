@@ -1479,6 +1479,14 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
                 .accessible_workspace_import(app.workspace_import.expect("landing context"))
             {
                 let mut node = Node::button(action.id(), action.live_label(app), bounds);
+                if action == workspace::import_page::Action::PreviewManual {
+                    node.identity = if app.manual_prepare.busy() {
+                        "manual-preview-cancel"
+                    } else {
+                        "manual-preview-start"
+                    }
+                    .into();
+                }
                 node.help = action.live_description(app).into();
                 node.enabled = workspace::import_page::available(app, action);
                 node.focused = app.focus.is_none() && app.workspace_import == Some(action);

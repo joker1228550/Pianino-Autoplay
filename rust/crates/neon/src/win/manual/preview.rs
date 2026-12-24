@@ -1,7 +1,7 @@
 //! Owned, cancellable preparation of the current local arrangement.
 //! No game draft, MIDI target, endpoint open or keyboard injection.
 use super::*;
-use crate::queue_work::{Lane, Task};
+use pianino_neon::queue_work::{Lane, Task};
 use std::sync::{Arc, atomic::Ordering};
 
 const TIMER: usize = 0x4d505245;
@@ -124,7 +124,11 @@ pub(in crate::win) fn preview_route(hwnd: Handle, app: &mut App, msg: u32, wp: u
         return true;
     };
     unsafe { KillTimer(hwnd, TIMER) };
-    let pending = app.manual_prepare.pending.take().expect("completed preview");
+    let pending = app
+        .manual_prepare
+        .pending
+        .take()
+        .expect("completed preview");
     if !workspace::manual_preview_available(app)
         || !app.book.project.shares_snapshot(&pending.project)
         || app.keyboard != pending.mapping
