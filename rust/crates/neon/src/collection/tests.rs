@@ -916,11 +916,7 @@ fn measured_semantic_authority_digest_10000() {
     view.rebuild(&lib, None);
     assert_eq!(view.visible_ids(&lib).len(), 10_000);
     let old = |view: &View| {
-        let selected_bytes: Vec<_> = view
-            .marked
-            .iter()
-            .flat_map(|id| id.to_le_bytes())
-            .collect();
+        let selected_bytes: Vec<_> = view.marked.iter().flat_map(|id| id.to_le_bytes()).collect();
         let visible_bytes: Vec<_> = view
             .visible_ids(&lib)
             .into_iter()
