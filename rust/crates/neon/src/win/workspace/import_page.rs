@@ -62,9 +62,15 @@ impl Action {
 
     pub(crate) fn page(self) -> Page {
         match self {
-            Self::Sound | Self::MidiInput | Self::AudioDiagnostics | Self::PreviewBack => Page::Preview,
-            Self::Assist | Self::Calibration | Self::TrainingGuide | Self::TrainingBack => Page::Training,
-            Self::Instructions | Self::DiagnosticExport | Self::Sources | Self::HelpBack => Page::Help,
+            Self::Sound | Self::MidiInput | Self::AudioDiagnostics | Self::PreviewBack => {
+                Page::Preview
+            }
+            Self::Assist | Self::Calibration | Self::TrainingGuide | Self::TrainingBack => {
+                Page::Training
+            }
+            Self::Instructions | Self::DiagnosticExport | Self::Sources | Self::HelpBack => {
+                Page::Help
+            }
             _ => Page::Import,
         }
     }
@@ -151,7 +157,9 @@ impl Action {
             Self::Instructions => "Инструкции и первый запуск",
             Self::DiagnosticExport => "Отчёт диагностики",
             Self::Sources => "Все источники нот и MIDI",
-            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => "Вернуться в студию",
+            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => {
+                "Вернуться в студию"
+            }
         }
     }
     pub(crate) fn description(self) -> &'static str {
@@ -174,13 +182,16 @@ impl Action {
             Self::Instructions => "Справка по игре, вокалу, кабелю и HUD.",
             Self::DiagnosticExport => "Подготовить локальный отчёт после выбора.",
             Self::Sources => "Открыть существующий список музыкальных источников.",
-            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => "Сохранить текущую композицию без изменений.",
+            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => {
+                "Сохранить текущую композицию без изменений."
+            }
         }
     }
 }
 
 pub(crate) fn available(app: &App, action: Action) -> bool {
-    app.workspace_import.is_some_and(|focus| focus.page() == action.page())
+    app.workspace_import
+        .is_some_and(|focus| focus.page() == action.page())
         && base(app)
         && match action {
             Action::Profile => app.book.is_home(),
@@ -279,7 +290,10 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
                 app.workspace_import = Some(action);
             }
         }
-        Action::AudioDiagnostics | Action::TrainingGuide | Action::Instructions | Action::DiagnosticExport => {
+        Action::AudioDiagnostics
+        | Action::TrainingGuide
+        | Action::Instructions
+        | Action::DiagnosticExport => {
             // The native owner handles dialog lifetime and disables Studio.
             // Keep the landing unchanged when its dialog is dismissed.
             app.workspace_import = Some(action);
@@ -393,7 +407,12 @@ mod tests {
     #[test]
     fn section_actions_are_distinct_and_do_not_escape_their_page() {
         let mut ids = std::collections::BTreeSet::new();
-        for first in [Action::MidiFile, Action::Sound, Action::Assist, Action::Instructions] {
+        for first in [
+            Action::MidiFile,
+            Action::Sound,
+            Action::Assist,
+            Action::Instructions,
+        ] {
             let actions = first.actions();
             assert!(actions.contains(&first.back()));
             for &action in actions {

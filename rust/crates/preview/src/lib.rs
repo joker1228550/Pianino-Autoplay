@@ -14,6 +14,7 @@ pub mod practice;
 mod queue_timing;
 pub use queue_timing::{QueueTiming, queue_timing};
 pub mod wav;
+pub mod waveform;
 mod window;
 pub use document::{DocumentTiming, document_timing};
 pub use instrument::BankIssue;

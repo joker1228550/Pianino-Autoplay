@@ -255,7 +255,10 @@ class Proof(NativeProof):
         self.evidence.setdefault("cover_pixels", []).append(dict(step=label, rgb=rgb))
 
     def run(self, work):
-        self.client = Client(self.output, self.evidence, startup_timeout=45)
+        # This expanded suite now contains many more real owner actions.
+        # Use the already supported finite managed-client budget, not an
+        # unbounded retry or a longer deadline for any individual command.
+        self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
         self.clean_import(work / "clean")
         self.octave_import(work / "octave")
         fixtures = library_fixture(workspace=True)
@@ -765,6 +768,7 @@ class Proof(NativeProof):
         require(all(path.read_bytes() == raw for path, raw in covers.items()),
                 "Studio cover read modified a saved cover choice")
         self.client.finish()
+        require(len(self.evidence["commands"]) <= 1024, "Workspace proof exceeded its own command budget")
         self.evidence["passed"] = True
 
 
