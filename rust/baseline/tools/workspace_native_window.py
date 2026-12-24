@@ -77,7 +77,7 @@ class Proof(NativeProof):
         valid.write_bytes(original)
         invalid.write_bytes(b"not a MIDI file")
         self.extra_environment["PIANINO_DROP_DIR"] = str(drop)
-        self.extra_environment["PIANINO_PAUSE_LOCAL_LOAD"] = "1"
+        self.extra_environment["PIANINO_PAUSE_LOCAL_LOAD"] = valid.name
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.launch(work, profile, song=False)
         self.resize(880, 520)
@@ -167,7 +167,8 @@ class Proof(NativeProof):
             "studio.compact.song.1" in n)
         require(self.metric(791) == 48, "full fixture library restored")
         self.invoke("studio.compact.search")
-        self.snapshot("direct search", lambda n: self.metric(795) == 1)
+        self.snapshot("direct search", lambda n: self.metric(795) == 1 and
+            n.get("studio.compact.editor.value", {}).get("enabled"))
         self.client.call("enter exact search", "set-value",
                          id="studio.compact.editor.value", text="Прокрутка завершающая")
         self.invoke("studio.compact.editor.accept")
@@ -200,8 +201,9 @@ class Proof(NativeProof):
         self.resize(880, 520)
         compact = self.snapshot("minimum supported workspace keeps navigation and game routes", lambda n:
             all("workspace."+p in n for p in PAGES+ACTIONS) and
-            all("studio.compact."+p in n for p in ("all", "favorites", "search", "queue")))
-        for ident in ("workspace.help", "workspace.play-game", "studio.compact.search"):
+            all("studio.compact."+p in n for p in ("all", "favorites", "search", "clear-search", "queue")))
+        for ident in ("workspace.help", "workspace.play-game", "studio.compact.search",
+                      "studio.compact.clear-search"):
             x, y, w, h = compact[ident]["bounds"]
             require(w > 0 and h > 0, "missing compact target")
             result = self.client.call("compact hit "+ident, "point", x=x+w/2, y=y+h/2)

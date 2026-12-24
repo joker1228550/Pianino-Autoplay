@@ -566,7 +566,12 @@ mod tests {
                 let l = Layout::workspace(w, h, dpi);
                 let q = Quick::new(&l);
                 assert!(q.row_count > 0);
-                for cmd in [Command::AllSongs, Command::Favorites, Command::Queue] {
+                for cmd in [
+                    Command::AllSongs,
+                    Command::Favorites,
+                    Command::Queue,
+                    Command::ClearSearch,
+                ] {
                     let (_, r) = q.actions.iter().find(|(a, _)| *a == cmd).unwrap();
                     assert!(r.bottom() <= q.rows_at);
                     assert!(q.panel.contains(r.right() - 1, r.bottom() - 1));

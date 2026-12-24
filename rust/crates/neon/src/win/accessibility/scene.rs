@@ -404,6 +404,14 @@ impl Builder<'_> {
             );
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
+            if cmd == C::ClearSearch {
+                n.identity = p.query.clone();
+                n.help = if p.query.is_empty() {
+                    "Поиск не задан".into()
+                } else {
+                    "Очистить запрос, сохранив выбранный фильтр списка".into()
+                };
+            }
             if matches!(cmd, C::AllSongs | C::Favorites) {
                 n.help = if (cmd == C::Favorites) == p.favorites_only {
                     "Активный фильтр".into()
@@ -449,6 +457,13 @@ impl Builder<'_> {
             n.enabled = p.enabled(C::Row(index), self.app.loading.active());
             n.focused = selected && self.app.focus == Some(quick::FOCUS);
             n.identity = format!("{:?}", song.digest);
+            if let Some((_, digest)) = self.app.music_link.filter(|(id, _)| *id == song.id) {
+                n.help = if digest == song.digest {
+                    "Открытая редакция".into()
+                } else {
+                    "Открыта предыдущая редакция; доступно обновление".into()
+                };
+            }
             self.add(n, Some(Command::CompactSong(song.id)));
         }
     }
