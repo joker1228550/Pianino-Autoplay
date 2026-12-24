@@ -1,0 +1,5 @@
+# T34 · наблюдение границ вызовов API UIA
+
+Previous same-binary lifetime test showed full UIA resources retained even after actual client exit +20 s. New isolated CI-only instrumentation of actual ReturnRaw/Host/Disconnect/Listening/Structure/Automation/Property/window-map APIs. Query only process-wide handle count via GetProcessHandleCount(GetCurrentProcess()), no object identity, raw handles, foreign processes or API behavior changes. Nested calls separately counted so synchronous reentry does not double-count observed deltas. Actual same-build matched native/full UIA routes, original strict screen and transcript retained, independent cumulative counter conservation checks. No claim of allocation stack or fix; unrelated threads can contribute to any sampled delta. Trace disabled outside --ci and explicit opt-in; no product integration until appropriate evidence.
+
+API references: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesshandlecount and https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-uiadisconnectprovider.

@@ -14,15 +14,17 @@ import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
 from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify, digest, route_plan
+from diagnostic_call_boundaries import FIELDS, SITES, OBSERVATIONS
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, call_trace=False):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
         self.plan = route_plan(arm)
         self.calibrate = calibrate
+        self.call_trace = call_trace
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -38,7 +40,10 @@ class Route(Proof):
         self.journal_root = self.output / "owned-runtime"
         self.journal_root.mkdir()
         self.host = native.HostedWindow(self.exe, self.bank, self.output / "running-studio-profile",
-                                        open_queue=False, diagnostics_dir=self.journal_root)
+                                        open_queue=False, diagnostics_dir=self.journal_root,
+                                        uia_call_trace=self.call_trace)
+        if self.call_trace:
+            require(self.host.metric(2000) == 1, "Actual CI API trace unavailable")
         self.handle = self.ui.open_process(0x00101410, False, self.host.process.pid)
         require(self.handle and self.ui.process_id(self.handle) == self.host.process.pid,
                 "owned process handle missing")
@@ -85,6 +90,15 @@ class Route(Proof):
                            providers={key:self.host.metric(984+i) for i,key in enumerate(
                                ("created","dropped","disconnected","disconnect_failed",
                                 "registry","retired","last_error"))})
+                if self.call_trace and (index, phase) in OBSERVATIONS:
+                    values = {site: {field: self.host.metric(2001 + i*len(FIELDS) + j)
+                                     for j, field in enumerate(FIELDS)}
+                              for i, site in enumerate(SITES)}
+                    require(all(v >= 0 for site in values.values() for v in site.values()),
+                            "Unavailable API counter")
+                    with (self.output / "api-boundary-counts.jsonl").open("a", encoding="utf-8") as out:
+                        out.write(json.dumps(dict(cycle=index, phase=phase, pid=row["pid"],
+                                                  values=values), allow_nan=False)+"\n")
                 self.evidence["phases"].append(row)
                 with (self.output / "route-progress.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps(row, allow_nan=False)+"\n")
@@ -178,5 +192,6 @@ if __name__ == "__main__":
     p.add_argument("--arm", choices=ALL_ARMS, required=True)
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
     p.add_argument("--calibrate", action="store_true")
+    p.add_argument("--call-trace", action="store_true")
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate).run_route()
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, a.call_trace).run_route()

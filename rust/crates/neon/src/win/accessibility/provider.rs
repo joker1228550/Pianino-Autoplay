@@ -155,7 +155,9 @@ pub(super) fn disconnect_owner(ptr: *mut Object) {
         return;
     };
     o.disconnecting.store(true, Ordering::Release);
-    let result = unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
+    let result = o.bridge.observed(call_trace::Site::Disconnect, || unsafe {
+        UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT))
+    });
     o.disconnecting.store(false, Ordering::Release);
     if let Some(trace) = &o.bridge.ci_lifetime {
         if result < 0 {
@@ -429,7 +431,9 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
         };
         if o.ticket.id == "pianino.studio" {
             // SAFETY: original owner HWND; UIA owns the returned ref.
-            unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) }
+            o.bridge.observed(call_trace::Site::Host, || unsafe {
+                UiaHostProviderFromHwnd(o.bridge.hwnd, out)
+            })
         } else {
             OK
         }

@@ -2,6 +2,7 @@
 //! semantic snapshots after App's mutable borrow ends. COM never owns App.
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
+mod call_trace;
 mod ffi;
 mod provider;
 mod scene;
@@ -34,6 +35,7 @@ struct Lifetime {
     wake_only: std::sync::atomic::AtomicUsize,
     batch: std::sync::atomic::AtomicUsize,
     listener: std::sync::atomic::AtomicUsize,
+    calls: Option<call_trace::Trace>,
 }
 
 impl Lifetime {
@@ -50,7 +52,7 @@ impl Lifetime {
             1006 => self.wake_only.load(Relaxed) as isize,
             1007 => self.batch.load(Relaxed) as isize,
             1008 => self.listener.load(Relaxed) as isize,
-            _ => -1,
+            _ => self.calls.as_ref().map_or(-1, |trace| trace.metric(key)),
         }
     }
 }
@@ -84,6 +86,14 @@ impl CallbackTrace {
     }
 }
 impl Bridge {
+    fn observed<T>(&self, site: call_trace::Site, work: impl FnOnce() -> T) -> T {
+        if let Some(trace) = self.ci_lifetime.as_ref().and_then(|life| life.calls.as_ref()) {
+            trace.measure(site, work)
+        } else {
+            work()
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, Published> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
@@ -282,7 +292,10 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
         ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
-        ci_lifetime: frame.ci.then(Lifetime::default),
+        ci_lifetime: frame.ci.then(|| Lifetime {
+            calls: call_trace::Trace::enabled(),
+            ..Lifetime::default()
+        }),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {
@@ -503,7 +516,9 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     }
     // SAFETY: a live IRawElementProviderSimple is retained over this marshaling
     // call. UIA takes its own reference; the registry retains the owner reference.
-    let result = unsafe { ffi::UiaReturnRawElementProvider(hwnd, wp, lp, p) };
+    let result = bridge.observed(call_trace::Site::ReturnRaw, || unsafe {
+        ffi::UiaReturnRawElementProvider(hwnd, wp, lp, p)
+    });
     provider::release_interface(p);
     Some(result)
 }
@@ -843,8 +858,14 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
 /// Release the destroyed diagnostic window's UIA event routing map.
 /// No process-global disconnection or live provider changes.
 pub(super) fn release_window_map(hwnd: Handle) {
-    unsafe {
-        ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut());
+    let bridge = RUNTIME.with(|slot| {
+        slot.try_borrow().ok().and_then(|owner| owner.as_ref().map(|r| r.bridge.clone()))
+    });
+    let work = || unsafe { ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut()) };
+    if let Some(bridge) = bridge {
+        bridge.observed(call_trace::Site::WindowMap, work);
+    } else {
+        work();
     }
 }
 
@@ -932,7 +953,7 @@ pub fn flush() {
     if let Some(trace) = &bridge.ci_lifetime {
         trace.listener.fetch_add(1, Relaxed);
     }
-    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+    if bridge.observed(call_trace::Site::Listening, || unsafe { ffi::UiaClientsAreListening() }) == 0 {
         return;
     }
     for event in events {
@@ -956,24 +977,24 @@ pub fn flush() {
         unsafe {
             match event {
                 Event::Structure => {
-                    ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0);
+                    bridge.observed(call_trace::Site::Structure, || ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0));
                 }
                 Event::Focus(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20005);
+                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, 20005));
                 }
                 Event::Text(_, event) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, event);
+                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, event));
                 }
                 Event::Invoked(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20009);
+                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, 20009));
                 }
                 Event::Selected(_, yes) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
+                    bridge.observed(call_trace::Site::Automation, || ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 }));
                 }
                 Event::Property(_, pair, id) => {
                     if let Ok(mut a) = pair.0.variant() {
                         if let Ok(mut b) = pair.1.variant() {
-                            ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
+                            bridge.observed(call_trace::Site::Property, || ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b));
                             ffi::VariantClear(&mut b);
                         }
                         ffi::VariantClear(&mut a);

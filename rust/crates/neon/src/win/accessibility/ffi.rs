@@ -294,6 +294,8 @@ unsafe extern "system" {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     pub fn GetCurrentThreadId() -> u32;
+    pub fn GetCurrentProcess() -> usize;
+    pub fn GetProcessHandleCount(process: usize, count: *mut u32) -> i32;
 }
 #[link(name = "user32")]
 unsafe extern "system" {
