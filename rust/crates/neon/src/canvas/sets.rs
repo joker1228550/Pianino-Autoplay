@@ -75,8 +75,8 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn sets(&mut self, p: &Panel, sets: &Picker) {
         let (w, h) = (self.layout.w, self.layout.h);
-        let marked = p.view.marked.len();
-        let shown = p.view.rows.len();
+        let marked = p.view.marked().len();
+        let shown = p.view.rows().len();
         let list = p.lib.sets();
         let selected = list.get(sets.current);
         let active = list.iter().find(|s| Some(s.id) == p.view.set);
