@@ -214,7 +214,7 @@ impl Layout {
             .game
             .draft
             .as_ref()
-            .is_some_and(|r| repeat_note(&app.book.project, r.restored).is_some())
+            .is_some_and(|r| repeat_note(&app.book.project, r.report.restored).is_some())
         {
             self.h - 95
         } else {
