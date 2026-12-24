@@ -3383,6 +3383,109 @@
         {
           "id": 51661624276,
           "name": "Pianino T18 aggregate agreement guard on five frozen real development windows",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "ca9e68e21304efd9bb6efc4f1d83c60dbd76247c",
+      "runs": [
+        {
+          "id": 51663507663,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51663507719,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "de30e04fcf66e6e51b7d56152793dbaaa899b951",
+      "runs": [
+        {
+          "id": 51663875396,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51663875329,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51663875322,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51663875348,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "fc83097548b42f5ef2fe15f60d7d9eb2c648288b",
+      "runs": [
+        {
+          "id": 51664390438,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390446,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390470,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390452,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390501,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "a9519ad3687e01f45163a0e631fa47ea16207252",
+      "runs": [
+        {
+          "id": 51663998325,
+          "name": "Pianino T18 frozen-event label projection on five real development windows",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "6207d374b9c50ae517c7c271e0cdbd17da56d184",
+      "runs": [
+        {
+          "id": 51664317024,
+          "name": "Pianino T18 frozen-event label projection on five real development windows",
           "status": "in_progress",
           "conclusion": null
         }
@@ -5142,6 +5245,144 @@
         {
           "id": 51661624276,
           "name": "Pianino T18 aggregate agreement guard on five frozen real development windows",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "8/8 research jobs passed, 5 baseline exact, 5 splits, 4 changed, only one eligible; v2 rejected for identity regression, no acceptance"
+    },
+    {
+      "commit": "ca9e68e21304efd9bb6efc4f1d83c60dbd76247c",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261224-independent-routes",
+      "scope": "Independent mandatory native Windows matrix arms Assist/performance, preserve both negative cases, deterministic positive fixed chord fixture, real synthetic MP3, three legacy P09 points repaired.",
+      "runs": [
+        {
+          "id": 51663507663,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51663507719,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "de30e04fcf66e6e51b7d56152793dbaaa899b951",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261224-independent-routes-clean",
+      "scope": "Exact rustfmt repair and unused PhysicalKey import removed; native Assist success retained; performance root-only loading scene reproduced.",
+      "runs": [
+        {
+          "id": 51663875396,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51663875329,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51663875322,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51663875348,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "fc83097548b42f5ef2fe15f60d7d9eb2c648288b",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261224-loading-accessibility",
+      "scope": "Product fix: actual visible central preparation label published in UIA tree while game computation loads, no enabled commands, no relaxed snapshot contract.",
+      "runs": [
+        {
+          "id": 51664390438,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390446,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390470,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390452,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51664390501,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "a9519ad3687e01f45163a0e631fa47ea16207252",
+      "branch": "verification/dettato-tracklet-head-split-20261224-frozen-events",
+      "scope": "Research-only T18 v3 freeze exact baseline events, unique onset/pitch/velocity label mapping, refusal on ambiguity/count/drum/clock/MIDI identity changes.",
+      "runs": [
+        {
+          "id": 51663998325,
+          "name": "Pianino T18 frozen-event label projection on five real development windows",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "6207d374b9c50ae517c7c271e0cdbd17da56d184",
+      "branch": "verification/dettato-tracklet-head-split-20261224-frozen-events",
+      "scope": "Exact formatter patch for T18 v3; both OS core passed, five frozen real windows measured independently.",
+      "runs": [
+        {
+          "id": 51664317024,
+          "name": "Pianino T18 frozen-event label projection on five real development windows",
           "status": "in_progress",
           "conclusion": null
         }
@@ -5176,7 +5417,9 @@
     "Use corrected T34 atomic boundary evidence for a new causal hypothesis around retirement/disconnect versus asynchronous Windows/UIA infrastructure. Do not remove required disconnect, suppress notifications or relax strict median checks to obtain a pass.",
     "Complete physical/owner-controlled T24/T43, private profile, historical groups and release gates on exact final candidate when those inputs are available. No unauthorized publication.",
     "Current owner candidate acb918a3: read exact native first-use, M0, Rust and UIA results; inspect failed transcript/captures and fix source; require both positive Assist and original range refusal, real key menu physical proof. Do not promote on software-only result.",
-    "T18 aggregate 42e618bf: compare exact five-window receipts and reject regressions, keep 2382 refusal and historical 26/30 strict status. No production activation."
+    "T18 aggregate 42e618bf: compare exact five-window receipts and reject regressions, keep 2382 refusal and historical 26/30 strict status. No production activation.",
+    "Owner fc830975: read exact independent native Assist/performance receipts, M0, Rust, owned UIA and migration; inspect failures before changes, require positive and refusal cases. No promotion without native workflow and full exact gates; physical/owner checks still required.",
+    "T18 v3 6207d374: read five real frozen-window measurements and aggregate; require actual MIDI identity and no annotation/partition regression, preserve historical strict 26/30; research only."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -7473,6 +7716,80 @@
       "core_windows_success": true,
       "core_linux_success": true,
       "full_T18_accepted": false
+    },
+    "owner_independent_routes": {
+      "assist_pass": {
+        "commit": "ca9e68e21304efd9bb6efc4f1d83c60dbd76247c",
+        "run": 51663507663,
+        "artifact": 17799223758,
+        "commands": 42,
+        "screenshots": 5,
+        "clean_exits": 1,
+        "positive_entry_exit": true,
+        "negative_range_and_split": true,
+        "physical_game": false,
+        "physical_sound": false,
+        "source_preserved": true
+      },
+      "performance_failure": {
+        "run": 51663507663,
+        "artifact": 17799771527,
+        "reason": "Actual transcript after successful studio.game action: asynchronous loading native tree root only (one node), strict minimum two rejected."
+      },
+      "previous_M0_failure": {
+        "run": 51662594332,
+        "reason": "Stale P09 library point (620,175), metric 190 remained zero after earlier catalog gates passed."
+      },
+      "previous_owned_windows_failure": {
+        "run": 51662594324,
+        "reason": "Unused voice_key::PhysicalKey import; removed, clean predecessor exact owned gate 3/3 passed."
+      },
+      "latest_candidate": "fc83097548b42f5ef2fe15f60d7d9eb2c648288b",
+      "full_owner_acceptance": false
+    },
+    "tracklet_v2_actual": {
+      "commit": "42e618bff644b4f65d1a812ace6f4b50dc87c174",
+      "run": 51661624276,
+      "jobs_success": 8,
+      "jobs_total": 8,
+      "windows": 5,
+      "baseline_exact": 5,
+      "actual_splits": 5,
+      "changed_outputs": 4,
+      "eligible": 1,
+      "eligible_window": "1819",
+      "disposition": "rejected as product change; other windows identity/partition regression",
+      "independent_readback": [
+        {
+          "window": "2416",
+          "artifact": 17798968288,
+          "baseline_notes": 212,
+          "candidate_notes": 211,
+          "changed_pitch": 53
+        },
+        {
+          "window": "2382",
+          "artifact": 17798668810,
+          "baseline_notes": 414,
+          "candidate_notes": 414,
+          "pitch": 60,
+          "onset_tick": 152944,
+          "baseline_release_tick": 154052,
+          "candidate_release_tick": 153937
+        }
+      ],
+      "full_T18_accepted": false
+    },
+    "tracklet_v3_candidate": {
+      "commit": "6207d374b9c50ae517c7c271e0cdbd17da56d184",
+      "initial_commit": "a9519ad3687e01f45163a0e631fa47ea16207252",
+      "initial_format_failure": 51663998325,
+      "run": 51664317024,
+      "scope": "Research-only T18 v3 freeze exact baseline events, unique onset/pitch/velocity label mapping, refusal on ambiguity/count/drum/clock/MIDI identity changes.",
+      "core_windows_success": true,
+      "core_linux_success": true,
+      "full_T18_accepted": false,
+      "production_activation": false
     }
   },
   "t34_b9_retained": {
