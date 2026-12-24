@@ -967,7 +967,7 @@ impl Canvas<'_> {
             } else {
                 "Партитура".to_owned()
             };
-    if crate::win::game::assist_available(app) {
+            if crate::win::game::assist_available(app) {
                 self.preview_exit(app, top);
             } else {
                 self.label(
@@ -996,7 +996,14 @@ impl Canvas<'_> {
             if app.practice.is_none() {
                 let game::Button(_, x, y, width, height) = self.layout.studio_nav_button(5);
                 self.cta(x, y, width, height, false);
-                self.label((x + 2, y + height / 2, width - 4), "Ноты", 13, 700, WHITE, 1);
+                self.label(
+                    (x + 2, y + height / 2, width - 4),
+                    "Ноты",
+                    13,
+                    700,
+                    WHITE,
+                    1,
+                );
             } else {
                 self.action_label(
                     (w - 547, top + 26, 106),

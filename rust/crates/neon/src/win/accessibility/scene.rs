@@ -283,10 +283,15 @@ impl Builder<'_> {
         if game::assist_available(self.app) {
             let mut n = Node::button(
                 "studio.assist",
-                if self.app.practice.is_some() { "Выйти из Assist" } else { "Полуавто" },
+                if self.app.practice.is_some() {
+                    "Выйти из Assist"
+                } else {
+                    "Полуавто"
+                },
                 self.layout.accessible_assist_entry(self.app),
             );
-            n.help = "Локальный полуавтомат Assist: часть нот играет человек, часть — приложение".into();
+            n.help =
+                "Локальный полуавтомат Assist: часть нот играет человек, часть — приложение".into();
             n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
             self.add(n, Some(Command::AssistEntry));
         }
@@ -1403,7 +1408,9 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TRACK_NEXT => ("track-next", "Следующая дорожка"),
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
-        MODE => return ("mode", format!("Режим: {}", p.profile.mode.label())),
+        MODE => return ("mode", mode_button_label(key, p.profile.mode)),
+        MODE_MANUAL => return ("mode-manual", mode_button_label(key, p.profile.mode)),
+        MODE_CHORDS => return ("mode-chords", mode_button_label(key, p.profile.mode)),
         VOCAL => {
             return (
                 "vocal",
@@ -1463,9 +1470,9 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         PREVIEW_STOP => ("preview-stop", "Остановить прослушивание"),
         SEEK_BACK => ("seek-back", "Назад на пять секунд"),
         SEEK_FORWARD => ("seek-forward", "Вперёд на пять секунд"),
-        SHOW_LIVE => ("live", "Подготовка выступления"),
+        SHOW_LIVE => ("live", "Запуск в игре"),
         TARGET if p.page == Page::Live => return ("target", p.target_label()),
-        TARGET => ("target", "Перейти к выбору игрового окна"),
+        TARGET => return ("target", p.target_label()),
         ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
         ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),
         LIVE_STOP => ("live-stop", "Остановить сеанс"),

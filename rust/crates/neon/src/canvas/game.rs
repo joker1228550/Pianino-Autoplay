@@ -215,7 +215,11 @@ impl Canvas<'_> {
         }
         self.cta(x, y, w, h, primary);
         self.label_as(
-            if primary { Role::SelectionText } else { Role::ButtonText },
+            if primary {
+                Role::SelectionText
+            } else {
+                Role::ButtonText
+            },
             (x + 4, y + h / 2, w - 8),
             label,
             (13, 700),
@@ -227,15 +231,28 @@ impl Canvas<'_> {
         self.studio_nav_label(4, "+ Новая", app.focus == Some(7), false);
     }
     pub(super) fn game_entry(&mut self, app: &App, _top: i32) {
-        self.studio_nav_label(1, "Адаптация", app.focus == Some(crate::win::game::ENTRY_FOCUS), false);
+        self.studio_nav_label(
+            1,
+            "Адаптация",
+            app.focus == Some(crate::win::game::ENTRY_FOCUS),
+            false,
+        );
     }
     pub(super) fn performance_entry(&mut self, app: &App) {
         self.studio_nav_label(
-            0, "Игра / MP3", app.focus == Some(crate::win::game::SETUP_FOCUS), true,
+            0,
+            "Игра / MP3",
+            app.focus == Some(crate::win::game::SETUP_FOCUS),
+            true,
         );
     }
     pub(super) fn assist_entry(&mut self, app: &App) {
-        self.studio_nav_label(2, "Полуавто", app.focus == Some(crate::win::game::ASSIST_FOCUS), false);
+        self.studio_nav_label(
+            2,
+            "Полуавто",
+            app.focus == Some(crate::win::game::ASSIST_FOCUS),
+            false,
+        );
     }
     pub(super) fn preview_exit(&mut self, app: &App, top: i32) {
         // Local Assist keeps its existing toolbar and note area; a separate
@@ -736,6 +753,28 @@ impl Canvas<'_> {
                     WHITE
                 },
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod studio_workflow_tests {
+    use super::*;
+    #[test]
+    fn primary_workflow_buttons_fit_and_do_not_overlap_at_every_scale() {
+        for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let l = Layout::new(width, height, dpi);
+                let buttons = (0..7).map(|slot| l.studio_nav_button(slot)).collect::<Vec<_>>();
+                for (i, b) in buttons.iter().enumerate() {
+                    assert!(b.1 >= 48 && b.1 + b.3 <= l.w - 48);
+                    assert!(b.3 > 0 && b.4 == 34);
+                    assert!(b.hit(b.1 + b.3 / 2, b.2 + b.4 / 2));
+                    for other in &buttons[..i] {
+                        assert!(other.1 + other.3 < b.1);
+                    }
+                }
+            }
         }
     }
 }

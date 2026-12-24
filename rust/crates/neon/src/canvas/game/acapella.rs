@@ -171,7 +171,7 @@ impl Layout {
 }
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 30] {
+    fn acapella_buttons(&self) -> [Button; 33] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -191,10 +191,13 @@ impl Layout {
             Button(p09::OFFSET_UP, l + 12 + inner - 46, 276, 46, 34),
             Button(p09::NORMALIZE, l + 12, 324, inner - 126, 34),
             Button(p09::SHOW_TRACKS, l + 12 + inner - 116, 324, 116, 34),
-            Button(p09::MODE, r + 12, 132, inner, 34),
+            Button(p09::MODE, r + 12, 132, third, 34),
+            Button(p09::MODE_MANUAL, r + 22 + third, 132, third, 34),
+            Button(p09::MODE_CHORDS, r + 32 + 2 * third, 132, inner - 2 * third - 20, 34),
             Button(p09::VOCAL, r + 12, 180, inner - 110, 34),
             Button(p09::REFRESH, r + 12 + inner - 100, 180, 100, 34),
-            Button(p09::MONITOR, r + 12, 228, inner, 34),
+            Button(p09::MONITOR, r + 12, 228, inner - 124, 34),
+            Button(p09::CABLE_TEST, r + 12 + inner - 114, 228, 114, 34),
             Button(p09::VOICE, r + 12, 276, third, 34),
             Button(p09::INTERACTION, r + 22 + third, 276, third, 34),
             Button(
@@ -355,13 +358,13 @@ impl Canvas<'_> {
         }
         let w = self.layout.w;
         let col = (w - 84) / 2;
-        self.p09_label(Slot::SettingsTitle, "Акапелла", 700, WHITE, 0);
+        self.p09_label(Slot::SettingsTitle, "Игра / MP3", 700, WHITE, 0);
         self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, col, 318, 12, 0x171932);
         self.round(50 + col, 104, col, 318, 12, 0x171932);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
-        self.p09_label(Slot::RouteHeading, "2. Режим и клавиши", 700, CYAN, 0);
+        self.p09_label(Slot::RouteHeading, "2. Режим, звук и окно игры", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
         let track = p
             .binding
@@ -444,9 +447,16 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::ANALYZE => "Анализ".into(),
-                p09::MODE => format!("Режим: {}", p.profile.mode.label()),
-                p09::VOCAL => format!("Кабель: {vocal}"),
-                p09::MONITOR => format!("Монитор: {monitor}"),
+                p09::MODE | p09::MODE_MANUAL | p09::MODE_CHORDS => {
+                    p09::mode_button_label(key, p.profile.mode)
+                }
+                p09::VOCAL => format!("Выход MP3: {vocal}"),
+                p09::MONITOR => format!("Наушники: {monitor}"),
+                p09::CABLE_TEST => if p.cable_test_active() {
+                    "Стоп теста"
+                } else {
+                    "Тест выхода"
+                }.into(),
                 p09::REFRESH => "Обновить".into(),
                 p09::VOICE => format!("Микр.: {voice}"),
                 p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
@@ -459,7 +469,11 @@ impl Canvas<'_> {
                 p09::COMMAND_START => {
                     format!("Старт: {}", command_label(p.profile.commands.start))
                 }
-                p09::TARGET => "3. Окно игры →".into(),
+                p09::TARGET => if p.has_target() {
+                    "Окно выбрано ✓"
+                } else {
+                    "Выбрать окно…"
+                }.into(),
                 p09::SAVE_TRACK => if p.track_changed() {
                     "Сохранить привязку *"
                 } else {
@@ -492,14 +506,15 @@ impl Canvas<'_> {
                 p09::SEEK_BACK => "−5 с".into(),
                 p09::SEEK_FORWARD => "+5 с".into(),
                 p09::SHOW_CALIBRATION => "Калибровка".into(),
-                p09::SHOW_LIVE => "Подготовка запуска".into(),
+                p09::SHOW_LIVE => "3. Запуск в игре →".into(),
                 _ => String::new(),
             };
             self.p09_button(
                 p,
                 Button(key, x, y, bw, bh),
                 &label,
-                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
+                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK | p09::SHOW_LIVE)
+                    || p09::mode_for_button(key) == Some(p.profile.mode),
             );
         }
         self.p09_label(

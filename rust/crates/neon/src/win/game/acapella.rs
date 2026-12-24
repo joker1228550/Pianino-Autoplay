@@ -3,6 +3,7 @@
 use super::*;
 mod controls;
 mod preview;
+mod chooser;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
@@ -11,7 +12,7 @@ use pianino_neon::acapella::{
     live::{self, Snapshot},
     midi_only::MidiCommands,
     midi_only_live as notes,
-    profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
@@ -69,6 +70,31 @@ pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
 pub const ARM_MIDI: usize = 0x950;
+pub const MODE_MANUAL: usize = 0x951;
+pub const MODE_CHORDS: usize = 0x952;
+
+/// Explicit mode buttons never silently advance to the next mode.
+pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
+    match key {
+        MODE => Some(Mode::Automatic),
+        MODE_MANUAL => Some(Mode::Continuous),
+        MODE_CHORDS => Some(Mode::Chords),
+        _ => None,
+    }
+}
+pub(crate) fn mode_button_label(key: usize, current: Mode) -> String {
+    let label = match key {
+        MODE => "Авто",
+        MODE_MANUAL => "Вручную",
+        MODE_CHORDS => "Аккорды",
+        _ => return String::new(),
+    };
+    if mode_for_button(key) == Some(current) {
+        format!("✓ {label}")
+    } else {
+        label.into()
+    }
+}
 pub const BACK: usize = 27;
 const PENDING_HINT: &str =
     "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.";
@@ -87,9 +113,12 @@ const FOCUS: &[usize] = &[
     SHOW_TRACKS,
     ANALYZE,
     MODE,
+    MODE_MANUAL,
+    MODE_CHORDS,
     VOCAL,
-    MONITOR,
     REFRESH,
+    MONITOR,
+    CABLE_TEST,
     VOICE,
     INTERACTION,
     AUTO_E,
@@ -202,7 +231,7 @@ impl Controls {
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
                 ARM_MIDI => true,
-                SHOW_CALIBRATION | MODE | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
+                SHOW_CALIBRATION | MODE | MODE_MANUAL | MODE_CHORDS | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
                 | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
                 | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
                 | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
@@ -371,7 +400,7 @@ impl Panel {
                 .unwrap_or(if needs_relink {
                     PENDING_HINT
                 } else {
-                    "Добавьте MP3, настройте голос и сохраните привязку и профиль."
+                    "1. Добавьте MP3. 2. Выберите режим, выход и окно. 3. Сохраните настройки и откройте запуск."
                 })
                 .into(),
             error: recovery_state != RecoveryState::Ready
@@ -699,6 +728,10 @@ impl Panel {
         }
     }
 
+    pub(crate) fn has_target(&self) -> bool {
+        self.target.is_some()
+    }
+
     pub fn target_label(&self) -> String {
         self.target
             .as_ref()
@@ -753,7 +786,7 @@ impl Panel {
         false
     }
 
-    fn select_target(&mut self, ci: bool) -> Result<(), String> {
+    fn select_target(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
         if ci {
             return Err("Реальные окна не выбираются в автоматическом тесте.".into());
         }
@@ -762,20 +795,14 @@ impl Panel {
             self.target = None;
             return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
         }
-        let index = self
-            .target
-            .as_ref()
-            .and_then(|old| rows.iter().position(|row| row.same_window(old)))
-            .map_or(0, |i| (i + 1) % rows.len());
-        self.target = Some(rows[index].clone());
-        self.notice(
-            format!(
-                "Выбрано окно {} из {}. Проверьте название и PID.",
-                index + 1,
-                rows.len()
-            ),
-            false,
-        );
+        let current = self.target.as_ref().and_then(|old| {
+            rows.iter().position(|row| row.same_window(old))
+        });
+        let labels: Vec<_> = rows.iter().map(Selection::label).collect();
+        if let Some(index) = chooser::pick(hwnd, self.page, TARGET, &labels, current)? {
+            self.target = Some(rows[index].clone());
+            self.notice("Окно выбрано. Проверьте его название на странице запуска.", false);
+        }
         Ok(())
     }
 
@@ -1337,54 +1364,43 @@ impl Panel {
         }
     }
 
-    fn cycle_output(&mut self, monitor: bool) -> Result<(), String> {
-        let outputs = self
-            .outputs
-            .as_ref()
-            .ok_or("Обновите список аудиоустройств.")?;
-        let current = if monitor {
-            &self.profile.monitor
-        } else {
-            &self.profile.vocal
-        };
-        let other = if monitor {
-            &self.profile.vocal
-        } else {
-            &self.profile.monitor
-        };
-        let mut choices = vec![None];
-        choices.extend(
-            outputs
-                .iter()
-                .filter(|(id, _)| other.as_ref() != Some(id))
-                .map(|(id, _)| Some(id.clone())),
-        );
-        let index = choices.iter().position(|id| id == current);
-        let start = index.map_or(0, |i| (i + 1) % choices.len());
-        for i in 0..choices.len() {
-            let next = choices[(start + i) % choices.len()].clone();
-            if &next == current {
-                continue;
-            }
-            let mut draft = self.profile.clone();
-            let reset = if monitor {
-                draft.monitor = next;
-                draft.validate(&[]).map(|()| false)
-            } else {
-                draft.set_vocal(next)
-            };
-            if let Ok(reset) = reset {
-                self.profile = draft;
-                if reset {
-                    self.notice(
-                        "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
-                        false,
-                    );
-                }
-                return Ok(());
-            }
+    fn choose_output(&mut self, hwnd: Handle, monitor: bool) -> Result<(), String> {
+        if self.outputs.is_none() {
+            self.action(hwnd, false, REFRESH)?;
+            self.notice("Обновляем список. Затем нажмите кнопку выбора выхода ещё раз.", false);
+            return Ok(());
         }
-        Err("Нет другого допустимого аудиовыхода.".into())
+        let outputs = self.outputs.as_ref().expect("checked output inventory");
+        let current = if monitor { &self.profile.monitor } else { &self.profile.vocal };
+        let other = if monitor { &self.profile.vocal } else { &self.profile.monitor };
+        let mut choices = vec![None];
+        let mut labels = vec![if monitor { "Без локального монитора" } else { "Не выбран" }.into()];
+        for (id, label) in outputs.iter().filter(|(id, _)| other.as_ref() != Some(id)) {
+            choices.push(Some(id.clone()));
+            labels.push(label.clone());
+        }
+        let selected = choices.iter().position(|id| id == current);
+        let key = if monitor { MONITOR } else { VOCAL };
+        let Some(index) = chooser::pick(hwnd, self.page, key, &labels, selected)? else {
+            return Ok(());
+        };
+        if &choices[index] == current {
+            return Ok(());
+        }
+        let mut draft = self.profile.clone();
+        let reset = if monitor {
+            draft.monitor = choices[index].clone();
+            draft.validate(&[]).map(|()| false)?
+        } else {
+            draft.set_vocal(choices[index].clone())?
+        };
+        self.profile = draft;
+        self.notice(if reset {
+            "Выход изменён · поправка сброшена. Проверьте синхронизацию."
+        } else {
+            "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
+        }, false);
+        Ok(())
     }
 
     fn cycle_voice(&mut self) -> Result<(), String> {
@@ -1451,7 +1467,7 @@ impl Panel {
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
-            TARGET => self.action(hwnd, ci, SHOW_LIVE)?,
+            TARGET => self.select_target(hwnd, ci)?,
             CABLE_TEST => {
                 if ci {
                     return Err("Физический тест выхода заблокирован в CI.".into());
@@ -1670,12 +1686,12 @@ impl Panel {
                 let settings = self.settings()?;
                 settings.normalize = !settings.normalize;
             }
-            MODE => {
-                self.profile.mode = self.profile.mode.next();
+            MODE | MODE_MANUAL | MODE_CHORDS => {
+                self.profile.mode = mode_for_button(command).expect("explicit mode");
                 self.notice(self.mode_hint(), false);
             }
-            VOCAL => self.cycle_output(false)?,
-            MONITOR => self.cycle_output(true)?,
+            VOCAL => self.choose_output(hwnd, false)?,
+            MONITOR => self.choose_output(hwnd, true)?,
             REFRESH => {
                 // Discard the previous inventory immediately. Failed or
                 // pending enumeration must not present stale devices as active.
@@ -1818,7 +1834,7 @@ impl Panel {
                     self.show_settings(SHOW_LIVE);
                     Ok(())
                 }
-                TARGET => self.select_target(ci),
+                TARGET => self.select_target(hwnd, ci),
                 ARM => self.recover_or_arm(hwnd, ci, false),
                 ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
@@ -1904,6 +1920,18 @@ fn audio_availability(
 #[cfg(test)]
 mod control_tests {
     use super::*;
+
+    #[test]
+    fn explicit_mode_buttons_are_distinct_and_do_not_cycle() {
+        let modes = [Mode::Automatic, Mode::Continuous, Mode::Chords];
+        let keys = [MODE, MODE_MANUAL, MODE_CHORDS];
+        for (key, mode) in keys.into_iter().zip(modes) {
+            assert_eq!(mode_for_button(key), Some(mode));
+            assert!(mode_button_label(key, mode).starts_with('✓'));
+            assert_eq!(mode_for_button(key), Some(mode));
+        }
+        assert_eq!(mode_for_button(BACK), None);
+    }
 
     #[test]
     fn ordinary_window_close_waits_for_join_and_continues_exactly_once() {
@@ -2079,6 +2107,8 @@ mod control_tests {
             SAVE_TRACK,
             SAVE_PROFILE,
             MODE,
+            MODE_MANUAL,
+            MODE_CHORDS,
             VOICE,
             PREVIEW,
             SHOW_CALIBRATION,

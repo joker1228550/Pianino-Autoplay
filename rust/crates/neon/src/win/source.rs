@@ -115,7 +115,8 @@ impl PreparedDocument {
         title: Option<&str>,
         leave_assist: bool,
     ) -> Result<Take, &'static str> {
-        if (app.practice.is_some() && !leave_assist) || (leave_assist && self.practice.is_some())
+        if (app.practice.is_some() != leave_assist)
+            || (leave_assist && self.practice.is_some())
             || app.sound.applied != self.tone
             || !Arc::ptr_eq(&app.bank, &self.bank)
             || self

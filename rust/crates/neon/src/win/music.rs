@@ -466,9 +466,16 @@ pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), St
     let title = app.title.clone();
     open(hwnd, app);
     let p = app.music.as_mut().ok_or("Библиотека недоступна.")?;
-    storage::start_write(hwnd, p, storage::Task::Save {
-        bytes, title, link: None, set: None,
-    })?;
+    storage::start_write(
+        hwnd,
+        p,
+        storage::Task::Save {
+            bytes,
+            title,
+            link: None,
+            set: None,
+        },
+    )?;
     p.performance_after_save = true;
     Ok(())
 }

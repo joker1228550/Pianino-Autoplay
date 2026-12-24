@@ -239,7 +239,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     );
     Ok(())
 }
-pub(in crate::win) fn entry_available(app: &App) -> bool {
+pub(crate) fn entry_available(app: &App) -> bool {
     source::available(app)
         && app.practice.is_none()
         && app.manual.is_none()
@@ -251,7 +251,7 @@ pub(in crate::win) fn entry_available(app: &App) -> bool {
         && !app.game.open
 }
 
-pub(in crate::win) fn assist_available(app: &App) -> bool {
+pub(crate) fn assist_available(app: &App) -> bool {
     source::available(app)
         && !app.book.is_home()
         && !app.book.open
@@ -261,7 +261,10 @@ pub(in crate::win) fn assist_available(app: &App) -> bool {
         && app.pending.is_none()
         && app.pressed.is_none()
         && !app.calibration.active()
-        && app.practice.as_ref().is_none_or(|t| !t.active && t.panel().is_none())
+        && app
+            .practice
+            .as_ref()
+            .is_none_or(|t| !t.active && t.panel().is_none())
 }
 
 /// This is the local Assist route, not the P09 chord-synchronised mode.
@@ -301,7 +304,9 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
         return;
     }
     if app.music_link.is_none() && !app.ci {
-        let text = wide("Для сохранения акапеллы вместе с композицией нужна запись в плейлисте.\n\nДа — добавить текущую партию и открыть настройки.\nНет — открыть настройки только для MIDI.\nОтмена — вернуться в студию.\n\nИсходный MIDI не изменяется.");
+        let text = wide(
+            "Для сохранения акапеллы вместе с композицией нужна запись в плейлисте.\n\nДа — добавить текущую партию и открыть настройки.\nНет — открыть настройки только для MIDI.\nОтмена — вернуться в студию.\n\nИсходный MIDI не изменяется.",
+        );
         let title = wide("Игра в Majestic / MP3");
         // SAFETY: the owned window and UTF-16 strings live for this call.
         match unsafe { MessageBoxW(hwnd, text.as_ptr(), title.as_ptr(), 0x123) } {
