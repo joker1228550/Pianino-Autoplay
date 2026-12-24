@@ -175,7 +175,11 @@ impl Canvas<'_> {
             self.smooth_role_round(Role::Button, (r.x, r.y, r.width, r.height), 7, fill);
             self.label(
                 (r.x + 3, r.center_y(), r.width - 6),
-                if r.width < 90 { action.compact_label() } else { action.label() },
+                if r.width < 90 {
+                    action.compact_label()
+                } else {
+                    action.label()
+                },
                 12,
                 700,
                 if enabled { WHITE } else { MUTED },

@@ -316,7 +316,7 @@ class Proof(NativeProof):
         self.invoke("studio.wave")
         self.snapshot("measured PCM of current player", lambda n:
             self.metric(1053) == 2 and 1 <= self.metric(1054) <= 512 and
-            self.metric(1055) > 0 and self.metric(1056) > 0 and
+            self.metric(1055) == self.metric(316) and self.metric(1056) > 0 and
             "PCM" in n["studio.wave.result"]["help"])
         self.capture("workspace-studio-wave.png")
         require(self.metric(286) == 0, "waveform changed selected source")
@@ -326,9 +326,10 @@ class Proof(NativeProof):
         self.client.call("focus direct Notes", "focus", id="studio.source")
         self.snapshot("focus on direct score toolbar", lambda n:
             n.get("studio.source", {}).get("focused"))
-        self.key(9)
-        self.snapshot("Tab moves to direct Tracks", lambda n:
-            n.get("studio.tracks", {}).get("focused"))
+        for control in ("studio.keys", "studio.wave", "studio.tracks"):
+            self.key(9)
+            self.snapshot("Tab moves to "+control, lambda n:
+                n.get(control, {}).get("focused"))
         self.key(13)
         self.snapshot("Enter opens actual track mixer", lambda n: self.metric(64) == 1)
         self.capture("workspace-direct-tracks.png")
@@ -404,7 +405,8 @@ class Proof(NativeProof):
             n.get("workspace.preview", {}).get("enabled"))
         self.invoke("workspace.preview")
         self.invoke("workspace.preview.sound")
-        self.snapshot("sound section", lambda n: "sound.back" in n)
+        self.snapshot("sound section", lambda n:
+            "sound.cancel" in n and "sound.variant-a" in n and "sound.export" in n)
         self.capture("workspace-preview.png")
         # Sound analysis may still own a worker. Its Back remains explicit
         # and the persistent Studio route must appear once work has settled.
@@ -639,9 +641,11 @@ class Proof(NativeProof):
         cover = self.snapshot("actual stored cover for the opened song", lambda n:
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-actual-cover")
+        self.invoke("studio.wave")
         self.invoke("studio.compact.song.2")
         hidden = self.snapshot("next song keeps its hidden cover preference", lambda n:
-            self.metric(286) == 2 and
+            self.metric(286) == 2 and self.metric(1053) == 0 and
+            self.metric(1054) == 0 and "studio.wave.result" not in n and
             n.get("studio.cover", {}).get("help") == "Обложка скрыта")
         self.cover_pixels(hidden, None, "workspace-hidden-cover")
         self.invoke("studio.compact.song.1")

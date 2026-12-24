@@ -489,6 +489,7 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
                 (Input::Draft(editor), None) => {
                     app.loading.invalidate();
                     app.book.begin_composition(*editor)?;
+                    app.workspace_import = None;
                     app.hud_error = None;
                     app.hover = None;
                     app.focus = None;

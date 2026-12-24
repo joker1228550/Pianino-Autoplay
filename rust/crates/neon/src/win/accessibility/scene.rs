@@ -302,7 +302,7 @@ impl Builder<'_> {
                 "studio.wave.result",
                 "Измеренная PCM-волна",
                 Role::Text,
-                self.layout.accessible_status(self.app),
+                self.layout.accessible_wave_result(self.app),
             );
             n.help = self.app.workspace_wave.status().into();
             self.add(n, None);

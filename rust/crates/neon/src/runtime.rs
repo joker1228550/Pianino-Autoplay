@@ -231,16 +231,17 @@ pub(crate) struct WaveSource {
 
 #[cfg(windows)]
 impl WaveSource {
-    pub(crate) fn measure(&self, cancel: &AtomicBool) -> Result<pianino_preview::waveform::Envelope, String> {
+    pub(crate) fn measure(
+        &self,
+        cancel: &AtomicBool,
+    ) -> Result<pianino_preview::waveform::Envelope, String> {
         pianino_preview::waveform::measure(&self.song, &self.bank, self.options, cancel)
     }
 }
 
 pub struct Player {
     #[cfg(windows)]
-    waveform_song: Arc<Song>,
-    #[cfg(windows)]
-    waveform_bank: Arc<Bank>,
+    waveform_input: Option<(Arc<Song>, Arc<Bank>)>,
     pub audition_output: Option<Route>,
     #[cfg(windows)]
     midi_output: Option<MidiTarget>,
@@ -282,9 +283,7 @@ impl Player {
         }
         let song = Arc::new(song);
         #[cfg(windows)]
-        let waveform_song = song.clone();
-        #[cfg(windows)]
-        let waveform_bank = bank.clone();
+        let waveform_input = Some((song.clone(), bank.clone()));
         let mailbox = Arc::new(Mailbox::default());
         let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());
@@ -419,9 +418,7 @@ impl Player {
             .map_err(|e| e.to_string())?;
         Ok(Self {
             #[cfg(windows)]
-            waveform_song,
-            #[cfg(windows)]
-            waveform_bank,
+            waveform_input,
             audition_output: None,
             #[cfg(windows)]
             midi_output: None,
@@ -636,14 +633,18 @@ impl Player {
 
     #[cfg(windows)]
     pub(crate) fn waveform_available(&self) -> bool {
-        self.can_seek() && !self.rehearse && self.midi_output.is_none()
+        self.waveform_input.is_some()
+            && self.can_seek()
+            && !self.rehearse
+            && self.midi_output.is_none()
     }
 
     #[cfg(windows)]
     pub(crate) fn waveform_source(&self) -> Option<WaveSource> {
+        let (song, bank) = self.waveform_input.as_ref()?;
         self.waveform_available().then(|| WaveSource {
-            song: self.waveform_song.clone(),
-            bank: self.waveform_bank.clone(),
+            song: song.clone(),
+            bank: bank.clone(),
             options: pianino_preview::waveform::Options {
                 tone: self.sound.tone,
                 bank: self.sound.bank,
@@ -664,8 +665,9 @@ impl Player {
             && self.speed == 100
             && self.audition_output.is_none()
             && self.midi_output.is_none()
-            && Arc::ptr_eq(&self.waveform_song, &source.song)
-            && Arc::ptr_eq(&self.waveform_bank, &source.bank)
+            && self.waveform_input.as_ref().is_some_and(|(song, bank)| {
+                Arc::ptr_eq(song, &source.song) && Arc::ptr_eq(bank, &source.bank)
+            })
             && self.sound.tone == source.options.tone
             && self.sound.bank == source.options.bank
             && self.sound.gain.to_bits() == source.options.gain.to_bits()
@@ -1275,6 +1277,8 @@ mod tests {
     /// interleavings deterministic without sleeps or a sound device.
     pub(super) fn fixture() -> Player {
         Player {
+            #[cfg(windows)]
+            waveform_input: None,
             audition_output: None,
             #[cfg(windows)]
             midi_output: None,

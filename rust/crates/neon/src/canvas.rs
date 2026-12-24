@@ -394,6 +394,13 @@ impl Roll {
         )
     }
 }
+impl Layout {
+    pub(crate) fn accessible_wave_result(&self, app: &App) -> crate::accessibility::Bounds {
+        let roll = Roll::new(self, app);
+        self.accessible_rect(roll.x0, roll.y0, roll.x1 - roll.x0, roll.y1 - roll.y0)
+    }
+}
+
 struct Canvas<'a> {
     dc: H,
     layout: &'a Layout,
@@ -1381,7 +1388,14 @@ impl Canvas<'_> {
     fn studio_waveform(&mut self, app: &App, roll: Roll, bottom: i32) {
         let (x, y, w, h) = (roll.x0, roll.y0, roll.x1 - roll.x0, roll.y1 - roll.y0);
         self.wash((x, y, w, h), 7, 0x090b1b, 0x11112b);
-        self.label((x, y - 16, w), "PCM синтезатора · до громкости · без вокала", 12, 600, MUTED, 0);
+        self.label(
+            (x, y - 16, w),
+            "PCM синтезатора · до громкости · без вокала",
+            12,
+            600,
+            MUTED,
+            0,
+        );
         if let Some(report) = app.workspace_wave.envelope() {
             let center = y + h / 2;
             let amplitude = (h - 12).max(2) / 2;
@@ -1390,18 +1404,30 @@ impl Canvas<'_> {
             let columns = w.clamp(1, 512) as usize;
             for i in 0..columns {
                 let first = i * report.bins.len() / columns;
-                let end = ((i + 1) * report.bins.len()).div_ceil(columns).min(report.bins.len());
+                let end = ((i + 1) * report.bins.len())
+                    .div_ceil(columns)
+                    .min(report.bins.len());
                 let peaks = &report.bins[first..end];
-                if peaks.is_empty() { continue; }
+                if peaks.is_empty() {
+                    continue;
+                }
                 let lo = peaks.iter().map(|p| p.min).min().unwrap_or(0);
                 let hi = peaks.iter().map(|p| p.max).max().unwrap_or(0);
                 let px = x + i as i32 * w / columns as i32;
                 self.bar(px, yy(hi), 1, (yy(lo) - yy(hi) + 1).max(1), CYAN);
             }
-            let progress = (app.frame.min(report.frames) * (w - 1).max(0) as u64 / report.frames) as i32;
+            let progress =
+                (app.frame.min(report.frames) * (w - 1).max(0) as u64 / report.frames) as i32;
             self.bar(x + progress, y, 2, h, WHITE);
         } else {
-            self.label((x + 12, y + h / 2, w - 24), app.workspace_wave.status(), 14, 600, MUTED, 1);
+            self.label(
+                (x + 12, y + h / 2, w - 24),
+                app.workspace_wave.status(),
+                14,
+                600,
+                MUTED,
+                1,
+            );
         }
         let mut lit = [0; 128];
         if matches!(app.state, Phase::Playing | Phase::Paused) {

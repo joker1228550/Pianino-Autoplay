@@ -44,16 +44,9 @@ pub fn measure(
     cancel: &AtomicBool,
 ) -> Result<Envelope, String> {
     check(cancel)?;
-    let mut preview = Preview::prepare_selected_bank(
-        song,
-        bank,
-        100,
-        None,
-        None,
-        options.tone,
-        options.bank,
-    )
-    .map_err(str::to_owned)?;
+    let mut preview =
+        Preview::prepare_selected_bank(song, bank, 100, None, None, options.tone, options.bank)
+            .map_err(str::to_owned)?;
     preview.pad_to(options.duration).map_err(str::to_owned)?;
     preview.set_gain(options.gain);
     let frames = preview.status().duration;
@@ -146,7 +139,12 @@ mod tests {
                 })
                 .collect();
             assert_eq!(actual.bins, expected);
-            assert!(actual.bins.iter().any(|peak| peak.min != 0 || peak.max != 0));
+            assert!(
+                actual
+                    .bins
+                    .iter()
+                    .any(|peak| peak.min != 0 || peak.max != 0)
+            );
             assert!(measure(&song, &bank, options, &AtomicBool::new(true)).is_err());
             assert!(
                 measure(

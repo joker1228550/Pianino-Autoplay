@@ -841,6 +841,7 @@ fn install_with_title(
     let mut sound = sound::Panel::new(path.clone());
     sound.applied = app.sound.applied;
     // No fallible work below this line. The new song starts from Ready.
+    app.workspace_import = None;
     app.loading.invalidate();
     app.music_link = None;
     app.title = name.map_or_else(|| title(&path, &book), str::to_owned);
