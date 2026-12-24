@@ -385,6 +385,9 @@ impl Builder<'_> {
                 C::Undo => "undo",
                 C::Library => "library",
                 C::Performance => "performance",
+                C::AllSongs => "all",
+                C::Favorites => "favorites",
+                C::Queue => "queue",
                 C::Dismiss => "dismiss",
                 _ => continue,
             };
@@ -399,6 +402,13 @@ impl Builder<'_> {
             );
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
+            if matches!(cmd, C::AllSongs | C::Favorites) {
+                n.help = if (cmd == C::Favorites) == p.favorites_only {
+                    "Активный фильтр".into()
+                } else {
+                    "Показать композиции".into()
+                };
+            }
             if matches!(
                 cmd,
                 C::Open | C::Favorite | C::Rename | C::Remove | C::Performance
@@ -564,6 +574,8 @@ impl Builder<'_> {
                     crate::hud::AHEAD_UP => "ahead-up",
                     crate::hud::AUTO_SHOW => "auto-show",
                     crate::hud::ALL_KEYS => "all-keys",
+                    crate::hud::MONITOR => "monitor",
+                    crate::hud::RESET_POSITION => "reset-position",
                     _ => continue,
                 };
                 let mut n = Node::button(format!("hud.{id}"), name, bounds);

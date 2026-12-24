@@ -118,9 +118,38 @@ impl Directory {
     }
 }
 
+#[cfg(unix)]
+fn flock(file: &File, operation: std::ffi::c_int) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    unsafe extern "C" {
+        fn flock(fd: std::ffi::c_int, operation: std::ffi::c_int) -> std::ffi::c_int;
+    }
+    loop {
+        // SAFETY: the caller owns this live descriptor for the entire call.
+        if unsafe { flock(file.as_raw_fd(), operation) } == 0 {
+            return Ok(());
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() != std::io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
 struct Lease {
     _file: File,
 }
+
+#[cfg(unix)]
+impl Drop for Lease {
+    fn drop(&mut self) {
+        // A parallel fork can inherit the open file description until exec.
+        // Explicitly end our acquired lock rather than waiting for that
+        // unrelated process to close its temporary copy.
+        let _ = flock(&self._file, 8); // LOCK_UN
+    }
+}
+
 impl Lease {
     fn open(root: &Path, new: bool) -> Result<Self, String> {
         let path = root.join("capture.lock");
@@ -142,35 +171,29 @@ impl Lease {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(0x20000);
         }
-        let mut file = options
+        let file = options
             .open(&path)
             .map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
         #[cfg(unix)]
-        {
-            use std::os::fd::AsRawFd;
-            unsafe extern "C" {
-                fn flock(fd: i32, operation: i32) -> i32;
-            }
-            // SAFETY: flock operates only on this newly retained descriptor.
-            if unsafe { flock(file.as_raw_fd(), 6) } != 0 {
-                return Err("Запись сейчас занята другим владельцем.".into());
-            }
-        }
+        flock(&file, 2 | 4).map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
+        // Only construct the guard after acquisition. Validation failures
+        // below release our own lock but never another writer's lock.
+        let mut lease = Self { _file: file };
+        let file = &mut lease._file;
         if new {
             file.write_all(LOCK)
                 .and_then(|()| file.sync_all())
                 .map_err(|_| BAD)?;
         } else {
             let mut bytes = Vec::new();
-            (&mut file)
-                .take(LOCK.len() as u64 + 1)
+            file.take(LOCK.len() as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| BAD)?;
             if bytes != LOCK {
                 return Err(BAD.into());
             }
         }
-        Ok(Self { _file: file })
+        Ok(lease)
     }
 }
 

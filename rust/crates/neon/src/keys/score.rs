@@ -34,8 +34,10 @@ pub(crate) fn voices(
     let layout = Mapping::Virtual.record_keys();
     let mut notes = Vec::with_capacity(song.notes.len());
     for (i, n) in song.notes.iter().enumerate() {
-        let (key, modifier, key_position) =
-            layout[usize::from(n.pitch)].ok_or("Нет клавиши для партии Virtual Piano")?;
+        let mapped = layout.get(usize::from(n.pitch)).ok_or(BAD)?.as_ref();
+        // A note outside the input range still belongs to the original local
+        // accompaniment. This sentinel never describes a physical game key.
+        let (key, modifier, key_position) = mapped.copied().unwrap_or((0, 0, -1));
         let (start_ms, duration_ms) = if let Some(c) = clock {
             c[i]
         } else {
@@ -52,10 +54,42 @@ pub(crate) fn voices(
             start_ms,
             duration_ms,
             owner: 1,
-            auto_supported: true,
+            auto_supported: mapped.is_some(),
         });
     }
     Ok(notes)
+}
+
+/// Preserve the strict legacy planner for all playable voices. Local audio
+/// can render other pitches, but they must never become expected key presses.
+/// The original order, MIDI identities and clock are retained in both paths.
+pub(crate) fn allocate_local(
+    notes: &mut [Assignment],
+    level: i32,
+    speed: u8,
+    skill: &pianino_assist::fixed::Skill,
+) -> Result<(), &'static str> {
+    const BAD: &str = "Не удалось распределить партию Virtual Piano";
+    if notes.iter().all(|n| n.auto_supported) {
+        return pianino_assist::fixed::with_skill(notes, level, speed, skill).map_err(|_| BAD);
+    }
+    let mut mapped: Vec<_> = notes.iter().filter(|n| n.auto_supported).copied().collect();
+    if mapped.is_empty() {
+        return Err("Нет нот в диапазоне клавиатуры Virtual Piano (C2–C7).");
+    }
+    pianino_assist::fixed::with_skill(&mut mapped, level, speed, skill).map_err(|_| BAD)?;
+    let multiplier = 100.0 / f64::from(speed);
+    let mut selected = mapped.into_iter();
+    for note in notes {
+        if note.auto_supported {
+            *note = selected.next().expect("same mapped voice inventory");
+        } else {
+            note.owner = 1;
+            note.start_ms *= multiplier;
+            note.duration_ms *= multiplier;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -97,6 +131,37 @@ mod tests {
             );
         }
         assert_eq!(project.bytes(), data);
+    }
+
+    #[test]
+    fn local_assist_keeps_out_of_range_notes_as_accompaniment() {
+        let original = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let project = Project::open(original).unwrap();
+        let mut notes = voices(project.song(), sheet_clock(&project).as_deref()).unwrap();
+        assert!(notes.iter().any(|n| !n.auto_supported));
+        assert!(notes.iter().any(|n| n.auto_supported));
+        let source = notes.clone();
+        allocate_local(&mut notes, 0, 85, &Default::default()).unwrap();
+        let mut session = Session::new(project.song(), "beginner", 85).unwrap();
+        session.restart_virtual(85, &notes).unwrap();
+        assert!(session.total() > 0);
+        for ((before, after), &human) in source.iter().zip(&notes).zip(session.assigned()) {
+            assert_eq!((before.id, before.pitch), (after.id, after.pitch));
+            assert_eq!(after.start_ms, before.start_ms * (100.0 / 85.0));
+            if !before.auto_supported {
+                assert_eq!(
+                    (after.key, after.modifier, after.key_position, after.owner),
+                    (0, 0, -1, 1)
+                );
+                assert!(!human);
+            }
+        }
+        let bad = notes.iter().position(|n| !n.auto_supported).unwrap();
+        notes[bad].owner = 0;
+        let accepted = session.assigned().to_vec();
+        assert!(session.restart_virtual(85, &notes).is_err());
+        assert_eq!(session.assigned(), accepted);
+        assert_eq!(project.bytes(), original);
     }
 
     #[test]

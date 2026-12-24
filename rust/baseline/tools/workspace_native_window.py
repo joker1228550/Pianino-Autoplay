@@ -93,6 +93,21 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.capture("workspace-studio-1440.png")
+        self.invoke("studio.compact.favorites")
+        self.snapshot("empty real favorites filter", lambda n:
+            n["studio.compact.favorites"]["help"] == "Активный фильтр" and
+            not any(key.startswith("studio.compact.song.") for key in n))
+        require(self.metric(791) == 0, "fixture has no favorite songs")
+        self.invoke("studio.compact.all")
+        self.snapshot("restore full list", lambda n:
+            n["studio.compact.all"]["help"] == "Активный фильтр" and
+            "studio.compact.song.1" in n)
+        require(self.metric(791) == 48, "full fixture library restored")
+        self.invoke("studio.compact.search")
+        self.snapshot("direct search", lambda n: self.metric(795) == 1)
+        self.key(27)
+        self.snapshot("close search", lambda n:
+            n.get("studio.compact.all", {}).get("enabled"))
         self.invoke("workspace.music")
         self.snapshot("library section and direct return", lambda n:
             not n["workspace.music"]["enabled"] and n["workspace.studio"]["enabled"])
@@ -159,11 +174,16 @@ class Proof(NativeProof):
             for level in ("beginner","easy","medium","hard","expert")))
         self.capture("workspace-assist-levels.png")
         self.invoke("workspace.assist.level.beginner")
-        self.snapshot("unsupported original is rejected without replacing it", lambda n:
-            "Ноты вне диапазона" in n.get("screen.status", {}).get("name", "") and
+        self.snapshot("mixed-range original enters local Assist", lambda n:
+            all("workspace.assist."+a in n for a in ("lesson","test","exit")))
+        require(self.metric(981) == 1 and self.metric(9) == 0,
+                "mixed-range source did not enter real beginner training")
+        self.capture("workspace-assist-mixed-range.png")
+        self.invoke("workspace.assist.exit")
+        self.snapshot("return from mixed-range Assist", lambda n:
             n.get("workspace.assist", {}).get("enabled"))
-        require(self.metric(981) == 0, "unsupported source entered training")
-        self.capture("workspace-assist-range-warning.png")
+        require(self.metric(981) == 0 and self.metric(286) == 0,
+                "mixed-range visit changed ordinary source identity")
         self.invoke("studio.compact.song.1")
         self.snapshot("open fully playable chord fixture from actual library", lambda n:
             "Прокрутка 001" in n.get("pianino.studio", {}).get("help", "") and
@@ -194,6 +214,18 @@ class Proof(NativeProof):
         self.key(27)
         self.snapshot("ordinary studio after game readiness", lambda n:
             n.get("workspace.play-game", {}).get("enabled"))
+        self.invoke("workspace.overlay")
+        self.snapshot("HUD editor exposes monitor and reset", lambda n:
+            all(n.get("hud."+key, {}).get("enabled") for key in ("monitor","reset-position","cancel")))
+        require(self.metric(710) == 1 and self.metric(711) == 0, "HUD editor armed permanent display")
+        self.capture("workspace-hud-editor.png")
+        self.invoke("hud.right")
+        self.snapshot("HUD adjustment", lambda n: n.get("hud.reset-position", {}).get("enabled"))
+        self.invoke("hud.reset-position")
+        self.snapshot("HUD reset", lambda n: self.metric(712) == 50 and self.metric(713) == 45)
+        self.invoke("hud.cancel")
+        self.snapshot("HUD cancelled", lambda n:
+            self.metric(710) == 0 and self.metric(711) == 0 and n.get("workspace.overlay", {}).get("enabled"))
         self.close()
         require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
                 "navigation modified protected library or MIDI")
