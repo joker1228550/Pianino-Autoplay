@@ -26,6 +26,14 @@ pub(crate) enum Action {
     DiagnosticExport,
     Sources,
     HelpBack,
+    RecognitionQueue,
+    RecognitionDiagnostics,
+    RecognitionHelp,
+    RecognitionBack,
+    OverlayEdit,
+    OverlayToggle,
+    OverlayHelp,
+    OverlayBack,
 }
 
 impl Action {
@@ -60,6 +68,19 @@ impl Action {
         Self::HelpBack,
     ];
 
+    const RECOGNITION: [Self; 4] = [
+        Self::RecognitionQueue,
+        Self::RecognitionDiagnostics,
+        Self::RecognitionHelp,
+        Self::RecognitionBack,
+    ];
+    const OVERLAY: [Self; 4] = [
+        Self::OverlayEdit,
+        Self::OverlayToggle,
+        Self::OverlayHelp,
+        Self::OverlayBack,
+    ];
+
     pub(crate) fn page(self) -> Page {
         match self {
             Self::Sound | Self::MidiInput | Self::AudioDiagnostics | Self::PreviewBack => {
@@ -71,6 +92,13 @@ impl Action {
             Self::Instructions | Self::DiagnosticExport | Self::Sources | Self::HelpBack => {
                 Page::Help
             }
+            Self::RecognitionQueue
+            | Self::RecognitionDiagnostics
+            | Self::RecognitionHelp
+            | Self::RecognitionBack => Page::Recognition,
+            Self::OverlayEdit | Self::OverlayToggle | Self::OverlayHelp | Self::OverlayBack => {
+                Page::Overlay
+            }
             _ => Page::Import,
         }
     }
@@ -80,6 +108,8 @@ impl Action {
             Page::Preview => &Self::PREVIEW,
             Page::Training => &Self::TRAINING,
             Page::Help => &Self::HELP,
+            Page::Recognition => &Self::RECOGNITION,
+            Page::Overlay => &Self::OVERLAY,
             _ => &Self::ALL,
         }
     }
@@ -89,6 +119,8 @@ impl Action {
             Page::Preview => Self::PreviewBack,
             Page::Training => Self::TrainingBack,
             Page::Help => Self::HelpBack,
+            Page::Recognition => Self::RecognitionBack,
+            Page::Overlay => Self::OverlayBack,
             _ => Self::Back,
         }
     }
@@ -98,6 +130,8 @@ impl Action {
             Page::Preview => "Предпросмотр и звук",
             Page::Training => "Обучение и калибровка",
             Page::Help => "Помощь и поддержка",
+            Page::Recognition => "Аудио и YouTube → MIDI",
+            Page::Overlay => "Оверлей нот",
             _ => "Добавить музыку в студию",
         }
     }
@@ -107,6 +141,8 @@ impl Action {
             Page::Preview => "Выберите локальный инструмент. Игровой ввод не запускается.",
             Page::Training => "Выберите тренировку или проверку задержки.",
             Page::Help => "Инструкции, диагностика и каталог источников.",
+            Page::Recognition => "Подготовьте источник, выберите модель и запустите задачу явно.",
+            Page::Overlay => "Настройка размещения и отдельное включение оверлея.",
             _ => "Выберите источник. Музыка не изменится до подтверждения операции.",
         }
     }
@@ -135,6 +171,14 @@ impl Action {
             Self::DiagnosticExport => "workspace.help.diagnostics",
             Self::Sources => "workspace.help.sources",
             Self::HelpBack => "workspace.help.back",
+            Self::RecognitionQueue => "workspace.recognition.queue",
+            Self::RecognitionDiagnostics => "workspace.recognition.diagnostics",
+            Self::RecognitionHelp => "workspace.recognition.help",
+            Self::RecognitionBack => "workspace.recognition.back",
+            Self::OverlayEdit => "workspace.overlay.edit",
+            Self::OverlayToggle => "workspace.overlay.toggle",
+            Self::OverlayHelp => "workspace.overlay.help",
+            Self::OverlayBack => "workspace.overlay.back",
         }
     }
     pub(crate) fn label(self) -> &'static str {
@@ -157,9 +201,18 @@ impl Action {
             Self::Instructions => "Инструкции и первый запуск",
             Self::DiagnosticExport => "Отчёт диагностики",
             Self::Sources => "Все источники нот и MIDI",
-            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => {
-                "Вернуться в студию"
-            }
+            Self::RecognitionQueue => "Открыть распознавание",
+            Self::RecognitionDiagnostics => "Отчёт диагностики",
+            Self::RecognitionHelp => "Руководство по распознаванию",
+            Self::OverlayEdit => "Настроить положение",
+            Self::OverlayToggle => "Показать / скрыть оверлей",
+            Self::OverlayHelp => "Руководство по оверлею",
+            Self::Back
+            | Self::PreviewBack
+            | Self::TrainingBack
+            | Self::HelpBack
+            | Self::RecognitionBack
+            | Self::OverlayBack => "Вернуться в студию",
         }
     }
     pub(crate) fn description(self) -> &'static str {
@@ -182,9 +235,34 @@ impl Action {
             Self::Instructions => "Справка по игре, вокалу, кабелю и HUD.",
             Self::DiagnosticExport => "Подготовить локальный отчёт после выбора.",
             Self::Sources => "Открыть существующий список музыкальных источников.",
-            Self::Back | Self::PreviewBack | Self::TrainingBack | Self::HelpBack => {
-                "Сохранить текущую композицию без изменений."
+            Self::RecognitionQueue => "Источник, модели, очередь, проверка и экспорт MIDI.",
+            Self::RecognitionDiagnostics => "Локальный отчёт; состав выбирается явно.",
+            Self::RecognitionHelp => "Ограничения источников и проверка результатов.",
+            Self::OverlayEdit => "Монитор, перемещение, масштаб, закрепление и сброс.",
+            Self::OverlayToggle => "Только отображение HUD, без игрового ввода.",
+            Self::OverlayHelp => "Размещение и безопасное использование HUD.",
+            Self::Back
+            | Self::PreviewBack
+            | Self::TrainingBack
+            | Self::HelpBack
+            | Self::RecognitionBack
+            | Self::OverlayBack => "Сохранить текущую композицию без изменений.",
+        }
+    }
+
+    pub(crate) fn live_description(self, app: &App) -> &'static str {
+        match self {
+            Self::OverlayToggle if app.placement.visible() => {
+                "Оверлей включён. Нажмите, чтобы скрыть."
             }
+            Self::OverlayToggle => "Оверлей выключен. Нажмите, чтобы показать.",
+            Self::RecognitionQueue if recognition::busy(OWNER.get()) => {
+                "Задача выполняется. Открыть существующее окно."
+            }
+            Self::RecognitionQueue if recognition::opened(OWNER.get()) => {
+                "Окно уже открыто. Вернуться к его текущему состоянию."
+            }
+            _ => self.description(),
         }
     }
 }
@@ -195,7 +273,11 @@ pub(crate) fn available(app: &App, action: Action) -> bool {
         && base(app)
         && match action {
             Action::Profile => app.book.is_home(),
-            Action::Sound | Action::MidiInput | Action::Calibration => !app.book.is_home(),
+            Action::Sound
+            | Action::MidiInput
+            | Action::Calibration
+            | Action::OverlayEdit
+            | Action::OverlayToggle => !app.book.is_home(),
             Action::Assist => assist::can_enter(app),
             _ => true,
         }
@@ -290,16 +372,37 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
                 app.workspace_import = Some(action);
             }
         }
+        Action::RecognitionQueue => {
+            recognition::open(hwnd, app);
+            app.workspace_import = Some(action);
+        }
+        Action::OverlayEdit => {
+            desktop_settings::hud_command(hwnd, app, 0x50, false);
+            sync_layer(hwnd, app);
+            if !app.placement.editing() {
+                app.workspace_import = Some(action);
+            }
+        }
+        Action::OverlayToggle => {
+            desktop_settings::hud_command(hwnd, app, 0x48, false);
+            app.workspace_import = Some(action);
+            sync_layer(hwnd, app);
+        }
         Action::AudioDiagnostics
         | Action::TrainingGuide
         | Action::Instructions
-        | Action::DiagnosticExport => {
+        | Action::DiagnosticExport
+        | Action::RecognitionDiagnostics
+        | Action::RecognitionHelp
+        | Action::OverlayHelp => {
             // The native owner handles dialog lifetime and disables Studio.
             // Keep the landing unchanged when its dialog is dismissed.
             app.workspace_import = Some(action);
             let result = match action {
                 Action::AudioDiagnostics => audio_diagnostics::open(hwnd, app),
-                Action::DiagnosticExport => diagnostic_export::open(hwnd, app.ci),
+                Action::DiagnosticExport | Action::RecognitionDiagnostics => {
+                    diagnostic_export::open(hwnd, app.ci)
+                }
                 _ => help::open(
                     hwnd,
                     app.ci,
@@ -312,7 +415,12 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
                 app.hud_error = Some(error);
             }
         }
-        Action::Back | Action::PreviewBack | Action::TrainingBack | Action::HelpBack => {}
+        Action::Back
+        | Action::PreviewBack
+        | Action::TrainingBack
+        | Action::HelpBack
+        | Action::RecognitionBack
+        | Action::OverlayBack => {}
     }
     invalidate(hwnd);
     true
@@ -412,6 +520,8 @@ mod tests {
             Action::Sound,
             Action::Assist,
             Action::Instructions,
+            Action::RecognitionQueue,
+            Action::OverlayEdit,
         ] {
             let actions = first.actions();
             assert!(actions.contains(&first.back()));
@@ -420,7 +530,7 @@ mod tests {
                 assert!(ids.insert(action.id()));
             }
         }
-        assert_eq!(ids.len(), 22);
+        assert_eq!(ids.len(), 30);
     }
 
     #[test]

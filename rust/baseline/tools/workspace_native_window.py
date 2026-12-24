@@ -158,7 +158,7 @@ class Proof(NativeProof):
         self.invoke("workspace.register-current")
         self.snapshot("changed disk source refuses current registration", lambda n:
             self.metric(793) == 0 and self.metric(286) == 0 and
-            "Файл или открытая редакция изменились" in n.get("studio.compact.status", {}).get("name", ""))
+            "Файл или открытая редакция изменились" in n.get("studio.compact", {}).get("help", ""))
         valid.write_bytes(original)
         self.invoke("workspace.register-current")
         self.snapshot("same exact MIDI now admits vocal file route", lambda n:
@@ -786,6 +786,18 @@ class Proof(NativeProof):
         self.snapshot("ordinary studio after game readiness", lambda n:
             n.get("workspace.play-game", {}).get("enabled"))
         self.invoke("workspace.overlay")
+        self.snapshot("overlay hub offers edit and explicit visibility", lambda n:
+            all(n.get("workspace.overlay."+a, {}).get("enabled") for a in
+                ("edit", "toggle", "help", "back")) and self.metric(711) == 0)
+        self.capture("workspace-overlay-hub.png")
+        self.invoke("workspace.overlay.toggle")
+        self.snapshot("overlay shown only on explicit command", lambda n:
+            self.metric(711) == 1 and "включён" in n["workspace.overlay.toggle"]["help"])
+        self.invoke("workspace.overlay.toggle")
+        self.snapshot("overlay hidden without entering edit", lambda n:
+            self.metric(710) == 0 and self.metric(711) == 0 and
+            "выключен" in n["workspace.overlay.toggle"]["help"])
+        self.invoke("workspace.overlay.edit")
         self.snapshot("HUD editor exposes monitor and reset", lambda n:
             all(n.get("hud."+key, {}).get("enabled") for key in ("monitor","reset-position","cancel")))
         require(self.metric(710) == 1 and self.metric(711) == 0, "HUD editor armed permanent display")
@@ -798,6 +810,26 @@ class Proof(NativeProof):
         self.snapshot("HUD cancelled", lambda n:
             self.metric(710) == 0 and self.metric(711) == 0 and n.get("workspace.overlay", {}).get("enabled"))
         require(not profile.exists(), "cancelled HUD wrote settings")
+        self.invoke("workspace.recognition")
+        self.snapshot("recognition hub opens without launching the queue", lambda n:
+            all(n.get("workspace.recognition."+a, {}).get("enabled") for a in
+                ("queue", "diagnostics", "help", "back")))
+        require(not self.ui.find(self.process, "Pianino.Neon.Recognition.M1"),
+                "visiting recognition started a child window")
+        self.capture("workspace-recognition-hub.png")
+        self.invoke("workspace.recognition.queue")
+        self.wait(lambda: bool(self.ui.find(self.process, "Pianino.Neon.Recognition.M1")),
+                  "actual recognition owner window", 15)
+        child = self.ui.find(self.process, "Pianino.Neon.Recognition.M1")[0]
+        self.ui.message(child, 0x10)
+        self.wait(lambda: not self.ui.find(self.process, "Pianino.Neon.Recognition.M1"),
+                  "recognition owner closes without inference")
+        self.ui.foreground(self.hwnd)
+        self.snapshot("recognition close returns to hub", lambda n:
+            n.get("workspace.recognition.queue", {}).get("enabled") and self.metric(286) == 1)
+        self.invoke("workspace.recognition.back")
+        self.snapshot("return from recognition preserves current edition", lambda n:
+            n.get("workspace.vocal-file", {}).get("enabled") and self.metric(286) == 1)
         self.invoke("workspace.settings")
         destinations = ("appearance", "preparation", "midi-import", "keyboard-timing",
                         "data", "playback", "updates", "diagnostics", "audio-diagnostics", "help")

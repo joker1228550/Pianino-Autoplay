@@ -176,14 +176,17 @@ impl Book {
             && if self.disk.is_some() {
                 self.saved && self.path == opened
             } else {
-                self.root().bytes().starts_with(b"MThd")
+                self.path == opened.with_extension("pianino")
+                    && self.root().bytes().starts_with(b"MThd")
             }
     }
 
     #[cfg(any(windows, test))]
     pub(crate) fn registration_digest(&self, opened: &Path) -> Option<[u8; 32]> {
-        self.registration_available(opened)
-            .then(|| self.disk.unwrap_or_else(|| project_file::sha256(self.root().bytes())))
+        self.registration_available(opened).then(|| {
+            self.disk
+                .unwrap_or_else(|| project_file::sha256(self.root().bytes()))
+        })
     }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         Self::plain_mode(path, bytes, false)

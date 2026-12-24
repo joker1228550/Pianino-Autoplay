@@ -429,6 +429,7 @@ impl Builder<'_> {
             list.scroll = Some(Scroll::new(first, count, p.len()));
             list.selection_required = p.len() != 0;
         }
+        list.help.clone_from(&p.message);
         self.add(list, (!p.more).then_some(Command::CompactScroll));
         for (cmd, bounds) in self.layout.accessible_compact_actions(self.app) {
             let id = match cmd {
@@ -1449,7 +1450,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
                 .accessible_workspace_import(app.workspace_import.expect("landing context"))
             {
                 let mut node = Node::button(action.id(), action.label(), bounds);
-                node.help = action.description().into();
+                node.help = action.live_description(app).into();
                 node.enabled = workspace::import_page::available(app, action);
                 node.focused = app.workspace_import == Some(action);
                 b.add(node, Some(Command::WorkspaceImport(action)));

@@ -128,6 +128,9 @@ impl Loading {
     pub(crate) fn active(&self) -> bool {
         self.queued_startup || self.pending.is_some()
     }
+    pub(in crate::win) fn generation(&self) -> u64 {
+        self.epoch
+    }
     pub(crate) fn status(&self) -> Option<&'static str> {
         self.active().then_some(OPENING)
     }

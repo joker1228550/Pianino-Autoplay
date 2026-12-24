@@ -80,7 +80,7 @@ impl Canvas<'_> {
             );
             self.label(
                 (r.x + 17, r.y + 37, r.width - 34),
-                action.description(),
+                action.live_description(app),
                 12,
                 500,
                 MUTED,
@@ -113,6 +113,8 @@ mod tests {
                     Action::Sound,
                     Action::Assist,
                     Action::Instructions,
+                    Action::RecognitionQueue,
+                    Action::OverlayEdit,
                 ] {
                     let areas = l.workspace_import_areas(focus);
                     assert_eq!(areas.len(), focus.actions().len());

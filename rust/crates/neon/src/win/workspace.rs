@@ -234,7 +234,9 @@ impl StudioAction {
             Self::VocalFile => {
                 "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку"
             }
-            Self::Register => "Добавить открытую редакцию в библиотеку без копирования или перезаписи файла; затем выбрать вокал",
+            Self::Register => {
+                "Добавить открытую редакцию в библиотеку без копирования или перезаписи файла; затем выбрать вокал"
+            }
             Self::Output => {
                 "Обновить список выходов, затем явно выбрать основной выход и сохранить профиль"
             }
@@ -268,9 +270,7 @@ pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
         StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
         StudioAction::ExitAssist => assist::can_return(app),
         StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
-        StudioAction::Register => {
-            base(app) && music::quick::registration_available(app)
-        }
+        StudioAction::Register => base(app) && music::quick::registration_available(app),
         StudioAction::VocalFile if app.music_link.is_none() => false,
         _ => {
             base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
@@ -733,7 +733,10 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
             app.workspace_import = Some(import_page::Action::MidiFile);
             app.hud_error = None;
         }
-        Page::Recognition => recognition::open(hwnd, app),
+        Page::Recognition => {
+            app.workspace_import = Some(import_page::Action::RecognitionQueue);
+            app.hud_error = None;
+        }
         Page::Preview => {
             app.workspace_import = Some(import_page::Action::Sound);
             app.hud_error = None;
@@ -743,8 +746,8 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
             app.hud_error = None;
         }
         Page::Overlay => {
-            desktop_settings::hud_command(hwnd, app, 0x50, false);
-            sync_layer(hwnd, app);
+            app.workspace_import = Some(import_page::Action::OverlayEdit);
+            app.hud_error = None;
         }
         Page::Settings => {
             shortcuts::editor(hwnd, app);

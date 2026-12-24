@@ -75,6 +75,7 @@ struct Registration {
     digest: [u8; 32],
     library_path: PathBuf,
     library_revision: Option<[u8; 32]>,
+    document_generation: u64,
 }
 
 impl Registration {
@@ -86,6 +87,7 @@ impl Registration {
             digest: app.book.registration_digest(&app.midi.path)?,
             library_path: library_path.to_owned(),
             library_revision,
+            document_generation: app.loading.generation(),
         })
     }
 
@@ -93,6 +95,7 @@ impl Registration {
         app.music_link.is_none()
             && visible(app)
             && !app.loading.active()
+            && app.loading.generation() == self.document_generation
             && !app.player.read().0.busy()
             && !app.state.busy()
             && app.midi.path == self.path
@@ -770,12 +773,17 @@ fn finish_registration(
     p.rebuild();
     let row = row.ok_or("Редакция не найдена в библиотеке")?;
     if row.path != pin.path {
-        return Err("Эта редакция уже есть в библиотеке по другому пути. Откройте её из списка.".into());
+        return Err(
+            "Эта редакция уже есть в библиотеке по другому пути. Откройте её из списка.".into(),
+        );
     }
     app.music_link = Some((row.id, row.digest));
     app.title = row.title;
     p.opened(row.id);
-    p.notice("Композиция в библиотеке. Теперь выберите файл вокала.", false);
+    p.notice(
+        "Композиция в библиотеке. Теперь выберите файл вокала.",
+        false,
+    );
     caption(hwnd, app);
     Ok(())
 }
@@ -797,7 +805,9 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
                 .map_err(|_| "Не удалось проверить файлы".to_string())
                 .and_then(|r| r);
             if let Some(pin) = registration {
-                if let Err(error) = result.and_then(|files| finish_registration(hwnd, app, pin, files)) {
+                if let Err(error) =
+                    result.and_then(|files| finish_registration(hwnd, app, pin, files))
+                {
                     app.quick_music.notice(error, true);
                 }
             } else {
