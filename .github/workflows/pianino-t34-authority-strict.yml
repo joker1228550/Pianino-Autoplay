@@ -23,8 +23,51 @@ jobs:
           echo PN_RUSTFMT_PATCH_END
           git -C .. diff --exit-code --stat -- '*.rs'
           python -B -m unittest discover -s baseline/tools -p test_diagnostic_cycle_receipt.py -v
-  native:
+  query-contracts:
     needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact semantic and native query parity, paired component timings
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/query-core.log"
+          grep -F 'indexed_selection_preserves_direct_children_order_and_stale_authority ... ok' "$RUNNER_TEMP/query-core.log"
+          cargo test --release --frozen -p pianino-neon --lib measured_indexed_direct_child_selection -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/query-selection.log"
+          test "$(grep -c 'PN_UIA_SELECTION_PAIR' "$RUNNER_TEMP/query-selection.log")" -eq 5
+          if [ "$RUNNER_OS" = Windows ]; then
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/query-native.log"
+            grep -F 'native_scalar_reads_keep_exact_values_and_refuse_stale_owner ... ok' "$RUNNER_TEMP/query-native.log"
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_scalar_reads_without_node_copy -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/query-scalar.log"
+            test "$(grep -c 'PN_UIA_SCALAR_PAIR' "$RUNNER_TEMP/query-scalar.log")" -eq 5
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uia-query-contracts-${{ matrix.os }}
+          path: ${{ runner.temp }}/query-*.log
+          retention-days: 14
+  native:
+    needs: [controls, query-contracts]
     strategy:
       fail-fast: false
       matrix:
