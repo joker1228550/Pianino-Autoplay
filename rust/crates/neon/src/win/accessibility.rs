@@ -257,15 +257,23 @@ pub fn initial_frame(hwnd: Handle, app: &App) -> Frame {
 }
 
 pub fn capture_dispatch(hwnd: Handle, app: &App, msg: u32, wp: usize) -> Frame {
+    capture_with_kind(hwnd, app, CaptureKind::win32_message(msg, wp))
+}
+
+// Native child dialogs can commit directly to the owner outside its
+// message route. Their explicit mutation must invalidate the poll cache.
+pub fn capture_after_mutation(hwnd: Handle, app: &App) -> Frame {
+    capture_with_kind(hwnd, app, CaptureKind::Ordinary)
+}
+
+fn capture_with_kind(hwnd: Handle, app: &App, kind: CaptureKind) -> Frame {
     let capture = RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return true;
         };
         owner
             .as_mut()
-            .is_none_or(|r| {
-                r.capture.after_dispatch(CaptureKind::win32_message(msg, wp), || poll_stamp(hwnd, app))
-            })
+            .is_none_or(|r| r.capture.after_dispatch(kind, || poll_stamp(hwnd, app)))
     });
     Frame(capture.then(|| scene::build(hwnd, app)))
 }

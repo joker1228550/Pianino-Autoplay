@@ -57,11 +57,7 @@ impl CapturePolicy {
         self.poll_stamp = None;
     }
 
-    pub fn after_dispatch(
-        &mut self,
-        kind: CaptureKind,
-        stamp: impl FnOnce() -> PollStamp,
-    ) -> bool {
+    pub fn after_dispatch(&mut self, kind: CaptureKind, stamp: impl FnOnce() -> PollStamp) -> bool {
         match kind {
             CaptureKind::Transient => false,
             CaptureKind::Ordinary => {
@@ -994,9 +990,13 @@ mod tests {
         let current = tree.resolve(&play).unwrap();
         assert_eq!(current.name, "Повторить");
         assert!(current.enabled);
-        assert!(!policy.after_dispatch(CaptureKind::Transient, || panic!("paint must not repair stale semantics")));
+        assert!(!policy.after_dispatch(CaptureKind::Transient, || panic!(
+            "paint must not repair stale semantics"
+        )));
         // Library/writer/import completion must not share the transport cache.
-        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!("ordinary messages always capture")));
+        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!(
+            "ordinary messages always capture"
+        )));
     }
     #[test]
     fn ordinary_play_then_final_tick_cannot_reuse_an_old_ready_stamp() {
@@ -1016,7 +1016,9 @@ mod tests {
 
         // Very short composition: Play and its final tick occur without
         // an intermediate playing poll. The last poll cached Ready.
-        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!("ordinary capture needs no poll stamp")));
+        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!(
+            "ordinary capture needs no poll stamp"
+        )));
         let mut playing = frame.clone();
         playing.nodes[1].enabled = false;
         assert!(tree.publish(playing));
@@ -1051,7 +1053,9 @@ mod tests {
         let ready = PollStamp::default();
         assert!(policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
         policy.invalidate_poll();
-        assert!(!policy.after_dispatch(CaptureKind::Transient, || panic!("paint must not capture")));
+        assert!(
+            !policy.after_dispatch(CaptureKind::Transient, || panic!("paint must not capture"))
+        );
         assert!(policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
         assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || ready));
     }
