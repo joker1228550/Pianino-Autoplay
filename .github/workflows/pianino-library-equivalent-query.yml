@@ -1,0 +1,63 @@
+name: Pianino T15 exact equivalent library query reuse
+on:
+  push:
+    branches: ['verification/library-equivalent-query-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Exact format
+        run: |
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Native library and collection semantics
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests -- --test-threads=1 | tee "$RUNNER_TEMP/collection.log"
+          grep -F 'equivalent_search_keeps_rows_but_resets_selection_and_invalidates_on_edit ... ok' "$RUNNER_TEMP/collection.log"
+          cargo test --release --frozen -p pianino-neon --lib library::tests -- --test-threads=1
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Five exact paired equivalent-query component measurements
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_equivalent_query_10000 -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/measurement.log"
+          grep -F 'PN_EQUIVALENT_QUERY pairs=5 rows=10000 queries=200' "$RUNNER_TEMP/measurement.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: equivalent-query-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/collection.log
+            ${{ runner.temp }}/measurement.log
+          retention-days: 14

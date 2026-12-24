@@ -849,3 +849,90 @@ fn measured_compact_search_10000() {
         times[0][2], times[1][2]
     );
 }
+
+#[test]
+fn equivalent_search_keeps_rows_but_resets_selection_and_invalidates_on_edit() {
+    let (dir, mut lib, mut view) = four("equivalent-filter");
+    lib.edit_tags(&[1, 2], "СЦЕНА", crate::library::TagEdit::Add)
+        .unwrap();
+    view.query = "mid сцена".into();
+    view.filter(&lib, Some(1));
+    assert_eq!(view.visible_ids(&lib), [1, 2]);
+    view.toggle_all(&lib);
+    assert_eq!(view.ids(), [1, 2]);
+    view.query = "  СЦЕНА MID mid  ".into();
+    view.filter(&lib, Some(2));
+    assert_eq!(view.visible_ids(&lib), [1, 2]);
+    assert_eq!(view.ids(), [2]);
+    assert_eq!(view.selected(&lib), Some(2));
+    lib.remove(&[1]).unwrap();
+    view.filter(&lib, Some(1));
+    assert_eq!(view.rows, full_filter_oracle(&lib, &view));
+    assert_eq!(view.visible_ids(&lib), [2]);
+    lib.undo().unwrap();
+    view.filter(&lib, None);
+    assert_eq!(view.visible_ids(&lib), [1, 2]);
+    view.favorites = true;
+    view.filter(&lib, None);
+    assert!(view.rows.is_empty());
+    lib.favorite(&[2], true).unwrap();
+    view.filter(&lib, None);
+    assert_eq!(view.visible_ids(&lib), [2]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "paired equivalent-query filter component, not whole app latency"]
+fn measured_equivalent_query_10000() {
+    use std::{hint::black_box, time::Instant};
+
+    let dir = std::env::temp_dir().join(format!("pn-equivalent-query-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        (1..=10_000u64)
+            .map(|id| {
+                let mut digest = [0; 32];
+                digest[..8].copy_from_slice(&id.to_le_bytes());
+                (dir.join(format!("Концерт-{id:05}.mid")), digest)
+            })
+            .collect(),
+    )
+    .unwrap();
+    let mut timings = [Vec::new(), Vec::new()];
+    for pair in 0..5 {
+        for arm in [pair % 2, 1 - pair % 2] {
+            let mut view = View::default();
+            view.query = "концерт mid".into();
+            view.filter(&lib, None);
+            let expected = full_filter_oracle(&lib, &view);
+            assert_eq!(expected.len(), 10_000);
+            let start = Instant::now();
+            for i in 0..200 {
+                let query = ["  MID концерт ", "КОНЦЕРТ mid MID"][i % 2];
+                let key = FilterKey {
+                    scope: Scope {
+                        set: None,
+                        alphabetical: false,
+                    },
+                    favorites: false,
+                    unchecked: false,
+                    terms: SearchTerms::new(black_box(query)),
+                };
+                view.search.filter_mode(&lib, key, &mut view.rows, arm == 1);
+                black_box(&view.rows);
+            }
+            let ns = start.elapsed().as_nanos();
+            assert_eq!(view.rows, expected);
+            timings[arm].push(ns);
+        }
+    }
+    for arm in &mut timings {
+        arm.sort_unstable();
+    }
+    println!(
+        "PN_EQUIVALENT_QUERY pairs=5 rows=10000 queries=200 old_ns={} new_ns={} exact=true",
+        timings[0][2], timings[1][2]
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

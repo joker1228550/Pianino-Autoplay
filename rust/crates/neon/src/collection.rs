@@ -86,7 +86,7 @@ impl CompactTitleIndex {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct FilterKey {
     scope: Scope,
     favorites: bool,
@@ -172,8 +172,24 @@ impl SearchIndex {
     }
 
     fn filter(&mut self, lib: &Library, key: FilterKey, rows: &mut Vec<usize>) {
+        self.filter_mode(lib, key, rows, true);
+    }
+
+    fn filter_mode(
+        &mut self,
+        lib: &Library,
+        key: FilterKey,
+        rows: &mut Vec<usize>,
+        reuse_equivalent: bool,
+    ) {
         self.refresh(lib);
         self.order(lib, &key.scope);
+        // Refresh/order invalidate the previous key on any revision or
+        // scope change. Equivalent normalized terms cannot remove a row.
+        // View::filter still performs the ordinary selection reset.
+        if reuse_equivalent && self.previous.as_ref() == Some(&key) {
+            return;
+        }
         let matches = |&i: &usize| {
             let (favorite, checked) = self.flags[i];
             (!key.favorites || favorite)

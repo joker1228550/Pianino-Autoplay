@@ -1,0 +1,3 @@
+# T15 exact equivalent library query reuse
+
+Base 712da0def1526e24faea9b0abd8405bf39f0c884. The full collection previously rechecked every retained normalized row even when the search terms, flags, order and library revision were identical. Skip this redundant scan only after the existing revision/scope refresh. Preserve ordinary selection reset and old matching oracle; no change to Unicode, title/tag matching, order, filtering, library writes or compact search. New regression covers equivalent terms, multiselection, remove/undo and flag changes. Five paired component measurements with 10000 rows and 200 equivalent queries, old retained-scan oracle in same binary. No whole-app latency claim. Candidate isolated until both OS checks.
