@@ -4,6 +4,24 @@ use crate::win::workspace::{self, Page, StudioAction, Tone};
 use reflow::Rect;
 
 impl Layout {
+    pub(crate) fn navigation_rect(&self, page: Page) -> Rect {
+        let compact = self.w < 180;
+        Rect::new(
+            8,
+            page.y(compact),
+            self.w - 16,
+            if compact { 36 } else { 42 },
+        )
+    }
+
+    pub(crate) fn navigation_hit(&self, x: i32, y: i32) -> Option<Page> {
+        Page::ALL.into_iter().find(|&page| {
+            let r = self.navigation_rect(page);
+            (self.px(r.x)..self.px(r.right())).contains(&x)
+                && (self.px(r.y)..self.px(r.bottom())).contains(&y)
+        })
+    }
+
     pub(super) fn studio_strip(&self, app: &App) -> bool {
         self.modern() && self.h >= 620 && workspace::studio_action_visible(app)
     }
@@ -60,9 +78,22 @@ impl Canvas<'_> {
         for (action, r) in self.layout.studio_actions(app) {
             let enabled = workspace::studio_action_enabled(app, action);
             self.wash((r.x, r.y, r.width, r.height), 8, 0x18333c, 0x242840);
+            let label = if r.width < 152 {
+                match action {
+                    StudioAction::Automatic => "Автоматический",
+                    StudioAction::Assist => "Полуавтомат",
+                    StudioAction::Window => "Окно игры",
+                    StudioAction::Vocal => "Акапелла",
+                    StudioAction::Lesson => "Обучение",
+                    StudioAction::SkillTest => "Проверка",
+                    _ => action.label(),
+                }
+            } else {
+                action.label()
+            };
             self.label(
                 (r.x + 4, r.center_y(), r.width - 8),
-                action.label(),
+                label,
                 13,
                 700,
                 if enabled { WHITE } else { MUTED },
@@ -82,12 +113,18 @@ impl Canvas<'_> {
         }
         self.label((53, 23, w - 61), "PIANINO", 17, 700, WHITE, 0);
         self.label((54, 39, w - 62), "NEON STUDIO", 10, 600, MUTED, 0);
-        for (y, name) in [(72, "МУЗЫКА"), (272, "ИНСТРУМЕНТЫ"), (517, "СИСТЕМА")]
-        {
-            self.label((14, y, w - 28), name, 10, 600, MUTED, 0);
+        let compact = w < 180;
+        for (page, name) in [
+            (Page::Studio, "МУЗЫКА"),
+            (Page::Import, "ИНСТРУМЕНТЫ"),
+            (Page::Settings, "СИСТЕМА"),
+        ] {
+            self.label((14, page.y(compact) - 16, w - 28), name, 10, 600, MUTED, 0);
         }
         for entry in workspace::entries(app) {
-            let y = entry.page.y();
+            let r = self.layout.navigation_rect(entry.page);
+            let y = r.y;
+            let row = (r.x, r.y, r.width, r.height);
             let hover = i32::from(app.motion.rail_value(entry.page));
             let color = match entry.tone {
                 Tone::Neutral => MUTED,
@@ -97,14 +134,14 @@ impl Canvas<'_> {
             };
             if entry.selected {
                 if self.palette.decoration() {
-                    self.wash((8, y, 172, 42), 8, 0x1d3944, 0x27243f);
+                    self.wash(row, 8, 0x1d3944, 0x27243f);
                 } else {
-                    self.round_as(Role::Selection, (8, y, 172, 42), 8, CYAN);
+                    self.round_as(Role::Selection, row, 8, CYAN);
                 }
-                self.smooth_role_round(Role::Accent, (8, y + 7, 3, 28), 2, CYAN);
+                self.smooth_role_round(Role::Accent, (r.x, y + 7, 3, r.height - 14), 2, CYAN);
             } else if entry.enabled {
                 self.wash(
-                    (8, y, 172, 42),
+                    row,
                     8,
                     mix(0x111a2a, 0x1c3a45, hover, 100),
                     mix(0x111a2a, 0x292b49, hover, 100),
@@ -117,10 +154,10 @@ impl Canvas<'_> {
             } else {
                 MUTED
             };
-            self.rail_icon(entry.page, 15, y + 11, icon);
-            self.smooth_role_round(Role::Accent, (167, y + 28, 6, 6), 3, color);
+            self.rail_icon(entry.page, r.x + 7, y + (r.height - 19) / 2, icon);
+            self.smooth_role_round(Role::Accent, (r.right() - 13, y + r.height - 14, 6, 6), 3, color);
             self.label(
-                (39, y + 13, 134),
+                (39, y + 13, r.width - 38),
                 entry.page.label(),
                 13,
                 700,
@@ -131,7 +168,14 @@ impl Canvas<'_> {
                 },
                 0,
             );
-            self.label((39, y + 30, 124), &entry.status, 11, 500, color, 0);
+            self.label(
+                (39, y + if compact { 27 } else { 30 }, r.width - 48),
+                &entry.status,
+                11,
+                500,
+                color,
+                0,
+            );
         }
         self.label(
             (14, h - 18, w - 28),
@@ -310,10 +354,18 @@ mod tests {
     }
     #[test]
     fn wide_layout_keeps_content_and_navigation_disjoint_at_real_dpi() {
-        for (width, height) in [(1280, 720), (1440, 810), (1920, 1080), (2560, 1440)] {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1024, 600),
+            (1280, 720),
+            (1440, 810),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
             for dpi in [96, 120, 144, 192] {
                 let layout = Layout::workspace(width, height, dpi);
-                assert!(layout.w >= 850 && layout.h >= 660);
+                assert!(layout.w >= 850 && layout.h >= 620);
                 assert!(layout.sidebar_px() > 0);
                 assert_eq!(layout.width + layout.sidebar_px(), width);
                 assert_eq!(
@@ -322,7 +374,13 @@ mod tests {
                 );
                 let rail = layout.sidebar_layout();
                 for page in Page::ALL {
-                    let bounds = rail.accessible_rect(8, page.y(), 172, 42);
+                    let r = rail.navigation_rect(page);
+                    let bounds = rail.accessible_rect(r.x, r.y, r.width, r.height);
+                    assert_eq!(
+                        rail.navigation_hit(rail.px(r.x + r.width / 2), rail.px(r.center_y())),
+                        Some(page)
+                    );
+                    assert!(r.bottom() <= rail.h - 28);
                     assert!(
                         bounds.x >= 0.0 && bounds.x + bounds.width <= layout.sidebar_px() as f64
                     );
@@ -330,6 +388,6 @@ mod tests {
                 }
             }
         }
-        assert_eq!(Layout::workspace(850, 500, 96).sidebar_px(), 0);
+        assert_eq!(Layout::workspace(840, 490, 96).sidebar_px(), 0);
     }
 }

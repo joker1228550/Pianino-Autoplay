@@ -78,9 +78,10 @@ impl Page {
     pub(crate) fn index(self) -> usize {
         Self::ALL.iter().position(|&p| p == self).unwrap()
     }
-    pub(crate) fn y(self) -> i32 {
+    pub(crate) fn y(self, compact: bool) -> i32 {
         let i = self.index() as i32;
-        88 + i * 45 + if i >= 4 { 20 } else { 0 } + if i >= 9 { 20 } else { 0 }
+        let (start, step, gap) = if compact { (74, 38, 16) } else { (88, 45, 20) };
+        start + i * step + if i >= 4 { gap } else { 0 } + if i >= 9 { gap } else { 0 }
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -560,7 +561,8 @@ pub(crate) fn accessible(layout: &canvas::Layout, app: &App) -> Vec<(Entry, Boun
     entries(app)
         .into_iter()
         .map(|entry| {
-            let bounds = rail.accessible_rect(8, entry.page.y(), 172, 42);
+            let r = rail.navigation_rect(entry.page);
+            let bounds = rail.accessible_rect(r.x, r.y, r.width, r.height);
             (entry, bounds)
         })
         .collect()
@@ -662,15 +664,7 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
         let page = in_rail
             .then(|| {
                 let rail = layout.sidebar_layout();
-                let (x, y) = rail.logical_point(local[0], local[1]);
-                (8..180)
-                    .contains(&x)
-                    .then(|| {
-                        Page::ALL
-                            .into_iter()
-                            .find(|p| (p.y()..p.y() + 42).contains(&y))
-                    })
-                    .flatten()
+                rail.navigation_hit(local[0], local[1])
             })
             .flatten();
         if msg == 0x200 {
@@ -712,10 +706,12 @@ mod tests {
         let mut ids = std::collections::BTreeSet::new();
         for page in Page::ALL {
             assert!(ids.insert(page.id()));
-            assert!(page.y() + 42 <= 640);
+            assert!(page.y(false) + 42 <= 640);
+            assert!(page.y(true) + 36 <= 580);
         }
         for pair in Page::ALL.windows(2) {
-            assert!(pair[0].y() + 42 <= pair[1].y());
+            assert!(pair[0].y(false) + 42 <= pair[1].y(false));
+            assert!(pair[0].y(true) + 36 <= pair[1].y(true));
         }
         assert_eq!(phase(Phase::Playing), ("Воспроизведение", Tone::Active));
         assert_eq!(phase(Phase::Error), ("Ошибка", Tone::Error));
