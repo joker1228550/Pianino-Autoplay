@@ -14,6 +14,11 @@ impl Layout {
             height: (self.px(y + h) - self.px(y)).max(0) as f64,
         }
     }
+    pub(crate) fn accessible_notification_bell(&self, hud: bool) -> Bounds {
+        let (x, y, w, h) = self.notification_bell_rect(hud);
+        self.accessible_rect(x, y, w, h)
+    }
+
     pub fn accessible_client(&self) -> Bounds {
         Bounds {
             x: 0.,

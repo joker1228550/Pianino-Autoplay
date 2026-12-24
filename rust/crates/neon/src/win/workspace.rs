@@ -382,11 +382,14 @@ pub(crate) struct Entry {
     pub tone: Tone,
     pub selected: bool,
     pub enabled: bool,
+    pub listening: bool,
 }
 impl Entry {
     pub(crate) fn description(&self) -> String {
         if self.enabled || self.selected {
             self.status.clone()
+        } else if self.listening {
+            format!("{}. Остановите прослушивание перед открытием.", self.status)
         } else {
             format!("{}. Завершите текущий экран или операцию.", self.status)
         }
@@ -455,13 +458,13 @@ fn shell_clear(app: &App) -> bool {
         && app.quick_music.edit_kind().is_none()
         && !app.quick_music.more
         && !app.staged()
-        && !notice_bridge::performing(app)
+        && !notice_bridge::other_performing(app)
 }
 
 fn base(app: &App) -> bool {
     shell_clear(app)
         && source::available(app)
-        && !app.player.read().0.busy()
+        && !notice_bridge::performing(app)
         && app.pressed.is_none()
         && app.scrub_frame.is_none()
 }
@@ -710,6 +713,7 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
                 tone,
                 selected: page == active,
                 enabled: policy.allows(page),
+                listening: matches!(policy, RoutePolicy::Listening { .. }),
             }
         })
         .collect()

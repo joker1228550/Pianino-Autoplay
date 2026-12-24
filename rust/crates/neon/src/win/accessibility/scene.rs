@@ -23,6 +23,7 @@ pub(super) enum Command {
     WorkspaceStudio(crate::win::workspace::StudioAction),
     WorkspaceScore(crate::win::workspace::score::Action),
     WorkspaceImport(crate::win::workspace::import_page::Action),
+    LandingNotice,
     Home(usize),
     Transport(usize),
     Volume,
@@ -1452,6 +1453,18 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             if workspace::landing_transport(app) {
                 b.transport();
             }
+            let mut bell = Node::button(
+                "workspace.notifications",
+                "Уведомления",
+                b.layout.accessible_notification_bell(false),
+            );
+            bell.help = format!(
+                "Непрочитанных: {}. Открыть историю уведомлений.",
+                app.notifications.unread()
+            );
+            bell.enabled = workspace::import_page::notifications_available(app);
+            bell.focused = app.focus == Some(10);
+            b.add(bell, Some(Command::LandingNotice));
             if let Some(error) = &app.hud_error {
                 b.status(error);
             }

@@ -392,6 +392,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
         }
+        (Command::LandingNotice, Operation::Invoke) => {
+            if !workspace::import_page::open_notifications(hwnd, app, false) {
+                return ffi::NOT_ENABLED;
+            }
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => {
             if app.workspace_import.is_some()
@@ -718,6 +723,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
         Command::Workspace(_) => {}
+        Command::LandingNotice => {
+            if !workspace::import_page::notifications_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(10);
+        }
         Command::WorkspaceStudio(action) => {
             if !workspace::studio_action_enabled(app, *action) {
                 return ffi::NOT_ENABLED;

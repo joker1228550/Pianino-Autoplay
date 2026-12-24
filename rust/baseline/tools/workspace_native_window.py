@@ -539,13 +539,35 @@ class Proof(NativeProof):
             self.metric(979) == 2 and self.metric(741) == run_id and
             "workspace.help.instructions" in n and
             n.get("workspace.help.instructions", {}).get("enabled") is False and
-            n.get("workspace.settings", {}).get("enabled") is False,
+            n.get("workspace.settings", {}).get("enabled") is False and
+            "Остановите прослушивание" in n["workspace.help.instructions"]["help"],
             transport_phase=2)
         self.invoke("studio.pause")
         self.snapshot("pause remains available in another hub", lambda n:
             self.metric(979) == 3 and self.metric(741) == run_id and
             n.get("studio.pause", {}).get("enabled"), transport_phase=3)
         paused_frame = self.metric(0)
+        for page, child in (("import", "midi"), ("recognition", "queue"),
+                            ("training", "assist"), ("overlay", "edit"), ("help", "instructions")):
+            self.invoke("workspace." + page)
+            self.snapshot("paused transport retained in " + page, lambda n:
+                self.metric(979) == 3 and self.metric(741) == run_id and
+                self.metric(0) == paused_frame and
+                n.get("studio.stop", {}).get("enabled") and
+                n.get("workspace." + page + "." + child, {}).get("enabled") is False and
+                n.get("workspace.notifications", {}).get("enabled"),
+                transport_phase=3)
+        self.invoke("workspace.notifications")
+        notice = lambda key: self.ui.message(self.hwnd, 0x8162, key)
+        self.wait(lambda: notice(6) == 1 and notice(2) != 0,
+                  "real notification center opens over paused help")
+        self.ui.message(notice(2), 0x10)
+        self.wait(lambda: notice(6) == 0, "notification center closes")
+        self.ui.foreground(self.hwnd)
+        self.snapshot("notification center retains paused source and help", lambda n:
+            self.metric(979) == 3 and self.metric(741) == run_id and
+            self.metric(0) == paused_frame and "workspace.help.instructions" in n,
+            transport_phase=3)
         self.key(27)
         self.snapshot("Escape returns to Studio without replacing paused player", lambda n:
             self.metric(979) == 3 and self.metric(741) == run_id and
@@ -560,6 +582,18 @@ class Proof(NativeProof):
             self.metric(979) == 4 and self.metric(0) == 0 and
             n.get("workspace.preview.midi-input", {}).get("enabled"))
         self.capture("workspace-preview-transport.png")
+        bell = self.snapshot("idle hub exposes real notification bell", lambda n:
+            n.get("workspace.notifications", {}).get("enabled"))
+        root = bell["pianino.studio"]["bounds"]
+        x, y, w, h = bell["workspace.notifications"]["bounds"]
+        self.click(int(x - root[0] + w / 2), int(y - root[1] + h / 2))
+        self.wait(lambda: notice(6) == 1, "pointer opens the same notification owner")
+        self.ui.message(notice(2), 0x10)
+        self.wait(lambda: notice(6) == 0, "pointer-opened center closes")
+        self.ui.foreground(self.hwnd)
+        self.snapshot("notification close returns to preview", lambda n:
+            n.get("workspace.preview.midi-input", {}).get("enabled") and
+            self.metric(979) == 4)
         self.invoke("workspace.preview.midi-input")
         self.wait(lambda: self.ui.message(self.hwnd, 0x8153, 60) == 1, "actual MIDI input setup")
         self.capture("workspace-midi-input.png")

@@ -252,6 +252,9 @@ impl Action {
     }
 
     pub(crate) fn live_description(self, app: &App) -> &'static str {
+        if self != self.back() && super::listening_navigation(app) {
+            return "Остановите прослушивание, чтобы открыть инструмент.";
+        }
         match self {
             Self::OverlayToggle if app.placement.visible() => {
                 "Оверлей включён. Нажмите, чтобы скрыть."
@@ -453,6 +456,9 @@ fn step_focus(app: &mut App, focus: Action, backwards: bool) {
             slots.push(LandingFocus::Transport(playback::SEEK_FOCUS));
         }
     }
+    if notifications_available(app) {
+        slots.push(LandingFocus::Transport(10));
+    }
     if slots.is_empty() {
         return;
     }
@@ -474,8 +480,26 @@ fn step_focus(app: &mut App, focus: Action, backwards: bool) {
     }
 }
 
-fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
-    if !super::landing_transport(app) || wp > 255 {
+pub(crate) fn notifications_available(app: &App) -> bool {
+    app.workspace_import.is_some()
+        && !app.loading.active()
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && !app.workspace_assist.modal()
+}
+
+pub(in crate::win) fn open_notifications(hwnd: Handle, app: &mut App, settings: bool) -> bool {
+    if !notifications_available(app) {
+        return false;
+    }
+    app.focus = Some(10);
+    notice_bridge::open(hwnd, app, settings);
+    invalidate(hwnd);
+    true
+}
+
+fn common_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
+    if wp > 255 {
         return false;
     }
     let down = |key| unsafe { GetKeyState(key) < 0 };
@@ -483,6 +507,15 @@ fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
         return false;
     }
     let ctrl = down(17);
+    let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+    let command = app.keys.resolve(sc::STUDIO, key);
+    if !super::landing_transport(app) {
+        return match command {
+            Some(sc::NOTIFICATIONS) => open_notifications(hwnd, app, false),
+            Some(sc::NOTIFICATION_SETTINGS) => open_notifications(hwnd, app, true),
+            _ => false,
+        };
+    }
     // Match Studio's focused timeline precedence before shortcut dispatch.
     if !ctrl
         && app.focus == Some(playback::SEEK_FOCUS)
@@ -501,8 +534,12 @@ fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
         playback::seek_to(hwnd, app, next);
         return true;
     }
-    let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
-    if let Some(command) = app.keys.resolve(sc::STUDIO, key)
+    match command {
+        Some(sc::NOTIFICATIONS) => return open_notifications(hwnd, app, false),
+        Some(sc::NOTIFICATION_SETTINGS) => return open_notifications(hwnd, app, true),
+        _ => {}
+    }
+    if let Some(command) = command
         && (sc::START..=sc::STOP).contains(&command)
     {
         let index = command - sc::START;
@@ -577,11 +614,10 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
     // its original message/close contract. Do not intercept WM_CLOSE.
     match msg {
         0x100 | 0x104
-            if lp & (1 << 30) == 0
-                && (msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0)) =>
+            if lp & (1 << 30) == 0 && (msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0)) =>
         {
             accessibility::product_focus();
-            if transport_key(hwnd, app, wp) {
+            if common_key(hwnd, app, wp) {
                 invalidate(hwnd);
                 return true;
             }
@@ -607,7 +643,9 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
                 }
                 13 | 32 => {
                     if let Some(index) = app.focus {
-                        if super::landing_transport(app)
+                        if index == 10 {
+                            open_notifications(hwnd, app, false);
+                        } else if super::landing_transport(app)
                             && index < 3
                             && playback::control_enabled(app, index)
                         {
@@ -623,6 +661,18 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             true
         }
         0x100..=0x109 => true,
+        0x201 | 0x204
+            if notifications_available(app)
+                && app_layout(hwnd, app).notification_bell_hit(
+                    lp as i16 as i32,
+                    (lp >> 16) as i16 as i32,
+                    false,
+                ) =>
+        {
+            accessibility::product_focus();
+            open_notifications(hwnd, app, msg == 0x204);
+            true
+        }
         0x200..=0x202 => {
             if !transport_pointer(hwnd, app, msg, lp) && msg == 0x201 {
                 let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);

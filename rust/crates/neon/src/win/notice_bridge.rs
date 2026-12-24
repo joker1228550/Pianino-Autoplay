@@ -17,11 +17,16 @@ pub(super) struct Observer {
 }
 
 pub(super) fn performing(app: &App) -> bool {
-    app.player.read().0.busy()
-        || app
-            .audition
-            .as_ref()
-            .is_some_and(|(_, p)| p.read().0.busy())
+    app.player.read().0.busy() || other_performing(app)
+}
+
+/// Competing performance owners, excluding only the current Studio player.
+/// Ordinary listening can keep its own transport visible without opening
+/// any second route. All original operation guards still use performing().
+pub(super) fn other_performing(app: &App) -> bool {
+    app.audition
+        .as_ref()
+        .is_some_and(|(_, p)| p.read().0.busy())
         || app.music.as_ref().is_some_and(|p| p.deck.phase.busy())
         || app.game.phase.busy()
         || app.sound.phase.busy()
@@ -212,8 +217,24 @@ pub(super) fn stop(hwnd: Handle, app: &mut App) {
 fn action(hwnd: Handle, app: &mut App, intent: Intent) {
     match intent {
         Intent::OpenSettings => open(hwnd, app, true),
-        Intent::OpenLibrary if app.data.is_none() && !performing(app) => music::open(hwnd, app),
-        Intent::OpenPerformance if app.data.is_none() && !performing(app) => game::open(hwnd, app),
+        Intent::OpenLibrary if app.data.is_none() && !performing(app) => {
+            if app.workspace_import.is_some() {
+                if !workspace::navigate(hwnd, app, workspace::Page::Music) {
+                    transition_refused(hwnd, app);
+                }
+            } else {
+                music::open(hwnd, app);
+            }
+        }
+        Intent::OpenPerformance if app.data.is_none() && !performing(app) => {
+            if app.workspace_import.is_none()
+                || workspace::navigate(hwnd, app, workspace::Page::Studio)
+            {
+                game::open(hwnd, app);
+            } else {
+                transition_refused(hwnd, app);
+            }
+        }
         Intent::OpenUpdates => {
             if let Err(reason) = super::open_updates(hwnd, app) {
                 emit(
@@ -232,16 +253,20 @@ fn action(hwnd: Handle, app: &mut App, intent: Intent) {
                 );
             }
         }
-        _ => emit(
-            hwnd,
-            app,
-            Event::new(
-                Category::Warnings,
-                "Уведомления",
-                "Завершите текущую операцию перед переходом",
-            ),
-        ),
+        _ => transition_refused(hwnd, app),
     }
+}
+
+fn transition_refused(hwnd: Handle, app: &mut App) {
+    emit(
+        hwnd,
+        app,
+        Event::new(
+            Category::Warnings,
+            "Уведомления",
+            "Завершите текущую операцию перед переходом",
+        ),
+    );
 }
 
 pub(super) fn route(
