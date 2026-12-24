@@ -318,3 +318,23 @@ fn source_corruption_unknown_fields_and_redirected_files_are_refused() {
         assert_eq!(fs::read(outside).unwrap(), wav);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn completed_capture_lease_releases_even_with_inherited_open_description() {
+    let fixture = Fixture::new();
+    let session = fixture.session();
+    // A duplicated descriptor models a concurrent fork retaining this open
+    // description before exec closes CLOEXEC. An independent open must
+    // remain excluded until the actual owning session ends.
+    let inherited = session._lease._file.try_clone().unwrap();
+    assert!(Inspection::open(&fixture.root).is_err());
+    drop(session);
+    let report = Inspection::open(&fixture.root).unwrap();
+    assert_eq!(report.report.state, State::Interrupted);
+    let next = Lease::open(&fixture.root, false).unwrap();
+    drop(inherited);
+    assert!(Lease::open(&fixture.root, false).is_err());
+    drop(next);
+    assert!(Lease::open(&fixture.root, false).is_ok());
+}
