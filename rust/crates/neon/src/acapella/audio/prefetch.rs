@@ -30,6 +30,7 @@ struct Queue {
     samples: VecDeque<i16>,
     error: Option<String>,
     waiting_for: usize,
+    fill_exact: bool,
     generation: u64,
     seek: Option<(u64, u64)>,
 }
@@ -81,6 +82,7 @@ impl Shared {
             let mut queue = self.lock();
             queue.samples.clear();
             queue.waiting_for = 0;
+            queue.fill_exact = false;
             queue.seek = None;
         }
         self.changed.notify_all();
@@ -128,8 +130,15 @@ fn produce<R: VocalRead>(
                     // consumer still observes this acknowledgement.
                     shared.changed.notify_all();
                 }
-                let count = (frames - at).min(BLOCK as u64) as usize;
-                if count != 0 && CAPACITY - queue.samples.len() >= count {
+                let mut count = (frames - at).min(BLOCK as u64) as usize;
+                let free = CAPACITY - queue.samples.len();
+                // A retained forward-seek suffix can end off the normal
+                // block grid. Fill its exact remaining gap once; otherwise
+                // the old full-block rule could never reach prefill.
+                if queue.fill_exact && free != 0 {
+                    count = count.min(free);
+                }
+                if count != 0 && free >= count {
                     queue.waiting_for = 0;
                     break count;
                 }
@@ -339,6 +348,7 @@ impl VocalRead for PrefetchedVocal {
             if let Some(distance) = buffered {
                 drop(queue.samples.drain(..distance));
                 queue.waiting_for = 0;
+                queue.fill_exact = true;
             } else {
                 queue.generation = queue.generation.checked_add(1).ok_or_else(|| {
                     self.shared.faults.record(Fault::SourceInvariant);
@@ -346,6 +356,7 @@ impl VocalRead for PrefetchedVocal {
                 })?;
                 queue.samples.clear();
                 queue.waiting_for = 0;
+                queue.fill_exact = false;
                 queue.seek = Some((queue.generation, start));
             }
         }
@@ -364,13 +375,17 @@ impl VocalRead for PrefetchedVocal {
             return Ok(true);
         }
         let ready = {
-            let queue = self.shared.lock();
+            let mut queue = self.shared.lock();
             if let Some(error) = &queue.error {
                 return Err(error.clone());
             }
-            queue.seek.is_none()
+            let ready = queue.seek.is_none()
                 && queue.samples.len()
-                    >= (self.frames - self.position).min(CAPACITY as u64) as usize
+                    >= (self.frames - self.position).min(CAPACITY as u64) as usize;
+            if ready {
+                queue.fill_exact = false;
+            }
+            ready
         };
         if ready {
             self.seeking = false;
