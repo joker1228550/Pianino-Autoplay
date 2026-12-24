@@ -90,3 +90,38 @@ Current combined runs:
 - [51550229266](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229266) Pianino Studio settings and text focused Windows diagnosis: in_progress/pending
 - [51550229274](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229274) Pianino Dettato dual output focused Windows proof: in_progress/pending
 - [51550229208](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229208) Pianino 3.18.7 Rust development checks: queued/pending
+
+## 7. 1800 секунд Dettato: фактическая цепочка из трёх попыток завершена
+
+[51498571988](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988) all 5 jobs SUCCESS, включая независимый detached readback 159320384726. Original weights; exact proof 999a07a6/product ea8d9ee9. Source 1800 s, 113 contexts, three actual queue attempts, interruptions at 38 and 76; final 338 notes, 337 matched, 0 missed, 1 false positive; onset F1 0.998519, onset MAE 6.488 ms; offset MAE 22.400 ms. Final MIDI `1bac5393144c6f31b8574dae30e86ead726c11b3f07d1fa62fb5af03443121dd` matches historical partition assembly byte-for-byte; detached export exact. Evidence artifacts retained with hashes:
+- [max-queue-evidence-3](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988/artifacts/17753970705): 87792 bytes, sha256:59ebf2250a8470eee86c894a20709a7758a2d47f80a04e8dada7a4ff9240dcc2
+- [max-queue-evidence-2](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988/artifacts/17747981561): 22603 bytes, sha256:aaac983f266b113166832136282b1422f4334a9860b848b26dd7671429dfd7cf
+- [max-queue-transfer-2](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988/artifacts/17747328262): 36317375 bytes, sha256:ab4379db1f86024ba9fab6c47e2b8570272e1b93014b7155024a5db1936e1665
+- [max-queue-transfer-1](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988/artifacts/17741230009): 36284440 bytes, sha256:41a54bfabad2875ef15fd1bec06336774a8de81569f741c868b4d935e72f76f7
+- [max-queue-evidence-1](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988/artifacts/17740791276): 10518 bytes, sha256:11250b1f4caf762e76b0d7d6ebd53f530d07beb4ee6809e7cac875cbd73359d3
+Ordinary uninterrupted=false; full_T18_accepted=false; not a universal recognition score or final annotated acceptance. No duplicate long inference.
+
+## 8. Current combined paused-control CPU and client-lifetime diagnostic
+
+[51550229134](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229134) SUCCESS on exact combined 369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd. Three alternating 4s trials: median thread cycles 44,118,282→2,190,994 (95.03% lower), polls 779→37 (95.25% fewer). Thread CPU 15,625,000 ns→0 (clock resolution limited; not zero true CPU); paused preview polling only, not total process CPU. This confirms previously implemented polling optimization in the combined build; do not credit this to buffered seek alone.
+
+T34 new diagnostic commit 308e33e9f193edbad09e43f88e94c8a92015239e, [51550944666](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550944666): observe same owned Studio before actual independent MTA client process exit, then at 0/250/1000/3000/10000/20000 ms, with matched no-client idle control. Preserve original 50-cycle receipts/thresholds; separate strict tail reader and synthetic negative tests only for validation. No product source changed. Job status:
+- gate: completed/success
+- native: in_progress/pending
+
+Combined suites 12/15 SUCCESS, not all complete:
+- [51550229193](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229193) Pianino Rust M0 source recovery and Windows render: in_progress/pending
+- [51550229208](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229208) Pianino 3.18.7 Rust development checks: in_progress/pending
+- [51550229162](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229162) Pianino Versions focused Windows diagnosis: completed/success
+- [51550229280](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229280) Pianino update policy settings focused Windows proof: completed/success
+- [51550229092](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229092) Pianino saved performance review focused Windows proof: completed/success
+- [51550229129](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229129) Pianino current UIA generation, indexed navigation and stale command refusal: completed/success
+- [51550229134](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229134) P09 focused paused CPU and codec evidence: completed/success
+- [51550229218](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229218) Pianino piano roll focused Windows proof: completed/success
+- [51550229274](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229274) Pianino Dettato dual output focused Windows proof: completed/success
+- [51550229170](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229170) Pianino editor appearance and MIDI output Windows proof: completed/success
+- [51550229266](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229266) Pianino Studio settings and text focused Windows diagnosis: completed/success
+- [51550229393](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229393) Pianino T21 T33 T34 T43 interaction and buffered PCM: completed/success
+- [51550229183](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229183) Pianino audio profiles and calibration Windows checks: completed/success
+- [51550229120](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229120) Pianino native built-in Help: completed/success
+- [51550229081](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229081) Pianino migration diagnostics focused: in_progress/pending
