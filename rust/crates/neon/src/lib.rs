@@ -9,6 +9,7 @@ pub mod catalog_virtual;
 pub mod diagnostic_report;
 pub mod draft_profile;
 pub mod draft_transfer;
+mod file_identity;
 pub mod history_transfer;
 pub mod keys;
 pub mod legacy_settings;

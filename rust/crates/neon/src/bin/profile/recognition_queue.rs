@@ -603,12 +603,15 @@ impl Job {
     /// Encoded-source jobs verify their retained codec header, complete
     /// original digest and exact decoded WAV geometry without re-decoding.
     fn verify_input(&self) -> Result<()> {
+        self.verify_input_cancellable(&AtomicBool::new(false))
+    }
+
+    fn verify_input_cancellable(&self, stop: &AtomicBool) -> Result<()> {
         self.check()?;
-        let stop = AtomicBool::new(false);
         verify::with_stable_file(
             &probe(self.path.join("input.wav"), "recognition-queue"),
             MAX_WAV,
-            |mut input, size| self.verify_source_image(&mut input, size, &stop, false),
+            |mut input, size| self.verify_source_image(&mut input, size, stop, false),
         )?;
         Ok(())
     }
@@ -2141,6 +2144,20 @@ fn run_context_with<T>(
     load: impl FnOnce(&Job, &AtomicBool) -> Result<T>,
     work: impl FnOnce(&Job, &mut T, &AtomicBool, &Runtime) -> Analysis,
 ) -> Result<Phase> {
+    run_context_with_finalization(root, id, n, engine, load, work, |job, stop| {
+        job.verify_input_cancellable(stop)
+    })
+}
+
+fn run_context_with_finalization<T>(
+    root: &Path,
+    id: &str,
+    n: u32,
+    engine: EngineKind,
+    load: impl FnOnce(&Job, &AtomicBool) -> Result<T>,
+    work: impl FnOnce(&Job, &mut T, &AtomicBool, &Runtime) -> Analysis,
+    verify_final: impl FnOnce(&Job, &AtomicBool) -> Result<()>,
+) -> Result<Phase> {
     let queue = Queue::open(root)?;
     if queue.engine != engine {
         return Err("Выберите команду для движка этой очереди.".into());
@@ -2160,7 +2177,7 @@ fn run_context_with<T>(
     let stop = AtomicBool::new(false);
     let timed_out = AtomicBool::new(false);
     let runtime = Runtime::new(engine == EngineKind::Dettato);
-    let result = std::thread::scope(|scope| -> Result<Option<Analysis>> {
+    let result = std::thread::scope(|scope| -> Result<Option<(Analysis, Result<()>)>> {
         let (done, receiver) = mpsc::channel::<()>();
         scope.spawn({
             let attempt = &attempt;
@@ -2209,15 +2226,21 @@ fn run_context_with<T>(
             stop.store(true, Ordering::Release);
         }
         drop(input);
+        // Keep the same cancellation watcher alive during the expensive
+        // final source verification. Its inference clock is already closed.
+        // A cancelled/timed-out attempt may publish only a non-musical
+        // terminal receipt; it does not need a second full scan.
+        let verified = if attempt.cancel_signal() || timed_out.load(Ordering::Acquire) {
+            Err("Итоговая проверка источника прервана.".into())
+        } else {
+            verify_final(&job, &stop)
+        };
         let _ = done.send(());
-        Ok(Some(result))
+        Ok(Some((result, verified)))
     })?;
-    let Some(result) = result else {
+    let Some((result, verified)) = result else {
         return Ok(Phase::Cancelled);
     };
-    // Keep the queue lease but let a cancellation writer acquire the
-    // transition lease while we revalidate up to 512 MiB of audio.
-    job.verify_input()?;
     // All cancellation requests are ordered against this final commit.
     let _transition = attempt.lock_for_commit()?;
     let phase = attempt.status()?;
@@ -2231,6 +2254,9 @@ fn run_context_with<T>(
     } else if timed_out.load(Ordering::Acquire) {
         Outcome::empty(Phase::TimedOut)
     } else {
+        // If a pending cancellation vanished or verification otherwise
+        // failed, never treat a skipped/aborted scan as verified input.
+        verified?;
         match result {
             Analysis::Cancelled => Outcome::empty(Phase::Cancelled),
             Analysis::Failed => Outcome::empty(Phase::Failed),

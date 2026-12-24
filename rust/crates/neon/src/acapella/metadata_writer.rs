@@ -137,13 +137,98 @@ fn flock(file: &File, operation: std::ffi::c_int) -> std::io::Result<()> {
     }
 }
 
-struct Lease(File);
+// Canonical names alone do not identify a directory: a path can be
+// renamed and recreated with the same spelling. Retain the actual
+// directory throughout a write. On Windows deny deletion/rename while
+// the directory handle is open; on Unix recheck device and inode.
+struct DirectoryPin {
+    path: PathBuf,
+    file: File,
+}
+
+#[cfg(unix)]
+fn same_object(a: &Metadata, b: &Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    a.dev() == b.dev() && a.ino() == b.ino()
+}
+
+#[cfg(windows)]
+fn directory_identity(file: &File) -> Result<[u64; 2]> {
+    let id = crate::file_identity::identity(file).map_err(|_| Fault::Io)?;
+    if id[1] == 0 {
+        return Err(Fault::Unknown);
+    }
+    Ok(id)
+}
+
+impl DirectoryPin {
+    fn open(path: &Path) -> Result<Self> {
+        ordinary_dir(path)?;
+        let mut options = OpenOptions::new();
+        options.read(true);
+        no_follow(&mut options);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Read access participates in the Windows sharing contract.
+            // Deny DELETE without requesting write access.
+            options.share_mode(3).custom_flags(0x02200000);
+        }
+        let file = options.open(path).map_err(|_| Fault::Io)?;
+        let meta = file.metadata().map_err(|_| Fault::Io)?;
+        if !meta.is_dir() || redirected(&meta) {
+            return Err(Fault::Unknown);
+        }
+        let pin = Self {
+            path: path.to_owned(),
+            file,
+        };
+        pin.check()?;
+        Ok(pin)
+    }
+
+    fn check(&self) -> Result<()> {
+        ordinary_dir(&self.path)?;
+        #[cfg(unix)]
+        {
+            let opened = self.file.metadata().map_err(|_| Fault::Io)?;
+            let current = fs::symlink_metadata(&self.path).map_err(|_| Fault::Io)?;
+            if !same_object(&opened, &current) || !current.is_dir() || redirected(&current) {
+                return Err(Fault::Conflict);
+            }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let current = OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .custom_flags(0x02200000)
+                .open(&self.path)
+                .map_err(|_| Fault::Conflict)?;
+            let meta = current.metadata().map_err(|_| Fault::Io)?;
+            if !meta.is_dir()
+                || redirected(&meta)
+                || directory_identity(&self.file)? != directory_identity(&current)?
+            {
+                return Err(Fault::Conflict);
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Lease {
+    file: File,
+    #[cfg(unix)]
+    path: PathBuf,
+}
 
 #[cfg(unix)]
 impl Drop for Lease {
     fn drop(&mut self) {
         // Release even if a fork retained the open file description.
-        let _ = flock(&self.0, 8);
+        let _ = flock(&self.file, 8);
     }
 }
 
@@ -170,7 +255,7 @@ impl Lease {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let file = options.open(path).map_err(|_| Fault::Busy)?;
+        let file = options.open(&path).map_err(|_| Fault::Busy)?;
         let meta = file.metadata().map_err(|_| Fault::Io)?;
         if !ordinary_file(&meta) || meta.len() != 0 {
             return Err(Fault::Unknown);
@@ -180,16 +265,30 @@ impl Lease {
         #[cfg(not(any(unix, windows)))]
         return Err(Fault::Io);
         #[cfg(any(unix, windows))]
-        Ok(Self(file))
+        {
+            let lease = Self {
+                file,
+                #[cfg(unix)]
+                path,
+            };
+            lease.check()?;
+            Ok(lease)
+        }
     }
 
     fn check(&self) -> Result<()> {
-        let meta = self.0.metadata().map_err(|_| Fault::Io)?;
-        if ordinary_file(&meta) && meta.len() == 0 {
-            Ok(())
-        } else {
-            Err(Fault::Unknown)
+        let meta = self.file.metadata().map_err(|_| Fault::Io)?;
+        if !ordinary_file(&meta) || meta.len() != 0 {
+            return Err(Fault::Unknown);
         }
+        #[cfg(unix)]
+        {
+            let current = fs::symlink_metadata(&self.path).map_err(|_| Fault::Conflict)?;
+            if !ordinary_file(&current) || current.len() != 0 || !same_object(&meta, &current) {
+                return Err(Fault::Conflict);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -205,8 +304,24 @@ pub(crate) fn read_record(path: &Path, limit: usize) -> Result<Option<Vec<u8>>> 
     let mut options = OpenOptions::new();
     options.read(true);
     no_follow(&mut options);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Prevent a cooperating write/rename during this bounded read.
+        options.share_mode(1);
+    }
     let file = options.open(path).map_err(|_| Fault::Io)?;
     let same = |meta: &Metadata| {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if !same_object(meta, &before)
+                || meta.ctime() != before.ctime()
+                || meta.ctime_nsec() != before.ctime_nsec()
+            {
+                return false;
+            }
+        }
         ordinary_file(meta)
             && meta.len() == before.len()
             && meta.modified().ok() == before.modified().ok()
@@ -294,7 +409,8 @@ pub(crate) struct Writer {
     limit: usize,
     layout: Layout,
     lease: Lease,
-    stage_owned: bool,
+    parent_pin: DirectoryPin,
+    stage_pin: Option<DirectoryPin>,
 }
 
 impl Writer {
@@ -311,11 +427,12 @@ impl Writer {
         // Existing directory aliases remain usable, but a transaction owns
         // one resolved parent and rechecks the original path before publish.
         let parent = fs::canonicalize(&original_parent).map_err(|_| Fault::Io)?;
-        ordinary_dir(&parent)?;
+        let parent_pin = DirectoryPin::open(&parent)?;
         let target = parent.join(target.file_name().ok_or(Fault::Io)?);
         let stage = layout.stage(&target);
         inspect_stage(&stage, limit, layout)?;
         let lease = Lease::acquire(&parent, layout)?;
+        parent_pin.check()?;
         inspect_stage(&stage, limit, layout)?;
         Ok(Self {
             original_parent,
@@ -325,13 +442,14 @@ impl Writer {
             limit,
             layout,
             lease,
-            stage_owned: false,
+            parent_pin,
+            stage_pin: None,
         })
     }
 
     fn check_parent(&self) -> Result<()> {
+        self.parent_pin.check()?;
         self.lease.check()?;
-        ordinary_dir(&self.parent)?;
         if fs::canonicalize(&self.original_parent).map_err(|_| Fault::Io)? != self.parent {
             return Err(Fault::Conflict);
         }
@@ -353,7 +471,11 @@ impl Writer {
 
     pub(crate) fn prepare(&mut self, expected: Option<&[u8]>) -> Result<()> {
         self.compare(expected)?;
+        if self.stage_pin.is_some() {
+            return Err(Fault::Busy);
+        }
         preserve(&self.parent, &self.stage, self.limit, self.layout)?;
+        self.check_parent()?;
         // The directory also excludes older cooperating versions whose
         // create-new writer uses the same .writing path as a regular file.
         fs::create_dir(&self.stage).map_err(|e| {
@@ -363,12 +485,17 @@ impl Writer {
                 Fault::Io
             }
         })?;
-        self.stage_owned = true;
+        self.stage_pin = Some(DirectoryPin::open(&self.stage)?);
         self.compare(expected)
     }
 
+    fn check_stage_owner(&self) -> Result<()> {
+        self.check_parent()?;
+        self.stage_pin.as_ref().ok_or(Fault::Conflict)?.check()
+    }
+
     fn verify_candidate(&self, bytes: &[u8]) -> Result<()> {
-        ordinary_dir(&self.stage)?;
+        self.check_stage_owner()?;
         if !inspect_stage(&self.stage, self.limit, self.layout)?
             || read_record(&self.stage.join(self.layout.candidate()), self.limit)?.as_deref()
                 != Some(bytes)
@@ -379,10 +506,10 @@ impl Writer {
     }
 
     pub(crate) fn write_candidate(&self, bytes: &[u8]) -> Result<()> {
-        if !self.stage_owned || bytes.is_empty() || bytes.len() > self.limit {
+        if bytes.is_empty() || bytes.len() > self.limit {
             return Err(Fault::Io);
         }
-        ordinary_dir(&self.stage)?;
+        self.check_stage_owner()?;
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -404,6 +531,7 @@ impl Writer {
     pub(crate) fn commit_candidate(&self, bytes: &[u8], expected: Option<&[u8]>) -> Result<()> {
         self.verify_candidate(bytes)?;
         self.compare(expected)?;
+        self.check_stage_owner()?;
         let candidate = self.stage.join(self.layout.candidate());
         if expected.is_none() {
             // First creation must never replace a newly introduced target.
@@ -423,7 +551,7 @@ impl Writer {
     /// Retire only a complete candidate written by this transaction.
     /// Partial or foreign bytes remain for bounded recovery after a crash.
     pub(crate) fn discard_candidate(&self, bytes: &[u8]) {
-        if self.stage_owned && self.check_parent().is_ok() && self.verify_candidate(bytes).is_ok() {
+        if self.verify_candidate(bytes).is_ok() {
             let _ = fs::remove_file(self.stage.join(self.layout.candidate()));
         }
     }
@@ -437,6 +565,7 @@ impl Writer {
     pub(super) fn remove(&mut self, expected: &[u8]) -> Result<()> {
         self.prepare(Some(expected))?;
         self.compare(Some(expected))?;
+        self.check_stage_owner()?;
         fs::remove_file(&self.target).map_err(|_| Fault::Io)?;
         let _ = sync_directory(&self.parent);
         Ok(())
@@ -446,7 +575,11 @@ impl Writer {
 impl Drop for Writer {
     fn drop(&mut self) {
         // Never recursively delete a partial, changed or unknown candidate.
-        if self.stage_owned && ordinary_dir(&self.stage).is_ok() {
+        let owned = self.check_stage_owner().is_ok();
+        // Release the Windows no-delete directory handle before removal.
+        // An empty unknown/replaced stage is never deliberately cleaned.
+        drop(self.stage_pin.take());
+        if owned {
             let _ = fs::remove_dir(&self.stage);
         }
     }
@@ -509,6 +642,92 @@ mod tests {
         drop(writer);
         assert_eq!(fs::read(&target).unwrap(), b"first");
         assert_eq!(fs::read(stage.join(CANDIDATE)).unwrap(), b"partial");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replaced_lease_and_same_name_stage_never_authorize_a_write() {
+        let root = TestDir::new("metadata-replaced-owner");
+        let target = root.file("acapella.v1", b"first");
+        let stage = Layout::P09.stage(&target);
+        let mut writer = Writer::begin(&target, 64).unwrap();
+        writer.prepare(Some(b"first")).unwrap();
+        writer.write_candidate(b"second").unwrap();
+        let original = root.0.join("old-stage");
+        fs::rename(&stage, &original).unwrap();
+        fs::create_dir(&stage).unwrap();
+        fs::write(stage.join(CANDIDATE), b"second").unwrap();
+        assert_eq!(
+            writer.commit_candidate(b"second", Some(b"first")),
+            Err(Fault::Conflict)
+        );
+        writer.discard_candidate(b"second");
+        drop(writer);
+        assert_eq!(fs::read(&target).unwrap(), b"first");
+        assert_eq!(fs::read(stage.join(CANDIDATE)).unwrap(), b"second");
+        assert_eq!(fs::read(original.join(CANDIDATE)).unwrap(), b"second");
+
+        let separate = root.file("another.pnv", b"first");
+        let mut writer = Writer::begin(&separate, 64).unwrap();
+        fs::rename(root.0.join(LEASE), root.0.join("old-lease")).unwrap();
+        fs::write(root.0.join(LEASE), b"").unwrap();
+        assert_eq!(
+            writer.publish(b"second", Some(b"first")),
+            Err(Fault::Conflict)
+        );
+        assert_eq!(fs::read(separate).unwrap(), b"first");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn parent_replacement_with_identical_bytes_cannot_publish_or_retire_foreign_stage() {
+        let root = TestDir::new("metadata-replaced-directory");
+        let parent = root.0.join("owner");
+        fs::create_dir(&parent).unwrap();
+        let target = parent.join("acapella.v1");
+        fs::write(&target, b"first").unwrap();
+        let mut writer = Writer::begin(&target, 64).unwrap();
+        writer.prepare(Some(b"first")).unwrap();
+        writer.write_candidate(b"second").unwrap();
+        let old = root.0.join("old-owner");
+        fs::rename(&parent, &old).unwrap();
+        fs::create_dir(&parent).unwrap();
+        fs::write(&target, b"first").unwrap();
+        fs::write(parent.join(LEASE), b"").unwrap();
+        let stage = Layout::P09.stage(&target);
+        fs::create_dir(&stage).unwrap();
+        assert_eq!(
+            writer.commit_candidate(b"second", Some(b"first")),
+            Err(Fault::Conflict)
+        );
+        drop(writer);
+        assert!(stage.is_dir());
+        assert_eq!(fs::read(&target).unwrap(), b"first");
+        assert_eq!(
+            fs::read(old.join("acapella.writing").join(CANDIDATE)).unwrap(),
+            b"second"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_directory_ownership_blocks_rename_until_transaction_finishes() {
+        let root = TestDir::new("metadata-directory-pin");
+        let parent = root.0.join("owner");
+        fs::create_dir(&parent).unwrap();
+        let target = parent.join("acapella.v1");
+        fs::write(&target, b"first").unwrap();
+        let mut writer = Writer::begin(&target, 64).unwrap();
+        let other = root.0.join("other-owner");
+        assert!(fs::rename(&parent, &other).is_err());
+        writer.prepare(Some(b"first")).unwrap();
+        writer.write_candidate(b"second").unwrap();
+        assert!(fs::rename(&writer.stage, parent.join("foreign-stage")).is_err());
+        writer.commit_candidate(b"second", Some(b"first")).unwrap();
+        drop(writer);
+        assert_eq!(fs::read(&target).unwrap(), b"second");
+        assert!(!Layout::P09.stage(&target).exists());
+        fs::rename(&parent, &other).unwrap();
     }
 
     #[test]

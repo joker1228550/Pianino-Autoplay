@@ -820,6 +820,90 @@ fn unfinished_cancellation_prevents_ready_and_preserves_pending_bytes() {
 }
 
 #[test]
+fn post_inference_source_verification_can_be_cancelled_without_midi_publication() {
+    let f = Fixture::new();
+    let phase = run_context_with_finalization(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |job, _| job.input(),
+        |_, _, _, _| recognized(),
+        |_, stop| {
+            assert_eq!(f.phase(1), Phase::Running);
+            cancel(&f.queue, ID, 1)?;
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !stop.load(Ordering::Acquire) {
+                assert!(
+                    Instant::now() < deadline,
+                    "final verification did not observe cancellation"
+                );
+                thread::sleep(Duration::from_millis(1));
+            }
+            Err("cancelled final source verification".into())
+        },
+    )
+    .unwrap();
+    assert_eq!(phase, Phase::Cancelled);
+    assert_eq!(f.phase(1), Phase::Cancelled);
+    assert!(!f.attempt(1).join(TRANSCRIPTION).exists());
+    assert!(!f.attempt(1).join(STUDIO_MIDI).exists());
+    assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
+    retry(&f.queue, ID, 1).unwrap();
+    assert_eq!(f.phase(2), Phase::Queued);
+}
+
+#[test]
+fn already_cancelled_result_does_not_repeat_the_large_source_scan() {
+    let f = Fixture::new();
+    let phase = run_context_with_finalization(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |job, _| job.input(),
+        |_, _, _, _| {
+            cancel(&f.queue, ID, 1).unwrap();
+            recognized()
+        },
+        |_, _| panic!("a cancelled result repeated the source scan"),
+    )
+    .unwrap();
+    assert_eq!(phase, Phase::Cancelled);
+    assert!(!f.attempt(1).join(TRANSCRIPTION).exists());
+    assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
+}
+
+#[test]
+fn disappearing_cancel_marker_never_authorizes_unverified_result() {
+    let f = Fixture::new();
+    let phase = run_context_with_finalization(
+        &f.queue,
+        ID,
+        1,
+        EngineKind::BasicPitch,
+        |job, _| job.input(),
+        |_, _, _, _| recognized(),
+        |_, stop| {
+            cancel(&f.queue, ID, 1)?;
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while !stop.load(Ordering::Acquire) {
+                assert!(Instant::now() < deadline);
+                thread::sleep(Duration::from_millis(1));
+            }
+            fs::remove_file(f.attempt(1).join("cancel.manifest")).unwrap();
+            Err("cancel marker was removed externally".into())
+        },
+    );
+    assert!(phase.is_err());
+    assert_eq!(f.phase(1), Phase::Running);
+    assert!(!f.attempt(1).join(TRANSCRIPTION).exists());
+    assert!(!f.attempt(1).join(STUDIO_MIDI).exists());
+    recover(&f.queue, ID, 1).unwrap();
+    assert_eq!(f.phase(1), Phase::Interrupted);
+}
+
+#[test]
 fn changed_input_during_inference_never_publishes_a_result() {
     let f = Fixture::new();
     let input = f.queue.join("jobs").join(ID).join("input.wav");
