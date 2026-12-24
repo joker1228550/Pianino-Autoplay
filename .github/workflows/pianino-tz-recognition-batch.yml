@@ -1,0 +1,55 @@
+name: Pianino open TZ - recognition, audio, model channel and P09
+on:
+  push:
+    branches: ['verification/closure-tz-batch-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recognition-link-intake:
+    uses: ./.github/workflows/pianino-recognition-link-intake.yml
+  recognition-quality:
+    uses: ./.github/workflows/pianino-recognition-quality.yml
+  recognition-media-containers:
+    uses: ./.github/workflows/pianino-recognition-media-containers.yml
+  model-channel:
+    uses: ./.github/workflows/pianino-model-channel.yml
+  recognition-output-focused:
+    uses: ./.github/workflows/pianino-recognition-output-focused.yml
+  p09-prepared:
+    uses: ./.github/workflows/pianino-p09-prepared.yml
+  recognition-corpus-freeze:
+    uses: ./.github/workflows/pianino-recognition-corpus-freeze.yml
+  recognition-long-queue:
+    uses: ./.github/workflows/pianino-recognition-long-queue.yml
+  dettato-urmp-sample:
+    uses: ./.github/workflows/pianino-dettato-urmp-sample.yml
+  dettato-musicnet-expanded:
+    uses: ./.github/workflows/pianino-dettato-musicnet-expanded.yml
+  p09-focused:
+    uses: ./.github/workflows/pianino-p09-focused.yml
+  models-focused:
+    uses: ./.github/workflows/pianino-models-focused.yml
+  p09-native-picker:
+    uses: ./.github/workflows/pianino-p09-native-picker.yml
+  p09-terminal-owner:
+    uses: ./.github/workflows/pianino-p09-terminal-owner.yml
+  result:
+    if: ${{ always() }}
+    needs: [recognition-link-intake, recognition-quality, recognition-media-containers, model-channel, recognition-output-focused, p09-prepared, recognition-corpus-freeze, recognition-long-queue, dettato-urmp-sample, dettato-musicnet-expanded, p09-focused, models-focused, p09-native-picker, p09-terminal-owner]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Preserve outcomes and reject any incomplete suite
+        shell: bash
+        run: |
+          python -B -c 'import os,json,pathlib; d={k:v["result"] for k,v in json.loads(os.environ["RESULTS"]).items()}; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"tz-recognition-results.json"; p.write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"results":d,"full_acceptance":False},indent=2)+"\n"); print(p.read_text()); assert all(v=="success" for v in d.values()), "Incomplete recognition suite"'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tz-recognition-results
+          path: ${{ runner.temp }}/tz-recognition-results.json
+          retention-days: 14

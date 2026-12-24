@@ -1,30 +1,7 @@
 name: Pianino update policy settings focused Windows proof
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - .github/workflows/pianino-update-settings-focused.yml
-      - rust/baseline/tools/update_settings_*.py
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/crates/neon/src/updates.rs
-      - rust/crates/neon/src/updates/**
-      - rust/crates/neon/src/update_owner.rs
-      - rust/crates/neon/src/update_owner/**
-      - rust/crates/neon/src/update_owner_transport.rs
-      - rust/crates/neon/src/update_owner_transport/**
-      - rust/crates/neon/src/main.rs
-      - rust/crates/neon/src/win.rs
-      - rust/crates/neon/src/win/updates.rs
-      - rust/crates/neon/src/win/updates/**
-      - rust/crates/neon/src/win/update_owner.rs
-      - rust/crates/neon/src/win/update_owner/**
-      - rust/crates/neon/src/shortcuts.rs
-      - rust/crates/neon/src/win/shortcuts.rs
-      - rust/crates/neon/src/win/notice_bridge.rs
-      - rust/crates/neon/src/win/accessibility/**
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

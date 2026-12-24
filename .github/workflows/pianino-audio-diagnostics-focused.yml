@@ -1,10 +1,7 @@
 name: Pianino sound diagnostics focused
 
 on:
-  push:
-    branches:
-      - 'verification/audio-diagnostics-*'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

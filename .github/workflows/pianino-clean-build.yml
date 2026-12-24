@@ -3,10 +3,7 @@ name: Pianino independent clean Windows builds
 # Explicit opt-in only: this performs no inference, UI or full corpus test.
 # The verification ref also supports clients without a workflow_dispatch API.
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - 'verification/clean-build-*'
+  workflow_call:
 
 permissions:
   contents: read

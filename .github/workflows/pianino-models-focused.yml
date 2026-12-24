@@ -1,41 +1,7 @@
 name: Pianino signed models focused
 
 on:
-  push:
-    branches-ignore:
-      - 'verification/clean-build-*'
-      - 'verification/update-channel-*'
-    paths:
-      - .github/workflows/pianino-models-focused.yml
-      - .github/actions/pinned-public-source/**
-      - Release3180/pinned_source_cache.py
-      - Release3180/test_pinned_source_cache.py
-      - Release3187Upgrade/Current/signed.rs
-      - Release3187Upgrade/Current/manifest.rs
-      - rust/crates/neon/src/model_selection_store.rs
-      - rust/crates/neon/src/model_package*
-      - rust/crates/neon/src/model_package/**
-      - rust/crates/neon/src/bin/profile/models*
-      - rust/crates/neon/src/bin/profile/models/**
-      - rust/crates/neon/src/bin/profile/plan.rs
-      - rust/crates/neon/src/bin/profile/destination.rs
-      - rust/crates/neon/src/bin/profile/publication.rs
-      - rust/crates/neon/src/win/model_manager.rs
-      - rust/crates/neon/src/win/document.rs
-      - rust/crates/neon/src/bundle/zip.rs
-      - rust/crates/neon/src/bundle/zip/**
-      - rust/crates/neon/src/lib.rs
-      - rust/crates/neon/src/win/recognition.rs
-      - rust/crates/neon/src/win/recognition/command.rs
-      - rust/crates/neon/src/win/data/process.rs
-      - rust/crates/neon/src/win.rs
-      - rust/crates/recognition/src/lib.rs
-      - rust/crates/recognition/src/graph.rs
-      - rust/crates/recognition/src/dettato/assets.rs
-      - rust/crates/output/src/**
-      - rust/baseline/tools/model_package_*.py
-      - rust/baseline/tools/accessibility_client.*
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

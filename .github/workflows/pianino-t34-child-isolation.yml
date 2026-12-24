@@ -1,8 +1,7 @@
 name: Pianino T34 calibrated native child binding versus Invoke
 on:
-  push:
-    branches: ['verification/major-boundary-p09-t34-20261223']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

@@ -1,13 +1,7 @@
 name: Pianino recognition corpus structure
 on:
-  push:
-    branches:
-      - 'verification/corpus-freeze-*'
-    paths:
-      - '.github/workflows/pianino-recognition-corpus-freeze.yml'
-      - 'rust/baseline/tools/recognition_corpus_freeze.py'
-      - 'rust/baseline/tools/test_recognition_corpus_freeze.py'
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

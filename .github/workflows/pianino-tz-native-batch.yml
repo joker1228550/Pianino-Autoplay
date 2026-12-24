@@ -1,0 +1,61 @@
+name: Pianino open TZ - integrated core, library, migration and native UI
+on:
+  push:
+    branches: ['verification/closure-tz-batch-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rust3187:
+    uses: ./.github/workflows/pianino-rust3187.yml
+  durable-profile-owners:
+    uses: ./.github/workflows/pianino-durable-profile-owners.yml
+  library-index-batch:
+    uses: ./.github/workflows/pianino-library-index-batch.yml
+  browser-cache:
+    uses: ./.github/workflows/pianino-browser-cache.yml
+  library-order:
+    uses: ./.github/workflows/pianino-library-order.yml
+  clean-build:
+    uses: ./.github/workflows/pianino-clean-build.yml
+  output-cleanup:
+    uses: ./.github/workflows/pianino-output-cleanup.yml
+  editor-focused:
+    uses: ./.github/workflows/pianino-editor-focused.yml
+  studio-accessibility-focused:
+    uses: ./.github/workflows/pianino-studio-accessibility-focused.yml
+  calibration-focused:
+    uses: ./.github/workflows/pianino-calibration-focused.yml
+  piano-roll-focused:
+    uses: ./.github/workflows/pianino-piano-roll-focused.yml
+  attempt-review-focused:
+    uses: ./.github/workflows/pianino-attempt-review-focused.yml
+  help-focused:
+    uses: ./.github/workflows/pianino-help-focused.yml
+  audio-diagnostics-focused:
+    uses: ./.github/workflows/pianino-audio-diagnostics-focused.yml
+  current-bundle-focused:
+    uses: ./.github/workflows/pianino-current-bundle-focused.yml
+  migration-diagnostics-focused:
+    uses: ./.github/workflows/pianino-migration-diagnostics-focused.yml
+  catalog-next-page:
+    uses: ./.github/workflows/pianino-catalog-next-page.yml
+  result:
+    if: ${{ always() }}
+    needs: [rust3187, durable-profile-owners, library-index-batch, browser-cache, library-order, clean-build, output-cleanup, editor-focused, studio-accessibility-focused, calibration-focused, piano-roll-focused, attempt-review-focused, help-focused, audio-diagnostics-focused, current-bundle-focused, migration-diagnostics-focused, catalog-next-page]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Preserve independent suite outcomes and fail on any incomplete suite
+        shell: bash
+        run: |
+          python -B -c 'import os,json,pathlib; d={k:v["result"] for k,v in json.loads(os.environ["RESULTS"]).items()}; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"tz-native-results.json"; p.write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"results":d,"full_acceptance":False},indent=2)+"\n"); print(p.read_text()); assert all(v=="success" for v in d.values()), "Incomplete native suite"'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tz-native-results
+          path: ${{ runner.temp }}/tz-native-results.json
+          retention-days: 14

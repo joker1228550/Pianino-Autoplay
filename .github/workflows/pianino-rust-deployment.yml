@@ -1,30 +1,7 @@
 name: Pianino Rust successive updates and rollback
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - '.github/workflows/pianino-rust-deployment.yml'
-      - '.github/scripts/rust_deployment_*.py'
-      - '.github/scripts/rust_deployment_*.ps1'
-      - 'Release3187Package/rust_deployment_inputs.json'
-      - 'Release3187Upgrade/Current/**'
-      - '.github/workflows/pianino-rust-candidate.yml'
-      - '.github/scripts/rust_candidate_*.py'
-      - '.github/scripts/rust_candidate_*.ps1'
-      - 'Release3187Package/rust_*.py'
-      - 'Release3187Package/rust_inputs.json'
-      - 'Release3187Upgrade/Rust/selector.rs'
-      - 'Release3187Upgrade/Rust/liveness.rs'
-      - 'rust/crates/neon/src/trial_receipt.rs'
-      - 'rust/baseline/tools/recognition_window.py'
-      - 'rust/baseline/tools/diagnostic_disk.py'
-      - 'rust/baseline/tools/profile_plan.py'
-      - 'rust/fixtures/t08-tail.autoplay'
-      - 'rust/rust-toolchain.toml'
-      - 'Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**'
-      - 'rust/crates/midi/src/legacy/json/reader.rs'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

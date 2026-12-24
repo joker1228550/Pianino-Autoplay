@@ -1,21 +1,7 @@
 name: Pianino Rust Full Update candidate and native recovery
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - '.github/workflows/pianino-rust-candidate.yml'
-      - '.github/scripts/rust_candidate_*.py'
-      - '.github/scripts/rust_candidate_*.ps1'
-      - '.github/scripts/test_rust_payload_inventory.py'
-      - '.github/scripts/test_portable_consumers.py'
-      - 'Release3187Package/rust_*.py'
-      - 'Release3187Package/test_rust_candidate*.py'
-      - 'Release3187Package/rust_inputs.json'
-      - 'Release3187Upgrade/Current/**'
-      - 'Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**'
-      - 'rust/crates/midi/src/legacy/json/reader.rs'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

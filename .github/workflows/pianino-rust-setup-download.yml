@@ -1,28 +1,7 @@
 name: Pianino Rust explicit signed package download
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - '.github/workflows/pianino-rust-setup-download.yml'
-      - '.github/scripts/rust_setup_*.py'
-      - '.github/scripts/rust_candidate_*.py'
-      - 'Release3187Upgrade/Current/**'
-      - 'Release3187Upgrade/Rust/selector.rs'
-      - 'Release3187Upgrade/Rust/liveness.rs'
-      - 'Release3187Package/rust_contract.py'
-      - 'rust/crates/neon/src/trial_receipt.rs'
-      - 'rust/crates/neon/src/bundle/zip.rs'
-      - 'rust/crates/neon/src/bundle/zip/tests.rs'
-      - 'rust/crates/midi/src/deflate.rs'
-      - 'rust/baseline/tools/recognition_window.py'
-      - 'rust/baseline/tools/diagnostic_disk.py'
-      - 'rust/baseline/tools/profile_plan.py'
-      - 'rust/fixtures/t08-tail.autoplay'
-      - 'rust/rust-toolchain.toml'
-      - 'Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**'
-      - 'rust/crates/midi/src/legacy/json/reader.rs'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

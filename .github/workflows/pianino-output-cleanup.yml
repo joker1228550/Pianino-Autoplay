@@ -1,8 +1,7 @@
 name: Pianino terminal output cleanup and dense Stop regressions
 on:
-  push:
-    branches: ['verification/output-cleanup-*']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

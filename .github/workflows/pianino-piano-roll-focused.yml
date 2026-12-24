@@ -1,23 +1,7 @@
 name: Pianino piano roll focused Windows proof
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207, 'verification/piano-roll-focus-p09-current-20261223']
-    paths:
-      - .github/workflows/pianino-piano-roll-focused.yml
-      - rust/baseline/tools/piano_roll_*.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/crates/midi/src/editor.rs
-      - rust/crates/neon/src/canvas.rs
-      - rust/crates/neon/src/canvas/**
-      - rust/crates/neon/src/notes.rs
-      - rust/crates/neon/src/notes/**
-      - rust/crates/neon/src/win.rs
-      - rust/crates/neon/src/win/source.rs
-      - rust/crates/neon/src/win/piano_edit.rs
-      - rust/crates/neon/src/win/accessibility/**
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

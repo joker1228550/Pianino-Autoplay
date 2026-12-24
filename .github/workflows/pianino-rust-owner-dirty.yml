@@ -4,40 +4,7 @@ name: Pianino Rust ordinary dirty close and update return
 # is never rebuilt or re-signed as another source identity by this workflow.
 # This gate uses the ordinary application and its real unsaved-document dialog.
 on:
-  push:
-    branches: [implementation/neon-studio-20261207, 'verification/owner-dirty-*']
-    paths:
-      - '.github/workflows/pianino-rust-owner-dirty.yml'
-      - '.github/scripts/rust_owner_dirty_*.py'
-      - '.github/scripts/test_rust_owner_dirty_trial.py'
-      - '.github/scripts/rust_owner_return_*.py'
-      - '.github/scripts/rust_owner_handoff_*.py'
-      - 'Release3187Package/rust_owner_return_inputs.json'
-      - 'Release3187Upgrade/Current/**'
-      - 'Release3187Upgrade/Rust/selector.rs'
-      - 'Release3187Upgrade/Rust/liveness.rs'
-      - 'rust/crates/neon/src/update_owner*'
-      - 'rust/crates/neon/src/update_owner/**'
-      - 'rust/crates/neon/src/update_owner_transport/**'
-      - 'rust/crates/neon/src/win/update_owner.rs'
-      - 'rust/crates/neon/src/win.rs'
-      - 'rust/crates/neon/src/main.rs'
-      - 'rust/crates/neon/src/updates.rs'
-      - 'rust/crates/neon/src/updates/**'
-      - 'rust/crates/neon/src/win/updates*'
-      - 'rust/crates/neon/src/win/updates/**'
-      - '.github/scripts/rust_setup_*.py'
-      - '.github/scripts/rust_setup_*.ps1'
-      - '.github/scripts/rust_candidate_*.py'
-      - 'Release3187Package/rust_contract.py'
-      - 'rust/baseline/tools/update_settings_*.py'
-      - 'rust/baseline/tools/accessibility_*'
-      - 'rust/baseline/tools/recognition_window.py'
-      - 'rust/baseline/tools/midi_output_receipt.py'
-      - 'rust/fixtures/attempt-review-short.pnreview'
-      - 'rust/fixtures/t08-tail.autoplay'
-      - 'rust/rust-toolchain.toml'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

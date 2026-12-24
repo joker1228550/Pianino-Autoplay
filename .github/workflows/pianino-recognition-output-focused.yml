@@ -1,24 +1,7 @@
 name: Pianino Dettato dual output focused Windows proof
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - .github/workflows/pianino-recognition-output-focused.yml
-      - rust/baseline/tools/recognition_output_*.py
-      - rust/baseline/tools/recognition_window.py
-      - rust/baseline/tools/draft_transfer_inputs.py
-      - rust/baseline/tools/accessibility_client.*
-      - rust/baseline/tools/accessibility_window.py
-      - rust/crates/neon/src/bin/profile/recognition_*.rs
-      - rust/crates/neon/src/recognition_ui.rs
-      - rust/crates/neon/src/win/recognition.rs
-      - rust/crates/neon/src/win/document.rs
-      - rust/crates/neon/src/win/accessibility/**
-      - rust/crates/neon/src/win.rs
-      - rust/crates/neon/src/main.rs
-      - rust/crates/midi/src/**
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

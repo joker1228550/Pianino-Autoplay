@@ -1,8 +1,7 @@
 name: Pianino T18 maximum-duration native recognition recovery
 on:
-  push:
-    branches: ['verification/recognition-long-queue-*']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

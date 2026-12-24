@@ -1,8 +1,7 @@
 name: Pianino T43 joined owner cleanup and MIDI-only independence
 on:
-  push:
-    branches: ['verification/p09-terminal-owner-*']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

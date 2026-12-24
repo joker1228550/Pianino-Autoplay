@@ -1,50 +1,7 @@
 name: Pianino Studio settings and text focused Windows diagnosis
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-*']
-    paths:
-      - ".github/workflows/pianino-studio-accessibility-focused.yml"
-      - "rust/baseline/tools/settings_search*"
-      - "rust/baseline/tools/accessibility_text*"
-      - "rust/baseline/tools/accessibility_client.cs"
-      - "rust/baseline/tools/accessibility_client.ps1"
-      - "rust/baseline/tools/accessibility_window.py"
-      - "rust/baseline/tools/accessibility_receipt.py"
-      - "rust/crates/neon/src/main.rs"
-      - "rust/crates/neon/src/lib.rs"
-      - "rust/crates/neon/src/win.rs"
-      - "rust/crates/neon/src/canvas.rs"
-      - "rust/crates/neon/src/layer.rs"
-      - "rust/crates/neon/src/accessibility.rs"
-      - "rust/crates/neon/src/accessibility/**"
-      - "rust/crates/neon/src/win/accessibility.rs"
-      - "rust/crates/neon/src/win/accessibility/**"
-      - "rust/crates/neon/src/canvas/accessibility.rs"
-      - "rust/crates/neon/src/shortcuts.rs"
-      - "rust/crates/neon/src/shortcut_bindings.rs"
-      - "rust/crates/neon/src/win/shortcuts.rs"
-      - "rust/crates/neon/src/canvas/shortcuts.rs"
-      - "rust/crates/neon/src/notes.rs"
-      - "rust/crates/neon/src/notes/pad.rs"
-      - "rust/crates/neon/src/notes/pad/**"
-      - "rust/crates/neon/src/notes/writing.rs"
-      - "rust/crates/neon/src/notes/writing/**"
-      - "rust/crates/neon/src/text_commands.rs"
-      - "rust/crates/neon/src/win/writing.rs"
-      - "rust/crates/neon/src/win/ime.rs"
-      - "rust/crates/neon/src/win/document.rs"
-      - "rust/crates/neon/src/canvas/source/notation.rs"
-      - "rust/crates/neon/src/win/preparation_settings*"
-      - "rust/crates/neon/src/win/preparation_settings/**"
-      - "rust/crates/neon/src/win/midi_import_settings*"
-      - "rust/crates/neon/src/win/midi_import_settings/**"
-      - "rust/crates/neon/src/win/keyboard_timing_settings*"
-      - "rust/crates/neon/src/win/keyboard_timing_settings/**"
-      - "rust/crates/neon/src/win/data.rs"
-      - "rust/crates/neon/src/win/data/**"
-      - "rust/crates/neon/src/canvas/data.rs"
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

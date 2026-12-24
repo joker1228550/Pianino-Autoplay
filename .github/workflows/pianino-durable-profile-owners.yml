@@ -1,19 +1,7 @@
 name: Pianino T04 T07 T12 T15 T17 T22 three durable profile owners
 on:
-  push:
-    branches: ['verification/durable-library-session-queue-20261224']
-    paths:
-      - 'rust/crates/neon/src/library.rs'
-      - 'rust/crates/neon/src/library/**'
-      - 'rust/crates/neon/src/bundle/**'
-      - 'rust/crates/neon/src/queue.rs'
-      - 'rust/crates/neon/src/queue/**'
-      - 'rust/crates/neon/src/session.rs'
-      - 'rust/crates/neon/src/session/**'
-      - 'rust/crates/neon/src/win/music.rs'
-      - 'rust/crates/neon/src/win/music/**'
-      - '.github/workflows/pianino-durable-profile-owners.yml'
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

@@ -1,7 +1,7 @@
 name: Pianino P09 native vocal chooser and profile
 on:
-  push:
-    branches: ['verification/p09-native-picker-*']
+  workflow_call:
+
 permissions:
   contents: read
 concurrency:

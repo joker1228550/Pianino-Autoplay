@@ -1,8 +1,7 @@
 name: Pianino frozen recognition quality reader
 on:
-  push:
-    branches: ['verification/recognition-quality-*']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

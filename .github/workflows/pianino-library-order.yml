@@ -1,8 +1,7 @@
 name: Pianino large library manual order traversal
 on:
-  push:
-    branches: ['verification/library-order-*']
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:
@@ -51,6 +50,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: library-order-${{ matrix.os }}
+          name: tz-manual-library-order-${{ matrix.os }}
           path: ${{ runner.temp }}/library-order/
           retention-days: 14

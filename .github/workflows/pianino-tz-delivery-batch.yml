@@ -1,0 +1,49 @@
+name: Pianino open TZ - installer, update recovery and strict resource ownership
+on:
+  push:
+    branches: ['verification/closure-tz-batch-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rust-setup:
+    uses: ./.github/workflows/pianino-rust-setup.yml
+  rust-candidate:
+    uses: ./.github/workflows/pianino-rust-candidate.yml
+  rust-deployment:
+    uses: ./.github/workflows/pianino-rust-deployment.yml
+  rust-owner-return:
+    uses: ./.github/workflows/pianino-rust-owner-return.yml
+  rust-owner-dirty:
+    uses: ./.github/workflows/pianino-rust-owner-dirty.yml
+  rust-owner-abandon:
+    uses: ./.github/workflows/pianino-rust-owner-abandon.yml
+  rust-setup-download:
+    uses: ./.github/workflows/pianino-rust-setup-download.yml
+  rust-setup-resume:
+    uses: ./.github/workflows/pianino-rust-setup-resume.yml
+  update-settings-focused:
+    uses: ./.github/workflows/pianino-update-settings-focused.yml
+  t34-authority-strict:
+    uses: ./.github/workflows/pianino-t34-authority-strict.yml
+  t34-child-isolation:
+    uses: ./.github/workflows/pianino-t34-child-isolation.yml
+  result:
+    if: ${{ always() }}
+    needs: [rust-setup, rust-candidate, rust-deployment, rust-owner-return, rust-owner-dirty, rust-owner-abandon, rust-setup-download, rust-setup-resume, update-settings-focused, t34-authority-strict, t34-child-isolation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Preserve outcomes and reject any incomplete suite
+        shell: bash
+        run: |
+          python -B -c 'import os,json,pathlib; d={k:v["result"] for k,v in json.loads(os.environ["RESULTS"]).items()}; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"tz-delivery-results.json"; p.write_text(json.dumps({"source":os.environ["GITHUB_SHA"],"results":d,"full_acceptance":False,"fixture_signatures_only":True},indent=2)+"\n"); print(p.read_text()); assert all(v=="success" for v in d.values()), "Incomplete delivery suite"'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tz-delivery-results
+          path: ${{ runner.temp }}/tz-delivery-results.json
+          retention-days: 14

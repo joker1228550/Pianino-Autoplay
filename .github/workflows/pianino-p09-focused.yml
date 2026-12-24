@@ -1,14 +1,7 @@
 name: P09 focused paused CPU and codec evidence
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - ".github/workflows/pianino-p09-focused.yml"
-      - "rust/crates/neon/src/win/game/acapella/preview.rs"
-      - "rust/crates/neon/src/acapella/audio/**"
-      - "rust/vendor/**"
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

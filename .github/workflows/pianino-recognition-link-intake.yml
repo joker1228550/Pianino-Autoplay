@@ -1,25 +1,7 @@
 name: Pianino direct audio link intake
 
 on:
-  push:
-    branches:
-      - 'verification/recognition-link-intake-20261222'
-      - 'implementation/neon-studio-20261207'
-    paths:
-      - 'rust/crates/output/src/wasapi/media/**'
-      - 'rust/crates/neon/src/network/**'
-      - 'rust/crates/neon/src/network.rs'
-      - 'rust/crates/neon/src/bin/profile/recognition_link*'
-      - 'rust/crates/neon/src/bin/profile/recognition_link/**'
-      - 'rust/crates/neon/src/bin/profile/plan.rs'
-      - 'rust/crates/neon/src/win/recognition*'
-      - 'rust/crates/neon/src/win/recognition/**'
-      - 'rust/crates/neon/src/win/document.rs'
-      - 'rust/crates/neon/src/win/data/process.rs'
-      - 'rust/crates/neon/src/recognition_ui.rs'
-      - 'rust/baseline/tools/recognition_link_live.py'
-      - '.github/workflows/pianino-recognition-link-intake.yml'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,21 +1,10 @@
 name: Pianino Dettato real-recorded URMP sample diagnostic
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - ".github/workflows/pianino-dettato-urmp-sample.yml"
-      - "rust/baseline/tools/dettato_urmp_sample.py"
-      - "rust/baseline/tools/dettato_urmp_diverse.py"
-      - "rust/baseline/tools/test_dettato_urmp_diverse.py"
-      - "rust/baseline/tools/dettato_partition_report.py"
-      - "rust/baseline/tools/test_dettato_partition_report.py"
-  workflow_dispatch:
+  workflow_call:
     inputs:
       mode:
-        description: Shared prediction sweep or independent scope control
-        type: choice
-        options: [replay, scope]
+        type: string
         default: replay
 
 permissions:

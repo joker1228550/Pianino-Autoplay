@@ -1,49 +1,7 @@
 name: Pianino audio profiles and calibration Windows checks
 
 on:
-  push:
-    branches: [implementation/neon-studio-20261207]
-    paths:
-      - .github/workflows/pianino-calibration-focused.yml
-      - .github/scripts/calibration_route_check.py
-      - rust/crates/neon/src/calibration.rs
-      - rust/crates/neon/src/calibration/**
-      - rust/crates/neon/src/runtime.rs
-      - rust/crates/neon/src/runtime/output_route.rs
-      - rust/crates/neon/src/win/calibrate.rs
-      - rust/crates/neon/src/win/calibrate/**
-      - rust/crates/neon/src/win/sound.rs
-      - rust/crates/neon/src/win/sound/**
-      - rust/crates/neon/src/win/desktop_settings.rs
-      - rust/crates/neon/src/desktop_settings.rs
-      - rust/crates/neon/src/desktop_settings/**
-      - rust/crates/neon/src/canvas/sound.rs
-      - rust/crates/neon/src/win/accessibility/sound.rs
-      - rust/crates/neon/src/win/accessibility/actions.rs
-      - rust/crates/output/src/lib.rs
-      - rust/crates/output/src/wasapi.rs
-      - rust/crates/output/src/latency.rs
-      - rust/baseline/tools/audio_profiles_window.py
-      - rust/baseline/tools/audio_profiles_receipt.py
-      - rust/baseline/tools/legacy_preview_fixture.py
-      - rust/baseline/tools/legacy_preview_window.py
-      - rust/baseline/tools/legacy_preview_receipt.py
-      - rust/baseline/tools/desktop_settings_window.py
-      - rust/crates/neon/src/win/document.rs
-      - rust/crates/neon/src/hud.rs
-      - rust/crates/neon/src/hud/**
-      - rust/crates/neon/src/canvas/hud_controls.rs
-      - rust/crates/neon/src/canvas/overlay.rs
-      - rust/crates/neon/src/canvas/overlay/**
-      - rust/crates/neon/src/canvas/shortcuts.rs
-      - rust/crates/neon/src/canvas/accessibility.rs
-      - rust/crates/neon/src/win/accessibility/scene.rs
-      - rust/crates/neon/src/win/shortcuts.rs
-      - rust/crates/neon/src/win.rs
-      - rust/baseline/tools/legacy_hud_fixture.py
-      - rust/baseline/tools/legacy_hud_window.py
-      - rust/baseline/tools/legacy_hud_receipt.py
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,14 +1,7 @@
 name: Pianino T16 catalog adjacent-page owner and navigation contracts
 on:
-  push:
-    branches: ['verification/catalog-native-adjacent-current-20261224']
-    paths:
-      - 'rust/crates/neon/src/catalog/**'
-      - 'rust/baseline/tools/catalog_prefetch_window.py'
-      - 'rust/crates/neon/src/win/catalog.rs'
-      - 'rust/crates/neon/src/win/catalog/**'
-      - '.github/workflows/pianino-catalog-next-page.yml'
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:
