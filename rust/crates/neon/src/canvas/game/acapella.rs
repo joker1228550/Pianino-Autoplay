@@ -286,9 +286,11 @@ impl Layout {
 
     fn p09_picker_buttons(&self, picker: &p09::picker::Picker) -> Vec<Button> {
         use p09::picker::{CANCEL, NEXT, PREVIOUS, ROW};
-        let mut rows: Vec<_> = picker.visible().enumerate().map(|(i, index)| {
-            Button(ROW + index, 48, 126 + i as i32 * 44, self.w - 96, 36)
-        }).collect();
+        let mut rows: Vec<_> = picker
+            .visible()
+            .enumerate()
+            .map(|(i, index)| Button(ROW + index, 48, 126 + i as i32 * 44, self.w - 96, 36))
+            .collect();
         rows.extend([
             Button(CANCEL, 34, self.h - 54, 140, 36),
             Button(PREVIOUS, self.w - 350, self.h - 54, 150, 36),
@@ -297,11 +299,15 @@ impl Layout {
         rows
     }
 
-    pub(crate) fn accessible_p09_current_buttons(&self, panel: &p09::Panel) -> Vec<(usize, crate::accessibility::Bounds)> {
+    pub(crate) fn accessible_p09_current_buttons(
+        &self,
+        panel: &p09::Panel,
+    ) -> Vec<(usize, crate::accessibility::Bounds)> {
         if let Some(picker) = &panel.picker {
-            self.p09_picker_buttons(picker).into_iter().map(|Button(key, x, y, w, h)| {
-                (key, self.accessible_rect(x, y, w, h))
-            }).collect()
+            self.p09_picker_buttons(picker)
+                .into_iter()
+                .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+                .collect()
         } else {
             self.accessible_p09_buttons(panel.page)
         }
@@ -309,7 +315,8 @@ impl Layout {
 
     pub(super) fn p09_current_hit(&self, panel: &p09::Panel, x: i32, y: i32) -> Option<usize> {
         if let Some(picker) = &panel.picker {
-            self.p09_picker_buttons(picker).into_iter()
+            self.p09_picker_buttons(picker)
+                .into_iter()
                 .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
                 .map(|b| b.0)
         } else {
@@ -413,7 +420,14 @@ impl Canvas<'_> {
                 self.p09_button(p, button, &label, label.starts_with('✓'));
             }
         }
-        self.label((48, h - 73, w - 96), "Выберите вариант или отмените. Изменения сохраняются отдельно.", 13, 600, MUTED, 0);
+        self.label(
+            (48, h - 73, w - 96),
+            "Выберите вариант или отмените. Изменения сохраняются отдельно.",
+            13,
+            600,
+            MUTED,
+            0,
+        );
     }
 
     pub(super) fn acapella(&mut self, p: &p09::Panel) {

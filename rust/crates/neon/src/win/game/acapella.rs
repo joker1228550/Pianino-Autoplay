@@ -14,9 +14,7 @@ use pianino_neon::acapella::{
     live::{self, Snapshot},
     midi_only::MidiCommands,
     midi_only_live as notes,
-    profile::{
-        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction,
-    },
+    profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
 };
@@ -1409,7 +1407,8 @@ impl Panel {
     // Explicit CI-only inventory for a native selector test. No physical
     // endpoint is opened, and the ordinary arming guards remain active.
     fn fixture_picker(ci: bool) -> bool {
-        ci && std::env::var_os("PIANINO_P09_EXPLICIT_PICKER").as_deref() == Some(std::ffi::OsStr::new("1"))
+        ci && std::env::var_os("PIANINO_P09_EXPLICIT_PICKER").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
     }
 
     fn refresh_outputs(&mut self, ci: bool, next: Option<picker::Kind>) -> Result<(), String> {
@@ -1418,7 +1417,9 @@ impl Panel {
         let fixture = Self::fixture_picker(ci);
         self.worker(move |_, _| {
             let outputs = if fixture {
-                Ok((0..10).map(|i| (format!("ci-output-{i}"), format!("Fixture output {i}"))).collect())
+                Ok((0..10)
+                    .map(|i| (format!("ci-output-{i}"), format!("Fixture output {i}")))
+                    .collect())
             } else {
                 pianino_output::wasapi::Wasapi::active_endpoints()
             };
@@ -1437,35 +1438,65 @@ impl Panel {
     }
 
     fn choose_output(&mut self, ci: bool, monitor: bool) -> Result<(), String> {
-        let kind = if monitor { picker::Kind::Monitor } else { picker::Kind::Vocal };
-        if self.outputs.is_none() { self.refresh_outputs(ci, Some(kind)) } else { self.open_picker(kind) }
+        let kind = if monitor {
+            picker::Kind::Monitor
+        } else {
+            picker::Kind::Vocal
+        };
+        if self.outputs.is_none() {
+            self.refresh_outputs(ci, Some(kind))
+        } else {
+            self.open_picker(kind)
+        }
     }
 
     fn choose_voice(&mut self, ci: bool) -> Result<(), String> {
         if ci && !Self::fixture_picker(ci) {
             let choices = self.profile.voice_choices(&[]);
-            if choices.is_empty() { return Err("Нет свободной голосовой клавиши.".into()); }
-            let selected = choices.iter().position(|&key| key == self.profile.config.voice.physical());
-            self.profile.set_voice(choices[selected.map_or(0, |i| (i + 1) % choices.len())], &[])?;
-            self.notice("Назначьте эту же кнопку голосового чата в игре и сохраните профиль.", false);
+            if choices.is_empty() {
+                return Err("Нет свободной голосовой клавиши.".into());
+            }
+            let selected = choices
+                .iter()
+                .position(|&key| key == self.profile.config.voice.physical());
+            self.profile.set_voice(
+                choices[selected.map_or(0, |i| (i + 1) % choices.len())],
+                &[],
+            )?;
+            self.notice(
+                "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                false,
+            );
             Ok(())
-        } else { self.open_picker(picker::Kind::Voice) }
+        } else {
+            self.open_picker(picker::Kind::Voice)
+        }
     }
 
     fn choose_interaction(&mut self, ci: bool) -> Result<(), String> {
         if ci && !Self::fixture_picker(ci) {
             self.profile.cycle_interaction(&[])?;
-            self.notice("Сверьте клавишу взаимодействия в игре и сохраните профиль.", false);
+            self.notice(
+                "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
+                false,
+            );
             Ok(())
-        } else { self.open_picker(picker::Kind::Interaction) }
+        } else {
+            self.open_picker(picker::Kind::Interaction)
+        }
     }
 
     fn choose_command(&mut self, ci: bool, action: TransportAction) -> Result<(), String> {
         if ci && !Self::fixture_picker(ci) {
             self.profile.cycle_command(action, &[])?;
-            self.notice("«Нет» оставляет только кнопку на панели. Сохраните профиль.", false);
+            self.notice(
+                "«Нет» оставляет только кнопку на панели. Сохраните профиль.",
+                false,
+            );
             Ok(())
-        } else { self.open_picker(picker::Kind::Transport(action)) }
+        } else {
+            self.open_picker(picker::Kind::Transport(action))
+        }
     }
 
     fn picker_command(&mut self, mut command: usize) {
@@ -1474,12 +1505,20 @@ impl Panel {
             return;
         }
         if command == 13 {
-            let Some(focus) = self.focused() else { return; };
+            let Some(focus) = self.focused() else {
+                return;
+            };
             command = focus;
         }
-        if command == BACK { command = picker::CANCEL; }
-        let Some(picker) = &mut self.picker else { return; };
-        if !picker.enabled(command) { return; }
+        if command == BACK {
+            command = picker::CANCEL;
+        }
+        let Some(picker) = &mut self.picker else {
+            return;
+        };
+        if !picker.enabled(command) {
+            return;
+        }
         if picker.turn(command) {
             self.focus = picker.focus(0);
             return;
@@ -1497,11 +1536,21 @@ impl Panel {
         match result {
             Ok(reset) => {
                 let hint = match kind {
-                    picker::Kind::Vocal | picker::Kind::Monitor if reset => "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
-                    picker::Kind::Vocal | picker::Kind::Monitor => "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль.",
-                    picker::Kind::Voice => "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
-                    picker::Kind::Interaction => "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
-                    picker::Kind::Transport(_) => "Сохраните профиль. «Нет» оставляет только кнопку панели.",
+                    picker::Kind::Vocal | picker::Kind::Monitor if reset => {
+                        "Выход изменён · поправка сброшена. Проверьте синхронизацию."
+                    }
+                    picker::Kind::Vocal | picker::Kind::Monitor => {
+                        "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
+                    }
+                    picker::Kind::Voice => {
+                        "Назначьте эту же кнопку голосового чата в игре и сохраните профиль."
+                    }
+                    picker::Kind::Interaction => {
+                        "Сверьте клавишу взаимодействия в игре и сохраните профиль."
+                    }
+                    picker::Kind::Transport(_) => {
+                        "Сохраните профиль. «Нет» оставляет только кнопку панели."
+                    }
                 };
                 self.notice(hint, false);
             }

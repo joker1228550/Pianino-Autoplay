@@ -70,7 +70,11 @@ pub(crate) struct Picker {
 }
 
 fn clean_label(label: &str, index: usize) -> String {
-    let text: String = label.chars().filter(|c| !c.is_control()).take(160).collect();
+    let text: String = label
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(160)
+        .collect();
     if text.trim().is_empty() {
         format!("Звуковой выход {}", index + 1)
     } else {
@@ -80,7 +84,11 @@ fn clean_label(label: &str, index: usize) -> String {
 
 pub(super) fn endpoint_caption(outputs: &[(String, String)], index: usize) -> String {
     let label = clean_label(&outputs[index].1, index);
-    if outputs.iter().enumerate().any(|(i, (_, other))| i != index && clean_label(other, i) == label) {
+    if outputs
+        .iter()
+        .enumerate()
+        .any(|(i, (_, other))| i != index && clean_label(other, i) == label)
+    {
         format!("#{} · {label}", index + 1)
     } else {
         label
@@ -99,18 +107,28 @@ fn apply(kind: Kind, value: &Value, profile: &mut Profile) -> Result<bool, &'sta
         }
         (Kind::Voice, Value::Key(key)) => profile.set_voice(*key, &[]).map(|()| false),
         (Kind::Interaction, Value::Key(key)) => profile.set_interaction(*key, &[]).map(|()| false),
-        (Kind::Transport(action), Value::Transport(key)) => profile.set_command(action, *key, &[]).map(|()| false),
+        (Kind::Transport(action), Value::Transport(key)) => {
+            profile.set_command(action, *key, &[]).map(|()| false)
+        }
         _ => Err("Выбор не относится к этой настройке."),
     }
 }
 
 impl Picker {
-    pub(super) fn new(kind: Kind, profile: &Profile, outputs: Option<&[(String, String)]>) -> Result<Self, &'static str> {
+    pub(super) fn new(
+        kind: Kind,
+        profile: &Profile,
+        outputs: Option<&[(String, String)]>,
+    ) -> Result<Self, &'static str> {
         let mut rows = Vec::new();
         let mut push = |value, label: String, selected| {
             let mut candidate = profile.clone();
             if apply(kind, &value, &mut candidate).is_ok() {
-                rows.push(Row { value, label, selected });
+                rows.push(Row {
+                    value,
+                    label,
+                    selected,
+                });
             }
         };
         match kind {
@@ -119,24 +137,53 @@ impl Picker {
                 if outputs.len() >= MAX_ROWS {
                     return Err("Слишком много аудиоустройств для одного списка.");
                 }
-                let current = if kind == Kind::Vocal { &profile.vocal } else { &profile.monitor };
-                let other = if kind == Kind::Vocal { &profile.monitor } else { &profile.vocal };
-                push(Value::Endpoint(None), if kind == Kind::Vocal { "Не выбран" } else { "Без локального монитора" }.into(), current.is_none());
+                let current = if kind == Kind::Vocal {
+                    &profile.vocal
+                } else {
+                    &profile.monitor
+                };
+                let other = if kind == Kind::Vocal {
+                    &profile.monitor
+                } else {
+                    &profile.vocal
+                };
+                push(
+                    Value::Endpoint(None),
+                    if kind == Kind::Vocal {
+                        "Не выбран"
+                    } else {
+                        "Без локального монитора"
+                    }
+                    .into(),
+                    current.is_none(),
+                );
                 for (i, (id, _)) in outputs.iter().enumerate() {
                     if other.as_ref() == Some(id) || outputs[..i].iter().any(|(old, _)| old == id) {
                         continue;
                     }
-                    push(Value::Endpoint(Some(id.clone())), endpoint_caption(outputs, i), current.as_ref() == Some(id));
+                    push(
+                        Value::Endpoint(Some(id.clone())),
+                        endpoint_caption(outputs, i),
+                        current.as_ref() == Some(id),
+                    );
                 }
             }
             Kind::Voice => {
                 for key in profile.voice_choices(&[]) {
-                    push(Value::Key(key), key_label(key), key == profile.config.voice.physical());
+                    push(
+                        Value::Key(key),
+                        key_label(key),
+                        key == profile.config.voice.physical(),
+                    );
                 }
             }
             Kind::Interaction => {
                 for key in profile.interaction_choices(&[]) {
-                    push(Value::Key(key), key_label(key), key == profile.config.interaction);
+                    push(
+                        Value::Key(key),
+                        key_label(key),
+                        key == profile.config.interaction,
+                    );
                 }
             }
             Kind::Transport(action) => {
@@ -154,17 +201,29 @@ impl Picker {
             return Err("Нет допустимых вариантов.");
         }
         let first = rows.iter().position(|row| row.selected).unwrap_or(0) / PAGE_SIZE * PAGE_SIZE;
-        Ok(Self { kind, owner: OWNER.fetch_add(1, Ordering::Relaxed), first, rows })
+        Ok(Self {
+            kind,
+            owner: OWNER.fetch_add(1, Ordering::Relaxed),
+            first,
+            rows,
+        })
     }
 
-    pub(crate) fn stamp(&self) -> (u64, usize) { (self.owner, self.first) }
+    pub(crate) fn stamp(&self) -> (u64, usize) {
+        (self.owner, self.first)
+    }
 
     pub(crate) fn visible(&self) -> std::ops::Range<usize> {
         self.first..(self.first + PAGE_SIZE).min(self.rows.len())
     }
 
     pub(crate) fn count_label(&self) -> String {
-        format!("{}–{} из {}", self.first + 1, self.visible().end, self.rows.len())
+        format!(
+            "{}–{} из {}",
+            self.first + 1,
+            self.visible().end,
+            self.rows.len()
+        )
     }
 
     pub(crate) fn enabled(&self, key: usize) -> bool {
@@ -184,7 +243,11 @@ impl Picker {
             NEXT => "Следующая".into(),
             ROW.. => {
                 let row = self.rows.get(key - ROW)?;
-                if row.selected { format!("✓ {}", row.label) } else { row.label.clone() }
+                if row.selected {
+                    format!("✓ {}", row.label)
+                } else {
+                    row.label.clone()
+                }
             }
             _ => return None,
         })
@@ -204,20 +267,30 @@ impl Picker {
         if self.enabled(key) {
             key
         } else {
-            self.visible().find(|&i| self.rows[i].selected).map_or(ROW + self.first, |i| ROW + i)
+            self.visible()
+                .find(|&i| self.rows[i].selected)
+                .map_or(ROW + self.first, |i| ROW + i)
         }
     }
 
     pub(super) fn next(&self, current: usize, reverse: bool) -> usize {
-        let keys: Vec<_> = self.visible().map(|i| ROW + i).chain([PREVIOUS, NEXT, CANCEL])
-            .filter(|&key| self.enabled(key)).collect();
+        let keys: Vec<_> = self
+            .visible()
+            .map(|i| ROW + i)
+            .chain([PREVIOUS, NEXT, CANCEL])
+            .filter(|&key| self.enabled(key))
+            .collect();
         let step = if reverse { keys.len() - 1 } else { 1 };
         let index = keys.iter().position(|&key| key == current);
-        keys[index.map_or(if reverse { keys.len() - 1 } else { 0 }, |i| (i + step) % keys.len())]
+        keys[index.map_or(if reverse { keys.len() - 1 } else { 0 }, |i| {
+            (i + step) % keys.len()
+        })]
     }
 
     pub(super) fn turn(&mut self, key: usize) -> bool {
-        if !self.enabled(key) { return false; }
+        if !self.enabled(key) {
+            return false;
+        }
         match key {
             PREVIOUS => self.first -= PAGE_SIZE,
             NEXT => self.first += PAGE_SIZE,
@@ -240,7 +313,9 @@ mod tests {
 
     #[test]
     fn paged_endpoint_choices_preserve_identity_conflicts_and_calibration() {
-        let outputs: Vec<_> = (0..10).map(|i| (format!("id-{i}"), "Same name".into())).collect();
+        let outputs: Vec<_> = (0..10)
+            .map(|i| (format!("id-{i}"), "Same name".into()))
+            .collect();
         let mut profile = Profile::default();
         profile.set_vocal(Some("id-0".into())).unwrap();
         profile.monitor = Some("id-1".into());
@@ -268,12 +343,22 @@ mod tests {
         let mut profile = Profile::default();
         let before = profile.clone();
         let voice = Picker::new(Kind::Voice, &profile, None).unwrap();
-        assert!(voice.rows.iter().all(|row| matches!(&row.value, Value::Key(key)
-            if pianino_neon::acapella::voice_key::VOICE_CHOICES.contains(&key.0))));
+        assert!(
+            voice
+                .rows
+                .iter()
+                .all(|row| matches!(&row.value, Value::Key(key)
+            if pianino_neon::acapella::voice_key::VOICE_CHOICES.contains(&key.0)))
+        );
         assert!(voice.apply(CANCEL, &mut profile).is_err());
         assert_eq!(profile, before);
         let picker = Picker::new(Kind::Transport(TransportAction::Start), &profile, None).unwrap();
-        assert!(picker.rows.iter().any(|row| row.value == Value::Transport(None)));
+        assert!(
+            picker
+                .rows
+                .iter()
+                .any(|row| row.value == Value::Transport(None))
+        );
         assert_eq!(profile, before);
     }
 }
