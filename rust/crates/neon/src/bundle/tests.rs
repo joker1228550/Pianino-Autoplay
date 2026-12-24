@@ -632,3 +632,66 @@ fn hash_only_confirmation_uses_the_same_bound_and_no_prefix_authority() {
         "Проверка отменена."
     );
 }
+
+#[test]
+fn archive_commit_refuses_changed_reused_sources_without_partial_groups() {
+    let f = Temp::new();
+    let mut target = f.ready();
+    let source = f.0.join("Один.mid");
+    let digest = sha256(&fs::read(&source).unwrap());
+    target.add(vec![(source.clone(), digest)]).unwrap();
+    target.rename(1, "Местное имя").unwrap();
+    let plan = import(&target, f.zip(), &GO).unwrap();
+    let index = target.directory().join("music.pnlib");
+    let before = fs::read(&index).unwrap();
+    fs::write(&source, b"changed after preview").unwrap();
+    assert!(plan.apply(&mut target).is_err());
+    assert_eq!(fs::read(&index).unwrap(), before);
+    assert_eq!(target.songs().len(), 1);
+    assert!(target.sets().is_empty());
+    assert_eq!(target.songs()[0].title, "Местное имя");
+    assert_eq!(fs::read(&source).unwrap(), b"changed after preview");
+    assert_eq!(fs::read_dir(target.directory()).unwrap().count(), 1);
+    fs::write(&source, MIDI).unwrap();
+    import(&target, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    assert_eq!(target.songs().len(), 3);
+    assert_eq!(target.sets().len(), 2);
+    assert_eq!(target.songs()[0].title, "Местное имя");
+}
+
+#[test]
+fn archive_rollback_retains_replaced_output_and_refuses_false_writer_success() {
+    let f = Temp::new();
+    let mut target = f.ready();
+    let mut replaced = None;
+    let result = import(&target, f.zip(), &GO).unwrap().apply_with(
+        &mut target,
+        |path, bytes| {
+            create(path, bytes)?;
+            if replaced.is_none() {
+                fs::write(path, b"external replacement").unwrap();
+                replaced = Some(path.to_owned());
+            }
+            Ok(())
+        },
+    );
+    let error = result.unwrap_err();
+    assert!(error.contains("Часть подготовленных файлов сохранена"));
+    assert!(target.songs().is_empty());
+    assert!(target.sets().is_empty());
+    assert!(!target.directory().join("music.pnlib").exists());
+    let path = replaced.unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"external replacement");
+    assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+    // A distinct explicit import can succeed; the protected replacement
+    // in the earlier stage is never mistaken for its new song.
+    import(&target, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    assert_eq!(target.songs().len(), 3);
+    assert_eq!(fs::read(path).unwrap(), b"external replacement");
+}

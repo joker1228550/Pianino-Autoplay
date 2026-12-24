@@ -5,6 +5,7 @@ on:
     paths:
       - 'rust/crates/neon/src/library.rs'
       - 'rust/crates/neon/src/library/**'
+      - 'rust/crates/neon/src/bundle/**'
       - '.github/workflows/pianino-library-owned-source.yml'
   workflow_dispatch:
 permissions:
@@ -49,7 +50,9 @@ jobs:
           grep -F 'streaming_source_verification_refuses_prefixes_growth_and_mid_read_cancellation ... ok' "$RUNNER_TEMP/library.log"
           grep -F 'ordinary_group_import_cannot_detach_archive_assets_or_partially_publish ... ok' "$RUNNER_TEMP/library.log"
           cargo test --release --frozen -p pianino-neon --bin pianino-profile library::tests
-          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle::
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle:: | tee "$RUNNER_TEMP/bundle.log"
+          grep -F 'archive_commit_refuses_changed_reused_sources_without_partial_groups ... ok' "$RUNNER_TEMP/bundle.log"
+          grep -F 'archive_rollback_retains_replaced_output_and_refuses_false_writer_success ... ok' "$RUNNER_TEMP/bundle.log"
           cargo test --release --frozen -p pianino-neon --bin pianino-neon collection::tests
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_restore_90_large_library -- --ignored --nocapture | tee "$RUNNER_TEMP/restore.log"
           grep -F 'live=10000 added=90 repeated=90 exact=true' "$RUNNER_TEMP/restore.log"

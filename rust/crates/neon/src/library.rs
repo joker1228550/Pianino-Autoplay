@@ -259,6 +259,7 @@ pub struct Merge {
     revision: Option<Digest>,
     next: Index,
     encoded: Vec<u8>,
+    retained: Vec<Id>,
 }
 
 impl Incoming {
@@ -307,7 +308,7 @@ fn hash_source(
         source_cancel(cancel)?;
         let count = remaining.min(SOURCE_BLOCK as u64) as usize;
         input.read_exact(&mut scratch[..count])?;
-        hash.update(&scratch[..count]);
+        hash.update(&scratch[..count])?;
         remaining -= count as u64;
     }
     source_cancel(cancel)?;
@@ -678,6 +679,7 @@ impl Library {
         let removed: HashMap<_, _> = self.index.removed.iter().map(|s| (s.digest, s)).collect();
         let mut ids = Vec::with_capacity(entries.len());
         let mut install = vec![false; entries.len()];
+        let mut retained = Vec::new();
         let mut seen = HashMap::new();
         let mut conflicts = 0;
         let mut budget = MAX_BYTES;
@@ -736,8 +738,11 @@ impl Library {
                 }
                 song.path.clone_from(&entry.path);
                 install[row] = true;
-            } else if pos.is_none() && paths.insert(path_key(&song.path)?, song.digest).is_some() {
-                return Err(CHANGED.into());
+            } else {
+                if pos.is_none() && paths.insert(path_key(&song.path)?, song.digest).is_some() {
+                    return Err(CHANGED.into());
+                }
+                retained.push(song.id);
             }
             seen.insert(song.digest, song.id);
             ids.push(song.id);
@@ -763,6 +768,7 @@ impl Library {
             revision: self.revision,
             next,
             encoded,
+            retained,
         })
     }
 
@@ -836,6 +842,26 @@ impl Library {
         plan.created_sets = 0;
         plan.encoded = plan.next.encode(self.directory())?;
         Ok(plan)
+    }
+
+    /// Revalidate only sources that the reviewed archive plan will reuse.
+    /// Newly installed bytes are checked by the archive's exclusive writer.
+    /// No unrelated library row is opened or added to the transaction.
+    #[allow(dead_code)]
+    pub(crate) fn verify_retained_merge_sources(&self, plan: &Merge) -> Result<(), String> {
+        self.check_merge(plan)?;
+        self.verify_current()?;
+        for id in &plan.retained {
+            let row = plan
+                .next
+                .songs
+                .binary_search_by_key(id, |song| song.id)
+                .map_err(|_| CONFLICT)?;
+            if !source_matches(&plan.next.songs[row]) {
+                return Err(OLD_SOURCE.into());
+            }
+        }
+        self.verify_current()
     }
 
     /// Publish only the index. The caller owns staging and rollback of files.

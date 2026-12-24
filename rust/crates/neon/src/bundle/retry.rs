@@ -75,6 +75,43 @@ impl Plan {
     }
 }
 
+// Read back the bytes the installer claims to have created. A failed
+// transaction never removes a changed or redirected replacement.
+fn installed_matches(path: &Path, size: usize, expected: Digest) -> bool {
+    let ordinary = |meta: &fs::Metadata| {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if meta.file_attributes() & 0x400 != 0 {
+                return false;
+            }
+        }
+        meta.is_file() && meta.len() == size as u64
+    };
+    let check = || -> Result<bool, String> {
+        covers::require_dir(path.parent().ok_or(BAD)?)?;
+        let before = fs::symlink_metadata(path).map_err(|_| IO)?;
+        if !ordinary(&before) {
+            return Ok(false);
+        }
+        let mut file = File::open(path).map_err(|_| IO)?;
+        let opened = file.metadata().map_err(|_| IO)?;
+        if !ordinary(&opened) || opened.modified().ok() != before.modified().ok() {
+            return Ok(false);
+        }
+        let actual = bounded_archive_hash(&mut file, size, &AtomicBool::new(false), |_| Ok(()))?;
+        let after = file.metadata().map_err(|_| IO)?;
+        let named = fs::symlink_metadata(path).map_err(|_| IO)?;
+        covers::require_dir(path.parent().ok_or(BAD)?)?;
+        Ok(actual == expected
+            && ordinary(&after)
+            && ordinary(&named)
+            && after.modified().ok() == before.modified().ok()
+            && named.modified().ok() == before.modified().ok())
+    };
+    check().unwrap_or(false)
+}
+
 impl Install {
     fn install(
         self,
@@ -97,6 +134,7 @@ impl Install {
         {
             return Err(CHANGED.into());
         }
+        lib.verify_current()?;
         // A binding created after the preview belongs to the local user. Do
         // not publish the song transaction against an outdated attachment plan.
         {
@@ -118,6 +156,7 @@ impl Install {
             }
         }
         if files.is_empty() && vocals.is_empty() {
+            lib.verify_retained_merge_sources(&merge)?;
             lib.apply_merge(merge)?;
             return Ok(s);
         }
@@ -129,7 +168,7 @@ impl Install {
             for (name, data) in files {
                 let file = dir.join(&name);
                 match writer(&file, &data) {
-                    Ok(()) => created.push(file),
+                    Ok(()) => created.push((file, data.len(), sha256(&data))),
                     Err(error) => {
                         // Only explicit sidecars can be deferred. In particular
                         // an original MIDI document is mandatory song data.
@@ -154,14 +193,32 @@ impl Install {
             if (!repairs.is_empty() || !vocals.is_empty()) && !groups.is_empty() {
                 merge = lib.without_pending_sets(merge)?;
             }
+            if created
+                .iter()
+                .any(|(path, size, digest)| !installed_matches(path, *size, *digest))
+            {
+                return Err(CHANGED.into());
+            }
+            lib.verify_retained_merge_sources(&merge)?;
             lib.apply_merge(merge)
         })();
         if let Err(e) = result {
-            for f in created {
-                let _ = fs::remove_file(f);
+            let mut incomplete = false;
+            for (path, size, digest) in created {
+                if !installed_matches(&path, size, digest) || fs::remove_file(path).is_err() {
+                    incomplete = true;
+                }
             }
-            let _ = fs::remove_dir(dir);
-            return Err(e);
+            if covers::require_dir(&dir).is_err() || fs::remove_dir(dir).is_err() {
+                incomplete = true;
+            }
+            return if incomplete {
+                Err(format!(
+                    "{e} Часть подготовленных файлов сохранена для проверки; индекс не изменён."
+                ))
+            } else {
+                Err(e)
+            };
         }
         if !repairs.is_empty() || !vocals.is_empty() {
             let ids: HashMap<_, _> = lib.songs().iter().map(|t| (t.digest, t.id)).collect();
