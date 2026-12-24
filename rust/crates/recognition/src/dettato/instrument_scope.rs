@@ -291,6 +291,7 @@ pub(super) struct Capture {
     source_rate: u32,
     source_frames: usize,
     refusal: Option<&'static str>,
+    interval_archive: bool,
 }
 
 impl Capture {
@@ -301,7 +302,13 @@ impl Capture {
             source_rate,
             source_frames,
             refusal: preflight(source_frames, source_rate, incompatible_parameters()).err(),
+            interval_archive: false,
         }
+    }
+
+    pub(super) fn with_interval_archive(mut self, enabled: bool) -> Self {
+        self.interval_archive = enabled;
+        self
     }
 
     pub(super) fn active(&self) -> bool {
@@ -421,6 +428,7 @@ struct WindowReceipt {
 
 pub struct Study {
     pub song: Option<Stitched>,
+    interval_archive: bool,
     reason: Option<&'static str>,
     source_rate: u32,
     source_frames: usize,
@@ -447,6 +455,7 @@ impl Capture {
         check(stop)?;
         let mut study = Study {
             song: None,
+            interval_archive: self.interval_archive,
             reason: self.refusal.or(trace.refusal),
             source_rate: self.source_rate,
             source_frames: self.source_frames,
@@ -469,19 +478,27 @@ impl Capture {
         }
         // An ambiguous baseline cannot bind its raw event lineage to the
         // ordinary serialized MIDI. Refuse before publishing that lineage.
-        match midi_pairing_check(baseline, stop) {
-            Ok(PairingCheck::Preserved) => {}
-            Ok(result) => {
-                if let PairingCheck::Conflict(a, b) = result {
-                    eprintln!("{}", pairing_witness(a, b));
-                }
-                study.reason = Some("midi-pairing-ambiguity");
-                return Ok(study);
-            }
-            Err(reason) => {
+        if self.interval_archive {
+            if let Err(reason) = archive_pairing(baseline, stop) {
                 check(stop)?;
                 study.reason = Some(reason);
                 return Ok(study);
+            }
+        } else {
+            match midi_pairing_check(baseline, stop) {
+                Ok(PairingCheck::Preserved) => {}
+                Ok(result) => {
+                    if let PairingCheck::Conflict(a, b) = result {
+                        eprintln!("{}", pairing_witness(a, b));
+                    }
+                    study.reason = Some("midi-pairing-ambiguity");
+                    return Ok(study);
+                }
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
+                }
             }
         }
         if baseline.notes.len() != trace.owners.len() || self.contexts.is_empty() {
@@ -549,7 +566,12 @@ impl Capture {
                 return Ok(study);
             }
         };
-        match apply_decisions(baseline, &rows, &named, stop) {
+        let candidate = if study.interval_archive {
+            apply_decisions_mode(baseline, &rows, &named, true, stop)
+        } else {
+            apply_decisions(baseline, &rows, &named, stop)
+        };
+        match candidate {
             Ok(song) => study.song = Some(song),
             Err(reason) => {
                 check(stop)?;
@@ -903,10 +925,34 @@ fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck
     Ok(PairingCheck::Preserved)
 }
 
+// The explicit archive writer independently parses its actual serialized
+// MIDI and verifies all program/pitch/velocity/interval identities. Never
+// assume a split route is available: ambiguous drums and excess lanes fail.
+fn archive_pairing(song: &Stitched, stop: &AtomicBool) -> Result<(), &'static str> {
+    match song.midi_lossless(stop) {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) => Err("no-result"),
+        Err(_) => {
+            check(stop).map_err(|_| "cancelled")?;
+            Err("archive-route-refused")
+        }
+    }
+}
+
 fn apply_decisions(
     baseline: &Stitched,
     rows: &[Row],
     named: &[(usize, Vec<usize>)],
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    apply_decisions_mode(baseline, rows, named, false, stop)
+}
+
+fn apply_decisions_mode(
+    baseline: &Stitched,
+    rows: &[Row],
+    named: &[(usize, Vec<usize>)],
+    interval_archive: bool,
     stop: &AtomicBool,
 ) -> Result<Stitched, &'static str> {
     check(stop).map_err(|_| "cancelled")?;
@@ -915,7 +961,9 @@ fn apply_decisions(
         // Do not describe an absent serialization as a successful candidate.
         return Err("no-result");
     }
-    if !midi_pairing_preserved(baseline, stop)? {
+    if interval_archive {
+        archive_pairing(baseline, stop)?;
+    } else if !midi_pairing_preserved(baseline, stop)? {
         return Err("midi-pairing-ambiguity");
     }
     let mut assigned = Vec::new();
@@ -963,7 +1011,9 @@ fn apply_decisions(
     {
         return Err("lineage-not-bijective");
     }
-    if !midi_pairing_preserved(&candidate, stop)? {
+    if interval_archive {
+        archive_pairing(&candidate, stop)?;
+    } else if !midi_pairing_preserved(&candidate, stop)? {
         return Err("midi-pairing-ambiguity");
     }
     Ok(candidate)
@@ -1037,8 +1087,13 @@ impl Study {
             .map_or_else(String::new, |seconds| {
                 format!(r#","base_window_seconds":{seconds}"#)
             });
+        let archive = if self.interval_archive {
+            r#","archive_format":"fifo-interval-v1""#
+        } else {
+            ""
+        };
         format!(
-            r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
+            r#"{{"instrument_scope":"{schema}"{archive},"status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
             self.source_rate,
             self.source_frames,
             self.decisions,

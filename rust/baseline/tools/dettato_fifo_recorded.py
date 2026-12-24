@@ -105,11 +105,11 @@ def releases(notes):
     return out
 
 
-def validate(name, old, log, archive, status):
+def validate(name, old, log, archive, status, *, engine="dettato-native-lossless-proof"):
     seconds = old["source_frames"]/old["source_rate"]
     ordinary, intended = raw_receipt(log, seconds)
     require(sha(ordinary) == old["baseline_midi_sha256"], "Historical ordinary bytes differ")
-    require(status["status"] == "completed" and status["engine"] == "dettato-native-lossless-proof"
+    require(status["status"] == "completed" and status["engine"] == engine
             and type(status["notes"]) is int and status["notes"] == intended.total(),
             "Native completion receipt differs")
     baseline = ev.inspect_native_smf(ordinary, seconds)

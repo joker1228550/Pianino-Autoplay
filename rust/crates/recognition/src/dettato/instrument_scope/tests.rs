@@ -565,6 +565,52 @@ fn scope_midi_pairing_rejects_nested_intervals_after_program_merge() {
 }
 
 #[test]
+fn scope_interval_archive_preserves_nested_baseline_and_candidate_without_retiming() {
+    let stop = AtomicBool::new(false);
+    let mut baseline = pairing_song((0., 2., 80), (0.5, 1., 100));
+    baseline.notes[1].program = 0;
+    let rows = assignment_rows(&baseline);
+    let expected = [(0, 19200, 80), (4800, 9600, 100)];
+    let ordinary = baseline.midi().unwrap().unwrap().transcription;
+    assert!(!midi_pairing_preserved(&baseline, &stop).unwrap());
+    let exact = |song: &Stitched| {
+        let midi = song.midi_lossless(&stop).unwrap().unwrap();
+        let parsed = pianino_midi::parse(&midi.transcription).unwrap();
+        let mut intervals: Vec<_> = parsed
+            .notes
+            .iter()
+            .map(|n| (n.start_tick, n.end_tick, n.velocity))
+            .collect();
+        intervals.sort_unstable();
+        assert_eq!(intervals, expected);
+    };
+    exact(&baseline);
+    for named in [vec![(0, vec![0, 1])], vec![(30, vec![0]), (0, vec![1])]] {
+        assert!(apply_decisions(&baseline, &rows, &named, &stop).is_err());
+        let candidate = apply_decisions_mode(&baseline, &rows, &named, true, &stop).unwrap();
+        assert!(same_events(&baseline, &candidate));
+        exact(&candidate);
+    }
+    assert_eq!(baseline.midi().unwrap().unwrap().transcription, ordinary);
+    assert!(
+        apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 0])], true, &stop).is_err()
+    );
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    assert!(apply_decisions_mode(&baseline, &rows, &[(0, vec![0, 1])], true, &stop).is_err());
+}
+
+#[test]
+fn scope_interval_archive_refuses_unrepresentable_drum_intervals() {
+    let stop = AtomicBool::new(false);
+    let mut song = pairing_song((0., 2., 80), (0.5, 1., 100));
+    for note in &mut song.notes {
+        note.drum = true;
+        note.program = 0;
+    }
+    assert_eq!(archive_pairing(&song, &stop), Err("archive-route-refused"));
+}
+
+#[test]
 fn scope_midi_pairing_uses_tick_coalescence_and_velocity_order() {
     let stop = AtomicBool::new(false);
     let tiny = 0.25 / f64::from(crate::writer::TICKS_PER_SECOND);

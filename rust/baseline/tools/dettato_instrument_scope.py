@@ -178,7 +178,7 @@ def same_constants(actual, expected, label):
             require(type(actual[key]) is type(value) and actual[key] == value, label + " changed " + key)
 
 
-def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
+def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, interval_archive=False):
     """Independent geometry/lineage/window checks against the actual SMF.
 
     Capture byte counts are bounded native observations, not reconstructed
@@ -190,7 +190,11 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
               "limits", "retained", "contexts", "lineage", "windows", "stitch", "changed_notes",
               "drum_notes", "identity_preserved", "midi_hex")
     mixed = isinstance(row, dict) and row.get("instrument_scope") == MIXED_SCOPE
-    keys(row, fields + (("base_window_seconds",) if mixed else ()), "instrument scope")
+    require(type(interval_archive) is bool, "Invalid archive verification route")
+    keys(row, fields + (("base_window_seconds",) if mixed else ())
+         + (("archive_format",) if interval_archive else ()), "instrument scope")
+    if interval_archive:
+        require(row["archive_format"] == "fifo-interval-v1", "Wrong explicit interval archive format")
     require(row["instrument_scope"] in (SCOPE, MIXED_SCOPE) and row["feature_scope"] == "context"
             and row["decision_scope"] == "source", "Instrument scope claims different feature/decision provenance")
     require(row["status"] in ("candidate", "refused"), "Unknown instrument-scope status")
@@ -205,7 +209,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     same_constants(row["limits"], LIMITS, "scope limits")
     same_constants(row["decoder_config"], DECODER, "original decoder")
     integer(row["source_decisions"], 0, 1, "source decision count")
-    baseline = ev.inspect_native_smf(baseline_bytes, frames / rate)["notes"]
+    baseline = ev.inspect_native_smf(baseline_bytes, frames / rate,
+                                     allow_repeated_programs=interval_archive)["notes"]
     ev.validate_source_geometry(diagnostic, frames, rate, len(baseline))
     integer(row["drum_notes"], 0, len(baseline), "drum count")
     require(row["drum_notes"] == sum(n["drum"] for n in baseline), "Scope drum count differs from MIDI")
@@ -235,7 +240,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
             and isinstance(row["lineage"], list) and isinstance(row["windows"], list),
             "Invalid context/lineage/window collections")
     if row["status"] == "refused":
-        require(isinstance(row["reason"], str) and row["reason"] in REFUSALS and row["midi_hex"] is None
+        reasons = REFUSALS | ({"archive-route-refused"} if interval_archive else set())
+        require(isinstance(row["reason"], str) and row["reason"] in reasons and row["midi_hex"] is None
                 and row["identity_preserved"] is False and row["changed_notes"] == 0,
                 "Refused scope supplied a candidate or omitted its reason")
         # A refusal before projection deliberately releases its partial
@@ -365,7 +371,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     require(isinstance(encoded, str) and 0 < len(encoded) <= 1024 * 1024 and len(encoded) % 2 == 0
             and re.fullmatch(r"[0-9a-f]+", encoded), "Invalid candidate MIDI encoding")
     data = bytes.fromhex(encoded)
-    candidate = ev.inspect_native_smf(data, frames / rate)["notes"]
+    candidate = ev.inspect_native_smf(data, frames / rate,
+                                      allow_repeated_programs=interval_archive)["notes"]
     require(Counter(event_key(n, True) for n in lineage_candidate)
             == Counter(event_key(n, True) for n in candidate), "Candidate programs differ from actual MIDI")
     require(Counter(event_key(n) for n in baseline) == Counter(event_key(n) for n in candidate),
