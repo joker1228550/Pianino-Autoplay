@@ -263,6 +263,83 @@ pub(super) fn stitch_replays(
     Ok(result)
 }
 
+/// A relabelling experiment cannot create, delete or retime a baseline
+/// attack. Match only exact unique onset/pitch/velocity identities; a
+/// candidate may propose a different release, but never publishes it.
+pub(super) fn freeze_replay_labels(
+    baseline: &Stitched,
+    proposed: &Stitched,
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    type Attack = (u64, u8, u8);
+    let checked = || check(stop).map_err(|_| "cancelled");
+    checked()?;
+    if baseline.duration.to_bits() != proposed.duration.to_bits()
+        || baseline.notes.len() != proposed.notes.len()
+        || baseline.notes.len() > MAX_NOTES * (MAX_SECONDS / 16)
+    {
+        return Err("different-event-count-or-clock");
+    }
+    let key = |n: &super::Event| (n.note.start.to_bits(), n.note.pitch, n.note.velocity);
+    let mut labels = BTreeMap::<Attack, &super::Event>::new();
+    for event in proposed.notes.iter().filter(|n| !n.drum) {
+        checked()?;
+        if labels.insert(key(event), event).is_some() {
+            return Err("ambiguous-proposed-attack");
+        }
+    }
+    let mut result = baseline.clone();
+    let mut changed = 0usize;
+    let mut restored = 0usize;
+    for event in result.notes.iter_mut().filter(|n| !n.drum) {
+        checked()?;
+        let source = labels.remove(&key(event)).ok_or("missing-or-ambiguous-attack")?;
+        changed += usize::from(event.program != source.program);
+        restored += usize::from(event.note.end.to_bits() != source.note.end.to_bits());
+        event.program = source.program;
+        event.name.clone_from(&source.name);
+    }
+    if !labels.is_empty()
+        || !baseline
+            .notes
+            .iter()
+            .filter(|n| n.drum)
+            .eq(proposed.notes.iter().filter(|n| n.drum))
+    {
+        return Err("unmatched-attack-or-drums");
+    }
+
+    // Read the actual ordinary transcription bytes, including FIFO note
+    // pairing; a new program assignment can otherwise change decoded ends.
+    // This readback is restricted to the bounded experiment.
+    let identity = |song: &Stitched| -> Result<_, &'static str> {
+        checked()?;
+        let midi = song.midi().map_err(|_| "midi-write-refused")?.ok_or("no-result")?;
+        let decoded = pianino_midi::parse(&midi.transcription).map_err(|_| "midi-read-refused")?;
+        let mut rows = Vec::with_capacity(decoded.notes.len());
+        for note in decoded.notes {
+            checked()?;
+            rows.push((
+                note.channel == 9,
+                note.pitch,
+                note.start_tick,
+                note.end_tick,
+                note.velocity,
+            ));
+        }
+        rows.sort_unstable();
+        Ok((decoded.ppq, decoded.duration_ticks, rows))
+    };
+    if identity(baseline)? != identity(&result)? {
+        return Err("serialized-interval-change");
+    }
+    checked()?;
+    eprintln!(
+        r#"{{"frozen_program_projection":"v1","accepted":true,"reason":null,"changed":{changed},"restored_releases":{restored}}}"#
+    );
+    Ok(result)
+}
+
 pub struct Study {
     pub partition_replay: Vec<ReplayResult>,
     pub song: Stitched,
@@ -697,6 +774,59 @@ mod tests {
             name: None,
             notes,
         }
+    }
+
+    #[test]
+    fn frozen_replay_changes_only_unambiguous_programs_and_refuses_wire_drift() {
+        let stop = AtomicBool::new(false);
+        let event = |program, on, off, pitch, velocity| Event {
+            note: Note {
+                start: on,
+                end: off,
+                pitch,
+                velocity,
+            },
+            program,
+            drum: false,
+            name: None,
+        };
+        let song = |notes| Stitched {
+            notes,
+            duration: 4.,
+            duplicates: 0,
+            continuations: 0,
+        };
+        let baseline = song(vec![
+            event(40, 0.1, 0.5, 60, 70),
+            event(42, 1.0, 1.4, 64, 90),
+        ]);
+        let candidate = song(vec![
+            event(41, 0.1, 0.8, 60, 70),
+            event(42, 1.0, 1.4, 64, 90),
+        ]);
+        let result = freeze_replay_labels(&baseline, &candidate, &stop).unwrap();
+        assert_eq!(result.notes[0].program, 41);
+        assert_eq!(result.notes[0].note, baseline.notes[0].note);
+        assert_eq!(result.notes[1], baseline.notes[1]);
+        let missing = song(vec![event(41, 0.1, 0.8, 60, 70)]);
+        assert!(freeze_replay_labels(&baseline, &missing, &stop).is_err());
+        let ambiguous = song(vec![candidate.notes[0].clone(), candidate.notes[0].clone()]);
+        assert!(freeze_replay_labels(&baseline, &ambiguous, &stop).is_err());
+
+        let baseline = song(vec![
+            event(40, 0.1, 2., 60, 70),
+            event(42, 1.0, 1.4, 60, 90),
+        ]);
+        let candidate = song(vec![
+            event(41, 0.1, 2., 60, 70),
+            event(41, 1.0, 1.4, 60, 90),
+        ]);
+        assert_eq!(
+            freeze_replay_labels(&baseline, &candidate, &stop).unwrap_err(),
+            "serialized-interval-change"
+        );
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(freeze_replay_labels(&baseline, &candidate, &stop).is_err());
     }
 
     #[test]

@@ -139,7 +139,7 @@ def run(args):
     diagnostics=[json.loads(line) for line in lines if line.startswith("{")]
     replay=[r for r in diagnostics if r.get("partition_replay")=="shared-predictions-v2"]
     require([r["min_notes"] for r in replay]==[1,8,16,24,30]
-            and replay[-1]["policy"]=="tracklet-head-split-v2","Wrong explicit replay policy")
+            and replay[-1]["policy"]=="tracklet-head-frozen-v3","Wrong explicit replay policy")
     candidate=replay[-1]
     hexdata=candidate["midi_hex"]
     require(type(hexdata) is str and 0<len(hexdata)<=1024*1024 and len(hexdata)%2==0
@@ -157,8 +157,21 @@ def run(args):
             and 0<=r["split_rows"]<=r["rows"]
             and (r["after"]>r["before"])==(r["accepted"]>0) for r in split),
             "Incomplete or invalid candidate activation counters")
+    frozen=[r for r in diagnostics if r.get("frozen_program_projection")=="v1"]
+    require(len(frozen)==1 and set(frozen[0])=={"frozen_program_projection","accepted","reason","changed","restored_releases"}
+            and type(frozen[0]["accepted"]) is bool and 0<=frozen[0]["changed"]<=len(actual)
+            and 0<=frozen[0]["restored_releases"]<=len(actual),"Missing exact frozen projection receipt")
+    projection=frozen[0]
     metrics=compare(case,actual,after,ref["notes"])
-    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v2",track=track,case=name,
+    require(metrics["identity_exact"] and metrics["drums_exact"],"Frozen projection changed serialized note identity")
+    if not projection["accepted"]:
+        require(out.read_bytes()==midi.read_bytes() and not metrics["changed"]
+                and projection["changed"]==projection["restored_releases"]==0
+                and isinstance(projection["reason"],str),"Refusal did not preserve exact baseline")
+    else:
+        require(projection["reason"] is None,"Accepted projection has a refusal")
+    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v3",track=track,case=name,
+                frozen_projection=projection,
                 source_sha256=case["source_sha256"],host_sha256=ev.digest(args.host),
                 model_lock=ev.LOCK,original_midi_sha256=ev.digest(old),
                 baseline_midi_sha256=ev.digest(midi),candidate_midi_sha256=ev.digest(out),

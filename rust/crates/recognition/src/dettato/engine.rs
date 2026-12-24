@@ -314,6 +314,26 @@ impl Engine {
         if let Some(contexts) = capture.replay {
             study.partition_replay =
                 instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;
+            if split {
+                let variant = study.partition_replay.last_mut().ok_or(INVALID)?;
+                if variant.min_notes != 30 {
+                    return Err(INVALID.into());
+                }
+                variant.song = match instrument_study::freeze_replay_labels(
+                    &result.song,
+                    &variant.song,
+                    stop,
+                ) {
+                    Ok(frozen) => frozen,
+                    Err(reason) => {
+                        check(stop)?;
+                        eprintln!(
+                            r#"{{"frozen_program_projection":"v1","accepted":false,"reason":"{reason}","changed":0,"restored_releases":0}}"#
+                        );
+                        result.song.clone()
+                    }
+                };
+            }
         }
         Ok((result, study))
     }
