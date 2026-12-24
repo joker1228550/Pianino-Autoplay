@@ -475,7 +475,8 @@ mod tests {
                 .commit_candidate(&candidate, expected.as_deref())
                 .unwrap();
         }
-        fs::write(ready, b"owned-stage-ready").unwrap();
+        fs::write(ready.with_extension("tmp"), b"owned-stage-ready").unwrap();
+        fs::rename(ready.with_extension("tmp"), ready).unwrap();
         loop {
             // Parent forcibly terminates this process while its native
             // lease and transaction stage are still owned.
