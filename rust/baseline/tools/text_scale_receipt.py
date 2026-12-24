@@ -107,7 +107,8 @@ def geometry(nodes, page, percent):
                 "text-scale Home actions missing")
     elif page == "studio":
         require(all("studio." + key in nodes for key in
-                    ("play", "pause", "stop", "volume", "source", "controls", "open", "hud", "music", "versions", "new")),
+                    ("play", "pause", "stop", "volume", "source", "controls", "open", "hud", "music", "versions", "new",
+                     "game", "performance", "assist")),
                 "text-scale Studio actions missing")
         require(nodes["studio.play"]["enabled"] and not nodes["studio.pause"]["enabled"]
                 and not nodes["studio.stop"]["enabled"], "text-scale idle transport")
@@ -141,11 +142,20 @@ def visible_action_label(key, node):
     if key in symbols:
         require(name in symbols[key], "text-scale compact semantic name differs: " + key)
         return symbols[key][name]
-    if key == "studio.game":
-        require(name == "Игра и акапелла", "text-scale game semantic name differs")
-        # This proof's fixed 880px logical client uses the compact caption.
-        return "Игра / вокал"
-    return {"studio.source": "Ноты", "studio.new": "+ Новая партия"}.get(key, name)
+    # The compact captions and accessible names are intentionally distinct.
+    # Require the current explicit actions rather than accepting any text.
+    navigation = {
+        "studio.game": ("Адаптация Majestic", "Адаптация"),
+        "studio.new": ("Новая партия", "+ Новая"),
+        "studio.source": ("Разбор нот", "Ноты"),
+        "studio.performance": ("Majestic / MP3", "Majestic / MP3"),
+        "studio.assist": ("Assist (ПК)", "Assist (ПК)"),
+    }
+    if key in navigation:
+        semantic, caption = navigation[key]
+        require(name == semantic, "text-scale Studio semantic name differs: " + key)
+        return caption
+    return name
 
 
 def glyph_contract(raw, nodes, page, percent):
@@ -187,11 +197,12 @@ def glyph_contract(raw, nodes, page, percent):
                 "text-scale main action would be ellipsized: " + key)
         actions[key] = dict(text=name, font=row["font"], natural=row["natural"],
                             available=row["position"][2], bounds=[x,y,w,h])
-    require(len(actions) >= {"home": 7, "studio": 10, "source": 10}[page],
+    require(len(actions) >= {"home": 7, "studio": 13, "source": 10}[page],
             "text-scale essential action coverage")
     if page == "studio":
         require(all("studio." + key in actions for key in
-                    ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new")),
+                    ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new",
+                     "game", "performance", "assist")),
                 "text-scale essential Studio action identity")
         compact = {key for key in nodes if key.startswith("studio.compact.")}
         if compact:
@@ -388,18 +399,26 @@ def negative_controls(path,exe,bank,commit):
     results = []
     with tempfile.TemporaryDirectory(prefix="pianino-text-scale-reader-") as directory:
         for case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale",
+                     "missing_performance_label","clipped_assist_label","wrong_adaptation_caption",
                      "overlapping_actions","cancel_created_settings","wrong_owner","wrong_origin"):
             root = Path(directory)/case; root.mkdir()
             for name,raw in files.items(): (root/name).write_bytes(raw)
             report = copy.deepcopy(original)
-            if case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale"):
-                row = report["observations"][5 if case in ("missing_hud_label","clipped_hud_label") else 4]["layout"]
+            studio_cases = ("missing_hud_label","clipped_hud_label","missing_performance_label",
+                            "clipped_assist_label","wrong_adaptation_caption")
+            if case in ("clipped_action","wrong_scale",*studio_cases):
+                row = report["observations"][5 if case in studio_cases else 4]["layout"]
                 layout = parse_json(files[row["file"]])
                 if case == "wrong_scale": layout["text_scale"] = 110
                 elif case == "missing_hud_label":
                     layout["labels"] = [r for r in layout["labels"] if r["text"] != "HUD"]
+                elif case == "missing_performance_label":
+                    layout["labels"] = [r for r in layout["labels"] if r["text"] != "Majestic / MP3"]
+                elif case == "wrong_adaptation_caption":
+                    next(r for r in layout["labels"] if r["text"] == "Адаптация")["text"] = "Игра / вокал"
                 else:
-                    target = "HUD" if case == "clipped_hud_label" else "Открыть композицию"
+                    target = {"clipped_hud_label":"HUD","clipped_assist_label":"Assist (ПК)"}.get(
+                        case, "Открыть композицию")
                     label = next(r for r in layout["labels"] if r["text"] == target)
                     label["natural"][0] = label["position"][2]+1
                 raw = (json.dumps(layout,ensure_ascii=False)+"\n").encode()
