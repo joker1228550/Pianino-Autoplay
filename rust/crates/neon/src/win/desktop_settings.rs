@@ -121,15 +121,19 @@ impl State {
             .hud_snapshot
             .as_ref()
             .ok_or("Снова откройте настройку HUD, чтобы перечитать профиль перед сохранением.")?;
-        store
-            .save_hud_placement(
+        let result = if self.monitor_draft != expected.monitor {
+            store.save_hud_placement(
                 next,
                 self.monitor_draft.clone(),
                 expected,
                 self.hud_review.as_ref(),
             )
-            .map(|_| ())
-            .map_err(str::to_owned)
+        } else if let Some(review) = self.hud_review.as_ref() {
+            store.save_hud_review(next, expected, Some(review))
+        } else {
+            store.save_hud(next, expected)
+        };
+        result.map(|_| ()).map_err(str::to_owned)
     }
     pub(crate) fn refresh_displays(&mut self, hwnd: Handle) {
         self.displays = layer::displays(unsafe { GetDpiForWindow(hwnd) }.max(96));
