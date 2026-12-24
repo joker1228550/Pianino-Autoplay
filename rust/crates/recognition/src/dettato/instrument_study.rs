@@ -293,7 +293,9 @@ pub(super) fn freeze_replay_labels(
     let mut restored = 0usize;
     for event in result.notes.iter_mut().filter(|n| !n.drum) {
         checked()?;
-        let source = labels.remove(&key(event)).ok_or("missing-or-ambiguous-attack")?;
+        let source = labels
+            .remove(&key(event))
+            .ok_or("missing-or-ambiguous-attack")?;
         changed += usize::from(event.program != source.program);
         restored += usize::from(event.note.end.to_bits() != source.note.end.to_bits());
         event.program = source.program;
@@ -314,7 +316,10 @@ pub(super) fn freeze_replay_labels(
     // This readback is restricted to the bounded experiment.
     let identity = |song: &Stitched| -> Result<_, &'static str> {
         checked()?;
-        let midi = song.midi().map_err(|_| "midi-write-refused")?.ok_or("no-result")?;
+        let midi = song
+            .midi()
+            .map_err(|_| "midi-write-refused")?
+            .ok_or("no-result")?;
         let decoded = pianino_midi::parse(&midi.transcription).map_err(|_| "midi-read-refused")?;
         let mut rows = Vec::with_capacity(decoded.notes.len());
         for note in decoded.notes {
