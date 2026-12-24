@@ -153,22 +153,12 @@ fn same_object(a: &Metadata, b: &Metadata) -> bool {
 }
 
 #[cfg(windows)]
-fn directory_identity(file: &File) -> Result<(u32, u64)> {
-    use std::{ffi::c_void, os::windows::io::AsRawHandle};
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetFileInformationByHandle(file: *mut c_void, info: *mut u32) -> i32;
-    }
-    let mut info = [0u32; 13];
-    // SAFETY: borrowed live handle, complete BY_HANDLE_FILE_INFORMATION.
-    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) } == 0 {
-        return Err(Fault::Io);
-    }
-    let id = (u64::from(info[11]) << 32) | u64::from(info[12]);
-    if id == 0 {
+fn directory_identity(file: &File) -> Result<[u64; 2]> {
+    let id = crate::file_identity::identity(file).map_err(|_| Fault::Io)?;
+    if id[1] == 0 {
         return Err(Fault::Unknown);
     }
-    Ok((info[7], id))
+    Ok(id)
 }
 
 impl DirectoryPin {
