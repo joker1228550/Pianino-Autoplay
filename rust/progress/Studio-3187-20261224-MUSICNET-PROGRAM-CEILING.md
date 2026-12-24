@@ -1,0 +1,3 @@
+# T18: retained rendered-program conditional label ceiling
+
+No rerun of model inference. Read the exact 30 native MIDI outputs and original upstream metrics from 51315339111, including preserved strict 26/30. Bind all 12 artifact IDs/digests, exact frozen plan, pinned original CSV blobs and truth hashes. Recompute original native note/GM metrics, then independently count how much a single label per already-rendered program could correct with fixed pitch/onset matches, including mutually unique subset. This does not establish actual upstream labels, unmerged source group identity, a global classifier fix, or an upper bound on program-aware rematching. No annotations or MIDI written back to product; no thresholds changed. Evidence-only branch.
