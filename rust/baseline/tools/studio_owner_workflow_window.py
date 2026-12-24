@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Real native first-use workflow, isolated music and audio fixtures, no game input."""
 import json
-import math
 from pathlib import Path
 import re
 import struct
 import sys
 import time
 import traceback
-import wave
 from hashlib import sha256
 
 from accessibility_window import Client
@@ -23,7 +21,7 @@ SETUP = ("p09.attach", *MODES, "p09.vocal", "p09.monitor", "p09.refresh",
          "p09.cable-test", "p09.target", "p09.live", "p09.save-track", "p09.save-profile")
 
 class Proof(NativeProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, route):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
         self.output = Path(output).resolve()
         self.output.mkdir(parents=True, exist_ok=False)
@@ -32,7 +30,9 @@ class Proof(NativeProof):
         self.client = None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
-        self.evidence = dict(schema="pianino.owner-workflow.native.v1", commit=commit,
+        require(route in ("assist", "performance"), "unknown owner route")
+        self.route = route
+        self.evidence = dict(schema="pianino.owner-workflow.native.v2", commit=commit, route=route,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
@@ -108,24 +108,27 @@ class Proof(NativeProof):
         song.write_bytes(source)
         # Keep the original wide-range fixture and its refusal in the real
         # workflow; add a second, separately pinned playable MIDI for Assist.
+        unpartitioned_song = music / "Owner unpartitioned.mid"
+        unpartitioned = self.midi.with_name("t10-wide.mid").read_bytes()
+        unpartitioned_song.write_bytes(unpartitioned)
         assist_song = music / "Owner playable.mid"
-        playable = self.midi.with_name("t10-wide.mid").read_bytes()
+        playable = bytes.fromhex(self.midi.with_name("owner-assist-chords.hex").read_text(encoding="ascii"))
         assist_song.write_bytes(playable)
         self.evidence["assist_midi_sha256"] = sha256(playable).hexdigest()
-        index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 43, 2, 0))
+        self.evidence["unpartitioned_midi_sha256"] = sha256(unpartitioned).hexdigest()
+        index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 44, 3, 0))
         for ident, title, path, data in ((41, "Owner etude", song, source),
-                                        (42, "Owner playable", assist_song, playable)):
+                                        (42, "Owner unpartitioned", unpartitioned_song, unpartitioned),
+                                        (43, "Owner playable", assist_song, playable)):
             index.extend(struct.pack("<QB", ident, 0) + sha256(data).digest())
             for value in (title, str(path)):
                 encoded = value.encode("utf-8")
                 index.extend(struct.pack("<I", len(encoded)) + encoded)
         (music / "music.pnlib").write_bytes(index + sha256(index).digest())
-        vocal = work / "Owner vocal.wav"
-        with wave.open(str(vocal), "wb") as wav:
-            wav.setparams((1, 2, 44100, 44100, "NONE", "not compressed"))
-            wav.writeframes(b"".join(struct.pack("<h", int(1200 * math.sin(i*2*math.pi*440/44100)))
-                                     for i in range(44100)))
-        original_vocal = vocal.read_bytes()
+        vocal = work / "Owner vocal.mp3"
+        original_vocal = (self.midi.parent / "p09" / "synthetic.mp3").read_bytes()
+        vocal.write_bytes(original_vocal)
+        self.evidence["vocal_mp3_sha256"] = sha256(original_vocal).hexdigest()
         self.extra_environment = {"PIANINO_P09_VOCAL": str(vocal)}
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.launch(work, profile, song=False)
@@ -142,73 +145,83 @@ class Proof(NativeProof):
         self.check_visible("studio-1280", self.read("wide studio"), STUDIO)
         self.capture("studio-1280.png")
         self.resize()
-        self.invoke("studio.assist", "wide source range refusal")
-        self.until("wide source kept", lambda rows: self.metric(981) == 0
-                   and self.metric(286) == 41
-                   and "вне C2–C7" in rows.get("screen.status", {}).get("name", ""))
-        require(song.read_bytes() == source, "range refusal rewrote MIDI")
-        self.idle("wide source kept")
-        self.capture("assist-range-refusal-880.png")
-        self.invoke("studio.music", "open playlist for playable Assist source")
-        self.until("second library row", lambda rows: "library.song.42" in rows)
-        self.invoke("library.song.42", "open separately pinned playable song")
-        self.until("playable studio", lambda rows: "studio.assist" in rows and self.metric(286) == 42)
-        self.invoke("studio.assist", "enter local Assist from visible button")
-        rows = self.until("assist", lambda rows: self.metric(981) == 1 and "studio.assist" in rows)
-        require(rows["studio.assist"]["name"] == "Выйти из Assist", "local Assist exit missing")
-        self.idle("assist")
-        self.capture("local-assist-880.png")
-        self.invoke("studio.assist", "exit local Assist")
-        self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)
-        require(assist_song.read_bytes() == playable, "Assist rewrote playable source")
-        self.invoke("studio.music", "return to original source")
-        self.until("original library row", lambda rows: "library.song.41" in rows)
-        self.invoke("library.song.41", "original source for Majestic adaptation")
-        self.until("original studio", lambda rows: "studio.performance" in rows and self.metric(286) == 41)
-        self.invoke("studio.game", "separate Majestic adaptation")
-        self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
-        self.idle("adaptation")
-        self.capture("adaptation-880.png")
-        self.key(27)
-        self.until("return after adaptation", lambda rows: "studio.performance" in rows)
-        self.invoke("studio.performance", "direct setup without F9")
-        rows = self.until("setup", lambda rows: self.sound(129) == 0 and all(k in rows for k in SETUP))
-        self.check_visible("setup-880", rows, SETUP)
-        self.idle("setup")
-        self.capture("setup-880.png")
-        self.resize(1280,720)
-        self.check_visible("setup-1280", self.read("wide setup"), SETUP)
-        self.capture("setup-1280.png")
-        self.resize()
-        for mode in (MODES[1], MODES[2], MODES[0], MODES[0]):
-            self.invoke(mode, "explicit mode " + mode)
-            rows = self.until("mode selected", lambda rows: mode in rows and rows[mode]["name"].startswith("✓"))
-            require(sum(rows[k]["name"].startswith("✓") for k in MODES) == 1, "ambiguous mode")
-            self.idle("mode")
-        self.invoke("p09.attach", "attach audio from real GUI action")
-        self.until("vocal analysis", lambda rows: self.sound(130) == 1 and self.sound(131) > 0
-                   and self.sound(140) == 0)
-        self.idle("attachment")
-        self.invoke("p09.save-track")
-        self.invoke("p09.save-profile")
-        self.until("saved", lambda rows: self.sound(138) == self.sound(139) == 0)
-        saved = list(music.rglob("*.pnv"))
-        require(len(saved) == 1, "one persistent vocal binding required")
-        self.retain(saved[0], "saved-vocal.pnv")
-        self.capture("setup-attached-880.png")
-        self.invoke("p09.target", "CI game selection safety")
-        self.until("target refusal", lambda rows: self.sound(142) == 1 and self.sound(153) == 0)
-        self.invoke("p09.cable-test", "CI physical cable test safety")
-        self.until("cable refusal", lambda rows: self.sound(142) == 1 and self.sound(141) == 0)
-        self.idle("physical guards")
-        self.invoke("p09.live", "visible launch")
-        self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
-                   ("p09.target", "p09.arm", "p09.arm-midi", "p09.back")))
-        self.idle("launch")
-        self.capture("launch-880.png")
-        self.invoke("p09.back", "return settings")
-        self.until("settings returned", lambda rows: self.sound(129) == 0)
+        if self.route == "assist":
+            self.invoke("studio.assist", "wide source range refusal")
+            self.until("wide source kept", lambda rows: self.metric(981) == 0
+                       and self.metric(286) == 41
+                       and "вне C2–C7" in rows.get("screen.status", {}).get("name", ""))
+            require(song.read_bytes() == source, "range refusal rewrote MIDI")
+            self.idle("wide source kept")
+            self.capture("assist-range-refusal-880.png")
+            self.invoke("studio.music", "open playlist for playable Assist source")
+            self.until("second library row", lambda rows: "library.song.42" in rows)
+            self.invoke("library.song.42", "open prior split-refusal song")
+            self.until("playable studio", lambda rows: "studio.assist" in rows and self.metric(286) == 42)
+            self.invoke("studio.assist", "unpartitioned source refusal")
+            self.until("unpartitioned source kept", lambda rows: self.metric(981) == 0
+                       and self.metric(286) == 42
+                       and "обе партии" in rows.get("screen.status", {}).get("name", ""))
+            require(unpartitioned_song.read_bytes() == unpartitioned, "split refusal rewrote MIDI")
+            self.idle("unpartitioned source")
+            self.capture("assist-split-refusal-880.png")
+            self.invoke("studio.music", "open validated chord fixture")
+            self.until("third library row", lambda rows: "library.song.43" in rows)
+            self.invoke("library.song.43", "open separately validated chord song")
+            self.until("chord studio", lambda rows: "studio.assist" in rows and self.metric(286) == 43)
+            self.invoke("studio.assist", "enter local Assist from visible button")
+            rows = self.until("assist", lambda rows: self.metric(981) == 1 and "studio.assist" in rows)
+            require(rows["studio.assist"]["name"] == "Выйти из Assist", "local Assist exit missing")
+            self.idle("assist")
+            self.capture("local-assist-880.png")
+            self.invoke("studio.assist", "exit local Assist")
+            self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)
+            require(assist_song.read_bytes() == playable, "Assist rewrote playable source")
+        else:
+            self.invoke("studio.game", "separate Majestic adaptation")
+            self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
+            self.idle("adaptation")
+            self.capture("adaptation-880.png")
+            self.key(27)
+            self.until("return after adaptation", lambda rows: "studio.performance" in rows)
+            self.invoke("studio.performance", "direct setup without F9")
+            rows = self.until("setup", lambda rows: self.sound(129) == 0 and all(k in rows for k in SETUP))
+            self.check_visible("setup-880", rows, SETUP)
+            self.idle("setup")
+            self.capture("setup-880.png")
+            self.resize(1280,720)
+            self.check_visible("setup-1280", self.read("wide setup"), SETUP)
+            self.capture("setup-1280.png")
+            self.resize()
+            for mode in (MODES[1], MODES[2], MODES[0], MODES[0]):
+                self.invoke(mode, "explicit mode " + mode)
+                rows = self.until("mode selected", lambda rows: mode in rows and rows[mode]["name"].startswith("✓"))
+                require(sum(rows[k]["name"].startswith("✓") for k in MODES) == 1, "ambiguous mode")
+                self.idle("mode")
+            self.invoke("p09.attach", "attach audio from real GUI action")
+            self.until("vocal analysis", lambda rows: self.sound(130) == 1 and self.sound(131) > 0
+                       and self.sound(140) == 0)
+            self.idle("attachment")
+            self.invoke("p09.save-track")
+            self.invoke("p09.save-profile")
+            self.until("saved", lambda rows: self.sound(138) == self.sound(139) == 0)
+            saved = list(music.rglob("*.pnv"))
+            require(len(saved) == 1, "one persistent vocal binding required")
+            self.retain(saved[0], "saved-vocal.pnv")
+            self.capture("setup-attached-880.png")
+            self.invoke("p09.target", "CI game selection safety")
+            self.until("target refusal", lambda rows: self.sound(142) == 1 and self.sound(153) == 0)
+            self.invoke("p09.cable-test", "CI physical cable test safety")
+            self.until("cable refusal", lambda rows: self.sound(142) == 1 and self.sound(141) == 0)
+            self.idle("physical guards")
+            self.invoke("p09.live", "visible launch")
+            self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
+                       ("p09.target", "p09.arm", "p09.arm-midi", "p09.back")))
+            self.idle("launch")
+            self.capture("launch-880.png")
+            self.invoke("p09.back", "return settings")
+            self.until("settings returned", lambda rows: self.sound(129) == 0)
         require(song.read_bytes() == source and assist_song.read_bytes() == playable
+                and unpartitioned_song.read_bytes() == unpartitioned
                 and vocal.read_bytes() == original_vocal,
                 "navigation rewrote a source")
         self.client.finish()

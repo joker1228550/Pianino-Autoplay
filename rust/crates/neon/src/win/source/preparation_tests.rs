@@ -90,3 +90,33 @@ fn ordinary_document_preparation_keeps_percussion_and_its_real_rendered_tail() {
     assert!(prepared.practice.is_none());
     assert_eq!(project.bytes(), source);
 }
+
+#[test]
+fn owner_assist_chord_fixture_has_both_fixed_parts_and_preserves_source() {
+    let encoded = include_str!("../../../../../fixtures/owner-assist-chords.hex").trim();
+    let data: Vec<u8> = (0..encoded.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap())
+        .collect();
+    let project = Project::new(&data).unwrap();
+    let prepared = PreparedDocument::with_training(
+        &project,
+        bank(),
+        Tone::Classic,
+        Some(StartupTraining {
+            level: "medium".into(),
+            speed: 100,
+            hints: true,
+            fixed: true,
+            keyboard: keys::Mapping::Virtual,
+            skill: None,
+        }),
+    )
+    .unwrap();
+    let session = &prepared.practice.as_ref().unwrap().session;
+    assert_eq!(session.assigned().len(), 12);
+    assert!(session.fixed_song());
+    assert!(session.assigned().iter().any(|&human| human));
+    assert!(session.assigned().iter().any(|&human| !human));
+    assert_eq!(project.bytes(), data);
+}

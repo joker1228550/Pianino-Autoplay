@@ -301,6 +301,11 @@ pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
             refresh(hwnd, app);
             sync_layer(hwnd, app);
         }
+        Err("Для рекорда нужны партии игрока и сопровождения") => {
+            app.hud_error = Some(
+                "Assist: не удалось выделить обе партии. Выберите или отредактируйте MIDI.".into(),
+            );
+        }
         Err(error) => app.hud_error = Some(error.into()),
     }
     invalidate(hwnd);

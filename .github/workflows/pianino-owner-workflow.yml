@@ -10,6 +10,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [assist, performance]
     runs-on: windows-2022
     timeout-minutes: 25
     env:
@@ -46,13 +50,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Loader failed' }
           python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
-          python -B rust/baseline/tools/studio_owner_workflow_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/owner-nav" $env:GITHUB_SHA
+          python -B rust/baseline/tools/studio_owner_workflow_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/owner-nav" $env:GITHUB_SHA "${{ matrix.route }}"
           if ($LASTEXITCODE -ne 0) { throw 'Actual first-use route failed' }
       - name: Retain actual screenshots and invocation receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-owner-workflow-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pianino-owner-workflow-${{ matrix.route }}-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 14
           path: |

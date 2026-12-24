@@ -265,7 +265,7 @@ function Test-P09Isolated {
         Wait-PianinoState Ready 'P09 isolated startup'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-P09Metric 'P09 library opened' 190 1 -Library
         $window.ClickSync(108,94)
         Wait-P09Metric 'P09 one imported score' 191 1 -Library
@@ -303,7 +303,7 @@ function Test-P09Isolated {
         Wait-PianinoState Ready 'P09 restart'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-P09Metric 'P09 restart library opened' 190 1 -Library
         Wait-P09Metric 'P09 restart same indexed score' 191 1 -Library
         $window.ClickSync(230,170)
@@ -468,7 +468,7 @@ function Test-P09Isolated {
         Wait-P09Metric 'P09 settings shortcut restored' 122 0x78 -Library -Index 66
         Wait-P09Metric 'P09 calibration shortcut restored' 122 0x79 -Library -Index 67
         Wait-P09Metric 'P09 performance shortcut restored' 122 0x7a -Library -Index 68
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-P09Metric 'P09 shortcut restart library opened' 190 1 -Library
         Wait-P09Metric 'P09 shortcut restart same score' 191 1 -Library
         $window.ClickSync(230,170)
