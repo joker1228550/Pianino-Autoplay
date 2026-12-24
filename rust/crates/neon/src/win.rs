@@ -860,7 +860,9 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         return;
     };
     // A missing display falls back to the owner without changing its saved ID.
-    let (area, target_dpi) = app.desktop.display(app.placement.editing())
+    let (area, target_dpi) = app
+        .desktop
+        .display(app.placement.editing())
         .map_or((owner_area, dpi), |d| (d.work, d.dpi));
     let Some(bounds) = options.bounds(area, target_dpi, whites) else {
         app.layer.hide();
@@ -876,8 +878,13 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         if unsafe { GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut origin) != 0 }
         {
             let layout = app_layout(hwnd, app);
-            if bounds[0] < origin[0] + rect.r && bounds[0] + bounds[2] > origin[0] && bounds[1] + bounds[3] > origin[1] {
-                toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some()) - bounds[1]).clamp(0, bounds[3]);
+            if bounds[0] < origin[0] + rect.r
+                && bounds[0] + bounds[2] > origin[0]
+                && bounds[1] + bounds[3] > origin[1]
+            {
+                toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some())
+                    - bounds[1])
+                    .clamp(0, bounds[3]);
             }
         }
     }

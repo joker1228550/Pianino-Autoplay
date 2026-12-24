@@ -59,7 +59,13 @@ impl Display {
     }
     pub(crate) fn label(&self) -> String {
         let name = self.device.rsplit('\\').next().unwrap_or(&self.device);
-        format!("{} · {}×{} · {}%", name, self.screen[2], self.screen[3], self.dpi * 100 / 96)
+        format!(
+            "{} · {}×{} · {}%",
+            name,
+            self.screen[2],
+            self.screen[3],
+            self.dpi * 100 / 96
+        )
     }
 }
 
@@ -105,7 +111,12 @@ unsafe extern "system" {
     fn ClientToScreen(hwnd: H, point: *mut [i32; 2]) -> i32;
     fn MonitorFromWindow(hwnd: H, flags: u32) -> H;
     fn GetMonitorInfoW(monitor: H, info: *mut Monitor) -> i32;
-    fn EnumDisplayMonitors(dc: H, clip: *const Rect, callback: extern "system" fn(H, H, *const Rect, isize) -> i32, data: isize) -> i32;
+    fn EnumDisplayMonitors(
+        dc: H,
+        clip: *const Rect,
+        callback: extern "system" fn(H, H, *const Rect, isize) -> i32,
+        data: isize,
+    ) -> i32;
     #[cfg_attr(target_pointer_width = "32", link_name = "GetWindowLongW")]
     fn GetWindowLongPtrW(hwnd: H, index: i32) -> isize;
     #[cfg_attr(target_pointer_width = "32", link_name = "SetWindowLongW")]
@@ -144,7 +155,7 @@ pub(crate) fn displays(fallback_dpi: u32) -> Vec<Display> {
             },
             device: [0; 32],
         };
-        if unsafe { GetMonitorInfoW(monitor, &mut info.base) } == 0 {
+        if unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) } == 0 {
             return 1;
         }
         let len = info.device.iter().position(|&v| v == 0).unwrap_or(32);
@@ -155,18 +166,33 @@ pub(crate) fn displays(fallback_dpi: u32) -> Vec<Display> {
             x
         } else {
             *fallback
-        }.clamp(72, 384);
+        }
+        .clamp(72, 384);
         let screen = area(info.base.screen);
         let work = area(info.base.work);
         if !device.is_empty() && work[2] > 0 && work[3] > 0 {
-            out.push(Display { device, screen, work, dpi });
+            out.push(Display {
+                device,
+                screen,
+                work,
+                dpi,
+            });
         }
         1
     }
     let mut state = (Vec::new(), fallback_dpi);
     // SAFETY: the callback is synchronous and does not retain the state.
-    unsafe { EnumDisplayMonitors(0, null(), visit, (&mut state as *mut (Vec<Display>, u32)) as isize) };
-    state.0.sort_by(|a, b| (a.screen[0], a.screen[1], &a.device).cmp(&(b.screen[0], b.screen[1], &b.device)));
+    unsafe {
+        EnumDisplayMonitors(
+            0,
+            null(),
+            visit,
+            (&mut state as *mut (Vec<Display>, u32)) as isize,
+        )
+    };
+    state.0.sort_by(|a, b| {
+        (a.screen[0], a.screen[1], &a.device).cmp(&(b.screen[0], b.screen[1], &b.device))
+    });
     state.0
 }
 

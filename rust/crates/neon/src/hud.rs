@@ -254,7 +254,8 @@ impl Placement {
         if let Some(legacy) = &mut draft.legacy {
             let cx = ((f64::from(point[0]) - f64::from(x)) / f64::from(w)).clamp(0., 1.);
             let top = ((f64::from(point[1]) - f64::from(y) - f64::from(height) / 2.)
-                / f64::from(h)).clamp(0., 1.);
+                / f64::from(h))
+            .clamp(0., 1.);
             legacy.adjust(0, cx - legacy.value(0));
             legacy.adjust(1, top - legacy.value(1));
         } else {

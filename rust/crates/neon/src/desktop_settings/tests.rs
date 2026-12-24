@@ -321,7 +321,9 @@ fn monitor_and_geometry_publish_together_without_losing_audio_settings() {
             .is_err()
     );
     assert_eq!(store.load().unwrap().monitor, selected);
-    let reset = store.save_hud_placement(next, None, &combined, None).unwrap();
+    let reset = store
+        .save_hud_placement(next, None, &combined, None)
+        .unwrap();
     assert_eq!(reset.monitor, None);
     assert_eq!(
         Settings::decode(&fs::read(&store.path).unwrap()).unwrap(),
