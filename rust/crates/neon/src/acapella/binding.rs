@@ -1003,9 +1003,9 @@ mod tests {
             fs::write(&path, &bytes).unwrap();
             original.push((path, bytes));
             if !truncated
-                && !expected.iter().any(|old| {
-                    old.path == binding.path && old.fingerprint == binding.fingerprint
-                })
+                && !expected
+                    .iter()
+                    .any(|old| old.path == binding.path && old.fingerprint == binding.fingerprint)
             {
                 if expected.len() == MAX_CATALOG_TRACKS {
                     truncated = true;
