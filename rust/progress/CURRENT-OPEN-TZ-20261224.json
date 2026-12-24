@@ -2381,6 +2381,13 @@
       "run": 51534711133,
       "status": "strict 50 FAIL; rejected shutdown candidate isolated",
       "claim": "50 actual cycles; clean process exit 0; raw ZIP CRC verified; median handles 262→274, USER14→15, GDI47→47, private +0.7371%, all 1653 retired providers disconnected/dropped, zero failed disconnects. Independent reader not reached because shell retained -e. Exact failed evidence retained; 1000 cycle separate job continues."
+    },
+    {
+      "area": "T18",
+      "commit": "97b44df7cedf722bc8d669c7706a1e74a1f49270",
+      "run": 51536682950,
+      "status": "all four jobs passed; exact source blobs staged in bacf8a02",
+      "claim": "Cancellation now remains active during final source verification up to 512 MiB. Verified no extra scan after cancellation and no unverified musical result on disappeared cancellation marker; exact native and independent readback passed. Model weights and musical quality criteria unchanged."
     }
   ],
   "active_runs": [
@@ -2566,7 +2573,7 @@
       "commit": "97b44df7cedf722bc8d669c7706a1e74a1f49270",
       "run": 51536682950,
       "scope": "T18 cancellation during final 512 MiB source verification; no duplicate post-cancel scan; inference clock closed; unverified Ready/NoNotes refused",
-      "status": "Linux and Windows queue tests passed; exact native dual output and readback still required",
+      "status": "All four jobs passed: Windows/Linux queue, exact native dual-output focused proof, independent readback. Staged exact source blobs on integration branch; no production promotion.",
       "jobs": [
         {
           "id": 159275531621,
@@ -2589,37 +2596,43 @@
         {
           "id": 159279864236,
           "name": "readback",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
-      ]
+      ],
+      "integration_commit": "bacf8a0298511e02f1e55106a6778cfd2f573dff",
+      "integration_branch": "integration/t18-finalization-20261224"
     },
     {
       "branch": "verification/durable-owner-identity-20261224",
-      "commit": "6bd21579ccb7a6658151ab99efc1700d66b128b1",
-      "run": 51537140667,
+      "commit": "b9babab0c1b8800123d5cd3b3b412ea18951fb5b",
+      "run": 51538251060,
       "scope": "T04/T16/T22/T43 pin actual directory/stage/lease identity; T33 exact UIA query optimization from previously tested source blobs; isolated T34 shutdown candidate; unchanged strict limits",
-      "status": "First candidate 11856da7 passed Linux and failed actual Windows stage rename exclusion with metadata-only handle; corrected to readable no-delete-share handle, format/Linux passed on corrected candidate; Windows native gates required",
+      "status": "Readable directory handle fixed actual Windows rename exclusion; corrected prior run 51537140667 passed 516 lib and 1089 main tests but Clippy rejected duplicate Win32 FFI declaration. Shared file_identity ABI with existing audio diagnostics; rerun pending; no gate weakened.",
       "previous_run": 51535867900,
       "jobs": [
         {
-          "id": 159277015593,
-          "name": "core (windows-2022)",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "id": 159277015972,
+          "id": 159280647615,
           "name": "core (ubuntu-24.04)",
-          "status": "completed",
-          "conclusion": "success"
+          "status": "in_progress",
+          "conclusion": null
         },
         {
-          "id": 159277016093,
+          "id": 159280647906,
+          "name": "core (windows-2022)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 159280647998,
           "name": "format",
           "status": "completed",
           "conclusion": "success"
         }
+      ],
+      "previous_runs": [
+        51535867900,
+        51537140667
       ]
     }
   ],
@@ -2632,8 +2645,8 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Read native dual-output and independent readback of 51536682950; integrate its two verified source files only after exact scope passes.",
-    "Read Windows ownership and native routes of 51537140667; distinguish the guard/selection improvement from T34 unchanged resource gate. If resource screen fails, retain exact guard/native evidence independently and exclude unproven T34 shutdown changes.",
+    "T18 source-only integration bacf8a02 is prepared against unchanged development source. Admit after current integrated M0 and long soak no longer risk cancellation, with current-head check. Do not rerun 51536682950 unnecessarily.",
+    "Read Windows ownership/native/readback jobs of 51538251060; shared file identity ABI fixes Clippy clash found after 1605 Windows tests passed. Keep T34 strict screen and independently proven guards separate.",
     "Read integrated 53b0b6fc M0 51535344424; six ordinary Rust jobs passed on 51535344217. Preserve continuous earlier 66944a2b soak 51529635541 and long Dettato 51498571988, no cancellation or duplicate run.",
     "Continue T18 annotated quality and owner-scoped T34 cause analysis from retained evidence; no threshold relaxation or automatic model promotion.",
     "Final candidate still needs exact private corpus and owner-controlled physical Windows 10/11, MIDI/audio/virtual cable, approved game, Narrator/DPI and eight-hour acceptance; do not publish."
@@ -2905,25 +2918,25 @@
       {
         "id": 159279864236,
         "name": "readback",
-        "status": "in_progress",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "success"
       }
     ],
     "durable_identity": [
       {
-        "id": 159277015593,
-        "name": "core (windows-2022)",
-        "status": "completed",
-        "conclusion": "failure"
-      },
-      {
-        "id": 159277015972,
+        "id": 159280647615,
         "name": "core (ubuntu-24.04)",
-        "status": "completed",
-        "conclusion": "success"
+        "status": "in_progress",
+        "conclusion": null
       },
       {
-        "id": 159277016093,
+        "id": 159280647906,
+        "name": "core (windows-2022)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 159280647998,
         "name": "format",
         "status": "completed",
         "conclusion": "success"
