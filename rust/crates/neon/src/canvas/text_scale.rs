@@ -12,26 +12,31 @@ impl Layout {
     fn appearance_areas(&self) -> Vec<(Action, reflow::Rect)> {
         let left = 48;
         let span = (self.w - 120) / 3;
-        let mut areas: Vec<_> = (0..6).map(|i| {
-            let rect = if i < 3 {
-                reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
-            } else {
-                reflow::Rect::new(
-                    if i == 3 {
-                        48
-                    } else {
-                        self.w - if i == 4 { 344 } else { 192 }
-                    },
-                    self.h - 66,
-                    if i == 3 { 190 } else { 144 },
-                    42,
-                )
-            };
-            (Action::ALL[i], rect)
-        }).collect();
+        let mut areas: Vec<_> = (0..6)
+            .map(|i| {
+                let rect = if i < 3 {
+                    reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
+                } else {
+                    reflow::Rect::new(
+                        if i == 3 {
+                            48
+                        } else {
+                            self.w - if i == 4 { 344 } else { 192 }
+                        },
+                        self.h - 66,
+                        if i == 3 { 190 } else { 144 },
+                        42,
+                    )
+                };
+                (Action::ALL[i], rect)
+            })
+            .collect();
         if self.modern() {
             let motion = Action::MOTION.into_iter().enumerate().map(|(i, action)| {
-                (action, reflow::Rect::new(left + i as i32 * (span + 12), 344, span, 36))
+                (
+                    action,
+                    reflow::Rect::new(left + i as i32 * (span + 12), 344, span, 36),
+                )
             });
             areas.splice(3..3, motion);
         }
@@ -111,17 +116,30 @@ impl Canvas<'_> {
             0,
         );
         if self.layout.modern() {
-            self.label((48, 330, w - 96), "Анимации интерфейса · ограничения Windows действуют всегда", 14, 700, WHITE, 0);
+            self.label(
+                (48, 330, w - 96),
+                "Анимации интерфейса · ограничения Windows действуют всегда",
+                14,
+                700,
+                WHITE,
+                0,
+            );
         } else {
             self.label(
                 (48, 343, w - 96),
                 "Главная, студия и список нот. Шапка, HUD и остальные панели — 100%.",
-                14, 600, MUTED, 0,
+                14,
+                600,
+                MUTED,
+                0,
             );
             self.label(
                 (48, 371, w - 96),
                 "Высокая контрастность следует настройке Windows автоматически.",
-                14, 600, MUTED, 0,
+                14,
+                600,
+                MUTED,
+                0,
             );
         }
         self.label(

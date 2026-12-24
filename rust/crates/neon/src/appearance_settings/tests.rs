@@ -26,7 +26,10 @@ impl Drop for Root {
 #[test]
 fn appearance_store_exact_codec_rejects_future_scale_and_trailing_bytes() {
     for scale in TextScale::ALL {
-        let settings = Settings { text_scale: scale, ..Settings::default() };
+        let settings = Settings {
+            text_scale: scale,
+            ..Settings::default()
+        };
         let bytes = settings.encode();
         assert_eq!(&bytes[..8], b"PNAPPR1\0");
         assert_eq!(bytes[8], scale.percent());
@@ -169,7 +172,11 @@ fn motion_policy_persists_only_after_save_and_preserves_legacy_default_bytes() {
     assert_eq!(MotionPolicy::Off.duration_ms(), 0);
     assert_eq!(MotionPolicy::Minimal.duration_ms(), 90);
     assert_eq!(MotionPolicy::Standard.duration_ms(), 180);
-    for policy in [MotionPolicy::Off, MotionPolicy::Minimal, MotionPolicy::Standard] {
+    for policy in [
+        MotionPolicy::Off,
+        MotionPolicy::Minimal,
+        MotionPolicy::Standard,
+    ] {
         let mut editor = Editor::new(store.clone()).unwrap();
         editor.set_text_scale(TextScale::Large);
         editor.draft.motion = policy;
@@ -177,7 +184,14 @@ fn motion_policy_persists_only_after_save_and_preserves_legacy_default_bytes() {
         assert_eq!(Settings::decode(&value.encode()), Ok(value));
         editor.save(&path).unwrap();
         assert_eq!(store.load().unwrap().settings, value);
-        assert_eq!(value.encode().len(), if policy == MotionPolicy::Standard { 9 } else { 10 });
+        assert_eq!(
+            value.encode().len(),
+            if policy == MotionPolicy::Standard {
+                9
+            } else {
+                10
+            }
+        );
     }
     let prior = fs::read(&path).unwrap();
     let mut draft = Editor::new(store.clone()).unwrap();
