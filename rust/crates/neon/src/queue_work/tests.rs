@@ -183,7 +183,6 @@ fn repeated_panel_close_and_reopen_reuses_one_owner_and_retires_all_old_replies(
     assert_eq!(calls.load(Ordering::Acquire), 2);
 }
 
-
 // A discarded request's captured resources must be destroyed with the
 // owner lock available, even if active work is blocked in an OS read.
 struct CheckDisposal {
@@ -193,7 +192,11 @@ struct CheckDisposal {
 
 impl Drop for CheckDisposal {
     fn drop(&mut self) {
-        let state = self.shared.state.try_lock().expect("disposal held the lane lock");
+        let state = self
+            .shared
+            .state
+            .try_lock()
+            .expect("disposal held the lane lock");
         assert!(state.closed || state.pending.is_some());
         self.drops.fetch_add(1, Ordering::AcqRel);
     }
