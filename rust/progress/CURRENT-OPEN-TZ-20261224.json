@@ -2533,7 +2533,7 @@
       "commit": "6dac683ac89384892438088c77a5c5e121be2818",
       "run": 51534711133,
       "scope": "same exact c602 binary, independent original receipt + missing virtual/P09 native route and strict 50/1000 cycles; no recompile",
-      "status": "VP/P09 SUCCESS; strict short FAIL; steady pending",
+      "status": "VP/P09 SUCCESS; strict 50 and 1000 FAIL; T34 shutdown changes remain excluded",
       "jobs": [
         {
           "id": 159269122546,
@@ -2566,7 +2566,7 @@
   ],
   "next_actions": [
     "Read continuous current-soak and independent readback on 51529635541; retain exact 6694 artifact, already completed M0/100 lessons/native update do not repeat.",
-    "Read 51535344217 and 51535344424 normal integrated source checks for 53b0b6fc; preserve separate T34 short refusal and read steady 51534711133. Do not integrate rejected shutdown candidate or relax resource predicate.",
+    "Read 51535344217 and 51535344424 for integrated catalog source; both retained T34 gates now failed. Use the retained raw evidence for exact independent recomputation, do not repeat identical cycles. New T34 source candidate requires a concrete ownership remedy, not another global final shutdown.",
     "Continue T18 from actual original-weight mismatch evidence and long run; retain strict gates and no production regression.",
     "Advance hardware-ready owner acceptance with one exact candidate only after software gates pass."
   ],
@@ -2747,5 +2747,58 @@
       "status": "completed",
       "conclusion": "success"
     }
-  ]
+  ],
+  "t34_retained": {
+    "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
+    "exe_sha256": "b5951d553694b9c0293e440d35c17ddd9807da6d01fd825abd9a0f67522220af",
+    "run": 51534711133,
+    "short": {
+      "cycles": 50,
+      "artifact_id": 17747415635,
+      "archive_sha256": "a092449bf88c5cb75eb6d876fbfb38ec23314b4021c02e8291ba38d0cf22e976",
+      "private_growth": 0.007370814710264252,
+      "handles": [
+        262,
+        274
+      ],
+      "gdi": [
+        47,
+        47
+      ],
+      "user": [
+        14,
+        15
+      ],
+      "retired_disconnected_dropped": 1653,
+      "disconnect_failures": 0,
+      "exit": 0,
+      "passed": false
+    },
+    "steady": {
+      "cycles": 1000,
+      "artifact_id": 17747770887,
+      "archive_sha256": "4a463eaf5b20055f959df1da02c6558aebc4bbfa38a92e6b841b722bf18f9842",
+      "private_growth": 0.07349596046748764,
+      "handles": [
+        263,
+        274
+      ],
+      "gdi": [
+        47,
+        47
+      ],
+      "user": [
+        14,
+        15
+      ],
+      "retired_disconnected_dropped": 33003,
+      "disconnect_failures": 0,
+      "exit": 0,
+      "passed": false
+    },
+    "raw_zip_crc_verified": true,
+    "independent_reader_executed": false,
+    "reader_not_executed_reason": "Actions shell default -e remained enabled, exits immediately after strict native failure. Do not repeat the native screen for readback; use retained exact inputs. No weakened acceptance.",
+    "disposition": "Final shutdown correction does not resolve per-cycle resource growth; not integrated. Preserve independent T16 source. Investigate actual OS/COM handle lifetime using prior retained evidence, not another identical 50/1000 run."
+  }
 }
