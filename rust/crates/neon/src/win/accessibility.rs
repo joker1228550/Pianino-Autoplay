@@ -734,21 +734,39 @@ fn focus_rail(hwnd: Handle, app: &mut App, backward: bool) -> bool {
         let owner = slot.borrow();
         let runtime = owner.as_ref()?;
         let state = runtime.bridge.lock();
-        let pages: Vec<_> = workspace::Page::ALL.into_iter()
-            .filter_map(|page| state.scene.nodes.iter().find(|n| n.id == page.id()
-                && n.enabled && n.focusable && !n.offscreen))
+        let pages: Vec<_> = workspace::Page::ALL
+            .into_iter()
+            .filter_map(|page| {
+                state
+                    .scene
+                    .nodes
+                    .iter()
+                    .find(|n| n.id == page.id() && n.enabled && n.focusable && !n.offscreen)
+            })
             .collect();
         if pages.is_empty() {
             return None;
         }
-        let old = runtime.focus.as_ref().and_then(|f| pages.iter().position(|n| n.id == f.id));
-        let i = old.map_or(if backward { pages.len()-1 } else { 0 },
-            |i| (i + if backward { pages.len()-1 } else { 1 }) % pages.len());
+        let old = runtime
+            .focus
+            .as_ref()
+            .and_then(|f| pages.iter().position(|n| n.id == f.id));
+        let i = old.map_or(if backward { pages.len() - 1 } else { 0 }, |i| {
+            (i + if backward { pages.len() - 1 } else { 1 }) % pages.len()
+        });
         state.ticket(&pages[i].id)
     });
-    ticket.is_some_and(|ticket| execute_request(hwnd, app, Request {
-        ticket, operation: actions::Operation::Focus, announced: true,
-    }) >= 0)
+    ticket.is_some_and(|ticket| {
+        execute_request(
+            hwnd,
+            app,
+            Request {
+                ticket,
+                operation: actions::Operation::Focus,
+                announced: true,
+            },
+        ) >= 0
+    })
 }
 
 pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
@@ -759,7 +777,9 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
             }
         }
     });
-    if msg == 0x100 && wp == 9 && lp & (1 << 30) == 0
+    if msg == 0x100
+        && wp == 9
+        && lp & (1 << 30) == 0
         && unsafe { GetKeyState(17) < 0 && GetKeyState(18) >= 0 }
         && focus_rail(hwnd, app, unsafe { GetKeyState(16) < 0 })
     {

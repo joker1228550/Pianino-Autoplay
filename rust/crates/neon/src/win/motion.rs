@@ -168,7 +168,12 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i
     track(hwnd, &mut app.motion, target);
 }
 
-pub(super) fn rail_pointer(hwnd: Handle, app: &mut App, page: Option<workspace::Page>, in_rail: bool) {
+pub(super) fn rail_pointer(
+    hwnd: Handle,
+    app: &mut App,
+    page: Option<workspace::Page>,
+    in_rail: bool,
+) {
     if in_rail {
         track(hwnd, &mut app.motion, page.map(|p| TRANSPORT + p.index()));
     } else if app.motion.target.is_some_and(|i| i >= TRANSPORT) {
@@ -257,5 +262,4 @@ mod tests {
         assert_eq!(h.value(0), 100);
         assert!(h.started.is_none());
     }
-
 }

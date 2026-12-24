@@ -654,14 +654,23 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
     let captured = unsafe { GetCapture() } == hwnd;
     let in_rail = local[0] >= 0 && local[0] < side && !captured;
     if msg == 0x200 || in_rail && msg == 0x201 {
-        let page = in_rail.then(|| {
-            let rail = layout.sidebar_layout();
-            let (x, y) = rail.logical_point(local[0], local[1]);
-            (8..180).contains(&x).then(|| Page::ALL.into_iter()
-                .find(|p| (p.y()..p.y() + 42).contains(&y))).flatten()
-        }).flatten();
+        let page = in_rail
+            .then(|| {
+                let rail = layout.sidebar_layout();
+                let (x, y) = rail.logical_point(local[0], local[1]);
+                (8..180)
+                    .contains(&x)
+                    .then(|| {
+                        Page::ALL
+                            .into_iter()
+                            .find(|p| (p.y()..p.y() + 42).contains(&y))
+                    })
+                    .flatten()
+            })
+            .flatten();
         if msg == 0x200 {
-            motion::rail_pointer(hwnd, app, page.filter(|&p| can_route(app, p)), in_rail);
+            let target = page.filter(|&p| can_route(app, p));
+            motion::rail_pointer(hwnd, app, target, in_rail);
         } else if let Some(page) = page {
             accessibility::product_focus();
             navigate(hwnd, app, page);
