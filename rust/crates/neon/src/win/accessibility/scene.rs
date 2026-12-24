@@ -172,6 +172,16 @@ impl Builder<'_> {
             self.compact();
             return;
         }
+        if self.layout.modern() {
+            let mut cover = Node::new(
+                "studio.cover",
+                "Обложка композиции",
+                Role::Text,
+                self.layout.accessible_studio_cover(),
+            );
+            cover.help = music::covers::studio::description(self.app).into();
+            self.add(cover, None);
+        }
         let mut sound = Node::button(
             "studio.sound",
             "Звучание",

@@ -238,6 +238,7 @@ pub struct App {
     pub history: versions::History,
     pub music: Option<music::Panel>,
     cover_lane: music::covers::CoverLane,
+    studio_cover: music::covers::studio::State,
     pub quick_music: music::quick::State,
     pub(crate) music_link: Option<(crate::library::Id, [u8; 32])>,
     last_import: Option<crate::bundle::Summary>,
@@ -554,6 +555,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             history: versions::History::new(ci),
             music: None,
             cover_lane: music::covers::CoverLane::default(),
+            studio_cover: music::covers::studio::State::default(),
             quick_music: music::quick::State::new(ci),
             music_link: None,
             last_import: None,
@@ -2175,11 +2177,17 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
-        let octave_changed = !matches!(
+        let metadata_changed = if matches!(
             msg,
             0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x10 | 0x8152 | 0x8153 | 0x8158 | 0x317 | 0x318
-        ) && music::quick::octaves::sync(hwnd, app);
-        accessible_frame = Some(if octave_changed {
+        ) {
+            false
+        } else {
+            let octave_changed = music::quick::octaves::sync(hwnd, app);
+            let cover_changed = music::covers::studio::sync(hwnd, app);
+            octave_changed || cover_changed
+        };
+        accessible_frame = Some(if metadata_changed {
             accessibility::capture_after_mutation(hwnd, app)
         } else {
             accessibility::capture_dispatch(hwnd, app, msg, wp)

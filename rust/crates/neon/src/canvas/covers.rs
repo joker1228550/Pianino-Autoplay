@@ -14,6 +14,11 @@ mod online;
 
 type Control = (Button, i32, i32, i32, &'static str);
 impl Layout {
+    pub(crate) fn accessible_studio_cover(&self) -> crate::accessibility::Bounds {
+        let y = if self.h < 680 { 106 } else { 117 };
+        self.accessible_rect(36, y - 28, 57, 57)
+    }
+
     pub fn cover_region(&self, row: usize) -> Rect {
         let top = 150 + 40 * row as i32;
         Rect {
@@ -64,7 +69,7 @@ fn blend(p: [u32; 4], fx: f32, fy: f32, bg: u32) -> u32 {
 }
 
 impl Canvas<'_> {
-    fn cover_picture(&mut self, x: i32, y: i32, side: i32, image: Option<&Image>) {
+    pub(super) fn cover_picture(&mut self, x: i32, y: i32, side: i32, image: Option<&Image>) {
         self.round(x, y, side, side, 7, 0x202443);
         let Some(image) = image else {
             let r = (side / 10).max(3);

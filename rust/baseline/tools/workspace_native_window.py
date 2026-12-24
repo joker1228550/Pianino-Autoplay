@@ -14,6 +14,7 @@ from accessibility_fixture import files as library_fixture
 from accessibility_window import Client
 from desktop_settings_window import Proof as NativeProof
 from browser_window import Win32
+from browser_receipt import png_bytes
 from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
@@ -161,14 +162,45 @@ class Proof(NativeProof):
         self.extra_environment.pop("PIANINO_DROP_DIR")
         self.extra_environment.pop("PIANINO_MIDI_IMPORT_PROFILE")
 
+    def cover_pixels(self, tree, expected, label):
+        self.capture(label + ".png")
+        root = tree["pianino.studio"]["bounds"]
+        x, y, width, height = tree["studio.cover"]["bounds"]
+        cx = int(x - root[0] + width / 2)
+        cy = int(y - root[1] + height / 2)
+        frame = (self.work / "direct.bgra").read_bytes()
+        require(0 <= cx < self.size[0] and 0 <= cy < self.size[1],
+                "cover sample is outside actual client")
+        at = (cy * self.size[0] + cx) * 4
+        rgb = tuple(frame[at:at+3][::-1])
+        if expected is None:
+            require(rgb != (229, 78, 45), "previous song cover leaked into hidden cover")
+        else:
+            require(all(abs(a-b) <= 2 for a, b in zip(rgb, expected)),
+                    "actual cover pixels do not match the saved PNG: " + str(rgb))
+        self.evidence.setdefault("cover_pixels", []).append(dict(step=label, rgb=rgb))
+
     def run(self, work):
         self.client = Client(self.output, self.evidence, startup_timeout=45)
         self.clean_import(work / "clean")
         self.octave_import(work / "octave")
-        for relative, data in library_fixture(workspace=True).items():
+        fixtures = library_fixture(workspace=True)
+        for relative, data in fixtures.items():
             path = work / "Music" / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
+        songs = [data for relative, data in fixtures.items() if relative.endswith(".mid")]
+        cover_dir = work / "Music/pn-covers"
+        cover_dir.mkdir()
+        covers = {}
+        for ident, mode in ((1, 1), (2, 2)):
+            digest = sha256(songs[ident-1]).digest()
+            body = b"PNCOVER1" + ident.to_bytes(8, "little") + digest + bytes((mode,))
+            if mode == 1:
+                body += png_bytes(32, 32, bytes((229, 78, 45)) * (32 * 32))
+            path = cover_dir / (str(ident) + "-" + digest.hex() + ".pncover")
+            covers[path] = body + sha256(body).digest()
+            path.write_bytes(covers[path])
         index = work / "Music/music.pnlib"
         original = index.read_bytes()
         midi_before = self.midi.read_bytes()
@@ -342,6 +374,19 @@ class Proof(NativeProof):
             "Прокрутка 001" in n.get("pianino.studio", {}).get("help", "") and
             n.get("workspace.assist", {}).get("enabled"))
         require(self.metric(286) == 1, "wrong library source selected")
+        cover = self.snapshot("actual stored cover for the opened song", lambda n:
+            n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
+        self.cover_pixels(cover, (229, 78, 45), "workspace-actual-cover")
+        self.invoke("studio.compact.song.2")
+        hidden = self.snapshot("next song keeps its hidden cover preference", lambda n:
+            self.metric(286) == 2 and
+            n.get("studio.cover", {}).get("help") == "Обложка скрыта")
+        self.cover_pixels(hidden, None, "workspace-hidden-cover")
+        self.invoke("studio.compact.song.1")
+        cover = self.snapshot("return to exact original cover", lambda n:
+            self.metric(286) == 1 and
+            n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
+        self.cover_pixels(cover, (229, 78, 45), "workspace-restored-cover")
         self.invoke("workspace.assist")
         self.snapshot("playable source difficulty options", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("enabled"))
@@ -406,6 +451,8 @@ class Proof(NativeProof):
         self.close()
         require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
                 "navigation modified protected library or MIDI")
+        require(all(path.read_bytes() == raw for path, raw in covers.items()),
+                "Studio cover read modified a saved cover choice")
         self.client.finish()
         self.evidence["passed"] = True
 

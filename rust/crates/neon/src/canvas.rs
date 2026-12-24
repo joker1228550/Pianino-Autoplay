@@ -917,18 +917,27 @@ impl Canvas<'_> {
             }
         }
         let y = if compact { 106 } else { 117 };
-        // Artwork is a stylised waveform, distinct from the measured playhead.
-        self.round(36, y - 28, 57, 57, 14, 0x7565bc);
-        self.wash((37, y - 27, 55, 55), 13, 0x443579, 0x10384f);
-        for (i, length) in [8, 19, 31, 16, 25, 12, 6].into_iter().enumerate() {
-            self.round(
-                48 + 5 * i as i32,
-                y - length / 2,
-                3,
-                length,
-                2,
-                mix(CYAN, PURPLE, i as i32, 6),
+        if self.layout.modern() {
+            self.cover_picture(
+                36,
+                y - 28,
+                57,
+                crate::win::music::covers::studio::image(app),
             );
+        } else {
+            // Legacy artwork is decorative, not a measured waveform.
+            self.round(36, y - 28, 57, 57, 14, 0x7565bc);
+            self.wash((37, y - 27, 55, 55), 13, 0x443579, 0x10384f);
+            for (i, length) in [8, 19, 31, 16, 25, 12, 6].into_iter().enumerate() {
+                self.round(
+                    48 + 5 * i as i32,
+                    y - length / 2,
+                    3,
+                    length,
+                    2,
+                    mix(CYAN, PURPLE, i as i32, 6),
+                );
+            }
         }
         let phase = match app.state {
             Phase::CountIn => ("Вступление", CYAN),

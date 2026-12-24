@@ -1,6 +1,7 @@
 //! One bounded off-thread job for the current page or editor. A new page
 //! invalidates previous replies but never starts a second decoder concurrently.
 pub(crate) mod online;
+pub(crate) mod studio;
 use super::{Panel, codec};
 use crate::{
     bundle::covers::{self as store, Mode, Stored},
