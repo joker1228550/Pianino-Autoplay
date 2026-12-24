@@ -205,7 +205,13 @@ impl Panel {
                 .card
                 .as_ref()
                 .is_some_and(|c| matches!(c.editing, Some(TagAdd | TagRemove | TagReplace)));
-            if field.chars().count() >= if tags { 560 } else { 96 } {
+            if field.chars().count() >= if tags {
+                560
+            } else if self.picker.is_some() {
+                64
+            } else {
+                96
+            } {
                 return;
             }
             field.push(c);
@@ -297,6 +303,52 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
     p.confirm = None;
     p.surrogate = None;
     p.composing = false;
+    p.notice("", false);
+    true
+}
+
+pub(super) fn accessibility_set_stamp(app: &App, action: SetAction) -> Option<String> {
+    app.music.as_ref()?.set_stamp(action)
+}
+
+pub(super) fn accessibility_set_enabled(app: &App, action: SetAction) -> bool {
+    app.music.as_ref().is_some_and(|p| p.set_enabled(action))
+}
+
+pub(super) fn accessibility_set_action(hwnd: Handle, app: &mut App, action: SetAction) {
+    if let Some(p) = &mut app.music
+        && let Err(error) = p.set_action(action)
+    {
+        p.notice(error, true);
+    }
+    invalidate(hwnd);
+}
+
+pub(super) fn accessibility_set_focus(app: &mut App, action: SetAction) {
+    if let Some(picker) = app.music.as_mut().and_then(|p| p.picker.as_mut()) {
+        if let SetAction::Row(index) = action {
+            // Same selection semantics as a direct click; the exact row is
+            // already visible and its destination has been authorized.
+            picker.current = index;
+            picker.revision = picker.revision.wrapping_add(1);
+            picker.deleting = false;
+        }
+        picker.focus = action;
+    }
+}
+
+pub(super) fn accessibility_set_name(app: &mut App, value: &str) -> bool {
+    if value.chars().count() > 64 || value.chars().any(char::is_control) {
+        return false;
+    }
+    let Some(p) = app.music.as_mut().filter(|p| p.set_enabled(SetAction::Name)) else {
+        return false;
+    };
+    let Some(name) = &mut p.name else {
+        return false;
+    };
+    *name = value.into();
+    p.surrogate = None;
     p.notice("", false);
     true
 }

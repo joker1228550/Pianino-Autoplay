@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: [assist, performance, pickers]
+        route: [assist, performance, pickers, collections]
     runs-on: windows-2022
     timeout-minutes: 25
     env:

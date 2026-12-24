@@ -599,6 +599,25 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             music::accessibility_action(hwnd, app, music::Action::Open);
         }
+        (Command::MusicSet { action, stamp }, operation @ (Operation::Invoke | Operation::Value(_))) => {
+            if music::accessibility_set_stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::accessibility_set_enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            match operation {
+                Operation::Value(value) if *action == music::SetAction::Name => {
+                    if !music::accessibility_set_name(app, value) {
+                        return ffi::INVALID_ARGUMENT;
+                    }
+                }
+                Operation::Invoke if *action != music::SetAction::Name => {
+                    music::accessibility_set_action(hwnd, app, *action);
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+        }
         (Command::MusicValue, Operation::Value(value)) => {
             if !music::accessibility_value(app, value) {
                 return ffi::INVALID_ARGUMENT;
@@ -859,6 +878,15 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 return ffi::UNAVAILABLE;
             };
             p.focus = *key;
+        }
+        Command::MusicSet { action, stamp } => {
+            if music::accessibility_set_stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::accessibility_set_enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::accessibility_set_focus(app, *action);
         }
         Command::Song(id) => {
             if !music::accessibility_select(app, *id, 3) {

@@ -1,7 +1,12 @@
 //! The picker changes membership independently of the library selection.
 //! The active filter is the source. The highlighted set is the destination.
 use super::{Action, GetKeyState, Library, Panel};
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetAction {
@@ -9,6 +14,7 @@ pub enum SetAction {
     Create,
     Save,
     Rename,
+    Name,
     Delete,
     Restore,
     Open,
@@ -26,6 +32,8 @@ pub struct Picker {
     pub editing: Option<SetAction>,
     pub deleting: bool,
     pub counts: Vec<usize>,
+    owner: u64,
+    revision: u64,
 }
 
 impl Picker {
@@ -48,10 +56,74 @@ impl Picker {
             editing: None,
             deleting: false,
             counts,
+            owner: NEXT_OWNER.fetch_add(1, Ordering::Relaxed),
+            revision: 0,
         }
     }
 }
 impl Panel {
+    pub(crate) fn set_enabled(&self, action: SetAction) -> bool {
+        let Some(picker) = &self.picker else {
+            return false;
+        };
+        if self.accessibility_writing() || self.busy() || self.composing {
+            return false;
+        }
+        if let Some(editing) = picker.editing {
+            return match action {
+                Back | Name => true,
+                action if action == editing => self.name.as_ref().is_some_and(|s| {
+                    let title = s.trim();
+                    !title.is_empty() && title.chars().count() <= 64
+                }),
+                _ => false,
+            };
+        }
+        let selected = self.lib.sets().get(picker.current);
+        let same = selected.is_some_and(|s| Some(s.id) == self.view.set);
+        let marked = !self.view.marked().is_empty();
+        let shown = !self.view.rows().is_empty();
+        match action {
+            Back | Create => true,
+            Name => false,
+            Row(i) => i < self.lib.sets().len(),
+            Save => shown,
+            Restore => self.lib.can_undo_exclude(),
+            AddMarked => selected.is_some() && !same && marked,
+            AddVisible => selected.is_some() && !same && shown,
+            Move => self.view.set.is_some() && selected.is_some() && !same && marked,
+            Exclude => same && marked,
+            _ => selected.is_some(),
+        }
+    }
+
+    /// Bind contextual operations to this exact collection owner and current
+    /// persisted library, source filter, marks, destination and confirmation.
+    /// Only the save action depends on name bytes; editing the field does not
+    /// invalidate its own Value provider.
+    pub(super) fn set_stamp(&self, action: SetAction) -> Option<String> {
+        let p = self.picker.as_ref()?;
+        let (path, library) = self.lib.view_stamp();
+        let target = self.lib.sets().get(p.current).map(|s| s.id);
+        let draft = (p.editing == Some(action)).then(|| {
+            pianino_midi::project_file::sha256(self.name.as_deref().unwrap_or("").as_bytes())
+        });
+        Some(format!(
+            "{}:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}",
+            p.owner,
+            p.revision,
+            path,
+            library,
+            self.view.set,
+            self.view.selected_digest(),
+            self.view.visible_digest(&self.lib),
+            target,
+            p.editing,
+            p.deleting,
+            draft
+        ))
+    }
+
     pub(super) fn open_sets(&mut self) {
         let index = self
             .lib
@@ -100,7 +172,7 @@ impl Panel {
         if wp == 9 {
             p.deleting = false;
             let buttons: &[_] = if let Some(op) = p.editing {
-                &[op, Back]
+                &[Name, Back, op]
             } else {
                 &[
                     Create,
@@ -129,7 +201,11 @@ impl Panel {
             return None;
         }
         if p.editing.is_some() {
-            return (wp == 13).then_some(p.focus);
+            return (wp == 13).then_some(if p.focus == Name {
+                p.editing.unwrap_or(Back)
+            } else {
+                p.focus
+            });
         }
         Some(match wp {
             13 if matches!(p.focus, Row(_)) => Open,
@@ -147,6 +223,11 @@ impl Panel {
         self.surrogate = None;
         self.notice("", false);
         let picker = self.picker.as_mut().unwrap();
+        if op == Name && picker.editing.is_some() {
+            picker.focus = Name;
+            return Ok(());
+        }
+        picker.revision = picker.revision.wrapping_add(1);
         let confirmed = std::mem::take(&mut picker.deleting);
         let mut index = picker.current;
         let target = self
@@ -157,6 +238,7 @@ impl Panel {
             .ok_or("Сначала выберите подборку.");
         let keep = self.view.selected(&self.lib);
         let note = match op {
+            Name => return Err("Поле названия сейчас недоступно.".into()),
             Back => {
                 self.name = None;
                 if let Some(active) = picker.editing.take() {
@@ -195,7 +277,7 @@ impl Panel {
                 }
                 if picker.editing != Some(op) {
                     picker.editing = Some(op);
-                    picker.focus = op;
+                    picker.focus = Name;
                     self.name = Some(String::new());
                     return Ok(());
                 }

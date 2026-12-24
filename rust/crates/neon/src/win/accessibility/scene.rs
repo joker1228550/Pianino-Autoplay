@@ -51,6 +51,10 @@ pub(super) enum Command {
     },
     Entry(usize),
     Music(music::Action),
+    MusicSet {
+        action: music::SetAction,
+        stamp: String,
+    },
     Song(crate::library::Id),
     MusicValue,
     MusicScroll,
@@ -792,8 +796,56 @@ impl Builder<'_> {
             });
             return;
         }
+        if let Some(picker) = &p.picker {
+            use music::SetAction::*;
+            for (action, bounds, label) in self.layout.accessible_sets(p, picker) {
+                let Some(stamp) = music::accessibility_set_stamp(self.app, action) else {
+                    continue;
+                };
+                let id = if let Row(i) = action {
+                    format!("library.set.row.{}", p.lib.sets()[i].id)
+                } else {
+                    let tail = match action {
+                        Back => "back",
+                        Create => "create",
+                        Save => "save",
+                        Rename => "rename",
+                        Name => "name",
+                        Delete => "delete",
+                        Restore => "restore",
+                        Open => "open",
+                        AddMarked => "add-marked",
+                        AddVisible => "add-visible",
+                        Move => "move",
+                        Exclude => "exclude",
+                        Row(_) => unreachable!(),
+                    };
+                    format!("library.set.{tail}")
+                };
+                let mut n = Node::button(id, label, bounds);
+                n.identity = stamp.clone();
+                n.enabled = p.set_enabled(action);
+                n.focused = picker.focus == action;
+                if action == Name {
+                    n.role = Role::Edit;
+                    n.invoke = false;
+                    n.value = p.name.clone();
+                }
+                if let Row(i) = action {
+                    n.help = if p.view.set == Some(p.lib.sets()[i].id) {
+                        "Открытая подборка".into()
+                    } else if picker.current == i {
+                        "Выбранная подборка".into()
+                    } else {
+                        "Выбрать подборку".into()
+                    };
+                }
+                self.add(n, Some(Command::MusicSet { action, stamp }));
+            }
+            self.status(p.message.clone());
+            return;
+        }
         if p.card.is_some()
-            || p.picker.is_some()
             || p.legacy.is_some()
             || p.art.editor.is_some()
             || p.transfer.is_some()
