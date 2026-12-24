@@ -119,8 +119,40 @@ impl Directory {
 }
 
 struct Lease {
-    _file: File,
+    file: File,
 }
+
+#[cfg(unix)]
+fn flock(file: &File, operation: i32) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    unsafe extern "C" {
+        #[link_name = "flock"]
+        fn native_flock(fd: i32, operation: i32) -> i32;
+    }
+    loop {
+        // SAFETY: the descriptor is borrowed for this one native call.
+        if unsafe { native_flock(file.as_raw_fd(), operation) } == 0 {
+            return Ok(());
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() != std::io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+impl Drop for Lease {
+    fn drop(&mut self) {
+        // On Unix the lock belongs to the open file description. An
+        // unrelated concurrent fork can temporarily retain a copy of that
+        // description even with close-on-exec set. Explicitly unlock the
+        // successfully acquired lease before closing our descriptor.
+        #[cfg(unix)]
+        let _ = flock(&self.file, 8);
+        // Windows retains its exclusive sharing lease until File drops.
+    }
+}
+
 impl Lease {
     fn open(root: &Path, new: bool) -> Result<Self, String> {
         let path = root.join("capture.lock");
@@ -142,27 +174,23 @@ impl Lease {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(0x20000);
         }
-        let mut file = options
+        let file = options
             .open(&path)
             .map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
         #[cfg(unix)]
-        {
-            use std::os::fd::AsRawFd;
-            unsafe extern "C" {
-                fn flock(fd: i32, operation: i32) -> i32;
-            }
-            // SAFETY: flock operates only on this newly retained descriptor.
-            if unsafe { flock(file.as_raw_fd(), 6) } != 0 {
-                return Err("Запись сейчас занята другим владельцем.".into());
-            }
-        }
+        flock(&file, 6).map_err(|_| "Запись сейчас занята другим владельцем.".to_owned())?;
+        // Construct only after successful acquisition, but before any
+        // fallible verification. A failed contender must never unlock.
+        let mut lease = Self { file };
         if new {
-            file.write_all(LOCK)
-                .and_then(|()| file.sync_all())
+            lease
+                .file
+                .write_all(LOCK)
+                .and_then(|()| lease.file.sync_all())
                 .map_err(|_| BAD)?;
         } else {
             let mut bytes = Vec::new();
-            (&mut file)
+            (&mut lease.file)
                 .take(LOCK.len() as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| BAD)?;
@@ -170,7 +198,7 @@ impl Lease {
                 return Err(BAD.into());
             }
         }
-        Ok(Self { _file: file })
+        Ok(lease)
     }
 }
 
@@ -394,11 +422,12 @@ impl Session {
                 format!("PIANINO-AUDIO-STOPPED-1\nstate={reason}\n").as_bytes(),
             )?;
         }
+        // Read back the exact publication while the same lease and directory
+        // ownership are still held. No drop/reopen gap for a second writer.
+        let result = Inspection::load(&self.root)?;
         self.directory.check()?;
         self.parent.check()?;
-        let root = self.root.clone();
-        drop(self);
-        Inspection::open(&root)
+        Ok(result)
     }
 }
 
@@ -720,15 +749,15 @@ impl AnalysisSession {
         verify_capture(root, capture)?;
         dir.check()?;
         dir.create("analysis.receipt", metadata.as_bytes())?;
-        let root = root.clone();
-        drop(self);
-        Inspection::open(&root)
+        let result = Inspection::load(root)?;
+        dir.check()?;
+        Ok(result)
     }
 }
 
 pub fn recover(root: &Path, expected: &str) -> Result<Inspection, String> {
     let dir = Directory::open(root)?;
-    let lease = Lease::open(root, false)?;
+    let _lease = Lease::open(root, false)?;
     let before = Inspection::load(root)?;
     if before.report.fingerprint != expected {
         return Err(BAD.into());
@@ -743,9 +772,9 @@ pub fn recover(root: &Path, expected: &str) -> Result<Inspection, String> {
     } else {
         return Err("Готовой незавершённой публикации нет. Частичные файлы сохранены; новую запись запустите явно.".into());
     }
-    drop(lease);
-    drop(dir);
-    Inspection::open(root)
+    let result = Inspection::load(root)?;
+    dir.check()?;
+    Ok(result)
 }
 
 #[cfg(test)]
