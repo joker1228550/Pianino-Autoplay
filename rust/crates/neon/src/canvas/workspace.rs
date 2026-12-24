@@ -155,7 +155,12 @@ impl Canvas<'_> {
                 MUTED
             };
             self.rail_icon(entry.page, r.x + 7, y + (r.height - 19) / 2, icon);
-            self.smooth_role_round(Role::Accent, (r.right() - 13, y + r.height - 14, 6, 6), 3, color);
+            self.smooth_role_round(
+                Role::Accent,
+                (r.right() - 13, y + r.height - 14, 6, 6),
+                3,
+                color,
+            );
             self.label(
                 (39, y + 13, r.width - 38),
                 entry.page.label(),
@@ -194,6 +199,7 @@ impl Canvas<'_> {
         let (width, height) = (self.layout.width, self.layout.height);
         let color = self.palette.color(Role::Text, color);
         let bounds = [x, y, x + 19, y + 19].map(|v| (v as f32 * scale).round() as i32);
+        let segments = icon_segments(page);
         let pixels = self.bitmap.pixels_mut();
         for py in bounds[1].max(0)..bounds[3].min(height) {
             for px in bounds[0].max(0)..bounds[2].min(width) {
@@ -201,7 +207,7 @@ impl Canvas<'_> {
                     (px as f32 + 0.5) / scale - x as f32,
                     (py as f32 + 0.5) / scale - y as f32,
                 ];
-                let d = icon_segments(page)
+                let d = segments
                     .iter()
                     .map(|line| distance_to_stroke(p, *line))
                     .fold(f32::INFINITY, f32::min);

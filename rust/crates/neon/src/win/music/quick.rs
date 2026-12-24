@@ -15,6 +15,7 @@ pub(crate) enum Command {
     Favorite,
     More,
     Search,
+    ClearSearch,
     Rename,
     Remove,
     Undo,
@@ -313,6 +314,7 @@ impl State {
             Command::Favorite => "В избранное",
             Command::More => "Действия с композицией",
             Command::Search => "Найти композицию",
+            Command::ClearSearch => "Сбросить поиск",
             Command::Rename => "Переименовать",
             Command::Remove if self.wants_remove() => "Подтвердить удаление",
             Command::Remove => "Убрать из списка",
@@ -333,7 +335,7 @@ impl State {
             Command::Favorite if self.selected_song().is_some_and(|s| s.favorite) => "★",
             Command::Favorite => "☆",
             Command::More => "···",
-            Command::Dismiss => "×",
+            Command::Dismiss | Command::ClearSearch => "×",
             _ => self.label(cmd),
         }
     }
@@ -346,6 +348,7 @@ impl State {
             }
             Command::Import | Command::Undo => ready && self.library.is_some(),
             Command::Search | Command::Library | Command::Queue => ready,
+            Command::ClearSearch => ready && !self.query.is_empty(),
             Command::AllSongs | Command::Favorites => ready && self.library.is_some(),
             Command::Performance => ready && self.selected_song().is_some(),
             Command::Row(row) => ready && self.item(row).is_some(),
@@ -539,6 +542,13 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         p.open_editor();
         p.search_before = Some((p.query.clone(), p.selected, p.first));
         p.searching = true;
+        return Ok(());
+    }
+    if cmd == ClearSearch {
+        app.quick_music.query.clear();
+        app.quick_music.first = 0;
+        app.quick_music.filter_rows();
+        app.quick_music.notice("", false);
         return Ok(());
     }
     if cmd == Performance {

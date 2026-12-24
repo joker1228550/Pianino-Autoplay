@@ -374,21 +374,48 @@ fn passive_page_idle(app: &App) -> bool {
         && !notice_bridge::performing(app)
 }
 
-fn can_route(app: &App, page: Page) -> bool {
+#[derive(Clone, Copy)]
+enum RoutePolicy {
+    Blocked,
+    AssistReturn,
+    Ordinary { active: Page, home: bool },
+}
+
+impl RoutePolicy {
+    fn allows(self, page: Page) -> bool {
+        match self {
+            Self::Blocked => false,
+            Self::AssistReturn => page == Page::Studio,
+            Self::Ordinary { active, home } => {
+                page != active
+                    && (!home || !matches!(page, Page::Preview | Page::Training | Page::Overlay))
+            }
+        }
+    }
+}
+
+fn route_policy(app: &App, active: Page) -> RoutePolicy {
     if app.workspace_assist.visiting() {
-        return page == Page::Studio && assist::can_return(app);
+        return if assist::can_return(app) {
+            RoutePolicy::AssistReturn
+        } else {
+            RoutePolicy::Blocked
+        };
     }
     if app.workspace_assist.preparing() || app.workspace_assist.choosing() {
-        return false;
+        return RoutePolicy::Blocked;
     }
-    if page == current(app) {
-        return false;
+    if !(base(app) || catalog_idle(app) || settings_idle(app) || passive_page_idle(app)) {
+        return RoutePolicy::Blocked;
     }
-    let can_leave = base(app) || catalog_idle(app) || settings_idle(app) || passive_page_idle(app);
-    if !can_leave {
-        return false;
+    RoutePolicy::Ordinary {
+        active,
+        home: app.book.is_home(),
     }
-    !app.book.is_home() || !matches!(page, Page::Preview | Page::Training | Page::Overlay)
+}
+
+fn can_route(app: &App, page: Page) -> bool {
+    route_policy(app, current(app)).allows(page)
 }
 
 fn phase(phase: Phase) -> (&'static str, Tone) {
@@ -404,6 +431,7 @@ fn phase(phase: Phase) -> (&'static str, Tone) {
 
 pub(crate) fn entries(app: &App) -> Vec<Entry> {
     let active = current(app);
+    let policy = route_policy(app, active);
     let owner = OWNER.get();
     let catalog_status = |source| {
         app.catalog
@@ -522,7 +550,7 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
                 status,
                 tone,
                 selected: page == active,
-                enabled: can_route(app, page),
+                enabled: policy.allows(page),
             }
         })
         .collect()
@@ -698,6 +726,30 @@ mod tests {
                 assert_eq!(packed as i16 as i32, x);
                 assert_eq!((packed >> 16) as i16, y);
             }
+        }
+    }
+
+    #[test]
+    fn route_snapshot_preserves_home_and_assist_guards() {
+        let home = RoutePolicy::Ordinary {
+            active: Page::Studio,
+            home: true,
+        };
+        let document = RoutePolicy::Ordinary {
+            active: Page::Studio,
+            home: false,
+        };
+        for page in Page::ALL {
+            assert_eq!(document.allows(page), page != Page::Studio);
+            assert_eq!(
+                home.allows(page),
+                !matches!(
+                    page,
+                    Page::Studio | Page::Preview | Page::Training | Page::Overlay
+                )
+            );
+            assert_eq!(RoutePolicy::AssistReturn.allows(page), page == Page::Studio);
+            assert!(!RoutePolicy::Blocked.allows(page));
         }
     }
 

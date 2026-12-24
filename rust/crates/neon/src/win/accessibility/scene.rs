@@ -381,6 +381,7 @@ impl Builder<'_> {
                 C::Favorite => "favorite",
                 C::More => "more",
                 C::Search => "search",
+                C::ClearSearch => "clear-search",
                 C::Rename => "rename",
                 C::Remove => "remove",
                 C::Undo => "undo",

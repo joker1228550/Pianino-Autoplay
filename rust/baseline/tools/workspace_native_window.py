@@ -68,7 +68,60 @@ class Proof(NativeProof):
     def game(self, key):
         return self.ui.message(self.hwnd, 0x8153, key)
 
+    def clean_import(self, work):
+        drop = work / "drop"
+        drop.mkdir(parents=True)
+        valid = drop / "Этюд 🎵.mid"
+        invalid = drop / "Ошибка.mid"
+        original = self.midi.read_bytes()
+        valid.write_bytes(original)
+        invalid.write_bytes(b"not a MIDI file")
+        self.extra_environment["PIANINO_DROP_DIR"] = str(drop)
+        self.extra_environment["PIANINO_PAUSE_LOCAL_LOAD"] = "1"
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.launch(work, profile, song=False)
+        self.resize(880, 520)
+        self.ui.foreground(self.hwnd)
+        self.client.call("bind clean Home", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        self.snapshot("clean Home exposes import", lambda n:
+            self.metric(315) == 1 and n.get("workspace.import", {}).get("enabled"))
+        self.capture("workspace-clean-home.png")
+        self.invoke("workspace.import")
+        self.snapshot("clean import opens", lambda n:
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.ui.message(self.hwnd, 0x8157, 3)
+        self.snapshot("invalid MIDI returns to import", lambda n:
+            self.metric(694) == 1 and self.metric(697) == 3 and
+            self.metric(691) == 0 and self.metric(315) == 1 and
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.capture("workspace-import-error.png")
+        self.ui.message(self.hwnd, 0x8157, 1)
+        self.wait(lambda: self.ui.message(self.hwnd, 0x8152, 691, 1) == 1,
+                  "actual decoder held", 15)
+        self.key(27)
+        self.snapshot("cancelled import returns without publishing", lambda n:
+            self.metric(693) == 1 and self.metric(697) == 2 and
+            self.metric(691) == 0 and self.metric(315) == 1 and
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.ui.message(self.hwnd, 0x8157, 1)
+        self.wait(lambda: self.ui.message(self.hwnd, 0x8152, 691, 1) == 1,
+                  "retry decoder held", 15)
+        self.ui.message(self.hwnd, 0x8152, 690, 1)
+        self.snapshot("retry publishes actual MIDI to Studio", lambda n:
+            self.metric(692) == 1 and self.metric(697) == 1 and
+            self.metric(691) == 0 and self.metric(315) == 0 and
+            n.get("workspace.vocal", {}).get("enabled") and
+            "workspace.import.midi" not in n)
+        self.capture("workspace-import-retry.png")
+        require(valid.read_bytes() == original and invalid.read_bytes() == b"not a MIDI file",
+                "import altered input files")
+        self.close()
+        self.extra_environment.pop("PIANINO_DROP_DIR")
+        self.extra_environment.pop("PIANINO_PAUSE_LOCAL_LOAD")
+
     def run(self, work):
+        self.client = Client(self.output, self.evidence, startup_timeout=45)
+        self.clean_import(work / "clean")
         for relative, data in library_fixture(workspace=True).items():
             path = work / "Music" / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -77,7 +130,6 @@ class Proof(NativeProof):
         original = index.read_bytes()
         midi_before = self.midi.read_bytes()
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
-        self.client = Client(self.output, self.evidence, startup_timeout=45)
         self.launch(work, profile)
         self.resize(1440, 810)
         self.ui.foreground(self.hwnd)
@@ -116,9 +168,15 @@ class Proof(NativeProof):
         require(self.metric(791) == 48, "full fixture library restored")
         self.invoke("studio.compact.search")
         self.snapshot("direct search", lambda n: self.metric(795) == 1)
-        self.key(27)
-        self.snapshot("close search", lambda n:
-            n.get("studio.compact.all", {}).get("enabled"))
+        self.client.call("enter exact search", "set-value",
+                         id="studio.compact.editor.value", text="Прокрутка завершающая")
+        self.invoke("studio.compact.editor.accept")
+        self.snapshot("one real search result", lambda n:
+            self.metric(791) == 1 and n.get("studio.compact.clear-search", {}).get("enabled"))
+        self.invoke("studio.compact.clear-search")
+        self.snapshot("clear query restores all songs", lambda n:
+            self.metric(791) == 48 and
+            n.get("studio.compact.clear-search", {}).get("enabled") is False)
         self.invoke("workspace.music")
         self.snapshot("library section and direct return", lambda n:
             not n["workspace.music"]["enabled"] and n["workspace.studio"]["enabled"])

@@ -76,9 +76,7 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     match action {
         Action::MidiFile => {
             document::request(hwnd, app, None);
-            if !app.loading.active() && base(app) {
-                app.workspace_import = Some(action);
-            }
+            retain_after_request(app, action);
         }
         Action::Files | Action::Folder => {
             music::open(hwnd, app);
@@ -161,11 +159,17 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
         0x233 => {
             app.workspace_import = None;
             document::request(hwnd, app, Some(wp));
-            if !app.loading.active() && base(app) {
-                app.workspace_import = Some(focus);
-            }
+            retain_after_request(app, focus);
             true
         }
         _ => false,
+    }
+}
+
+fn retain_after_request(app: &mut App, action: Action) {
+    if app.loading.active() {
+        app.loading.return_to_workspace_import(action);
+    } else if base(app) {
+        app.workspace_import = Some(action);
     }
 }

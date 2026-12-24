@@ -28,13 +28,21 @@ impl Quick {
             (Command::Import, Rect::new(x + width - 100, y + 30, 28, 24)),
             (Command::Favorite, Rect::new(x + width - 68, y + 30, 28, 24)),
             (Command::More, Rect::new(x + width - 36, y + 30, 27, 24)),
-            (Command::Search, Rect::new(x + 9, y + 57, 72, 24)),
+            (
+                Command::Search,
+                Rect::new(x + 9, y + 57, if filters { 60 } else { 72 }, 24),
+            ),
             (
                 Command::Performance,
-                Rect::new(x + 86, y + 57, width - 95, 24),
+                if filters {
+                    Rect::new(x + 101, y + 57, width - 110, 24)
+                } else {
+                    Rect::new(x + 86, y + 57, width - 95, 24)
+                },
             ),
         ];
         if filters {
+            actions.push((Command::ClearSearch, Rect::new(x + 73, y + 57, 24, 24)));
             let third = (width - 28) / 3;
             actions.extend([
                 (Command::AllSongs, Rect::new(x + 9, y + 85, third, 24)),
@@ -389,8 +397,10 @@ impl Canvas<'_> {
             };
             let row = l.row(i);
             let selected = Some(song.id) == p.selected;
-            let playing = app.music_link.is_some_and(|(id, _)| id == song.id);
-            if selected || playing {
+            let linked = app.music_link.filter(|(id, _)| *id == song.id);
+            let playing = linked.is_some_and(|(_, digest)| digest == song.digest);
+            let older = linked.is_some() && !playing;
+            if selected || linked.is_some() {
                 self.smooth_role_round(
                     Role::Selection,
                     (row.x, row.y, row.width, row.height),
@@ -398,12 +408,18 @@ impl Canvas<'_> {
                     if selected { 0x20364b } else { 0x19283d },
                 );
             }
-            if playing || selected {
+            if linked.is_some() || selected {
                 self.smooth_role_round(
                     Role::Button,
                     (row.x, row.y + 4, 2, row.height - 8),
                     2,
-                    if playing { CYAN } else { PURPLE },
+                    if playing {
+                        CYAN
+                    } else if older {
+                        0xf4bc83
+                    } else {
+                        PURPLE
+                    },
                 );
             }
             self.label(

@@ -89,6 +89,7 @@ struct Pending {
     epoch: u64,
     before: Guard,
     destination: Destination,
+    import_return: Option<crate::win::workspace::import_page::Action>,
 }
 struct Ready {
     snapshot: selection::Snapshot,
@@ -129,6 +130,16 @@ impl Loading {
     }
     pub(crate) fn status(&self) -> Option<&'static str> {
         self.active().then_some(OPENING)
+    }
+    pub(in crate::win) fn return_to_workspace_import(
+        &mut self,
+        action: crate::win::workspace::import_page::Action,
+    ) {
+        if let Some(pending) = self.pending.as_mut()
+            && matches!(pending.destination, Destination::Document)
+        {
+            pending.import_return = Some(action);
+        }
     }
     pub(crate) fn invalidate(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
@@ -355,6 +366,7 @@ fn start(
         epoch: app.loading.epoch,
         before,
         destination,
+        import_return: None,
     });
     app.loading.task = Some(task);
     app.loading.hold = hold;
@@ -396,8 +408,17 @@ fn stop_timer(hwnd: Handle) {
 }
 fn cancel(hwnd: Handle, app: &mut App) {
     if app.loading.active() {
+        let import_return = app.loading.pending.as_ref().and_then(|pending| {
+            (pending.epoch == app.loading.epoch && pending.before.matches(app))
+                .then_some(pending.import_return)
+                .flatten()
+        });
         app.loading.cancelled += 1;
         app.loading.invalidate();
+        if let Some(action) = import_return {
+            app.workspace_import = Some(action);
+            app.hud_error = Some(reader::CANCELLED.into());
+        }
         notice(hwnd, app, app.loading.kind, reader::CANCELLED, false);
         invalidate(hwnd);
     }
@@ -542,6 +563,9 @@ fn tick(hwnd: Handle, app: &mut App) {
         return;
     };
     let kind = pending.destination.kind();
+    let import_return = (pending.epoch == app.loading.epoch && pending.before.matches(app))
+        .then_some(pending.import_return)
+        .flatten();
     match result.and_then(|ready| publish(hwnd, app, pending, ready)) {
         Ok(()) => {
             app.loading.installed += 1;
@@ -550,6 +574,10 @@ fn tick(hwnd: Handle, app: &mut App) {
         Err(error) => {
             app.loading.failed += 1;
             app.loading.terminal = 3;
+            if let Some(action) = import_return {
+                app.workspace_import = Some(action);
+                app.hud_error = Some(error.clone());
+            }
             notice(hwnd, app, kind, error, true);
         }
     }
