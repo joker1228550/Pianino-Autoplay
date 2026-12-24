@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Рабочая точка · 24 декабря 2026 · M0, T16, T18, T23, T34, T43
+
+Единый [реестр незакрытых требований](CURRENT-OPEN-TZ-20261224.json) фиксирует 9 этапов, 42 маршрута, 46 сценариев P09, 65 исторических групп и 20 условий финальной поставки. Состояния полной приёмки не повышены. Рабочий код `66944a2b04e07202f47d2b12a7ba67f70e3d3de4`, [исправление упаковки и интеграция P09](Studio-3187-20261224-RETAINED-PACKAGER-AND-CLOSURE.md); актуальная общая проверка [51529635541](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635541), [Rust 51529635476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635476). Отдельный кандидат T16/T34 `c602e11a7222638eca11ac8b6dfe949f39c4c2db` (ветка verification/catalog-durable-current-20261224), фактические проверки и следующие действия указаны в реестре. Старый T18 [51498571988](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988) не отменён. Не публиковать промежуточный релиз и не менять ключи, stable/main.
+
 ## Интеграция T04/T07/T12/T15/T17/T22 · 24 декабря 2026
 
 [Журнал](Studio-3187-20261224-DURABLE-PROFILE-ADMISSION.md). Exact 71ac3bc6: [51504345441](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51504345441) Windows/Linux SUCCESS, реальные принудительные завершения до/после публикации для трёх независимых хранилищ, восстановление прав записи, сохранение прежних байтов, 10 000 записей / 90 восстановлений и точный повтор. Предыдущая интеграция 00b57a92: M0 [51502837393](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837393), Rust [51502837363](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837363) 6/6, нативный ZIP [51502837352](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51502837352) 2/2 SUCCESS. Строки полной приёмки не повышены.

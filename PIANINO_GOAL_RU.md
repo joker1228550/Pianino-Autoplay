@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · 24 декабря 2026 · M0, T16, T18, T23, T34, T43
+
+Единый [реестр незакрытых требований](rust/progress/CURRENT-OPEN-TZ-20261224.json) фиксирует 9 этапов, 42 маршрута, 46 сценариев P09, 65 исторических групп и 20 условий финальной поставки. Состояния полной приёмки не повышены. Рабочий код `66944a2b04e07202f47d2b12a7ba67f70e3d3de4`, [исправление упаковки и интеграция P09](rust/progress/Studio-3187-20261224-RETAINED-PACKAGER-AND-CLOSURE.md); актуальная общая проверка [51529635541](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635541), [Rust 51529635476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635476). Отдельный кандидат T16/T34 `c602e11a7222638eca11ac8b6dfe949f39c4c2db` (ветка verification/catalog-durable-current-20261224), фактические проверки и следующие действия указаны в реестре. Старый T18 [51498571988](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988) не отменён. Не публиковать промежуточный релиз и не менять ключи, stable/main.
+
 ## Рабочая точка · завершены 113 контекстов и непрерывный программный прогон 21 000 с · 23 декабря 2026
 
 [Журнал фактических результатов и новых кандидатов](rust/progress/Studio-3187-20261223-LONG-RESULTS-AND-NEXT-CANDIDATES.md) — T18 12/12 jobs SUCCESS, 113 реальных вычисленных контекстов, MIDI assembled; uninterrupted/resume/strict musical gates still open. T24 5/5 SUCCESS, 21000.016 s/4200 cycles independent resource screen, not physical eight-hour. Current 27fdf34d full Rust + native M0 PASS. T34 strict actual 50/1000 FAIL; new exact half-tap safe optimization, current A/B internal Update and corrected nested Full reader running. No release or lowered criteria.

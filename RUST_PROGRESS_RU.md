@@ -1,5 +1,9 @@
 # Pianino Studio 3.18.7 · продолжение перехода на Rust
 
+## Рабочая точка · 24 декабря 2026 · M0, T16, T18, T23, T34, T43
+
+Единый [реестр незакрытых требований](rust/progress/CURRENT-OPEN-TZ-20261224.json) фиксирует 9 этапов, 42 маршрута, 46 сценариев P09, 65 исторических групп и 20 условий финальной поставки. Состояния полной приёмки не повышены. Рабочий код `66944a2b04e07202f47d2b12a7ba67f70e3d3de4`, [исправление упаковки и интеграция P09](rust/progress/Studio-3187-20261224-RETAINED-PACKAGER-AND-CLOSURE.md); актуальная общая проверка [51529635541](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635541), [Rust 51529635476](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635476). Отдельный кандидат T16/T34 `c602e11a7222638eca11ac8b6dfe949f39c4c2db` (ветка verification/catalog-durable-current-20261224), фактические проверки и следующие действия указаны в реестре. Старый T18 [51498571988](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988) не отменён. Не публиковать промежуточный релиз и не менять ключи, stable/main.
+
 ## Рабочая точка · библиотека интегрирована, актуальный native Update PASS, новая проверка T34 · 23 декабря 2026
 
 [#58](https://github.com/joker1228550/Pianino-Autoplay/pull/58) exact 871d047b [51320704368](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51320704368) Windows/Linux 2/2 SUCCESS, merged 4ea69b65. Actual five balanced 10000-file pairs, exact reports 8000 checked/2000 invalid skipped/3 groups. Windows reference 563.494500→two workers 341.464800 ms (1.65x; streaming serial 566.448200); Linux 87.935396→48.147565 ms (1.83x; streaming serial 94.350362). 8+8 audit, 4+4 worker, 79+80 bundle test executions, native build/Clippy passed. No full-app or peak-memory improvement claim. Current integrated M0 51322602755 / full matrix 51322602702 pending; focused current bundle 51322602679 SUCCESS. Prior full 51319030215 cancelled by newer merge, not PASS.
