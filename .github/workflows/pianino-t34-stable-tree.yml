@@ -53,7 +53,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
           python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Input binding failed' }
-      - name: Two reversed rounds of unchanged native settings: idle, root bind, tree read
+      - name: 'Two reversed rounds of unchanged native settings: idle, root bind, tree read'
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'uia-stable-tree'
@@ -84,7 +84,7 @@ jobs:
         with:
           name: t34-stable-tree-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/uia-stable-tree/proof/isolation/api-summary.json
+            ${{ runner.temp }}/uia-stable-tree/proof/isolation/stable-summary.json
             ${{ runner.temp }}/uia-stable-tree/proof/isolation/**/stable-api.jsonl
             ${{ runner.temp }}/uia-stable-tree/proof/isolation/**/stable.json
             ${{ runner.temp }}/uia-stable-tree/proof/isolation/**/stable-progress.jsonl
