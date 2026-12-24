@@ -2,7 +2,7 @@ name: Pianino native Workspace first-use proof
 
 on:
   push:
-    branches: ['verification/native-modal-lifecycle-studio-navigation-20261224', 'verification/native-modal-lifecycle-workspace-playlist-20261224', 'verification/native-modal-lifecycle-workspace-integrated-20261224']
+    branches: ['verification/native-modal-lifecycle-studio-navigation-20261224', 'verification/native-modal-lifecycle-workspace-playlist-20261224', 'verification/native-modal-lifecycle-workspace-integrated-20261224', 'verification/native-modal-lifecycle-workspace-rail-20261224']
     paths:
       - '.github/workflows/pianino-workspace-native.yml'
       - 'rust/crates/neon/src/canvas.rs'

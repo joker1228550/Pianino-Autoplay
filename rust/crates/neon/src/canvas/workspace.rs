@@ -1,6 +1,6 @@
 //! Native-resolution sidebar; row rectangles are shared with UIA and clicks.
 use super::*;
-use crate::win::workspace::{self, StudioAction, Tone};
+use crate::win::workspace::{self, Page, StudioAction, Tone};
 use reflow::Rect;
 
 impl Layout {
@@ -88,6 +88,7 @@ impl Canvas<'_> {
         }
         for entry in workspace::entries(app) {
             let y = entry.page.y();
+            let hover = i32::from(app.motion.rail_value(entry.page));
             let color = match entry.tone {
                 Tone::Neutral => MUTED,
                 Tone::Active => CYAN,
@@ -102,11 +103,17 @@ impl Canvas<'_> {
                 }
                 self.smooth_role_round(Role::Accent, (8, y + 7, 3, 28), 2, CYAN);
             } else if entry.enabled {
-                self.smooth_role_round(Role::Button, (8, y, 172, 42), 8, 0x111a2a);
+                self.wash(
+                    (8, y, 172, 42), 8,
+                    mix(0x111a2a, 0x1c3a45, hover, 100),
+                    mix(0x111a2a, 0x292b49, hover, 100),
+                );
             }
-            self.smooth_role_round(Role::Accent, (17, y + 16, 7, 7), 3, color);
+            let icon = if entry.selected { CYAN } else if entry.enabled { WHITE } else { MUTED };
+            self.rail_icon(entry.page, 15, y + 11, icon);
+            self.smooth_role_round(Role::Accent, (167, y + 28, 6, 6), 3, color);
             self.label(
-                (32, y + 13, 143),
+                (39, y + 13, 134),
                 entry.page.label(),
                 13,
                 700,
@@ -117,16 +124,73 @@ impl Canvas<'_> {
                 },
                 0,
             );
-            self.label((32, y + 30, 142), &entry.status, 11, 500, color, 0);
+            self.label((39, y + 30, 124), &entry.status, 11, 500, color, 0);
         }
-        self.label((14, h - 18, w - 28), "NEON WORKSPACE", 10, 600, MUTED, 0);
+        self.label((14, h - 18, w - 28), "Навигация · Ctrl+Tab", 10, 600, MUTED, 0);
+    }
+
+    // Stroke coverage is evaluated directly at the physical pixel centres.
+    // No glyph bitmap, enlarged raster or downloaded icon asset is used.
+    fn rail_icon(&mut self, page: Page, x: i32, y: i32, color: u32) {
+        let scale = self.layout.scale;
+        let (width,height) = (self.layout.width,self.layout.height);
+        let color = self.palette.color(Role::Text, color);
+        let bounds = [x,y,x+19,y+19].map(|v| (v as f32 * scale).round() as i32);
+        let pixels = self.bitmap.pixels_mut();
+        for py in bounds[1].max(0)..bounds[3].min(height) {
+            for px in bounds[0].max(0)..bounds[2].min(width) {
+                let p = [(px as f32 + 0.5)/scale - x as f32,
+                         (py as f32 + 0.5)/scale - y as f32];
+                let d = icon_segments(page).iter().map(|line| distance_to_stroke(p,*line))
+                    .fold(f32::INFINITY,f32::min);
+                let coverage = ((0.9 - d) * scale + 0.5).clamp(0.,1.);
+                let alpha = (coverage * 255.).round() as i32;
+                if alpha != 0 {
+                    let pixel = &mut pixels[(py * width + px) as usize];
+                    *pixel = mix(*pixel,color,alpha,255);
+                }
+            }
+        }
+    }
+}
+
+fn distance_to_stroke([x,y]: [f32;2], [ax,ay,bx,by]: [f32;4]) -> f32 {
+    let (dx,dy) = (bx-ax,by-ay);
+    let length = dx*dx + dy*dy;
+    let t = if length == 0. { 0. } else { ((x-ax)*dx+(y-ay)*dy)/length }.clamp(0.,1.);
+    ((x-ax-t*dx).powi(2)+(y-ay-t*dy).powi(2)).sqrt()
+}
+
+fn icon_segments(page: Page) -> &'static [[f32;4]] {
+    match page {
+        Page::Studio => &[[2.,3.,17.,3.],[17.,3.,17.,15.],[17.,15.,2.,15.],[2.,15.,2.,3.],[7.,3.,7.,15.],[12.,3.,12.,15.]],
+        Page::Music => &[[3.,3.,3.,16.],[7.,3.,7.,16.],[11.,3.,11.,16.],[14.,4.,17.,16.]],
+        Page::Midi => &[[2.,4.,17.,4.],[2.,9.,12.,9.],[2.,14.,8.,14.],[15.,9.,15.,17.],[15.,17.,11.,17.],[15.,9.,18.,10.]],
+        Page::Notes => &[[3.,2.,12.,2.],[12.,2.,16.,6.],[16.,6.,16.,17.],[16.,17.,3.,17.],[3.,17.,3.,2.],[12.,2.,12.,6.],[12.,6.,16.,6.],[6.,9.,13.,9.],[6.,13.,13.,13.]],
+        Page::Import => &[[9.,2.,9.,12.],[5.,8.,9.,12.],[13.,8.,9.,12.],[2.,12.,2.,17.],[2.,17.,17.,17.],[17.,17.,17.,12.]],
+        Page::Recognition => &[[2.,8.,2.,11.],[6.,4.,6.,15.],[10.,2.,10.,17.],[14.,6.,14.,13.],[18.,8.,18.,11.]],
+        Page::Preview => &[[2.,10.,2.,7.],[2.,7.,5.,3.],[5.,3.,13.,3.],[13.,3.,17.,7.],[17.,7.,17.,10.],[2.,10.,5.,10.],[5.,10.,5.,16.],[5.,16.,2.,16.],[2.,16.,2.,10.],[17.,10.,14.,10.],[14.,10.,14.,16.],[14.,16.,17.,16.],[17.,16.,17.,10.]],
+        Page::Training => &[[1.,7.,9.,3.],[9.,3.,18.,7.],[18.,7.,9.,11.],[9.,11.,1.,7.],[4.,9.,4.,14.],[4.,14.,9.,17.],[9.,17.,15.,14.],[15.,14.,15.,9.]],
+        Page::Overlay => &[[2.,3.,17.,3.],[17.,3.,17.,13.],[17.,13.,2.,13.],[2.,13.,2.,3.],[9.,13.,9.,17.],[5.,17.,13.,17.]],
+        Page::Settings => &[[2.,4.,17.,4.],[2.,9.,17.,9.],[2.,14.,17.,14.],[6.,2.,6.,6.],[13.,7.,13.,11.],[8.,12.,8.,16.]],
+        Page::Help => &[[6.,2.,13.,2.],[13.,2.,17.,6.],[17.,6.,17.,13.],[17.,13.,13.,17.],[13.,17.,6.,17.],[6.,17.,2.,13.],[2.,13.,2.,6.],[2.,6.,6.,2.],[9.,8.,9.,13.],[9.,5.,9.,5.]],
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::win::workspace::Page;
+    #[test]
+    fn vector_icons_are_distinct_bounded_and_have_valid_coverage() {
+        for (i,page) in Page::ALL.into_iter().enumerate() {
+            let lines = icon_segments(page);
+            assert!(!lines.is_empty());
+            assert!(lines.iter().flatten().all(|v| (0.0..=19.0).contains(v)));
+            assert!(Page::ALL[i+1..].iter().all(|&p| icon_segments(p) != lines));
+        }
+        assert_eq!(distance_to_stroke([5.,5.],[2.,5.,8.,5.]),0.);
+        assert_eq!(distance_to_stroke([5.,7.],[2.,5.,8.,5.]),2.);
+    }
     #[test]
     fn wide_layout_keeps_content_and_navigation_disjoint_at_real_dpi() {
         for (width, height) in [(1280, 720), (1440, 810), (1920, 1080), (2560, 1440)] {

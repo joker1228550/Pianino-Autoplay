@@ -93,6 +93,17 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.capture("workspace-studio-1440.png")
+        self.client.call("focus native navigation", "focus", id="workspace.music")
+        self.snapshot("real sidebar keyboard focus", lambda n: n["workspace.music"]["focused"])
+        self.key(9)
+        self.snapshot("Tab moves to the next enabled sidebar destination", lambda n:
+            n["workspace.midi"]["focused"])
+        self.key(13)
+        self.snapshot("Enter invokes focused native sidebar destination", lambda n:
+            not n["workspace.midi"]["enabled"] and n["workspace.studio"]["enabled"])
+        self.invoke("workspace.studio")
+        self.snapshot("return from keyboard navigation", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
         self.invoke("studio.compact.favorites")
         self.snapshot("empty real favorites filter", lambda n:
             n["studio.compact.favorites"]["help"] == "Активный фильтр" and

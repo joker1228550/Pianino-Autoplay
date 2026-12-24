@@ -1,10 +1,12 @@
-//! Bounded, presentation-only transport hover transitions.
+//! Bounded presentation-only hover transitions for transport and Workspace rail.
 //! A private timer exists only during a transition; it never advances audio,
 //! changes hit testing, sends input to the game or owns a playback session.
 use super::*;
 use std::time::{Duration, Instant};
 
 const TIMER: usize = 0x4e454f4e;
+const TRANSPORT: usize = 3;
+const SLOTS: usize = TRANSPORT + workspace::Page::ALL.len();
 #[cfg(test)]
 const LENGTH: Duration = Duration::from_millis(180);
 use crate::appearance_settings::MotionPolicy;
@@ -27,8 +29,8 @@ pub(crate) struct Hover {
     tracking: bool,
     timer: bool,
     started: Option<Instant>,
-    values: [u8; 3],
-    from: [u8; 3],
+    values: [u8; SLOTS],
+    from: [u8; SLOTS],
     target: Option<usize>,
 }
 impl Hover {
@@ -41,8 +43,8 @@ impl Hover {
             tracking: false,
             timer: false,
             started: None,
-            values: [0; 3],
-            from: [0; 3],
+            values: [0; SLOTS],
+            from: [0; SLOTS],
             target: None,
         }
     }
@@ -52,7 +54,10 @@ impl Hover {
     pub(crate) fn value(&self, index: usize) -> u8 {
         self.values.get(index).copied().unwrap_or_default()
     }
-    fn end_values(&self) -> [u8; 3] {
+    pub(crate) fn rail_value(&self, page: workspace::Page) -> u8 {
+        self.value(TRANSPORT + page.index())
+    }
+    fn end_values(&self) -> [u8; SLOTS] {
         std::array::from_fn(|i| if self.target == Some(i) { 100 } else { 0 })
     }
     fn advance(&mut self, now: Instant) -> bool {
@@ -117,7 +122,12 @@ pub(super) fn apply_policy(hwnd: Handle, app: &mut App) {
 }
 
 fn change(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
-    if !motion.enabled || !motion.change(Instant::now(), target) {
+    if !motion.change(Instant::now(), target) {
+        return;
+    }
+    if !motion.enabled || !pianino_neon::appearance::system::current().decoration() {
+        motion.snap(hwnd);
+        invalidate(hwnd);
         return;
     }
     if motion.started.is_some() && !motion.timer {
@@ -130,6 +140,23 @@ fn change(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
     invalidate(hwnd);
 }
 
+fn track(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
+    if target.is_some() && !motion.tracking {
+        let mut event = MouseTrack {
+            size: size_of::<MouseTrack>() as u32,
+            flags: 2, // TME_LEAVE
+            hwnd,
+            hover_time: 0,
+        };
+        // SAFETY: TrackMouseEvent reads the local structure synchronously.
+        motion.tracking = unsafe { TrackMouseEvent(&mut event) } != 0;
+    }
+    if target.is_some() && !motion.tracking {
+        return;
+    }
+    change(hwnd, motion, target);
+}
+
 pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i32, y: i32) {
     if !app.motion.enabled || !pianino_neon::appearance::system::current().decoration() {
         return;
@@ -137,28 +164,33 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i
     let target = music::quick::visible(app)
         .then(|| layout.hit(x, y))
         .flatten()
-        .filter(|&i| i < 3);
-    if target.is_some() && !app.motion.tracking {
-        let mut event = MouseTrack {
-            size: size_of::<MouseTrack>() as u32,
-            flags: 2, // TME_LEAVE
-            hwnd,
-            hover_time: 0,
-        };
-        // SAFETY: the initialized TRACKMOUSEEVENT is read synchronously.
-        app.motion.tracking = unsafe { TrackMouseEvent(&mut event) } != 0;
+        .filter(|&i| i < TRANSPORT);
+    track(hwnd, &mut app.motion, target);
+}
+
+pub(super) fn rail_pointer(hwnd: Handle, app: &mut App, page: Option<workspace::Page>, in_rail: bool) {
+    if in_rail {
+        track(hwnd, &mut app.motion, page.map(|p| TRANSPORT + p.index()));
+    } else if app.motion.target.is_some_and(|i| i >= TRANSPORT) {
+        change(hwnd, &mut app.motion, None);
     }
-    if target.is_some() && !app.motion.tracking {
-        return;
+}
+
+fn valid_target(hwnd: Handle, app: &App) -> bool {
+    let rail = workspace::enabled(hwnd) && client_layout(hwnd).sidebar_px() > 0;
+    let transport = music::quick::visible(app);
+    match app.motion.target {
+        Some(i) if i >= TRANSPORT => rail,
+        Some(_) => transport,
+        None => rail || transport,
     }
-    change(hwnd, &mut app.motion, target);
 }
 
 pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> bool {
     if msg == 0x113 && wp == TIMER {
         if !app.motion.enabled
             || !pianino_neon::appearance::system::current().decoration()
-            || !music::quick::visible(app)
+            || !valid_target(hwnd, app)
         {
             app.motion.reset(hwnd);
         } else if !app.motion.advance(Instant::now()) {
@@ -169,7 +201,7 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> bool {
     }
     // Clear any completed or active transport highlight when another view
     // owns the window. No old animation may reappear on returning to Studio.
-    if app.motion.target.is_some() && !music::quick::visible(app) {
+    if app.motion.target.is_some() && !valid_target(hwnd, app) {
         app.motion.reset(hwnd);
     }
     if msg == 0x2a3 {
@@ -195,17 +227,35 @@ mod tests {
         let mut h = Hover::new(true, MotionPolicy::Standard);
         let now = Instant::now();
         assert!(h.change(now, Some(0)));
-        assert_eq!(h.values, [0, 0, 0]);
+        assert_eq!(h.values, [0; SLOTS]);
         assert!(h.advance(now + LENGTH / 2));
-        assert_eq!(h.values, [50, 0, 0]);
+        assert_eq!(&h.values[..TRANSPORT], &[50, 0, 0]);
         assert!(h.change(now + LENGTH / 2, Some(1)));
-        assert_eq!(h.values, [50, 0, 0]);
+        assert_eq!(&h.values[..TRANSPORT], &[50, 0, 0]);
         assert!(!h.advance(now + LENGTH * 2));
-        assert_eq!(h.values, [0, 100, 0]);
+        assert_eq!(&h.values[..TRANSPORT], &[0, 100, 0]);
         assert!(h.started.is_none());
         assert!(h.change(now + LENGTH * 2, None));
         assert!(!h.advance(now + LENGTH * 3));
-        assert_eq!(h.values, [0; 3]);
+        assert_eq!(h.values, [0; SLOTS]);
         assert!(!h.change(now + LENGTH * 4, None));
     }
+    #[test]
+    fn rail_and_transport_share_one_bounded_transition() {
+        let mut h = Hover::new(true, MotionPolicy::Standard);
+        let now = Instant::now();
+        let page = workspace::Page::Overlay;
+        let slot = TRANSPORT + page.index();
+        assert!(h.change(now, Some(slot)));
+        assert!(h.advance(now + LENGTH / 2));
+        assert_eq!(h.rail_value(page), 50);
+        assert_eq!(h.value(0), 0);
+        assert!(h.change(now + LENGTH / 2, Some(0)));
+        assert_eq!(h.rail_value(page), 50);
+        assert!(!h.advance(now + LENGTH * 2));
+        assert_eq!(h.rail_value(page), 0);
+        assert_eq!(h.value(0), 100);
+        assert!(h.started.is_none());
+    }
+
 }
