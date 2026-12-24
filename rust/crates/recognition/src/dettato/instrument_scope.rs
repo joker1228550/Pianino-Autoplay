@@ -740,7 +740,11 @@ fn apply_local_support(
 }
 
 fn route(event: &Event, program: u8) -> PairingRoute {
-    (event.drum, if event.drum { 0 } else { program }, event.note.pitch)
+    (
+        event.drum,
+        if event.drum { 0 } else { program },
+        event.note.pitch,
+    )
 }
 
 fn relabel_local_support(
@@ -788,7 +792,13 @@ fn wire_identity(song: &Stitched, stop: &AtomicBool) -> Result<WireIdentity, &'s
     let mut rows = Vec::with_capacity(decoded.notes.len());
     for n in decoded.notes {
         check(stop).map_err(|_| "cancelled")?;
-        rows.push((n.channel == 9, n.pitch, n.start_tick, n.end_tick, n.velocity));
+        rows.push((
+            n.channel == 9,
+            n.pitch,
+            n.start_tick,
+            n.end_tick,
+            n.velocity,
+        ));
     }
     rows.sort_unstable();
     Ok((decoded.ppq, decoded.duration_ticks, rows))
@@ -1272,13 +1282,22 @@ impl Study {
             .reason
             .map_or_else(|| "null".to_owned(), |r| format!("\"{r}\""));
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
-        let version = if self.frozen_fifo.is_some() { "v2" } else { "v1" };
-        let frozen = self.frozen_fifo.as_ref().map_or_else(String::new, |routes| {
-            let list = routes.iter().map(|(drum, program, pitch)| {
-                format!("[{drum},{program},{pitch}]")
-            }).collect::<Vec<_>>().join(",");
-            format!(r#","frozen_fifo_routes":[{list}]"#)
-        });
+        let version = if self.frozen_fifo.is_some() {
+            "v2"
+        } else {
+            "v1"
+        };
+        let frozen = self
+            .frozen_fifo
+            .as_ref()
+            .map_or_else(String::new, |routes| {
+                let list = routes
+                    .iter()
+                    .map(|(drum, program, pitch)| format!("[{drum},{program},{pitch}]"))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!(r#","frozen_fifo_routes":[{list}]"#)
+            });
         let mut counts = [0usize; 5];
         let mut changed = 0usize;
         let rows = self.lineage.iter().zip(evidence).enumerate().map(|(event, (l, value))| {
