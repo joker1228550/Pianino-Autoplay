@@ -432,7 +432,8 @@ fn dettato_task_mode(
                 r#"{{"partition_replay":"shared-predictions-v2","min_notes":{},"policy":"{}","notes":{},"midi_hex":"{hex}"}}"#,
                 variant.min_notes,
                 if variant.min_notes == 30 {
-                    if std::env::var("PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY").as_deref() == Ok("1") {
+                    if std::env::var("PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY").as_deref() == Ok("1")
+                    {
                         "tracklet-frozen-origin-v1"
                     } else if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref()
                         == Ok("1")
