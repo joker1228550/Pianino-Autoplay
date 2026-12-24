@@ -1,0 +1,89 @@
+name: Pianino focused manual feedback on retained exact selector build
+on:
+  push:
+    branches: ['verification/manual-feedback-retained-selectors-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PRODUCT: '9471bdad120cd69ea20edfebdd043dcb7e5a059a'
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify exact prior producer and binary artifact identity
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51677159198})).data;
+            if(run.head_sha!=='53d244b03bb47bd4acc8715a20d33f8fc96ae802'||run.run_attempt!==1)throw Error('Wrong producer');
+            const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17806210387})).data;
+            if(a.expired||a.name!=='t34-exact-inputs'||a.size_in_bytes!==30962002||a.digest!=='sha256:b5eb8284cc3d094e0f4129344c2561f8a23d58fc03821733a13ebeb056cf1aa7')throw Error('Wrong exact inputs');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51677159198
+          name: t34-exact-inputs
+          path: ${{ runner.temp }}/inputs
+      - name: Check all exact input hashes and run actual new manual route
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/inputs"
+          python -B - <<'PY'
+          import os,json
+          from pathlib import Path
+          from hashlib import sha256
+          root=Path(os.environ["RUNNER_TEMP"])/"inputs"
+          p=json.loads((root/"inputs.json").read_text(encoding="utf-8"))
+          assert p["commit"]==os.environ["PRODUCT"]
+          assert p["exe_sha256"]=="76d9216ab97914b7b274376b88473a25dc66a56ace21307003ca1f57dd448539"
+          expected={"pianino-neon.exe":p["exe_sha256"],"pianino-profile.exe":p["worker_sha256"],
+                    "piano.bin":p["bank_sha256"],"WebView2Loader.dll":p["loader_sha256"],
+                    **{"fonts/"+k:v for k,v in p["fonts"].items()}}
+          binary=root/"bin"
+          assert {x.relative_to(binary).as_posix() for x in binary.rglob("*") if x.is_file()}==set(expected)
+          assert all(not (binary/k).is_symlink() and sha256((binary/k).read_bytes()).hexdigest()==v for k,v in expected.items())
+          PY
+          python -B rust/baseline/tools/manual_feedback_window.py "$root/bin/pianino-neon.exe" "$RUNNER_TEMP/manual" "$PRODUCT" --development-bank "$root/bin/piano.bin"
+          python -B - <<'PY'
+          import os,json
+          from pathlib import Path
+          from hashlib import sha256
+          root=Path(os.environ["RUNNER_TEMP"])/"manual"
+          report=json.loads((root/"check.json").read_text(encoding="utf-8"))
+          assert report["passed"] is True and report["modeless_selectors_verified"] is True
+          assert report["portable_sha256"] is None and report["commit"]==os.environ["PRODUCT"]
+          assert report["physical_audio"] is False and report["physical_game"] is False and report["physical_input"] is False
+          for record,base in [(report,root),(report["compact_uia"],root/"compact-uia")]:
+              raw=(base/"accessibility-client-transcript.jsonl").read_bytes()
+              assert sha256(raw).hexdigest()==record["transcript"]["sha256"]
+              lines=raw.splitlines(keepends=True)
+              assert len(lines)==len(record["commands"])+1
+              for cmd,line in zip(record["commands"],lines[1:]):
+                  assert cmd["response_sha256"]==sha256(line).hexdigest() and cmd["response_bytes"]==len(line)
+          print("FOCUSED_MANUAL_SELECTOR_READBACK",len(report["commands"]),len(report["compact_uia"]["commands"]),report["clean_exits"])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: manual-feedback-retained-selectors
+          path: ${{ runner.temp }}/manual/**
+          if-no-files-found: error
+          retention-days: 14
