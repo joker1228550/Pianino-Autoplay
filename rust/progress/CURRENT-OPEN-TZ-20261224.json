@@ -1,6 +1,6 @@
 {
   "schema": "pianino.open-tz.checkpoint.v2",
-  "product_commit": "be36c2246a4b4960b0825b548c361009bb20b999",
+  "product_commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
   "spec_sha": "d8d31f5d402fd2836624d41a7c36054a56d2b7b4",
   "acceptance_sha": "b3ded13c20e6e9061506557c663e0bd9a8eb15b8",
   "baseline_commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
@@ -2550,6 +2550,41 @@
       "run": 51558393956,
       "status": "Exact downloaded producer and inner ZIP digest, 15 CRC entries and all 14 manifest hashes checked locally. Full Rust and actual extracted native package SUCCESS.",
       "claim": "Provided for user manual testing, not latest development code or final release."
+    },
+    {
+      "area": "T12/T15/T34 queue disposal",
+      "commit": "c15fe1e6e2a5cd4576a37dfa8d5317b6433b10d8",
+      "run": 51568261383,
+      "status": "Both OS 6 lane tests plus 14 native queue model tests each, build/Clippy/format; 40 ordinary tests total, 2 ignored. Exact source integrated.",
+      "claim": "Deterministic barrier-backed owner lock disposal and cancel authority; no measured UI CPU or UIA resource fix."
+    },
+    {
+      "area": "T34 query families",
+      "commit": "5422a58f9911da0013685d2fe99be78430b26ad1",
+      "run": 51568153713,
+      "status": "Diagnostic 2/2 SUCCESS. Three UIA screens fail, all ten UIA final handle medians 247; native idle remains 213 and 207. No consistent unique query family, no provider generation churn or event raises.",
+      "claim": "Read-only growth can arise without return marshaling, events or retiring objects; no unique cause or acceptance."
+    },
+    {
+      "area": "T18 learned posterior split",
+      "commit": "e5a2904cd583b05dac8addffbe5b620d6f2921f0",
+      "run": 51567150096,
+      "status": "9/9 diagnostic jobs succeeded. 6/6 historical baseline MIDI exact, 3/6 reconstructed upstream metrics exact, 0 actual splits, 0 changed outputs. Candidate rejected for lack of musical improvement. Historical eligible=3 field only identity/nonregression eligibility, not benefit; 0 promotion-worthy cases.",
+      "claim": "All real outputs unchanged; preserve ordinary quality failure and reject candidate."
+    },
+    {
+      "area": "T24 owner passive witness",
+      "commit": "0e065ba0dfe7a531351686d014f957794d9163ca",
+      "run": 51569429261,
+      "status": "Reader controls and actual hosted Windows 10-second sample succeeded on 405af19d. 3 samples, elapsed 10143ms, largest gap 5007ms, exact final bundle binding; no physical acceptance.",
+      "claim": "Optional local collector, actual hosted smoke only; owner eight-hour evidence not supplied."
+    },
+    {
+      "area": "Manual test archive",
+      "commit": "28ad431f73d6365c36d7a4988fcdff96bded3594",
+      "run": 51564452617,
+      "status": "Four software suites SUCCESS; actual exact downloaded archive verified locally.",
+      "claim": "New combined PCM, identity and borrowed UIA manual candidate, not newest queue/cursor changes or final release."
     }
   ],
   "active_runs": [
@@ -3107,6 +3142,76 @@
         {
           "id": 51564452216,
           "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
+      "runs": [
+        {
+          "id": 51569594205,
+          "name": "Pianino T15/T17/T34 persistent cover owner and 10000-row native library",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51569594213,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51569594211,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "22c522451355c222b3dead392cb77a7e4ccb4fa2",
+      "runs": [
+        {
+          "id": 51568416525,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416713,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416588,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416680,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416673,
+          "name": "Pianino T18 exact selected WAV cursor and cooperative RIFF validation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416520,
+          "name": "Pianino T43 exact waveform and PCM energy reduction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416557,
+          "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
           "conclusion": "success"
         }
@@ -4249,10 +4354,317 @@
           "conclusion": "success"
         }
       ]
+    },
+    {
+      "branch": "verification/queue-reader-lanes-disposal-20261224",
+      "commit": "c15fe1e6e2a5cd4576a37dfa8d5317b6433b10d8",
+      "run": 51568261383,
+      "jobs": [
+        {
+          "id": 159380278090,
+          "name": "core (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159380278567,
+          "name": "core (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "integrated_commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
+      "scope": "T12/T15/T34 retire cancelled request resources after releasing owner mutex, no blocked filesystem join or stale result authority",
+      "status": "Both OS 6 lane tests plus 14 native queue model tests each, build/Clippy/format; 40 ordinary tests total, 2 ignored. Exact source integrated.",
+      "source_blobs": [
+        "7b7db6f4bf164cc9d2cb3ea00989522af1f7abcc",
+        "d175006452d2f053116fb487f17b32be92674572"
+      ]
+    },
+    {
+      "branch": "verification/t34-query-families-20261224",
+      "commit": "5422a58f9911da0013685d2fe99be78430b26ad1",
+      "run": 51568153713,
+      "jobs": [
+        {
+          "id": 159379909542,
+          "name": "controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159380010660,
+          "name": "native",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "scope": "Six stable-tree read families with two reversed rounds, 12 native processes, 600 actual queries/samples; unchanged native provider behavior and strict screens",
+      "status": "Diagnostic 2/2 SUCCESS. Three UIA screens fail, all ten UIA final handle medians 247; native idle remains 213 and 207. No consistent unique query family, no provider generation churn or event raises.",
+      "medians": {
+        "native": [
+          [
+            213,
+            213
+          ],
+          [
+            207,
+            207
+          ]
+        ],
+        "enumerate": [
+          [
+            247,
+            247
+          ],
+          [
+            245,
+            247
+          ]
+        ],
+        "properties": [
+          [
+            245,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ],
+        "parents": [
+          [
+            247,
+            247
+          ],
+          [
+            245,
+            247
+          ]
+        ],
+        "patterns": [
+          [
+            247,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ],
+        "snapshot": [
+          [
+            247,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ]
+      },
+      "typed_event_deltas": {
+        "enumerate": [
+          0,
+          3
+        ],
+        "properties": [
+          2,
+          0
+        ],
+        "parents": [
+          0,
+          2
+        ],
+        "patterns": [
+          0,
+          0
+        ],
+        "snapshot": [
+          0,
+          0
+        ]
+      },
+      "api_delta_per_round": {
+        "enumerate": [
+          16807,
+          98
+        ],
+        "properties": [
+          19992,
+          0
+        ],
+        "parents": [
+          9996,
+          1666
+        ],
+        "patterns": [
+          41601,
+          0
+        ],
+        "snapshot": [
+          90405,
+          1813
+        ]
+      },
+      "api_order": [
+        "host_calls",
+        "return_calls"
+      ],
+      "artifact_id": 17761825544,
+      "artifact_sha256": "9313ac2fa446b6c0f2bd40f378e67e194a64b6ec4944f4862b8b5f5eb37a7da7",
+      "root_cause_proven": false,
+      "full_T34_accepted": false
+    },
+    {
+      "branch": "verification/dettato-posterior-split-20261224",
+      "commit": "e5a2904cd583b05dac8addffbe5b620d6f2921f0",
+      "run": 51567150096,
+      "jobs": [
+        {
+          "id": 159376514835,
+          "name": "core (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159376515370,
+          "name": "core (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672057,
+          "name": "measure (2382)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672063,
+          "name": "measure (2106)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672117,
+          "name": "measure (1759)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672118,
+          "name": "measure (2416)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672148,
+          "name": "measure (1819)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672174,
+          "name": "measure (2303)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159381946083,
+          "name": "aggregate",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "scope": "Six actual real MusicNet original-weight cases after pinned upstream regeneration",
+      "status": "9/9 diagnostic jobs succeeded. 6/6 historical baseline MIDI exact, 3/6 reconstructed upstream metrics exact, 0 actual splits, 0 changed outputs. Candidate rejected for lack of musical improvement. Historical eligible=3 field only identity/nonregression eligibility, not benefit; 0 promotion-worthy cases.",
+      "cases": 6,
+      "baseline_exact": 6,
+      "reference_metrics_exact": 3,
+      "actual_splits": 0,
+      "changed_outputs": 0,
+      "promotion_worthy": 0,
+      "artifact_id": 17759464342,
+      "artifact_sha256": "ac3de6ed9746803e9cc78b4da52acd0056c97439d061e8246446b431b6e2e422",
+      "full_T18_accepted": false
+    },
+    {
+      "branch": "verification/manual-physical-resource-witness-20261224",
+      "commit": "0e065ba0dfe7a531351686d014f957794d9163ca",
+      "run": 51569429261,
+      "jobs": [
+        {
+          "id": 159384161157,
+          "name": "native",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159384161818,
+          "name": "reader",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "scope": "Optional user-operated passive observer on exact selected Studio PID, 14 package hashes, OS build and numeric process resources only; no input/audio/game or profile collection",
+      "status": "Reader controls and actual hosted Windows 10-second sample succeeded on 405af19d. 3 samples, elapsed 10143ms, largest gap 5007ms, exact final bundle binding; no physical acceptance.",
+      "artifact_id": 17761116572,
+      "artifact_sha256": "3470c0968f298d06ce54572434e59a373e21ff63146358d9f9c4d6291b42ea1f",
+      "physical_acceptance": false
+    },
+    {
+      "commit": "22c522451355c222b3dead392cb77a7e4ccb4fa2",
+      "branch": "verification/current-retirement-transfer-combined-all-safe-20261224",
+      "scope": "All exact waveform+borrowed UIA+identity+selected cursor source, before separately integrated queue disposal",
+      "runs": [
+        {
+          "id": 51568416525,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416713,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416588,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416680,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416673,
+          "name": "Pianino T18 exact selected WAV cursor and cooperative RIFF validation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416520,
+          "name": "Pianino T43 exact waveform and PCM energy reduction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416557,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "status": "Seven exact combined gates triggered after correcting branch/path trigger; admission open."
     }
   ],
   "blockers": [
-    "Current be36c224 identity integrated; full Rust 6/6 passed, M0 status tracked separately. 405af19d exact prior combined PCM Portable fully passed Rust and M0, downloaded and verified for manual testing. New combined audio/UIA 28ad431f and selected-cursor 8dbf759c need current combined acceptance.",
+    "Verified 28ad431f combined 4/4 including actual Portable and exact local archive readback; current 5380ad1c queue disposal integrated; all-safe 22c52245 seven combined gates, excludes newer queue disposal. Final exact combined gate open.",
     "T18 actual original-weight 1800s durable chain and independent readback now 5/5 SUCCESS (3 attempts, interruptions at 38 and 76, 113 contexts, 338 notes; same exact historical partition MIDI/export). Ordinary uninterrupted run and final annotated MusicNet 26/30 strict, URMP Jupiter and other musical/physical acceptance remain open. Model and thresholds unchanged.",
     "Original strict T34 50/1000 fail preserved. Atomic API boundary diagnostic confirms native stable, full UIA medians +4/+2; Event +4/+2, all retired providers accounted. Later process-wide changes during disconnect boundaries suggest investigation, not proof of allocator/object ownership. No relaxed gate.",
     "T24/T43: physical Windows 10/11, WASAPI/virtual cable, MIDI input/output, Narrator/IME, owner MP3 and approved Majestic RP, eight hours, real DPI/multiscreen and permitted game check remain open.",
@@ -4260,6 +4672,10 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
+    "Keep user's manual candidate 28ad431f exact source and archive evidence. Incorporate actual owner results only when supplied.",
+    "After 22c52245 and 5380ad1c exact current gates, compose latest queue disposal with accepted combined sources and do one final integrated gate; no cancellation of ongoing jobs.",
+    "Reject posterior-split-v1: zero actual splits; three historical upstream metric reconstructions differed. No further identical six-case run. Need new causal learned partition evidence.",
+    "T34 stable query-family controls are inconclusive; keep original strict failures. Optional passive owner collector is diagnostic-only, not a replacement for T24/T34 workload and physical proof.",
     "Retain user's exact manual test build 405af19d as independent historical proof; record actual physical observations only when supplied. Do not publish it as stable or enable live update channel.",
     "Read exact combined 28ad431f and selected cursor 8dbf759c results; promote exact compatible blobs after source conflict and combined gates. Read all six posterior-split real cases without relaxing quality gates.",
     "Read 405af19d combined Rust/M0 and owned UIA runs, preserve existing f3cfa2c2 jobs. Promote only exact compatible source after combined verification and no intervening conflicts.",
@@ -4515,19 +4931,25 @@
   },
   "latest_session": {
     "product": {
-      "commit": "be36c2246a4b4960b0825b548c361009bb20b999",
+      "commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
       "runs": [
         {
-          "id": 51562627769,
-          "name": "Pianino Rust M0 source recovery and Windows render",
+          "id": 51569594205,
+          "name": "Pianino T15/T17/T34 persistent cover owner and 10000-row native library",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51562627695,
+          "id": 51569594213,
           "name": "Pianino 3.18.7 Rust development checks",
-          "status": "completed",
-          "conclusion": "success"
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51569594211,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     },
@@ -4654,7 +5076,8 @@
       "Retained exact T23/T35 closure pinned to 369afaf9, not current f3cfa2c2 or waveform candidate; no recompilation or production signer.",
       "T18 nearest+overlap remains isolated: exact component gain, original MIDI parity, no established actual one-sided activation or whole-engine benefit.",
       "Explicit UIA watch diagnostic not proof of active notification delivery; retain original strict failures.",
-      "User explicitly requests a manual-test version before full completion; provide original unsigned verified Portable 405af19d without repackaging app bytes or substituting final release. New audio identity and borrowed navigation are not in that archive."
+      "User explicitly requests a manual-test version before full completion; provide original unsigned verified Portable 405af19d without repackaging app bytes or substituting final release. New audio identity and borrowed navigation are not in that archive.",
+      "New manually testable 28ad431f archive verified without repackaging. Queue disposal integrated after both OS tests; latest queue and selected-cursor not part of manual archive. No stable/main or production key changes."
     ],
     "interaction_native_jobs": [
       {
@@ -4799,119 +5222,17 @@
       }
     ],
     "previous_product": {
-      "commit": "f3cfa2c2db34ee0cc010cbd790b47a9e9e15c927",
+      "commit": "be36c2246a4b4960b0825b548c361009bb20b999",
       "runs": [
         {
-          "id": 51556201199,
-          "name": "Pianino Rust single-package owner transport",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201264,
-          "name": "Pianino Versions focused Windows diagnosis",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201175,
-          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201308,
-          "name": "Pianino editor appearance and MIDI output Windows proof",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201245,
-          "name": "Pianino Rust prepared owner return and rollback",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201228,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51556201252,
+          "id": 51562627769,
           "name": "Pianino Rust M0 source recovery and Windows render",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51556201224,
-          "name": "Pianino piano roll focused Windows proof",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201297,
-          "name": "Pianino Rust ordinary pending Grant page abandonment",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201185,
-          "name": "Pianino T34 compact exact UIA property events and idle pump",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201176,
-          "name": "Pianino Rust ordinary dirty close and update return",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201302,
-          "name": "Pianino Studio settings and text focused Windows diagnosis",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201240,
-          "name": "Pianino Dettato dual output focused Windows proof",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201210,
-          "name": "Pianino native browser disk cache cleanup",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201263,
-          "name": "Pianino audio profiles and calibration Windows checks",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201196,
-          "name": "Pianino signed models focused",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201174,
-          "name": "Pianino update policy settings focused Windows proof",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201364,
-          "name": "Pianino saved performance review focused Windows proof",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51556201504,
-          "name": "Pianino native built-in Help",
+          "id": 51562627695,
+          "name": "Pianino 3.18.7 Rust development checks",
           "status": "completed",
           "conclusion": "success"
         }
@@ -5750,15 +6071,17 @@
       "full_T34_accepted": false
     },
     "manual_test": {
-      "commit": "405af19dcde50da630dbf7ac9346844d6182e349",
-      "run": 51558393956,
-      "artifact_id": 17757439848,
-      "artifact_bytes": 83682592,
-      "artifact_sha256": "ba9783b0c618825ac738177c3f0ea9ada49f22c4776b4c5719203bdf54b7e6e7",
-      "portable_bytes": 30226930,
-      "portable_sha256": "30ae90f414f64ecc755941bd355b2da74a4544092e881d88f27cbfd50e0ae169",
-      "exe_sha256": "34d6074b50a23276e19f21382f1dd793fd27113239e3f55b2ae8eab8632248e1",
-      "companion_sha256": "4a10f6c4dfa9987a457f68be611b09eaff114584f564ae43e3bc37aee49b28a3",
+      "commit": "28ad431f73d6365c36d7a4988fcdff96bded3594",
+      "run": 51564452617,
+      "artifact_id": 17761382564,
+      "artifact_bytes": 83641397,
+      "artifact_sha256": "e2b4914b744c1eb4910c4fadc9ae87bfe612180b287dbc94ba7eef72500744c7",
+      "portable_bytes": 30204421,
+      "portable_sha256": "046730577056ef0b413eae42367dc2875ff35c4731ab2c86aa50f89f4d30b82c",
+      "exe_sha256": "afc7ac8292c7de113d5cec5e52d113ba2b4b98eac3e58c6da7012fb6cb8cbef8",
+      "worker_sha256": "581f39b9dceda5bcc63fd04cbe38142676f715bb30c1749217872509aa49487f",
+      "manifest_sha256": "6195f1e047fcbaa650277163a592ddc5693493db8a24156cd2012f77098d5770",
+      "stock_imports": 128,
       "local_readback": {
         "outer_sha256_verified": true,
         "inner_sha256_verified": true,
@@ -5766,9 +6089,32 @@
         "sha256sums_verified": 14,
         "build_commit_verified": true
       },
-      "stock_imports": 128,
-      "rust_run": 51558393995,
-      "owned_core_run": 51558394047,
+      "runs": [
+        {
+          "id": 51564452280,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51564452247,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51564452216,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51564452617,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
       "native_M0_passed": true,
       "manual_test_only": true,
       "production_acceptance": false,
@@ -5842,75 +6188,76 @@
       "full_T34_accepted": false
     },
     "posterior_split": {
-      "commit": "d1e75465c1a5db9101aaa689171350b05ea1892e",
-      "run": 51566014555,
-      "scope": "Posterior/embedding-supported split after absorption, only in explicit research replay; four problem MusicNet windows and two solo controls",
-      "status": "Both native core jobs passed, six real-case jobs failed before model inference because historical artifacts omit raw reference notes. Corrected pinned CPU reference regeneration and four historical metric equality guards; no musical result or promotion.",
+      "branch": "verification/dettato-posterior-split-20261224",
+      "commit": "e5a2904cd583b05dac8addffbe5b620d6f2921f0",
+      "run": 51567150096,
       "jobs": [
         {
-          "id": 159372725011,
+          "id": 159376514835,
           "name": "core (ubuntu-24.04)",
           "status": "completed",
           "conclusion": "success"
         },
         {
-          "id": 159372725522,
+          "id": 159376515370,
           "name": "core (windows-2022)",
           "status": "completed",
           "conclusion": "success"
         },
         {
-          "id": 159373952687,
+          "id": 159377672057,
           "name": "measure (2382)",
           "status": "completed",
-          "conclusion": "failure"
+          "conclusion": "success"
         },
         {
-          "id": 159373952723,
-          "name": "measure (1819)",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "id": 159373952759,
-          "name": "measure (2303)",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "id": 159373952806,
-          "name": "measure (1759)",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "id": 159373952825,
-          "name": "measure (2416)",
-          "status": "completed",
-          "conclusion": "failure"
-        },
-        {
-          "id": 159373952918,
+          "id": 159377672063,
           "name": "measure (2106)",
           "status": "completed",
-          "conclusion": "failure"
+          "conclusion": "success"
         },
         {
-          "id": 159374497978,
+          "id": 159377672117,
+          "name": "measure (1759)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672118,
+          "name": "measure (2416)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672148,
+          "name": "measure (1819)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159377672174,
+          "name": "measure (2303)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159381946083,
           "name": "aggregate",
           "status": "completed",
-          "conclusion": "skipped"
+          "conclusion": "success"
         }
       ],
-      "correction_commit": "e5a2904cd583b05dac8addffbe5b620d6f2921f0",
-      "correction_runs": [
-        {
-          "id": 51567150096,
-          "name": "Pianino T18 learned posterior split replay on fixed real development windows",
-          "status": "in_progress",
-          "conclusion": null
-        }
-      ]
+      "scope": "Six actual real MusicNet original-weight cases after pinned upstream regeneration",
+      "status": "9/9 diagnostic jobs succeeded. 6/6 historical baseline MIDI exact, 3/6 reconstructed upstream metrics exact, 0 actual splits, 0 changed outputs. Candidate rejected for lack of musical improvement. Historical eligible=3 field only identity/nonregression eligibility, not benefit; 0 promotion-worthy cases.",
+      "cases": 6,
+      "baseline_exact": 6,
+      "reference_metrics_exact": 3,
+      "actual_splits": 0,
+      "changed_outputs": 0,
+      "promotion_worthy": 0,
+      "artifact_id": 17759464342,
+      "artifact_sha256": "ac3de6ed9746803e9cc78b4da52acd0056c97439d061e8246446b431b6e2e422",
+      "full_T18_accepted": false
     },
     "dispatch_closure": {
       "commit": "33ab6f74d52dae54b1806a6438085f3fa2728999",
@@ -5961,12 +6308,6 @@
       "commit": "28ad431f73d6365c36d7a4988fcdff96bded3594",
       "runs": [
         {
-          "id": 51564452617,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51564452280,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -5983,8 +6324,274 @@
           "name": "Pianino 3.18.7 Rust development checks",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51564452617,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
+    },
+    "previous_manual_test": {
+      "commit": "405af19dcde50da630dbf7ac9346844d6182e349",
+      "run": 51558393956,
+      "artifact_id": 17757439848,
+      "artifact_bytes": 83682592,
+      "artifact_sha256": "ba9783b0c618825ac738177c3f0ea9ada49f22c4776b4c5719203bdf54b7e6e7",
+      "portable_bytes": 30226930,
+      "portable_sha256": "30ae90f414f64ecc755941bd355b2da74a4544092e881d88f27cbfd50e0ae169",
+      "exe_sha256": "34d6074b50a23276e19f21382f1dd793fd27113239e3f55b2ae8eab8632248e1",
+      "companion_sha256": "4a10f6c4dfa9987a457f68be611b09eaff114584f564ae43e3bc37aee49b28a3",
+      "local_readback": {
+        "outer_sha256_verified": true,
+        "inner_sha256_verified": true,
+        "inner_crc_entries": 15,
+        "sha256sums_verified": 14,
+        "build_commit_verified": true
+      },
+      "stock_imports": 128,
+      "rust_run": 51558393995,
+      "owned_core_run": 51558394047,
+      "native_M0_passed": true,
+      "manual_test_only": true,
+      "production_acceptance": false,
+      "published": false
+    },
+    "queue_disposal": {
+      "branch": "verification/queue-reader-lanes-disposal-20261224",
+      "commit": "c15fe1e6e2a5cd4576a37dfa8d5317b6433b10d8",
+      "run": 51568261383,
+      "jobs": [
+        {
+          "id": 159380278090,
+          "name": "core (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159380278567,
+          "name": "core (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "integrated_commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
+      "scope": "T12/T15/T34 retire cancelled request resources after releasing owner mutex, no blocked filesystem join or stale result authority",
+      "status": "Both OS 6 lane tests plus 14 native queue model tests each, build/Clippy/format; 40 ordinary tests total, 2 ignored. Exact source integrated.",
+      "source_blobs": [
+        "7b7db6f4bf164cc9d2cb3ea00989522af1f7abcc",
+        "d175006452d2f053116fb487f17b32be92674572"
+      ]
+    },
+    "query_families": {
+      "branch": "verification/t34-query-families-20261224",
+      "commit": "5422a58f9911da0013685d2fe99be78430b26ad1",
+      "run": 51568153713,
+      "jobs": [
+        {
+          "id": 159379909542,
+          "name": "controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159380010660,
+          "name": "native",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "scope": "Six stable-tree read families with two reversed rounds, 12 native processes, 600 actual queries/samples; unchanged native provider behavior and strict screens",
+      "status": "Diagnostic 2/2 SUCCESS. Three UIA screens fail, all ten UIA final handle medians 247; native idle remains 213 and 207. No consistent unique query family, no provider generation churn or event raises.",
+      "medians": {
+        "native": [
+          [
+            213,
+            213
+          ],
+          [
+            207,
+            207
+          ]
+        ],
+        "enumerate": [
+          [
+            247,
+            247
+          ],
+          [
+            245,
+            247
+          ]
+        ],
+        "properties": [
+          [
+            245,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ],
+        "parents": [
+          [
+            247,
+            247
+          ],
+          [
+            245,
+            247
+          ]
+        ],
+        "patterns": [
+          [
+            247,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ],
+        "snapshot": [
+          [
+            247,
+            247
+          ],
+          [
+            247,
+            247
+          ]
+        ]
+      },
+      "typed_event_deltas": {
+        "enumerate": [
+          0,
+          3
+        ],
+        "properties": [
+          2,
+          0
+        ],
+        "parents": [
+          0,
+          2
+        ],
+        "patterns": [
+          0,
+          0
+        ],
+        "snapshot": [
+          0,
+          0
+        ]
+      },
+      "api_delta_per_round": {
+        "enumerate": [
+          16807,
+          98
+        ],
+        "properties": [
+          19992,
+          0
+        ],
+        "parents": [
+          9996,
+          1666
+        ],
+        "patterns": [
+          41601,
+          0
+        ],
+        "snapshot": [
+          90405,
+          1813
+        ]
+      },
+      "api_order": [
+        "host_calls",
+        "return_calls"
+      ],
+      "artifact_id": 17761825544,
+      "artifact_sha256": "9313ac2fa446b6c0f2bd40f378e67e194a64b6ec4944f4862b8b5f5eb37a7da7",
+      "root_cause_proven": false,
+      "full_T34_accepted": false
+    },
+    "passive_owner_witness": {
+      "branch": "verification/manual-physical-resource-witness-20261224",
+      "commit": "0e065ba0dfe7a531351686d014f957794d9163ca",
+      "run": 51569429261,
+      "jobs": [
+        {
+          "id": 159384161157,
+          "name": "native",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159384161818,
+          "name": "reader",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "scope": "Optional user-operated passive observer on exact selected Studio PID, 14 package hashes, OS build and numeric process resources only; no input/audio/game or profile collection",
+      "status": "Reader controls and actual hosted Windows 10-second sample succeeded on 405af19d. 3 samples, elapsed 10143ms, largest gap 5007ms, exact final bundle binding; no physical acceptance.",
+      "artifact_id": 17761116572,
+      "artifact_sha256": "3470c0968f298d06ce54572434e59a373e21ff63146358d9f9c4d6291b42ea1f",
+      "physical_acceptance": false
+    },
+    "all_safe_composition": {
+      "commit": "22c522451355c222b3dead392cb77a7e4ccb4fa2",
+      "branch": "verification/current-retirement-transfer-combined-all-safe-20261224",
+      "scope": "All exact waveform+borrowed UIA+identity+selected cursor source, before separately integrated queue disposal",
+      "runs": [
+        {
+          "id": 51568416525,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416713,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51568416588,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416680,
+          "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416673,
+          "name": "Pianino T18 exact selected WAV cursor and cooperative RIFF validation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416520,
+          "name": "Pianino T43 exact waveform and PCM energy reduction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416557,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "status": "Seven exact combined gates triggered after correcting branch/path trigger; admission open."
     }
   },
   "t34_b9_retained": {
