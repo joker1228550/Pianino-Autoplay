@@ -1,0 +1,88 @@
+name: Pianino T24 passive owner resource witness contract
+on:
+  push:
+    branches: ['verification/manual-physical-resource-witness-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Independent schema, gap, interruption and tamper controls
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_manual_physical_receipt
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            Release3187Package
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51558393956
+          name: windows-piano-proof-51558393956-1
+          path: ${{ runner.temp }}/retained-manual
+      - name: Independently bind exact delivered Portable and test actual passive Windows process observation
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null; $errors=$null
+          $script=(Resolve-Path 'rust/baseline/tools/manual_physical_receipt.ps1').Path
+          $null=[System.Management.Automation.Language.Parser]::ParseFile($script,[ref]$tokens,[ref]$errors)
+          if ($errors.Count -ne 0) { throw ($errors|Out-String) }
+          $root=Join-Path $env:RUNNER_TEMP 'manual-witness'
+          New-Item -ItemType Directory $root|Out-Null
+          $z=@(Get-ChildItem "$env:RUNNER_TEMP/retained-manual" -Recurse -Filter Pianino_Studio_3.18.7_Rust_Portable.zip -File)
+          if ($z.Count -ne 1 -or (Get-FileHash -LiteralPath $z[0].FullName).Hash.ToLowerInvariant() -cne '30ae90f414f64ecc755941bd355b2da74a4544092e881d88f27cbfd50e0ae169') { throw 'Wrong original archive' }
+          Expand-Archive -LiteralPath $z[0].FullName -DestinationPath "$root/bundle"
+          $env:LOCALAPPDATA="$root/isolated-local"
+          $env:APPDATA="$root/isolated-roaming"
+          New-Item -ItemType Directory $env:LOCALAPPDATA,$env:APPDATA|Out-Null
+          $proc=Start-Process -FilePath "$root/bundle/Pianino_Studio.exe" -WorkingDirectory "$root/bundle" -PassThru
+          try {
+            $deadline=[Diagnostics.Stopwatch]::StartNew()
+            do {
+              $proc.Refresh()
+              if ($proc.HasExited -or $deadline.Elapsed.TotalSeconds -gt 40) { throw 'Owned process did not create window' }
+              if ($proc.MainWindowHandle -ne 0) { break }
+              Start-Sleep -Milliseconds 200
+            } while ($true)
+            & $script -Bundle "$root/bundle" -StudioPid $proc.Id -Output "$root/sample.jsonl" -DurationSeconds 10 -IntervalSeconds 5
+            $manifest=(Get-FileHash "$root/bundle/SHA256SUMS.txt").Hash.ToLowerInvariant()
+            python -B rust/baseline/tools/manual_physical_receipt.py "$root/sample.jsonl" --commit 405af19dcde50da630dbf7ac9346844d6182e349 --exe-sha 34d6074b50a23276e19f21382f1dd793fd27113239e3f55b2ae8eab8632248e1 --manifest-sha $manifest
+            if ($LASTEXITCODE -ne 0) { throw 'Independent reader failed' }
+          } finally {
+            $proc.Refresh()
+            if (!$proc.HasExited) {
+              $null=$proc.CloseMainWindow()
+              if (!$proc.WaitForExit(10000)) { $proc.Kill(); throw 'Owned process did not close' }
+            }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owner-passive-hosted-smoke
+          path: ${{ runner.temp }}/manual-witness/sample.jsonl
+          retention-days: 14
