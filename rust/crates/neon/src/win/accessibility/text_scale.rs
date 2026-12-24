@@ -28,6 +28,12 @@ impl Builder<'_> {
                 node.parent = "appearance.scales".into();
                 node.selected = Some(scale == panel.editor.draft.text_scale);
                 node.help = "Изменяет только образец; применяется после сохранения".into();
+            } else if let Action::Motion(policy) = action {
+                node.help = if policy == panel.editor.draft.motion {
+                    "Выбрано; применяется после сохранения".into()
+                } else {
+                    "Выбрать длительность анимаций; применяется после сохранения".into()
+                };
             }
             self.add(
                 node,

@@ -1144,6 +1144,9 @@ impl Builder<'_> {
                         C::OpenMidiImport => ("open-midi-import", "Импорт MIDI"),
                         C::OpenKeyboardTiming => ("open-keyboard-timing", "Тайминги клавиш"),
                         C::OpenPlayback => ("open-playback", "Повтор прослушивания"),
+                        C::OpenAppearance if self.layout.modern() => {
+                            ("open-appearance", "Оформление и анимации")
+                        }
                         C::OpenAppearance => ("open-appearance", "Масштаб текста"),
                         C::OpenUpdates => ("open-updates", "Обновления"),
                         C::OpenDiagnostics => ("open-diagnostics", "Диагностика и отчёт"),

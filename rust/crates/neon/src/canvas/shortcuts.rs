@@ -312,7 +312,11 @@ impl Canvas<'_> {
                 C::OpenAppearance => {
                     ink = CYAN;
                     fill = 0x15303d;
-                    "Масштаб текста…".into()
+                    if self.layout.modern() {
+                        "Оформление и анимации…".into()
+                    } else {
+                        "Масштаб текста…".into()
+                    }
                 }
                 C::OpenPlayback => {
                     ink = CYAN;

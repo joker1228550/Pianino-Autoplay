@@ -475,6 +475,8 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
     let desktop = desktop_settings::State::new(ci);
+    let appearance = crate::appearance_settings::State::new();
+    let hover_motion = motion::Hover::new(ci, appearance.applied.motion);
     crate::runtime::select_route(crate::runtime::Route {
         endpoint: desktop.initial.preview.endpoint.clone(),
         profile: desktop.initial.preview.buffer_profile,
@@ -541,7 +543,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             keys,
             preferences: None,
             desktop,
-            appearance: crate::appearance_settings::State::new(),
+            appearance,
             piano_edit: None,
             trial: std::env::var("PIANINO_TRIAL")
                 .ok()
@@ -562,7 +564,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
             polling: false,
             hover: None,
-            motion: motion::Hover::new(ci),
+            motion: hover_motion,
             focus: None,
             pressed: None,
             scrub_frame: None,

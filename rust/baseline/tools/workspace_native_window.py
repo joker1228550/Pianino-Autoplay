@@ -226,6 +226,30 @@ class Proof(NativeProof):
         self.invoke("hud.cancel")
         self.snapshot("HUD cancelled", lambda n:
             self.metric(710) == 0 and self.metric(711) == 0 and n.get("workspace.overlay", {}).get("enabled"))
+        require(not profile.exists(), "cancelled HUD wrote settings")
+        self.invoke("workspace.settings")
+        self.snapshot("settings opens visible appearance destination", lambda n:
+            n.get("controls.open-appearance", {}).get("enabled"))
+        self.invoke("controls.open-appearance")
+        self.snapshot("native motion policy choices", lambda n:
+            all("appearance.motion."+p in n for p in ("off", "minimal", "standard")))
+        self.capture("workspace-motion-settings.png")
+        self.invoke("appearance.motion.minimal")
+        self.snapshot("minimal motion draft selected", lambda n:
+            "Выбрано" in n.get("appearance.motion.minimal", {}).get("help", ""))
+        self.invoke("appearance.save")
+        self.snapshot("motion policy saved", lambda n: "controls.open-appearance" in n)
+        motion_profile = profile.with_name("appearance-settings.v1")
+        require(motion_profile.read_bytes() == bytes.fromhex("504e4150505232006401"), "wrong persisted minimal motion record")
+        self.invoke("controls.open-appearance")
+        self.snapshot("saved motion policy retained", lambda n:
+            "Выбрано" in n.get("appearance.motion.minimal", {}).get("help", ""))
+        self.invoke("appearance.motion.off")
+        self.invoke("appearance.cancel")
+        self.snapshot("cancel does not overwrite motion policy", lambda n: "controls.open-appearance" in n)
+        require(motion_profile.read_bytes() == bytes.fromhex("504e4150505232006401"), "cancel changed persisted policy")
+        self.invoke("workspace.studio")
+        self.snapshot("ordinary Studio after settings", lambda n: n.get("workspace.play-game", {}).get("enabled"))
         self.close()
         require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
                 "navigation modified protected library or MIDI")

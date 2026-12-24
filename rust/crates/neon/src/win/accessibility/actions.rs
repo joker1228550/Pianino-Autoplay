@@ -239,6 +239,13 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             else {
                 return ffi::UNAVAILABLE;
             };
+            if !app_layout(hwnd, app)
+                .appearance_controls()
+                .iter()
+                .any(|(visible, _)| visible == action)
+            {
+                return ffi::UNAVAILABLE;
+            }
             match operation {
                 Operation::Invoke => {}
                 Operation::Select(mode)
