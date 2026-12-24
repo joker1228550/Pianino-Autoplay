@@ -1,0 +1,3 @@
+# T33/T34 · Валидация семантической сцены без сортировки идентификаторов
+
+Изолированный кандидат от af96232be596168abcde45306124ce32317075fe. Меняется только membership-проверка уже посещённых идентификаторов: bounded HashSet, точное сравнение строк, прежняя последовательность родителей и границы. Сцена, Ticket, serial, родительское поколение, provider mask, disconnect, уведомления и критерии T34 не изменяются. Строки name/help обрезаются по тем же Unicode scalar limits на месте без замены String. Added old ordered validation oracle, invalid-scene and Unicode regression controls, five alternating 10066-node component pairs per OS. No performance or T34 resource claim until actual results; not a full mixed-load fix. No stable/release/publisher changes.

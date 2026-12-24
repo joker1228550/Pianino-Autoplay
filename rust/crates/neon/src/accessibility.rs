@@ -1,6 +1,6 @@
 //! Platform-independent semantic tree. A published element keeps its identity
 //! while its value changes; removal or a different document invalidates it.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, HashSet};
 pub mod text;
 
 /// Only properties that the transport timer can change in the exposed tree.
@@ -303,6 +303,16 @@ impl Node {
         n
     }
 }
+/// Limit Unicode scalar count without rebuilding an already-owned String.
+#[cfg(any(windows, test))]
+pub(crate) fn truncate_scalars(value: &mut String, limit: usize) {
+    if value.len() > limit
+        && let Some((index, _)) = value.char_indices().nth(limit)
+    {
+        value.truncate(index);
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Scene {
     pub context: String,
@@ -313,31 +323,35 @@ impl Scene {
         self.nodes.iter().find(|n| n.id == id)
     }
     pub fn valid(&self) -> bool {
-        let mut ids = BTreeSet::new();
-        self.nodes.len() <= 12_288
-            && self.context.len() <= 32_768
-            && self
+        if self.nodes.len() > 12_288
+            || self.context.len() > 32_768
+            || !self
                 .nodes
                 .first()
                 .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
-            && self.nodes.iter().all(|n| {
-                (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
-                    && ids.insert(n.id.as_str())
-                    && !n.id.is_empty()
-                    && n.id.len() <= 256
-                    && !n.name.is_empty()
-                    && n.name.len() <= 16_384
-                    && n.help.len() <= 32_768
-                    && n.identity.len() <= 32_768
-                    && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
-                        .into_iter()
-                        .all(f64::is_finite)
-                    && n.bounds.width >= 0.0
-                    && n.bounds.height >= 0.0
-                    && n.scroll.is_none_or(|s| {
-                        s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
-                    })
-            })
+        {
+            return false;
+        }
+        // The set is membership-only; scene order and exact string equality
+        // still determine authority. Reserve only after checking the bound.
+        let mut ids = HashSet::with_capacity(self.nodes.len());
+        self.nodes.iter().all(|n| {
+            (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
+                && ids.insert(n.id.as_str())
+                && !n.id.is_empty()
+                && n.id.len() <= 256
+                && !n.name.is_empty()
+                && n.name.len() <= 16_384
+                && n.help.len() <= 32_768
+                && n.identity.len() <= 32_768
+                && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
+                    .into_iter()
+                    .all(f64::is_finite)
+                && n.bounds.width >= 0.0
+                && n.bounds.height >= 0.0
+                && n.scroll
+                    .is_none_or(|s| s.visible > 0 && s.first <= s.total.saturating_sub(s.visible))
+        })
     }
     pub fn focus(&self) -> Option<&str> {
         self.nodes
@@ -661,6 +675,120 @@ mod tests {
         candidate.serial = u32::MAX;
         assert!(candidate.replace_scene(first).is_none());
         assert!(candidate.scene.nodes.is_empty() && !candidate.live);
+    }
+
+    fn ordered_validation_reference(scene: &Scene) -> bool {
+        let mut ids = std::collections::BTreeSet::new();
+        scene.nodes.len() <= 12_288
+            && scene.context.len() <= 32_768
+            && scene
+                .nodes
+                .first()
+                .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
+            && scene.nodes.iter().all(|n| {
+                (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
+                    && ids.insert(n.id.as_str())
+                    && !n.id.is_empty()
+                    && n.id.len() <= 256
+                    && !n.name.is_empty()
+                    && n.name.len() <= 16_384
+                    && n.help.len() <= 32_768
+                    && n.identity.len() <= 32_768
+                    && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
+                        .into_iter()
+                        .all(f64::is_finite)
+                    && n.bounds.width >= 0.0
+                    && n.bounds.height >= 0.0
+                    && n.scroll.is_none_or(|s| {
+                        s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
+                    })
+            })
+    }
+
+    #[test]
+    fn membership_validation_matches_ordered_reference_including_malformed_scenes() {
+        let initial = selection_scene();
+        assert!(initial.valid());
+        let mut variants = vec![initial.clone(), Scene::default()];
+        for kind in 0..10 {
+            let mut next = initial.clone();
+            match kind {
+                0 => next.nodes[3].id = next.nodes[2].id.clone(),
+                1 => next.nodes[2].parent = next.nodes[3].id.clone(),
+                2 => next.nodes[2].parent = "absent".into(),
+                3 => next.nodes[0].parent = "invalid-root-parent".into(),
+                4 => next.nodes[2].name.clear(),
+                5 => next.nodes[2].bounds.width = f64::NAN,
+                6 => next.nodes[2].bounds.height = -1.,
+                7 => next.nodes[2].identity = "x".repeat(32_769),
+                8 => next.context = "x".repeat(32_769),
+                _ => next.nodes[2].id = "x".repeat(257),
+            }
+            variants.push(next);
+        }
+        for next in variants {
+            assert_eq!(next.valid(), ordered_validation_reference(&next));
+        }
+        let mut tree = Published::default();
+        assert!(tree.publish(initial.clone()));
+        let held = tree.ticket("selection.0").unwrap();
+        let mut changed = initial;
+        changed.nodes[2].bounds.height = f64::INFINITY;
+        assert!(!tree.publish(changed));
+        assert!(tree.resolve(&held).is_none());
+    }
+
+    #[test]
+    fn owned_unicode_truncation_matches_scalar_collection_and_reuses_storage() {
+        let strings = ["", "plain ASCII", "Русский текст 🎹", "a\u{0301}🧑‍🎤"];
+        for value in strings {
+            for limit in 0..=value.chars().count() + 2 {
+                let mut actual = value.to_owned();
+                let before = actual.as_ptr();
+                let expected: String = value.chars().take(limit).collect();
+                truncate_scalars(&mut actual, limit);
+                assert_eq!(actual, expected);
+                assert_eq!(actual.as_ptr(), before);
+            }
+        }
+        let mut actual = "🎹".repeat(8193);
+        truncate_scalars(&mut actual, 8192);
+        assert_eq!(actual.chars().count(), 8192);
+    }
+
+    #[test]
+    #[ignore = "explicit membership validation component comparison"]
+    fn measured_exact_scene_validation() {
+        use std::{hint::black_box, time::Instant};
+
+        let scene = selection_scene();
+        assert!(ordered_validation_reference(&scene));
+        for round in 0..5 {
+            let reference = || {
+                let start = Instant::now();
+                for _ in 0..30 {
+                    assert!(black_box(ordered_validation_reference(black_box(&scene))));
+                }
+                start.elapsed().as_nanos()
+            };
+            let candidate = || {
+                let start = Instant::now();
+                for _ in 0..30 {
+                    assert!(black_box(black_box(&scene).valid()));
+                }
+                start.elapsed().as_nanos()
+            };
+            let (a, b) = if round % 2 == 0 {
+                (reference(), candidate())
+            } else {
+                let b = candidate();
+                (reference(), b)
+            };
+            eprintln!(
+                "PN_SCENE_VALIDATION_PAIR round={round} nodes={} ordered_ns={a} membership_ns={b} exact=true",
+                scene.nodes.len()
+            );
+        }
     }
 
     fn selection_scene() -> Scene {
