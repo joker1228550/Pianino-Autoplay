@@ -1,0 +1,85 @@
+name: Pianino T04 T07 T12 T15 T17 T22 three durable profile owners
+on:
+  push:
+    branches: ['verification/durable-library-session-queue-20261224']
+    paths:
+      - 'rust/crates/neon/src/library.rs'
+      - 'rust/crates/neon/src/library/**'
+      - 'rust/crates/neon/src/bundle/**'
+      - 'rust/crates/neon/src/queue.rs'
+      - 'rust/crates/neon/src/queue/**'
+      - 'rust/crates/neon/src/session.rs'
+      - 'rust/crates/neon/src/session/**'
+      - 'rust/crates/neon/src/win/music.rs'
+      - 'rust/crates/neon/src/win/music/**'
+      - '.github/workflows/pianino-durable-profile-owners.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Exact format with retained patch
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Three actual owned process interruption routes, previous library and bundle guards
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon library::tests -- --test-threads=1 | tee "$RUNNER_TEMP/library.log"
+          grep -F 'actual_library_crash_keeps_index_and_restores_write_authority_without_promoting_pending ... ok' "$RUNNER_TEMP/library.log"
+          grep -F 'library_recovery_preserves_unknown_legacy_and_recovery_limit_and_independent_leases ... ok' "$RUNNER_TEMP/library.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon queue::tests -- --test-threads=1 | tee "$RUNNER_TEMP/queue.log"
+          grep -F 'forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok' "$RUNNER_TEMP/queue.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon session:: -- --test-threads=1 | tee "$RUNNER_TEMP/session.log"
+          grep -F 'forced_session_exit_preserves_actual_pending_or_published_choice_and_releases_lease ... ok' "$RUNNER_TEMP/session.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon bundle:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon recovery:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile library::tests -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile queue::tests -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile session:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile music_transfer:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_restore_90_large_library -- --ignored --nocapture | tee "$RUNNER_TEMP/restore.log"
+          grep -F 'live=10000 added=90 repeated=90 exact=true' "$RUNNER_TEMP/restore.log"
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: durable-profile-owners-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/library.log
+            ${{ runner.temp }}/queue.log
+            ${{ runner.temp }}/session.log
+            ${{ runner.temp }}/restore.log
+          retention-days: 14

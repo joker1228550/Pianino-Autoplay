@@ -4,6 +4,7 @@
 //! IDs increase in insertion order and are not recycled after deletion.
 //! One removal group survives restart. Explicitly adding a removed digest
 //! restores that entry's identity and leaves the rest available to undo.
+use crate::queue::transaction::Scope;
 use pianino_midi::project_file::{Sha256, sha256};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -1559,6 +1560,12 @@ impl Library {
         self.publish(next, None)
     }
 
+    /// Viewing a library never recovers, moves or publishes a candidate.
+    #[allow(dead_code)]
+    pub fn interrupted_notice(&self) -> Option<&'static str> {
+        Scope::Library(MAX_BYTES).notice(&self.path.with_extension("pnlib.writing"))
+    }
+
     /// Check the bounded, checksummed on-disk revision without writing.
     pub fn verify_current(&self) -> Result<(), String> {
         if read(&self.path)?.as_deref().map(digest) != self.revision {
@@ -1575,44 +1582,34 @@ impl Library {
             Some(data) => data,
             None => next.encode(self.directory())?,
         };
-        fs::create_dir_all(self.path.parent().ok_or(ACCESS)?).map_err(|_| ACCESS)?;
-        // An exclusive same-directory stage serializes cooperating writers.
-        // Keep pre-existing stages, even if left behind by a crashed process.
+        self.verify_current()?;
+        let parent = self.path.parent().ok_or(ACCESS)?;
         let stage = self.path.with_extension("pnlib.writing");
-        let mut opts = File::options();
-        opts.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut file = opts.open(&stage).map_err(|e| match e.kind() {
-            io::ErrorKind::AlreadyExists => WRITE_BUSY,
-            _ => ACCESS,
-        })?;
-        let result: Result<(), String> = (|| {
-            file.write_all(&data)
-                .and_then(|_| file.sync_all())
-                .map_err(|_| ACCESS)?;
-            drop(file);
+        let scope = Scope::Library(MAX_BYTES);
+        let map = |error| scope.error(error);
+        scope.check_stage(&stage).map_err(map)?;
+        fs::create_dir_all(parent).map_err(|_| ACCESS)?;
+        let _lease = scope.acquire(parent).map_err(map)?;
+        self.verify_current()?;
+        scope.preserve(parent, &stage).map_err(map)?;
+        let pending = scope.pending(&stage).map_err(map)?;
+        let result = (|| {
+            pending.write(&data).map_err(map)?;
             self.verify_current()?;
-            if self.revision.is_none() {
-                fs::hard_link(&stage, &self.path).map_err(|_| ACCESS)?;
-            } else {
-                if fs::metadata(&self.path)
+            pending.verify(&data).map_err(map)?;
+            if self.revision.is_some()
+                && fs::metadata(&self.path)
                     .map_err(|_| ACCESS)?
                     .permissions()
                     .readonly()
-                {
-                    return Err(ACCESS.into());
-                }
-                fs::rename(&stage, &self.path).map_err(|_| ACCESS)?;
+            {
+                return Err(ACCESS.into());
             }
-            Ok(())
+            pending
+                .publish(&self.path, self.revision.is_none())
+                .map_err(map)
         })();
-        if result.is_err() || self.revision.is_none() {
-            let _ = fs::remove_file(stage);
-        }
+        pending.retire_matching(&data);
         result?;
         self.revision = Some(digest(&data));
         self.index = next;
@@ -1638,7 +1635,7 @@ fn digest(data: &[u8]) -> Digest {
 
 fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
     match fs::symlink_metadata(path) {
-        Ok(m) if m.is_file() && m.len() <= MAX_BYTES as u64 => (),
+        Ok(m) if ordinary_source(&m) && m.len() <= MAX_BYTES as u64 => (),
         Ok(_) => return Err(BAD),
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return Err(ACCESS),

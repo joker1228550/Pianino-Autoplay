@@ -132,7 +132,12 @@ impl State {
             .ok_or_else(|| "Папка музыки недоступна".to_string())
             .and_then(Library::open)
         {
-            Ok(library) => Some(library),
+            Ok(library) => {
+                if let Some(notice) = library.interrupted_notice() {
+                    self.notice(notice, false);
+                }
+                Some(library)
+            }
             Err(error) => {
                 self.notice(error, true);
                 None

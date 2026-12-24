@@ -15,7 +15,7 @@ use std::{
 mod tests;
 
 #[path = "queue/transaction.rs"]
-mod transaction;
+pub(crate) mod transaction;
 
 const LIMIT: usize = 10_000;
 const MAGIC: &[u8; 8] = b"PNQUEUE1";
@@ -364,7 +364,7 @@ pub struct Store {
 
 fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
     match fs::symlink_metadata(path) {
-        Ok(meta) if meta.is_file() && meta.len() <= MAX_BYTES as u64 => (),
+        Ok(meta) if transaction::ordinary_file(&meta) && meta.len() <= MAX_BYTES as u64 => (),
         Ok(_) => return Err(BAD),
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return Err(IO),
@@ -421,6 +421,7 @@ impl Store {
         let result = (|| {
             pending.write(&bytes)?;
             verify()?;
+            pending.verify(&bytes)?;
             if self.previous.is_some()
                 && fs::metadata(&self.path)
                     .map_err(|_| IO)?
@@ -434,7 +435,7 @@ impl Store {
         // Cleanup is limited to our new directory. A hard process exit
         // retains it for the next explicit save. Publication is authoritative
         // even if retiring an empty stage fails.
-        pending.retire();
+        pending.retire_matching(&bytes);
         result?;
         self.previous = Some(bytes);
         Ok(())

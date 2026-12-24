@@ -98,7 +98,9 @@ fn stale_writer_cannot_recreate_a_deleted_or_replaced_profile() {
     fs::remove_file(&one.path).unwrap();
     assert_eq!(one.save(Some(A), None).unwrap_err(), CONFLICT);
     assert!(!one.path.exists());
-    assert_eq!(fs::read_dir(one.path.parent().unwrap()).unwrap().count(), 0);
+    let parent = one.path.parent().unwrap();
+    assert_eq!(fs::read_dir(parent).unwrap().count(), 1);
+    assert_eq!(fs::read(parent.join("studio.pns.lease")).unwrap(), b"");
     fs::write(&one.path, b"outside").unwrap();
     assert!(one.save(Some(A), None).is_err());
     assert_eq!(one.opened(), Some(B));
@@ -167,10 +169,9 @@ fn cancelling_an_owned_pending_pin_preserves_the_song_and_can_retire_an_empty_se
     assert!(store.retire_checkpoint(&owned, PIN).unwrap());
     assert!(!store.path.exists());
     assert_eq!(separate.open().state, State::default());
-    assert_eq!(
-        fs::read_dir(store.path.parent().unwrap()).unwrap().count(),
-        0
-    );
+    let parent = store.path.parent().unwrap();
+    assert_eq!(fs::read_dir(parent).unwrap().count(), 1);
+    assert_eq!(fs::read(parent.join("studio.pns.lease")).unwrap(), b"");
     // The same owner can publish a later edit after the cancellation.
     store.save(None, Some(PIN)).unwrap();
     assert_eq!(separate.open().draft(), Some(PIN));
@@ -448,4 +449,160 @@ fn concurrent_windows_publish_one_complete_session_per_revision() {
         }
         assert!(!disk.path.with_extension("pns.writing").exists());
     }
+}
+
+#[test]
+#[ignore = "owned subprocess for actual interrupted studio publication"]
+fn owned_session_crash_child() {
+    let dir = PathBuf::from(std::env::var_os("PN_SESSION_CRASH_TEST_ROOT").unwrap());
+    assert!(
+        dir.is_absolute()
+            && dir
+                .parent()
+                .unwrap()
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("pn-session-")
+    );
+    let mode = std::env::var("PN_SESSION_CRASH_TEST_PHASE").unwrap();
+    let store = Store::open(dir.clone()).unwrap();
+    let scope = Scope::Studio(MAX_BYTES);
+    let _lease = scope.acquire(&dir).unwrap();
+    let pending = scope.pending(&dir.join("studio.pns.writing")).unwrap();
+    let next = State {
+        opened: Some(B),
+        draft: Some(PIN),
+    };
+    pending.write(&next.encode().unwrap()).unwrap();
+    if mode == "published" {
+        pending.publish(&store.path, false).unwrap();
+    } else {
+        assert_eq!(mode, "pending");
+    }
+    fs::write(dir.join("child-ready"), b"ready").unwrap();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
+#[test]
+fn forced_session_exit_preserves_actual_pending_or_published_choice_and_releases_lease() {
+    use std::{
+        process::{Child, Command, Stdio},
+        thread,
+        time::{Duration, Instant},
+    };
+    struct Owned(Child);
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    for mode in ["pending", "published"] {
+        let tmp = Temp::new();
+        let mut store = tmp.open();
+        store.save(Some(A), Some(PIN)).unwrap();
+        let dir = store.path.parent().unwrap().to_owned();
+        let original = store.state;
+        let next = State {
+            opened: Some(B),
+            draft: Some(PIN),
+        };
+        let mut child = Owned(
+            Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "session::tests::owned_session_crash_child",
+                    "--ignored",
+                    "--nocapture",
+                ])
+                .env("PN_SESSION_CRASH_TEST_ROOT", &dir)
+                .env("PN_SESSION_CRASH_TEST_PHASE", mode)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !dir.join("child-ready").exists() {
+            assert!(child.0.try_wait().unwrap().is_none());
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(10));
+        }
+        let mut reopened = tmp.open();
+        let expected = if mode == "pending" { original } else { next };
+        assert_eq!(reopened.state, expected);
+        assert!(reopened.interrupted_notice().is_some());
+        let detached = Pin { link: None, ..PIN };
+        assert!(reopened.save(None, Some(detached)).is_err());
+        let stage = dir.join("studio.pns.writing");
+        assert!(stage.is_dir());
+        child.0.kill().unwrap();
+        assert!(!child.0.wait().unwrap().success());
+        reopened.save(expected.opened, expected.draft).unwrap();
+        assert!(stage.exists());
+        assert!(!dir.join("studio.pns.recovery-00").exists());
+        reopened.save(None, Some(detached)).unwrap();
+        assert_eq!(tmp.open().opened(), expected.opened);
+        assert_eq!(tmp.open().draft(), Some(detached));
+        let recovery = dir.join("studio.pns.recovery-00/interrupted");
+        assert!(recovery.is_dir());
+        if mode == "pending" {
+            assert_eq!(
+                fs::read(recovery.join("candidate.pns")).unwrap(),
+                next.encode().unwrap()
+            );
+        } else {
+            assert!(fs::read_dir(recovery).unwrap().next().is_none());
+        }
+        assert!(!stage.exists());
+    }
+}
+
+#[test]
+fn session_recovery_never_reclaims_unknown_legacy_or_exhausted_stage() {
+    let tmp = Temp::new();
+    let mut store = tmp.open();
+    store.save(Some(A), Some(PIN)).unwrap();
+    let dir = store.path.parent().unwrap().to_owned();
+    let old = fs::read(&store.path).unwrap();
+    let stage = dir.join("studio.pns.writing");
+    fs::write(&stage, b"legacy partial").unwrap();
+    assert!(store.save(Some(B), None).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"legacy partial");
+    fs::remove_file(&stage).unwrap();
+    fs::create_dir(&stage).unwrap();
+    fs::write(stage.join("foreign"), b"keep").unwrap();
+    assert!(store.save(Some(B), None).is_err());
+    assert_eq!(fs::read(stage.join("foreign")).unwrap(), b"keep");
+    fs::remove_file(stage.join("foreign")).unwrap();
+    fs::write(stage.join("candidate.pns"), b"partial").unwrap();
+    for index in 0..64 {
+        fs::create_dir(dir.join(format!("studio.pns.recovery-{index:02}"))).unwrap();
+    }
+    assert!(store.save(Some(B), None).is_err());
+    assert_eq!(fs::read(&store.path).unwrap(), old);
+    assert_eq!(fs::read(stage.join("candidate.pns")).unwrap(), b"partial");
+    assert_eq!(tmp.open().state, store.state);
+}
+
+#[test]
+fn session_and_playback_queue_use_independent_owned_leases() {
+    let tmp = Temp::new();
+    let mut studio = tmp.open();
+    studio.save(Some(A), Some(PIN)).unwrap();
+    let dir = studio.path.parent().unwrap().to_owned();
+    let session = Scope::Studio(MAX_BYTES).acquire(&dir).unwrap();
+    let queue = Scope::Queue.acquire(&dir).unwrap();
+    assert!(studio.save(Some(B), None).is_err());
+    assert!(Scope::Queue.acquire(&dir).is_err());
+    drop(session);
+    studio.save(Some(B), None).unwrap();
+    assert_eq!(tmp.open().opened(), Some(B));
+    assert!(Scope::Queue.acquire(&dir).is_err());
+    drop(queue);
+    drop(Scope::Queue.acquire(&dir).unwrap());
 }

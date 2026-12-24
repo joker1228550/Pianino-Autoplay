@@ -1,11 +1,11 @@
-//! Playback queue publication and crash recovery. The authoritative V1
-//! queue remains unchanged until the atomic publish. Old regular-file
+//! Shared playback queue, studio session and library crash recovery.
+//! The authoritative record remains unchanged until atomic publication. Old regular-file
 //! stages are never reclaimed: only this version's directory protocol is
 //! recoverable under the OS-owned cooperating writer lease.
-use super::{IO, MAX_BYTES, read};
+use super::{IO, MAX_BYTES};
 use std::{
     fs::{self, File, Metadata, OpenOptions},
-    io::{ErrorKind, Write},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -18,6 +18,101 @@ const FULL: &str =
 const CANDIDATE: &str = "candidate.pnq";
 const MAX_RECOVERIES: usize = 64;
 const RECOVERY_PREFIX: &str = "queue.pnq.recovery-";
+
+/// The same proven native lease and directory protocol, but separate
+/// names and byte limits for the three independent durable state owners.
+#[derive(Clone, Copy)]
+pub(crate) enum Scope {
+    Queue,
+    Studio(usize),
+    Library(usize),
+}
+
+impl Scope {
+    fn lease(self) -> &'static str {
+        match self {
+            Self::Queue => "queue.pnq.lease",
+            Self::Studio(_) => "studio.pns.lease",
+            Self::Library(_) => "music.pnlib.lease",
+        }
+    }
+
+    fn candidate(self) -> &'static str {
+        match self {
+            Self::Queue => CANDIDATE,
+            Self::Studio(_) => "candidate.pns",
+            Self::Library(_) => "candidate.pnlib",
+        }
+    }
+
+    fn recovery_prefix(self) -> &'static str {
+        match self {
+            Self::Queue => RECOVERY_PREFIX,
+            Self::Studio(_) => "studio.pns.recovery-",
+            Self::Library(_) => "music.pnlib.recovery-",
+        }
+    }
+
+    fn limit(self) -> usize {
+        match self {
+            Self::Queue => MAX_BYTES,
+            Self::Studio(limit) | Self::Library(limit) => limit,
+        }
+    }
+
+    pub(crate) fn error(self, reason: &'static str) -> &'static str {
+        if matches!(self, Self::Queue) {
+            return reason;
+        }
+        if matches!(self, Self::Library(_)) {
+            return match reason {
+                BUSY | OLD => crate::library::WRITE_BUSY,
+                UNKNOWN => "Неизвестный состав незавершённого индекса. Файлы сохранены.",
+                FULL => "Достигнут предел сохранённых незавершённых индексов.",
+                _ => "Проверьте доступ к папке «Моя музыка» и свободное место.",
+            };
+        }
+        match reason {
+            BUSY => "Сеанс сохраняется в другом процессе. Повторите действие.",
+            OLD => "В папке осталась незавершённая запись studio.pns.writing.",
+            UNKNOWN => "Неизвестный состав незавершённого сеанса. Файлы сохранены.",
+            FULL => "Достигнут предел сохранённых незавершённых сеансов.",
+            _ => "Проверьте доступ к папке сеанса и свободное место.",
+        }
+    }
+
+    pub(crate) fn acquire(self, parent: &Path) -> Result<Lease, &'static str> {
+        Lease::acquire_for(parent, self)
+    }
+
+    // Read-only early refusal: a legacy/unknown stage needs no new
+    // lease. Revalidation under the acquired lease is still mandatory.
+    pub(crate) fn check_stage(self, stage: &Path) -> Result<(), &'static str> {
+        inspect_stage(stage, self).map(|_| ())
+    }
+
+    pub(crate) fn notice(self, stage: &Path) -> Option<&'static str> {
+        match fs::symlink_metadata(stage) {
+            Ok(meta) if meta.is_dir() && !redirected(&meta) => Some(match self {
+                Self::Queue => "Сохранённая очередь открыта. Незавершённая запись будет сохранена отдельно при следующем изменении.",
+                Self::Studio(_) => "Незавершённая запись сеанса будет сохранена отдельно при следующей записи.",
+                Self::Library(_) => "Незавершённая запись библиотеки будет сохранена отдельно при следующем изменении.",
+            }),
+            Ok(meta) if ordinary_file(&meta) => Some(self.error(OLD)),
+            Ok(_) => Some(self.error(UNKNOWN)),
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
+            Err(_) => Some(self.error(IO)),
+        }
+    }
+
+    pub(crate) fn preserve(self, parent: &Path, stage: &Path) -> Result<(), &'static str> {
+        preserve_for(parent, stage, self)
+    }
+
+    pub(crate) fn pending(self, stage: &Path) -> Result<Pending, &'static str> {
+        Pending::create_for(stage, self)
+    }
+}
 
 fn redirected(meta: &Metadata) -> bool {
     #[cfg(windows)]
@@ -38,11 +133,11 @@ fn ordinary_dir(path: &Path) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn ordinary_file(meta: &Metadata) -> bool {
+pub(crate) fn ordinary_file(meta: &Metadata) -> bool {
     meta.is_file() && !redirected(meta)
 }
 
-pub(super) struct Lease {
+pub(crate) struct Lease {
     _file: File,
 }
 
@@ -78,8 +173,12 @@ impl Drop for Lease {
 
 impl Lease {
     pub(super) fn acquire(parent: &Path) -> Result<Self, &'static str> {
+        Self::acquire_for(parent, Scope::Queue)
+    }
+
+    fn acquire_for(parent: &Path, scope: Scope) -> Result<Self, &'static str> {
         ordinary_dir(parent)?;
-        let path = parent.join("queue.pnq.lease");
+        let path = parent.join(scope.lease());
         match fs::symlink_metadata(&path) {
             Ok(meta) if ordinary_file(&meta) && meta.len() == 0 => {}
             Ok(_) => return Err(UNKNOWN),
@@ -120,21 +219,13 @@ impl Lease {
 }
 
 pub(super) fn notice(stage: &Path) -> Option<&'static str> {
-    match fs::symlink_metadata(stage) {
-        Ok(meta) if meta.is_dir() && !redirected(&meta) => Some(
-            "Сохранённая очередь открыта. Незавершённая запись будет сохранена отдельно при следующем изменении.",
-        ),
-        Ok(meta) if meta.is_file() && !redirected(&meta) => Some(OLD),
-        Ok(_) => Some(UNKNOWN),
-        Err(e) if e.kind() == ErrorKind::NotFound => None,
-        Err(_) => Some(IO),
-    }
+    Scope::Queue.notice(stage)
 }
 
 // At most one bounded ordinary file, including a partial/zero-byte
 // candidate. Its contents are not interpreted as a new authoritative
 // queue. Unknown files, links and old regular stages remain untouched.
-fn inspect_stage(stage: &Path) -> Result<bool, &'static str> {
+fn inspect_stage(stage: &Path, scope: Scope) -> Result<bool, &'static str> {
     match fs::symlink_metadata(stage) {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
         Err(_) => return Err(IO),
@@ -146,7 +237,9 @@ fn inspect_stage(stage: &Path) -> Result<bool, &'static str> {
     for entry in fs::read_dir(stage).map_err(|_| IO)? {
         let entry = entry.map_err(|_| IO)?;
         let meta = fs::symlink_metadata(entry.path()).map_err(|_| IO)?;
-        if entry.file_name() != CANDIDATE || !ordinary_file(&meta) || meta.len() > MAX_BYTES as u64
+        if entry.file_name() != scope.candidate()
+            || !ordinary_file(&meta)
+            || meta.len() > scope.limit() as u64
         {
             return Err(UNKNOWN);
         }
@@ -155,7 +248,11 @@ fn inspect_stage(stage: &Path) -> Result<bool, &'static str> {
 }
 
 pub(super) fn preserve_interrupted(parent: &Path, stage: &Path) -> Result<(), &'static str> {
-    if !inspect_stage(stage)? {
+    preserve_for(parent, stage, Scope::Queue)
+}
+
+fn preserve_for(parent: &Path, stage: &Path, scope: Scope) -> Result<(), &'static str> {
+    if !inspect_stage(stage, scope)? {
         return Ok(());
     }
     // New recovery directory is exclusively reserved; the rename cannot
@@ -163,7 +260,7 @@ pub(super) fn preserve_interrupted(parent: &Path, stage: &Path) -> Result<(), &'
     // promotion of a partial queue. Empty reserved dirs also consume a
     // slot after a crash, so this is bounded even across repeated failures.
     for index in 0..MAX_RECOVERIES {
-        let archive = parent.join(format!("{RECOVERY_PREFIX}{index:02}"));
+        let archive = parent.join(format!("{}{index:02}", scope.recovery_prefix()));
         match fs::create_dir(&archive) {
             Ok(()) => {
                 let result = fs::rename(stage, archive.join("interrupted")).map_err(|_| IO);
@@ -179,13 +276,18 @@ pub(super) fn preserve_interrupted(parent: &Path, stage: &Path) -> Result<(), &'
     Err(FULL)
 }
 
-pub(super) struct Pending {
+pub(crate) struct Pending {
     stage: PathBuf,
     file: PathBuf,
+    scope: Scope,
 }
 
 impl Pending {
     pub(super) fn create(stage: &Path) -> Result<Self, &'static str> {
+        Self::create_for(stage, Scope::Queue)
+    }
+
+    fn create_for(stage: &Path, scope: Scope) -> Result<Self, &'static str> {
         fs::create_dir(stage).map_err(|e| {
             if e.kind() == ErrorKind::AlreadyExists {
                 BUSY
@@ -195,12 +297,13 @@ impl Pending {
         })?;
         Ok(Self {
             stage: stage.to_owned(),
-            file: stage.join(CANDIDATE),
+            file: stage.join(scope.candidate()),
+            scope,
         })
     }
 
-    pub(super) fn write(&self, bytes: &[u8]) -> Result<(), &'static str> {
-        if bytes.len() > MAX_BYTES {
+    pub(crate) fn write(&self, bytes: &[u8]) -> Result<(), &'static str> {
+        if bytes.len() > self.scope.limit() {
             return Err(IO);
         }
         let mut options = OpenOptions::new();
@@ -215,13 +318,60 @@ impl Pending {
             .and_then(|_| file.sync_all())
             .map_err(|_| IO)?;
         drop(file);
-        if read(&self.file)?.as_deref() != Some(bytes) {
-            return Err(IO);
-        }
+        self.verify(bytes)?;
         sync_directory(&self.stage)
     }
 
-    pub(super) fn publish(&self, target: &Path, initial: bool) -> Result<(), &'static str> {
+    pub(crate) fn verify(&self, bytes: &[u8]) -> Result<(), &'static str> {
+        ordinary_dir(&self.stage)?;
+        let before = fs::symlink_metadata(&self.file).map_err(|_| IO)?;
+        if !ordinary_file(&before)
+            || before.len() != bytes.len() as u64
+            || bytes.len() > self.scope.limit()
+        {
+            return Err(IO);
+        }
+        let mut file = File::open(&self.file).map_err(|_| IO)?;
+        let opened = file.metadata().map_err(|_| IO)?;
+        let same = |meta: &Metadata| {
+            ordinary_file(meta)
+                && meta.len() == before.len()
+                && meta.modified().ok() == before.modified().ok()
+        };
+        if !same(&opened) {
+            return Err(IO);
+        }
+        // Compare with bounded scratch, not another full 32 MiB index.
+        let mut scratch = [0; 64 * 1024];
+        for block in bytes.chunks(scratch.len()) {
+            file.read_exact(&mut scratch[..block.len()])
+                .map_err(|_| IO)?;
+            if &scratch[..block.len()] != block {
+                return Err(IO);
+            }
+        }
+        if file.read(&mut scratch[..1]).map_err(|_| IO)? != 0
+            || !same(&file.metadata().map_err(|_| IO)?)
+            || !same(&fs::symlink_metadata(&self.file).map_err(|_| IO)?)
+        {
+            return Err(IO);
+        }
+        ordinary_dir(&self.stage)
+    }
+
+    pub(crate) fn retire_matching(self, bytes: &[u8]) {
+        // If write/commit failed and the candidate is partial or replaced,
+        // preserve it for the next authorized recovery. Never remove an
+        // unexpected member. A published rename leaves an empty directory.
+        if self.verify(bytes).is_ok() {
+            let _ = fs::remove_file(&self.file);
+        }
+        if ordinary_dir(&self.stage).is_ok() {
+            let _ = fs::remove_dir(&self.stage);
+        }
+    }
+
+    pub(crate) fn publish(&self, target: &Path, initial: bool) -> Result<(), &'static str> {
         if initial {
             fs::hard_link(&self.file, target).map_err(|_| IO)?;
         } else {
@@ -233,23 +383,17 @@ impl Pending {
         Ok(())
     }
 
-    pub(super) fn retire(self) {
-        // Only our private newly created candidate and empty directory.
-        // A surprise additional member is never recursively removed.
-        let _ = fs::remove_file(&self.file);
-        let _ = fs::remove_dir(&self.stage);
-    }
-}
+ }
 
 #[cfg(unix)]
-fn sync_directory(path: &Path) -> Result<(), &'static str> {
+pub(crate) fn sync_directory(path: &Path) -> Result<(), &'static str> {
     File::open(path)
         .and_then(|dir| dir.sync_all())
         .map_err(|_| IO)
 }
 
 #[cfg(not(unix))]
-fn sync_directory(_: &Path) -> Result<(), &'static str> {
+pub(crate) fn sync_directory(_: &Path) -> Result<(), &'static str> {
     // File data is synced above. Windows directory flush is not claimed.
     Ok(())
 }

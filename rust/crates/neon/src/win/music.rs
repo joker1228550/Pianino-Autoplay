@@ -445,6 +445,9 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         scan: None,
     };
     p.rebuild(None);
+    if let Some(notice) = p.lib.interrupted_notice() {
+        p.notice(notice, false);
+    }
     app.music = Some(p);
     covers::sync(hwnd, app, &client_layout(hwnd));
     app.hover = None;

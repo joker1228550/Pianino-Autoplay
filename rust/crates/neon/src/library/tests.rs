@@ -2052,3 +2052,167 @@ fn ordinary_group_import_cannot_detach_archive_assets_or_partially_publish() {
     assert_eq!(lib.ordered_ids(Some(set)), [1]);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+#[ignore = "owned subprocess for actual interrupted library index publication"]
+fn owned_library_crash_child() {
+    let dir = PathBuf::from(std::env::var_os("PN_LIBRARY_CRASH_TEST_ROOT").unwrap());
+    assert!(
+        dir.is_absolute()
+            && dir
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("pnlib-kill-")
+    );
+    let mode = std::env::var("PN_LIBRARY_CRASH_TEST_PHASE").unwrap();
+    let lib = Library::open(dir.clone()).unwrap();
+    let scope = Scope::Library(MAX_BYTES);
+    let _lease = scope.acquire(&dir).unwrap();
+    let pending = scope.pending(&dir.join("music.pnlib.writing")).unwrap();
+    let mut next = lib.index.clone();
+    next.songs[0].title = "Аварийная редакция".into();
+    let bytes = next.encode(&dir).unwrap();
+    pending.write(&bytes).unwrap();
+    if mode == "published" {
+        pending.publish(&lib.path, false).unwrap();
+    } else {
+        assert_eq!(mode, "pending");
+    }
+    fs::write(dir.join("child-ready"), b"ready").unwrap();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
+#[test]
+fn actual_library_crash_keeps_index_and_restores_write_authority_without_promoting_pending() {
+    use std::{
+        process::{Child, Command, Stdio},
+        thread,
+        time::{Duration, Instant},
+    };
+    struct Owned(Child);
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    for mode in ["pending", "published"] {
+        let dir = temp("kill");
+        let mut lib = Library::open(dir.clone()).unwrap();
+        lib.add((1..=3).map(|n| track(&dir, n)).collect())
+            .unwrap();
+        let set = lib.create_set("Сцена", &[1, 2, 3]).unwrap();
+        lib.shift_song(Some(set), 3, false).unwrap();
+        lib.favorite(&[1], true).unwrap();
+        lib.edit_tags(&[1], "Мой тег", TagEdit::Add).unwrap();
+        lib.remove(&[2]).unwrap();
+        let original = lib.index.clone();
+        let original_bytes = fs::read(&lib.path).unwrap();
+        let mut next = original.clone();
+        next.songs[0].title = "Аварийная редакция".into();
+        let next_bytes = next.encode(&dir).unwrap();
+        let mut child = Owned(
+            Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "library::tests::owned_library_crash_child",
+                    "--ignored",
+                    "--nocapture",
+                ])
+                .env("PN_LIBRARY_CRASH_TEST_ROOT", &dir)
+                .env("PN_LIBRARY_CRASH_TEST_PHASE", mode)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !dir.join("child-ready").exists() {
+            assert!(child.0.try_wait().unwrap().is_none());
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(10));
+        }
+        let (expected, bytes) = if mode == "pending" {
+            (original, original_bytes)
+        } else {
+            (next, next_bytes.clone())
+        };
+        let mut reopened = Library::open(dir.clone()).unwrap();
+        assert_eq!(reopened.index, expected);
+        assert_eq!(fs::read(&reopened.path).unwrap(), bytes);
+        assert!(reopened.interrupted_notice().is_some());
+        assert!(reopened.rename(1, "Новая редакция").is_err());
+        let stage = dir.join("music.pnlib.writing");
+        assert!(stage.is_dir());
+        child.0.kill().unwrap();
+        assert!(!child.0.wait().unwrap().success());
+        reopened.rename(1, &expected.songs[0].title).unwrap();
+        assert!(stage.exists());
+        assert!(!dir.join("music.pnlib.recovery-00").exists());
+        reopened.rename(1, "Новая редакция").unwrap();
+        let mut committed = expected.clone();
+        committed.songs[0].title = "Новая редакция".into();
+        assert_eq!(Library::open(dir.clone()).unwrap().index, committed);
+        assert_eq!(reopened.ordered_ids(Some(set)), [1, 3]);
+        assert!(reopened.can_undo());
+        let recovery = dir.join("music.pnlib.recovery-00/interrupted");
+        assert!(recovery.is_dir());
+        if mode == "pending" {
+            assert_eq!(
+                fs::read(recovery.join("candidate.pnlib")).unwrap(),
+                next_bytes
+            );
+        } else {
+            assert!(fs::read_dir(&recovery).unwrap().next().is_none());
+        }
+        assert!(!stage.exists());
+        assert_eq!(fs::read(dir.join("music.pnlib.lease")).unwrap(), b"");
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[test]
+fn library_recovery_preserves_unknown_legacy_and_recovery_limit_and_independent_leases() {
+    let dir = temp("three-stores");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(vec![track(&dir, 1)]).unwrap();
+    let old = fs::read(&lib.path).unwrap();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"legacy partial").unwrap();
+    assert_eq!(lib.rename(1, "Новая").unwrap_err(), WRITE_BUSY);
+    assert_eq!(fs::read(&stage).unwrap(), b"legacy partial");
+    fs::remove_file(&stage).unwrap();
+    fs::create_dir(&stage).unwrap();
+    fs::write(stage.join("foreign"), b"keep").unwrap();
+    assert!(lib.rename(1, "Новая").is_err());
+    assert_eq!(fs::read(stage.join("foreign")).unwrap(), b"keep");
+    fs::remove_file(stage.join("foreign")).unwrap();
+    fs::write(stage.join("candidate.pnlib"), b"partial").unwrap();
+    let studio = Scope::Studio(1024).acquire(&dir).unwrap();
+    let queue = Scope::Queue.acquire(&dir).unwrap();
+    let library = Scope::Library(MAX_BYTES).acquire(&dir).unwrap();
+    assert_eq!(lib.rename(1, "Новая").unwrap_err(), WRITE_BUSY);
+    drop(library);
+    for index in 0..64 {
+        fs::create_dir(dir.join(format!("music.pnlib.recovery-{index:02}"))).unwrap();
+    }
+    assert!(lib.rename(1, "Новая").is_err());
+    assert_eq!(fs::read(&lib.path).unwrap(), old);
+    assert_eq!(fs::read(stage.join("candidate.pnlib")).unwrap(), b"partial");
+    assert_eq!(Library::open(dir.clone()).unwrap().index, lib.index);
+    fs::remove_dir(dir.join("music.pnlib.recovery-63")).unwrap();
+    lib.rename(1, "Новая").unwrap();
+    assert_eq!(
+        fs::read(dir.join("music.pnlib.recovery-63/interrupted/candidate.pnlib")).unwrap(),
+        b"partial"
+    );
+    assert!(Scope::Studio(1024).acquire(&dir).is_err());
+    assert!(Scope::Queue.acquire(&dir).is_err());
+    drop(studio);
+    drop(queue);
+    fs::remove_dir_all(dir).unwrap();
+}

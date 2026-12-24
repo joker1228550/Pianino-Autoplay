@@ -5,12 +5,13 @@
 use crate::{
     library::{Id, Library, Song},
     notes::Book,
+    queue::transaction::{Scope, sync_directory},
 };
 use pianino_midi::project_file::sha256;
 use pianino_preview::RATE;
 use std::{
     fs::{self, File},
-    io::{self, Read, Write},
+    io::{self, Read},
     path::{Path, PathBuf},
 };
 
@@ -183,7 +184,15 @@ impl State {
 
 fn read(path: &Path) -> Result<State, &'static str> {
     match fs::symlink_metadata(path) {
-        Ok(m) if m.is_file() && m.len() <= MAX_BYTES as u64 => (),
+        Ok(m) if m.is_file() && m.len() <= MAX_BYTES as u64 => {
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                if m.file_attributes() & 0x400 != 0 {
+                    return Err(BAD);
+                }
+            }
+        }
         Ok(_) => return Err(BAD),
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(State::default()),
         Err(_) => return Err(IO),
@@ -206,6 +215,11 @@ impl Store {
         let path = dir.join("studio.pns");
         let state = read(&path)?;
         Ok(Self { path, state })
+    }
+
+    #[allow(dead_code)]
+    pub fn interrupted_notice(&self) -> Option<&'static str> {
+        Scope::Studio(MAX_BYTES).notice(&self.path.with_extension("pns.writing"))
     }
 
     pub fn opened(&self) -> Option<Choice> {
@@ -267,49 +281,39 @@ impl Store {
         // exclusion and revision check instead of publishing an empty record.
         let empty = next == State::default();
         let bytes = if empty { Vec::new() } else { next.encode()? };
-        fs::create_dir_all(self.path.parent().ok_or(IO)?).map_err(|_| IO)?;
-        // Only the creator may remove a stage. Exclude other writers until the
-        // expected revision has been checked and the replacement is visible.
+        verify()?;
+        let parent = self.path.parent().ok_or(IO)?;
+        fs::create_dir_all(parent).map_err(|_| IO)?;
+        let scope = Scope::Studio(MAX_BYTES);
+        let map = |error| scope.error(error);
+        let _lease = scope.acquire(parent).map_err(map)?;
+        verify()?;
         let stage = self.path.with_extension("pns.writing");
-        let mut opts = File::options();
-        opts.create_new(true).write(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut file = opts.open(&stage).map_err(|err| match err.kind() {
-            io::ErrorKind::AlreadyExists => {
-                "В папке осталась незавершённая запись studio.pns.writing."
-            }
-            _ => IO,
-        })?;
-        let written = file.write_all(&bytes).and_then(|_| file.sync_all());
-        drop(file);
+        scope.preserve(parent, &stage).map_err(map)?;
+        let pending = scope.pending(&stage).map_err(map)?;
         let new = self.state == State::default();
         let result = (|| {
-            written.map_err(|_| IO)?;
+            pending.write(&bytes).map_err(map)?;
             verify()?;
-            if new {
-                fs::hard_link(&stage, &self.path).map_err(|_| IO)
-            } else {
-                if fs::metadata(&self.path)
+            pending.verify(&bytes).map_err(map)?;
+            if !new
+                && fs::metadata(&self.path)
                     .map_err(|_| IO)?
                     .permissions()
                     .readonly()
-                {
-                    return Err(IO);
-                }
-                if empty {
-                    fs::remove_file(&self.path).map_err(|_| IO)
-                } else {
-                    fs::rename(&stage, &self.path).map_err(|_| IO)
-                }
+            {
+                return Err(IO);
+            }
+            if empty {
+                fs::remove_file(&self.path).map_err(|_| IO)?;
+                // Retirement is already authoritative.
+                let _ = sync_directory(parent);
+                Ok(())
+            } else {
+                pending.publish(&self.path, new).map_err(map)
             }
         })();
-        if result.is_err() || new || empty {
-            let _ = fs::remove_file(stage);
-        }
+        pending.retire_matching(&bytes);
         result?;
         self.state = next;
         Ok(())

@@ -376,7 +376,11 @@ fn mixed_archive_preserves_unfinished_text_selected_draft_and_local_metadata() {
     assert_eq!((report.added, report.existing, report.conflicts), (0, 3, 1));
     assert_eq!(before, fs::read(&index).unwrap());
     assert_eq!(target.songs()[1].title, "Моя версия");
-    assert_eq!(fs::read_dir(target.directory()).unwrap().count(), 2);
+    assert_eq!(fs::read_dir(target.directory()).unwrap().count(), 3);
+    assert_eq!(
+        fs::read(target.directory().join("music.pnlib.lease")).unwrap(),
+        b""
+    );
     let text = f.0.join("Результат.txt");
     assert!(report.save_report(&f.zip()).is_err());
     report.save_report(&text).unwrap();
@@ -461,7 +465,8 @@ fn interrupted_index_write_and_concurrent_edit_remove_only_staged_music() {
     assert!(plan.apply(&mut lib).is_err());
     assert!(lib.songs().is_empty());
     assert_eq!(f.target().sets()[0].title, "Другой процесс");
-    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+    assert_eq!(fs::read(dir.join("music.pnlib.lease")).unwrap(), b"");
 }
 
 #[test]
@@ -651,7 +656,11 @@ fn archive_commit_refuses_changed_reused_sources_without_partial_groups() {
     assert!(target.sets().is_empty());
     assert_eq!(target.songs()[0].title, "Местное имя");
     assert_eq!(fs::read(&source).unwrap(), b"changed after preview");
-    assert_eq!(fs::read_dir(target.directory()).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(target.directory()).unwrap().count(), 2);
+    assert_eq!(
+        fs::read(target.directory().join("music.pnlib.lease")).unwrap(),
+        b""
+    );
     fs::write(&source, MIDI).unwrap();
     import(&target, f.zip(), &GO)
         .unwrap()
