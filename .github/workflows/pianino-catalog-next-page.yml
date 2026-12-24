@@ -1,0 +1,84 @@
+name: Pianino T16 catalog adjacent-page owner and navigation contracts
+on:
+  push:
+    branches: ['verification/catalog-native-adjacent-current-20261224']
+    paths:
+      - 'rust/crates/neon/src/catalog/**'
+      - 'rust/crates/neon/src/win/catalog.rs'
+      - 'rust/crates/neon/src/win/catalog/**'
+      - '.github/workflows/pianino-catalog-next-page.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Catalog domain, response parsers, preview and transfer owners
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib catalog -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-lib.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon catalog -- --test-threads=1 | tee "$RUNNER_TEMP/catalog-main.log"
+          grep -F 'adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'cancelled_or_malformed_prefetch_cannot_replace_cache_history_or_new_query ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'prefetch_preserves_global_cache_bound_and_does_not_renew_existing_age ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          grep -F 'explicit_next_promotes_only_the_exact_live_prefetch_generation ... ok' "$RUNNER_TEMP/catalog-lib.log"
+          if [ "$RUNNER_OS" = Windows ]; then
+            grep -F 'passive_catalog_owner_keeps_navigation_and_selection_available ... ok' "$RUNNER_TEMP/catalog-main.log"
+          fi
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - name: Actual native page 1, passive page 2, promoted page 3, cancellation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'catalog-native'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned catalog assets unavailable' }
+          cargo build --manifest-path rust/Cargo.toml --release --frozen --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact current Studio build failed' }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native input binding failed' }
+          python -B rust/baseline/tools/catalog_prefetch_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native passive/promoted/cancelled page route incomplete' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: catalog-next-page-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/catalog-lib.log
+            ${{ runner.temp }}/catalog-main.log
+            ${{ runner.temp }}/catalog-native/proof/window/prefetch/**
+          retention-days: 14
