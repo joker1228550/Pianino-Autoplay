@@ -1,0 +1,115 @@
+name: Pianino retained exact settings and P09 functional completion
+on:
+  push:
+    branches: ['verification/interaction-native-retained-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5'
+  PN_CORE_RUN: '51544421895'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require exact successful source gate and retained build from original attempt
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const core=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544421895})).data;
+            if(core.head_sha!==process.env.PN_SOURCE_COMMIT || core.conclusion!=='success') throw Error('Core source mismatch');
+            const original=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51544985233})).data;
+            if(original.head_sha!=='83d5145fe630bb66019315588d688bde2b590bce' || original.run_attempt!==1) throw Error('Original workflow mismatch');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:51544985233,per_page:100});
+            if(!['gate','build'].every(name=>jobs.some(j=>j.name===name&&j.conclusion==='success'))) throw Error('Original input is unverified');
+            const artifact=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17751196808})).data;
+            if(artifact.expired || artifact.name!=='interaction-exact-native' || artifact.digest!=='sha256:5076b05ebda11e9cf770d42567219db1a90a7b8077d717dc1d63dff53922d4c3' || artifact.workflow_run?.id!==51544985233) throw Error('Retained artifact mismatch');
+  native:
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [settings, p09, transfer]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PN_ROUTE: ${{ matrix.route }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: interaction-exact-native
+          run-id: 51544985233
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/interaction-input
+      - name: Check exact retained native input before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PN_SOURCE_COMMIT"
+          python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json,os
+          root=Path(os.environ['RUNNER_TEMP'])/'interaction-input'
+          p=json.loads((root/'inputs.json').read_text(encoding='utf-8-sig'))
+          assert p['commit']==os.environ['PN_SOURCE_COMMIT']
+          expected={'pianino-neon.exe':p['exe_sha256'],'pianino-profile.exe':p['worker_sha256'],
+                    'piano.bin':p['bank_sha256'],'WebView2Loader.dll':p['loader_sha256'],
+                    **{'fonts/'+k:v for k,v in p['fonts'].items()}}
+          actual={f.relative_to(root/'bin').as_posix() for f in (root/'bin').rglob('*') if f.is_file()}
+          assert actual==set(expected), 'Unexpected retained files'
+          for k,v in expected.items():
+              f=root/'bin'/k
+              assert not f.is_symlink() and sha256(f.read_bytes()).hexdigest()==v, k
+          assert sha256(Path('rust/fixtures/neon-etude.mid').read_bytes()).hexdigest()==p['midi_sha256']
+          PY
+      - name: Actual settings and vocal proof using retained executable
+        shell: pwsh
+        run: |
+          $env:GITHUB_SHA = $env:PN_SOURCE_COMMIT
+          $bin = Join-Path $env:RUNNER_TEMP 'interaction-input/bin'
+          $out = Join-Path $env:RUNNER_TEMP 'interaction-result'
+          New-Item -ItemType Directory -Force "$out/window" | Out-Null
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          switch ($env:PN_ROUTE) {
+            'settings' {
+              python -B rust/baseline/tools/settings_search_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
+              if ($LASTEXITCODE -ne 0) { throw 'Native settings search failed' }
+            }
+            'p09' {
+              & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$bin/piano.bin" -Midi $midi -OutputDir "$out/p09" -P09Only
+              if ($LASTEXITCODE -ne 0) { throw 'Native P09 failed' }
+              python -B -c "import json,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from p09_receipt import verify_native_receipt; p=Path(sys.argv[1]); r=json.loads(p.read_text(encoding='utf-8-sig')); assert r['commit']==sys.argv[2]; print(json.dumps(verify_native_receipt(r,p.parent,allow_scoped=True),sort_keys=True))" "$out/p09/window-check.json" $env:PN_SOURCE_COMMIT
+              if ($LASTEXITCODE -ne 0) { throw 'P09 readback failed' }
+            }
+            'transfer' {
+              python -B rust/baseline/tools/acapella_transfer_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" $midi "$out/window" $env:PN_SOURCE_COMMIT
+              if ($LASTEXITCODE -ne 0) { throw 'Native P09 transfer failed' }
+              python -B rust/baseline/tools/acapella_transfer_receipt.py "$out/window" "$bin/pianino-neon.exe" $env:PN_SOURCE_COMMIT
+              if ($LASTEXITCODE -ne 0) { throw 'P09 transfer readback failed' }
+            }
+            default { throw 'Unknown route' }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: interaction-retained-${{ matrix.route }}
+          path: ${{ runner.temp }}/interaction-result/**
+          retention-days: 14
+          if-no-files-found: warn
