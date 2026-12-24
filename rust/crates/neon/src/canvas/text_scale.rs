@@ -110,7 +110,7 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        if self.modern() {
+        if self.layout.modern() {
             self.label((48, 330, w - 96), "Анимации интерфейса · ограничения Windows действуют всегда", 14, 700, WHITE, 0);
         } else {
             self.label(

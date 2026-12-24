@@ -59,14 +59,16 @@ impl Settings {
         }
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        let motion = match bytes {
-            [magic @ .., _] if magic == MAGIC => MotionPolicy::Standard,
-            [magic @ .., _, policy] if magic == MOTION_MAGIC => match policy {
+        let motion = if bytes.len() == 9 && &bytes[..8] == MAGIC {
+            MotionPolicy::Standard
+        } else if bytes.len() == 10 && &bytes[..8] == MOTION_MAGIC {
+            match bytes[9] {
                 0 => MotionPolicy::Off,
                 1 => MotionPolicy::Minimal,
                 _ => return Err(BAD),
-            },
-            _ => return Err(BAD),
+            }
+        } else {
+            return Err(BAD);
         };
         Ok(Self {
             text_scale: TextScale::from_percent(bytes[8]).ok_or(BAD)?,

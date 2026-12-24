@@ -72,7 +72,8 @@ fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<
                 0x1b => select(hwnd, app, Action::Cancel),
                 9 => {
                     // SAFETY: modifier state of this focused window's event.
-                    app.appearance.advance(unsafe { GetKeyState(16) < 0 }, app_layout(hwnd, app).modern());
+                    let modern = app_layout(hwnd, app).modern();
+                    app.appearance.advance(unsafe { GetKeyState(16) < 0 }, modern);
                     invalidate(hwnd);
                 }
                 13 | 32 => {
