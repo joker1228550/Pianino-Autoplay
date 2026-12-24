@@ -87,6 +87,7 @@ jobs:
           foreach ($round in 1,2) {
             $arms = if ($round -eq 1) { @('native','full-uia') } else { @('full-uia','native') }
             foreach ($arm in $arms) {
+              New-Item -ItemType Directory -Path "$out/round-$round-$arm" -Force | Out-Null
               python -B rust/baseline/tools/diagnostic_route_attribution_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$out/round-$round-$arm" $env:PN_SOURCE_COMMIT --arm $arm --round $round --calibrate --slot-cohorts
               if ($LASTEXITCODE -ne 0) { throw "Route failed: $round $arm" }
             }
