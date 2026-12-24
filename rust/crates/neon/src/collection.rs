@@ -219,9 +219,13 @@ pub struct View {
     pub unchecked: bool,
     pub set: Option<Id>,
     pub alphabetical: bool,
-    pub marked: BTreeSet<Id>,
+    marked: BTreeSet<Id>,
     pub current: usize,
-    pub rows: Vec<usize>,
+    rows: Vec<usize>,
+    #[cfg(any(windows, test))]
+    marked_authority: std::cell::Cell<Option<[u8; 32]>>,
+    #[cfg(any(windows, test))]
+    visible_authority: std::cell::Cell<Option<[u8; 32]>>,
     /// A temporary viewport is anchored to the keyboard cursor. A direct
     /// navigation change therefore resumes the existing page-follow behavior.
     viewport: Option<(usize, usize)>,
@@ -229,6 +233,38 @@ pub struct View {
     search: SearchIndex,
 }
 impl View {
+    #[cfg(any(windows, test))]
+    pub(crate) fn rows(&self) -> &[usize] {
+        &self.rows
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn marked(&self) -> &BTreeSet<Id> {
+        &self.marked
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn set_mark(&mut self, id: Id, selected: bool) {
+        let changed = if selected {
+            self.marked.insert(id)
+        } else {
+            self.marked.remove(&id)
+        };
+        if changed {
+            self.marked_authority.set(None);
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn selected_digest(&self) -> [u8; 32] {
+        if let Some(digest) = self.marked_authority.get() {
+            return digest;
+        }
+        let digest = digest_ids(self.marked.iter().copied());
+        self.marked_authority.set(Some(digest));
+        digest
+    }
+
     pub fn first_row(&self, visible: usize) -> usize {
         let visible = visible.max(1);
         self.viewport
@@ -274,6 +310,8 @@ impl View {
             terms: SearchTerms::new(&self.query),
         };
         self.search.filter(lib, key, &mut self.rows);
+        #[cfg(any(windows, test))]
+        self.visible_authority.set(None);
         let songs = lib.songs();
         let pos = keep
             .and_then(|id| self.rows.iter().position(|&i| songs[i].id == id))
@@ -286,7 +324,22 @@ impl View {
     }
     #[cfg(any(windows, test))]
     pub(crate) fn visible_digest(&self, lib: &Library) -> [u8; 32] {
-        digest_ids(self.rows.iter().map(|&i| lib.songs()[i].id))
+        // The row vector is private and changed only by filter. The index
+        // stamp binds the exact library path and committed byte identity.
+        // If a caller presents a different snapshot before rebuilding,
+        // compute from that snapshot, never reuse an older authority.
+        let (path, revision) = lib.view_stamp();
+        let current = self
+            .search
+            .stamp
+            .as_ref()
+            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision);
+        if current && let Some(digest) = self.visible_authority.get() {
+            return digest;
+        }
+        let digest = digest_ids(self.rows.iter().map(|&i| lib.songs()[i].id));
+        self.visible_authority.set(current.then_some(digest));
+        digest
     }
 
     pub fn reorder(&mut self, lib: &mut Library, down: bool) -> Result<(), String> {
@@ -308,6 +361,8 @@ impl View {
         !self.rows.is_empty() && self.marked.len() == self.rows.len()
     }
     pub fn toggle_all(&mut self, lib: &Library) {
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
         let clear = self.all_marked();
         self.marked.clear();
         if !clear {
@@ -327,6 +382,8 @@ impl View {
             .and_then(|id| self.rows.iter().position(|&i| lib.songs()[i].id == id))
             .unwrap_or(self.current);
         self.marked = marked;
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
     }
     pub fn reset_filters(&mut self, lib: &Library) {
         let current = self.selected(lib);
@@ -337,6 +394,8 @@ impl View {
         self.filter(lib, current);
     }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
         self.follow_cursor();
         if self.rows.is_empty() {
             self.current = 0;

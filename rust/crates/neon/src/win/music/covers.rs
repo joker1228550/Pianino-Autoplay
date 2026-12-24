@@ -463,7 +463,13 @@ pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
     if p.art.editor.is_none() {
         let n = l.music_count();
         let first = p.view.current / n * n;
-        let count = p.view.rows.len().saturating_sub(first).min(n).min(CAPACITY);
+        let count = p
+            .view
+            .rows()
+            .len()
+            .saturating_sub(first)
+            .min(n)
+            .min(CAPACITY);
         let songs = || (first..first + count).filter_map(|i| p.view.song(&p.lib, i));
         if count != p.art.visible.len()
             || !songs().zip(&p.art.visible).all(|(s, r)| {
