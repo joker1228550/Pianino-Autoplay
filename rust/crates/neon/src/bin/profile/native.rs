@@ -229,6 +229,15 @@ fn inspect(
     }
     let mut music_files = destination::Files::default();
     music_files.record("music.pnlib", &index)?;
+    // The durable library writer keeps an ordinary zero-byte lease file.
+    // Bind it to the exact inventory, never ignore it or unlink an OS lock.
+    // Older receipts without this file still reproduce their original hash.
+    let lease = "music.pnlib.lease";
+    match state(&music.join(lease)) {
+        State::Missing => {}
+        State::File(0) => music_files.record(lease, &read(&music.join(lease), 0)?)?,
+        _ => return Err(BAD.into()),
+    }
     if let Some(queue) = &queue {
         if read(&music.join("queue.pnq"), queue.len() as u64)? != *queue {
             return Err(BAD.into());
@@ -834,6 +843,20 @@ mod tests {
         );
         let receipt = hex(&sha256(&native));
         drop(lib);
+        // Lease presence is part of the sealed fingerprint, not an ignored
+        // file. Removing or replacing it must invalidate the original receipt.
+        let lease = out.join("Music/music.pnlib.lease");
+        assert_eq!(fs::read(&lease).unwrap(), b"");
+        fs::remove_file(&lease).unwrap();
+        assert!(check(&out, &receipt).is_err());
+        fs::write(&lease, b"foreign").unwrap();
+        assert!(check(&out, &receipt).is_err());
+        fs::remove_file(&lease).unwrap();
+        fs::create_dir(&lease).unwrap();
+        assert!(check(&out, &receipt).is_err());
+        fs::remove_dir(&lease).unwrap();
+        fs::write(&lease, b"").unwrap();
+        check(&out, &receipt).unwrap();
         let first = dir.join("FirstStart");
         assert!(super::super::first_start::prepare(&out, &"0".repeat(64), &first, None).is_err());
         assert!(!first.exists());
@@ -891,8 +914,15 @@ mod tests {
         fs::remove_file(moved.join("native.manifest")).unwrap();
         fs::remove_file(moved.join(settings_review::NAME)).unwrap();
         fs::remove_file(queue_path).unwrap();
+        let old_lease = moved.join("Music/music.pnlib.lease");
+        fs::remove_file(&old_lease).unwrap();
         let previous = inspect(&moved, &hex(&sha256(&marker)), 1, false, 1).unwrap();
         bundle::create(&moved.join("native.manifest"), &previous.bytes).unwrap();
-        check(&moved, &hex(&sha256(&previous.bytes))).unwrap();
+        let previous_hash = hex(&sha256(&previous.bytes));
+        check(&moved, &previous_hash).unwrap();
+        fs::write(&old_lease, b"").unwrap();
+        assert!(check(&moved, &previous_hash).is_err());
+        fs::remove_file(&old_lease).unwrap();
+        check(&moved, &previous_hash).unwrap();
     }
 }

@@ -131,6 +131,24 @@ def verify_native_map(native, candidate, receipt):
     marker = (native / "native.manifest").read_text(encoding="utf-8").splitlines()
     require(marker[0] in ("PIANINO-NATIVE-LIBRARY-2", "PIANINO-NATIVE-LIBRARY-3"), "Missing native mapping format")
     require("map.sha256=" + digest(data) in marker, "Unbound migration map")
+    # Rebuild the complete Music file fingerprint independently, including
+    # the exact zero-byte durable library lease when it is present.
+    music = native / "Music"
+    files = {}
+    for entry in music.iterdir():
+        if entry.is_dir() and not entry.is_symlink() and entry.name.startswith("pn-import-"):
+            continue
+        require(entry.name in ("music.pnlib", "queue.pnq", "music.pnlib.lease")
+                and entry.is_file() and not entry.is_symlink(), "Unexpected Music inventory")
+        files[entry.name] = entry.read_bytes()
+    require("music.pnlib" in files, "Missing native index")
+    require(files.get("music.pnlib.lease", b"") == b"", "Invalid library lease")
+    packed = bytearray(b"pianino-revision-files-v1\0")
+    for name, raw in sorted(files.items()):
+        encoded = name.encode("utf-8")
+        packed.extend(struct.pack("<Q", len(encoded)) + encoded)
+        packed.extend(struct.pack("<Q", len(raw)) + hashlib.sha256(raw).digest())
+    require("index.sha256=" + digest(packed) in marker, "Unbound Music inventory")
     prefix = [
         "PIANINO-MIGRATION-MAP-1",
         "source=" + receipt,

@@ -282,11 +282,18 @@ fn publish(
         if let Some(choice) = app.choice {
             let lib = Library::open(music.clone())?;
             verify_choice(choice, &lib, app.opened.as_deref().ok_or(BAD)?)?;
-            let mut store = Studio::open(music)?;
+            let store = Studio::open(music.clone())?;
             if store.opened().is_some() || store.draft().is_some() {
                 return Err(BAD.into());
             }
-            store.save(Some(choice), None)?;
+            // This is a brand-new, guarded, inactive tree, not a live
+            // session mutation. Publish the exact existing PNSTUD01 format
+            // with create_new; no live-writer lease enters the sealed copy.
+            music_guard.check()?;
+            bundle::create(
+                &music.join("studio.pns"),
+                &choice.detached_session_bytes()?,
+            )?;
         }
         if !app.manuals.is_empty() {
             let versions = profile.join("Versions");

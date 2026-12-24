@@ -1,0 +1,7 @@
+# T04/T07/T12/T15/T17/T22 sealed profile integration correction
+
+Baseline 6c14ce1bbd8a38aa5c8bc53dff5b72153838e9fe: full core 51507744463 failed 14 Windows/13 Linux companion tests; M0 51507744491 failed direct legacy and stock materialization with exact directory membership error. Current bundle 51507744552 failed native initial UIA bind timeout independently (15 packaging tests and reader controls passed). No acceptance promotion.
+
+The new persistent zero-byte library lease is now a verified, fingerprint-bound native inventory member, not ignored or removed. Historical receipts without it remain exact; missing, changed, directory replacement and unexpected insertion into historical receipts are refused. Independent Python reader reconstructs the Music fingerprint. A recovered choice in a freshly owned inactive tree uses the existing PNSTUD01 encoder and exclusive create_new under the outer guarded readiness publication, not a live-session update. Live queue/library/session OS lease and crash-preservation contracts are unchanged. Current bundle CI paths include the actual changed state owners.
+
+Pending: integrated Windows/Linux core, M0 native legacy plus 128 stock corpus, focused bundle UI/readback. No physical or publisher admission; do not count the prior focused success as integrated proof. T18 durable maximum queue 51498571988 remains independent; do not restart it. T16 native adjacent-page test 51508441690 failed cached-page2 and remains open.

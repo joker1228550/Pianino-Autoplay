@@ -53,6 +53,18 @@ impl Request {
 }
 
 impl Choice {
+    /// Encode only an explicitly confirmed choice for a newly constructed,
+    /// inactive recovery tree. Its outer publication owns the readiness
+    /// receipt; live session updates must still go through Store::save.
+    #[allow(dead_code)]
+    pub(crate) fn detached_session_bytes(self) -> Result<Vec<u8>, String> {
+        Ok(State {
+            opened: Some(self),
+            draft: None,
+        }
+        .encode()?)
+    }
+
     pub fn prepare(
         self,
         library: &Library,
