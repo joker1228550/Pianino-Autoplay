@@ -326,9 +326,9 @@ impl Scene {
         if self.nodes.len() > 12_288
             || self.context.len() > 32_768
             || !self
-            .nodes
-            .first()
-            .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
+                .nodes
+                .first()
+                .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
         {
             return false;
         }
@@ -345,12 +345,12 @@ impl Scene {
                 && n.help.len() <= 32_768
                 && n.identity.len() <= 32_768
                 && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
-                        .into_iter()
-                        .all(f64::is_finite)
+                    .into_iter()
+                    .all(f64::is_finite)
                 && n.bounds.width >= 0.0
                 && n.bounds.height >= 0.0
                 && n.scroll.is_none_or(|s| {
-                        s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
+                    s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
                 })
         })
     }
