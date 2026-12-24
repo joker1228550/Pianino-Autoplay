@@ -393,8 +393,20 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
-        (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
-        (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
+        (Command::Transport(index), Operation::Invoke) => {
+            if app.workspace_import.is_some()
+                && (!workspace::landing_transport(app) || !playback::control_enabled(app, *index))
+            {
+                return ffi::NOT_ENABLED;
+            }
+            action(hwnd, app, *index);
+        }
+        (Command::Volume, Operation::Range(value)) => {
+            if app.workspace_import.is_some() && !workspace::landing_transport(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.player.set_volume(*value as u8);
+        }
         (Command::GameEntry, Operation::Invoke) => {
             if !game::entry_available(app) {
                 return ffi::NOT_ENABLED;
@@ -723,6 +735,7 @@ fn focus(app: &mut App, command: &Command) -> i32 {
                 return ffi::NOT_ENABLED;
             }
             app.workspace_import = Some(*action);
+            app.focus = None;
         }
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {

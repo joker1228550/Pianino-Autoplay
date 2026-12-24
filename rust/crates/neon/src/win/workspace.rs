@@ -79,6 +79,19 @@ impl Page {
             Self::Help => "workspace.help",
         }
     }
+    fn landing(self) -> Option<import_page::Action> {
+        use import_page::Action;
+        Some(match self {
+            Self::Import => Action::MidiFile,
+            Self::Recognition => Action::RecognitionQueue,
+            Self::Preview => Action::Sound,
+            Self::Training => Action::Assist,
+            Self::Overlay => Action::OverlayEdit,
+            Self::Help => Action::Instructions,
+            _ => return None,
+        })
+    }
+
     pub(crate) fn index(self) -> usize {
         Self::ALL.iter().position(|&p| p == self).unwrap()
     }
@@ -420,12 +433,10 @@ fn current(app: &App) -> Page {
     }
 }
 
-fn base(app: &App) -> bool {
-    source::available(app)
-        && !app.book.open
+fn shell_clear(app: &App) -> bool {
+    !app.book.open
         && app.book.text.is_none()
         && !app.book.dirty()
-        && !app.player.read().0.busy()
         && !app.game.open
         && app.music.is_none()
         && app.catalog.is_none()
@@ -440,13 +451,43 @@ fn base(app: &App) -> bool {
         && app.midi.step == 0
         && !app.calibration.active()
         && app.practice.is_none()
-        && app.pressed.is_none()
-        && app.scrub_frame.is_none()
         && app.quick_music.can_open()
         && app.quick_music.edit_kind().is_none()
         && !app.quick_music.more
         && !app.staged()
         && !notice_bridge::performing(app)
+}
+
+fn base(app: &App) -> bool {
+    shell_clear(app)
+        && source::available(app)
+        && !app.player.read().0.busy()
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+}
+
+/// A landing is only navigation, not an editor, a game or a new owner.
+/// The same ordinary local player may continue while its tools are shown.
+fn local_transport(app: &App) -> bool {
+    shell_clear(app)
+        && !app.book.is_home()
+        && !app.loading.active()
+        && !app.placement.editing()
+        && app.audition.is_none()
+        && !app.workspace_assist.modal()
+        && !app.workspace_assist.visiting()
+        && app.player.ordinary_local_transport()
+}
+
+pub(crate) fn landing_transport(app: &App) -> bool {
+    app.workspace_import.is_some() && local_transport(app)
+}
+
+fn listening_navigation(app: &App) -> bool {
+    local_transport(app)
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && (app.state.busy() || app.player.read().0.busy())
 }
 
 fn catalog_idle(app: &App) -> bool {
@@ -489,6 +530,7 @@ fn passive_page_idle(app: &App) -> bool {
 enum RoutePolicy {
     Blocked,
     AssistReturn,
+    Listening { active: Page },
     Ordinary { active: Page, home: bool },
 }
 
@@ -497,6 +539,9 @@ impl RoutePolicy {
         match self {
             Self::Blocked => false,
             Self::AssistReturn => page == Page::Studio,
+            Self::Listening { active } => {
+                page != active && (page == Page::Studio || page.landing().is_some())
+            }
             Self::Ordinary { active, home } => {
                 page != active
                     && (!home || !matches!(page, Page::Preview | Page::Training | Page::Overlay))
@@ -515,6 +560,9 @@ fn route_policy(app: &App, active: Page) -> RoutePolicy {
     }
     if app.workspace_assist.preparing() || app.workspace_assist.choosing() {
         return RoutePolicy::Blocked;
+    }
+    if listening_navigation(app) {
+        return RoutePolicy::Listening { active };
     }
     if !(base(app) || catalog_idle(app) || settings_idle(app) || passive_page_idle(app)) {
         return RoutePolicy::Blocked;
@@ -714,6 +762,14 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
     if app.workspace_assist.visiting() {
         return studio_action(hwnd, app, StudioAction::ExitAssist);
     }
+    if listening_navigation(app) {
+        accessibility::product_focus();
+        app.workspace_import = page.landing();
+        app.focus = None;
+        app.hover = None;
+        invalidate(hwnd);
+        return true;
+    }
     if catalog_idle(app) {
         if matches!(page, Page::Midi | Page::Notes) {
             return catalog_page(hwnd, app, page);
@@ -733,6 +789,8 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
     }
     accessibility::product_focus();
     app.workspace_import = None;
+    app.focus = None;
+    app.hover = None;
     match page {
         Page::Studio => {}
         Page::Music => music::open(hwnd, app),
@@ -887,6 +945,10 @@ mod tests {
                 )
             );
             assert_eq!(RoutePolicy::AssistReturn.allows(page), page == Page::Studio);
+            assert_eq!(
+                (RoutePolicy::Listening { active: Page::Help }).allows(page),
+                page != Page::Help && (page == Page::Studio || page.landing().is_some())
+            );
             assert!(!RoutePolicy::Blocked.allows(page));
         }
     }

@@ -41,8 +41,24 @@ pub(super) fn metric(app: &App, key: usize, selector: isize) -> isize {
 
 pub(crate) const SEEK_FOCUS: usize = 13;
 
+pub(crate) fn control_enabled(app: &App, index: usize) -> bool {
+    match index {
+        0 => !app.state.busy() || app.state == Phase::Stopping,
+        1 => matches!(
+            app.state,
+            Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+        ),
+        2 => {
+            app.state.busy() && app.state != Phase::Stopping
+                || app.state == Phase::Ready && app.frame > 0
+        }
+        3 => true,
+        _ => false,
+    }
+}
+
 pub(crate) fn seek_visible(app: &App) -> bool {
-    super::music::quick::visible(app)
+    (super::music::quick::visible(app) || workspace::landing_transport(app))
         && app.audition.is_none()
         && !app.loading.active()
         && !app.staged()

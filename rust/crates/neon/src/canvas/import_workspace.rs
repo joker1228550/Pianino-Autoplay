@@ -9,7 +9,8 @@ impl Layout {
         let width = (self.w - 80) / 2;
         let actions = focus.actions();
         let rows = actions.len().div_ceil(2) as i32;
-        let height = ((self.h - 220) / rows).clamp(52, 78);
+        // Reserve the fixed footer at every supported Workspace size.
+        let height = ((self.h - 294 - (rows - 1) * 10) / rows).clamp(42, 78);
         (0..actions.len())
             .map(|i| {
                 let column = (i % 2) as i32;
@@ -54,7 +55,7 @@ impl Canvas<'_> {
         self.label((32, 116, w - 64), focus.introduction(), 13, 600, MUTED, 0);
         for (action, r) in self.layout.workspace_import_areas(focus) {
             let enabled = import_page::available(app, action);
-            let focused = app.workspace_import == Some(action);
+            let focused = app.focus.is_none() && app.workspace_import == Some(action);
             self.panel(
                 r.x,
                 r.y,
@@ -98,6 +99,11 @@ impl Canvas<'_> {
                 0,
             );
         }
+        if crate::win::workspace::landing_transport(app) {
+            self.bar(32, h - 156, w - 64, 1, 0x303650);
+            self.label((35, h - 139, w - 70), &app.title, 14, 700, WHITE, 0);
+            self.transport(app);
+        }
         self.label(
             (32, h - 24, w - 64),
             app.hud_error
@@ -131,7 +137,7 @@ mod tests {
                     assert_eq!(areas.len(), focus.actions().len());
                     for (i, (a, r)) in areas.iter().enumerate() {
                         assert!(
-                            r.x >= 0 && r.y >= 64 && r.right() <= l.w && r.bottom() <= l.h - 35
+                            r.x >= 0 && r.y >= 64 && r.right() <= l.w && r.bottom() <= l.h - 156
                         );
                         assert_eq!(
                             l.workspace_import_hit(

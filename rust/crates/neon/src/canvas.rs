@@ -1603,17 +1603,7 @@ impl Canvas<'_> {
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
             let enabled = !app.workspace_assist.modal()
-                && match index {
-                    0 => !app.state.busy() || app.state == Phase::Stopping,
-                    1 => matches!(
-                        app.state,
-                        Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-                    ),
-                    _ => {
-                        app.state.busy() && app.state != Phase::Stopping
-                            || app.state == Phase::Ready && app.frame > 0
-                    }
-                };
+                && crate::win::playback::control_enabled(app, index);
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;
             let words = match index {
@@ -1654,7 +1644,8 @@ impl Canvas<'_> {
             } else if enabled {
                 let glow = if self.palette.decoration()
                     && app.motion.animated()
-                    && crate::win::music::quick::visible(app)
+                    && (crate::win::music::quick::visible(app)
+                        || crate::win::workspace::landing_transport(app))
                 {
                     i32::from(app.motion.value(index))
                 } else if hot {

@@ -271,7 +271,9 @@ impl Action {
 pub(crate) fn available(app: &App, action: Action) -> bool {
     app.workspace_import
         .is_some_and(|focus| focus.page() == action.page())
-        && base(app)
+        && (base(app)
+            || action == action.back()
+                && super::listening_navigation(app))
         && match action {
             Action::Profile => app.book.is_home(),
             Action::Sound
@@ -290,6 +292,8 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     }
     accessibility::product_focus();
     app.workspace_import = None;
+    app.focus = None;
+    app.hover = None;
     app.hud_error = None;
     match action {
         Action::MidiFile => {
@@ -427,6 +431,144 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     true
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LandingFocus {
+    Card(Action),
+    Transport(usize),
+}
+
+fn step_focus(app: &mut App, focus: Action, backwards: bool) {
+    let mut slots: Vec<_> = focus
+        .actions()
+        .iter()
+        .copied()
+        .filter(|&action| available(app, action))
+        .map(LandingFocus::Card)
+        .collect();
+    if super::landing_transport(app) {
+        slots.extend(
+            (0..=3)
+                .filter(|&index| playback::control_enabled(app, index))
+                .map(LandingFocus::Transport),
+        );
+        if playback::seek_visible(app) {
+            slots.push(LandingFocus::Transport(playback::SEEK_FOCUS));
+        }
+    }
+    if slots.is_empty() {
+        return;
+    }
+    let current = app
+        .focus
+        .map_or(LandingFocus::Card(focus), LandingFocus::Transport);
+    let next = slots.iter().position(|&slot| slot == current).map_or(
+        if backwards { slots.len() - 1 } else { 0 },
+        |at| (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len(),
+    );
+    match slots[next] {
+        LandingFocus::Card(card) => {
+            app.workspace_import = Some(card);
+            app.focus = None;
+        }
+        LandingFocus::Transport(index) => app.focus = Some(index),
+    }
+}
+
+fn transport_key(hwnd: Handle, app: &mut App, wp: usize) -> bool {
+    if !super::landing_transport(app) || wp > 255 {
+        return false;
+    }
+    let down = |key| unsafe { GetKeyState(key) < 0 };
+    if down(16) || down(18) || down(91) || down(92) {
+        return false;
+    }
+    let key = wp as u16 | if down(17) { sc::CTRL } else { 0 };
+    if let Some(command) = app.keys.resolve(sc::STUDIO, key)
+        && (sc::START..=sc::STOP).contains(&command)
+    {
+        let index = command - sc::START;
+        if playback::control_enabled(app, index) {
+            super::super::action(hwnd, app, index);
+        }
+        return true;
+    }
+    if down(17) {
+        return false;
+    }
+    if app.focus == Some(playback::SEEK_FOCUS)
+        && playback::seek_visible(app)
+        && matches!(wp, 0x23 | 0x24 | 0x25 | 0x27)
+    {
+        let at = app.player.read().1;
+        let end = app.duration.saturating_sub(1);
+        let delta = 5 * u64::from(pianino_preview::RATE);
+        let next = match wp {
+            0x24 => 0,
+            0x23 => end,
+            0x25 => at.saturating_sub(delta),
+            _ => at.saturating_add(delta).min(end),
+        };
+        playback::seek_to(hwnd, app, next);
+        return true;
+    }
+    if app.focus == Some(3) && matches!(wp, 0x25..=0x28) {
+        let volume = app.player.volume();
+        app.player.set_volume(if wp == 0x25 || wp == 0x28 {
+            volume.saturating_sub(5)
+        } else {
+            volume.saturating_add(5)
+        });
+        return true;
+    }
+    false
+}
+
+fn transport_pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> bool {
+    let layout = app_layout(hwnd, app);
+    if playback::scrub(hwnd, app, &layout, msg, lp) {
+        return true;
+    }
+    let x = lp as i16 as i32;
+    let y = (lp >> 16) as i16 as i32;
+    if msg == 0x200 {
+        motion::pointer(hwnd, app, &layout, x, y);
+    }
+    let hit = super::landing_transport(app)
+        .then(|| layout.hit(x, y))
+        .flatten()
+        .filter(|&index| playback::control_enabled(app, index));
+    let before = app.hover;
+    app.hover = hit;
+    if hit.is_none() && app.pressed.is_none() {
+        if before != hit {
+            invalidate(hwnd);
+        }
+        return false;
+    }
+    if msg == 0x201 {
+        accessibility::product_focus();
+        app.focus = hit;
+        app.pressed = hit;
+        if hit.is_some() {
+            unsafe { SetCapture(hwnd) };
+        }
+    }
+    if app.pressed == Some(3) && super::landing_transport(app) {
+        app.player.set_volume(layout.volume_at(x));
+    }
+    if msg == 0x202 {
+        let pressed = app.pressed.take();
+        if pressed.is_some() {
+            unsafe { ReleaseCapture() };
+        }
+        if let Some(index) = pressed.filter(|&index| Some(index) == hit && index < 3) {
+            super::super::action(hwnd, app, index);
+        }
+    }
+    invalidate(hwnd);
+    true
+}
+
 pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
     let Some(focus) = app.workspace_import else {
         return false;
@@ -436,6 +578,10 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
     match msg {
         0x100 if lp & (1 << 30) == 0 => {
             accessibility::product_focus();
+            if transport_key(hwnd, app, wp) {
+                invalidate(hwnd);
+                return true;
+            }
             match wp {
                 27 => {
                     activate(hwnd, app, focus.back());
@@ -443,19 +589,19 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
                 9 | 0x25..=0x28 => {
                     let back =
                         wp == 0x25 || wp == 0x26 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
-                    let actions = focus.actions();
-                    let i = actions.iter().position(|&a| a == focus).unwrap_or(0);
-                    for step in 1..=actions.len() {
-                        let offset = if back { actions.len() - step } else { step };
-                        let next = actions[(i + offset) % actions.len()];
-                        if available(app, next) {
-                            app.workspace_import = Some(next);
-                            break;
-                        }
-                    }
+                    step_focus(app, focus, back);
                 }
                 13 | 32 => {
-                    activate(hwnd, app, focus);
+                    if let Some(index) = app.focus {
+                        if super::landing_transport(app)
+                            && index < 3
+                            && playback::control_enabled(app, index)
+                        {
+                            super::super::action(hwnd, app, index);
+                        }
+                    } else {
+                        activate(hwnd, app, focus);
+                    }
                 }
                 _ => {}
             }
@@ -463,29 +609,24 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             true
         }
         0x100..=0x109 => true,
-        0x200 => {
-            let layout = app_layout(hwnd, app);
-            motion::pointer(
-                hwnd,
-                app,
-                &layout,
-                lp as i16 as i32,
-                (lp >> 16) as i16 as i32,
-            );
-            true
-        }
-        0x201 => {
-            let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
-            if let Some(action) = app_layout(hwnd, app).workspace_import_hit(focus, x, y) {
-                activate(hwnd, app, action);
+        0x200..=0x202 => {
+            if !transport_pointer(hwnd, app, msg, lp) && msg == 0x201 {
+                let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+                if let Some(action) = app_layout(hwnd, app).workspace_import_hit(focus, x, y) {
+                    activate(hwnd, app, action);
+                }
             }
             true
         }
         0x200..=0x20e => true,
         0x233 => {
-            if focus.page() != Page::Import {
+            if focus.page() != Page::Import || !base(app) {
                 document::discard_drop(wp);
-                app.hud_error = Some("Откройте раздел «Импорт» для добавления файла.".into());
+                app.hud_error = Some(if focus.page() != Page::Import {
+                    "Откройте раздел «Импорт» для добавления файла.".into()
+                } else {
+                    "Остановите воспроизведение перед добавлением файла.".into()
+                });
                 invalidate(hwnd);
                 return true;
             }

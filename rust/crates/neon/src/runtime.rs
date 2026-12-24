@@ -632,11 +632,23 @@ impl Player {
     }
 
     #[cfg(windows)]
-    pub(crate) fn waveform_available(&self) -> bool {
+    pub(crate) fn ordinary_local_transport(&self) -> bool {
         self.waveform_input.is_some()
-            && self.can_seek()
+            && self.duration != 0
+            && self.assigned.is_none()
+            && !self.manual
+            && !self.queue
             && !self.rehearse
+            && self.range.is_none()
+            && self.sound.anchor == 0
+            && self.speed == 100
+            && self.audition_output.is_none()
             && self.midi_output.is_none()
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn waveform_available(&self) -> bool {
+        self.ordinary_local_transport() && self.can_seek()
     }
 
     #[cfg(windows)]

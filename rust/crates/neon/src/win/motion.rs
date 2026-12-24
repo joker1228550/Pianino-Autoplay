@@ -183,6 +183,12 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i
             .workspace_import_hit(focus, x, y)
             .filter(|&action| import_page::available(app, action))
             .map(|action| LANDING + action as usize)
+            .or_else(|| {
+                workspace::landing_transport(app)
+                    .then(|| layout.hit(x, y))
+                    .flatten()
+                    .filter(|&index| index < TRANSPORT && playback::control_enabled(app, index))
+            })
     } else if app.quick_music.more || app.quick_music.edit_kind().is_some() {
         None
     } else {
@@ -228,10 +234,11 @@ pub(super) fn rail_pointer(
 fn valid_target(hwnd: Handle, app: &App) -> bool {
     let layout = client_layout(hwnd);
     let rail = workspace::enabled(hwnd) && layout.sidebar_px() > 0;
-    let transport = music::quick::visible(app)
-        && !app.workspace_assist.modal()
-        && !app.quick_music.more
-        && app.quick_music.edit_kind().is_none();
+    let transport = workspace::landing_transport(app)
+        || music::quick::visible(app)
+            && !app.workspace_assist.modal()
+            && !app.quick_music.more
+            && app.quick_music.edit_kind().is_none();
     match app.motion.target {
         Some(i) if i < TRANSPORT => transport,
         Some(i) if i < SCORE => rail,

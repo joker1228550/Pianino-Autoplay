@@ -201,68 +201,7 @@ impl Builder<'_> {
             sound.help = sound::RETURN_FOR_SOUND.into();
         }
         self.add(sound, Some(Command::SoundOpen));
-        for (index, bounds, mut name) in self.layout.accessible_transport() {
-            if index == 3 {
-                let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
-                n.focusable = true;
-                n.focused = self.app.focus == Some(3);
-                n.range = Some(Range {
-                    value: self.app.player.volume() as f64,
-                    min: 0.,
-                    max: 100.,
-                    step: 1.,
-                });
-                self.add(n, Some(Command::Volume));
-                continue;
-            }
-            let state = self.app.state;
-            let enabled = match index {
-                0 => !state.busy() || state == Phase::Stopping,
-                1 => matches!(
-                    state,
-                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-                ),
-                _ => {
-                    state.busy() && state != Phase::Stopping
-                        || state == Phase::Ready && self.app.frame > 0
-                }
-            };
-            if index == 0 && state == Phase::Finished {
-                name = "Повторить".into();
-            }
-            if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
-                name = "Продолжить".into();
-            }
-            let mut n = Node::button(
-                ["studio.play", "studio.pause", "studio.stop"][index],
-                name,
-                bounds,
-            );
-            n.enabled = enabled;
-            n.focused = self.app.focus == Some(index);
-            self.add(n, Some(Command::Transport(index)));
-        }
-        if playback::seek_visible(self.app) {
-            let mut n = Node::new(
-                "studio.seek",
-                "Позиция воспроизведения, секунды",
-                Role::Slider,
-                self.layout.accessible_seek(),
-            );
-            let rate = f64::from(pianino_preview::RATE);
-            let end = self.app.duration.saturating_sub(1);
-            n.range_continuous = true;
-            n.range = Some(Range {
-                value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
-                min: 0.,
-                max: end as f64 / rate,
-                step: 5.,
-            });
-            n.focusable = true;
-            n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
-            n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
-            self.add(n, Some(Command::Seek));
-        }
+        self.transport();
         self.compact();
         for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
             let mut n = Node::button(action.id(), action.label(), bounds);
@@ -360,6 +299,61 @@ impl Builder<'_> {
             self.status(status);
         }
     }
+    fn transport(&mut self) {
+        for (index, bounds, mut name) in self.layout.accessible_transport() {
+            if index == 3 {
+                let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
+                n.focusable = true;
+                n.focused = self.app.focus == Some(3);
+                n.range = Some(Range {
+                    value: self.app.player.volume() as f64,
+                    min: 0.,
+                    max: 100.,
+                    step: 1.,
+                });
+                self.add(n, Some(Command::Volume));
+                continue;
+            }
+            let state = self.app.state;
+            let enabled = playback::control_enabled(self.app, index);
+            if index == 0 && state == Phase::Finished {
+                name = "Повторить".into();
+            }
+            if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
+                name = "Продолжить".into();
+            }
+            let mut n = Node::button(
+                ["studio.play", "studio.pause", "studio.stop"][index],
+                name,
+                bounds,
+            );
+            n.enabled = enabled;
+            n.focused = self.app.focus == Some(index);
+            self.add(n, Some(Command::Transport(index)));
+        }
+        if playback::seek_visible(self.app) {
+            let mut n = Node::new(
+                "studio.seek",
+                "Позиция воспроизведения, секунды",
+                Role::Slider,
+                self.layout.accessible_seek(),
+            );
+            let rate = f64::from(pianino_preview::RATE);
+            let end = self.app.duration.saturating_sub(1);
+            n.range_continuous = true;
+            n.range = Some(Range {
+                value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
+                min: 0.,
+                max: end as f64 / rate,
+                step: 5.,
+            });
+            n.focusable = true;
+            n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
+            n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
+            self.add(n, Some(Command::Seek));
+        }
+    }
+
     fn compact(&mut self) {
         use music::quick::{self, Command as C};
         let count = self.layout.quick_count(self.app);
@@ -1452,8 +1446,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
                 let mut node = Node::button(action.id(), action.label(), bounds);
                 node.help = action.live_description(app).into();
                 node.enabled = workspace::import_page::available(app, action);
-                node.focused = app.workspace_import == Some(action);
+                node.focused = app.focus.is_none() && app.workspace_import == Some(action);
                 b.add(node, Some(Command::WorkspaceImport(action)));
+            }
+            if workspace::landing_transport(app) {
+                b.transport();
             }
             if let Some(error) = &app.hud_error {
                 b.status(error);
