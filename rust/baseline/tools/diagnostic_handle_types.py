@@ -18,13 +18,16 @@ class Entry(C.Structure):
                 ("type_index", W.DWORD), ("attributes", W.DWORD), ("reserved", W.DWORD)]
 
 class OwnedHandleTypes:
-    def __init__(self, handle):
+    def __init__(self, handle, tracker=None):
         self.handle = handle
+        self.tracker = tracker
+        self.cohort = None
         self.query = C.WinDLL("ntdll").NtQueryInformationProcess
         self.query.argtypes = [W.HANDLE, W.DWORD, C.c_void_p, W.DWORD, C.POINTER(W.DWORD)]
         self.query.restype = C.c_int32
 
     def sample(self):
+        self.cohort = None
         return self._sample()
 
     def _sample(self, known=None):
@@ -43,17 +46,22 @@ class OwnedHandleTypes:
                     return dict(status="invalid-snapshot")
                 values = Counter()
                 calibrated = {}
+                signatures = [] if self.tracker is not None and known is None else None
                 for i in range(count):
                     item = Entry.from_buffer(data, prefix + i * C.sizeof(Entry))
                     if not 0 < item.type_index <= 65535:
                         return dict(status="invalid-snapshot")
                     values[str(item.type_index)] += 1
+                    if signatures is not None:
+                        signatures.append((item.handle, item.type_index, item.access, item.attributes))
                     if known is not None and item.handle in known:
                         calibrated[known[item.handle]] = int(item.type_index)
                 if known is not None:
                     if len(calibrated) != len(known) or len(set(calibrated.values())) != len(known):
                         return dict(status="invalid-calibration")
                     return dict(status="observed", types=calibrated)
+                if signatures is not None:
+                    self.cohort = self.tracker.observe(signatures)
                 return dict(status="observed", count=count,
                             by_type=dict(sorted(values.items(), key=lambda row:int(row[0]))))
             if status & 0xffffffff not in (0xc0000004, 0xc0000023, 0x80000005):

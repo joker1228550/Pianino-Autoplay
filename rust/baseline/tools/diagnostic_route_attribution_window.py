@@ -13,16 +13,18 @@ from diagnostic_export_window import Proof, Panel, CLASS, IDS
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
+from diagnostic_slot_cohorts import SlotCohorts
 from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify, digest, route_plan
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, slot_cohorts=False):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
         self.plan = route_plan(arm)
         self.calibrate = calibrate
+        self.slot_cohorts = slot_cohorts
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -69,7 +71,7 @@ class Route(Proof):
         try:
             self.open_owner()
             resources = Resources(self.handle)
-            types = OwnedHandleTypes(self.handle)
+            types = OwnedHandleTypes(self.handle, SlotCohorts() if self.slot_cohorts else None)
             if self.calibrate:
                 self.evidence["type_calibration"] = calibrate_known_types()
             origin = time.monotonic()
@@ -85,6 +87,11 @@ class Route(Proof):
                            providers={key:self.host.metric(984+i) for i,key in enumerate(
                                ("created","dropped","disconnected","disconnect_failed",
                                 "registry","retired","last_error"))})
+                if self.slot_cohorts:
+                    require(types.cohort is not None, "Owned cohort observation unavailable")
+                    with (self.output / "slot-cohorts.jsonl").open("a", encoding="utf-8") as out:
+                        out.write(json.dumps(dict(cycle=index, phase=phase, pid=row["pid"],
+                                                  counts=types.cohort), allow_nan=False)+"\n")
                 self.evidence["phases"].append(row)
                 with (self.output / "route-progress.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps(row, allow_nan=False)+"\n")
@@ -178,5 +185,6 @@ if __name__ == "__main__":
     p.add_argument("--arm", choices=ALL_ARMS, required=True)
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
     p.add_argument("--calibrate", action="store_true")
+    p.add_argument("--slot-cohorts", action="store_true")
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate).run_route()
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, a.slot_cohorts).run_route()
