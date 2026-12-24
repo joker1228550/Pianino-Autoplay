@@ -1,7 +1,7 @@
 name: Pianino owner first-use native workflow
 on:
   push:
-    branches: ['verification/current-retirement-transfer-combined-owner-workflow-*']
+    branches: ['verification/current-retirement-transfer-combined-owner-workflow-*', 'verification/current-retirement-transfer-combined-owner-nav-regression-*']
   workflow_dispatch:
 permissions:
   contents: read

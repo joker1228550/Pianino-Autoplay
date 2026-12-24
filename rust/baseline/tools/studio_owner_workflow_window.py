@@ -53,9 +53,16 @@ class Proof(NativeProof):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             require(self.process.poll() is None, "owned Studio exited: " + step)
-            rows = self.read(step)
-            if predicate(rows):
-                return rows
+            # A read racing an actual page replacement may see a retired
+            # provider. Only retry the transient read, never an action.
+            response = self.call(step, "snapshot", allow_error=True)
+            if response.get("ok") is True:
+                rows = tree(response["result"], self.process.pid)
+                if predicate(rows):
+                    return rows
+            else:
+                require(response.get("hresult") == -2147220991,
+                        "unexpected UIA read error: " + str(response))
             time.sleep(.15)
         raise AssertionError("missing native destination: " + step)
 
