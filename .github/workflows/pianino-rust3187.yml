@@ -5,6 +5,10 @@ on:
     branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/current-retirement-transfer-combined-*']
     paths:
       - ".github/workflows/pianino-rust3187.yml"
+      # Exact composed candidates must include changes to their focused gates.
+      - ".github/workflows/pianino-recognition-selected-cursor.yml"
+      - ".github/workflows/pianino-p09-waveform-reduction.yml"
+      - ".github/workflows/pianino-uia-generation-current.yml"
       - "rust/**"
       - "!rust/progress/**"
       - "!rust/README.md"

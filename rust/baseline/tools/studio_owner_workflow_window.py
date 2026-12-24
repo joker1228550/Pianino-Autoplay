@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Real native first-use workflow, isolated music and audio fixtures, no game input."""
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import sys
+import time
+import traceback
+import wave
+from hashlib import sha256
+
+from accessibility_window import Client
+from accessibility_receipt import tree, require
+from acapella_transfer_window import source_index
+from browser_window import Win32
+from desktop_settings_window import Proof as NativeProof
+
+STUDIO = ("studio.performance", "studio.game", "studio.assist", "studio.music",
+          "studio.source", "studio.versions", "studio.new", "studio.play")
+MODES = ("p09.mode", "p09.mode-manual", "p09.mode-chords")
+SETUP = ("p09.attach", *MODES, "p09.vocal", "p09.monitor", "p09.refresh",
+         "p09.cable-test", "p09.target", "p09.live", "p09.save-track", "p09.save-profile")
+
+class Proof(NativeProof):
+    def __init__(self, exe, bank, midi, output, commit):
+        self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
+        self.output = Path(output).resolve()
+        self.output.mkdir(parents=True, exist_ok=False)
+        require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
+        self.ui, self.process, self.hwnd = Win32(), None, None
+        self.client = None
+        self.waiting_for, self.expected = "initialization", {}
+        self.started = time.monotonic()
+        self.evidence = dict(schema="pianino.owner-workflow.native.v1", commit=commit,
+            exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
+            bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
+            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
+            physical_input=False, physical_sound=False, physical_game=False,
+            user_acceptance=False, passed=False, clean_exits=0,
+            captures=[], observations=[], commands=[], files=[])
+
+    def call(self, step, op, **args):
+        self.waiting_for = step
+        return self.client.call(step, op, **args)
+
+    def read(self, step):
+        return tree(self.call(step, "snapshot")["result"], self.process.pid)
+
+    def until(self, step, predicate, seconds=20):
+        self.waiting_for = step
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            require(self.process.poll() is None, "owned Studio exited: " + step)
+            rows = self.read(step)
+            if predicate(rows):
+                return rows
+            time.sleep(.15)
+        raise AssertionError("missing native destination: " + step)
+
+    def invoke(self, name, step=None):
+        self.call(step or name, "invoke", id=name)
+
+    def check_visible(self, step, nodes, ids):
+        selected = []
+        for name in ids:
+            require(name in nodes, "missing visible action: " + name)
+            node = nodes[name]
+            require(node["enabled"] and not node["offscreen"] and 10000 in node["patterns"],
+                    "unavailable primary action: " + name)
+            x, y, w, h = node["bounds"]
+            require(w > 0 and h > 0, "empty action geometry: " + name)
+            for prev in selected:
+                px, py, pw, ph = nodes[prev]["bounds"]
+                require(x + w <= px or px + pw <= x or y + h <= py or py + ph <= y,
+                        "overlapping primary actions: " + name + " " + prev)
+            point = self.call(step + ".point." + name, "point", x=x+w/2, y=y+h/2)
+            require(point["result"]["automation_id"] == name, "native hit differs: " + name)
+            selected.append(name)
+        self.evidence["observations"].append(dict(step=step,
+            actions=[dict(id=name, name=nodes[name]["name"], bounds=nodes[name]["bounds"]) for name in ids]))
+
+    def idle(self, step):
+        require(self.metric(0) == self.metric(43) == 0 and self.sound(141) in (-1, 0),
+                "navigation started playback or game input: " + step)
+
+    def run(self):
+        work = self.output.parent / "owner-fixture"
+        work.mkdir()
+        music = work / "Music"
+        music.mkdir()
+        song = music / "Owner etude.mid"
+        source = self.midi.read_bytes()
+        song.write_bytes(source)
+        (music / "music.pnlib").write_bytes(source_index(song, sha256(source).digest()))
+        vocal = work / "Owner vocal.wav"
+        with wave.open(str(vocal), "wb") as wav:
+            wav.setparams((1, 2, 44100, 44100, "NONE", "not compressed"))
+            wav.writeframes(b"".join(struct.pack("<h", int(1200 * math.sin(i*2*math.pi*440/44100)))
+                                     for i in range(44100)))
+        original_vocal = vocal.read_bytes()
+        self.extra_environment = {"PIANINO_P09_VOCAL": str(vocal)}
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.launch(work, profile, song=False)
+        self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
+        self.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        self.invoke("home.music", "open visible playlist")
+        self.until("library", lambda rows: "library.song.41" in rows)
+        self.invoke("library.song.41", "open visible song")
+        rows = self.until("studio", lambda rows: all(k in rows for k in STUDIO) and self.metric(286) == 41)
+        self.check_visible("studio-880", rows, STUDIO)
+        self.idle("studio")
+        self.capture("studio-880.png")
+        self.resize(1280,720)
+        self.check_visible("studio-1280", self.read("wide studio"), STUDIO)
+        self.capture("studio-1280.png")
+        self.resize()
+        self.invoke("studio.assist", "enter local Assist from visible button")
+        rows = self.until("assist", lambda rows: self.metric(981) == 1 and "studio.assist" in rows)
+        require(rows["studio.assist"]["name"] == "Выйти из Assist", "local Assist exit missing")
+        self.idle("assist")
+        self.capture("local-assist-880.png")
+        self.invoke("studio.assist", "exit local Assist")
+        self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)
+        self.invoke("studio.game", "separate Majestic adaptation")
+        self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
+        self.idle("adaptation")
+        self.capture("adaptation-880.png")
+        self.key(27)
+        self.until("return after adaptation", lambda rows: "studio.performance" in rows)
+        self.invoke("studio.performance", "direct setup without F9")
+        rows = self.until("setup", lambda rows: self.sound(129) == 0 and all(k in rows for k in SETUP))
+        self.check_visible("setup-880", rows, SETUP)
+        self.idle("setup")
+        self.capture("setup-880.png")
+        self.resize(1280,720)
+        self.check_visible("setup-1280", self.read("wide setup"), SETUP)
+        self.capture("setup-1280.png")
+        self.resize()
+        for mode in (MODES[1], MODES[2], MODES[0], MODES[0]):
+            self.invoke(mode, "explicit mode " + mode)
+            rows = self.until("mode selected", lambda rows: mode in rows and rows[mode]["name"].startswith("✓"))
+            require(sum(rows[k]["name"].startswith("✓") for k in MODES) == 1, "ambiguous mode")
+            self.idle("mode")
+        self.invoke("p09.attach", "attach audio from real GUI action")
+        self.until("vocal analysis", lambda rows: self.sound(130) == 1 and self.sound(131) > 0
+                   and self.sound(140) == 0)
+        self.idle("attachment")
+        self.invoke("p09.save-track")
+        self.invoke("p09.save-profile")
+        self.until("saved", lambda rows: self.sound(138) == self.sound(139) == 0)
+        saved = list(music.rglob("*.pnv"))
+        require(len(saved) == 1, "one persistent vocal binding required")
+        self.retain(saved[0], "saved-vocal.pnv")
+        self.capture("setup-attached-880.png")
+        self.invoke("p09.target", "CI game selection safety")
+        self.until("target refusal", lambda rows: self.sound(142) == 1 and self.sound(153) == 0)
+        self.invoke("p09.cable-test", "CI physical cable test safety")
+        self.until("cable refusal", lambda rows: self.sound(142) == 1 and self.sound(141) == 0)
+        self.idle("physical guards")
+        self.invoke("p09.live", "visible launch")
+        self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
+                   ("p09.target", "p09.arm", "p09.arm-midi", "p09.back")))
+        self.idle("launch")
+        self.capture("launch-880.png")
+        self.invoke("p09.back", "return settings")
+        self.until("settings returned", lambda rows: self.sound(129) == 0)
+        require(song.read_bytes() == source and vocal.read_bytes() == original_vocal,
+                "navigation rewrote a source")
+        self.client.finish()
+        self.client = None
+        self.close()
+        self.evidence["passed"] = True
+
+if __name__ == "__main__":
+    proof = Proof(*sys.argv[1:])
+    try:
+        proof.run()
+    except BaseException:
+        proof.evidence["failure"] = traceback.format_exc()
+        if proof.process is not None and proof.process.poll() is None:
+            try:
+                proof.capture("failure.png")
+            except BaseException:
+                pass
+        raise
+    finally:
+        if proof.client is not None:
+            proof.client.cleanup()
+        if proof.process is not None and proof.process.poll() is None:
+            proof.process.kill()
+            proof.process.wait(timeout=10)
+        (proof.output / "owner-workflow.json").write_text(
+            json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

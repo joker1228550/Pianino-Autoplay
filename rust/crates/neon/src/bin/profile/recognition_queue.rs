@@ -687,10 +687,11 @@ impl Job {
                     if original_size != source.bytes {
                         return Err(BAD);
                     }
-                    let geometry = selection::SelectedReader::new(
+                    let geometry = selection::SelectedReader::new_cancellable(
                         &mut original,
                         original_size,
                         source.request,
+                        stop,
                     )?
                     .into_geometry();
                     if geometry.span != source.span || geometry.byte_len() != size {

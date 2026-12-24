@@ -506,12 +506,14 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
         if r.bridge.hwnd != hwnd {
             return None;
         }
-        Some((r.bridge.clone(), r.bridge.lock().ticket("pianino.studio")?))
+        Some(r.bridge.clone())
     });
-    let Some((bridge, ticket)) = owned else {
+    let Some(bridge) = owned else {
         return Some(0);
     };
-    let p = reference(&bridge, &ticket, provider::SIMPLE_SLOT);
+    let p = reference_from(&bridge, provider::SIMPLE_SLOT, |state| {
+        state.lookup_node("pianino.studio")
+    });
     if p.is_null() {
         return Some(0);
     }
@@ -522,6 +524,18 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     Some(result)
 }
 fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::Interface {
+    reference_from(bridge, kind, |state| {
+        state.resolve(ticket).map(|node| (node, ticket.serial))
+    })
+}
+
+// Resolve and retain under one owned snapshot. No reference to a Node
+// escapes this function; a newly created provider owns its full ticket.
+fn reference_from(
+    bridge: &Arc<Bridge>,
+    kind: usize,
+    target: impl for<'a> FnOnce(&'a Published) -> Option<(&'a Node, u32)>,
+) -> *mut ffi::Interface {
     RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return null_mut();
@@ -530,14 +544,20 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
             return null_mut();
         };
         let state = bridge.lock();
-        let Some(node) = state.resolve(ticket) else {
+        let Some((node, serial)) = target(&state) else {
             return null_mut();
         };
         // Creation and retain are local; neither can re-enter the app.
-        let ptr = *r
-            .objects
-            .entry(ticket.serial)
-            .or_insert_with(|| provider::create(bridge.clone(), ticket.clone(), node));
+        let ptr = *r.objects.entry(serial).or_insert_with(|| {
+            provider::create(
+                bridge.clone(),
+                Ticket {
+                    id: node.id.clone(),
+                    serial,
+                },
+                node,
+            )
+        });
         provider::retain(ptr, kind)
     })
 }
