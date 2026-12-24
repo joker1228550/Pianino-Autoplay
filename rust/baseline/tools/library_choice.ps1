@@ -36,7 +36,7 @@ function Test-PianinoLibraryChoice {
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
         $notes=$window.Practice(70,0)
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-PianinoText 'Choice library opened' 190 1
         Wait-PianinoText 'Choice empty list' 191 0
         $window.Click(84,94)

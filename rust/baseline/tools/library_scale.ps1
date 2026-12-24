@@ -24,7 +24,7 @@ function Test-PianinoLargeLibrary {
         Wait-PianinoState Ready 'Scale start'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         function Test-ScalePage([string]$Name,[int]$Id,[int]$Visible,[int]$Images) {
             Wait-PianinoText "Scale $Name selected" 263 $Id
             Wait-PianinoText "Scale $Name idle" 298 0

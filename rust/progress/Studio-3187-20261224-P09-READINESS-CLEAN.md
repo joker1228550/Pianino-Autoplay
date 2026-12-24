@@ -1,0 +1,3 @@
+# Exact format and remaining legacy navigation regressions
+
+M0 51663875348 got through all catalog checks, P09 (182 native checks, including relocation, settings/profile restart and typed report), notifications (72), and data (107). It then failed at old library coordinate (630,175) in legacy recovery, metric 190=0. The remaining seven old fixed-880x520 library pointer actions in the legacy recovery, covers, online, scale, choice, clipboard and drop PowerShell controls now target the actual current center (512,175); all original destination assertions retained. This repairs the harness only, not a product feature. Applied the exact two-file rustfmt patch from 51665816150. No changed acceptance thresholds, no final release.

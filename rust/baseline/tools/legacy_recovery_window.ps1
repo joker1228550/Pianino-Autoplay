@@ -74,7 +74,7 @@ function Wait-LegacyMetric([int]$Metric,[int]$Expected) {
 
 function Open-LegacyPane {
     # These are real logical hit rectangles at the fixed 96-DPI client.
-    $window.ClickSync(630,175)
+    $window.ClickSync(512,175)
     Wait-LegacyMetric 190 1
     $window.ClickSync(782,130)
     Wait-LegacyMetric 261 1

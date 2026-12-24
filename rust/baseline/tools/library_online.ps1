@@ -125,7 +125,7 @@ function Test-PianinoLibraryOnline {
             Set-PianinoClientSize 880 520
             $window.SimulateFocus($true)
             $notes=$window.Practice(70,0)
-            $window.ClickSync(620,175)
+            $window.ClickSync(512,175)
             Wait-PianinoText "Online $stage library" 190 1
             if ($stage -eq 'Search') {
                 Wait-PianinoText 'Online empty library' 191 0

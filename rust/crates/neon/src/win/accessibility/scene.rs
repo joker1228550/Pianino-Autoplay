@@ -473,7 +473,8 @@ impl Builder<'_> {
                     );
                 }
                 if key == p09::VOICE {
-                    n.help = "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
+                    n.help =
+                        "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
                 }
                 if key == p09::ARM || key == p09::ARM_MIDI {
                     n.help = if key == p09::ARM_MIDI {

@@ -73,7 +73,7 @@ public static class PianinoCoverClipboardProbe {
         Wait-PianinoState Ready 'System cover start'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-PianinoText 'System cover library' 190 1
         $window.ClickSync(84,94)
         Wait-PianinoText 'System cover imported' 191 1
