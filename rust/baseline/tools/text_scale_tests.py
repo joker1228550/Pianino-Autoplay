@@ -1,8 +1,11 @@
 """Reader regressions from a retained native 125% Studio observation.
 
-These replay the UIA/GDI witness from run 50598165507 without executing PE.
-They do not certify the uncompleted 100/110/125% Windows route.
+Replay exact UIA/GDI bytes from run 51666055505, artifact 17802216474.
+The earlier 50598165507 fixture remains unchanged as historical evidence.
+The partial current observation is not full 100/110/125% native acceptance.
 """
+import base64
+import gzip
 import copy
 from hashlib import sha256
 import json
@@ -16,13 +19,19 @@ from text_scale_receipt import geometry, glyph_contract, visible_action_label
 class StudioGlyphTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).resolve().parents[2] / "fixtures/text-scale-studio-125.json"
-        fixture = json.loads(path.read_bytes())
+        path = Path(__file__).resolve().parents[2] / "fixtures/text-scale-studio-125-owner.json.gz.b64"
+        fixture = json.loads(gzip.decompress(base64.b64decode(path.read_bytes().strip(), validate=True)))
+        origin = fixture["origin"]
+        if (origin["run"], origin["artifact"], origin["commit"], origin["archive_sha256"],
+            origin["actual_partial_native_observation"], origin["full_native_accepted"]) != (
+                51666055505, 17802216474, "0fb2c6ddc7c9fbfbb6ea5a23a6b3958452382bd6",
+                "2171ded742b111429c1dd753da8ed143f12c80f4c256b941887208d4f591eb23", True, False):
+            raise ValueError("retained current observation origin differs")
         reply = fixture["snapshot_reply_json"].encode("utf-8")
         layout = fixture["layout_json"].encode("utf-8")
-        if sha256(reply).hexdigest() != fixture["origin"]["snapshot_reply_sha256"]:
+        if sha256(reply).hexdigest() != "bab6fc29ce68c4a3b426e21334f2c149b74205db879c5a36b59b75c6e0af8561" or sha256(reply).hexdigest() != origin["snapshot_reply_sha256"]:
             raise ValueError("retained native UIA fixture bytes differ")
-        if sha256(layout).hexdigest() != fixture["origin"]["layout_sha256"]:
+        if sha256(layout).hexdigest() != "d0b23937a4cb24de4a57395aeac750a1413ad9f8af8b11bb170dc19696be83c3" or sha256(layout).hexdigest() != origin["layout_sha256"]:
             raise ValueError("retained native GDI fixture bytes differ")
         snapshot = json.loads(reply)["result"]
         cls.observed = tree(snapshot, snapshot["process_id"])
@@ -32,10 +41,12 @@ class StudioGlyphTests(unittest.TestCase):
         return glyph_contract(json.dumps(self.layout if layout is None else layout).encode("utf-8"),
                               self.observed if nodes is None else nodes, "studio", 125)
 
-    def test_real_nine_buttons_and_hud_checkbox_cover_ten_body_actions(self):
+    def test_real_studio_actions_cover_navigation_transport_and_compact_controls(self):
         geometry(self.observed, "studio", 125)
         result = self.contract()
-        self.assertEqual(len(result["actions"]), 10)
+        self.assertEqual(len(result["actions"]), 17)
+        for key in ("performance", "game", "assist", "new"):
+            self.assertIn("studio."+key, result["actions"])
         self.assertEqual(self.observed["studio.hud"]["control_type"], 50002)
         self.assertEqual(result["actions"]["studio.hud"]["text"], "HUD")
         self.assertNotIn("studio.sound", result["actions"])
@@ -65,7 +76,7 @@ class StudioGlyphTests(unittest.TestCase):
     def test_hidden_hud_cannot_count_as_visible_coverage(self):
         nodes = copy.deepcopy(self.observed)
         nodes["studio.hud"]["offscreen"] = True
-        with self.assertRaisesRegex(ValueError, "essential action coverage"):
+        with self.assertRaisesRegex(ValueError, "essential Studio action identity"):
             self.contract(nodes=nodes)
 
     def test_hud_keeps_toggle_semantics_and_inactive_state(self):
@@ -85,33 +96,45 @@ class StudioGlyphTests(unittest.TestCase):
                 self.assertEqual(visible_action_label("studio.compact."+key,dict(name=name)),glyph)
                 with self.assertRaises(ValueError):
                     visible_action_label("studio.compact."+key,dict(name=glyph))
-        self.assertEqual(visible_action_label("studio.game",dict(name="Игра и акапелла")),
-                         "Игра / вокал")
+        for key, name, glyph in (("game","Адаптация Majestic","Адаптация"),
+                                 ("new","Новая партия","+ Новая"),
+                                 ("performance","Majestic / MP3","Majestic / MP3"),
+                                 ("assist","Assist (ПК)","Assist (ПК)")):
+            self.assertEqual(visible_action_label("studio."+key,dict(name=name)),glyph)
+        with self.assertRaises(ValueError):
+            visible_action_label("studio.game",dict(name="Игра и акапелла"))
 
     def test_compact_icons_must_have_unique_fitting_glyphs(self):
         nodes, layout = copy.deepcopy(self.observed), copy.deepcopy(self.layout)
-        root = nodes["pianino.studio"]["bounds"]
-        # Synthetic additions only for reader controls. The actual Windows
-        # proof separately checks the current real layout and font advances.
-        for i,(key,name,glyph) in enumerate((("open","Открыть","Открыть"),
-                    ("import","Добавить MIDI","+"),("favorite","В избранное","☆"),
-                    ("more","Действия с композицией","···"))):
-            x,y=500+i*80,250
-            nodes["studio.compact."+key]=dict(control_type=50000,offscreen=False,
-                bounds=[root[0]+x,root[1]+y,76,25],name=name)
-            layout["labels"].append(dict(text=glyph,position=[x+2,y+12,72],
-                                         font=[17,700],natural=[20,17]))
+        # The current actual Studio receipt already contains all four
+        # compact controls. Do not add synthetic controls over that view.
         result=self.contract(nodes=nodes,layout=layout)
         self.assertEqual(result["actions"]["studio.compact.import"]["text"],"+")
         for mutation in ("missing","duplicate","clipped","wrong-glyph"):
             broken=copy.deepcopy(layout)
-            target=next(r for r in broken["labels"] if r["text"]=="+" and r["position"][0]==582)
+            target=next(r for r in broken["labels"] if r["text"]=="+" and r["position"][0]==750)
             if mutation=="missing": broken["labels"].remove(target)
             elif mutation=="duplicate": broken["labels"].append(copy.deepcopy(target))
-            elif mutation=="clipped": target["natural"][0]=73
+            elif mutation=="clipped": target["natural"][0]=target["position"][2]+1
             else: target["text"]="Добавить MIDI"
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 self.contract(nodes=nodes,layout=broken)
+
+    def test_new_navigation_requires_exact_semantic_and_visible_labels(self):
+        for key, caption in (("performance","Majestic / MP3"),("assist","Assist (ПК)"),("game","Адаптация")):
+            for mutation in ("missing", "clipped", "old-caption", "hidden"):
+                nodes, layout = copy.deepcopy(self.observed), copy.deepcopy(self.layout)
+                label = next(r for r in layout["labels"] if r["text"] == caption)
+                if mutation == "missing":
+                    layout["labels"].remove(label)
+                elif mutation == "clipped":
+                    label["natural"][0] = label["position"][2]+1
+                elif mutation == "old-caption":
+                    label["text"] = "Игра / вокал"
+                else:
+                    nodes["studio."+key]["offscreen"] = True
+                with self.subTest(key=key,mutation=mutation), self.assertRaises(ValueError):
+                    self.contract(nodes=nodes,layout=layout)
 
     def test_duplicate_hud_draw_is_rejected(self):
         layout = copy.deepcopy(self.layout)
