@@ -311,12 +311,12 @@ impl Panel {
                     self.lib.rename_set(target?, title)?;
                     "Название подборки изменено."
                 } else {
-                    let ids: Vec<_> = if op == Save {
-                        self.view.visible_ids(&self.lib)
+                    let id = if op == Save {
+                        let ids = self.view.visible_ids(&self.lib);
+                        self.lib.create_set_from_visible(title, &ids)?
                     } else {
-                        vec![]
+                        self.lib.create_set(title, &[])?
                     };
-                    let id = self.lib.create_set(title, &ids)?;
                     index = self.lib.sets().iter().position(|s| s.id == id).unwrap();
                     "Подборка создана. Нажмите «Открыть», чтобы перейти к её композициям."
                 }

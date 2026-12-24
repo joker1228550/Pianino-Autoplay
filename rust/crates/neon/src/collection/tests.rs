@@ -339,6 +339,35 @@ fn collection_and_library_keep_independent_orders_across_masks() {
 }
 
 #[test]
+fn saved_visible_repertoire_uses_all_filtered_rows_not_only_marks() {
+    let (dir, mut lib, mut view) = four("saved-visible");
+    let source = lib.create_set("Источник", &[1, 3, 4]).unwrap();
+    lib.favorite(&[1, 3], true).unwrap();
+    view.set = Some(source);
+    view.filter(&lib, Some(1));
+    view.favorites = true;
+    view.filter(&lib, Some(1));
+    view.resort(&lib);
+    let displayed = view.visible_ids(&lib);
+    assert_eq!(displayed, [3, 1]);
+    assert_eq!(view.ids(), [1]);
+    let saved = lib
+        .create_set_from_visible("Репертуар", &displayed)
+        .unwrap();
+
+    let lib = Library::open(dir.clone()).unwrap();
+    let mut fresh = View {
+        set: Some(saved),
+        ..View::default()
+    };
+    fresh.filter(&lib, None);
+    assert_eq!(fresh.visible_ids(&lib), displayed);
+    assert_eq!(lib.ordered_ids(Some(source)), [1, 3, 4]);
+    assert_eq!(lib.ordered_ids(None), [1, 2, 3, 4]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn filters_empty_and_multiple_marks_cannot_move_or_change_focus() {
     let (dir, mut lib, mut v) = four("masks");
     lib.favorite(&[2], true).unwrap();
