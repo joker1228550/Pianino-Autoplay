@@ -122,7 +122,8 @@ def run(args):
         (ev.compare(ref["notes"],before),prior["scores"]["parity_pitch"]),
         (ev.compare(ref["notes"],before,True),prior["scores"]["parity_program"])))
     env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_PARTITION_REPLAY="1",
-               PIANINO_DETTATO_TRACKLET_HEAD_REPLAY="1")
+               PIANINO_DETTATO_TRACKLET_HEAD_REPLAY="1",
+               PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY="1")
     proc,stdout=ev.measured([args.host,"--dettato-native-instrument-study",models,source,midi],
                             evidence,"shared",1200,env)
     status=json.loads(stdout.strip())
@@ -139,7 +140,7 @@ def run(args):
     diagnostics=[json.loads(line) for line in lines if line.startswith("{")]
     replay=[r for r in diagnostics if r.get("partition_replay")=="shared-predictions-v2"]
     require([r["min_notes"] for r in replay]==[1,8,16,24,30]
-            and replay[-1]["policy"]=="tracklet-head-split-v1","Wrong explicit replay policy")
+            and replay[-1]["policy"]=="tracklet-frozen-origin-v1","Wrong explicit replay policy")
     candidate=replay[-1]
     hexdata=candidate["midi_hex"]
     require(type(hexdata) is str and 0<len(hexdata)<=1024*1024 and len(hexdata)%2==0
@@ -160,6 +161,10 @@ def run(args):
     require(len(local)==len(split) and all(type(r["exact"]) is bool for r in local)
             and len(guards)==1,"Missing exact identity guard evidence")
     guard=guards[0]
+    frozen=[r for r in diagnostics if r.get("frozen_origin_replay")=="v1"]
+    require(len(frozen)==1 and frozen[0]["baseline_reproduced"] is True
+            and frozen[0]["owned_notes"]==len(actual)
+            and guard["internal_exact"] is True, "Frozen source owners or clock differ")
     require(all(type(guard[k]) is bool for k in ("internal_exact","serialized_exact","accepted"))
             and guard["accepted"]==(guard["internal_exact"] and guard["serialized_exact"])
             and guard["serialized_exact"]==metrics["identity_exact"],
@@ -168,12 +173,12 @@ def run(args):
     # identity guard may produce a separately named admitted MIDI.
     if guard["accepted"]:
         (evidence/"identity-admitted.mid").write_bytes(out.read_bytes())
-    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v2",track=track,case=name,
+    report=dict(schema="pianino.dettato.tracklet-frozen-origin-replay.v1",track=track,case=name,
                 source_sha256=case["source_sha256"],host_sha256=ev.digest(args.host),
                 model_lock=ev.LOCK,original_midi_sha256=ev.digest(old),
                 baseline_midi_sha256=ev.digest(midi),candidate_midi_sha256=ev.digest(out),
                 baseline_exact=baseline_exact,old_notes=len(before),process=proc,
-                split=split,metrics=metrics,identity_guard=guard,local_identity=local,
+                split=split,metrics=metrics,identity_guard=guard,local_identity=local,frozen_origin=frozen[0],
                 original_strict_gate=prior["diagnostic_parity_pass"],
                 reference_process=reference_proc,recreated_reference_sha256=ref_sha,
                 historical_reference_metrics_exact=exact_reference_metrics,

@@ -280,6 +280,10 @@ impl Engine {
         }
         let replay = std::env::var("PIANINO_DETTATO_PARTITION_REPLAY").as_deref() == Ok("1");
         let split = std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1");
+        let frozen = instrument_study::frozen_enabled();
+        if frozen && !split {
+            return Err("Фиксация владельцев требует replay разделения дорожек".into());
+        }
         if split && !replay {
             return Err("Разделение групп доступно только в диагностическом replay".into());
         }
@@ -311,9 +315,27 @@ impl Engine {
             self.pitched.expected_credit(),
             stop,
         )?;
-        if let Some(contexts) = capture.replay {
+        if let Some(mut contexts) = capture.replay {
+            let frozen_song = if frozen {
+                Some(instrument_study::replay_frozen_origin(
+                    samples,
+                    rate as usize,
+                    &mut contexts,
+                    &result.song,
+                    stop,
+                )?)
+            } else {
+                None
+            };
             study.partition_replay =
                 instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;
+            if let Some(song) = frozen_song {
+                let last = study.partition_replay.last_mut().ok_or(INVALID)?;
+                if last.min_notes != 30 {
+                    return Err(INVALID.into());
+                }
+                last.song = song;
+            }
         }
         Ok((result, study))
     }

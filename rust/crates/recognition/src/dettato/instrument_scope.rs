@@ -94,6 +94,10 @@ impl StitchTrace {
         self.owners = Vec::new();
     }
 
+    pub(super) fn owners(&self) -> Option<&[Origin]> {
+        self.refusal.is_none().then_some(&self.owners)
+    }
+
     pub(super) fn raw_row(&mut self) {
         self.counts.raw_rows += 1;
         if self.counts.raw_rows > MAX_TRACE_ROWS {

@@ -163,11 +163,13 @@ impl FragmentObservation {
 /// exact internal notes and the real SMF readback, not just note counts.
 /// Keeping the two observations separate locates a possible timing change
 /// before serialization versus inside the MIDI route/overlap semantics.
+mod frozen;
 pub mod replay_guard;
 
 pub(super) struct ReplayContext {
     chunk: Chunk,
     variants: [Vec<Track>; REPLAY_MIN_NOTES.len()],
+    frozen: Option<frozen::Context>,
 }
 
 pub(super) struct StudyCapture {
@@ -229,9 +231,19 @@ impl StudyCapture {
                         chunk.core.start, chunk.core.end, exact
                     );
                 }
+                let frozen = if frozen_enabled() {
+                    Some(frozen::Context::capture(
+                        baseline,
+                        &variants[variants.len() - 1],
+                        stop,
+                    )?)
+                } else {
+                    None
+                };
                 contexts.push(ReplayContext {
                     chunk: geometry(),
                     variants,
+                    frozen,
                 });
             }
             (None, None) => {}
@@ -243,6 +255,20 @@ impl StudyCapture {
         });
         Ok(())
     }
+}
+
+pub(super) fn frozen_enabled() -> bool {
+    std::env::var("PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY").as_deref() == Ok("1")
+}
+
+pub(super) fn replay_frozen_origin(
+    samples: usize,
+    rate: usize,
+    contexts: &mut [ReplayContext],
+    baseline: &Stitched,
+    stop: &AtomicBool,
+) -> Result<Stitched, String> {
+    frozen::replay(samples, rate, contexts, baseline, stop)
 }
 
 /// Reuse the ordinary integer-clock stitcher separately for each policy.
