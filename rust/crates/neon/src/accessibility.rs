@@ -501,7 +501,34 @@ impl Published {
         self.scene.nodes.get(entry.index)
     }
 
+    /// Borrow the current validated descriptor while the scene is held.
+    /// The registry needs an owned ticket only when materializing a new
+    /// COM object. This path cannot grant authority to a revoked source.
     #[cfg(any(windows, test))]
+    pub(crate) fn lookup_node(&self, id: &str) -> Option<(&Node, u32)> {
+        if !self.live {
+            return None;
+        }
+        let entry = self.entries.get(id)?;
+        Some((self.scene.nodes.get(entry.index)?, entry.serial))
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn related_node(&self, ticket: &Ticket, direction: usize) -> Option<(&Node, u32)> {
+        if !self.live {
+            return None;
+        }
+        let entry = self.entries.get(&ticket.id)?;
+        if entry.serial != ticket.serial {
+            return None;
+        }
+        let target = *self.links.get(entry.index)?.get(direction)?;
+        let node = self.scene.nodes.get(target)?;
+        self.lookup_node(&node.id)
+    }
+
+    // Retain the original owned route independently in parity tests.
+    #[cfg(test)]
     pub(crate) fn related(&self, ticket: &Ticket, direction: usize) -> Option<Ticket> {
         self.resolve(ticket)?;
         let index = self.entries.get(&ticket.id)?.index;
@@ -1292,6 +1319,83 @@ mod tests {
             baseline.as_nanos(),
             elapsed.as_nanos()
         );
+    }
+
+    #[test]
+    fn borrowed_provider_navigation_matches_owned_tickets_after_revocation() {
+        let mut p = Published::default();
+        let mut s = selection_scene();
+        assert!(p.publish(s.clone()));
+        let old: Vec<_> = s.nodes.iter().map(|n| p.ticket(&n.id).unwrap()).collect();
+        for _ in 0..2 {
+            for t in &old {
+                for direction in 0..=5 {
+                    let owned = p.related(t, direction);
+                    let borrowed = p.related_node(t, direction);
+                    assert_eq!(
+                        owned.as_ref().map(|t| (t.id.as_str(), t.serial)),
+                        borrowed.map(|(n, serial)| (n.id.as_str(), serial))
+                    );
+                }
+                let fresh = p.ticket(&t.id);
+                assert_eq!(
+                    fresh.as_ref().map(|t| (t.id.as_str(), t.serial)),
+                    p.lookup_node(&t.id).map(|(n, serial)| (n.id.as_str(), serial))
+                );
+            }
+            s.context.push('x');
+            assert!(p.publish(s.clone()));
+        }
+        p.close();
+        for t in &old {
+            assert!(p.lookup_node(&t.id).is_none());
+            assert!(p.related_node(t, 0).is_none());
+        }
+    }
+
+    #[test]
+    #[ignore = "paired descriptor lookup only, not process CPU"]
+    fn measured_borrowed_provider_navigation() {
+        use std::{hint::black_box, time::Instant};
+
+        let mut s = scene("large-library");
+        for i in 0..10_000 {
+            s.nodes
+                .push(Node::button(format!("row.{i}"), "Item", Bounds::default()));
+        }
+        let mut p = Published::default();
+        assert!(p.publish(s));
+        let requests: Vec<_> = (0..10_000)
+            .map(|i| p.ticket(&format!("row.{}", (i * 7919) % 10_000)).unwrap())
+            .collect();
+        for pair in 0..5 {
+            let mut times = [0; 2];
+            let mut sums = [0u64; 2];
+            for arm in [pair % 2, 1 - pair % 2] {
+                let start = Instant::now();
+                for _ in 0..10 {
+                    for (i, t) in requests.iter().enumerate() {
+                        let d = if i % 2 == 0 { 0 } else { 1 };
+                        let result = if arm == 0 {
+                            p.related(black_box(t), d)
+                                .and_then(|t| p.resolve(&t).map(|n| (n, t.serial)))
+                        } else {
+                            p.related_node(black_box(t), d)
+                        };
+                        if let Some((n, serial)) = result {
+                            sums[arm] += u64::from(serial) + n.id.len() as u64;
+                            black_box(n);
+                        }
+                    }
+                }
+                times[arm] = start.elapsed().as_nanos();
+            }
+            assert_eq!(sums[0], sums[1]);
+            println!(
+                "PN_BORROWED_NAV_PAIR pair={pair} queries=100000 old_ns={} new_ns={} exact=true",
+                times[0], times[1]
+            );
+        }
     }
 
     #[test]
