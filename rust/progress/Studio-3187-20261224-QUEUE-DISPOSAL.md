@@ -1,0 +1,3 @@
+# T12/T34 queue lane disposal and owner locking
+
+Base 281880a30a4f0486d3cfde0ba5070d45fc063df3. Cancelling a pending request previously destroyed its boxed closure while the lane state mutex was held. Move the retired request out of state and notify the worker before disposal. Keep one active and one replaceable pending request, cancellation flags, result authority, panic handling and non-joining owner close unchanged. Deterministic test holds actual active worker behind barriers and requires captured pending-resource destructors to acquire owner lock on replacement and close, with neither retired request running. Existing 1000 replacements, independent lanes and panic controls remain. This does not claim measured UI speed or Windows UIA kernel handle repair.

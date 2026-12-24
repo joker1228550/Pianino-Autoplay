@@ -40,13 +40,17 @@ impl<T> Default for State<T> {
 }
 
 impl<T> State<T> {
-    fn cancel(&mut self) {
+    fn cancel(&mut self) -> Option<Request<T>> {
         if let Some(flag) = &self.active {
             flag.store(true, Ordering::Release);
         }
-        if let Some(request) = self.pending.take() {
+        let retired = self.pending.take();
+        if let Some(request) = &retired {
             request.cancel.store(true, Ordering::Release);
         }
+        // A boxed task may own file handles, buffers or a destructor
+        // that calls back into its owner. Do not destroy it under state.
+        retired
     }
 }
 
@@ -97,19 +101,21 @@ impl<T: Send + 'static> Lane<T> {
         }
         let cancel = Arc::new(AtomicBool::new(false));
         let (reply, result) = mpsc::sync_channel(1);
-        {
+        let retired = {
             let mut state = owner.shared.state.lock().unwrap_or_else(|p| p.into_inner());
             if state.closed {
                 return Err(FAILED.into());
             }
-            state.cancel();
+            let retired = state.cancel();
             state.pending = Some(Request {
                 work: Box::new(work),
                 cancel: cancel.clone(),
                 reply,
             });
-        }
+            retired
+        };
         owner.shared.wake.notify_one();
+        drop(retired);
         Ok(Task { cancel, result })
     }
 }
@@ -117,10 +123,13 @@ impl<T: Send + 'static> Lane<T> {
 impl<T> Drop for Lane<T> {
     fn drop(&mut self) {
         if let Some(owner) = &self.owner {
-            let mut state = owner.shared.state.lock().unwrap_or_else(|p| p.into_inner());
-            state.closed = true;
-            state.cancel();
+            let retired = {
+                let mut state = owner.shared.state.lock().unwrap_or_else(|p| p.into_inner());
+                state.closed = true;
+                state.cancel()
+            };
             owner.shared.wake.notify_one();
+            drop(retired);
         }
         // Never join a blocked filesystem read in a window callback. The
         // single owned worker exits after that read returns; it owns no UI

@@ -182,3 +182,65 @@ fn repeated_panel_close_and_reopen_reuses_one_owner_and_retires_all_old_replies(
     assert_eq!(wait(current).unwrap(), "current page");
     assert_eq!(calls.load(Ordering::Acquire), 2);
 }
+
+
+// A discarded request's captured resources must be destroyed with the
+// owner lock available, even if active work is blocked in an OS read.
+struct CheckDisposal {
+    shared: Arc<Shared<usize>>,
+    drops: Arc<AtomicUsize>,
+}
+
+impl Drop for CheckDisposal {
+    fn drop(&mut self) {
+        let state = self.shared.state.try_lock().expect("disposal held the lane lock");
+        assert!(state.closed || state.pending.is_some());
+        self.drops.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+#[test]
+fn replaced_and_closed_requests_dispose_outside_owner_lock() {
+    let mut lane = Lane::new("queue-disposal");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let a = started.clone();
+    let b = released.clone();
+    let active = lane
+        .submit(move |_| {
+            a.wait();
+            b.wait();
+            1
+        })
+        .unwrap();
+    started.wait();
+    let shared = lane.owner.as_ref().unwrap().shared.clone();
+    let drops = Arc::new(AtomicUsize::new(0));
+    let resource = || CheckDisposal {
+        shared: shared.clone(),
+        drops: drops.clone(),
+    };
+    let first = resource();
+    let pending = lane
+        .submit(move |_| {
+            drop(first);
+            panic!("retired pending work ran")
+        })
+        .unwrap();
+    let second = resource();
+    let newest = lane
+        .submit(move |_| {
+            drop(second);
+            panic!("closed pending work ran")
+        })
+        .unwrap();
+    assert_eq!(drops.load(Ordering::Acquire), 1);
+    assert!(pending.cancelled());
+    drop(lane);
+    assert_eq!(drops.load(Ordering::Acquire), 2);
+    assert!(newest.cancelled());
+    released.wait();
+    assert_eq!(wait(active), Err(CANCELLED.into()));
+    assert_eq!(wait(pending), Err(CANCELLED.into()));
+    assert_eq!(wait(newest), Err(CANCELLED.into()));
+}
