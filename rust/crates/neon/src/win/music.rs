@@ -205,13 +205,15 @@ impl Panel {
                 .card
                 .as_ref()
                 .is_some_and(|c| matches!(c.editing, Some(TagAdd | TagRemove | TagReplace)));
-            if field.chars().count() >= if tags {
-                560
-            } else if self.picker.is_some() {
-                64
-            } else {
-                96
-            } {
+            if field.chars().count()
+                >= if tags {
+                    560
+                } else if self.picker.is_some() {
+                    64
+                } else {
+                    96
+                }
+            {
                 return;
             }
             field.push(c);
@@ -341,7 +343,11 @@ pub(super) fn accessibility_set_name(app: &mut App, value: &str) -> bool {
     if value.chars().count() > 64 || value.chars().any(char::is_control) {
         return false;
     }
-    let Some(p) = app.music.as_mut().filter(|p| p.set_enabled(SetAction::Name)) else {
+    let Some(p) = app
+        .music
+        .as_mut()
+        .filter(|p| p.set_enabled(SetAction::Name))
+    else {
         return false;
     };
     let Some(name) = &mut p.name else {

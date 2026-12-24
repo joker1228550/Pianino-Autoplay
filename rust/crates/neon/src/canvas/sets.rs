@@ -60,7 +60,11 @@ impl Layout {
             .sets_buttons(sets)
             .into_iter()
             .map(|(key, x, y, width, label)| {
-                (key, self.accessible_rect(x, y - 18, width, 36), label.into())
+                (
+                    key,
+                    self.accessible_rect(x, y - 18, width, 36),
+                    label.into(),
+                )
             })
             .collect::<Vec<_>>();
         if sets.editing.is_some() {
@@ -95,8 +99,7 @@ impl Layout {
             return Some(a);
         }
         if sets.editing.is_some() {
-            return ((58..self.w - 58).contains(&x) && (192..237).contains(&y))
-                .then_some(Name);
+            return ((58..self.w - 58).contains(&x) && (192..237).contains(&y)).then_some(Name);
         }
         if y < TOP || !(36..self.w - 36).contains(&x) {
             return None;
@@ -144,7 +147,11 @@ impl Canvas<'_> {
             self.panel(36, 127, w - 72, 177, PURPLE);
             self.label((58, 163, w - 116), title, 19, 700, WHITE, 0);
             self.round(
-                58, 192, w - 116, 45, 11,
+                58,
+                192,
+                w - 116,
+                45,
+                11,
                 if sets.focus == Name { CYAN } else { PURPLE },
             );
             self.round(59, 193, w - 118, 43, 10, SURFACE);

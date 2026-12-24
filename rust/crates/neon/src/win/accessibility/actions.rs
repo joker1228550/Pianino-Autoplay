@@ -599,7 +599,10 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             music::accessibility_action(hwnd, app, music::Action::Open);
         }
-        (Command::MusicSet { action, stamp }, operation @ (Operation::Invoke | Operation::Value(_))) => {
+        (
+            Command::MusicSet { action, stamp },
+            operation @ (Operation::Invoke | Operation::Value(_)),
+        ) => {
             if music::accessibility_set_stamp(app, *action).as_ref() != Some(stamp) {
                 return ffi::UNAVAILABLE;
             }

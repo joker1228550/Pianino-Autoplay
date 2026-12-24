@@ -33,7 +33,7 @@ pub struct Picker {
     pub deleting: bool,
     pub counts: Vec<usize>,
     owner: u64,
-    revision: u64,
+    pub(super) revision: u64,
 }
 
 impl Picker {
