@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/pianino-uia-generation-current.yml'
       - 'rust/crates/neon/src/accessibility.rs'
+      - 'rust/crates/neon/src/win/accessibility.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/crates/neon/src/win/legacy_timing.rs'
+      - 'rust/crates/neon/src/win/catalog/transfer.rs'
       - 'rust/crates/neon/src/win/accessibility/**'
   workflow_dispatch:
 
@@ -48,6 +52,7 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_owned_publication -- --ignored --nocapture 2>&1 | tee generation-publish.log
           grep -E '^PN_OWNED_PUBLICATION .*exact=true' generation-publish.log
           grep -F 'membership_validation_matches_ordered_reference_including_malformed_scenes ... ok' generation-core.log
+          grep -F 'early_consumed_native_input_uses_its_own_capture_kind ... ok' generation-core.log
           grep -F 'owned_unicode_truncation_matches_scalar_collection_and_reuses_storage ... ok' generation-core.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_exact_scene_validation -- --ignored --nocapture 2>&1 | tee generation-validation.log
           test "$(grep -cE '^PN_SCENE_VALIDATION_PAIR .*exact=true' generation-validation.log)" = 5

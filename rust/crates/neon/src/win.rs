@@ -2113,7 +2113,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
-        accessible_frame = Some(accessibility::capture(hwnd, app));
+        accessible_frame = Some(accessibility::capture_dispatch(hwnd, app, msg, wp));
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {
@@ -2282,7 +2282,7 @@ pub fn launch() -> Result<(), String> {
         let accessible_frame = APP.with(|slot| {
             slot.borrow()
                 .as_ref()
-                .map(|app| accessibility::capture(hwnd, app))
+                .map(|app| accessibility::initial_frame(hwnd, app))
         });
         if let Some(frame) = accessible_frame {
             accessibility::attach(hwnd, frame);

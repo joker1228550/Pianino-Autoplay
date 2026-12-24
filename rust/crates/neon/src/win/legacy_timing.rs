@@ -360,7 +360,10 @@ impl Panel {
             versions::edited(self.owner, app);
             refresh(self.owner, app);
             invalidate(self.owner);
-            Ok((expected, accessibility::capture(self.owner, app)))
+            Ok((
+                expected,
+                accessibility::capture_after_mutation(self.owner, app),
+            ))
         })?;
         accessibility::publish(self.owner, frame);
         self.expected = expected;

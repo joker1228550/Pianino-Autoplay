@@ -2,7 +2,7 @@ name: Pianino editor appearance and MIDI output Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-generation-current-dispatch-*']
     paths:
       - .github/workflows/pianino-editor-focused.yml
       - .github/workflows/pianino-rust3187-reference.yml
@@ -31,6 +31,10 @@ on:
       - rust/crates/neon/src/notes/tracks.rs
       - rust/crates/neon/src/win.rs
       - rust/crates/neon/src/win/appearance.rs
+      - rust/crates/neon/src/win/accessibility.rs
+      - rust/crates/neon/src/accessibility.rs
+      - rust/crates/neon/src/win/legacy_timing.rs
+      - rust/crates/neon/src/win/catalog/transfer.rs
       - rust/crates/neon/src/win/accessibility/**
   workflow_dispatch:
 
