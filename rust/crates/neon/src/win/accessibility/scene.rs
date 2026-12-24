@@ -504,6 +504,19 @@ impl Builder<'_> {
                     None,
                 );
             }
+        } else if self.app.game.loading() {
+            // Publish the real visible progress label while there is no
+            // prepared review yet. Do not expose stale P09 actions or an
+            // empty root-only UIA scene during asynchronous preparation.
+            self.add(
+                Node::new(
+                    "game.preparing",
+                    game::PREPARING_LABEL,
+                    Role::Text,
+                    self.layout.accessible_game_loading(),
+                ),
+                None,
+            );
         } else if let Some(bounds) = self.layout.accessible_acapella_entry(self.app) {
             let mut n = Node::button("game.acapella", "Настроить игру и акапеллу", bounds);
             n.enabled = self.app.game.draft.is_some() && !self.app.game.loading();

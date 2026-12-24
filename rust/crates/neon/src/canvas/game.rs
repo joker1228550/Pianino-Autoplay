@@ -101,6 +101,10 @@ impl Layout {
         self.accessible_rect(x, y, w, h)
     }
 
+    pub(crate) fn accessible_game_loading(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, self.h / 2 - 12, self.w - 72, 24)
+    }
+
     pub(crate) fn accessible_acapella_entry(
         &self,
         app: &App,
@@ -661,7 +665,7 @@ impl Canvas<'_> {
         if p.loading() {
             self.label(
                 (36, h / 2, w - 72),
-                "Проверяем клавиши, темп и длинные ноты…",
+                crate::win::game::PREPARING_LABEL,
                 17,
                 600,
                 MUTED,

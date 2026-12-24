@@ -19,6 +19,7 @@ use std::{
 };
 pub(super) const TIMER: usize = 5;
 const ERROR: &str = "Не удалось подготовить партию";
+pub(crate) const PREPARING_LABEL: &str = "Проверяем клавиши, темп и длинные ноты…";
 type Work = JoinHandle<Result<(Review, Changes), &'static str>>;
 
 pub struct Panel {
