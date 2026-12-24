@@ -30,7 +30,7 @@ class Proof(NativeProof):
         self.client = None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
-        require(route in ("assist", "performance"), "unknown owner route")
+        require(route in ("assist", "performance", "pickers"), "unknown owner route")
         self.route = route
         self.evidence = dict(schema="pianino.owner-workflow.native.v2", commit=commit, route=route,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
@@ -130,6 +130,8 @@ class Proof(NativeProof):
         vocal.write_bytes(original_vocal)
         self.evidence["vocal_mp3_sha256"] = sha256(original_vocal).hexdigest()
         self.extra_environment = {"PIANINO_P09_VOCAL": str(vocal)}
+        if self.route == "pickers":
+            self.extra_environment["PIANINO_P09_EXPLICIT_PICKER"] = "1"
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.launch(work, profile, song=False)
         self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
@@ -176,6 +178,62 @@ class Proof(NativeProof):
             self.invoke("studio.assist", "exit local Assist")
             self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)
             require(assist_song.read_bytes() == playable, "Assist rewrote playable source")
+        elif self.route == "pickers":
+            self.invoke("studio.performance", "open explicit selector fixture")
+            setup = self.until("settings", lambda rows: "p09.vocal" in rows)
+            initial_voice = self.sound(152)
+            self.invoke("p09.vocal", "one click enumerates and opens picker")
+            choices = self.until("first output page", lambda rows: "p09.picker.row.0" in rows)
+            require("p09.vocal" not in choices and choices["p09.picker.row.0"]["name"] == "✓ Не выбран",
+                    "picker did not replace underlying settings")
+            self.check_visible("output choices", choices, ("p09.picker.row.0", "p09.picker.row.1",
+                               "p09.picker.next", "p09.picker.cancel"))
+            self.capture("output-picker-880.png")
+            self.call("keep first output", "keep", id="p09.picker.row.1", key="old-output-row")
+            self.invoke("p09.picker.next")
+            second = self.until("second output page", lambda rows: "p09.picker.row.6" in rows)
+            require("p09.picker.row.1" not in second and second["p09.picker.row.6"]["name"] == "Fixture output 5",
+                    "output page identity differs")
+            stale = self.call("refuse previous page", "retained-invoke", allow_error=True, key="old-output-row")
+            require(stale.get("ok") is False and stale.get("hresult") == -2147220991,
+                    "old output row remained authorized")
+            self.invoke("p09.picker.row.6", "choose output from second page")
+            selected = self.until("output selected", lambda rows: "p09.vocal" in rows)
+            require("Fixture output 5" in selected["p09.vocal"]["name"], "wrong primary output")
+            self.invoke("p09.monitor")
+            self.until("monitor choices", lambda rows: "p09.picker.row.0" in rows)
+            self.invoke("p09.picker.row.1")
+            self.until("monitor selected", lambda rows: "Fixture output 0" in rows.get("p09.monitor", {}).get("name", ""))
+            self.invoke("p09.voice")
+            voice = self.until("voice choices", lambda rows: "p09.picker.row.0" in rows)
+            require(all(not re.fullmatch(r"\s*✓?\s*[A-Z0-9]", n["name"])
+                        for k, n in voice.items() if k.startswith("p09.picker.row.")), "forbidden voice key")
+            self.capture("voice-picker-880.png")
+            self.invoke("p09.picker.cancel")
+            self.until("cancelled voice", lambda rows: "p09.voice" in rows)
+            require(self.sound(152) == initial_voice, "cancelled voice mutated settings")
+            self.invoke("p09.voice")
+            voice = self.until("voice reopened", lambda rows: "p09.picker.row.0" in rows)
+            different = next(k for k, n in voice.items() if k.startswith("p09.picker.row.") and not n["name"].startswith("✓"))
+            self.call("focus voice choice", "focus", id=different)
+            self.until("focused voice choice", lambda rows: rows.get(different, {}).get("focused") is True)
+            self.key(13)
+            self.until("voice changed", lambda rows: "p09.voice" in rows and self.sound(152) != initial_voice)
+            self.invoke("p09.save-profile")
+            self.until("profile committed", lambda rows: self.sound(139) == 0)
+            record = music / "P09" / "acapella.v1"
+            saved = record.read_bytes()
+            require(b"ci-output-5" in saved and b"ci-output-0" in saved, "saved route identity differs")
+            self.retain(record, "picker-profile.v1")
+            self.invoke("p09.cable-test", "fixture must not open a device")
+            self.until("blocked physical output", lambda rows: self.sound(142) == 1)
+            self.idle("picker route")
+            self.invoke("p09.back")
+            self.until("closed picker settings", lambda rows: "game.acapella" in rows)
+            self.invoke("game.acapella")
+            restored = self.until("reopened profile", lambda rows: "p09.vocal" in rows and self.sound(139) == 0)
+            require(record.read_bytes() == saved and self.sound(152) != initial_voice, "saved picker profile lost")
+            self.evidence["explicit_picker_verified"] = True
         else:
             self.invoke("studio.game", "separate Majestic adaptation")
             review = self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)

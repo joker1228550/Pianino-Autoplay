@@ -287,7 +287,7 @@ impl Layout {
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         if let Some(panel) = &app.game.acapella {
             return self
-                .acapella_hit(panel.page, x, y)
+                .p09_current_hit(panel, x, y)
                 .filter(|&key| panel.button_enabled(key));
         }
         if app.game.inspecting {

@@ -159,7 +159,7 @@ impl Layout {
 
     pub(crate) fn game_wave_seek(&self, app: &App, x: i32, y: i32) -> Option<u64> {
         let panel = app.game.acapella.as_ref()?;
-        if panel.page != p09::Page::Settings || panel.report.is_none() {
+        if panel.page != p09::Page::Settings || panel.report.is_none() || panel.picker.is_some() {
             return None;
         }
         self.p09_wave_frame(x, y, panel.preview_position()?.1)
@@ -284,6 +284,39 @@ impl Layout {
         ]
     }
 
+    fn p09_picker_buttons(&self, picker: &p09::picker::Picker) -> Vec<Button> {
+        use p09::picker::{CANCEL, NEXT, PREVIOUS, ROW};
+        let mut rows: Vec<_> = picker.visible().enumerate().map(|(i, index)| {
+            Button(ROW + index, 48, 126 + i as i32 * 44, self.w - 96, 36)
+        }).collect();
+        rows.extend([
+            Button(CANCEL, 34, self.h - 54, 140, 36),
+            Button(PREVIOUS, self.w - 350, self.h - 54, 150, 36),
+            Button(NEXT, self.w - 190, self.h - 54, 156, 36),
+        ]);
+        rows
+    }
+
+    pub(crate) fn accessible_p09_current_buttons(&self, panel: &p09::Panel) -> Vec<(usize, crate::accessibility::Bounds)> {
+        if let Some(picker) = &panel.picker {
+            self.p09_picker_buttons(picker).into_iter().map(|Button(key, x, y, w, h)| {
+                (key, self.accessible_rect(x, y, w, h))
+            }).collect()
+        } else {
+            self.accessible_p09_buttons(panel.page)
+        }
+    }
+
+    pub(super) fn p09_current_hit(&self, panel: &p09::Panel, x: i32, y: i32) -> Option<usize> {
+        if let Some(picker) = &panel.picker {
+            self.p09_picker_buttons(picker).into_iter()
+                .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
+                .map(|b| b.0)
+        } else {
+            self.acapella_hit(panel.page, x, y)
+        }
+    }
+
     pub(crate) fn accessible_p09_buttons(
         &self,
         page: p09::Page,
@@ -369,7 +402,24 @@ impl Canvas<'_> {
         .bounded_text(pos, text, (size, weight), color, align, (top, top + height));
     }
 
+    fn acapella_picker(&mut self, p: &p09::Panel, picker: &p09::picker::Picker) {
+        let w = self.layout.w;
+        let h = self.layout.h;
+        self.label((298, 32, w - 332), picker.kind.title(), 18, 700, WHITE, 0);
+        self.label((48, 86, w - 96), &picker.count_label(), 16, 700, CYAN, 0);
+        self.round(34, 110, w - 68, h - 190, 12, 0x171932);
+        for button in self.layout.p09_picker_buttons(picker) {
+            if let Some(label) = picker.label(button.0) {
+                self.p09_button(p, button, &label, label.starts_with('✓'));
+            }
+        }
+        self.label((48, h - 73, w - 96), "Выберите вариант или отмените. Изменения сохраняются отдельно.", 13, 600, MUTED, 0);
+    }
+
     pub(super) fn acapella(&mut self, p: &p09::Panel) {
+        if let Some(picker) = &p.picker {
+            return self.acapella_picker(p, picker);
+        }
         match p.page {
             p09::Page::Live => return self.acapella_live(p),
             p09::Page::Calibration => return self.acapella_calibration(p),

@@ -4,6 +4,7 @@ use super::*;
 mod chooser;
 mod controls;
 pub(crate) mod indicators;
+pub(crate) mod picker;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
@@ -14,8 +15,7 @@ use pianino_neon::acapella::{
     midi_only::MidiCommands,
     midi_only_live as notes,
     profile::{
-        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction, command_label,
-        key_label,
+        Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction,
     },
     receipt,
     recovery::{self, RecoveryState},
@@ -346,6 +346,8 @@ pub struct Panel {
     saved_profile: Option<Profile>,
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
+    pub(crate) picker: Option<picker::Picker>,
+    pending_picker: Option<picker::Kind>,
     job: Option<Job>,
     scan_display: Option<ScanDisplay>,
     preview: Option<preview::Job>,
@@ -421,6 +423,8 @@ impl Panel {
             saved_profile,
             saved_binding,
             outputs: None,
+            picker: None,
+            pending_picker: None,
             job: None,
             scan_display: None,
             preview: None,
@@ -503,7 +507,7 @@ impl Panel {
     }
 
     pub(in crate::win) fn blocks_update(&self) -> bool {
-        self.busy() || self.uncertain_cleanup
+        self.busy() || self.uncertain_cleanup || self.picker.is_some()
     }
 
     fn controls(&self) -> Controls {
@@ -537,15 +541,29 @@ impl Panel {
     }
 
     pub fn button_enabled(&self, key: usize) -> bool {
-        self.controls().enabled(key)
+        if let Some(picker) = &self.picker {
+            !self.window_close.waiting && picker.enabled(key)
+        } else {
+            self.controls().enabled(key)
+        }
     }
 
     pub fn focused(&self) -> Option<usize> {
-        self.controls().focus(self.focus)
+        if let Some(picker) = &self.picker {
+            Some(picker.focus(self.focus))
+        } else {
+            self.controls().focus(self.focus)
+        }
+    }
+
+    pub(crate) fn picker_stamp(&self) -> Option<(u64, usize)> {
+        self.picker.as_ref().map(picker::Picker::stamp)
     }
 
     pub(super) fn tab(&mut self, reverse: bool) {
-        if let Some(key) = self.controls().next(self.focus, reverse) {
+        if let Some(picker) = &self.picker {
+            self.focus = picker.next(self.focus, reverse);
+        } else if let Some(key) = self.controls().next(self.focus, reverse) {
             self.focus = key;
         }
     }
@@ -993,9 +1011,9 @@ impl Panel {
         };
         match &self.outputs {
             None => "Сохранённый выход · обновите список".into(),
-            Some(outputs) => outputs.iter().find(|(key, _)| key == id).map_or_else(
+            Some(outputs) => outputs.iter().position(|(key, _)| key == id).map_or_else(
                 || "Сохранённый выход недоступен".into(),
-                |(_, label)| label.clone(),
+                |index| picker::endpoint_caption(outputs, index),
             ),
         }
     }
@@ -1296,6 +1314,7 @@ impl Panel {
         let result = thread
             .join()
             .unwrap_or_else(|_| Err("Проверка прервалась.".into()));
+        let pending_picker = self.pending_picker.take();
         // A result that completed just before Escape is still cancelled.
         // Do not publish it to a different page or replace the old draft.
         if job.stop.load(Ordering::Acquire) {
@@ -1372,6 +1391,12 @@ impl Panel {
                     },
                     missing,
                 );
+                if let Some(kind) = pending_picker
+                    && !self.window_close.waiting
+                    && let Err(error) = self.open_picker(kind)
+                {
+                    self.notice(error, true);
+                }
             }
             Ok(ResultItem::Outputs(Err(error))) => {
                 self.outputs = None;
@@ -1381,141 +1406,107 @@ impl Panel {
         }
     }
 
-    fn choose_output(&mut self, hwnd: Handle, monitor: bool) -> Result<(), String> {
-        if self.outputs.is_none() {
-            self.action(hwnd, false, REFRESH)?;
-            self.notice(
-                "Обновляем список. Затем нажмите кнопку выбора выхода ещё раз.",
-                false,
-            );
-            return Ok(());
-        }
-        let outputs = self.outputs.as_ref().expect("checked output inventory");
-        let current = if monitor {
-            &self.profile.monitor
-        } else {
-            &self.profile.vocal
-        };
-        let other = if monitor {
-            &self.profile.vocal
-        } else {
-            &self.profile.monitor
-        };
-        let mut choices = vec![None];
-        let mut labels = vec![
-            if monitor {
-                "Без локального монитора"
+    // Explicit CI-only inventory for a native selector test. No physical
+    // endpoint is opened, and the ordinary arming guards remain active.
+    fn fixture_picker(ci: bool) -> bool {
+        ci && std::env::var_os("PIANINO_P09_EXPLICIT_PICKER").as_deref() == Some(std::ffi::OsStr::new("1"))
+    }
+
+    fn refresh_outputs(&mut self, ci: bool, next: Option<picker::Kind>) -> Result<(), String> {
+        self.outputs = None;
+        self.pending_picker = None;
+        let fixture = Self::fixture_picker(ci);
+        self.worker(move |_, _| {
+            let outputs = if fixture {
+                Ok((0..10).map(|i| (format!("ci-output-{i}"), format!("Fixture output {i}"))).collect())
             } else {
-                "Не выбран"
-            }
-            .into(),
-        ];
-        for (id, label) in outputs.iter().filter(|(id, _)| other.as_ref() != Some(id)) {
-            choices.push(Some(id.clone()));
-            labels.push(label.clone());
-        }
-        let selected = choices.iter().position(|id| id == current);
-        let key = if monitor { MONITOR } else { VOCAL };
-        let Some(index) = chooser::pick(hwnd, self.page, key, &labels, selected)? else {
-            return Ok(());
-        };
-        if &choices[index] == current {
-            return Ok(());
-        }
-        let mut draft = self.profile.clone();
-        let reset = if monitor {
-            draft.monitor = choices[index].clone();
-            draft.validate(&[]).map(|()| false)?
-        } else {
-            draft.set_vocal(choices[index].clone())?
-        };
-        self.profile = draft;
-        self.notice(
-            if reset {
-                "Выход изменён · поправка сброшена. Проверьте синхронизацию."
-            } else {
-                "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
-            },
-            false,
-        );
+                pianino_output::wasapi::Wasapi::active_endpoints()
+            };
+            Ok(ResultItem::Outputs(outputs))
+        })?;
+        self.pending_picker = next;
+        self.notice("Получаем список аудиовыходов Windows…", false);
         Ok(())
     }
 
-    fn choose_voice(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
-        let choices = self.profile.voice_choices(&[]);
-        if choices.is_empty() {
-            return Err("Нет свободной голосовой клавиши.".into());
-        }
-        let current = self.profile.config.voice.physical();
-        let selected = choices.iter().position(|&key| key == current);
-        let index = if ci {
-            // Legacy headless pointer probes cannot drive modal native menus.
-            // Use the next validated choice, without dispatching any key.
-            Some(selected.map_or(0, |i| (i + 1) % choices.len()))
-        } else {
-            let labels: Vec<_> = choices.iter().copied().map(key_label).collect();
-            chooser::pick(hwnd, self.page, VOICE, &labels, selected)?
-        };
-        if let Some(index) = index {
-            self.profile.set_voice(choices[index], &[])?;
-            self.notice(
-                "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
-                false,
-            );
-        }
+    fn open_picker(&mut self, kind: picker::Kind) -> Result<(), String> {
+        let picker = picker::Picker::new(kind, &self.profile, self.outputs.as_deref())?;
+        self.focus = picker.focus(kind.origin());
+        self.picker = Some(picker);
         Ok(())
     }
 
-    fn choose_interaction(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
-        if ci {
+    fn choose_output(&mut self, ci: bool, monitor: bool) -> Result<(), String> {
+        let kind = if monitor { picker::Kind::Monitor } else { picker::Kind::Vocal };
+        if self.outputs.is_none() { self.refresh_outputs(ci, Some(kind)) } else { self.open_picker(kind) }
+    }
+
+    fn choose_voice(&mut self, ci: bool) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
+            let choices = self.profile.voice_choices(&[]);
+            if choices.is_empty() { return Err("Нет свободной голосовой клавиши.".into()); }
+            let selected = choices.iter().position(|&key| key == self.profile.config.voice.physical());
+            self.profile.set_voice(choices[selected.map_or(0, |i| (i + 1) % choices.len())], &[])?;
+            self.notice("Назначьте эту же кнопку голосового чата в игре и сохраните профиль.", false);
+            Ok(())
+        } else { self.open_picker(picker::Kind::Voice) }
+    }
+
+    fn choose_interaction(&mut self, ci: bool) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
             self.profile.cycle_interaction(&[])?;
-        } else {
-            let choices = self.profile.interaction_choices(&[]);
-            let selected = choices
-                .iter()
-                .position(|&key| key == self.profile.config.interaction);
-            let labels: Vec<_> = choices.iter().copied().map(key_label).collect();
-            let Some(index) = chooser::pick(hwnd, self.page, INTERACTION, &labels, selected)?
-            else {
-                return Ok(());
-            };
-            self.profile.set_interaction(choices[index], &[])?;
-        }
-        self.notice(
-            "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
-            false,
-        );
-        Ok(())
+            self.notice("Сверьте клавишу взаимодействия в игре и сохраните профиль.", false);
+            Ok(())
+        } else { self.open_picker(picker::Kind::Interaction) }
     }
 
-    fn choose_command(
-        &mut self,
-        hwnd: Handle,
-        ci: bool,
-        key: usize,
-        action: TransportAction,
-    ) -> Result<(), String> {
-        if ci {
+    fn choose_command(&mut self, ci: bool, action: TransportAction) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
             self.profile.cycle_command(action, &[])?;
-        } else {
-            let choices = self.profile.command_choices(action, &[]);
-            let current = match action {
-                TransportAction::Start => self.profile.commands.start,
-                TransportAction::Pause => self.profile.commands.pause,
-                TransportAction::Stop => self.profile.commands.stop,
-            };
-            let selected = choices.iter().position(|&choice| choice == current);
-            let labels: Vec<_> = choices.iter().copied().map(command_label).collect();
-            let Some(index) = chooser::pick(hwnd, self.page, key, &labels, selected)? else {
-                return Ok(());
-            };
-            self.profile.set_command(action, choices[index], &[])?;
+            self.notice("«Нет» оставляет только кнопку на панели. Сохраните профиль.", false);
+            Ok(())
+        } else { self.open_picker(picker::Kind::Transport(action)) }
+    }
+
+    fn picker_command(&mut self, mut command: usize) {
+        if command == 9 {
+            self.tab(false);
+            return;
         }
-        self.notice(
-            "«Нет» оставляет только кнопку на панели. Сохраните профиль.",
-            false,
-        );
-        Ok(())
+        if command == 13 {
+            let Some(focus) = self.focused() else { return; };
+            command = focus;
+        }
+        if command == BACK { command = picker::CANCEL; }
+        let Some(picker) = &mut self.picker else { return; };
+        if !picker.enabled(command) { return; }
+        if picker.turn(command) {
+            self.focus = picker.focus(0);
+            return;
+        }
+        let kind = picker.kind;
+        if command == picker::CANCEL {
+            self.picker = None;
+            self.focus = kind.origin();
+            self.notice("Выбор отменён. Настройки не изменены.", false);
+            return;
+        }
+        let result = picker.apply(command, &mut self.profile);
+        self.picker = None;
+        self.focus = kind.origin();
+        match result {
+            Ok(reset) => {
+                let hint = match kind {
+                    picker::Kind::Vocal | picker::Kind::Monitor if reset => "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
+                    picker::Kind::Vocal | picker::Kind::Monitor => "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль.",
+                    picker::Kind::Voice => "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                    picker::Kind::Interaction => "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
+                    picker::Kind::Transport(_) => "Сохраните профиль. «Нет» оставляет только кнопку панели.",
+                };
+                self.notice(hint, false);
+            }
+            Err(error) => self.notice(error, true),
+        }
     }
 
     fn settings(&mut self) -> Result<&mut Settings, String> {
@@ -1766,7 +1757,7 @@ impl Panel {
                     COMMAND_PAUSE => TransportAction::Pause,
                     _ => TransportAction::Stop,
                 };
-                self.choose_command(hwnd, ci, command, action)?;
+                self.choose_command(ci, action)?;
             }
             RESET_TIMING => {
                 let defaults = Profile::default();
@@ -1789,20 +1780,11 @@ impl Panel {
                 self.profile.mode = mode_for_button(command).expect("explicit mode");
                 self.notice(self.mode_hint(), false);
             }
-            VOCAL => self.choose_output(hwnd, false)?,
-            MONITOR => self.choose_output(hwnd, true)?,
-            REFRESH => {
-                // Discard the previous inventory immediately. Failed or
-                // pending enumeration must not present stale devices as active.
-                self.outputs = None;
-                self.worker(|_, _| {
-                    Ok(ResultItem::Outputs(
-                        pianino_output::wasapi::Wasapi::active_endpoints(),
-                    ))
-                })?;
-            }
-            VOICE => self.choose_voice(hwnd, ci)?,
-            INTERACTION => self.choose_interaction(hwnd, ci)?,
+            VOCAL => self.choose_output(ci, false)?,
+            MONITOR => self.choose_output(ci, true)?,
+            REFRESH => self.refresh_outputs(ci, None)?,
+            VOICE => self.choose_voice(ci)?,
+            INTERACTION => self.choose_interaction(ci)?,
             AUTO_E => {
                 self.profile.config.automatic_interaction =
                     !self.profile.config.automatic_interaction
@@ -1842,6 +1824,10 @@ impl Panel {
         // While a real window close owns cancellation, no late UIA,
         // mouse or keyboard command may start or replace another job.
         if self.window_close.waiting {
+            return false;
+        }
+        if self.picker.is_some() {
+            self.picker_command(command);
             return false;
         }
         if self.cable_test_active() {

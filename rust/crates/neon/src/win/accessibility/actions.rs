@@ -392,12 +392,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             game::explicit_review_action(hwnd, app, *key);
         }
-        (Command::P09 { owner, page, key }, Operation::Invoke) => {
+        (Command::P09 { owner, page, key, picker }, Operation::Invoke) => {
             let Some(p) = app
                 .game
                 .acapella
                 .as_ref()
-                .filter(|p| p.ui_owner == *owner && p.page == *page)
+                .filter(|p| p.ui_owner == *owner && p.page == *page && p.picker_stamp() == *picker)
             else {
                 return ffi::UNAVAILABLE;
             };
@@ -790,12 +790,12 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             }
             game::focus_review(app, *key);
         }
-        Command::P09 { owner, page, key } => {
+        Command::P09 { owner, page, key, picker } => {
             let Some(p) = app
                 .game
                 .acapella
                 .as_mut()
-                .filter(|p| p.ui_owner == *owner && p.page == *page)
+                .filter(|p| p.ui_owner == *owner && p.page == *page && p.picker_stamp() == *picker)
             else {
                 return ffi::UNAVAILABLE;
             };

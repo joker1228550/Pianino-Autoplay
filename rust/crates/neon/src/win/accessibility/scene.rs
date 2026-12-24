@@ -42,6 +42,7 @@ pub(super) enum Command {
         owner: u64,
         page: game::acapella::Page,
         key: usize,
+        picker: Option<(u64, usize)>,
     },
     Tool(usize),
     Hud {
@@ -463,7 +464,23 @@ impl Builder<'_> {
     fn game(&mut self) {
         use game::acapella as p09;
         if let Some(p) = &self.app.game.acapella {
-            for (key, bounds) in self.layout.accessible_p09_buttons(p.page) {
+            if let Some(picker) = &p.picker {
+                for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
+                    let Some(label) = picker.label(key) else { continue; };
+                    let mut node = Node::button(format!("p09.picker.{}", p09::picker::Picker::id(key)), label, bounds);
+                    node.enabled = p.button_enabled(key);
+                    node.focused = p.focused() == Some(key);
+                    node.identity = format!("{:?}", picker.stamp());
+                    self.add(node, Some(Command::P09 {
+                        owner: p.ui_owner,
+                        page: p.page,
+                        key,
+                        picker: p.picker_stamp(),
+                    }));
+                }
+                return;
+            }
+            for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
                 let (id, name) = p09_label(p, key);
                 let mut n = Node::button(format!("p09.{id}"), name, bounds);
                 n.enabled = p.button_enabled(key);
@@ -494,6 +511,7 @@ impl Builder<'_> {
                         owner: p.ui_owner,
                         page: p.page,
                         key,
+                        picker: None,
                     }),
                 );
             }
