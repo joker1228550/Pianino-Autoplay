@@ -18,7 +18,6 @@ use pianino_neon::acapella::{
     },
     receipt,
     recovery::{self, RecoveryState},
-    voice_key::PhysicalKey,
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
