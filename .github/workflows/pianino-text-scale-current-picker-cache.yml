@@ -1,0 +1,100 @@
+name: Pianino current native text scale without rebuilding the candidate
+on:
+  push:
+    branches: ['verification/text-scale-current-picker-cache-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PRODUCT: '9471bdad120cd69ea20edfebdd043dcb7e5a059a'
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PRODUCT }}
+          persist-credentials: false
+      - name: Bind exact successful shared build
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51677159198})).data;
+            if(run.head_sha!=='53d244b03bb47bd4acc8715a20d33f8fc96ae802'||run.run_attempt!==1)throw Error('Wrong producer');
+            const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17806210387})).data;
+            if(a.expired||a.name!=='t34-exact-inputs'||a.size_in_bytes!==30962002||a.digest!=='sha256:b5eb8284cc3d094e0f4129344c2561f8a23d58fc03821733a13ebeb056cf1aa7')throw Error('Wrong exact inputs');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51677159198
+          name: t34-exact-inputs
+          path: ${{ runner.temp }}/inputs
+      - name: Run reader controls and native 100/110/125 percent route
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT"
+          python -B rust/baseline/tools/text_scale_tests.py -v
+          root="$RUNNER_TEMP/inputs"
+          python -B - <<'PY'
+          import os,json
+          from pathlib import Path
+          from hashlib import sha256
+          root=Path(os.environ["RUNNER_TEMP"])/"inputs"
+          p=json.loads((root/"inputs.json").read_text(encoding="utf-8"))
+          assert p["commit"]==os.environ["PRODUCT"]
+          expected={"pianino-neon.exe":p["exe_sha256"],"pianino-profile.exe":p["worker_sha256"],
+                    "piano.bin":p["bank_sha256"],"WebView2Loader.dll":p["loader_sha256"],
+                    **{"fonts/"+k:v for k,v in p["fonts"].items()}}
+          binary=root/"bin"
+          assert {x.relative_to(binary).as_posix() for x in binary.rglob("*") if x.is_file()}==set(expected)
+          assert all(not (binary/k).is_symlink() and sha256((binary/k).read_bytes()).hexdigest()==v for k,v in expected.items())
+          PY
+          mkdir -p "$root/window"
+          python -B rust/baseline/tools/text_scale_window.py "$root/bin/pianino-neon.exe" "$root/bin/piano.bin" "$root/window" "$PRODUCT" --standalone
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: text-scale-current-native
+          path: ${{ runner.temp }}/inputs/window/text-scale/**
+          retention-days: 14
+          if-no-files-found: error
+  independent:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PRODUCT }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51677159198
+          name: t34-exact-inputs
+          path: inputs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: text-scale-current-native
+          path: proof
+      - name: Independent source-bound layout and negative controls without running PE
+        run: |
+          python -B rust/baseline/tools/text_scale_receipt.py proof inputs/bin/pianino-neon.exe inputs/bin/piano.bin "$PRODUCT" --negative-controls | tee readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: text-scale-current-readback
+          path: readback.json
+          retention-days: 14
