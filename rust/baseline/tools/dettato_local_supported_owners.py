@@ -72,6 +72,12 @@ def validate_lineage(local,before,after,seconds,accepted):
           "policy-conflict":"policy_conflict","drum":"drums"}
     counts=Counter()
     owners=set()
+    frozen=local.get("frozen_fifo_routes", [])
+    require(isinstance(frozen,list) and all(isinstance(k,list) and len(k)==3
+            and type(k[0]) is bool and all(type(v) is int and 0<=v<=127 for v in k[1:]) for k in frozen),
+            "Invalid frozen route inventory")
+    frozen=set(map(tuple,frozen))
+    require(len(frozen)==len(local.get("frozen_fifo_routes", [])), "Duplicate frozen route")
     for i,row in enumerate(rows):
         require(row["event"]==i and row["evidence"] in keys and type(row["drum"]) is bool
                 and 0<=row["segment"]<local["contexts"] and row["row"]>=0 and row["track"]>=0,
@@ -88,7 +94,9 @@ def validate_lineage(local,before,after,seconds,accepted):
         require((proposal is not None)==(kind in ("supported","policy-conflict"))
                 and (proposal is None or type(proposal) is int and 0<=proposal<=127),
                 "Invalid local proposal")
-        expected=proposal if accepted and kind=="supported" else row["baseline_program"]
+        blocked=((row["drum"],row["baseline_program"],row["pitch"]) in frozen
+                 or (row["drum"],proposal,row["pitch"]) in frozen)
+        expected=proposal if accepted and kind=="supported" and not blocked else row["baseline_program"]
         require(row["candidate_program"]==expected,"Unsupported or refused owner relabelled")
     require(all(local[key]==counts[key] for key in keys.values())
             and local["changed_notes"]==sum(r["baseline_program"]!=r["candidate_program"] for r in rows),
@@ -96,22 +104,38 @@ def validate_lineage(local,before,after,seconds,accepted):
     if not rows:
         require(not accepted,"Candidate without owner evidence")
         return
-    # Reconstruct the exact ordinary writer's serialized intervals and
-    # program labels. The native pairing guard must make this bijective.
+    # Independently reconstruct canonical FIFO per route from raw owners.
+    # For v2, raw ambiguous intervals are never assigned a guessed release.
+    # Instead compare the actual resulting serialized interval multiset.
     final=round(seconds*9600)
-    def owned(key):
-        out=Counter()
+    def grouped(key):
+        groups={}
         for row in rows:
             begin=round(row["onset"]*9600)
             end=min(final,max(begin+1,round(row["offset"]*9600)))
-            out[(begin,end,row["pitch"],row["velocity"],row["drum"],
-                 0 if row["drum"] else row[key])]+=1
+            require(0<=begin<end<=final,"Invalid raw owner interval")
+            route=(row["drum"],0 if row["drum"] else row[key],row["pitch"])
+            groups.setdefault(route,[]).append((begin,row["velocity"],end))
+        return {route:sorted(events) for route,events in groups.items()}
+    def ambiguous(groups):
+        return {route for route,events in groups.items()
+                if any(a[2]>b[2] for a,b in zip(events,events[1:]))}
+    old_groups,new_groups=grouped("baseline_program"),grouped("candidate_program")
+    require(ambiguous(old_groups)==ambiguous(new_groups)==frozen,"Unfrozen ambiguous route")
+    require(all(old_groups[key]==new_groups[key] for key in frozen),"Frozen route changed")
+    def owned(groups):
+        out=Counter()
+        for (drum,program,pitch),events in groups.items():
+            ends=sorted(e[2] for e in events)
+            for (begin,velocity,_),end in zip(events,ends):
+                require(begin<end,"Invalid FIFO serialization")
+                out[(begin,end,pitch,velocity,drum,program)]+=1
         return out
     def wire(notes):
         return Counter((round(n["on"]*9600),round(n["off"]*9600),n["pitch"],n["velocity"],
                         n["drum"],n["program"]) for n in notes)
-    require(owned("baseline_program")==wire(before)
-            and owned("candidate_program")==wire(after),"Native owner ledger differs from actual MIDI")
+    require(owned(old_groups)==wire(before)
+            and owned(new_groups)==wire(after),"Native owner ledger differs from actual MIDI")
 
 
 def run(args):
@@ -179,7 +203,8 @@ def run(args):
         (ev.compare(ref["notes"],before,True),prior["scores"]["parity_program"])))
     require(exact_reference_metrics is previous["historical_reference_metrics_exact"],
             "Retained reference no longer reproduces its recorded exact/nonexact flag")
-    env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_LOCAL_SUPPORT_REPLAY="1")
+    env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_LOCAL_SUPPORT_REPLAY="1",
+               PIANINO_DETTATO_LOCAL_SUPPORT_FROZEN_FIFO="1")
     proc,stdout=ev.measured([args.host,"--dettato-native-instrument-scope",models,source,midi],
                             evidence,"shared",1200,env)
     status=json.loads(stdout.strip())
@@ -192,7 +217,7 @@ def run(args):
     baseline_exact=midi.read_bytes()==old.read_bytes()
     lines=(evidence/"shared.stderr.txt").read_text(encoding="utf-8").splitlines()
     diagnostics=[json.loads(line) for line in lines if line.startswith("{")]
-    receipts=[r for r in diagnostics if r.get("local_supported_owners")=="v1"]
+    receipts=[r for r in diagnostics if r.get("local_supported_owners")=="v2"]
     require(len(receipts)==1,"Expected one explicit local support receipt")
     local=receipts[0]
     require(local["baseline_notes"]==len(actual)==status["notes"]
@@ -214,7 +239,7 @@ def run(args):
     metrics=compare(case,actual,after,ref["notes"])
     require(metrics["identity_exact"] and metrics["drums_exact"],"Actual serialized event identity changed")
     validate_lineage(local,actual,after,case["seconds"],accepted)
-    report=dict(schema="pianino.dettato.local-supported-owners.v1",track=track,case=name,
+    report=dict(schema="pianino.dettato.local-supported-owners.v2",track=track,case=name,
                 support={k:v for k,v in local.items() if k!="lineage"},
                 source_sha256=case["source_sha256"],host_sha256=ev.digest(args.host),
                 model_lock=ev.LOCK,original_midi_sha256=ev.digest(old),

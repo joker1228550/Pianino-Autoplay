@@ -10,7 +10,7 @@ use super::{
     grouper_predictions::{SongPredictions, WindowPrediction},
     instruments::{COUNT, TABLE},
 };
-use std::{mem::size_of, sync::atomic::AtomicBool};
+use std::{collections::BTreeSet, mem::size_of, sync::atomic::AtomicBool};
 
 pub const SCHEMA: &str = "context-features/source-decision-v1";
 const MIXED_SCHEMA: &str = "context-features/source-clock-decision-v2";
@@ -434,6 +434,7 @@ pub struct Study {
     windows: Vec<WindowReceipt>,
     stitch: StitchCounts,
     local_evidence: Option<Vec<LocalEvidence>>,
+    frozen_fifo: Option<BTreeSet<PairingRoute>>,
 }
 
 impl Capture {
@@ -447,6 +448,8 @@ impl Capture {
     ) -> Result<Study, String> {
         check(stop)?;
         let local = std::env::var("PIANINO_DETTATO_LOCAL_SUPPORT_REPLAY").as_deref() == Ok("1");
+        let freeze = local
+            && std::env::var("PIANINO_DETTATO_LOCAL_SUPPORT_FROZEN_FIFO").as_deref() == Ok("1");
         let mut study = Study {
             song: None,
             reason: self.refusal.or(trace.refusal),
@@ -462,6 +465,7 @@ impl Capture {
             windows: Vec::new(),
             stitch: trace.counts,
             local_evidence: local.then(Vec::new),
+            frozen_fifo: freeze.then(BTreeSet::new),
         };
         if study.reason.is_some() {
             return Ok(study);
@@ -470,21 +474,35 @@ impl Capture {
             study.reason = Some("no-result");
             return Ok(study);
         }
-        // An ambiguous baseline cannot bind its raw event lineage to the
-        // ordinary serialized MIDI. Refuse before publishing that lineage.
-        match midi_pairing_check(baseline, stop) {
-            Ok(PairingCheck::Preserved) => {}
-            Ok(result) => {
-                if let PairingCheck::Conflict(a, b) = result {
-                    eprintln!("{}", pairing_witness(a, b));
+        if freeze {
+            // Do not infer release lineage inside an ambiguous original
+            // writer route. Freeze every note in that route, including any
+            // proposed incoming label. Other routes retain exact ownership.
+            match ambiguous_routes(baseline, stop) {
+                Ok(routes) => study.frozen_fifo = Some(routes),
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
                 }
-                study.reason = Some("midi-pairing-ambiguity");
-                return Ok(study);
             }
-            Err(reason) => {
-                check(stop)?;
-                study.reason = Some(reason);
-                return Ok(study);
+        } else {
+            // An ambiguous baseline cannot bind its raw event lineage to the
+            // ordinary serialized MIDI. Refuse before publishing that lineage.
+            match midi_pairing_check(baseline, stop) {
+                Ok(PairingCheck::Preserved) => {}
+                Ok(result) => {
+                    if let PairingCheck::Conflict(a, b) = result {
+                        eprintln!("{}", pairing_witness(a, b));
+                    }
+                    study.reason = Some("midi-pairing-ambiguity");
+                    return Ok(study);
+                }
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
+                }
             }
         }
         if baseline.notes.len() != trace.owners.len() || self.contexts.is_empty() {
@@ -509,7 +527,12 @@ impl Capture {
                 Ok((lineage, evidence)) => {
                     study.decisions = decisions;
                     study.lineage = lineage;
-                    match apply_local_support(baseline, &evidence, stop) {
+                    let candidate = if let Some(frozen) = &study.frozen_fifo {
+                        apply_local_support_frozen(baseline, &evidence, frozen, stop)
+                    } else {
+                        apply_local_support(baseline, &evidence, stop)
+                    };
+                    match candidate {
                         Ok(candidate) => study.song = Some(candidate),
                         Err(reason) => study.reason = Some(reason),
                     }
@@ -708,6 +731,27 @@ fn apply_local_support(
     if evidence.len() != baseline.notes.len() || !midi_pairing_preserved(baseline, stop)? {
         return Err("lineage-or-pairing-ambiguity");
     }
+    let candidate = relabel_local_support(baseline, evidence, &BTreeSet::new(), stop)?;
+    if !same_events(baseline, &candidate) || !midi_pairing_preserved(&candidate, stop)? {
+        return Err("midi-pairing-ambiguity");
+    }
+    check(stop).map_err(|_| "cancelled")?;
+    Ok(candidate)
+}
+
+fn route(event: &Event, program: u8) -> PairingRoute {
+    (event.drum, if event.drum { 0 } else { program }, event.note.pitch)
+}
+
+fn relabel_local_support(
+    baseline: &Stitched,
+    evidence: &[LocalEvidence],
+    frozen: &BTreeSet<PairingRoute>,
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    if evidence.len() != baseline.notes.len() {
+        return Err("lineage-not-bijective");
+    }
     let mut candidate = baseline.clone();
     for (event, value) in candidate.notes.iter_mut().zip(evidence) {
         check(stop).map_err(|_| "cancelled")?;
@@ -719,14 +763,57 @@ fn apply_local_support(
                 .iter()
                 .find(|&&(_, p, _)| p == program)
                 .ok_or("invalid-instrument")?;
-            if event.program != program {
+            if event.program != program
+                && !frozen.contains(&route(event, event.program))
+                && !frozen.contains(&route(event, program))
+            {
                 event.program = program;
                 event.name = Some(name.into());
             }
         }
     }
-    if !same_events(baseline, &candidate) || !midi_pairing_preserved(&candidate, stop)? {
-        return Err("midi-pairing-ambiguity");
+    check(stop).map_err(|_| "cancelled")?;
+    Ok(candidate)
+}
+
+type WireIdentity = (u16, u64, Vec<(bool, u8, u64, u64, u8)>);
+
+fn wire_identity(song: &Stitched, stop: &AtomicBool) -> Result<WireIdentity, &'static str> {
+    check(stop).map_err(|_| "cancelled")?;
+    let midi = song
+        .midi()
+        .map_err(|_| "midi-write-refused")?
+        .ok_or("no-result")?;
+    let decoded = pianino_midi::parse(&midi.transcription).map_err(|_| "midi-read-refused")?;
+    let mut rows = Vec::with_capacity(decoded.notes.len());
+    for n in decoded.notes {
+        check(stop).map_err(|_| "cancelled")?;
+        rows.push((n.channel == 9, n.pitch, n.start_tick, n.end_tick, n.velocity));
+    }
+    rows.sort_unstable();
+    Ok((decoded.ppq, decoded.duration_ticks, rows))
+}
+
+fn apply_local_support_frozen(
+    baseline: &Stitched,
+    evidence: &[LocalEvidence],
+    frozen: &BTreeSet<PairingRoute>,
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    check(stop).map_err(|_| "cancelled")?;
+    if baseline.notes.is_empty() {
+        return Err("no-result");
+    }
+    // The caller cannot supply an incomplete or invented freeze mask.
+    if ambiguous_routes(baseline, stop)? != *frozen {
+        return Err("wrong-frozen-fifo-routes");
+    }
+    let candidate = relabel_local_support(baseline, evidence, frozen, stop)?;
+    if !same_events(baseline, &candidate)
+        || ambiguous_routes(&candidate, stop)? != *frozen
+        || wire_identity(baseline, stop)? != wire_identity(&candidate, stop)?
+    {
+        return Err("serialized-interval-change");
     }
     check(stop).map_err(|_| "cancelled")?;
     Ok(candidate)
@@ -1012,6 +1099,7 @@ fn same_events(a: &Stitched, b: &Stitched) -> bool {
 /// therefore be nondecreasing in that order within each writer track/key.
 /// Equal-tick/equal-velocity attacks are indistinguishable, so sorting their
 /// ends is sufficient to preserve the complete serialized event multiset.
+type PairingRoute = (bool, u8, u8);
 type PairingInterval = (bool, u8, u8, u32, u8, u32);
 
 #[derive(Debug, PartialEq, Eq)]
@@ -1032,10 +1120,13 @@ fn midi_pairing_preserved(song: &Stitched, stop: &AtomicBool) -> Result<bool, &'
     Ok(midi_pairing_check(song, stop)? == PairingCheck::Preserved)
 }
 
-fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck, &'static str> {
+fn pairing_intervals(
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<Option<Vec<PairingInterval>>, &'static str> {
     check(stop).map_err(|_| "cancelled")?;
     if song.notes.len() > MAX_TRACE_ROWS || !(0.0..=1800.).contains(&song.duration) {
-        return Ok(PairingCheck::Invalid);
+        return Ok(None);
     }
     let tick = |seconds: f64| {
         (seconds * f64::from(crate::writer::TICKS_PER_SECOND)).round_ties_even() as u32
@@ -1052,18 +1143,42 @@ fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck
             || n.pitch > 127
             || !(1..=127).contains(&n.velocity)
         {
-            return Ok(PairingCheck::Invalid);
+            return Ok(None);
         }
         let begin = tick(n.start);
         let minimum = begin.checked_add(1).ok_or("midi-pairing-ambiguity")?;
         let end = tick(n.end).max(minimum).min(final_tick);
         if end <= begin {
-            return Ok(PairingCheck::Invalid);
+            return Ok(None);
         }
         let program = if event.drum { 0 } else { event.program };
         intervals.push((event.drum, program, n.pitch, begin, n.velocity, end));
     }
     intervals.sort_unstable();
+    check(stop).map_err(|_| "cancelled")?;
+    Ok(Some(intervals))
+}
+
+fn ambiguous_routes(
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<BTreeSet<PairingRoute>, &'static str> {
+    let intervals = pairing_intervals(song, stop)?.ok_or("invalid-pairing-interval")?;
+    let mut frozen = BTreeSet::new();
+    for pair in intervals.windows(2) {
+        check(stop).map_err(|_| "cancelled")?;
+        let (a, b) = (pair[0], pair[1]);
+        if (a.0, a.1, a.2) == (b.0, b.1, b.2) && a.5 > b.5 {
+            frozen.insert((a.0, a.1, a.2));
+        }
+    }
+    Ok(frozen)
+}
+
+fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck, &'static str> {
+    let Some(intervals) = pairing_intervals(song, stop)? else {
+        return Ok(PairingCheck::Invalid);
+    };
     for pair in intervals.windows(2) {
         check(stop).map_err(|_| "cancelled")?;
         let (a, b) = (pair[0], pair[1]);
@@ -1157,6 +1272,13 @@ impl Study {
             .reason
             .map_or_else(|| "null".to_owned(), |r| format!("\"{r}\""));
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
+        let version = if self.frozen_fifo.is_some() { "v2" } else { "v1" };
+        let frozen = self.frozen_fifo.as_ref().map_or_else(String::new, |routes| {
+            let list = routes.iter().map(|(drum, program, pitch)| {
+                format!("[{drum},{program},{pitch}]")
+            }).collect::<Vec<_>>().join(",");
+            format!(r#","frozen_fifo_routes":[{list}]"#)
+        });
         let mut counts = [0usize; 5];
         let mut changed = 0usize;
         let rows = self.lineage.iter().zip(evidence).enumerate().map(|(event, (l, value))| {
@@ -1178,7 +1300,7 @@ impl Study {
                 old.note.pitch, old.note.velocity, old.drum, old.program)
         }).collect::<Vec<_>>().join(",");
         format!(
-            r#"{{"local_supported_owners":"v1","status":"{status}","reason":{reason},"source_rate":{},"source_frames":{},"contexts":{},"baseline_notes":{},"lineage":[{rows}],"unsupported":{},"remainder":{},"supported":{},"policy_conflict":{},"drums":{},"changed_notes":{changed},"identity_preserved":{},"midi_hex":{hex}}}"#,
+            r#"{{"local_supported_owners":"{version}","status":"{status}","reason":{reason},"source_rate":{},"source_frames":{},"contexts":{},"baseline_notes":{},"lineage":[{rows}],"unsupported":{},"remainder":{},"supported":{},"policy_conflict":{},"drums":{},"changed_notes":{changed},"identity_preserved":{},"midi_hex":{hex}{frozen}}}"#,
             self.source_rate,
             self.source_frames,
             self.decisions,

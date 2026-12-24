@@ -725,3 +725,41 @@ fn local_support_changes_only_initial_owned_supported_rows_and_keeps_exact_clock
         "cancelled"
     );
 }
+
+#[test]
+fn frozen_fifo_keeps_ambiguous_routes_and_rejects_new_wire_drift() {
+    let stop = AtomicBool::new(false);
+    let mut baseline = pairing_song((0., 2., 80), (0.5, 1., 100));
+    baseline.notes[1].program = 0;
+    let mut third = event(2.1, false);
+    third.note.pitch = 62;
+    let mut incoming = event(2.2, false);
+    incoming.program = 8;
+    baseline.notes.extend([third, incoming]);
+    let frozen = ambiguous_routes(&baseline, &stop).unwrap();
+    assert_eq!(frozen, BTreeSet::from([(false, 0, 60)]));
+    let evidence = [
+        LocalEvidence::Supported(40),
+        LocalEvidence::Supported(40),
+        LocalEvidence::Supported(41),
+        LocalEvidence::Supported(0),
+    ];
+    let candidate = apply_local_support_frozen(&baseline, &evidence, &frozen, &stop).unwrap();
+    assert_eq!(candidate.notes.iter().map(|n| n.program).collect::<Vec<_>>(), [0, 0, 41, 8]);
+    assert!(same_events(&baseline, &candidate));
+    assert_eq!(wire_identity(&baseline, &stop).unwrap(), wire_identity(&candidate, &stop).unwrap());
+    assert_eq!(
+        apply_local_support_frozen(&baseline, &evidence, &BTreeSet::new(), &stop).unwrap_err(),
+        "wrong-frozen-fifo-routes"
+    );
+    let collision = pairing_song((0., 2., 80), (0.5, 1., 100));
+    assert_eq!(
+        apply_local_support_frozen(&collision, &[LocalEvidence::Supported(40); 2], &BTreeSet::new(), &stop).unwrap_err(),
+        "serialized-interval-change"
+    );
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        apply_local_support_frozen(&baseline, &evidence, &frozen, &stop).unwrap_err(),
+        "cancelled"
+    );
+}
