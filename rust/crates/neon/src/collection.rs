@@ -393,9 +393,7 @@ mod semantic_digest_tests {
     #[test]
     fn streamed_semantic_digest_is_exact_at_all_block_boundaries_and_library_limit() {
         for len in [0, 1, 7, 8, 9, 15, 16, 17, 9999, 10000] {
-            let ids: Vec<Id> = (0..len)
-                .map(|i| u64::MAX.wrapping_sub(i * 65539))
-                .collect();
+            let ids: Vec<Id> = (0..len).map(|i| u64::MAX.wrapping_sub(i * 65539)).collect();
             for order in [ids.clone(), ids.into_iter().rev().collect()] {
                 let bytes: Vec<_> = order.iter().flat_map(|id| id.to_le_bytes()).collect();
                 assert_eq!(digest_ids(order), sha256(&bytes));
@@ -403,5 +401,4 @@ mod semantic_digest_tests {
         }
         assert_ne!(digest_ids([1, 2, 3]), digest_ids([3, 2, 1]));
     }
-
 }

@@ -849,3 +849,46 @@ fn measured_compact_search_10000() {
         times[0][2], times[1][2]
     );
 }
+
+#[test]
+fn visible_semantic_digest_tracks_exact_order_scope_and_empty_view() {
+    let (dir, mut lib, mut view) = four("semantic-digest");
+    let oracle = |view: &View, lib: &Library| {
+        let bytes: Vec<_> = view
+            .visible_ids(lib)
+            .iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        assert_eq!(
+            view.visible_digest(lib),
+            pianino_midi::project_file::sha256(&bytes)
+        );
+        let marks: Vec<_> = view.ids().iter().flat_map(|id| id.to_le_bytes()).collect();
+        assert_eq!(
+            digest_ids(view.marked.iter().copied()),
+            pianino_midi::project_file::sha256(&marks)
+        );
+    };
+    oracle(&view, &lib);
+    let before = view.visible_digest(&lib);
+    view.toggle_all(&lib);
+    oracle(&view, &lib);
+    assert_eq!(view.visible_digest(&lib), before);
+    view.select(&lib, 1, false, false);
+    view.reorder(&mut lib, true).unwrap();
+    oracle(&view, &lib);
+    assert_ne!(view.visible_digest(&lib), before);
+    view.resort(&lib);
+    oracle(&view, &lib);
+    view.query = "март".into();
+    view.filter(&lib, None);
+    assert_eq!(view.visible_ids(&lib), [3]);
+    oracle(&view, &lib);
+    view.query = "не существует".into();
+    view.filter(&lib, None);
+    assert!(view.visible_ids(&lib).is_empty());
+    oracle(&view, &lib);
+    view.reset_filters(&lib);
+    oracle(&view, &lib);
+    fs::remove_dir_all(dir).unwrap();
+}
