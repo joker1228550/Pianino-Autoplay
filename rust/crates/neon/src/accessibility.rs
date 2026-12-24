@@ -349,9 +349,8 @@ impl Scene {
                     .all(f64::is_finite)
                 && n.bounds.width >= 0.0
                 && n.bounds.height >= 0.0
-                && n.scroll.is_none_or(|s| {
-                    s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
-                })
+                && n.scroll
+                    .is_none_or(|s| s.visible > 0 && s.first <= s.total.saturating_sub(s.visible))
         })
     }
     pub fn focus(&self) -> Option<&str> {
