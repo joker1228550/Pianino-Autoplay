@@ -65,10 +65,7 @@ fn source_keys(song: &Stitched, stop: &AtomicBool) -> Result<Vec<RawIdentity>, S
     Ok(out)
 }
 
-fn midi_keys(
-    bytes: Option<&[u8]>,
-    stop: &AtomicBool,
-) -> Result<(u64, Vec<MidiIdentity>), String> {
+fn midi_keys(bytes: Option<&[u8]>, stop: &AtomicBool) -> Result<(u64, Vec<MidiIdentity>), String> {
     check(stop)?;
     let Some(bytes) = bytes else {
         return Ok((0, Vec::new()));

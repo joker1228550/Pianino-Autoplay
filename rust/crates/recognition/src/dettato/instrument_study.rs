@@ -222,7 +222,8 @@ impl StudyCapture {
                     }
                 }
                 if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1") {
-                    let exact = replay_guard::local_exact(baseline, &variants[variants.len() - 1], stop)?;
+                    let exact =
+                        replay_guard::local_exact(baseline, &variants[variants.len() - 1], stop)?;
                     eprintln!(
                         r#"{{"tracklet_local_identity":"v2","core_start":{},"core_end":{},"exact":{}}}"#,
                         chunk.core.start, chunk.core.end, exact
