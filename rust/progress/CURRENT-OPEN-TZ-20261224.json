@@ -2402,6 +2402,13 @@
       "run": 51544421895,
       "status": "two Windows/Linux core jobs success",
       "claim": "Actual threaded ring seek parity and exact off-grid refill; atomic full-query assignment matches normal accepted keyboard results; keep initial catalogue ordering and existing stale action refusal. Native same-executable verification pending; no measured end-to-end acceleration claim."
+    },
+    {
+      "area": "T43/P09",
+      "commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+      "run": 51546216577,
+      "status": "Scoped P09 native and reader success on exact retained executable",
+      "claim": "182 checks: offsets, restart, relocation, typed export, saved-page shortcuts, vocal chooser, blocked CI live start. Both other routes not launched due missing actual main receipt. No physical acceptance."
     }
   ],
   "active_runs": [
@@ -2769,7 +2776,7 @@
       "run": 51544985233,
       "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "scope": "Exact successful candidate gate, one native executable, independent settings/P09 and original strict T34 short+steady routes, retained readback",
-      "status": "Gate/build succeeded. Functional route stopped before launch (required output parent missing). Short strict actually failed, same 1653 retired/dropped providers; no measured churn improvement; steady/readback pending.",
+      "status": "Original same-executable strict 50 and 1000 failed, independent readers completed with refusal; gate/build succeeded. Functional job stopped before launch due missing parent.",
       "jobs": [
         {
           "id": 159302795428,
@@ -2798,8 +2805,20 @@
         {
           "id": 159305003825,
           "name": "native (steady)",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 159307847736,
+          "name": "readback (steady)",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 159307847807,
+          "name": "readback (short)",
+          "status": "completed",
+          "conclusion": "failure"
         }
       ]
     },
@@ -2810,7 +2829,7 @@
       "previous_run": 51546097957,
       "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "scope": "Reuse exact original successful Windows build artifact 17751196808 with required output parent and separate functional routes; no repeat compilation/strict cycles",
-      "status": "Corrected injected core binding clash; exact retained gate passed; functional routes executing.",
+      "status": "Exact retained gate and P09 passed 182 native checks and independent scoped reader. Settings/transfer stopped in constructors requiring genuine same-binary main-window receipt; not product failures.",
       "jobs": [
         {
           "id": 159306906224,
@@ -2839,19 +2858,42 @@
       ],
       "artifact_id": 17751196808,
       "artifact_sha256": "5076b05ebda11e9cf770d42567219db1a90a7b8077d717dc1d63dff53922d4c3"
+    },
+    {
+      "branch": "verification/interaction-native-retained-20261224",
+      "commit": "500f6ede9896f9f5307e123f6e97ebe0447389a7",
+      "run": 51546769031,
+      "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+      "scope": "Generate genuine main-window receipt once on exact retained native build, then settings and transfer independently; no optional recognized-MIDI or first-start inputs; no full M0 claim",
+      "status": "Executing after correction of prerequisites; P09-only already passed and not separately repeated.",
+      "jobs": [
+        {
+          "id": 159308750324,
+          "name": "gate",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159308809705,
+          "name": "native",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "artifact_id": 17751196808
     }
   ],
   "blockers": [
     "M0/Portable, current pin, 100 starts/stops, unsigned Full/Update and all four native update jobs passed on 66944a2b; continuous 21000s soak remains active. Integrated 53b0b6fc ordinary Rust/M0 passed. Eight exact source files admitted e97848f1; integrated Rust/focused green and M0 executing.",
     "T18 annotated nonregression and MusicNet 26/30 strict, URMP Jupiter, independent original weights/1800s exact long run. First two stages succeeded, stage3 active. Cancellation and final source validation integrated; recognition model quality unchanged. Do not repeat identical inference.",
-    "T34 strict short/steady failed c602 and b9. Interaction candidate 07d4 short failed 272→286 handles, 15→16 USER, all 1653 retired providers accounted; no measured churn reduction. Original steady/independent readback pending. No acceptance threshold relaxation.",
+    "T34 strict short/steady failed on interaction candidate as well: 50 cycles 272→286 handles, 15→16 USER; 1000 cycles 264→274 handles, 14→15 USER; 33003 retired providers accounted, no demonstrated reduction in provider turnover. No threshold relaxation or claim of cause.",
     "T24/T43: physical Windows 10/11, WASAPI/virtual cable, MIDI input/output, Narrator/IME, owner MP3 and approved Majestic RP, eight hours, real DPI/multiscreen and permitted game check remain open.",
     "Current 65+90 exact private corpus migration proof is historical; final candidate must preserve it; no private assets or keys committed.",
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
     "Read 51542740071 integrated native M0 and retain exact product artifact; do not publish.",
-    "Read 51546216577 retained settings/P09/transfer separately, then admit only exact appropriate source blobs on functional success. Read original 51544985233 steady/independent readback separately; no T34 closure and no rerun of identical strict cycles. Candidate's short shows unchanged provider turnover.",
+    "Read 51546769031: actual main-window receipt and separate settings/transfer proof using retained exact executable. Scoped P09 and both cores passed. Admit suitable exact source after dependent functional proof; do not repeat identical failed T34 screens. Seek a new causal hypothesis with the retained evidence.",
     "Preserve existing long 51529635541 and 51498571988 runs; do not restart. Read continuous soak and exact 1800s stage3 evidence when complete.",
     "Continue T18 quality and T34 cause analysis against actual retained evidence without new ungrounded model changes or threshold relaxation.",
     "Final candidate needs exact private corpus and owner-controlled physical Windows 10/11, MIDI/audio/virtual cable, approved game, Narrator/DPI, eight-hour acceptance, and production signing authorization; do not publish."
@@ -3321,8 +3363,20 @@
       {
         "id": 159305003825,
         "name": "native (steady)",
-        "status": "in_progress",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 159307847736,
+        "name": "readback (steady)",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 159307847807,
+        "name": "readback (short)",
+        "status": "completed",
+        "conclusion": "failure"
       }
     ],
     "interaction_retained_jobs": [
@@ -3364,7 +3418,29 @@
         "failed": 0,
         "ignored": 23
       }
-    }
+    },
+    "interaction_followup_jobs": [
+      {
+        "id": 159308750324,
+        "name": "gate",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159308809705,
+        "name": "native",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "integrated_m0_jobs": [
+      {
+        "id": 159295369971,
+        "name": "verify",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ]
   },
   "t34_b9_retained": {
     "commit": "b9babab0c1b8800123d5cd3b3b412ea18951fb5b",
@@ -3444,5 +3520,35 @@
     "passed": false,
     "native_independent_diagnose": true,
     "decision": "Same provider turnover as earlier short tests. Functional settings query work reduction alone is not a proved T34 resource improvement."
+  },
+  "t34_interaction_steady": {
+    "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+    "run": 51544985233,
+    "job": 159305003825,
+    "artifact_id": 17752051668,
+    "archive_sha256": "f72f1623495748dfeb3619beaf62c9a6cc184863bc55808b0e99705c084ed553",
+    "cycles": 1000,
+    "handles": [
+      264,
+      274
+    ],
+    "user": [
+      14,
+      15
+    ],
+    "gdi": [
+      47,
+      47
+    ],
+    "private_growth": 0.07344632768361582,
+    "created": 33016,
+    "disconnected": 33003,
+    "dropped": 33003,
+    "disconnect_failures": 0,
+    "registry": 13,
+    "retired": 0,
+    "passed": false,
+    "native_independent_diagnose": true,
+    "decision": "No reduced provider turnover; strict gate still fails. Retain functional optimization independently from resource claim."
   }
 }
