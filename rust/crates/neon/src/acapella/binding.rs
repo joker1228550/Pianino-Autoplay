@@ -5,6 +5,7 @@
 use super::{audio::analysis::ScanProgress, metadata_writer};
 use pianino_midi::project_file::{sha256, sha256_reader};
 use std::{
+    collections::{HashMap, HashSet},
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
@@ -22,6 +23,7 @@ const IO: &str = "Не удалось сохранить или прочитат
 const CHANGED: &str = "Вокальный файл изменился. Выберите его заново.";
 const CONFLICT: &str = "Привязка изменилась. Обновите настройки композиции.";
 const BUSY: &str = "Привязка занята другой записью. Исходные данные не изменены.";
+const CATALOG_CANCELLED: &str = "Чтение библиотеки вокала отменено.";
 const RELINK: &str = "Параметры вокала перенесены. Нажмите «Найти» и выберите тот же аудиофайл перед прослушиванием или выступлением.";
 
 #[path = "binding/portable.rs"]
@@ -89,7 +91,7 @@ impl OffsetStep {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Fingerprint {
     bytes: u64,
     digest: [u8; 32],
@@ -727,20 +729,29 @@ impl Store {
         if !self.root.is_absolute() {
             return Err(BAD);
         }
+        // Cancellation is also authoritative when the folder is missing
+        // or empty. Never publish an empty success after a cancelled scan.
+        let check = || {
+            if stop.load(Ordering::Acquire) {
+                Err(CATALOG_CANCELLED)
+            } else {
+                Ok(())
+            }
+        };
+        check()?;
         let mut catalog = Catalog::default();
         let entries = match fs::read_dir(&self.root) {
             Ok(entries) => entries,
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 self.check_missing_storage()?;
+                check()?;
                 return Ok(catalog);
             }
             Err(_) => return Err(IO),
         };
         let mut records = Vec::new();
         for (i, entry) in entries.enumerate() {
-            if stop.load(Ordering::Acquire) {
-                return Err("Чтение библиотеки вокала отменено.");
-            }
+            check()?;
             if i >= MAX_CATALOG_FILES {
                 catalog.truncated = true;
                 break;
@@ -762,11 +773,14 @@ impl Store {
                 catalog.skipped += 1;
             }
         }
+        check()?;
         records.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        // Preserve the exact first record in canonical metadata order.
+        // Index only accepted full fingerprint/path pairs; duplicate checks
+        // no longer rescan every retained track. No source audio is opened.
+        let mut seen: HashMap<Fingerprint, HashSet<PathBuf>> = HashMap::new();
         for (_, song) in records {
-            if stop.load(Ordering::Acquire) {
-                return Err("Чтение библиотеки вокала отменено.");
-            }
+            check()?;
             let Ok(Some(binding)) = self.load(song) else {
                 catalog.skipped += 1;
                 continue;
@@ -774,24 +788,24 @@ impl Store {
             if binding.needs_relink() {
                 continue;
             }
-            if catalog
-                .tracks
-                .iter()
-                .any(|old| old.path == binding.path && old.fingerprint == binding.fingerprint)
-            {
+            let paths = seen.entry(binding.fingerprint).or_default();
+            if paths.contains(&binding.path) {
                 continue;
             }
             if catalog.tracks.len() == MAX_CATALOG_TRACKS {
                 catalog.truncated = true;
                 break;
             }
+            paths.insert(binding.path.clone());
             catalog.tracks.push(binding);
         }
+        check()?;
         catalog.tracks.sort_by(|a, b| {
             a.path
                 .cmp(&b.path)
                 .then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest))
         });
+        check()?;
         Ok(catalog)
     }
 
@@ -941,6 +955,80 @@ mod tests {
         assert_eq!(store.load(song(5, 1)).unwrap(), None);
         stop.store(true, Ordering::Release);
         assert!(store.catalog(&stop).is_err());
+    }
+
+    #[test]
+    fn catalog_cancelled_missing_or_empty_directory_never_returns_success() {
+        let fixture = TestDir::new("catalog-empty-cancel");
+        let store = Store::new(&fixture.0);
+        let stop = AtomicBool::new(true);
+        assert_eq!(store.catalog(&stop).err(), Some(CATALOG_CANCELLED));
+        assert!(!store.root.exists());
+        fs::create_dir_all(&store.root).unwrap();
+        assert_eq!(store.catalog(&stop).err(), Some(CATALOG_CANCELLED));
+        stop.store(false, Ordering::Release);
+        let catalog = store.catalog(&stop).unwrap();
+        assert!(catalog.tracks.is_empty() && !catalog.truncated);
+        assert_eq!(fs::read_dir(&store.root).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn indexed_catalog_matches_scalar_full_identity_and_truncation() {
+        let fixture = TestDir::new("catalog-indexed");
+        let store = Store::new(&fixture.0);
+        fs::create_dir_all(&store.root).unwrap();
+        let stop = AtomicBool::new(false);
+        let mut expected: Vec<Binding> = Vec::new();
+        let mut truncated = false;
+        let mut original = Vec::new();
+        // Repeated paths with different bytes/digests, repeated fingerprints
+        // in different directories, and duplicates with different settings.
+        for i in 0..600u64 {
+            let group = i / 2;
+            let binding = Binding {
+                song: song(i + 1, 1),
+                path: fixture.0.join(format!("v-{}/Same.wav", group % 101)),
+                fingerprint: Fingerprint {
+                    bytes: group % 3 + 1,
+                    digest: [(group % 5) as u8; 32],
+                },
+                needs_relink: false,
+                settings: Settings {
+                    volume: (i % 101) as u8,
+                    ..Settings::default()
+                },
+            };
+            let path = store.record(binding.song()).unwrap();
+            let bytes = binding.encode().unwrap();
+            fs::write(&path, &bytes).unwrap();
+            original.push((path, bytes));
+            if !truncated
+                && !expected.iter().any(|old| {
+                    old.path == binding.path && old.fingerprint == binding.fingerprint
+                })
+            {
+                if expected.len() == MAX_CATALOG_TRACKS {
+                    truncated = true;
+                } else {
+                    expected.push(binding);
+                }
+            }
+        }
+        expected.sort_by(|a, b| {
+            a.path
+                .cmp(&b.path)
+                .then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest))
+        });
+        let catalog = store.catalog(&stop).unwrap();
+        assert!(truncated && catalog.truncated);
+        assert_eq!(catalog.tracks, expected);
+        assert_eq!(catalog.skipped, 0);
+        for (path, bytes) in original {
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
+        // Every audio path was deliberately absent; enumeration must never
+        // open a source or silently replace a missing file.
+        assert!(catalog.tracks.iter().all(|track| !track.path().exists()));
     }
 
     #[test]

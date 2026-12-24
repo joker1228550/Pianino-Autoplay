@@ -1,0 +1,51 @@
+name: Pianino P09 exact indexed vocal catalog
+on:
+  push:
+    branches: ['verification/p09-vocal-catalog-index-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            Release3187Upgrade/Rust
+      - name: Verify exact source format and vocal metadata contracts
+        run: |
+          set -o pipefail
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-neon --lib acapella::binding:: -- --test-threads=1 | tee "$RUNNER_TEMP/vocal-catalog.log"
+          grep -F 'indexed_catalog_matches_scalar_full_identity_and_truncation ... ok' "$RUNNER_TEMP/vocal-catalog.log"
+          grep -F 'catalog_cancelled_missing_or_empty_directory_never_returns_success ... ok' "$RUNNER_TEMP/vocal-catalog.log"
+          cargo clippy --frozen -p pianino-neon --lib --tests -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: vocal-catalog-${{ matrix.os }}
+          path: ${{ runner.temp }}/vocal-catalog.log
+          retention-days: 14
