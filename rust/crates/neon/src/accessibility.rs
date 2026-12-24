@@ -30,23 +30,39 @@ pub enum CaptureKind {
     TransportPoll,
 }
 
-/// Classify before dispatch; compare semantic state only after the handler.
-/// In particular, the final timer may both change a control and stop itself.
+#[cfg(any(windows, test))]
+impl CaptureKind {
+    pub(crate) fn win32_message(msg: u32, wp: usize) -> Self {
+        if matches!(
+            msg,
+            0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
+        ) {
+            Self::Transient
+        } else if msg == 0x113 && wp == 1 {
+            Self::TransportPoll
+        } else {
+            Self::Ordinary
+        }
+    }
+}
+
+/// Compare semantics after each actual message, using its own kind.
+/// An early-returning handler cannot inherit a previous paint/poll kind.
 #[derive(Default)]
 pub struct CapturePolicy {
-    kind: CaptureKind,
     poll_stamp: Option<PollStamp>,
 }
 impl CapturePolicy {
-    pub fn begin(&mut self, kind: CaptureKind) {
-        self.kind = kind;
-    }
     pub fn invalidate_poll(&mut self) {
         self.poll_stamp = None;
     }
 
-    pub fn after_dispatch(&mut self, stamp: impl FnOnce() -> PollStamp) -> bool {
-        match self.kind {
+    pub fn after_dispatch(
+        &mut self,
+        kind: CaptureKind,
+        stamp: impl FnOnce() -> PollStamp,
+    ) -> bool {
+        match kind {
             CaptureKind::Transient => false,
             CaptureKind::Ordinary => {
                 // The ordinary publication may expose a new semantic state.
@@ -961,31 +977,26 @@ mod tests {
         playing.nodes[1].id = "studio.play".into();
         playing.nodes[1].name = "Слушать".into();
         playing.nodes[1].enabled = false;
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| state.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
         tree.publish(playing.clone());
         let play = tree.ticket("studio.play").unwrap();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| state.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
 
         // Dispatch starts with the old Playing state. The handler finishes
         // playback and removes its timer, so no subsequent tick can repair it.
-        policy.begin(CaptureKind::TransportPoll);
         state.phase = 5;
         let mut finished = playing;
         finished.nodes[1].name = "Повторить".into();
         finished.nodes[1].enabled = true;
-        if policy.after_dispatch(|| state.clone()) {
+        if policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()) {
             tree.publish(finished);
         }
         let current = tree.resolve(&play).unwrap();
         assert_eq!(current.name, "Повторить");
         assert!(current.enabled);
-        policy.begin(CaptureKind::Transient);
-        assert!(!policy.after_dispatch(|| panic!("paint must not repair stale semantics")));
+        assert!(!policy.after_dispatch(CaptureKind::Transient, || panic!("paint must not repair stale semantics")));
         // Library/writer/import completion must not share the transport cache.
-        policy.begin(CaptureKind::Ordinary);
-        assert!(policy.after_dispatch(|| panic!("ordinary messages always capture")));
+        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!("ordinary messages always capture")));
     }
     #[test]
     fn ordinary_play_then_final_tick_cannot_reuse_an_old_ready_stamp() {
@@ -999,39 +1010,50 @@ mod tests {
         let mut frame = scene("studio");
         frame.nodes[1].id = "studio.play".into();
         frame.nodes[1].name = "Повторить".into();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| ready.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
         assert!(tree.publish(frame.clone()));
         let play = tree.ticket("studio.play").unwrap();
 
         // Very short composition: Play and its final tick occur without
         // an intermediate playing poll. The last poll cached Ready.
-        policy.begin(CaptureKind::Ordinary);
-        assert!(policy.after_dispatch(|| panic!("ordinary capture needs no poll stamp")));
+        assert!(policy.after_dispatch(CaptureKind::Ordinary, || panic!("ordinary capture needs no poll stamp")));
         let mut playing = frame.clone();
         playing.nodes[1].enabled = false;
         assert!(tree.publish(playing));
-        policy.begin(CaptureKind::TransportPoll);
-        if policy.after_dispatch(|| ready.clone()) {
+        if policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()) {
             assert!(tree.publish(frame));
         }
         assert!(tree.resolve(&play).unwrap().enabled);
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| ready.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
+    }
+
+    #[test]
+    fn early_consumed_native_input_uses_its_own_capture_kind() {
+        let mut policy = CapturePolicy::default();
+        let ready = PollStamp::default();
+        let classify = CaptureKind::win32_message;
+        assert!(policy.after_dispatch(classify(0x113, 1), || ready.clone()));
+        // The appearance panel can consume a key or click before the
+        // ordinary accessibility action router is entered.
+        assert!(!policy.after_dispatch(classify(0x200, 0), || panic!("hover")));
+        assert!(policy.after_dispatch(classify(0x100, 9), || panic!("key")));
+        assert!(policy.after_dispatch(classify(0x113, 1), || ready.clone()));
+        assert!(!policy.after_dispatch(classify(0x0f, 0), || panic!("paint")));
+        assert!(policy.after_dispatch(classify(0x201, 0), || panic!("click")));
+        assert!(policy.after_dispatch(classify(0x113, 1), || ready.clone()));
+        assert!(!policy.after_dispatch(classify(0x8152, 984), || panic!("metric")));
+        assert!(!policy.after_dispatch(classify(0x113, 1), || ready));
     }
 
     #[test]
     fn direct_com_publication_invalidates_cache_without_affecting_transient_paint() {
         let mut policy = CapturePolicy::default();
         let ready = PollStamp::default();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| ready.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
         policy.invalidate_poll();
-        policy.begin(CaptureKind::Transient);
-        assert!(!policy.after_dispatch(|| panic!("paint must not capture")));
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| ready.clone()));
-        assert!(!policy.after_dispatch(|| ready));
+        assert!(!policy.after_dispatch(CaptureKind::Transient, || panic!("paint must not capture")));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || ready.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || ready));
     }
 
     #[test]
@@ -1045,30 +1067,25 @@ mod tests {
         let mut hearing = scene("source");
         hearing.nodes[1].id = "source.command.stop".into();
         hearing.nodes[1].name = "Стоп".into();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| state.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
         tree.publish(hearing.clone());
         let stop = tree.ticket("source.command.stop").unwrap();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| state.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
 
-        policy.begin(CaptureKind::TransportPoll);
         state.audition = None;
         assert_eq!(state.phase, 0);
         let mut ready = hearing;
         ready.nodes[1].id = "source.action.source".into();
         ready.nodes[1].name = "Исходник".into();
-        if policy.after_dispatch(|| state.clone()) {
+        if policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()) {
             tree.publish(ready);
         }
         assert!(tree.resolve(&stop).is_none());
         assert!(tree.ticket("source.action.source").is_some());
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| state.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
         state.source_message = Some("Прослушивание прервано");
         state.source_error = true;
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| state.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
     }
     #[test]
     fn changed_value_keeps_identity_but_document_replacement_does_not() {
@@ -1096,20 +1113,17 @@ mod tests {
         let mut pending = scene("review:9:1");
         pending.nodes[1].id = "review.open".into();
         pending.nodes[1].enabled = false;
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(policy.after_dispatch(|| state.clone()));
+        assert!(policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
         tree.publish(pending.clone());
         let held = tree.ticket("review.open").unwrap();
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| state.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
 
         // The worker completed after HISTORY_READY or during the last idle
         // timer. No playhead or phase change exists to trigger a capture.
         state.review_revision = Some((9, 2));
         pending.context = "review:9:2".into();
         pending.nodes[1].enabled = true;
-        policy.begin(CaptureKind::TransportPoll);
-        if policy.after_dispatch(|| state.clone()) {
+        if policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()) {
             tree.publish(pending);
         }
         assert!(tree.resolve(&held).is_none());
@@ -1118,8 +1132,7 @@ mod tests {
                 .unwrap()
                 .enabled
         );
-        policy.begin(CaptureKind::TransportPoll);
-        assert!(!policy.after_dispatch(|| state.clone()));
+        assert!(!policy.after_dispatch(CaptureKind::TransportPoll, || state.clone()));
     }
     #[test]
     fn removed_and_recreated_control_cannot_accept_an_old_command() {

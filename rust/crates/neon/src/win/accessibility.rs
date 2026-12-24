@@ -252,14 +252,20 @@ fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
     }
 }
 
-pub fn capture(hwnd: Handle, app: &App) -> Frame {
+pub fn initial_frame(hwnd: Handle, app: &App) -> Frame {
+    Frame(Some(scene::build(hwnd, app)))
+}
+
+pub fn capture_dispatch(hwnd: Handle, app: &App, msg: u32, wp: usize) -> Frame {
     let capture = RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
             return true;
         };
         owner
             .as_mut()
-            .is_none_or(|r| r.capture.after_dispatch(|| poll_stamp(hwnd, app)))
+            .is_none_or(|r| {
+                r.capture.after_dispatch(CaptureKind::win32_message(msg, wp), || poll_stamp(hwnd, app))
+            })
     });
     Frame(capture.then(|| scene::build(hwnd, app)))
 }
@@ -714,17 +720,6 @@ pub fn focus_rect() -> Option<Rect> {
 pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut() {
-            let kind = if matches!(
-                msg,
-                0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
-            ) {
-                CaptureKind::Transient
-            } else if msg == 0x113 && wp == 1 {
-                CaptureKind::TransportPoll
-            } else {
-                CaptureKind::Ordinary
-            };
-            r.capture.begin(kind);
             if msg == 0x201 || msg == 0x08 {
                 r.focus = None;
             }
