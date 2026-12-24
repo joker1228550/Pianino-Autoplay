@@ -427,3 +427,129 @@ fn note_token_panels_match_scalar_for_fractional_repeated_positions_and_tails() 
         crate::CANCELLED
     );
 }
+
+fn content_reference(model: &ContentAttention, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+    check(stop)?;
+    if x.len() % model.width != 0 {
+        return Err(INVALID.into());
+    }
+    let n = x.len() / model.width;
+    if !(1..=1250).contains(&n) {
+        return Err(INVALID.into());
+    }
+    let c = model.inner;
+    let d = c / model.heads;
+    let scale = (d as f32).sqrt().recip();
+    let mut qkv = vec![0.; n * 3 * c];
+    for (row, dst) in x.chunks_exact(model.width).zip(qkv.chunks_exact_mut(3 * c)) {
+        model.qkv.apply(row, dst, stop)?;
+    }
+    let mut output = vec![0.; x.len()];
+    let mut joined = vec![0.; c];
+    let mut scores = vec![0.; n];
+    for (i, dst) in output.chunks_exact_mut(model.width).enumerate() {
+        check(stop)?;
+        for h in 0..model.heads {
+            let k = h * d;
+            let query = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+            let mut max = f32::NEG_INFINITY;
+            for (j, score) in scores.iter_mut().enumerate() {
+                if j % 128 == 0 {
+                    check(stop)?;
+                }
+                let start = j * 3 * c + c + k;
+                *score = query
+                    .iter()
+                    .zip(&qkv[start..start + d])
+                    .map(|(&a, &b)| a * b)
+                    .sum::<f32>()
+                    * scale;
+                if !score.is_finite() {
+                    return Err(INVALID.into());
+                }
+                max = max.max(*score);
+            }
+            let mut total = 0.;
+            for s in &mut scores {
+                *s = (*s - max).exp();
+                total += *s;
+            }
+            let out = &mut joined[k..k + d];
+            out.fill(0.);
+            for (j, &s) in scores.iter().enumerate() {
+                if j % 128 == 0 {
+                    check(stop)?;
+                }
+                let start = j * 3 * c + 2 * c + k;
+                for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
+                    *a += (s / total) * b;
+                }
+            }
+        }
+        model.output.apply(&joined, dst, stop)?;
+    }
+    Ok(output)
+}
+
+fn content_fixture(width: usize, inner: usize, heads: usize, stop: &AtomicBool) -> ContentAttention {
+    let mut f = Fixture::default();
+    f.linear("content.qkv", width, 3 * inner, 61);
+    f.linear("content.o", inner, width, 77);
+    let bytes = f.bytes();
+    let index = Index::parse(&bytes, stop).unwrap();
+    ContentAttention::load(&index, "content", (width, inner, heads), "o", stop).unwrap()
+}
+
+#[test]
+fn content_attention_complete_rows_match_original_bits_and_cancel() {
+    let stop = AtomicBool::new(false);
+    for (width, inner, heads, rows) in [(6, 6, 2, 1), (17, 18, 3, 7), (24, 24, 4, 33), (33, 46, 2, 129)] {
+        let model = content_fixture(width, inner, heads, &stop);
+        let mut input = vals(rows * width, 19);
+        for value in input.iter_mut().step_by(11) {
+            *value = -0.;
+        }
+        let reference = content_reference(&model, &input, &stop).unwrap();
+        for workers in 1..=4 {
+            let other = model.apply_workers(&input, workers, &stop).unwrap();
+            assert_eq!(reference.len(), other.len());
+            assert!(reference.iter().zip(&other).all(|(a,b)| a.to_bits() == b.to_bits()));
+        }
+        assert!(model.apply_workers(&[], 4, &stop).is_err());
+        assert!(model.apply_workers(&[f32::NAN; 1], 4, &stop).is_err());
+    }
+    let model = content_fixture(6, 6, 2, &stop);
+    assert!(model.apply_workers(&[f32::NAN; 6], 2, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(model.apply_workers(&[0.; 6], 4, &stop).unwrap_err(), crate::CANCELLED);
+}
+
+#[test]
+#[ignore = "explicit paired content attention component measurement"]
+fn measured_exact_content_attention_rows() {
+    use std::{hint::black_box, time::Instant};
+
+    let stop = AtomicBool::new(false);
+    let model = content_fixture(96, 96, 4, &stop);
+    for rows in [128, 512, 1250] {
+        let input = vals(rows * 96, rows);
+        let expected = content_reference(&model, &input, &stop).unwrap();
+        let workers = parallel::worker_cap();
+        for trial in 0..3 {
+            let measure = |count| {
+                let start = Instant::now();
+                let actual = model.apply_workers(black_box(&input), count, &stop).unwrap();
+                let ns = start.elapsed().as_nanos();
+                assert!(actual.iter().zip(&expected).all(|(a,b)| a.to_bits() == b.to_bits()));
+                ns
+            };
+            let (serial, many) = if trial % 2 == 0 {
+                (measure(1), measure(workers))
+            } else {
+                let many = measure(workers);
+                (measure(1), many)
+            };
+            println!("PN_CONTENT_ATTENTION rows={rows} trial={trial} workers={workers} serial_ns={serial} parallel_ns={many} exact=true");
+        }
+    }
+}

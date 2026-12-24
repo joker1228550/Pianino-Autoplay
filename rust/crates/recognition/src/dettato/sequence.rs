@@ -1114,6 +1114,37 @@ impl ContentAttention {
     }
 
     pub(super) fn apply(&self, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        static PARALLEL: OnceLock<bool> = OnceLock::new();
+        static REPORT: OnceLock<bool> = OnceLock::new();
+        let rows = x.len() / self.width;
+        let cost = rows
+            .saturating_mul(rows)
+            .saturating_mul(self.inner)
+            .saturating_mul(2);
+        let enabled = *PARALLEL.get_or_init(|| {
+            std::env::var("PIANINO_DETTATO_CONTENT_PARALLEL").as_deref() == Ok("1")
+        });
+        let workers = if enabled { parallel::workers(rows, cost) } else { 1 };
+        if *REPORT.get_or_init(|| {
+            std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1")
+        }) {
+            eprintln!(
+                r#"{{"content_attention":true,"rows":{rows},"width":{},"inner":{},"heads":{},"candidate":{enabled},"workers":{workers},"worker_cap":{}}}"#,
+                self.width,
+                self.inner,
+                self.heads,
+                parallel::worker_cap()
+            );
+        }
+        self.apply_workers(x, workers, stop)
+    }
+
+    fn apply_workers(
+        &self,
+        x: &[f32],
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
         check(stop)?;
         if x.len() % self.width != 0 {
             return Err(INVALID.into());
@@ -1126,53 +1157,64 @@ impl ContentAttention {
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();
         let mut qkv = vec![0.; n * 3 * c];
-        for (row, dst) in x.chunks_exact(self.width).zip(qkv.chunks_exact_mut(3 * c)) {
-            self.qkv.apply(row, dst, stop)?;
-        }
-        let mut output = vec![0.; x.len()];
-        let mut joined = vec![0.; c];
-        let mut scores = vec![0.; n];
-        for (i, dst) in output.chunks_exact_mut(self.width).enumerate() {
-            check(stop)?;
-            for h in 0..self.heads {
-                let k = h * d;
-                let query = &qkv[i * 3 * c + k..i * 3 * c + k + d];
-                let mut max = f32::NEG_INFINITY;
-                for (j, score) in scores.iter_mut().enumerate() {
-                    if j % 128 == 0 {
-                        check(stop)?;
-                    }
-                    let start = j * 3 * c + c + k;
-                    *score = query
-                        .iter()
-                        .zip(&qkv[start..start + d])
-                        .map(|(&a, &b)| a * b)
-                        .sum::<f32>()
-                        * scale;
-                    if !score.is_finite() {
-                        return Err(INVALID.into());
-                    }
-                    max = max.max(*score);
-                }
-                let mut total = 0.;
-                for s in &mut scores {
-                    *s = (*s - max).exp();
-                    total += *s;
-                }
-                let out = &mut joined[k..k + d];
-                out.fill(0.);
-                for (j, &s) in scores.iter().enumerate() {
-                    if j % 128 == 0 {
-                        check(stop)?;
-                    }
-                    let start = j * 3 * c + 2 * c + k;
-                    for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
-                        *a += (s / total) * b;
-                    }
-                }
+        // Only independent complete rows are partitioned. Each projection
+        // keeps the original packed operation order and worker budget.
+        parallel::blocks(&mut qkv, 3 * c, workers, |first, block| {
+            for (index, dst) in block.chunks_exact_mut(3 * c).enumerate() {
+                let at = (first + index) * self.width;
+                self.qkv.apply(&x[at..at + self.width], dst, stop)?;
             }
-            self.output.apply(&joined, dst, stop)?;
-        }
+            Ok(())
+        })?;
+        let mut output = vec![0.; x.len()];
+        parallel::blocks(&mut output, self.width, workers, |first, block| {
+            let mut joined = vec![0.; c];
+            let mut scores = vec![0.; n];
+            for (index, dst) in block.chunks_exact_mut(self.width).enumerate() {
+                let i = first + index;
+                check(stop)?;
+                for h in 0..self.heads {
+                    let k = h * d;
+                    let query = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                    let mut max = f32::NEG_INFINITY;
+                    for (j, score) in scores.iter_mut().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let start = j * 3 * c + c + k;
+                        *score = query
+                            .iter()
+                            .zip(&qkv[start..start + d])
+                            .map(|(&a, &b)| a * b)
+                            .sum::<f32>()
+                            * scale;
+                        if !score.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                        max = max.max(*score);
+                    }
+                    let mut total = 0.;
+                    for s in &mut scores {
+                        *s = (*s - max).exp();
+                        total += *s;
+                    }
+                    let out = &mut joined[k..k + d];
+                    out.fill(0.);
+                    for (j, &s) in scores.iter().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let start = j * 3 * c + 2 * c + k;
+                        for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
+                            *a += (s / total) * b;
+                        }
+                    }
+                }
+                self.output.apply(&joined, dst, stop)?;
+            }
+            Ok(())
+        })?;
+        check(stop)?;
         Ok(output)
     }
 }

@@ -1,0 +1,57 @@
+name: Pianino T18 exact content attention and overlap candidates
+on:
+  push:
+    branches: ['verification/dettato-content-cluster-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PIANINO_DETTATO_CPU_LIMIT: '4'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Format, exact original comparison, all recognition regressions and lint
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/content-core.log"
+          grep -F 'content_attention_complete_rows_match_original_bits_and_cancel ... ok' "$RUNNER_TEMP/content-core.log"
+          grep -F 'star_overlap_matches_hungarian_for_rectangles_ties_and_sparse_ids ... ok' "$RUNNER_TEMP/content-core.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_content_attention_rows -- --ignored --nocapture | tee "$RUNNER_TEMP/content-measure.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_overlap_star_components -- --ignored --nocapture | tee "$RUNNER_TEMP/cluster-measure.log"
+          grep -q 'PN_CONTENT_ATTENTION .*exact=true' "$RUNNER_TEMP/content-measure.log"
+          grep -q 'PN_CLUSTER_STARS .*exact=true' "$RUNNER_TEMP/cluster-measure.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: content-cluster-core-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/content-*.log
+            ${{ runner.temp }}/cluster-measure.log
+          retention-days: 14
