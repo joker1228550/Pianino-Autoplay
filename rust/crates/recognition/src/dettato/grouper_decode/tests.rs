@@ -417,3 +417,40 @@ fn tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder
         .is_err()
     );
 }
+
+#[test]
+fn tracklet_head_recovery_refuses_contradictory_unions_and_remainders() {
+    let stop = AtomicBool::new(false);
+    let ids: Vec<_> = (0..40).collect();
+    let early: Vec<_> = (0..40).map(|i| i / 10).collect();
+    let result = tracklet_head_split::recover(
+        &ids,
+        &early,
+        &stop,
+        |part| {
+            Ok(match part[0] {
+                0 if part.len() > 10 => Some(41),
+                0 | 20 => Some(40),
+                10 => Some(41),
+                _ => None,
+            })
+        },
+        &mut tracklet_head_split::Counts::default(),
+    )
+    .unwrap();
+    assert!(result.is_none());
+
+    let ids: Vec<_> = (0..30).collect();
+    let early: Vec<_> = (0..30)
+        .map(|i| if i < 20 { i / 10 } else { 2 + (i - 20) / 5 })
+        .collect();
+    let result = tracklet_head_split::recover(
+        &ids,
+        &early,
+        &stop,
+        |part| Ok(Some(if part[0] == 10 { 41 } else { 40 })),
+        &mut tracklet_head_split::Counts::default(),
+    )
+    .unwrap();
+    assert!(result.is_none());
+}

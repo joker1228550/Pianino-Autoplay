@@ -415,7 +415,7 @@ fn dettato_task_mode(
                 variant.min_notes,
                 if variant.min_notes == 30 {
                     if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1") {
-                        "tracklet-head-split-v1"
+                        "tracklet-head-split-v2"
                     } else {
                         "distinct-evidence-v1"
                     }

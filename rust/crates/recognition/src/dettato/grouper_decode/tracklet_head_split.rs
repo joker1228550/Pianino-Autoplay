@@ -22,6 +22,8 @@ pub(super) struct Counts {
     ambiguous: usize,
     accepted: usize,
     split_rows: usize,
+    aggregate_refusals: usize,
+    remainder_refusals: usize,
 }
 
 /// Intersect an existing final group with the exact pre-global
@@ -71,13 +73,29 @@ pub(super) fn recover(
     if named.len() < 2 || (!remainder.is_empty() && remainder.len() < MIN_SUPPORT) {
         return Ok(None);
     }
+    // Agreement on individual pieces does not imply agreement after
+    // regrouping them. Re-run the learned classifier on each exact union.
+    // Refuse the entire proposal rather than keeping a partially relabelled
+    // partition. This is a causal guard, not an annotation-driven threshold.
+    for (&label, group) in &mut named {
+        check(stop)?;
+        group.sort_unstable();
+        if classify(group)? != Some(label) {
+            counts.aggregate_refusals += 1;
+            return Ok(None);
+        }
+    }
+    if !remainder.is_empty() {
+        check(stop)?;
+        remainder.sort_unstable();
+        if classify(&remainder)?.is_some_and(|label| named.contains_key(&label)) {
+            counts.remainder_refusals += 1;
+            return Ok(None);
+        }
+    }
     let mut groups: Vec<_> = named.into_values().collect();
     if !remainder.is_empty() {
         groups.push(remainder);
-    }
-    for group in &mut groups {
-        check(stop)?;
-        group.sort_unstable();
     }
     groups.sort_by_key(|g| g[0]);
     counts.accepted += 1;
@@ -126,13 +144,15 @@ pub(super) fn apply(
         }
     }
     eprintln!(
-        r#"{{"tracklet_head_split":"v1","before":{before},"after":{},"examined":{},"supported":{},"ambiguous":{},"accepted":{},"split_rows":{},"rows":{}}}"#,
+        r#"{{"tracklet_head_split":"v2","before":{before},"after":{},"examined":{},"supported":{},"ambiguous":{},"accepted":{},"split_rows":{},"aggregate_refusals":{},"remainder_refusals":{},"rows":{}}}"#,
         result.len(),
         counts.examined,
         counts.supported,
         counts.ambiguous,
         counts.accepted,
         counts.split_rows,
+        counts.aggregate_refusals,
+        counts.remainder_refusals,
         rows.len()
     );
     Ok(result)

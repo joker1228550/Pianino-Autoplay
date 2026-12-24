@@ -1,0 +1,5 @@
+# Dettato T18 tracklet aggregate guard (research-only)
+
+V1 run 51570798387 completed all six jobs. Exact retained baseline MIDI on 3/3; 2 actual splits and 2 changed outputs; only 1819 qualified. 1819 annotation onset F1 0.310249 -> 0.337950, offset 0.138504 -> 0.155125; merged pairs 490 -> 254 and split pairs 323 -> 260; pitch and note identity unchanged. 2382 failed partition and annotation nonregression and note identity; 2303 solo control unchanged. Do not promote v1. Artifact 17762292153; original full T18 still open.
+
+V2 requires the same learned classifier to agree on each exact merged named union, not only individual tracklets. A strong ambiguous remainder contradicting an already named class refuses the entire proposal. All membership, cancellation, strict original metrics and model locks remain unchanged. Added two deterministic refusal tests and two additional frozen real development windows (2106, 2416); no held-out claim, no thresholds changed and no production default enabled. New experiment status pending.

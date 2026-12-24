@@ -20,9 +20,9 @@ import dettato_musicnet_expanded as expanded
 from dettato_musicnet_verified import bounded_read
 from dettato_partition_report import partition, unique_pairs
 
-# Two problem windows with recorded stage collapse and one fixed solo control.
-# This is development-only, not holdout or a model parameter search.
-CASES = {"1819": 2, "2303": 0, "2382": 1}
+# Preserve the three v1 windows, add two frozen development windows.
+# No selection by the new results and no holdout/production claim.
+CASES = {"1819": 2, "2106": 1, "2303": 0, "2382": 1, "2416": 1}
 require = ev.require
 
 
@@ -139,7 +139,7 @@ def run(args):
     diagnostics=[json.loads(line) for line in lines if line.startswith("{")]
     replay=[r for r in diagnostics if r.get("partition_replay")=="shared-predictions-v2"]
     require([r["min_notes"] for r in replay]==[1,8,16,24,30]
-            and replay[-1]["policy"]=="tracklet-head-split-v1","Wrong explicit replay policy")
+            and replay[-1]["policy"]=="tracklet-head-split-v2","Wrong explicit replay policy")
     candidate=replay[-1]
     hexdata=candidate["midi_hex"]
     require(type(hexdata) is str and 0<len(hexdata)<=1024*1024 and len(hexdata)%2==0
@@ -148,14 +148,17 @@ def run(args):
     out.write_bytes(bytes.fromhex(hexdata))
     after=read_rows(out,case["seconds"])
     require(len(after)==candidate["notes"] and len(actual)==status["notes"],"Actual MIDI count mismatch")
-    split=[r for r in diagnostics if r.get("tracklet_head_split")=="v1"]
-    require(split and all(set(r)=={"tracklet_head_split","before","after","examined","supported","ambiguous","accepted","split_rows","rows"}
+    split=[r for r in diagnostics if r.get("tracklet_head_split")=="v2"]
+    require(split and all(set(r)=={"tracklet_head_split","before","after","examined","supported","ambiguous","accepted","split_rows","aggregate_refusals","remainder_refusals","rows"}
             and 0<=r["accepted"]<=r["examined"]<=r["before"]<=r["after"]<=r["rows"]<=4096
+            and 0<=r["aggregate_refusals"]<=r["examined"]
+            and 0<=r["remainder_refusals"]<=r["examined"]
+            and r["accepted"]+r["aggregate_refusals"]+r["remainder_refusals"]<=r["examined"]
             and 0<=r["split_rows"]<=r["rows"]
             and (r["after"]>r["before"])==(r["accepted"]>0) for r in split),
             "Incomplete or invalid candidate activation counters")
     metrics=compare(case,actual,after,ref["notes"])
-    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v1",track=track,case=name,
+    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v2",track=track,case=name,
                 source_sha256=case["source_sha256"],host_sha256=ev.digest(args.host),
                 model_lock=ev.LOCK,original_midi_sha256=ev.digest(old),
                 baseline_midi_sha256=ev.digest(midi),candidate_midi_sha256=ev.digest(out),
