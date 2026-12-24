@@ -309,10 +309,7 @@ impl Pending {
         }
         let mut actual = Vec::with_capacity(bytes.len());
         File::open(&self.file)
-            .and_then(|file| {
-                file.take(bytes.len() as u64 + 1)
-                    .read_to_end(&mut actual)
-            })
+            .and_then(|file| file.take(bytes.len() as u64 + 1).read_to_end(&mut actual))
             .map_err(|_| IO)?;
         let after = fs::symlink_metadata(&self.file).map_err(|_| IO)?;
         if !ordinary_file(&after) || actual != bytes || after.len() != before.len() {

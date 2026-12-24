@@ -536,10 +536,7 @@ fn forced_session_exit_preserves_actual_pending_or_published_choice_and_releases
         let expected = if mode == "pending" { original } else { next };
         assert_eq!(reopened.state, expected);
         assert!(reopened.interrupted_notice().is_some());
-        let detached = Pin {
-            link: None,
-            ..PIN
-        };
+        let detached = Pin { link: None, ..PIN };
         assert!(reopened.save(None, Some(detached)).is_err());
         let stage = dir.join("studio.pns.writing");
         assert!(stage.is_dir());

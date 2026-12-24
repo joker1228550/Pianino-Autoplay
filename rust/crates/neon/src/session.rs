@@ -220,9 +220,9 @@ impl Store {
     #[allow(dead_code)]
     pub fn interrupted_notice(&self) -> Option<&'static str> {
         match fs::symlink_metadata(self.path.with_extension("pns.writing")) {
-            Ok(meta) if meta.is_dir() => Some(
-                "Незавершённая запись сеанса будет сохранена отдельно при следующей записи.",
-            ),
+            Ok(meta) if meta.is_dir() => {
+                Some("Незавершённая запись сеанса будет сохранена отдельно при следующей записи.")
+            }
             Ok(_) => Some("Незавершённая запись прежней версии сеанса сохранена."),
             Err(e) if e.kind() == io::ErrorKind::NotFound => None,
             Err(_) => Some(IO),
