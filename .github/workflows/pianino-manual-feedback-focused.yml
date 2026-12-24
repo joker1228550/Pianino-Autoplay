@@ -1,7 +1,7 @@
 name: Pianino manual feedback native check
 on:
   push:
-    branches: ['verification/manual-feedback-*', 'verification/native-modal-lifecycle-workspace-acceptance-20261224', 'verification/native-modal-lifecycle-workspace-filter-owner-20261224']
+    branches: ['verification/manual-feedback-*', 'verification/native-modal-lifecycle-workspace-acceptance-20261224', 'verification/native-modal-lifecycle-workspace-filter-owner-20261224', 'verification/native-modal-lifecycle-workspace-filter-owner-final-20261224']
 permissions:
   contents: read
 concurrency:

@@ -545,9 +545,7 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
 fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(), String> {
     use self::Command::*;
     if matches!(cmd, More | Dismiss) {
-        if cmd == More
-            && !app.quick_music.enabled(cmd, app.loading.active())
-        {
+        if cmd == More && !app.quick_music.enabled(cmd, app.loading.active()) {
             return Err("Действие сейчас недоступно".into());
         }
         let show = cmd == More && !app.quick_music.more;
