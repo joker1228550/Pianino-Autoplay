@@ -354,7 +354,11 @@ impl Roll {
         let y0 = if compact { 149 } else { 170 }
             + 82
             + if layout.studio_strip(app) { 44 } else { 0 }
-            + if layout.studio_audio_strip(app) { 26 } else { 0 };
+            + if layout.studio_audio_strip(app) {
+                26
+            } else {
+                0
+            };
         let y1 = layout.h - 153 - if compact { 76 } else { 96 } - 19;
         let low = (i32::from(app.chart.low) - 3).max(0);
         let high = (i32::from(app.chart.high) + 3).max(low + 12);

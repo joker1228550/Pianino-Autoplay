@@ -111,7 +111,10 @@ impl Layout {
             let count = actions.len() as i32;
             let width = (right - left - (count - 1) * 8) / count;
             rows.extend(actions.iter().copied().enumerate().map(|(i, action)| {
-                (action, Rect::new(left + i as i32 * (width + 8), y, width, 34))
+                (
+                    action,
+                    Rect::new(left + i as i32 * (width + 8), y, width, 34),
+                )
             }));
         };
         if actions == StudioAction::MAIN.as_slice() {
@@ -551,7 +554,13 @@ mod tests {
 
     #[test]
     fn direct_audio_strip_keeps_playlist_and_score_time_labels_clear() {
-        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (2560, 1440)] {
+        for (w, h) in [
+            (850, 500),
+            (880, 520),
+            (1280, 720),
+            (1440, 810),
+            (2560, 1440),
+        ] {
             for dpi in [96, 120, 144, 192, 240] {
                 let l = Layout::workspace(w, h, dpi);
                 let rows = l.studio_action_rects(&StudioAction::MAIN);
@@ -563,8 +572,10 @@ mod tests {
                         assert!(r.bottom() <= l.score_top() + 123);
                     }
                     assert!(rows[i + 1..].iter().all(|(_, other)| {
-                        r.right() <= other.x || other.right() <= r.x
-                            || r.bottom() <= other.y || other.bottom() <= r.y
+                        r.right() <= other.x
+                            || other.right() <= r.x
+                            || r.bottom() <= other.y
+                            || other.bottom() <= r.y
                     }));
                 }
                 let compact = l.h < 680;

@@ -4,6 +4,7 @@ The real application, UIA provider and WM_PRINTCLIENT are tested together.
 This is a diagnostic of first-use routes, not acceptance of all eleven pages.
 """
 import argparse
+import ctypes as C
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -69,6 +70,38 @@ class Proof(NativeProof):
 
     def game(self, key):
         return self.ui.message(self.hwnd, 0x8153, key)
+
+    def fixture_clipboard(self, text):
+        # Only the isolated Windows CI desktop: no host/user clipboard.
+        user = C.WinDLL("user32", use_last_error=True)
+        kernel = C.WinDLL("kernel32", use_last_error=True)
+        user.OpenClipboard.argtypes = [C.c_void_p]
+        user.SetClipboardData.argtypes = [C.c_uint, C.c_void_p]
+        user.SetClipboardData.restype = C.c_void_p
+        kernel.GlobalAlloc.argtypes = [C.c_uint, C.c_size_t]
+        kernel.GlobalAlloc.restype = C.c_void_p
+        for name in ("GlobalLock", "GlobalUnlock", "GlobalFree"):
+            getattr(kernel, name).argtypes = [C.c_void_p]
+        kernel.GlobalLock.restype = C.c_void_p
+        kernel.GlobalFree.restype = C.c_void_p
+        data = text.encode("utf-16-le") + b"\x00\x00"
+        block = kernel.GlobalAlloc(0x42, len(data))
+        require(block, "fixture clipboard allocation failed")
+        try:
+            ptr = kernel.GlobalLock(block)
+            require(ptr, "fixture clipboard lock failed")
+            C.memmove(ptr, data, len(data))
+            kernel.GlobalUnlock(block)
+            self.wait(lambda: user.OpenClipboard(self.hwnd), "open fixture clipboard", seconds=3)
+            try:
+                require(user.EmptyClipboard(), "fixture clipboard clear failed")
+                require(user.SetClipboardData(13, block), "fixture clipboard write failed")
+                block = None
+            finally:
+                user.CloseClipboard()
+        finally:
+            if block:
+                kernel.GlobalFree(block)
 
     def clean_import(self, work):
         drop = work / "drop"
@@ -376,10 +409,40 @@ class Proof(NativeProof):
         self.invoke("workspace.import")
         self.snapshot("native import landing with actual routes", lambda n:
             all("workspace.import."+name in n for name in
-                ("midi","files","folder","notes","new","settings","profile","back")) and
+                ("midi","files","folder","notes","midi-catalog","paste-link","new","settings","profile","back")) and
             n["workspace.import.midi"]["enabled"] and
             not n["workspace.import.profile"]["enabled"])
         self.capture("workspace-import.png")
+        identity = self.metric(286)
+        try:
+            self.fixture_clipboard("https://virtualpiano.net.evil.invalid/music-sheet/hello/")
+            self.invoke("workspace.import.paste-link")
+            self.snapshot("invalid pasted score stays in import", lambda n:
+                n.get("workspace.import.paste-link", {}).get("enabled") and
+                "Нужна ссылка на композицию" in n.get("screen.status", {}).get("name", ""))
+            require(self.metric(286) == identity, "rejected URL changed song")
+            for url, page in [
+                ("https://virtualpiano.net/music-sheet/pianino-fixture/", "notes"),
+                ("https://onlinesequencer.net/12345", "midi"),
+            ]:
+                self.fixture_clipboard(url)
+                self.invoke("workspace.import.paste-link")
+                self.snapshot("validated clipboard score route " + page, lambda n:
+                    not n["workspace."+page]["enabled"] and
+                    n["workspace.import"]["enabled"] and
+                    "Переход проверен" in n.get("screen.status", {}).get("name", ""))
+                require(self.metric(286) == identity, "pasted URL changed song")
+                self.invoke("workspace.import")
+                self.snapshot("return after link handoff", lambda n:
+                    n.get("workspace.import.paste-link", {}).get("enabled"))
+        finally:
+            self.fixture_clipboard("")
+        self.invoke("workspace.import.midi-catalog")
+        self.snapshot("direct MIDI search route from import", lambda n:
+            not n["workspace.midi"]["enabled"] and n["workspace.import"]["enabled"])
+        self.invoke("workspace.import")
+        self.snapshot("return from direct MIDI search", lambda n:
+            n.get("workspace.import.notes", {}).get("enabled"))
         self.invoke("workspace.import.notes")
         self.snapshot("import notes opens existing note catalog", lambda n:
             not n["workspace.notes"]["enabled"] and n["workspace.import"]["enabled"])

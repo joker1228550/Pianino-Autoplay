@@ -563,6 +563,32 @@ pub(super) fn open_workspace(hwnd: Handle, app: &mut App, source: Option<SourceI
     true
 }
 
+// Route a validated, explicitly pasted score link through the same deferred
+// browser owner as catalog cards. The browser, not this command, prepares it.
+pub(super) fn open_workspace_link(
+    hwnd: Handle,
+    app: &mut App,
+    source: SourceId,
+    raw: &str,
+) -> Result<(), String> {
+    if !matches!(source, SourceId::OnlineSequencer | SourceId::VirtualPiano) {
+        return Err("Источник не поддерживает импорт по ссылке.".into());
+    }
+    let url = source.page_url(raw).map_err(str::to_owned)?;
+    if !open_workspace(hwnd, app, Some(source)) {
+        return Err("Не удалось открыть каталог. Завершите текущую операцию.".into());
+    }
+    let panel = app.catalog.as_mut().ok_or("Каталог недоступен.")?;
+    panel.link = Some(Link {
+        url,
+        source,
+        root: panel.root.clone(),
+        ci: panel.ci,
+        material: false,
+    });
+    Ok(())
+}
+
 pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if !source::available(app)
         || app.audition.is_some()
@@ -1488,7 +1514,7 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
             }
         }
     };
-    APP.with(|slot| {
+    let frame = APP.with(|slot| {
         if let Ok(mut slot) = slot.try_borrow_mut()
             && let Some(app) = slot.as_mut()
             && let Some(panel) = app.catalog.as_mut()
@@ -1518,7 +1544,13 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
             } else {
                 panel.message(text, error);
             }
+            Some(accessibility::capture_after_mutation(hwnd, app))
+        } else {
+            None
         }
     });
+    if let Some(frame) = frame {
+        accessibility::publish(hwnd, frame);
+    }
     invalidate(hwnd);
 }

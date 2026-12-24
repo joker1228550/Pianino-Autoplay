@@ -4,10 +4,10 @@ use super::*;
 use crate::win::workspace::import_page::{self, Action};
 
 impl Layout {
-    fn workspace_import_areas(&self) -> [(Action, reflow::Rect); 8] {
+    fn workspace_import_areas(&self) -> [(Action, reflow::Rect); 10] {
         let left = 32;
         let width = (self.w - 80) / 2;
-        let height = ((self.h - 220) / 4).clamp(52, 88);
+        let height = ((self.h - 220) / 5).clamp(52, 78);
         std::array::from_fn(|i| {
             let column = (i % 2) as i32;
             let row = (i / 2) as i32;

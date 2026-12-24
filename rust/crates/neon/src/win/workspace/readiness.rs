@@ -226,13 +226,17 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
             s.filename.as_deref().unwrap_or(s.vocal)
         }),
         StudioAction::Output => summary.map_or("Чтение…", Summary::output_label),
-        StudioAction::Voice => summary.map_or("Чтение…", |s| s.mic.as_deref().unwrap_or("Неизвестно")),
+        StudioAction::Voice => summary.map_or("Чтение…", |s| {
+            s.mic.as_deref().unwrap_or("Неизвестно")
+        }),
         StudioAction::CableTest => "По запросу",
-        StudioAction::GamePlay => if app.workspace_target.label().is_some() {
-            "Окно выбрано"
-        } else {
-            "Не выбрано"
-        },
+        StudioAction::GamePlay => {
+            if app.workspace_target.label().is_some() {
+                "Окно выбрано"
+            } else {
+                "Не выбрано"
+            }
+        }
         _ => return None,
     })
 }
