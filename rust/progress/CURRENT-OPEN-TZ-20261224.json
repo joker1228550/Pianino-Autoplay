@@ -2327,7 +2327,7 @@
       "run": 51532032165,
       "status": "first candidate Linux tests passed, format and unused import lint failed",
       "source_commit": "8f6e7f8380f074053fa3bead238654d62612801e",
-      "claim": "458 lib and 812 main passed, zero failures, 6+16 ignored; actual six kill boundaries pass. Candidate formatter and import corrected, new run required"
+      "claim": "First candidate actual native Rust tests: Linux 458 lib + 812 main passed, Windows 515 lib + 1087 main passed, zero failures; 22/28 ignored respectively. Six killed-child history/Online Sequencer/Virtual Piano before/after commit boundaries, plus existing P09 killed-writer tests pass on both OS. Original format and Clippy unused-import failure corrected in c602e11a. Corrected workflow 51532764266 format and Linux core success; Windows native still in progress; no strict resource pass claimed."
     },
     {
       "area": "T34",
@@ -2444,8 +2444,8 @@
         {
           "id": 51532764266,
           "name": "Pianino T16 T34 durable stores and native ownership",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         }
       ]
     }
@@ -2479,7 +2479,8 @@
       "branch": "verification/catalog-durable-current-20261224",
       "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
       "scope": "durable catalog history and both queue formats; exact cancellation/peer/backup protection, final UIA retirement, corrected unsigned-update permissions",
-      "status": "verification pending"
+      "status": "format and Linux core success; Windows native in progress; strict resource acceptance pending",
+      "run": 51532764266
     }
   ],
   "blockers": [
@@ -2497,5 +2498,103 @@
     "Advance hardware-ready owner acceptance with one exact candidate only after software gates pass."
   ],
   "full_acceptance_claimed": false,
-  "publisher_authorized": false
+  "publisher_authorized": false,
+  "retained_recognition_readback": {
+    "scope": "Development parity evidence, not independent holdout. Actual archives downloaded, SHA-256 and CRC checked. No repeated inference, no change to ordinary classifier, no threshold adjustment.",
+    "musicnet": {
+      "run": 51315339111,
+      "artifact": 17657399511,
+      "archive_sha256": "31c99e0c182a3ef1c9fdc49c2c0d946a7104f8f985d3b375f565834cc11cd349",
+      "strict_pass": 26,
+      "total": 30,
+      "failed_cases": [
+        {
+          "case": "musicnet-1819-1834974-2742238",
+          "native_notes": 171,
+          "upstream_notes": 170,
+          "upstream_pitch_onset_f1": 0.997067,
+          "upstream_pitch_offset_f1": 0.967742,
+          "upstream_program_onset_f1": 0.868035,
+          "upstream_program_offset_f1": 0.844575,
+          "annotated_native_program_onset_f1": 0.310249,
+          "annotated_upstream_program_onset_f1": 0.366667
+        },
+        {
+          "case": "musicnet-2106-9694-893406",
+          "native_notes": 201,
+          "upstream_notes": 202,
+          "upstream_pitch_onset_f1": 0.997519,
+          "upstream_pitch_offset_f1": 0.977667,
+          "upstream_program_onset_f1": 0.873449,
+          "upstream_program_offset_f1": 0.858561,
+          "annotated_native_program_onset_f1": 0.620865,
+          "annotated_upstream_program_onset_f1": 0.670051
+        },
+        {
+          "case": "musicnet-2382-904670-1787357",
+          "native_notes": 414,
+          "upstream_notes": 411,
+          "upstream_pitch_onset_f1": 0.979394,
+          "upstream_pitch_offset_f1": 0.96,
+          "upstream_program_onset_f1": 0.673939,
+          "upstream_program_offset_f1": 0.666667,
+          "annotated_native_program_onset_f1": 0.516355,
+          "annotated_upstream_program_onset_f1": 0.447831
+        },
+        {
+          "case": "musicnet-2416-899549-1783262",
+          "native_notes": 212,
+          "upstream_notes": 209,
+          "upstream_pitch_onset_f1": 0.988124,
+          "upstream_pitch_offset_f1": 0.950119,
+          "upstream_program_onset_f1": 0.7981,
+          "upstream_program_offset_f1": 0.793349,
+          "annotated_native_program_onset_f1": 0.568182,
+          "annotated_upstream_program_onset_f1": 0.640732
+        }
+      ]
+    },
+    "urmp_jupiter": {
+      "run": 51315339199,
+      "artifact": 17656624728,
+      "archive_sha256": "6b607044f41867235a0cb000db04a0cd2296e2397d89576fd141c2f175576c64",
+      "native_notes": 143,
+      "upstream_notes": 145,
+      "annotated_notes": 146,
+      "annotated_violin": 92,
+      "annotated_cello": 54,
+      "native_violin": 143,
+      "native_cello": 0,
+      "uniquely_wrong_cello_notes": 47,
+      "upstream_pitch_onset_f1": 0.993056,
+      "upstream_pitch_offset_f1": 0.979167,
+      "upstream_program_onset_f1": 0.597222,
+      "upstream_program_offset_f1": 0.590278,
+      "context_rows": [
+        40,
+        64,
+        65,
+        43
+      ],
+      "chain_groups": [
+        3,
+        3,
+        3,
+        2
+      ],
+      "global_groups": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "refine_groups": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "decision": "Existing same-scope upstream collapse, min1/8/16 and protected distinct refinement already measured (M1-13-Dettato-distinct-refinement.md), improved GM but failed nonregression; no repeat or automatic promotion. This evidence is not a newly proven root cause."
+    }
+  }
 }
