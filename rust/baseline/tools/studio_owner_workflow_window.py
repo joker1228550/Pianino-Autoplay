@@ -188,9 +188,25 @@ class Proof(NativeProof):
             self.check_visible("empty collection actions", rows,
                                ("library.set.create", "library.set.save", "library.set.back"))
             original = (music / "music.pnlib").read_bytes()
+            # Ordinary client messages exercise the same native controls
+            # without replacing the existing actual UIA proof.
+            self.click(566, 94)  # disabled Delete, no collections
+            require(self.metric(242) == 0 and self.metric(247) == 0
+                    and (music / "music.pnlib").read_bytes() == original,
+                    "disabled native delete mutated state")
             self.invoke("library.set.create")
             editor = self.until("collection editor", lambda rows: "library.set.name" in rows)
             require(not editor["library.set.create"]["enabled"], "empty create enabled")
+            self.click(230, self.size[1] - 48)  # disabled empty-name save
+            require(self.metric(241) == 1 and self.metric(247) == 0
+                    and (music / "music.pnlib").read_bytes() == original,
+                    "disabled native save mutated draft or index")
+            self.key(9)
+            self.until("tab to enabled back", lambda rows:
+                       rows.get("library.set.back", {}).get("focused") is True)
+            self.key(9)
+            self.until("tab skips disabled save", lambda rows:
+                       rows.get("library.set.name", {}).get("focused") is True)
             self.call("name draft", "set-value", id="library.set.name", text="Отмена")
             self.invoke("library.set.back")
             self.until("cancel name", lambda rows: "library.set.name" not in rows)

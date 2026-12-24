@@ -93,7 +93,7 @@ impl Layout {
             self.sets_buttons(sets)
                 .into_iter()
                 .find(|&(_, left, cy, width, _)| {
-                    (left..left + width).contains(&x) && (y - cy).abs() <= 18
+                    (left..left + width).contains(&x) && (cy - 18..cy + 18).contains(&y)
                 })
         {
             return Some(a);
@@ -107,7 +107,7 @@ impl Layout {
         let n = self.sets_count();
         let slot = ((y - TOP) / STEP) as usize;
         let i = sets.current / n * n + slot;
-        (slot < n && i < p.lib.sets().len()).then_some(Row(i))
+        (slot < n && (y - TOP) % STEP < 37 && i < p.lib.sets().len()).then_some(Row(i))
     }
 }
 

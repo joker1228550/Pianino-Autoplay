@@ -74,7 +74,9 @@ impl Panel {
                 Back | Name => true,
                 action if action == editing => self.name.as_ref().is_some_and(|s| {
                     let title = s.trim();
-                    !title.is_empty() && title.chars().count() <= 64
+                    !title.is_empty()
+                        && title.chars().count() <= 64
+                        && !title.chars().any(char::is_control)
                 }),
                 _ => false,
             };
@@ -156,7 +158,12 @@ impl Panel {
     }
     pub(super) fn set_key(&mut self, wp: usize, page: usize) -> Option<SetAction> {
         if wp == 8 {
-            self.edit(8);
+            if self.set_enabled(Name) {
+                self.edit(8);
+            }
+            return None;
+        }
+        if self.accessibility_writing() || self.busy() || self.composing {
             return None;
         }
         let p = self.picker.as_mut()?;
@@ -196,7 +203,16 @@ impl Panel {
             } else {
                 1
             };
-            p.focus = buttons[(pos + step) % buttons.len()];
+            // Disabled controls are not keyboard destinations. Evaluate the
+            // same authority used by canvas and UIA after cancelling delete.
+            let next = (1..=buttons.len())
+                .map(|n| buttons[(pos + n * step) % buttons.len()])
+                .find(|&action| self.set_enabled(action));
+            if let Some(action) = next
+                && let Some(picker) = self.picker.as_mut()
+            {
+                picker.focus = action;
+            }
             self.notice("", false);
             return None;
         }
@@ -207,20 +223,28 @@ impl Panel {
                 p.focus
             });
         }
+        let last = p.counts.len().checked_sub(1);
         Some(match wp {
             13 if matches!(p.focus, Row(i) if i != p.current) => p.focus,
             13 if matches!(p.focus, Row(_)) => Open,
             13 => p.focus,
-            0x24 => Row(0),
-            0x23 => Row(p.counts.len().saturating_sub(1)),
-            0x26 => Row(i.saturating_sub(1)),
-            0x28 => Row(i + 1),
-            0x21 => Row(i.saturating_sub(page)),
-            0x22 => Row(i + page),
+            0x24 => last.map(|_| Row(0))?,
+            0x23 => Row(last?),
+            0x26 => Row(i.saturating_sub(1).min(last?)),
+            0x28 => Row(i.saturating_add(1).min(last?)),
+            0x21 => Row(i.saturating_sub(page).min(last?)),
+            0x22 => Row(i.saturating_add(page).min(last?)),
             _ => return None,
         })
     }
     pub(super) fn set_action(&mut self, op: SetAction) -> Result<(), String> {
+        // Native mouse, keyboard and UIA must enforce the same enablement.
+        // Disabled clicks cannot edit the index, cancel a confirmation or
+        // invalidate a retained provider. The accessibility layer separately
+        // returns NOT_ENABLED to its caller.
+        if !self.set_enabled(op) {
+            return Ok(());
+        }
         self.surrogate = None;
         self.notice("", false);
         let picker = self.picker.as_mut().unwrap();

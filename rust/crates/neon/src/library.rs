@@ -1213,9 +1213,15 @@ impl Library {
         let selected = self.selected(ids)?;
         let mut next = self.index.clone();
         next.set_mut(set)?.members.extend(&selected);
-        // Explicitly re-adding an excluded song resolves that part of undo.
+        // Match explicit ZIP membership import: a later explicit addition
+        // supersedes only the affected link. Undo still restores the source,
+        // but must not erase a destination link the owner explicitly kept.
         if next.exclusion.as_ref().is_some_and(|u| u.from == set) {
             next.forget_exclusions(&selected);
+        } else if let Some(undo) = &mut next.exclusion
+            && undo.to == Some(set)
+        {
+            undo.added.retain(|id| !selected.contains(id));
         }
         self.commit(next)
     }

@@ -542,6 +542,41 @@ fn independent_undos_preserve_existing_links_and_restore_every_byte() {
 }
 
 #[test]
+fn explicit_destination_add_survives_move_undo_and_restart() {
+    let dir = temp("sets-explicit-destination");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("A", &[1, 2, 3, 4]).unwrap();
+    let b = lib.create_set("B", &[1, 5]).unwrap();
+    let c = lib.create_set("C", &[]).unwrap();
+    lib.move_between(a, b, &[1, 2, 3, 4]).unwrap();
+    let before = fs::read(&lib.path).unwrap();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"other writer").unwrap();
+    assert!(lib.add_to_set(b, &[2]).is_err());
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    assert_eq!(fs::read(&stage).unwrap(), b"other writer");
+    fs::remove_file(stage).unwrap();
+
+    // Existing destination link 1, explicitly retained link 2, and
+    // unrelated C must all survive; only the unconfirmed link 3 is undone.
+    lib.add_to_set(b, &[1, 2, 2]).unwrap();
+    lib.add_to_set(c, &[3]).unwrap();
+    lib.add_to_set(a, &[4]).unwrap();
+    lib.remove(&[5]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert!(lib.can_undo() && lib.can_undo_exclude());
+    lib.undo_exclude().unwrap();
+    lib.undo().unwrap();
+    let lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.sets()[0].members, BTreeSet::from([1, 2, 3, 4]));
+    assert_eq!(lib.sets()[1].members, BTreeSet::from([1, 2, 4, 5]));
+    assert_eq!(lib.sets()[2].members, BTreeSet::from([3]));
+    assert!(!lib.can_undo() && !lib.can_undo_exclude());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn expiring_deleted_songs_and_partial_restores_keep_only_valid_undo_links() {
     let dir = temp("sets-expire");
     let mut lib = Library::open(dir.clone()).unwrap();
