@@ -403,7 +403,6 @@ fn queue_confirmation_waits_for_its_own_durable_outcome_and_preserves_rejected_d
     assert!(!panel.error);
 }
 
-
 #[test]
 fn passive_catalog_owner_keeps_navigation_and_selection_available() {
     let mut panel = Panel::new(true, None);
@@ -441,7 +440,12 @@ fn passive_catalog_owner_keeps_navigation_and_selection_available() {
     let layout = canvas::Layout::new(880, 520, 96);
     assert!(!panel.busy());
     assert!(panel.polls());
-    assert!(layout.catalog_controls(&panel).iter().any(|c| c.hit == Hit::Next && c.enabled));
+    assert!(
+        layout
+            .catalog_controls(&panel)
+            .iter()
+            .any(|c| c.hit == Hit::Next && c.enabled)
+    );
     let history = panel.session.history().encode().unwrap();
     let deadline = Instant::now() + std::time::Duration::from_secs(2);
     while panel.job.is_some() {

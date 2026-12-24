@@ -641,7 +641,6 @@ fn malformed_page_never_enters_cache_and_unknown_metrics_are_not_zero() {
     assert!(huge.validate(&request.query).is_err());
 }
 
-
 #[test]
 fn adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation() {
     let mut session = Session::default();
@@ -661,8 +660,14 @@ fn adjacent_prefetch_is_passive_exact_and_never_chains_without_navigation() {
     prefetched.has_more = true;
     assert!(session.accept_prefetch(&next, Ok(prefetched.clone()), 104));
     assert_eq!(session.view().page.as_ref(), Some(&shown));
-    assert_eq!(session.view().selected.as_deref(), Some("https://onlinesequencer.net/3"));
-    assert_eq!(session.view().top.as_deref(), Some("https://onlinesequencer.net/2"));
+    assert_eq!(
+        session.view().selected.as_deref(),
+        Some("https://onlinesequencer.net/3")
+    );
+    assert_eq!(
+        session.view().top.as_deref(),
+        Some("https://onlinesequencer.net/2")
+    );
     assert_eq!(session.history().encode().unwrap(), history);
     assert!(!session.view().loading && session.view().failure.is_none());
     assert!(session.begin_prefetch(105).is_none());
@@ -715,8 +720,12 @@ fn cancelled_or_malformed_prefetch_cannot_replace_cache_history_or_new_query() {
 fn prefetch_preserves_global_cache_bound_and_does_not_renew_existing_age() {
     let mut session = Session::default();
     for n in 0..browse::MAX_PAGES {
-        let request = session.begin(query(&format!("Query {n}")), n as u64).unwrap();
-        session.accept(&request, Ok(page(&request.query, &[1])), n as u64).unwrap();
+        let request = session
+            .begin(query(&format!("Query {n}")), n as u64)
+            .unwrap();
+        session
+            .accept(&request, Ok(page(&request.query, &[1])), n as u64)
+            .unwrap();
     }
     let request = session.begin(query("Final"), 100).unwrap();
     let mut shown = page(&request.query, &[2]);

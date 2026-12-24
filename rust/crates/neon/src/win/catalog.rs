@@ -1032,9 +1032,10 @@ pub(super) fn route(
         });
     }
     if msg == 0x113 && wp == TIMER {
-        let visible_work = app.catalog.as_ref().is_some_and(|panel| {
-            panel.busy() || panel.material.polls()
-        });
+        let visible_work = app
+            .catalog
+            .as_ref()
+            .is_some_and(|panel| panel.busy() || panel.material.polls());
         if let Some(panel) = app.catalog.as_mut() {
             panel.tick();
             panel.material.tick();

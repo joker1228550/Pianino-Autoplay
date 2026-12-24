@@ -18,7 +18,12 @@ impl Panel {
             && self.tab == 1
             && self.query == self.session.view().query
             && self.session.view().failure.is_none()
-            && self.session.view().page.as_ref().is_some_and(|page| page.has_more)
+            && self
+                .session
+                .view()
+                .page
+                .as_ref()
+                .is_some_and(|page| page.has_more)
         {
             Some(self.now().saturating_add(750))
         } else {
@@ -50,10 +55,13 @@ impl Panel {
                 });
             }
             Err(_) if prefetch => {
-                self.session.accept_prefetch(&request, Err(Failure::Busy), self.now());
+                self.session
+                    .accept_prefetch(&request, Err(Failure::Busy), self.now());
             }
             Err(_) => {
-                let _ = self.session.accept(&request, Err(Failure::Busy), self.now());
+                let _ = self
+                    .session
+                    .accept(&request, Err(Failure::Busy), self.now());
                 self.message("Не удалось начать поиск. Повторите попытку.", true);
             }
         }
@@ -64,7 +72,8 @@ impl Panel {
             let job = self.job.take().expect("finished search owner");
             let reply = job.work.join().unwrap_or(Err(Failure::InvalidRequest));
             if job.prefetch {
-                self.session.accept_prefetch(&job.request, reply, self.now());
+                self.session
+                    .accept_prefetch(&job.request, reply, self.now());
             } else {
                 match self.session.accept(&job.request, reply, self.now()) {
                     Ok(true) => {
