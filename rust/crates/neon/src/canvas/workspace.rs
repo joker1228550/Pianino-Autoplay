@@ -36,9 +36,10 @@ impl Layout {
         if self.h < 680 { 149 } else { 170 }
     }
 
-    fn score_actions(&self) -> [(score::Action, Rect); 8] {
+    fn score_actions(&self) -> [(score::Action, Rect); 10] {
         let gap = 6;
-        let width = (self.w - 96 - 7 * gap) / 8;
+        let count = score::Action::ALL.len() as i32;
+        let width = (self.w - 96 - (count - 1) * gap) / count;
         std::array::from_fn(|i| {
             (
                 score::Action::ALL[i],
@@ -72,7 +73,7 @@ impl Layout {
 
     pub(crate) fn accessible_score_actions(
         &self,
-    ) -> [(score::Action, crate::accessibility::Bounds); 8] {
+    ) -> [(score::Action, crate::accessibility::Bounds); 10] {
         self.score_actions()
             .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
     }
@@ -162,7 +163,9 @@ impl Canvas<'_> {
     pub(super) fn workspace_score_actions(&mut self, app: &App) {
         for (action, r) in self.layout.score_actions() {
             let enabled = score::enabled(app, action);
-            let fill = if enabled && action == score::Action::Save && app.book.dirty() {
+            let active = action == score::Action::Wave && app.workspace_wave.wave()
+                || action == score::Action::Keys && app.workspace_wave.keys();
+            let fill = if enabled && (active || action == score::Action::Save && app.book.dirty()) {
                 0x23554d
             } else if enabled {
                 0x26334a
@@ -172,7 +175,7 @@ impl Canvas<'_> {
             self.smooth_role_round(Role::Button, (r.x, r.y, r.width, r.height), 7, fill);
             self.label(
                 (r.x + 3, r.center_y(), r.width - 6),
-                action.label(),
+                if r.width < 90 { action.compact_label() } else { action.label() },
                 12,
                 700,
                 if enabled { WHITE } else { MUTED },
@@ -536,7 +539,7 @@ mod tests {
                 let l = Layout::workspace(w, h, dpi);
                 let actions = l.score_actions();
                 for (i, (action, r)) in actions.iter().enumerate() {
-                    assert!(r.width >= 80 && r.right() <= l.w - 32);
+                    assert!(r.width >= 70 && r.right() <= l.w - 32);
                     assert!(r.bottom() < l.score_top() + 49);
                     assert_eq!(
                         l.score_action_hit(l.px(r.x + r.width / 2), l.px(r.center_y())),

@@ -212,6 +212,7 @@ pub struct App {
     pub(crate) workspace_assist: workspace::assist::State,
     pub(crate) workspace_readiness: workspace::readiness::State,
     pub(crate) workspace_target: workspace::target::State,
+    pub(crate) workspace_wave: workspace::wave::State,
     pub(crate) workspace_import: Option<workspace::import_page::Action>,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
@@ -529,6 +530,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             workspace_assist: workspace::assist::State::default(),
             workspace_readiness: workspace::readiness::State::default(),
             workspace_target: workspace::target::State::default(),
+            workspace_wave: workspace::wave::State::default(),
             workspace_import: None,
             saved_review_visit: None,
             manual: None,
@@ -1401,6 +1403,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             710..=725 => return Some(desktop_settings::metric(app, wp, lp)),
             970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
             1050..=1052 => return Some(app.cache.rail_metric(wp)),
+            1053..=1056 => return Some(app.workspace_wave.metric(wp)),
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
@@ -2208,7 +2211,8 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             let cover_changed = music::covers::studio::sync(hwnd, app);
             let readiness_changed = workspace::readiness::sync(hwnd, app);
             let target_changed = workspace::target::sync(hwnd, app, msg, wp);
-            octave_changed || cover_changed || readiness_changed || target_changed
+            let wave_changed = workspace::wave::sync(hwnd, app);
+            octave_changed || cover_changed || readiness_changed || target_changed || wave_changed
         };
         accessible_frame = Some(if metadata_changed {
             accessibility::capture_after_mutation(hwnd, app)

@@ -219,7 +219,28 @@ impl Mailbox {
     }
 }
 
+/// Immutable playback source for explicit offline visual analysis. Shares
+/// the very same source/bank allocation with the audio worker.
+#[cfg(windows)]
+#[derive(Clone)]
+pub(crate) struct WaveSource {
+    song: Arc<Song>,
+    bank: Arc<Bank>,
+    options: pianino_preview::waveform::Options,
+}
+
+#[cfg(windows)]
+impl WaveSource {
+    pub(crate) fn measure(&self, cancel: &AtomicBool) -> Result<pianino_preview::waveform::Envelope, String> {
+        pianino_preview::waveform::measure(&self.song, &self.bank, self.options, cancel)
+    }
+}
+
 pub struct Player {
+    #[cfg(windows)]
+    waveform_song: Arc<Song>,
+    #[cfg(windows)]
+    waveform_bank: Arc<Bank>,
     pub audition_output: Option<Route>,
     #[cfg(windows)]
     midi_output: Option<MidiTarget>,
@@ -259,6 +280,11 @@ impl Player {
         {
             return Err("Размер партии не совпадает с MIDI".into());
         }
+        let song = Arc::new(song);
+        #[cfg(windows)]
+        let waveform_song = song.clone();
+        #[cfg(windows)]
+        let waveform_bank = bank.clone();
         let mailbox = Arc::new(Mailbox::default());
         let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());
@@ -392,6 +418,10 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            #[cfg(windows)]
+            waveform_song,
+            #[cfg(windows)]
+            waveform_bank,
             audition_output: None,
             #[cfg(windows)]
             midi_output: None,
@@ -602,6 +632,44 @@ impl Player {
         }
         self.sound.bank = selection;
         Ok(())
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn waveform_available(&self) -> bool {
+        self.can_seek() && !self.rehearse && self.midi_output.is_none()
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn waveform_source(&self) -> Option<WaveSource> {
+        self.waveform_available().then(|| WaveSource {
+            song: self.waveform_song.clone(),
+            bank: self.waveform_bank.clone(),
+            options: pianino_preview::waveform::Options {
+                tone: self.sound.tone,
+                bank: self.sound.bank,
+                gain: self.sound.gain,
+                duration: self.duration,
+            },
+        })
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn waveform_matches(&self, source: &WaveSource) -> bool {
+        self.assigned.is_none()
+            && !self.manual
+            && !self.queue
+            && !self.rehearse
+            && self.range.is_none()
+            && self.sound.anchor == 0
+            && self.speed == 100
+            && self.audition_output.is_none()
+            && self.midi_output.is_none()
+            && Arc::ptr_eq(&self.waveform_song, &source.song)
+            && Arc::ptr_eq(&self.waveform_bank, &source.bank)
+            && self.sound.tone == source.options.tone
+            && self.sound.bank == source.options.bank
+            && self.sound.gain.to_bits() == source.options.gain.to_bits()
+            && self.duration == source.options.duration
     }
 
     pub fn bank_selection(&self) -> BankSelection {

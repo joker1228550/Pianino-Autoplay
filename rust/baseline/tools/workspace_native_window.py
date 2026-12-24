@@ -309,6 +309,20 @@ class Proof(NativeProof):
             "Без переноса" in n.get("studio.compact.song.1", {}).get("help", ""))
         require(self.metric(286) == 0, "metadata scan opened a library song")
         self.capture("workspace-studio-1440.png")
+        self.invoke("studio.keys")
+        self.snapshot("actual keyboard view", lambda n: self.metric(1053) == 1 and
+            "включены" in n["studio.keys"]["help"])
+        self.capture("workspace-studio-keys.png")
+        self.invoke("studio.wave")
+        self.snapshot("measured PCM of current player", lambda n:
+            self.metric(1053) == 2 and 1 <= self.metric(1054) <= 512 and
+            self.metric(1055) > 0 and self.metric(1056) > 0 and
+            "PCM" in n["studio.wave.result"]["help"])
+        self.capture("workspace-studio-wave.png")
+        require(self.metric(286) == 0, "waveform changed selected source")
+        self.invoke("studio.wave")
+        self.snapshot("wave view closes without replacing composition", lambda n:
+            self.metric(1053) == 0 and "studio.wave.result" not in n)
         self.client.call("focus direct Notes", "focus", id="studio.source")
         self.snapshot("focus on direct score toolbar", lambda n:
             n.get("studio.source", {}).get("focused"))

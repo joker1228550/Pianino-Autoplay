@@ -297,6 +297,16 @@ impl Builder<'_> {
                 self.add(n, Some(Command::Entry(key)));
             }
         }
+        if self.layout.score_bar(self.app) && self.app.workspace_wave.wave() {
+            let mut n = Node::new(
+                "studio.wave.result",
+                "Измеренная PCM-волна",
+                Role::Text,
+                self.layout.accessible_status(self.app),
+            );
+            n.help = self.app.workspace_wave.status().into();
+            self.add(n, None);
+        }
         if !self.layout.score_bar(self.app) && game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",

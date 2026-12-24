@@ -6,6 +6,7 @@ pub(crate) mod import_page;
 pub(crate) mod readiness;
 pub(crate) mod score;
 pub(crate) mod target;
+pub(crate) mod wave;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;

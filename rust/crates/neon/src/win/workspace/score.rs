@@ -7,6 +7,8 @@ const FOCUS_BASE: usize = 0x6800;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Action {
     Notes,
+    Keys,
+    Wave,
     Tracks,
     Roll,
     Save,
@@ -17,8 +19,10 @@ pub(crate) enum Action {
 }
 
 impl Action {
-    pub(crate) const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 10] = [
         Self::Notes,
+        Self::Keys,
+        Self::Wave,
         Self::Tracks,
         Self::Roll,
         Self::Save,
@@ -31,6 +35,8 @@ impl Action {
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Notes => "studio.source",
+            Self::Keys => "studio.keys",
+            Self::Wave => "studio.wave",
             Self::Tracks => "studio.tracks",
             Self::Roll => "studio.editor",
             Self::Save => "studio.save",
@@ -44,6 +50,8 @@ impl Action {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Notes => "Ноты",
+            Self::Keys => "Клавиши",
+            Self::Wave => "Волна",
             Self::Tracks => "Дорожки",
             Self::Roll => "Редактор",
             Self::Save => "Сохранить",
@@ -54,12 +62,25 @@ impl Action {
         }
     }
 
+    pub(crate) fn compact_label(self) -> &'static str {
+        match self {
+            Self::Save => "Сохран.",
+            Self::Roll => "Редакт.",
+            _ => self.label(),
+        }
+    }
+
     pub(crate) fn help(self, app: &App) -> &'static str {
         if !available(app) {
             return "Завершите текущую операцию или остановите воспроизведение.";
         }
         match self {
             Self::Notes => "Разбор нот текущей партии",
+            Self::Keys if app.workspace_wave.keys() => "Подписи клавиш включены; нажмите для обычной партитуры",
+            Self::Keys => "Показать соответствия нот и клавиш текущей раскладки",
+            Self::Wave if app.workspace_wave.wave() => "Вернуться к нотам; отменить незавершённый анализ",
+            Self::Wave if !app.player.waveform_available() => "Нужна обычная локальная партия, без внешнего MIDI-выхода",
+            Self::Wave => "Измерить реальную стерео PCM-волну текущего локального синтезатора, без воспроизведения",
             Self::Tracks if !app.book.has_tracks() => "Нет доступных MIDI-дорожек",
             Self::Tracks => "Дорожки, перенос октавы и неразрушающее микширование",
             Self::Roll => "Открыть пианоролл текущей ноты; применить или отменить правки",
@@ -108,6 +129,7 @@ pub(crate) fn enabled(app: &App, action: Action) -> bool {
     available(app)
         && match action {
             Action::Tracks => app.book.has_tracks(),
+            Action::Wave => app.workspace_wave.wave() || app.player.waveform_available(),
             Action::New => !app.book.dirty(),
             Action::Save => !app.book.saved || app.book.dirty(),
             Action::Adapt => game::entry_available(app),
@@ -127,6 +149,11 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
             source::handle(hwnd, app, 0x45);
             app.book.open
         }
+        Action::Keys => {
+            app.workspace_wave.toggle_keys(hwnd);
+            true
+        }
+        Action::Wave => wave::toggle(hwnd, app),
         Action::Tracks => {
             source::handle(hwnd, app, 0x45);
             source::handle(hwnd, app, crate::notes::tracks::OPEN);
