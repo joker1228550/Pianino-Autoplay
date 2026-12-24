@@ -1,0 +1,3 @@
+# T33/T34 borrowed semantic provider lookup
+
+Isolated candidate based on 3bd1f1a8ea31a425a17483537af2f30b8fca58b8. Existing native reference creation now takes a bounded borrowed descriptor under the owned scene and registry locks; an owned Ticket is allocated only for a newly materialized COM object. Root marshaling, fragment root, parent/sibling navigation, point and focus preserve original identity, current-source authority, no-target HRESULT, node ordering, and retained COM lifetime. Revocation rechecked. No host cache, event suppression, changed release or disconnect behavior. Independent old owned-ticket path retained under tests, 5 alternating 100k-query measurements on each OS. No actual speedup or leak fix claimed until evidence.

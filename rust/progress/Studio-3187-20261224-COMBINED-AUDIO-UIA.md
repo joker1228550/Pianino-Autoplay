@@ -1,0 +1,3 @@
+# Combined exact native audio identity, waveform and borrowed UIA
+
+Base be36c2246a4b4960b0825b548c361009bb20b999 (verified audio identity source integrated; integrated full checks running). Waveform candidate 405af19d has full Rust 6/6 and actual native Portable M0 verify SUCCESS (optional closure jobs skipped). Borrowed UIA candidate e713fed1 has 2/2 core, Clippy, 5 measured alternating pairs each OS, focused settings success; production-equivalent f192bde3 migration focused and independent readback success. Copy exact verified blobs only, no modified code or thresholds. Stage combined on separate branch so be36c224 integrated gates continue; test exact complete combined tree before promotion. No T34 resource fix claim, no physical acceptance or production release.
