@@ -922,6 +922,42 @@ fn invalid_merge_never_truncates_or_partially_applies_groups() {
 }
 
 #[test]
+fn saving_visible_order_is_atomic_and_preserves_legacy_unordered_constructor() {
+    let dir = temp("save-visible-order");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|n| track(&dir, n)).collect()).unwrap();
+    let unordered = lib.create_set("A", &[5, 2, 3]).unwrap();
+    assert_eq!(lib.ordered_ids(Some(unordered)), [2, 3, 5]);
+    let canonical = lib.create_set_from_visible("B", &[1, 2, 2, 3]).unwrap();
+    assert_eq!(lib.ordered_ids(Some(canonical)), [1, 2, 3]);
+    assert!(lib.index.orders.is_empty());
+    let old = fs::read(&lib.path).unwrap();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"other writer").unwrap();
+    assert!(lib.create_set_from_visible("C", &[5, 3, 2, 5]).is_err());
+    assert_eq!(fs::read(&lib.path).unwrap(), old);
+    assert_eq!(fs::read(&stage).unwrap(), b"other writer");
+    fs::remove_file(stage).unwrap();
+    assert!(lib.create_set_from_visible("C", &[5, 99]).is_err());
+    assert_eq!(fs::read(&lib.path).unwrap(), old);
+
+    let c = lib.create_set_from_visible("C", &[5, 3, 2, 5]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.ordered_ids(Some(c)), [5, 3, 2]);
+    assert_eq!(lib.ordered_ids(None), [1, 2, 3, 4, 5]);
+    assert_eq!(&fs::read(&lib.path).unwrap()[..8], ORDERED);
+    let saved = fs::read(&lib.path).unwrap();
+    lib.remove(&[3]).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.ordered_ids(Some(c)), [5, 2]);
+    lib.undo().unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), saved);
+    lib.delete_set(c).unwrap();
+    assert!(lib.index.orders.is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn manual_order_is_local_to_each_list_and_reverts_to_the_exact_legacy_schema() {
     let dir = temp("manual-order");
     let mut lib = Library::open(dir.clone()).unwrap();

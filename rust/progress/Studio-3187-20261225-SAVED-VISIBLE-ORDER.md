@@ -1,0 +1,3 @@
+# T15/T16 — persist the displayed repertoire order
+
+Base `29d72893ae495ac3b653235017b6ce4e14d543fd`, independent of the collection input/undo candidate. Source audit: the Save action passes visible_ids in display order, but create_set stores only sorted IDs; the displayed repertoire order is lost once sorting is turned off. Preserve first-occurrence visible order in the existing canonical orders map in the same durable transaction as membership. Ordinary create_set is unchanged, canonical order uses the old schema, blocked writes and invalid IDs do not publish. Added library restart/hidden-slot controls, filtered View proof and native UIA order assertion (native route must run on the composed candidate). No acceptance or release claimed; no signer or channel changes.

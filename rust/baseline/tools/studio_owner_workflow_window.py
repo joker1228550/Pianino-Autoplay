@@ -181,6 +181,11 @@ class Proof(NativeProof):
         elif self.route == "collections":
             self.invoke("studio.music")
             self.until("library", lambda rows: "library.action.sets" in rows)
+            self.invoke("library.sort", "alphabetical display before saving repertoire")
+            self.until("actual shown order", lambda rows:
+                       all(k in rows for k in ("library.song.41", "library.song.43", "library.song.42"))
+                       and rows["library.song.41"]["bounds"][1] < rows["library.song.43"]["bounds"][1]
+                       < rows["library.song.42"]["bounds"][1])
             self.invoke("library.action.sets")
             rows = self.until("empty collections", lambda rows: "library.set.create" in rows)
             require("library.song.41" not in rows and not rows["library.set.delete"]["enabled"],
@@ -221,6 +226,11 @@ class Proof(NativeProof):
                        and rows.get("library.set.row.1", {}).get("help")=="Выбранная подборка")
             self.invoke("library.set.open")
             self.until("first collection filter", lambda rows: self.metric(245) == 1 and "library.song.41" in rows)
+            self.invoke("library.sort", "disable alphabetical display in saved collection")
+            self.until("saved order without sorting", lambda rows:
+                       all(k in rows for k in ("library.song.41", "library.song.43", "library.song.42"))
+                       and rows["library.song.41"]["bounds"][1] < rows["library.song.43"]["bounds"][1]
+                       < rows["library.song.42"]["bounds"][1])
             self.call("mark exact song", "select", id="library.song.41")
             self.until("one marked", lambda rows: self.metric(193) == 1)
             self.invoke("library.action.sets")
