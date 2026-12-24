@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Actual shared-prediction split replay on fixed real development fragments.
 
-Use the exact prior MusicNet annotation and upstream metrics; no upstream
-re-inference. New native baseline must reproduce retained original MIDI.
+Use the exact prior MusicNet annotation and upstream metric receipts.
+The old shard archive omitted raw upstream notes; regenerate one pinned
+reference per case and independently compare its scores with the original.
+New native baseline must reproduce retained original MIDI.
 Score pitch/offset, GM, fixed-pair partition and unique coverage independently.
 """
 import argparse
@@ -11,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 
 import dettato_eval as ev
 import dettato_musicnet_expanded as expanded
@@ -69,7 +72,11 @@ def run(args):
     original, _=bounded_read(args.artifacts/"expanded-summary"/"expanded-summary.json")
     require(original["strict_parity_pass_count"]==26 and original["case_count"]==30,
             "Original strict cohort changed")
-    models=args.work/"models"
+    expanded.stage(args.work/"mirror",args.work/"stage",track)
+    stage=args.work/"stage"
+    staged,cases=expanded.check_stage(args.work/"mirror",stage,
+        args.artifacts/"expanded-frozen-cohort"/"expanded-stage.json")
+    models=stage/"models"
     models.mkdir()
     for name,revision,filename,size,checksum in ev.pinned_files():
         target=models/name
@@ -77,26 +84,43 @@ def run(args):
         ev.fetch_file("https://huggingface.co/kobimusic/"+name+"/resolve/"+revision+"/"+filename,
                       target/filename,size,checksum)
     pins=ev.verify_models(models)
-    expanded.stage(args.work/"mirror",args.work/"stage",track)
-    evidence=args.work/"stage"/"evidence"
-    cases,_=bounded_read(evidence/"corpus.json")
+    evidence=stage/"evidence"
     case=cases[CASES[track]]
     name=case["id"]
     prior=next(r for r in original["rows"] if r["id"]==name)
     require(case["source_sha256"]==prior["source_sha256"]
             and expanded.truth_hash(case["truth"])==prior["truth_sha256"],"Source binding changed")
     shard=args.artifacts/("expanded-"+track)
-    evaluation,_=bounded_read(shard/"long-evaluation.json")
+    evaluation,evaluation_hash=bounded_read(shard/"long-evaluation.json")
+    measurement,_=bounded_read(shard/"expanded-measurement.json")
     source_row=next(r for r in evaluation["results"] if r["case"]==name)
-    ref,_=bounded_read(shard/(name+".reference.json"))
-    require(ref["source_commit"]==ev.SOURCE and ref["input_sha256"]==case["source_sha256"]
-            and source_row["midi_sha256"]==prior["native_midi_sha256"],"Reference binding changed")
+    require(evaluation_hash==measurement["evaluation_sha256"]
+            and evaluation["model_lock_sha256"]==ev.LOCK
+            and evaluation["original_source_commit"]==ev.SOURCE
+            and source_row["source_sha256"]==case["source_sha256"]
+            and source_row["midi_sha256"]==prior["native_midi_sha256"],"Original receipt binding changed")
     old=shard/(name+".long.mid")
     require(ev.digest(old)==prior["native_midi_sha256"],"Retained actual MIDI changed")
     before=read_rows(old,case["seconds"])
     source=args.work/"stage"/"corpus"/case["file"]
     midi=evidence/"baseline.mid"
     env={k:v for k,v in os.environ.items() if not k.startswith("PIANINO_DETTATO_")}
+    env.update(PYTHONDONTWRITEBYTECODE="1",HF_HUB_OFFLINE="1",
+               OMP_NUM_THREADS="2",MKL_NUM_THREADS="2",OPENBLAS_NUM_THREADS="2")
+    ev.graph(stage,args.host)
+    reference_proc,_=ev.measured([sys.executable,Path(ev.__file__).resolve(),"reference-child",
+        "--work",stage,"--source",args.upstream,"--case",name],evidence,"reference-recreated",1200,env)
+    require(reference_proc["exit_code"]==0 and not reference_proc["timeout"]
+            and reference_proc["peak_rss_kib"]>0,"Pinned upstream reconstruction failed")
+    ref,ref_sha=bounded_read(evidence/(name+".reference.json"))
+    require(ref["source_commit"]==ev.SOURCE and ref["input_sha256"]==case["source_sha256"]
+            and ref["engine"]=="upstream-2.0.1" and ref["device"]=="cpu" and ref["threads"]==2,
+            "Recreated reference source binding changed")
+    exact_reference_metrics=all(expanded.canonical(a)==expanded.canonical(b) for a,b in (
+        (ev.annotation_comparison(case,ref["notes"]),prior["scores"]["reference_truth"]),
+        (ev.annotation_comparison(case,ref["notes"],True),prior["gm_annotation"]["upstream"]),
+        (ev.compare(ref["notes"],before),prior["scores"]["parity_pitch"]),
+        (ev.compare(ref["notes"],before,True),prior["scores"]["parity_program"])))
     env.update(PIANINO_DETTATO_CPU_LIMIT="4",PIANINO_DETTATO_PARTITION_REPLAY="1",
                PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY="1")
     proc,stdout=ev.measured([args.host,"--dettato-native-instrument-study",models,source,midi],
@@ -137,7 +161,10 @@ def run(args):
                 baseline_midi_sha256=ev.digest(midi),candidate_midi_sha256=ev.digest(out),
                 baseline_exact=baseline_exact,old_notes=len(before),process=proc,
                 split=split,metrics=metrics,original_strict_gate=prior["diagnostic_parity_pass"],
-                eligible_for_further_validation=baseline_exact and metrics["qualifies"],
+                reference_process=reference_proc,recreated_reference_sha256=ref_sha,
+                historical_reference_metrics_exact=exact_reference_metrics,
+                historical_raw_reference_available=False,
+                eligible_for_further_validation=baseline_exact and exact_reference_metrics and metrics["qualifies"],
                 full_T18_accepted=False,heldout_confirmed=False,production_default_changed=False)
     ev.write_json(args.work/"report.json",report)
     print(json.dumps(report,sort_keys=True))
@@ -146,10 +173,12 @@ def run(args):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--host",type=Path,required=True)
+    p.add_argument("--upstream",type=Path,required=True)
     p.add_argument("--artifacts",type=Path,required=True)
     p.add_argument("--work",type=Path,required=True)
     p.add_argument("--track",choices=CASES,required=True)
     a=p.parse_args()
     a.host=a.host.resolve()
+    a.upstream=a.upstream.resolve()
     a.work=a.work.resolve()
     run(a)
