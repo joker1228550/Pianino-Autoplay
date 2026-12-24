@@ -189,6 +189,7 @@ struct Runtime {
     events: Vec<Event>,
     focus: Option<Ticket>,
     capture: CapturePolicy,
+    root_marshaled: bool,
 }
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
@@ -294,6 +295,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             events: vec![],
             focus: None,
             capture: CapturePolicy::default(),
+            root_marshaled: false,
         });
     });
 }
@@ -501,6 +503,12 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     if p.is_null() {
         return Some(0);
     }
+    // Mark before marshaling, which may synchronously re-enter the owner.
+    RUNTIME.with(|slot| {
+        if let Some(r) = slot.borrow_mut().as_mut().filter(|r| Arc::ptr_eq(&r.bridge, &bridge)) {
+            r.root_marshaled = true;
+        }
+    });
     // SAFETY: a live IRawElementProviderSimple is retained over this marshaling
     // call. UIA takes its own reference; the registry retains the owner reference.
     let result = unsafe { ffi::UiaReturnRawElementProvider(hwnd, wp, lp, p) };
@@ -849,14 +857,22 @@ pub(super) fn release_window_map(hwnd: Handle) {
 }
 
 pub fn closing(hwnd: Handle) {
-    RUNTIME.with(|slot| {
+    let release = RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
             r.bridge.lock().close();
             r.pending.clear();
             r.events.clear();
             r.focus = None;
+            std::mem::take(&mut r.root_marshaled)
+        } else {
+            false
         }
     });
+    // WM_DESTROY is the HWND event-map retirement boundary. Release outside
+    // the RefCell borrow and after revoking all authority.
+    if release {
+        release_window_map(hwnd);
+    }
 }
 fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
@@ -984,10 +1000,10 @@ pub fn flush() {
         provider::release_interface(ptr);
     }
 }
-pub fn shutdown() {
+pub fn shutdown() -> bool {
     let owned = RUNTIME.with(|slot| slot.borrow_mut().take());
     let Some(mut r) = owned else {
-        return;
+        return false;
     };
     r.bridge.lock().close();
     r.pending.clear();
@@ -995,6 +1011,19 @@ pub fn shutdown() {
     r.retired.extend(r.objects.into_values());
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
+    true
+}
+
+/// Final process boundary only: all local windows, browser controllers and
+/// provider registries have been dropped. Never invoke this on a live page.
+pub(super) fn finish_shutdown() {
+    // SAFETY: the outer dispatch has unwound; the original STA still lives.
+    if unsafe { ffi::InSendMessageEx(std::ptr::null()) } == 0 {
+        let hr = unsafe { ffi::UiaDisconnectAllProviders() };
+        if hr < 0 {
+            eprintln!("UI Automation final disconnection failed: {hr:#x}");
+        }
+    }
 }
 
 #[cfg(test)]

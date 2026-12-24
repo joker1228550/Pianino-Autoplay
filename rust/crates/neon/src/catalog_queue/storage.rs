@@ -1,8 +1,9 @@
 use super::{Error, Kind, MAX_BYTES, Result, check};
+use crate::acapella::metadata_writer::{Fault, Layout, Writer, read_record};
 use pianino_midi::project_file::sha256;
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    fs::{self, OpenOptions},
+    io::Write,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
@@ -22,25 +23,21 @@ impl Fingerprint {
     }
 }
 
+fn storage_error(error: Fault) -> Error {
+    match error {
+        Fault::Busy | Fault::Full => Error::Busy,
+        Fault::Conflict => Error::Changed,
+        Fault::Unknown => Error::Invalid,
+        Fault::Io => Error::Io,
+    }
+}
+
 pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(m) => m,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(Error::Io),
-    };
-    if !metadata.is_file() || metadata.len() > MAX_BYTES as u64 {
+    let bytes = read_record(path, MAX_BYTES).map_err(storage_error)?;
+    if bytes.as_ref().is_some_and(|raw| raw.len() > MAX_BYTES) {
         return Err(Error::Invalid);
     }
-    let mut bytes = Vec::new();
-    File::open(path)
-        .map_err(|_| Error::Io)?
-        .take(MAX_BYTES as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Error::Io)?;
-    if bytes.len() > MAX_BYTES {
-        return Err(Error::Invalid);
-    }
-    Ok(Some(bytes))
+    Ok(bytes)
 }
 
 pub(super) struct Store {
@@ -86,11 +83,7 @@ impl Store {
             .with_file_name(format!("{}.queue-writing", self.kind.file_name()))
     }
     pub(super) fn available(&self) -> Result<()> {
-        match fs::symlink_metadata(self.stage_path()) {
-            Ok(_) => Err(Error::Busy),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(_) => Err(Error::Io),
-        }
+        Layout::CatalogQueue.check_stage(&self.path).map_err(storage_error)
     }
     pub(super) fn backup_exists(&self) -> Result<bool> {
         match fs::symlink_metadata(self.backup_path()) {
@@ -109,9 +102,8 @@ impl Store {
         self.commit_with_hook(bytes, expected, cancel, || Ok(()))
     }
 
-    // A fixed create-new staging name serializes cooperating writers. Recheck
-    // the exact source fingerprint immediately before rename, including when
-    // the original source was absent. Never truncate a primary or a .bak.
+    // One native lease covers both provider records. An old regular stage is
+    // never reclaimed; an owned crash stage is archived before a new write.
     pub(super) fn commit_with_hook(
         &self,
         bytes: &[u8],
@@ -127,36 +119,62 @@ impl Store {
         if self.read()?.as_deref().map(Fingerprint::of) != expected {
             return Err(Error::Changed);
         }
-        let parent = self.path.parent().ok_or(Error::Io)?;
-        fs::create_dir_all(parent).map_err(|_| Error::Io)?;
+        let path = std::path::absolute(&self.path).map_err(|_| Error::Io)?;
+        let mut writer =
+            Writer::begin_with(&path, MAX_BYTES, Layout::CatalogQueue).map_err(storage_error)?;
+        self.verify_peer()?;
+        let current = writer.current().map_err(storage_error)?;
+        if current.as_deref().map(Fingerprint::of) != expected {
+            return Err(Error::Changed);
+        }
+        let result = (|| {
+            check(cancel)?;
+            writer.prepare(current.as_deref()).map_err(storage_error)?;
+            writer.write_candidate(bytes).map_err(storage_error)?;
+            before_replace()?;
+            check(cancel)?;
+            self.verify_peer()?;
+            writer.commit_candidate(bytes, current.as_deref()).map_err(storage_error)?;
+            Ok(Fingerprint::of(bytes))
+        })();
+        if result.is_err() {
+            writer.discard_candidate(bytes);
+        }
+        result
+    }
+
+    /// The caller exclusively created this new destination directory.
+    /// Keep the existing copy format (no lease inside a detached copy), and
+    /// publish only through a no-replace hard link.
+    pub(super) fn commit_detached(
+        &self,
+        bytes: &[u8],
+        cancel: &AtomicBool,
+        verify_source: impl FnOnce() -> Result<()>,
+    ) -> Result<Fingerprint> {
+        check(cancel)?;
+        if bytes.len() > MAX_BYTES || self.read()?.is_some() {
+            return Err(Error::Invalid);
+        }
         let stage = self.stage_path();
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&stage)
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::AlreadyExists {
-                    Error::Busy
-                } else {
-                    Error::Io
-                }
-            })?;
+            .map_err(|_| Error::Io)?;
+        let result = file.write_all(bytes).and_then(|()| file.sync_all());
+        drop(file);
         let result = (|| {
+            result.map_err(|_| Error::Io)?;
+            verify_source()?;
             check(cancel)?;
-            file.write_all(bytes)
-                .and_then(|()| file.sync_all())
-                .map_err(|_| Error::Io)?;
-            drop(file);
-            before_replace()?;
-            check(cancel)?;
-            self.verify_peer()?;
-            if self.read()?.as_deref().map(Fingerprint::of) != expected {
+            if read(&stage)?.as_deref() != Some(bytes) || self.read()?.is_some() {
                 return Err(Error::Changed);
             }
-            fs::rename(&stage, &self.path).map_err(|_| Error::Io)?;
+            fs::hard_link(&stage, &self.path).map_err(|_| Error::Io)?;
             Ok(Fingerprint::of(bytes))
         })();
-        if result.is_err() {
+        if read(&stage).ok().flatten().as_deref() == Some(bytes) {
             let _ = fs::remove_file(stage);
         }
         result

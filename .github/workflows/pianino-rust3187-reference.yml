@@ -1041,6 +1041,9 @@ jobs:
   current-unsigned-update:
     needs: current-pin
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 12
     env:
       PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}

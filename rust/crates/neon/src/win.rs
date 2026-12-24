@@ -2199,7 +2199,7 @@ pub fn launch() -> Result<(), String> {
                 return;
             }
             self.cleaned = true;
-            accessibility::shutdown();
+            let had_accessibility = accessibility::shutdown();
             preparation_settings::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
@@ -2224,6 +2224,9 @@ pub fn launch() -> Result<(), String> {
                 // Device-worker teardown remains bounded by its own Drop;
                 // Setup separately waits for actual Studio/Job termination.
                 drop(app);
+            }
+            if had_accessibility {
+                accessibility::finish_shutdown();
             }
         }
     }
