@@ -4,6 +4,29 @@ use crate::win::workspace::{self, Page, StudioAction, Tone};
 use reflow::Rect;
 use workspace::score;
 
+/// Complete paint input for a rail layer; not a screenshot of the window.
+/// DPI and fractional scale must participate even at unchanged pixel sizes.
+#[derive(PartialEq, Eq)]
+pub(super) struct RailFrame {
+    geometry: (i32, i32, u32),
+    rows: Vec<(workspace::Entry, u8)>,
+}
+
+impl RailFrame {
+    pub(super) fn capture(layout: &Layout, app: &App) -> Self {
+        Self {
+            geometry: (layout.w, layout.h, layout.scale.to_bits()),
+            rows: workspace::entries(app)
+                .into_iter()
+                .map(|entry| {
+                    let hover = app.motion.rail_value(entry.page);
+                    (entry, hover)
+                })
+                .collect(),
+        }
+    }
+}
+
 impl Layout {
     pub(crate) fn score_bar(&self, app: &App) -> bool {
         self.modern() && self.h >= 620 && score::visible(app)
@@ -19,7 +42,12 @@ impl Layout {
         std::array::from_fn(|i| {
             (
                 score::Action::ALL[i],
-                Rect::new(48 + i as i32 * (width + gap), self.score_top() + 9, width, 34),
+                Rect::new(
+                    48 + i as i32 * (width + gap),
+                    self.score_top() + 9,
+                    width,
+                    34,
+                ),
             )
         })
     }
@@ -45,9 +73,8 @@ impl Layout {
     pub(crate) fn accessible_score_actions(
         &self,
     ) -> [(score::Action, crate::accessibility::Bounds); 8] {
-        self.score_actions().map(|(action, r)| {
-            (action, self.accessible_rect(r.x, r.y, r.width, r.height))
-        })
+        self.score_actions()
+            .map(|(action, r)| (action, self.accessible_rect(r.x, r.y, r.width, r.height)))
     }
 
     pub(crate) fn navigation_rect(&self, page: Page) -> Rect {
@@ -174,7 +201,7 @@ impl Canvas<'_> {
         }
     }
 
-    pub(super) fn workspace_navigation(&mut self, app: &App) {
+    pub(super) fn workspace_navigation(&mut self, frame: &RailFrame) {
         let w = self.layout.w;
         let h = self.layout.h;
         self.bar(0, 0, w + 1, h + 1, 0x0c1220);
@@ -193,11 +220,11 @@ impl Canvas<'_> {
         ] {
             self.label((14, page.y(compact) - 16, w - 28), name, 10, 600, MUTED, 0);
         }
-        for entry in workspace::entries(app) {
+        for (entry, hover) in &frame.rows {
             let r = self.layout.navigation_rect(entry.page);
             let y = r.y;
             let row = (r.x, r.y, r.width, r.height);
-            let hover = i32::from(app.motion.rail_value(entry.page));
+            let hover = i32::from(*hover);
             let color = match entry.tone {
                 Tone::Neutral => MUTED,
                 Tone::Active => CYAN,
@@ -416,6 +443,33 @@ fn icon_segments(page: Page) -> &'static [[f32; 4]] {
 mod tests {
     use super::*;
     #[test]
+    fn rail_key_changes_for_geometry_semantics_and_motion() {
+        let entry = workspace::Entry {
+            page: Page::Studio,
+            status: "Готово".into(),
+            tone: Tone::Neutral,
+            selected: true,
+            enabled: false,
+        };
+        let frame = |geometry, entry, hover| RailFrame {
+            geometry,
+            rows: vec![(entry, hover)],
+        };
+        let geometry = (188, 810, 1f32.to_bits());
+        let original = frame(geometry, entry.clone(), 0);
+        assert!(original == frame(geometry, entry.clone(), 0));
+        assert!(original != frame((188, 810, 1.25f32.to_bits()), entry.clone(), 0));
+        assert!(original != frame(geometry, entry.clone(), 50));
+        let mut changed = entry.clone();
+        changed.status = "Воспроизведение".into();
+        changed.tone = Tone::Active;
+        assert!(original != frame(geometry, changed, 0));
+        let mut changed = entry;
+        changed.enabled = true;
+        assert!(original != frame(geometry, changed, 0));
+    }
+
+    #[test]
     fn vector_icons_are_distinct_bounded_and_have_valid_coverage() {
         for (i, page) in Page::ALL.into_iter().enumerate() {
             let lines = icon_segments(page);
@@ -432,7 +486,13 @@ mod tests {
     }
     #[test]
     fn score_toolbar_is_disjoint_from_modes_at_supported_scales() {
-        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (2560, 1440)] {
+        for (w, h) in [
+            (850, 500),
+            (880, 520),
+            (1280, 720),
+            (1440, 810),
+            (2560, 1440),
+        ] {
             for dpi in [96, 120, 144, 192, 240] {
                 let l = Layout::workspace(w, h, dpi);
                 let actions = l.score_actions();
@@ -443,7 +503,11 @@ mod tests {
                         l.score_action_hit(l.px(r.x + r.width / 2), l.px(r.center_y())),
                         Some(*action)
                     );
-                    assert!(actions[i + 1..].iter().all(|(_, other)| r.right() <= other.x));
+                    assert!(
+                        actions[i + 1..]
+                            .iter()
+                            .all(|(_, other)| r.right() <= other.x)
+                    );
                 }
             }
         }

@@ -167,8 +167,9 @@ class Proof(NativeProof):
             n.get("workspace.vocal", {}).get("enabled") is False)
         target = source.with_suffix(".pianino")
         target.write_bytes(b"occupied project")
-        self.invoke("studio.save")
+        self.client.call("invoke occupied direct save", "invoke", id="studio.save", allow_error=True)
         self.snapshot("occupied project refuses direct save", lambda n:
+            "уже существует" in n.get("screen.status", {}).get("name", "") and
             n.get("studio.save", {}).get("enabled") and
             n.get("workspace.vocal", {}).get("enabled") is False)
         require(target.read_bytes() == b"occupied project", "direct save overwrote another project")
@@ -280,7 +281,10 @@ class Proof(NativeProof):
             n.get("roll.surface", {}).get("enabled") and "roll.cancel" in n)
         self.capture("workspace-direct-editor.png")
         self.invoke("roll.cancel")
+        self.snapshot("roll cancel returns to original note card", lambda n:
+            "roll.surface" not in n and self.metric(30) == 2)
         self.key(27)
+        self.wait(lambda: self.metric(30) == 1, "cancel untouched note draft")
         self.key(27)
         self.snapshot("editor cancel returns to same Studio", lambda n:
             n.get("studio.tracks", {}).get("enabled") and self.metric(286) == 0)

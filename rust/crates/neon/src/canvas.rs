@@ -528,6 +528,20 @@ impl Canvas<'_> {
 pub struct Cache(std::cell::RefCell<Option<Surface>>);
 
 impl Cache {
+    pub(crate) fn rail_metric(&self, key: usize) -> isize {
+        let Ok(cache) = self.0.try_borrow() else {
+            return -1;
+        };
+        let Some(rail) = cache.as_ref().and_then(|s| s.rail.as_ref()) else {
+            return -1;
+        };
+        match key {
+            1050 => rail.draws as isize,
+            1051 => rail.reuses as isize,
+            _ => -1,
+        }
+    }
+
     // A clipped PrintWindow result can be compared with the complete source
     // of the last successful BitBlt. Never draw a replacement on request.
     pub(crate) fn submitted(&self, layout: &Layout) -> Option<()> {
@@ -553,10 +567,18 @@ impl Cache {
     }
 }
 
+struct RailSurface {
+    bitmap: Dib,
+    frame: Option<workspace::RailFrame>,
+    draws: usize,
+    reuses: usize,
+}
+
 struct Surface {
     lights: neon::Lights,
     bitmap: Dib,
     composite: Option<Dib>,
+    rail: Option<RailSurface>,
     sidebar_px: i32,
     size: (i32, i32),
     letters: Letters,
@@ -580,6 +602,7 @@ impl Surface {
             lights: neon::Lights::default(),
             bitmap,
             composite: None,
+            rail: None,
             sidebar_px: 0,
             size,
             letters: Letters::default(),
@@ -614,6 +637,19 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
                     SetBkMode(composite.context(), 1);
                 }
                 surface.composite = Some(composite);
+                let rail = Dib::new([layout.sidebar_px, size.1]).ok()?;
+                // SAFETY: this is a private layer, never the submitted target.
+                unsafe {
+                    SelectObject(rail.context(), GetStockObject(8));
+                    SelectObject(rail.context(), GetStockObject(18));
+                    SetBkMode(rail.context(), 1);
+                }
+                surface.rail = Some(RailSurface {
+                    bitmap: rail,
+                    frame: None,
+                    draws: 0,
+                    reuses: 0,
+                });
             }
             Some(surface)
         });
@@ -637,32 +673,59 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     c.notification_bell(app);
     // The sidebar and original workspace render at native pixel density.
     // The complete composite is also the exact submitted frame for readback.
-    let source = if let Some(composite) = &mut surface.composite {
-        let rail = layout.sidebar_layout();
-        let mut sidebar = Canvas {
-            dc: composite.context(),
-            layout: &rail,
-            bitmap: composite,
-            letters: &mut surface.letters,
-            palette,
-        };
-        sidebar.workspace_navigation(app);
-        let dc = sidebar.dc;
-        // SAFETY: both memory DCs and their backing bitmaps are still owned.
+    let source = if let (Some(composite), Some(layer)) =
+        (&mut surface.composite, &mut surface.rail)
+    {
+        let mut rail = layout.sidebar_layout();
+        rail.width = layout.sidebar_px;
+        let frame = workspace::RailFrame::capture(&rail, app);
+        // A requested text-layout receipt records every draw, not only the
+        // changed layers. The normal renderer can retain the exact rail pixels.
+        let audit = app.ci
+            && layout.text_scope != 0
+            && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some();
+        if app.measure_rail_reference || audit || layer.frame.as_ref() != Some(&frame) {
+            let mut sidebar = Canvas {
+                dc: layer.bitmap.context(),
+                layout: &rail,
+                bitmap: &mut layer.bitmap,
+                letters: &mut surface.letters,
+                palette,
+            };
+            sidebar.workspace_navigation(&frame);
+            layer.frame = Some(frame);
+            layer.draws = layer.draws.saturating_add(1);
+        } else {
+            layer.reuses = layer.reuses.saturating_add(1);
+        }
+        let dc = composite.context();
+        // Always restore the rail from its private layer before adding the
+        // current focus rectangle; an old XOR outline cannot survive reuse.
+        // SAFETY: all three private memory DCs remain live for both copies.
         if unsafe {
             BitBlt(
                 dc,
-                layout.sidebar_px,
                 0,
-                size.0,
+                0,
+                layout.sidebar_px,
                 size.1,
-                surface.bitmap.context(),
+                layer.bitmap.context(),
                 0,
                 0,
                 0x00cc0020,
-            )
-        } == 0
-        {
+            ) == 0
+                || BitBlt(
+                    dc,
+                    layout.sidebar_px,
+                    0,
+                    size.0,
+                    size.1,
+                    surface.bitmap.context(),
+                    0,
+                    0,
+                    0x00cc0020,
+                ) == 0
+        } {
             *cache = None;
             return;
         }

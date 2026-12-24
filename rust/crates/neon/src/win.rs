@@ -247,6 +247,8 @@ pub struct App {
     pub duration: u64,
     pub ci: bool,
     pub measure_full_scan: bool,
+    pub(crate) measure_rail_reference: bool,
+    measure_workspace_render: bool,
     painted_text_bytes: usize,
     text_input_start: Option<std::time::Instant>,
     text_paint_ns: isize,
@@ -566,6 +568,10 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             text_input_start: None,
             text_paint_ns: 0,
             measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
+            measure_rail_reference: ci
+                && std::env::var_os("PIANINO_WORKSPACE_RAIL_REFERENCE").is_some(),
+            measure_workspace_render: ci
+                && std::env::var_os("PIANINO_WORKSPACE_RENDER_MEASURE").is_some(),
             polling: false,
             hover: None,
             motion: hover_motion,
@@ -1390,6 +1396,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),
             710..=725 => return Some(desktop_settings::metric(app, wp, lp)),
             970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
+            1050 | 1051 => return Some(app.cache.rail_metric(wp)),
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
@@ -2036,11 +2043,19 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
 // The CI runner's memory DC is not a reliable cross-process print target.
 // Allocate a separate DIB in the owning thread and dispatch the real
 // WM_PRINTCLIENT there. Export its destination, not the renderer's cache.
-fn ci_direct_client(hwnd: Handle) -> Option<()> {
+fn ci_direct_client(hwnd: Handle, repeats: usize) -> Option<()> {
     let enabled = APP.with(|slot| {
-        slot.try_borrow()
-            .ok()
-            .is_some_and(|a| a.as_ref().is_some_and(|app| app.ci))
+        slot.try_borrow().ok().is_some_and(|a| {
+            a.as_ref().is_some_and(|app| {
+                app.ci
+                    && (repeats == 1
+                        || (app.measure_workspace_render
+                            && workspace::enabled(hwnd)
+                            && (2..=16).contains(&repeats)
+                            && !app.state.busy()
+                            && !app.loading.active()))
+            })
+        })
     });
     if !enabled {
         return None;
@@ -2055,8 +2070,10 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     target.pixels_mut().fill(0x00ff00);
     // SAFETY: the target DC remains live on this thread through synchronous
     // dispatch. No APP borrow is held while the real handler runs.
-    unsafe {
-        SendMessageW(hwnd, 0x0318, target.context(), 4);
+    for _ in 0..repeats {
+        unsafe {
+            SendMessageW(hwnd, 0x0318, target.context(), 4);
+        }
     }
     let mut after = Rect::default();
     // SAFETY: as above. Reject a size transition during capture.
@@ -2085,8 +2102,8 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if let Some(result) = accessibility::get_object(hwnd, msg, wp, lp) {
         return result;
     }
-    if msg == 0x815a && wp == 0 && lp == 0 {
-        return isize::from(ci_direct_client(hwnd).is_some());
+    if msg == 0x815a && wp <= 16 && lp == 0 {
+        return isize::from(ci_direct_client(hwnd, wp.max(1)).is_some());
     }
     if matches!(msg, update_owner::METRIC | update_owner::CHANNEL_METRIC) {
         let ci = APP.with(|slot| {
