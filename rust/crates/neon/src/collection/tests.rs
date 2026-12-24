@@ -351,7 +351,9 @@ fn saved_visible_repertoire_uses_all_filtered_rows_not_only_marks() {
     let displayed = view.visible_ids(&lib);
     assert_eq!(displayed, [3, 1]);
     assert_eq!(view.ids(), [1]);
-    let saved = lib.create_set_from_visible("Репертуар", &displayed).unwrap();
+    let saved = lib
+        .create_set_from_visible("Репертуар", &displayed)
+        .unwrap();
 
     let lib = Library::open(dir.clone()).unwrap();
     let mut fresh = View {
