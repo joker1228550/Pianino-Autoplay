@@ -564,6 +564,8 @@ impl Builder<'_> {
                     crate::hud::AHEAD_UP => "ahead-up",
                     crate::hud::AUTO_SHOW => "auto-show",
                     crate::hud::ALL_KEYS => "all-keys",
+                    crate::hud::MONITOR => "monitor",
+                    crate::hud::RESET_POSITION => "reset-position",
                     _ => continue,
                 };
                 let mut n = Node::button(format!("hud.{id}"), name, bounds);
