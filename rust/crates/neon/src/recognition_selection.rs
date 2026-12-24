@@ -272,8 +272,8 @@ fn reader_view_cancellable(
         }
     };
     cancelled()?;
-    let layout = pianino_recognition::audio::selection_layout_reader(input, size, stop)
-        .map_err(|_| {
+    let layout =
+        pianino_recognition::audio::selection_layout_reader(input, size, stop).map_err(|_| {
             if stop.load(Ordering::Acquire) {
                 "Проверка исходной записи отменена."
             } else {
