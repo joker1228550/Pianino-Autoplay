@@ -887,6 +887,19 @@ class Proof(NativeProof):
         cover = self.snapshot("actual stored cover for the opened song", lambda n:
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-actual-cover")
+        require(self.metric(1059) == 0, "new source unexpectedly retained a PCM cache")
+        no_cache = self.metric(1057)
+        self.invoke("studio.play")
+        self.snapshot("uncached PCM cannot start a second worker during listening", lambda n:
+            self.metric(979) == 2 and self.metric(0) > 0 and
+            not n.get("studio.wave", {}).get("enabled") and
+            "первого измерения" in n["studio.wave"]["help"] and
+            n.get("studio.keys", {}).get("enabled") and self.metric(1057) == no_cache,
+            transport_phase=2)
+        self.invoke("studio.stop")
+        self.snapshot("first measurement becomes available after Stop", lambda n:
+            self.metric(979) == 4 and self.metric(0) == 0 and
+            n.get("studio.wave", {}).get("enabled") and self.metric(1057) == no_cache)
         self.invoke("studio.wave")
         self.snapshot("first library edition measures its own waveform", lambda n:
             self.metric(1053) == 2 and self.metric(1059) == 1 and

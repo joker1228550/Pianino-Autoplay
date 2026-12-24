@@ -125,7 +125,11 @@ impl Action {
     /// of authority when playback starts/stops or a presentation changes.
     pub(crate) fn identity(self, app: &App) -> &'static str {
         match self {
-            Self::Notes if listening_view(app) || app.workspace_wave.wave() || app.workspace_wave.keys() => {
+            Self::Notes
+                if listening_view(app)
+                    || app.workspace_wave.wave()
+                    || app.workspace_wave.keys() =>
+            {
                 "score-view-notes"
             }
             Self::Notes => "score-editor-notes",

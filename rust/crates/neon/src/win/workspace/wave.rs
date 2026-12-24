@@ -128,6 +128,7 @@ impl State {
 
 pub(super) fn toggle(hwnd: Handle, app: &mut App) -> bool {
     let cached = app.workspace_wave.cached_for(app);
+    let busy = app.state.busy() || notice_bridge::performing(app);
     let state = &mut app.workspace_wave;
     if state.wave() {
         state.show_notes(hwnd);
@@ -140,7 +141,7 @@ pub(super) fn toggle(hwnd: Handle, app: &mut App) -> bool {
     }
     // A fresh measurement competes with audio rendering. Even a command
     // already admitted by a caller must not submit work after Play wins.
-    if app.state.busy() || app.player.read().0.busy() || notice_bridge::performing(app) {
+    if busy {
         return false;
     }
     let Some(source) = app.player.waveform_source() else {
