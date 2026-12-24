@@ -3,7 +3,7 @@
 use std::{
     io::{Read, Seek, SeekFrom},
     ops::Range,
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 const BAD: &str = "Нужен корректный WAV PCM16/float32 с одним блоком звука.";
@@ -255,19 +255,53 @@ fn reader_view(
     size: u64,
     selection: Selection,
 ) -> Result<FileView, &'static str> {
-    let stop = AtomicBool::new(false);
+    reader_view_cancellable(input, size, selection, &AtomicBool::new(false))
+}
+
+fn reader_view_cancellable(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    selection: Selection,
+    stop: &AtomicBool,
+) -> Result<FileView, &'static str> {
+    let cancelled = || {
+        if stop.load(Ordering::Acquire) {
+            Err("Проверка исходной записи отменена.")
+        } else {
+            Ok(())
+        }
+    };
+    cancelled()?;
     let layout =
-        pianino_recognition::audio::selection_layout_reader(input, size, &stop).map_err(|_| BAD)?;
+        pianino_recognition::audio::selection_layout_reader(input, size, stop).map_err(|_| {
+            if stop.load(Ordering::Acquire) {
+                "Проверка исходной записи отменена."
+            } else {
+                BAD
+            }
+        })?;
+    cancelled()?;
     let mut format = [0u8; 40];
     let len = layout.format.len();
-    input
+    if input
         .seek(SeekFrom::Start(layout.format.start as u64))
-        .map_err(|_| BAD)?;
+        .map_err(|_| BAD)?
+        != layout.format.start as u64
+    {
+        return Err(BAD);
+    }
+    cancelled()?;
     input.read_exact(&mut format[..len]).map_err(|_| BAD)?;
+    cancelled()?;
     let view = layout_view(layout, &format[..len], selection)?;
-    input
+    if input
         .seek(SeekFrom::Start(view.data.start as u64))
-        .map_err(|_| BAD)?;
+        .map_err(|_| BAD)?
+        != view.data.start as u64
+    {
+        return Err(BAD);
+    }
+    cancelled()?;
     Ok(view)
 }
 
@@ -279,13 +313,24 @@ pub struct SelectedReader<'a, R> {
     source: &'a mut R,
     view: FileView,
     position: u64,
-    source_position: u64,
+    source_position: Option<u64>,
 }
 
 impl<'a, R: Read + Seek> SelectedReader<'a, R> {
     pub fn new(input: &'a mut R, size: u64, selection: Selection) -> Result<Self, &'static str> {
-        let view = reader_view(input, size, selection)?;
-        let source_position = view.data.start as u64;
+        Self::new_cancellable(input, size, selection, &AtomicBool::new(false))
+    }
+
+    /// Queue readback must stay cancellable even while scanning RIFF chunks,
+    /// before any canonical PCM or digest is exposed.
+    pub fn new_cancellable(
+        input: &'a mut R,
+        size: u64,
+        selection: Selection,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        let view = reader_view_cancellable(input, size, selection, stop)?;
+        let source_position = Some(view.data.start as u64);
         Ok(Self {
             source: input,
             view,
@@ -350,16 +395,25 @@ impl<R: Read + Seek> Read for SelectedReader<'_, R> {
             return Ok(count);
         }
         let offset = self.view.data.start as u64 + self.position - header;
-        if self.source_position != offset {
-            self.source_position = self.source.seek(SeekFrom::Start(offset))?;
+        if self.source_position != Some(offset) {
+            self.source_position = None;
+            if self.source.seek(SeekFrom::Start(offset))? != offset {
+                return Err(std::io::ErrorKind::InvalidData.into());
+            }
         }
+        // Read/Seek may fail after moving the physical cursor. Never reuse
+        // its cached position unless this exact read completed successfully.
+        self.source_position = None;
         let count = buf.len().min((limit - self.position) as usize);
         let got = self.source.read(&mut buf[..count])?;
         if got == 0 {
             return Err(std::io::ErrorKind::UnexpectedEof.into());
         }
+        if got > count {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
         self.position += got as u64;
-        self.source_position += got as u64;
+        self.source_position = Some(offset + got as u64);
         Ok(got)
     }
 }
@@ -561,6 +615,113 @@ mod tests {
                 assert!(selected.seek(SeekFrom::End(-(size as i64) - 1)).is_err());
             }
         }
+    }
+
+    #[test]
+    fn failed_physical_reads_and_seeks_never_shift_selected_pcm() {
+        use std::io::{self, Cursor, ErrorKind};
+
+        struct Faulty {
+            inner: Cursor<Vec<u8>>,
+            read_fault: bool,
+            seek_fault: bool,
+        }
+        impl Read for Faulty {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                if std::mem::take(&mut self.read_fault) {
+                    self.inner.seek(SeekFrom::Current(3))?;
+                    return Err(ErrorKind::Interrupted.into());
+                }
+                self.inner.read(out)
+            }
+        }
+        impl Seek for Faulty {
+            fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+                let at = self.inner.seek(position)?;
+                if std::mem::take(&mut self.seek_fault) {
+                    return self.inner.seek(SeekFrom::Start(at + 1));
+                }
+                Ok(at)
+            }
+        }
+        let bytes = wav(8000, &(0..8000).map(|i| i as i16).collect::<Vec<_>>());
+        let request = Selection {
+            start_us: 10001,
+            end_us: Some(85001),
+        };
+        let expected = prepare(&bytes, request).unwrap();
+        let size = bytes.len() as u64;
+        let mut input = Faulty {
+            inner: Cursor::new(bytes),
+            read_fault: false,
+            seek_fault: false,
+        };
+        let mut selected = SelectedReader::new(&mut input, size, request).unwrap();
+        let header = selected.view.header.len();
+        selected.seek(SeekFrom::Start(header as u64)).unwrap();
+        selected.source.read_fault = true;
+        let mut pcm = [0; 17];
+        // Read::read_exact retries Interrupted. The retry must re-seek
+        // to the same logical source byte, not the displaced cursor.
+        selected.read_exact(&mut pcm).unwrap();
+        assert_eq!(pcm, expected.bytes[header..header + pcm.len()]);
+        let at = header + 91;
+        selected.seek(SeekFrom::Start(at as u64)).unwrap();
+        selected.source.seek_fault = true;
+        assert_eq!(
+            selected.read(&mut pcm).unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+        assert_eq!(selected.stream_position().unwrap(), at as u64);
+        selected.read_exact(&mut pcm).unwrap();
+        assert_eq!(pcm, expected.bytes[at..at + pcm.len()]);
+        selected.seek(SeekFrom::Start(0)).unwrap();
+        let mut complete = Vec::new();
+        selected.read_to_end(&mut complete).unwrap();
+        assert_eq!(complete, expected.bytes);
+    }
+
+    #[test]
+    fn selected_geometry_observes_cancellation_during_riff_directory() {
+        use std::io::{self, Cursor};
+
+        struct CancelOnRead<'a> {
+            inner: Cursor<Vec<u8>>,
+            stop: &'a AtomicBool,
+            reads: usize,
+        }
+        impl Read for CancelOnRead<'_> {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                self.reads += 1;
+                self.stop.store(true, Ordering::Release);
+                self.inner.read(out)
+            }
+        }
+        impl Seek for CancelOnRead<'_> {
+            fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+                self.inner.seek(position)
+            }
+        }
+        let bytes = wav(8000, &[7; 8000]);
+        let size = bytes.len() as u64;
+        let request = Selection {
+            start_us: 0,
+            end_us: None,
+        };
+        let stop = AtomicBool::new(false);
+        let mut source = CancelOnRead {
+            inner: Cursor::new(bytes),
+            stop: &stop,
+            reads: 0,
+        };
+        assert!(matches!(
+            SelectedReader::new_cancellable(&mut source, size, request, &stop),
+            Err("Проверка исходной записи отменена.")
+        ));
+        assert!(source.reads > 0);
+        let reads = source.reads;
+        assert!(SelectedReader::new_cancellable(&mut source, size, request, &stop).is_err());
+        assert_eq!(source.reads, reads);
     }
 
     #[test]

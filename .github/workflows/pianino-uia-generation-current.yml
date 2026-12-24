@@ -47,6 +47,9 @@ jobs:
           cargo test --release --frozen -p pianino-neon --bin pianino-neon accessibility::tests -- --test-threads=1 | tee generation-core.log
           grep -F 'parent_generation_and_pattern_changes_revoke_descendants_only ... ok' generation-core.log
           grep -F 'indexed_navigation_matches_original_scan_after_reorder_and_close ... ok' generation-core.log
+          grep -F 'borrowed_provider_navigation_matches_owned_tickets_after_revocation ... ok' generation-core.log
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_borrowed_provider_navigation -- --ignored --nocapture 2>&1 | tee generation-borrowed.log
+          test "$(grep -cE '^PN_BORROWED_NAV_PAIR .*exact=true' generation-borrowed.log)" = 5
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_exact_indexed_navigation -- --ignored --nocapture 2>&1 | tee generation-nav.log
           grep -E '^PN_UIA_NAV_RESULT .*exact=true' generation-nav.log
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_owned_publication -- --ignored --nocapture 2>&1 | tee generation-publish.log
