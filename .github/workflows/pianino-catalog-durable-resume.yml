@@ -73,9 +73,8 @@ jobs:
           assert digest(prior[0]) == "d8d324acde4fdd7f42ded6419d362a7334bcff1cd7c8a937e4f24791f62c4b60"
           with zipfile.ZipFile(prior[0]) as z:
               assert z.testzip() is None
-              files = [n for n in z.namelist() if Path(n).name == "piano.bin"]
-              assert len(files) == 1
-              bank = z.read(files[0])
+              assert z.namelist().count("bank.bin") == 1
+              bank = z.read("bank.bin")
           assert sha256(bank).hexdigest() == pins["bank_sha256"] == "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
           (binary / "piano.bin").write_bytes(bank)
           print("EXACT_RETAINED_CATALOG_BINARY_AND_BANK_PASS", commit, exe)
