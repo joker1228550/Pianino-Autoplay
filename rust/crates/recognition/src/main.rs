@@ -409,6 +409,24 @@ fn dettato_task_mode(
         for variant in study.partition_replay {
             cancelled(stop)?;
             let midi = variant.song.midi()?.map(|m| m.transcription);
+            if variant.min_notes == 30
+                && std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1")
+            {
+                let baseline = result.song.midi()?.map(|m| m.transcription);
+                let guard = dettato::instrument_study::replay_guard::compare(
+                    &result.song,
+                    &variant.song,
+                    baseline.as_deref(),
+                    midi.as_deref(),
+                    stop,
+                )?;
+                eprintln!(
+                    r#"{{"tracklet_identity_guard":"v2","internal_exact":{},"serialized_exact":{},"accepted":{}}}"#,
+                    guard.internal_exact,
+                    guard.serialized_exact,
+                    guard.accepted()
+                );
+            }
             let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
             eprintln!(
                 r#"{{"partition_replay":"shared-predictions-v2","min_notes":{},"policy":"{}","notes":{},"midi_hex":"{hex}"}}"#,

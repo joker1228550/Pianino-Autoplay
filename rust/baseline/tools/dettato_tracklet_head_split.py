@@ -22,7 +22,7 @@ from dettato_partition_report import partition, unique_pairs
 
 # Two problem windows with recorded stage collapse and one fixed solo control.
 # This is development-only, not holdout or a model parameter search.
-CASES = {"1819": 2, "2303": 0, "2382": 1}
+CASES = {"1819": 2, "2382": 1, "2106": 2, "2416": 2, "2628": 1}
 require = ev.require
 
 
@@ -155,16 +155,30 @@ def run(args):
             and (r["after"]>r["before"])==(r["accepted"]>0) for r in split),
             "Incomplete or invalid candidate activation counters")
     metrics=compare(case,actual,after,ref["notes"])
-    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v1",track=track,case=name,
+    local=[r for r in diagnostics if r.get("tracklet_local_identity")=="v2"]
+    guards=[r for r in diagnostics if r.get("tracklet_identity_guard")=="v2"]
+    require(len(local)==len(split) and all(type(r["exact"]) is bool for r in local)
+            and len(guards)==1,"Missing exact identity guard evidence")
+    guard=guards[0]
+    require(all(type(guard[k]) is bool for k in ("internal_exact","serialized_exact","accepted"))
+            and guard["accepted"]==(guard["internal_exact"] and guard["serialized_exact"])
+            and guard["serialized_exact"]==metrics["identity_exact"],
+            "Rust and independent SMF identity checks disagree")
+    # Keep the raw proposal for diagnosis. Only a genuinely passing
+    # identity guard may produce a separately named admitted MIDI.
+    if guard["accepted"]:
+        (evidence/"identity-admitted.mid").write_bytes(out.read_bytes())
+    report=dict(schema="pianino.dettato.tracklet-head-split-replay.v2",track=track,case=name,
                 source_sha256=case["source_sha256"],host_sha256=ev.digest(args.host),
                 model_lock=ev.LOCK,original_midi_sha256=ev.digest(old),
                 baseline_midi_sha256=ev.digest(midi),candidate_midi_sha256=ev.digest(out),
                 baseline_exact=baseline_exact,old_notes=len(before),process=proc,
-                split=split,metrics=metrics,original_strict_gate=prior["diagnostic_parity_pass"],
+                split=split,metrics=metrics,identity_guard=guard,local_identity=local,
+                original_strict_gate=prior["diagnostic_parity_pass"],
                 reference_process=reference_proc,recreated_reference_sha256=ref_sha,
                 historical_reference_metrics_exact=exact_reference_metrics,
                 historical_raw_reference_available=False,
-                eligible_for_further_validation=baseline_exact and exact_reference_metrics and metrics["qualifies"] and metrics["changed"] and any(r["accepted"]>0 for r in split),
+                eligible_for_further_validation=baseline_exact and exact_reference_metrics and guard["accepted"] and metrics["qualifies"] and metrics["changed"] and any(r["accepted"]>0 for r in split),
                 full_T18_accepted=False,heldout_confirmed=False,production_default_changed=False)
     ev.write_json(args.work/"report.json",report)
     print(json.dumps(report,sort_keys=True))

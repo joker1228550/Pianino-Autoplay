@@ -159,6 +159,12 @@ impl FragmentObservation {
     }
 }
 
+/// Only labels may change in a partition-only experiment. Compare both
+/// exact internal notes and the real SMF readback, not just note counts.
+/// Keeping the two observations separate locates a possible timing change
+/// before serialization versus inside the MIDI route/overlap semantics.
+pub mod replay_guard;
+
 pub(super) struct ReplayContext {
     chunk: Chunk,
     variants: [Vec<Track>; REPLAY_MIN_NOTES.len()],
@@ -214,6 +220,13 @@ impl StudyCapture {
                             notes: track.notes.clone(),
                         });
                     }
+                }
+                if std::env::var("PIANINO_DETTATO_TRACKLET_HEAD_REPLAY").as_deref() == Ok("1") {
+                    let exact = replay_guard::local_exact(baseline, &variants[variants.len() - 1], stop)?;
+                    eprintln!(
+                        r#"{{"tracklet_local_identity":"v2","core_start":{},"core_end":{},"exact":{}}}"#,
+                        chunk.core.start, chunk.core.end, exact
+                    );
                 }
                 contexts.push(ReplayContext {
                     chunk: geometry(),
