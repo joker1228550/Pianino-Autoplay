@@ -706,8 +706,9 @@ mod tests {
             for arm in [pair % 2, 1 - pair % 2] {
                 let begin = Instant::now();
                 for _ in 0..10 {
-                    let result = overlap_mode(n, black_box(&local), black_box(&old), &stop, arm == 1)
-                        .unwrap();
+                    let result =
+                        overlap_mode(n, black_box(&local), black_box(&old), &stop, arm == 1)
+                            .unwrap();
                     assert_eq!(result, oracle);
                 }
                 overlap_ns[arm] = begin.elapsed().as_nanos();

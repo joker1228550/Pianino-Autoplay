@@ -83,6 +83,9 @@ jobs:
           path: ${{ runner.temp }}/cluster-pairs.log
           retention-days: 7
   original-model:
+    # Original-weight jobs from 51555389794 already use these exact
+    # production bytes. Do not duplicate them for test-only rustfmt.
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
