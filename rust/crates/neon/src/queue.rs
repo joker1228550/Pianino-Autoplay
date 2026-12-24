@@ -15,7 +15,7 @@ use std::{
 mod tests;
 
 #[path = "queue/transaction.rs"]
-mod transaction;
+pub(crate) mod transaction;
 
 const LIMIT: usize = 10_000;
 const MAGIC: &[u8; 8] = b"PNQUEUE1";

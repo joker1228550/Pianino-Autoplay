@@ -76,7 +76,13 @@ pub(super) fn show(app: &mut App) -> Result<(), String> {
         preview,
         focus,
     });
-    p.notice(error.as_deref().unwrap_or(""), error.is_some());
+    p.notice(
+        error
+            .as_deref()
+            .or_else(|| store.interrupted_notice())
+            .unwrap_or(""),
+        error.is_some(),
+    );
     // Viewing or refreshing explicitly adopts this revision for subsequent writes.
     if app.history.session.is_some() {
         app.history.session = Some(Ok(store));
