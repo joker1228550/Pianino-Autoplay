@@ -1416,9 +1416,10 @@ impl Canvas<'_> {
                     CYAN,
                 );
             }
-            let progress = (u128::from(app.frame.min(report.frames))
-                * (w - 1).max(0) as u128
-                / u128::from(report.frames)) as i32;
+            let last = report.frames.saturating_sub(1);
+            let frame = app.scrub_frame.unwrap_or(app.frame).min(last);
+            let progress =
+                (u128::from(frame) * (w - 1).max(0) as u128 / u128::from(last.max(1))) as i32;
             self.bar(x + progress, y, (w - progress).clamp(1, 2), h, WHITE);
         } else {
             self.label(

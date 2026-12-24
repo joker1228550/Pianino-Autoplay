@@ -87,6 +87,8 @@ impl Summary {
         match self.mode {
             None => "Неизвестен",
             Some(mode) if (mode == Mode::Automatic) != automatic => "Выбрать",
+            Some(Mode::Chords) if !automatic && self.saved_profile => "По аккордам",
+            Some(_) if !automatic && self.saved_profile => "Непрерывно",
             Some(_) if self.saved_profile => "Сохранён",
             Some(_) => "По умолчанию",
         }
@@ -333,7 +335,7 @@ mod tests {
             binding: None,
             access: Access::default(),
         });
-        assert_eq!(saved.mode_label(false), "Сохранён");
+        assert_eq!(saved.mode_label(false), "По аккордам");
         assert_eq!(saved.chords_label(), "Сохранён");
         assert_eq!(plain.chords_label(), "Выбрать");
         assert_eq!(damaged.chords_label(), "Неизвестен");

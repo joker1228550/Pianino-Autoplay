@@ -169,7 +169,7 @@ impl StudioAction {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Автоматический",
-            Self::Assist => "Assist · локально",
+            Self::Assist => "Полуавто · Assist",
             Self::Manual => "Ручной",
             Self::Chords => "По аккордам",
             Self::Window => "Выбрать окно игры",

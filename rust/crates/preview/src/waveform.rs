@@ -35,7 +35,9 @@ impl Envelope {
         let end = (total * (index as u128 + 1)).div_ceil(width);
         let size = u128::from(self.frames_per_bin);
         let first = usize::try_from(start / size).ok()?;
-        let last = usize::try_from(end.div_ceil(size)).ok()?.min(self.bins.len());
+        let last = usize::try_from(end.div_ceil(size))
+            .ok()?
+            .min(self.bins.len());
         let mut peaks = self.bins.get(first..last)?.iter().copied();
         let initial = peaks.next()?;
         Some(peaks.fold(initial, |a, b| Peak {
@@ -146,7 +148,9 @@ mod tests {
             frames_per_bin: 3,
             bins: peaks.clone(),
         };
-        let expected = [peaks[0], peaks[0], peaks[0], peaks[1], peaks[1], peaks[1], peaks[2]];
+        let expected = [
+            peaks[0], peaks[0], peaks[0], peaks[1], peaks[1], peaks[1], peaks[2],
+        ];
         for (index, peak) in expected.into_iter().enumerate() {
             assert_eq!(report.column(index, 7), Some(peak));
         }
@@ -156,7 +160,14 @@ mod tests {
         assert_eq!(report.column(13, 14), Some(peaks[2]));
         assert_eq!(report.column(7, 7), None);
         assert_eq!(report.column(0, 0), None);
-        assert_eq!(Envelope { frames: 0, ..report }.column(0, 1), None);
+        assert_eq!(
+            Envelope {
+                frames: 0,
+                ..report
+            }
+            .column(0, 1),
+            None
+        );
     }
 
     #[test]

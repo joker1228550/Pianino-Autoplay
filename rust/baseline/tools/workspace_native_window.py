@@ -566,7 +566,8 @@ class Proof(NativeProof):
         self.invoke("workspace.chords")
         self.snapshot("direct game chord draft is distinct from local Assist", lambda n:
             "выбран" in n.get("p09.mode-chords", {}).get("name", "") and
-            "выбран" not in n["p09.mode-auto"]["name"] and self.game(139) == 0)
+            "выбран" not in n["p09.mode-auto"]["name"] and self.game(139) == 1 and
+            n.get("p09.save-profile", {}).get("enabled"))
         require(self.game(141) == 0 and self.game(153) == 0,
                 "chord route armed a game without confirmation")
         self.capture("workspace-direct-chords.png")
