@@ -820,8 +820,11 @@ def main():
                  "verifier", "fault-helper", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--application-pins", type=Path)
     args = parser.parse_args()
     proof.identity(args.commit, 40)
+    if args.application_pins is not None:
+        proof.configure_application_pins(args.application_pins, args.commit)
     proof.require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=proof.ROOT).decode().strip() == args.commit,
                   "native proof checkout differs from the requested source")
     for name in ("previous_full", "full", "update", "signatures", "helper", "ordinary_helper", "verifier", "fault_helper", "output"):

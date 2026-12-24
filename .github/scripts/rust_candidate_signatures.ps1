@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$Full,
     [Parameter(Mandatory)][string]$Update,
     [Parameter(Mandatory)][string]$OutputDir,
-    [Parameter(Mandatory)][string]$ProofCommit
+    [Parameter(Mandatory)][string]$ProofCommit,
+    [string]$ApplicationPins
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,7 +15,9 @@ if (Test-Path -LiteralPath $OutputDir) { throw 'Signature output must be a new d
 $signatureRoot = [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($OutputDir)).FullName
 $inputPath = Join-Path $signatureRoot 'rust-candidate-signature-inputs.json'
 $checker = Join-Path $PSScriptRoot 'rust_candidate_receipt.py'
-python -B $checker --signature-inputs --previous-full $PreviousFull --full $Full --update $Update --commit $ProofCommit --output $inputPath
+$pinArgs = @()
+if ($ApplicationPins) { $pinArgs = @('--application-pins', $ApplicationPins) }
+python -B $checker --signature-inputs --previous-full $PreviousFull --full $Full --update $Update --commit $ProofCommit --output $inputPath @pinArgs
 if ($LASTEXITCODE -ne 0) { throw 'Exact candidate/signature inputs rejected' }
 $inputsDoc = [IO.File]::ReadAllText($inputPath) | ConvertFrom-Json
 if ($inputsDoc.commit -cne $ProofCommit -or $inputsDoc.packets.Count -ne 22) {
