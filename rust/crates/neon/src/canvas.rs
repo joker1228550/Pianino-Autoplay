@@ -1505,17 +1505,18 @@ impl Canvas<'_> {
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
-            let enabled = !app.workspace_assist.modal() && match index {
-                0 => !app.state.busy() || app.state == Phase::Stopping,
-                1 => matches!(
-                    app.state,
-                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-                ),
-                _ => {
-                    app.state.busy() && app.state != Phase::Stopping
-                        || app.state == Phase::Ready && app.frame > 0
-                }
-            };
+            let enabled = !app.workspace_assist.modal()
+                && match index {
+                    0 => !app.state.busy() || app.state == Phase::Stopping,
+                    1 => matches!(
+                        app.state,
+                        Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+                    ),
+                    _ => {
+                        app.state.busy() && app.state != Phase::Stopping
+                            || app.state == Phase::Ready && app.frame > 0
+                    }
+                };
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;
             let words = match index {

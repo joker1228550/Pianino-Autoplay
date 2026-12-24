@@ -122,7 +122,8 @@ impl Builder<'_> {
         }
         node.enabled &= !self.app.loading.active();
         if let Some(command) = command {
-            if self.app.workspace_assist.modal() && !matches!(&command, Command::WorkspaceStudio(_)) {
+            if self.app.workspace_assist.modal() && !matches!(&command, Command::WorkspaceStudio(_))
+            {
                 node.enabled = false;
             }
             self.frame.commands.insert(node.id.clone(), command);
@@ -1228,6 +1229,9 @@ impl Builder<'_> {
             };
             let mut n = Node::button(id, name, bounds);
             n.focused = p.focus == key;
+            if let Some(item) = sc::SETTING_DESTINATIONS.iter().find(|item| item.control == key) {
+                n.help = item.description.into();
+            }
             if key == C::Undo {
                 n.enabled = p.can_undo();
             }
@@ -1258,7 +1262,11 @@ impl Builder<'_> {
             }
         }
         self.status(if p.notice.is_empty() {
-            "Назначения клавиш"
+            if self.layout.settings_cards(p) {
+                "Выберите раздел настройки"
+            } else {
+                "Назначения клавиш"
+            }
         } else {
             &p.notice
         });

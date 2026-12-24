@@ -578,8 +578,20 @@ class Proof(NativeProof):
             self.metric(710) == 0 and self.metric(711) == 0 and n.get("workspace.overlay", {}).get("enabled"))
         require(not profile.exists(), "cancelled HUD wrote settings")
         self.invoke("workspace.settings")
-        self.snapshot("settings opens visible appearance destination", lambda n:
-            n.get("controls.open-appearance", {}).get("enabled"))
+        destinations = ("appearance", "preparation", "midi-import", "keyboard-timing",
+                        "data", "playback", "updates", "diagnostics", "audio-diagnostics", "help")
+        for size in ((1440, 810), (880, 520)):
+            self.resize(*size)
+            settings = self.snapshot(f"all ten settings routes at {size}", lambda n:
+                all(n.get("controls.open-"+p, {}).get("enabled") and
+                    n["controls.open-"+p].get("help") for p in destinations))
+            for suffix in destinations:
+                ident = "controls.open-" + suffix
+                x, y, w, h = settings[ident]["bounds"]
+                result = self.client.call("settings hit "+ident, "point", x=x+w/2, y=y+h/2)
+                require(result["result"]["automation_id"] == ident, "wrong settings card hit: "+ident)
+            self.capture(f"workspace-settings-{size[0]}.png")
+        self.resize(1440, 810)
         self.invoke("controls.open-appearance")
         self.snapshot("native motion policy choices", lambda n:
             all("appearance.motion."+p in n for p in ("off", "minimal", "standard")))

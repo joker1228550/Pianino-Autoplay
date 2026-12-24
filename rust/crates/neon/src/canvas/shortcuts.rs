@@ -5,7 +5,31 @@ use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor, GROUPS};
 #[derive(Clone, Copy)]
 pub struct Area(pub C, pub i32, pub i32, pub i32, pub i32);
 
+fn setting_card_description(c: C) -> Option<&'static str> {
+    Some(match c {
+        C::OpenAppearance => "Масштаб текста и движение",
+        C::OpenPreparation => "Режим новой подготовки",
+        C::OpenMidiImport => "Октава следующего MIDI",
+        C::OpenKeyboardTiming => "Интервалы ввода",
+        C::OpenData => "Размер профиля и кэш",
+        C::OpenPlayback => "Повтор песни или фрагмента",
+        C::OpenUpdates => "Проверка новых версий",
+        C::OpenDiagnostics => "Локальный отчёт",
+        C::OpenAudioDiagnostics => "Проверка аудиовыхода",
+        C::OpenHelp => "Первый запуск и справка",
+        _ => return None,
+    })
+}
+
 impl Layout {
+    pub(crate) fn settings_cards(&self, p: &Editor) -> bool {
+        self.modern()
+            && self.h >= 620
+            && p.group == sc::DATA_GROUP
+            && p.focus != C::Find
+            && p.swap.is_none()
+    }
+
     pub fn shortcut_controls(&self, p: &Editor) -> Vec<Area> {
         let (w, h) = (self.w, self.h);
         let mut v = Vec::new();
@@ -41,7 +65,21 @@ impl Layout {
             v.push(Area(C::Cancel, w - 222, h - 63, 190, 40));
             return v;
         }
-        if p.group == sc::DATA_GROUP {
+        if self.settings_cards(p) {
+            let top = 118 + step + 8;
+            let gap = 8;
+            let width = (w - 319 - 12) / 2;
+            let height = ((h - 112 - top - 4 * gap) / 5).min(60);
+            for (i, item) in sc::SETTING_DESTINATIONS.iter().enumerate() {
+                v.push(Area(
+                    item.control,
+                    275 + (i % 2) as i32 * (width + 12),
+                    top + (i / 2) as i32 * (height + gap),
+                    width,
+                    height,
+                ));
+            }
+        } else if p.group == sc::DATA_GROUP {
             v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
             v.push(Area(C::OpenAppearance, 497, 118 + 2 * step, w - 541, 38));
             v.push(Area(C::OpenPlayback, 275, 118 + 3 * step, 280, 38));
@@ -57,8 +95,10 @@ impl Layout {
             v.push(Area(C::OpenMidiImport, 275, 118 + 5 * step, 280, 38));
             v.push(Area(C::OpenKeyboardTiming, 275, 118 + 6 * step, 280, 38));
         }
+        if !self.settings_cards(p) {
+            v.push(Area(C::OpenHelp, w - 140, 16, 108, 34));
+        }
         v.extend([
-            Area(C::OpenHelp, w - 140, 16, 108, 34),
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
             Area(C::Empty, 348, h - 63, 146, 40),
@@ -169,7 +209,15 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn shortcuts(&mut self, app: &App, p: &Editor) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((296, 32, 234), "Управление", 18, 700, WHITE, 0);
+        let cards = self.layout.settings_cards(p);
+        self.label(
+            (296, 32, 234),
+            if cards { "Настройки" } else { "Управление" },
+            18,
+            700,
+            WHITE,
+            0,
+        );
         self.label(
             (w - 320, 32, 160),
             &format!("Назначено {} / {}", p.draft.count(), sc::COUNT),
@@ -180,7 +228,14 @@ impl Canvas<'_> {
         );
         self.label((49, 90, 118), "Разделы ↕", 14, 700, MUTED, 0);
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
-        self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
+        self.label(
+            (275, 90, w - 680),
+            if cards { "Все настройки" } else { GROUPS[p.group] },
+            17,
+            700,
+            WHITE,
+            0,
+        );
         let searching = p.focus == C::Find;
         if p.swap.is_some() {
             self.label(
@@ -393,6 +448,16 @@ impl Canvas<'_> {
                     },
                     2,
                 );
+            } else if cards && let Some(description) = setting_card_description(c) {
+                self.label((x + 12, y + bh / 2 - 9, bw - 24), &title, 14, 700, ink, 0);
+                self.label(
+                    (x + 12, y + bh / 2 + 10, bw - 24),
+                    description,
+                    12,
+                    500,
+                    MUTED,
+                    0,
+                );
             } else {
                 self.label(
                     (x, y + bh / 2, bw),
@@ -430,7 +495,7 @@ impl Canvas<'_> {
                 0,
             );
         }
-        if p.group == sc::DATA_GROUP && !searching && p.swap.is_none() {
+        if p.group == sc::DATA_GROUP && !searching && p.swap.is_none() && !cards {
             self.label(
                 (275, 118 + step + 12, w - 319),
                 "Объём профиля и очистка выбранного кэша.",
@@ -450,6 +515,8 @@ impl Canvas<'_> {
             "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
         } else if p.listening.is_some() {
             "F1–F24, буквы, цифры или Ctrl с клавишей.  Del — убрать, Esc — отменить."
+        } else if p.draft == app.keys && cards {
+            "Выберите раздел настройки  ·  Tab — переход  ·  Esc — назад"
         } else if p.draft == app.keys {
             "Enter — назначить     ·     Del — убрать     ·     ← → разделы     ·     Esc — выйти"
         } else {
@@ -497,6 +564,55 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workspace_settings_cards_expose_every_real_destination_without_overlap() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1280, 720, 144),
+            (1440, 810, 96),
+            (1920, 1080, 192),
+            (2560, 1440, 192),
+        ] {
+            let layout = Layout::workspace(w, h, dpi);
+            let mut panel = Editor::new(sc::Bindings::default());
+            panel.select(sc::DATA_GROUP);
+            assert!(layout.settings_cards(&panel));
+            let areas = layout.shortcut_controls(&panel);
+            for item in sc::SETTING_DESTINATIONS {
+                assert!(setting_card_description(item.control).is_some());
+                assert_eq!(areas.iter().filter(|a| a.0 == item.control).count(), 1);
+            }
+            for (i, &Area(c, x, y, width, height)) in areas.iter().enumerate() {
+                if setting_card_description(c).is_none() {
+                    continue;
+                }
+                assert!(width >= 200 && height >= 40 && x >= 275);
+                assert!(y >= 170 && x + width <= layout.w - 32);
+                assert!(y + height <= layout.h - 112);
+                assert_eq!(
+                    layout.shortcut_hit(
+                        &panel,
+                        layout.px(x + width / 2),
+                        layout.px(y + height / 2)
+                    ),
+                    Some(c)
+                );
+                for (j, &Area(_, left, top, bw, bh)) in areas.iter().enumerate() {
+                    if i != j {
+                        assert!(
+                            x + width <= left
+                                || left + bw <= x
+                                || y + height <= top
+                                || top + bh <= y,
+                            "overlapping settings cards at {w}x{h}/{dpi}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn named_setting_search_has_one_visible_destination_without_hidden_binding_actions() {

@@ -366,10 +366,9 @@ pub(in crate::win) fn modal_route(
                 if !actions.is_empty() {
                     let backwards = wp == 0x25 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
                     let current = actions.iter().position(|a| app.focus == Some(a.focus()));
-                    let next = current.map_or(
-                        if backwards { actions.len() - 1 } else { 0 },
-                        |i| (i + if backwards { actions.len() - 1 } else { 1 }) % actions.len(),
-                    );
+                    let next = current.map_or(if backwards { actions.len() - 1 } else { 0 }, |i| {
+                        (i + if backwards { actions.len() - 1 } else { 1 }) % actions.len()
+                    });
                     accessibility::product_focus();
                     app.focus = Some(actions[next].focus());
                     invalidate(hwnd);

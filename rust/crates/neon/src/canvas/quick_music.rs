@@ -432,7 +432,11 @@ impl Canvas<'_> {
                 &song.title,
                 13,
                 if playing { 700 } else { 600 },
-                if app.workspace_assist.modal() { MUTED } else { WHITE },
+                if app.workspace_assist.modal() {
+                    MUTED
+                } else {
+                    WHITE
+                },
                 0,
             );
             if let Some(octave) = octave {
