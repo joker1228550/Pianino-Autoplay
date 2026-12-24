@@ -1345,7 +1345,10 @@ impl Canvas<'_> {
             if app.focus == Some(index) {
                 self.round(x - 2, y - 25, bw + 4, 50, 13, WHITE);
             } else if enabled {
-                let glow = if self.palette.decoration() && app.motion.animated() {
+                let glow = if self.palette.decoration()
+                    && app.motion.animated()
+                    && crate::win::music::quick::visible(app)
+                {
                     i32::from(app.motion.value(index))
                 } else if hot {
                     100

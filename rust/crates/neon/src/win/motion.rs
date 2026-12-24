@@ -103,7 +103,6 @@ impl Hover {
 fn allowed(ci: bool) -> bool {
     (!ci || std::env::var_os("PIANINO_TEST_MOTION").is_some())
         && pianino_neon::appearance::system::animations_enabled()
-        && pianino_neon::appearance::system::current().decoration()
 }
 
 fn change(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
@@ -121,7 +120,7 @@ fn change(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
 }
 
 pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i32, y: i32) {
-    if !app.motion.enabled {
+    if !app.motion.enabled || !pianino_neon::appearance::system::current().decoration() {
         return;
     }
     let target = music::quick::visible(app)
@@ -146,13 +145,21 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, layout: &canvas::Layout, x: i
 
 pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> bool {
     if msg == 0x113 && wp == TIMER {
-        if !app.motion.enabled || !music::quick::visible(app) {
+        if !app.motion.enabled
+            || !pianino_neon::appearance::system::current().decoration()
+            || !music::quick::visible(app)
+        {
             app.motion.reset(hwnd);
         } else if !app.motion.advance(Instant::now()) {
             app.motion.stop_timer(hwnd);
         }
         invalidate(hwnd);
         return true;
+    }
+    // Clear any completed or active transport highlight when another view
+    // owns the window. No old animation may reappear on returning to Studio.
+    if app.motion.target.is_some() && !music::quick::visible(app) {
+        app.motion.reset(hwnd);
     }
     if msg == 0x2a3 {
         app.motion.tracking = false;
