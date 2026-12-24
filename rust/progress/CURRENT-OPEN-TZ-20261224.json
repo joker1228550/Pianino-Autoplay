@@ -3857,12 +3857,6 @@
           "conclusion": "success"
         },
         {
-          "id": 51669913542,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51669913562,
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
@@ -3879,6 +3873,12 @@
           "name": "Pianino 3.18.7 Rust development checks",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51669913542,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "failure"
         }
       ]
     },
@@ -3904,18 +3904,6 @@
           "conclusion": "success"
         },
         {
-          "id": 51671304706,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51671304720,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51671304802,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -3926,6 +3914,18 @@
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51671304720,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51671304706,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "failure"
         }
       ]
     },
@@ -3933,16 +3933,28 @@
       "commit": "050b4c258ccdbf65e2332557fdd778839b68c4fc",
       "runs": [
         {
-          "id": 51673429003,
+          "id": 51673924709,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51673924714,
           "name": "Pianino exact owned UIA publication and rejected wake",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51673429072,
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "cancelled"
+        },
+        {
+          "id": 51673429003,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51671845536,
@@ -3957,12 +3969,6 @@
           "conclusion": null
         },
         {
-          "id": 51671845571,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51671845562,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -3973,6 +3979,12 @@
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51671845571,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "cancelled"
         }
       ]
     },
@@ -3982,8 +3994,8 @@
         {
           "id": 51673452955,
           "name": "Pianino T15/T17/T34 cached library authority digest timing",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         },
         {
           "id": 51671734678,
@@ -4072,6 +4084,179 @@
           "conclusion": null
         }
       ]
+    },
+    {
+      "commit": "812050898e7c794bee159c5df2c0cfa08c614d7a",
+      "runs": [
+        {
+          "id": 51674558269,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673460842,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673460836,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "0a1fc5e0af9cf89385bb5121effcad91164dbd32",
+      "runs": [
+        {
+          "id": 51674569695,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "4760a0aae8c640fe2e810131ecee7d17007fac6e",
+      "runs": [
+        {
+          "id": 51674461918,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51674462039,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673932487,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51673932391,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51673932351,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673932362,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51673932349,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "141cdf106f8edbbf6c5bbc377e987671f2569702",
+      "runs": [
+        {
+          "id": 51674638946,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51674638161,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51674638138,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674472577,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674472633,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51674472923,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674472787,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674472496,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "024bcdeaea13cf7360f66a5c988d7d7860182b43",
+      "runs": [
+        {
+          "id": 51674649313,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649296,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674649354,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649356,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649314,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "dbcc2046d9e62ae5c91df24d26ccaeeb274ae2d3",
+      "runs": []
     }
   ],
   "t18_maximum": {
@@ -6413,12 +6598,6 @@
           "conclusion": "success"
         },
         {
-          "id": 51669913542,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51669913562,
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
@@ -6435,6 +6614,12 @@
           "name": "Pianino 3.18.7 Rust development checks",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51669913542,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "failure"
         }
       ],
       "owner_acceptance": false,
@@ -6467,18 +6652,6 @@
           "conclusion": "success"
         },
         {
-          "id": 51671304706,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51671304720,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51671304802,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -6489,6 +6662,18 @@
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51671304720,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51671304706,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "failure"
         }
       ],
       "owner_acceptance": false,
@@ -6503,16 +6688,28 @@
       "scope": "Exact formatted selectors; native owner 3/3, owned UIA 3/3, migration success; full M0 and Rust Windows release-profile gate pending.",
       "runs": [
         {
-          "id": 51673429003,
+          "id": 51673924709,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51673924714,
           "name": "Pianino exact owned UIA publication and rejected wake",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51673429072,
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "cancelled"
+        },
+        {
+          "id": 51673429003,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51671845536,
@@ -6527,12 +6724,6 @@
           "conclusion": null
         },
         {
-          "id": 51671845571,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51671845562,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -6543,6 +6734,12 @@
           "name": "Pianino owner first-use native workflow",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51671845571,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "cancelled"
         }
       ],
       "owner_acceptance": false,
@@ -6559,8 +6756,8 @@
         {
           "id": 51673452955,
           "name": "Pianino T15/T17/T34 cached library authority digest timing",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         },
         {
           "id": 51671734678,
@@ -6682,6 +6879,221 @@
       "physical_sound": false,
       "release_accepted": false,
       "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "812050898e7c794bee159c5df2c0cfa08c614d7a",
+      "branch": "verification/library-semantic-digest-ab-cache-20261225-clean",
+      "scope": "Exact format correction; Linux cache mutation and paired timing pass; four Windows private-field compilation errors.",
+      "runs": [
+        {
+          "id": 51674558269,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673460842,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673460836,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "0a1fc5e0af9cf89385bb5121effcad91164dbd32",
+      "branch": "verification/library-semantic-digest-ab-cache-20261225-windows",
+      "scope": "Read-only accessors for both canvas cover/set views; Linux measured exact; Windows paired verification pending.",
+      "runs": [
+        {
+          "id": 51674569695,
+          "name": "Pianino T15/T17/T34 cached library authority digest timing",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "4760a0aae8c640fe2e810131ecee7d17007fac6e",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-target-picker",
+      "scope": "Modeless window selector, owned worker enumeration, exact HWND/TID/PID refresh, page-generation authority, fixture targets never grant capability; actual native 3/3.",
+      "runs": [
+        {
+          "id": 51674461918,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51674462039,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673932487,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51673932391,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51673932351,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51673932362,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51673932349,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "141cdf106f8edbbf6c5bbc377e987671f2569702",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-text-scale-fixture",
+      "scope": "Pin actual retained 125-percent native UIA/glyph bytes; update obsolete historical fixture reader tests, keep historical evidence; controls 10/10.",
+      "runs": [
+        {
+          "id": 51674638946,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 51674638161,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51674638138,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674472577,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674472633,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51674472923,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674472787,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674472496,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "024bcdeaea13cf7360f66a5c988d7d7860182b43",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-text-scale-fixture-clean",
+      "scope": "Latest cumulative target picker and exact current glyph reader candidate, exact CI rustfmt correction; format and current reader controls pass.",
+      "runs": [
+        {
+          "id": 51674649313,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649296,
+          "name": "Pianino exact retained text-scale reader regressions",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51674649354,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649356,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51674649314,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
+    },
+    {
+      "commit": "dbcc2046d9e62ae5c91df24d26ccaeeb274ae2d3",
+      "branch": "verification/dettato-frozen-transition-readback-20261225",
+      "scope": "Independent offline per-label transition readback from all five actual V3 archives; no new model inference or promotion.",
+      "runs": [],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; independent exact final integration not verified"
     }
   ],
   "blockers": [
@@ -6719,7 +7131,10 @@
     "Read exact fbb349f1 combined owner/UIA/Rust/M0/migration; correct observed failures before integrating. Verify full real native text scale and owner usability; never substitute fixture endpoints or simulated game/audio for physical approval.",
     "Retain cb34d36e warm-cache component results and exact invalidation proof; strict T34 50/1000 and real whole-process resources still open.",
     "Read 862326fb five real native V4 results and aggregate, preserve exact original baseline and event identity, reject regression; no production or held-out claim.",
-    "Fresh text-scale failure observed in 51669913542; retrieve its exact trace/artifact once available, diagnose actual failing assertion before modifying the current combined candidate. Do not treat previous partial glyph readback as pass."
+    "Fresh text-scale failure observed in 51669913542; retrieve its exact trace/artifact once available, diagnose actual failing assertion before modifying the current combined candidate. Do not treat previous partial glyph readback as pass.",
+    "Read exact 024bcdea M0, Rust, native three routes and UIA; require actual native 100/110/125% text-scale and final packaging, no stale historical fixture substitute.",
+    "Read exact 0a1fc5e0 Windows paired cache proof; integrate only after exact invalidation and full regression evidence. Warm digest component timing is not T34 resource closure.",
+    "T18: new evidence distinguishes upstream reference parity from annotated truth. Do not repeat V3; obtain per-note strong head vs ambiguous-remainder lineage before any new musical hypothesis or held-out validation."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -9178,7 +9593,7 @@
           "track": "2106",
           "changed_labels": 39,
           "eligible": false,
-          "reason": "annotation and partition regression"
+          "reason": "annotation improved; upstream parity and partition split nonregression failed"
         },
         {
           "track": "2303",
@@ -9305,32 +9720,32 @@
       "run": 51670027638,
       "scope": "10000 real collection entries, one and all marked, 7 alternating pairs, 128 iterations, full exact digest assertions; elapsed time only, not whole-app CPU or process memory",
       "measured": {
-        "pairs": 7,
-        "iterations_per_pair": 128,
-        "rows": 10000,
-        "all_exact": true,
+        "run": 51670027638,
         "jobs_success": 2,
-        "linux_ns": {
-          "one": [
-            38282910,
-            38822662
-          ],
-          "all": [
-            87519394,
-            79707472
-          ]
+        "median_ns_128_iterations": {
+          "linux": {
+            "one": [
+              38282910,
+              38822662
+            ],
+            "all": [
+              87519394,
+              79707472
+            ]
+          },
+          "windows": {
+            "one": [
+              45014800,
+              45265500
+            ],
+            "all": [
+              100855100,
+              91555500
+            ]
+          }
         },
-        "windows_ns": {
-          "one": [
-            45014800,
-            45265500
-          ],
-          "all": [
-            100855100,
-            91555500
-          ]
-        },
-        "scope": "streaming digest component only; one-mark slight latency regression, all-mark modest gain"
+        "all_exact": true,
+        "scope": "component elapsed time only; one-mark slightly slower, all-mark faster"
       }
     },
     "long_recognition_20261225_boundary": {
@@ -9524,6 +9939,165 @@
       "migration_run": 51673438183,
       "scope": "staged, exact combined validation pending",
       "release_accepted": false
+    },
+    "explicit_pickers_20261225": {
+      "commit": "050b4c258ccdbf65e2332557fdd778839b68c4fc",
+      "initial": "5db419dd234fbba8f1fbe9a33eaecde7db818d25",
+      "native_run": 51671845588,
+      "native_jobs_success": 3,
+      "uia_run": 51671845562,
+      "picker_artifact": {
+        "id": 17803940747,
+        "sha256": "baeb0de013c2c8cf09f2f040c33f71cdbd78b1ea509d810be47825c6b63c5938",
+        "independent_crc_and_transcript_hashes": true,
+        "commands": 61,
+        "screenshots": 4,
+        "clean_exits": 1,
+        "profile_checksum": true,
+        "fixture_endpoints": [
+          "ci-output-5",
+          "ci-output-0"
+        ],
+        "voice_scan": 59,
+        "stale_hresult": -2147220991
+      },
+      "physical_game": false,
+      "physical_sound": false,
+      "user_acceptance": false
+    },
+    "target_picker_20261225": {
+      "commit": "4760a0aae8c640fe2e810131ecee7d17007fac6e",
+      "native_run": 51673932362,
+      "native_jobs_success": 3,
+      "picker_artifact": {
+        "id": 17803917460,
+        "sha256": "100a98c9088cabfae90d75b20381219aaa2f2f8c9e52e2a79a082b858abc9b6d",
+        "independent_crc_and_all_response_file_hashes": true,
+        "commands": 78,
+        "screenshots": 5,
+        "clean_exits": 1,
+        "profile_checksum": true,
+        "voice_scan": 59,
+        "stale_refusals": 2,
+        "hresult": -2147220991
+      },
+      "scope": "Target enumeration on owned worker, exact real HWND/TID/PID recheck before selection; fixture rows are not capabilities and cannot select a real target. Old page cannot revive its authority after page return.",
+      "latest_formatted": "024bcdeaea13cf7360f66a5c988d7d7860182b43",
+      "physical_game": false,
+      "physical_sound": false,
+      "user_acceptance": false
+    },
+    "cached_authority_20261225": {
+      "commit": "0a1fc5e0af9cf89385bb5121effcad91164dbd32",
+      "initial": "a11814a9b7b0a7267d9e4642c9d0d2b485c7ff81",
+      "formatted": "812050898e7c794bee159c5df2c0cfa08c614d7a",
+      "first_run": 51673460836,
+      "windows_failure": "four E0616 field references in canvas/covers.rs and canvas/sets.rs, corrected with private read-only accessors",
+      "first_linux_median_ns_128_iterations": {
+        "one": [
+          51723977,
+          2514
+        ],
+        "all": [
+          108360764,
+          2845
+        ]
+      },
+      "corrected_run": 51674569695,
+      "corrected_linux_job": 159734891445,
+      "corrected_linux_success": true,
+      "corrected_linux_median_ns_128_iterations": {
+        "one": [
+          38901156,
+          1611
+        ],
+        "all": [
+          80084479,
+          2385
+        ]
+      },
+      "scope": "warm same-snapshot component only; no process CPU/handle/whole-app claim",
+      "windows_pending": true,
+      "full_T34_accepted": false
+    },
+    "text_scale_fixture_20261225": {
+      "commit": "141cdf106f8edbbf6c5bbc377e987671f2569702",
+      "prior_M0_failure": {
+        "run": 51669913542,
+        "job": 159719442549,
+        "reason": "Old reader regression fixture still expected historical old navigation. 9 test methods failed before native route; retained current 125% receipt pinned."
+      },
+      "new_fixture": "rust/fixtures/text-scale-studio-125-owner.json.gz.b64",
+      "archive": 17802216474,
+      "reply_sha256": "bab6fc29ce68c4a3b426e21334f2c149b74205db879c5a36b59b75c6e0af8561",
+      "layout_sha256": "d0b23937a4cb24de4a57395aeac750a1413ad9f8af8b11bb170dc19696be83c3",
+      "reader_runs": [
+        51674472923,
+        51674649296
+      ],
+      "reader_tests": 10,
+      "reader_tests_success": 10,
+      "actual_visible_actions": 17,
+      "full_native_scale_accepted": false
+    },
+    "tracklet_v3_transition_readback": {
+      "commit": "dbcc2046d9e62ae5c91df24d26ccaeeb274ae2d3",
+      "run": 51664317024,
+      "archives": 5,
+      "independent_mido_fifo_identity_verified": true,
+      "source": "Actual pinned archive bytes read locally, per changed note mutually unique pitch/onset reference <=50ms, not annotated truth",
+      "cases": [
+        {
+          "track": "1819",
+          "changed": 35,
+          "parity_gained": 15,
+          "parity_lost": 13,
+          "other_label": 7
+        },
+        {
+          "track": "2106",
+          "changed": 39,
+          "parity_gained": 12,
+          "parity_lost": 26,
+          "other_label": 1,
+          "annotation_onset": [
+            0.395,
+            0.495
+          ],
+          "annotation_offset": [
+            0.295,
+            0.38
+          ],
+          "split_pairs": [
+            174,
+            574
+          ]
+        },
+        {
+          "track": "2303",
+          "changed": 0
+        },
+        {
+          "track": "2382",
+          "changed": 61,
+          "parity_gained": 59,
+          "no_reference": 2,
+          "annotation_onset": [
+            0.5163551401869159,
+            0.514018691588785
+          ],
+          "split_pairs": [
+            2350,
+            2750
+          ]
+        },
+        {
+          "track": "2416",
+          "changed": 0
+        }
+      ],
+      "full_T18_accepted": false,
+      "production_default_changed": false
     }
   },
   "t34_b9_retained": {
