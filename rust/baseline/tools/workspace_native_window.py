@@ -129,6 +129,22 @@ class Proof(NativeProof):
         self.snapshot("1280 workspace reflow", lambda n: all("workspace."+p in n for p in PAGES+ACTIONS))
         self.capture("workspace-studio-1280.png")
         self.resize(1440, 810)
+        self.invoke("workspace.import")
+        self.snapshot("native import landing with actual routes", lambda n:
+            all("workspace.import."+name in n for name in
+                ("midi","files","folder","notes","new","settings","profile","back")) and
+            n["workspace.import.midi"]["enabled"] and
+            not n["workspace.import.profile"]["enabled"])
+        self.capture("workspace-import.png")
+        self.invoke("workspace.import.notes")
+        self.snapshot("import notes opens existing note catalog", lambda n:
+            not n["workspace.notes"]["enabled"] and n["workspace.import"]["enabled"])
+        self.invoke("workspace.import")
+        self.snapshot("return to native import landing", lambda n:
+            n.get("workspace.import.midi", {}).get("enabled"))
+        self.invoke("workspace.import.back")
+        self.snapshot("cancel import landing leaves ordinary composition unchanged", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
         self.invoke("workspace.midi")
         self.snapshot("MIDI catalog route", lambda n:
             not n["workspace.midi"]["enabled"] and n["workspace.notes"]["enabled"])

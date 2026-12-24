@@ -2,6 +2,7 @@
 //! The shell does not open an audio stream, inject game input or invent progress.
 use super::*;
 pub(crate) mod assist;
+pub(crate) mod import_page;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;
@@ -175,7 +176,7 @@ impl StudioAction {
 }
 
 pub(crate) fn studio_action_visible(app: &App) -> bool {
-    music::quick::visible(app) || assist::strip_visible(app)
+    app.workspace_import.is_none() && (music::quick::visible(app) || assist::strip_visible(app))
 }
 
 pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
@@ -292,7 +293,7 @@ fn current(app: &App) -> Page {
         }
     } else if app.music.is_some() || app.history.panel.is_some() {
         Page::Music
-    } else if app.import.is_some() {
+    } else if app.import.is_some() || app.workspace_import.is_some() {
         Page::Import
     } else if app.placement.editing() {
         Page::Overlay
@@ -587,11 +588,15 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
         return false;
     }
     accessibility::product_focus();
+    app.workspace_import = None;
     match page {
         Page::Studio => {}
         Page::Music => music::open(hwnd, app),
         Page::Midi | Page::Notes | Page::Help => return catalog_page(hwnd, app, page),
-        Page::Import => document::request(hwnd, app, None),
+        Page::Import => {
+            app.workspace_import = Some(import_page::Action::MidiFile);
+            app.hud_error = None;
+        }
         Page::Recognition => recognition::open(hwnd, app),
         Page::Preview => sound::open(hwnd, app),
         Page::Training => {
