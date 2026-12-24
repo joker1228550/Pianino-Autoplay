@@ -6,7 +6,7 @@ use crate::notes::{
     tracks::{ArrangementOctave, actual_octave},
     writing::Input,
 };
-use crate::queue_work::{Lane, Task};
+use pianino_neon::queue_work::{Lane, Task};
 
 const TIMER: usize = 0x4f4354;
 const BATCH: usize = 4;
@@ -74,8 +74,9 @@ impl Key {
             return Reading::Changed;
         }
         match loaded.input {
-            Input::Score(book) => actual_octave(&book.project)
-                .map_or(Reading::NotApplicable, Reading::Value),
+            Input::Score(book) => {
+                actual_octave(&book.project).map_or(Reading::NotApplicable, Reading::Value)
+            }
             Input::Draft(_) => Reading::NotApplicable,
         }
     }
@@ -127,7 +128,12 @@ impl State {
         }
     }
 
-    fn publish(&mut self, batch: Vec<Key>, values: Vec<Reading>, library: Option<&Library>) -> bool {
+    fn publish(
+        &mut self,
+        batch: Vec<Key>,
+        values: Vec<Reading>,
+        library: Option<&Library>,
+    ) -> bool {
         let mut changed = false;
         for (key, value) in batch.into_iter().zip(values) {
             if library
@@ -195,7 +201,10 @@ impl State {
 }
 
 pub(crate) fn saved(app: &App, song: &Song) -> Reading {
-    app.quick_music.octaves.cached(song).unwrap_or(Reading::Pending)
+    app.quick_music
+        .octaves
+        .cached(song)
+        .unwrap_or(Reading::Pending)
 }
 
 pub(crate) fn badge(app: &App, song: &Song) -> Reading {
@@ -272,7 +281,8 @@ mod tests {
             }
         }
         let _cleanup = Cleanup(dir.clone());
-        let midi = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0";
+        let midi =
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0";
         let path = dir.join("test.mid");
         std::fs::write(&path, midi).unwrap();
         let cancel = AtomicBool::new(false);
@@ -283,13 +293,26 @@ mod tests {
             favorite: false,
             digest: sha256(midi),
         };
-        assert_eq!(Key::new(&song).read(&cancel), Reading::Value(ArrangementOctave::Uniform(0)));
-        let mut book = crate::notes::Book::read(&path, midi).unwrap();
-        let mut next = book.project.clone();
-        crate::midi_import_settings::Settings { automatic: false, octave: -1 }
-            .arrange(&mut next)
-            .unwrap();
-        book.publish_import(next);
+        assert_eq!(
+            Key::new(&song).read(&cancel),
+            Reading::Value(ArrangementOctave::Uniform(0))
+        );
+        let (snapshot, applied) = loading::selection::Request::File {
+            path: path.clone(),
+            library: false,
+        }
+        .read_with_import(
+            Ok(crate::midi_import_settings::Settings {
+                automatic: false,
+                octave: -1,
+            }),
+            &cancel,
+        )
+        .unwrap();
+        assert_eq!(applied.unwrap().octave, -1);
+        let Input::Score(mut book) = snapshot.loaded.input else {
+            panic!("lost imported score");
+        };
         book.save().unwrap();
         let saved_path = path.with_extension("pianino");
         let bytes = std::fs::read(&saved_path).unwrap();
@@ -299,7 +322,10 @@ mod tests {
             ..song.clone()
         };
         let key = Key::new(&saved);
-        assert_eq!(key.read(&cancel), Reading::Value(ArrangementOctave::Uniform(-1)));
+        assert_eq!(
+            key.read(&cancel),
+            Reading::Value(ArrangementOctave::Uniform(-1))
+        );
         assert!(!key.matches(&song));
         assert_eq!(std::fs::read(&path).unwrap(), midi);
         assert_eq!(std::fs::read(&saved.path).unwrap(), bytes);
