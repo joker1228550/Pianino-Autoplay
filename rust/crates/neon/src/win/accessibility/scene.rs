@@ -537,6 +537,8 @@ impl Builder<'_> {
                     }
                     .into();
                     n.identity = p.target_label();
+                } else if matches!(key, p09::VOCAL | p09::MONITOR | p09::REFRESH) {
+                    n.help = p.output_inventory_hint();
                 }
                 self.add(
                     n,

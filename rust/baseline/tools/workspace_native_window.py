@@ -503,7 +503,9 @@ class Proof(NativeProof):
         self.snapshot("direct output inventories existing endpoints without opening audio", lambda n:
             self.game(129) == 0 and self.game(140) == 0 and
             n.get("p09.vocal", {}).get("enabled") and
-            ("Выходов:" in n.get("screen.status", {}).get("name", "") or self.game(142) == 1))
+            (n["p09.vocal"]["help"].startswith("Выходов:") or
+             (n["p09.vocal"]["help"].startswith("Не удалось обновить список выходов:") and
+              self.game(142) == 1)))
         require(self.game(141) == 0 and self.game(146) == -1 and self.game(153) == 0,
                 "output inventory started audio or input")
         self.capture("workspace-direct-output.png")

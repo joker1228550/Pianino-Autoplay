@@ -225,8 +225,14 @@ mod tests {
     #[test]
     fn clipboard_score_links_only_use_existing_source_authority() {
         for (raw, source) in [
-            (" https://onlinesequencer.net/12345 ", SourceId::OnlineSequencer),
-            ("https://virtualpiano.net/music-sheet/hello/", SourceId::VirtualPiano),
+            (
+                " https://onlinesequencer.net/12345 ",
+                SourceId::OnlineSequencer,
+            ),
+            (
+                "https://virtualpiano.net/music-sheet/hello/",
+                SourceId::VirtualPiano,
+            ),
         ] {
             let (actual, url) = parse_link(raw).unwrap();
             assert_eq!(actual, source);

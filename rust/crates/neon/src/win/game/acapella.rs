@@ -376,6 +376,7 @@ pub struct Panel {
     saved_profile: Option<Profile>,
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
+    output_inventory_error: Option<String>,
     job: Option<Job>,
     scan_display: Option<ScanDisplay>,
     preview: Option<preview::Job>,
@@ -453,6 +454,7 @@ impl Panel {
             saved_profile,
             saved_binding,
             outputs: None,
+            output_inventory_error: None,
             job: None,
             scan_display: None,
             preview: None,
@@ -1047,6 +1049,19 @@ impl Panel {
         )
     }
 
+    pub fn output_inventory_hint(&self) -> String {
+        if let Some(error) = &self.output_inventory_error {
+            format!("Не удалось обновить список выходов: {error}")
+        } else if let Some(outputs) = &self.outputs {
+            format!(
+                "Выходов: {}. Выберите устройство и сохраните профиль.",
+                outputs.len()
+            )
+        } else {
+            "Список выходов ещё не обновлён.".into()
+        }
+    }
+
     pub fn endpoint_label(&self, id: Option<&str>, monitor: bool) -> String {
         let Some(id) = id else {
             return if monitor {
@@ -1422,20 +1437,23 @@ impl Panel {
                         .as_deref()
                         .is_some_and(|id| !available(id));
                 self.outputs = Some(outputs);
-                self.notice(
-                    if missing {
-                        format!(
-                            "Выходов: {count}. Сохранённое устройство недоступно. Выбор сохранён."
-                        )
-                    } else {
-                        format!("Выходов: {count}. Проверьте основной выход и отдельный монитор.")
-                    },
-                    missing,
-                );
+                self.output_inventory_error = None;
+                let message = if missing {
+                    format!("Выходов: {count}. Сохранённое устройство недоступно. Выбор сохранён.")
+                } else {
+                    format!("Выходов: {count}. Проверьте основной выход и отдельный монитор.")
+                };
+                self.notice(message.clone(), missing);
+                // Binding and recovery guidance is independent of enumeration.
+                // Keep both the actual result and any existing safety reason.
+                if self.status != message {
+                    self.status = format!("{message} {}", self.status);
+                }
             }
             Ok(ResultItem::Outputs(Err(error))) => {
                 self.outputs = None;
-                self.notice(error, true);
+                self.output_inventory_error = Some(error);
+                self.notice(self.output_inventory_hint(), true);
             }
             Err(error) => self.notice(error, true),
         }
@@ -1872,6 +1890,7 @@ impl Panel {
                 // Discard the previous inventory immediately. Failed or
                 // pending enumeration must not present stale devices as active.
                 self.outputs = None;
+                self.output_inventory_error = None;
                 self.worker(|_, _| {
                     Ok(ResultItem::Outputs(
                         pianino_output::wasapi::Wasapi::active_endpoints(),
