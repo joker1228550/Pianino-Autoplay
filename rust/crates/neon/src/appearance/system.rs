@@ -50,6 +50,14 @@ pub fn read() -> Observation {
     }
 }
 
+/// Read the current Windows reduced-motion preference without modifying it.
+pub fn animations_enabled() -> bool {
+    let mut enabled = 0i32;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes one BOOL into live storage.
+    let ok = unsafe { SystemParametersInfoW(0x1042, 0, (&raw mut enabled).cast(), 0) != 0 };
+    ok && enabled != 0
+}
+
 pub fn observe() -> Palette {
     let observation = read();
     Palette::observed(observation.high_contrast, observation.colors)

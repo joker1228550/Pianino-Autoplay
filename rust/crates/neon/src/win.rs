@@ -24,6 +24,7 @@ pub(crate) mod manual;
 mod midi_import_settings;
 mod modal_owner;
 mod model_manager;
+pub(crate) mod motion;
 pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
@@ -247,6 +248,7 @@ pub struct App {
     text_paint_ns: isize,
     polling: bool,
     pub hover: Option<usize>,
+    pub(crate) motion: motion::Hover,
     pub focus: Option<usize>,
     pub state: Phase,
     pub frame: u64,
@@ -557,6 +559,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
             polling: false,
             hover: None,
+            motion: motion::Hover::new(ci),
             focus: None,
             pressed: None,
             scrub_frame: None,
@@ -1205,6 +1208,9 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if motion::route(hwnd, app, msg, wp) {
+        return Some(0);
+    }
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -1260,6 +1266,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     let layout = app_layout(hwnd, app);
+    if msg == 0x200 {
+        let x = (lp as i16) as i32;
+        let y = ((lp >> 16) as i16) as i32;
+        motion::pointer(hwnd, app, &layout, x, y);
+    }
     if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
         return Some(0);
     }

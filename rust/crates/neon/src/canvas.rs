@@ -1342,22 +1342,27 @@ impl Canvas<'_> {
             } else {
                 Role::DisabledText
             };
-            if app.focus == Some(index) || hot {
-                self.round(
-                    x - 2,
-                    y - 25,
-                    bw + 4,
-                    50,
-                    13,
-                    if app.focus == Some(index) {
-                        WHITE
-                    } else {
-                        PURPLE
-                    },
-                );
+            if app.focus == Some(index) {
+                self.round(x - 2, y - 25, bw + 4, 50, 13, WHITE);
+            } else if enabled {
+                let glow = if self.palette.decoration() && app.motion.animated() {
+                    i32::from(app.motion.value(index))
+                } else if hot {
+                    100
+                } else {
+                    0
+                };
+                if glow > 0 {
+                    self.smooth_role_round(
+                        Role::Focus,
+                        (x - 2, y - 25, bw + 4, 50),
+                        13,
+                        mix(BG, PURPLE, glow, 100),
+                    );
+                }
             }
             if app.pressed == Some(index) && enabled {
-                self.round_as(
+                self.smooth_role_round(
                     if main { Role::Selection } else { Role::Button },
                     (x, y - 23, bw, 46),
                     11,
