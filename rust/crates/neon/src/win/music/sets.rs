@@ -66,7 +66,11 @@ impl Panel {
         let Some(picker) = &self.picker else {
             return false;
         };
-        if self.accessibility_writing() || self.busy() || self.composing {
+        if self.accessibility_writing()
+            || self.busy()
+            || self.composing
+            || !self.view.snapshot_current(&self.lib)
+        {
             return false;
         }
         if let Some(editing) = picker.editing {
@@ -105,6 +109,7 @@ impl Panel {
     /// invalidate its own Value provider.
     pub(super) fn set_stamp(&self, action: SetAction) -> Option<String> {
         let p = self.picker.as_ref()?;
+        let visible = self.view.visible_digest(&self.lib)?;
         let (path, library) = self.lib.view_stamp();
         let target = self.lib.sets().get(p.current).map(|s| s.id);
         let draft = (p.editing == Some(action)).then(|| {
@@ -118,7 +123,7 @@ impl Panel {
             library,
             self.view.set,
             self.view.selected_digest(),
-            self.view.visible_digest(&self.lib),
+            visible,
             target,
             p.editing,
             p.deleting,
