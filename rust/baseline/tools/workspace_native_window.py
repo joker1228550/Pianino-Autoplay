@@ -507,6 +507,23 @@ class Proof(NativeProof):
         self.invoke("workspace.studio")
         self.snapshot("return from keyboard navigation", lambda n:
             n.get("workspace.vocal", {}).get("enabled"))
+        # No UIA SetFocus or hidden shortcut is required to enter the rail.
+        self.key(9)
+        self.snapshot("plain Tab enters ordinary Studio navigation", lambda n:
+            n.get("workspace.music", {}).get("focused"))
+        self.key(0x28)
+        self.snapshot("Down moves to next enabled sidebar destination", lambda n:
+            n.get("workspace.midi", {}).get("focused"))
+        self.key(0x26)
+        self.snapshot("Up returns to music without opening another page", lambda n:
+            n.get("workspace.music", {}).get("focused") and "studio.compact" in n)
+        self.capture("workspace-keyboard-navigation.png")
+        self.key(13)
+        self.snapshot("Enter opens the real Music section from plain Tab", lambda n:
+            not n["workspace.music"]["enabled"] and n["workspace.studio"]["enabled"])
+        self.invoke("workspace.studio")
+        self.snapshot("plain keyboard route retains current edition", lambda n:
+            n.get("workspace.vocal", {}).get("enabled") and self.metric(286) == 0)
         self.invoke("studio.compact.favorites")
         self.snapshot("empty real favorites filter", lambda n:
             n["studio.compact.favorites"]["help"] == "Активный фильтр" and
@@ -544,6 +561,16 @@ class Proof(NativeProof):
             all(n.get("workspace.preview."+p, {}).get("enabled") for p in
                 ("sound", "midi-input", "audio-diagnostics", "back")))
         self.capture("workspace-preview-hub.png")
+        self.key(9)
+        self.snapshot("plain Tab reaches the sidebar from a tool landing", lambda n:
+            n.get("workspace.studio", {}).get("focused") and
+            n.get("workspace.preview.manual", {}).get("enabled"))
+        self.key(13)
+        self.snapshot("keyboard returns from Preview without starting audio", lambda n:
+            n.get("workspace.vocal", {}).get("enabled") and self.metric(286) == 0)
+        self.invoke("workspace.preview")
+        self.snapshot("Preview retained after keyboard return", lambda n:
+            n.get("workspace.preview.sound", {}).get("enabled"))
         # Real landing controls share their displayed geometry with pointer
         # routing and use the same current player as Studio.
         controls = self.snapshot("hub exposes current transport", lambda n:

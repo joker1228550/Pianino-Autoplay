@@ -829,6 +829,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         .and_then(|t| t.history_focus.filter(|&key| key == return_review))
                 });
                 let at = focused.and_then(|v| slots.iter().position(|&x| x == v));
+                if workspace::shell_tab_available(app)
+                    && at.is_some_and(|i| if shift { i == 0 } else { i + 1 == slots.len() })
+                    && accessibility::focus_rail(hwnd, app, shift)
+                {
+                    return Some(0);
+                }
                 let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
                     (i + if shift { slots.len() - 1 } else { 1 }) % slots.len()
                 });

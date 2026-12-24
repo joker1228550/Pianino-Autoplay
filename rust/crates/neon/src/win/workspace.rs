@@ -513,6 +513,21 @@ fn listening_navigation(app: &App) -> bool {
         && (app.state.busy() || app.player.read().0.busy())
 }
 
+/// Plain Tab joins the persistent navigation only on the ordinary shell.
+/// Existing editor, catalog, physical input and modal routes keep their
+/// own focus traversal; Ctrl+Tab remains the explicit rail shortcut.
+pub(super) fn shell_tab_available(app: &App) -> bool {
+    shell_clear(app)
+        && !app.loading.active()
+        && !app.placement.editing()
+        && !app.workspace_assist.modal()
+        && !app.workspace_assist.visiting()
+        && app.audition.is_none()
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && (!notice_bridge::performing(app) || listening_navigation(app))
+}
+
 fn catalog_idle(app: &App) -> bool {
     app.catalog.as_ref().is_some_and(|p| {
         !p.transfer_target

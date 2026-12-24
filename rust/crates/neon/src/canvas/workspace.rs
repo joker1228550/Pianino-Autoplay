@@ -355,7 +355,7 @@ impl Canvas<'_> {
         }
         self.label(
             (14, h - 18, w - 28),
-            "Навигация · Ctrl+Tab",
+            "Tab · ↑↓ · Enter",
             10,
             600,
             MUTED,

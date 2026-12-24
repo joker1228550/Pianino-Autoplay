@@ -81,6 +81,12 @@ pub(super) fn route(
                 }
                 _ if !ctrl && wp == 9 => {
                     let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
+                    if workspace::shell_tab_available(app)
+                        && (shift && at == 0 || !shift && at == 6)
+                        && accessibility::focus_rail(hwnd, app, shift)
+                    {
+                        return true;
+                    }
                     app.focus = Some((at + if shift { 6 } else { 1 }) % 7);
                 }
                 _ if !ctrl && !shift && matches!(wp, 13 | 32) => {

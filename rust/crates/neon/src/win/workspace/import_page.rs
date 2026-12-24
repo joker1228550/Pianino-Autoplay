@@ -544,7 +544,7 @@ enum LandingFocus {
     Transport(usize),
 }
 
-fn step_focus(app: &mut App, focus: Action, backwards: bool) {
+fn step_focus(hwnd: Handle, app: &mut App, focus: Action, backwards: bool, tab: bool) {
     let mut slots: Vec<_> = focus
         .actions()
         .iter()
@@ -571,10 +571,15 @@ fn step_focus(app: &mut App, focus: Action, backwards: bool) {
     let current = app
         .focus
         .map_or(LandingFocus::Card(focus), LandingFocus::Transport);
-    let next = slots
-        .iter()
-        .position(|&slot| slot == current)
-        .map_or(if backwards { slots.len() - 1 } else { 0 }, |at| {
+    let at = slots.iter().position(|&slot| slot == current);
+    if tab
+        && super::shell_tab_available(app)
+        && at.is_some_and(|i| if backwards { i == 0 } else { i + 1 == slots.len() })
+        && accessibility::focus_rail(hwnd, app, backwards)
+    {
+        return;
+    }
+    let next = at.map_or(if backwards { slots.len() - 1 } else { 0 }, |at| {
             (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len()
         });
     match slots[next] {
@@ -746,7 +751,7 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
                 9 | 0x25..=0x28 => {
                     let back =
                         wp == 0x25 || wp == 0x26 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
-                    step_focus(app, focus, back);
+                    step_focus(hwnd, app, focus, back, wp == 9);
                 }
                 13 | 32 => {
                     if let Some(index) = app.focus {

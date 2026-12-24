@@ -751,7 +751,7 @@ pub fn focus_rect() -> Option<Rect> {
         })
     })
 }
-fn focus_rail(hwnd: Handle, app: &mut App, backward: bool) -> bool {
+pub(super) fn focus_rail(hwnd: Handle, app: &mut App, backward: bool) -> bool {
     if !workspace::enabled(hwnd) || client_layout(hwnd).sidebar_px() == 0 {
         return false;
     }
@@ -810,6 +810,33 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
         && unsafe { GetKeyState(17) < 0 && GetKeyState(18) >= 0 }
         && focus_rail(hwnd, app, unsafe { GetKeyState(16) < 0 })
     {
+        return Some(0);
+    }
+    if msg == 0x100
+        && wp == 9
+        && lp & (1 << 30) == 0
+        && unsafe { GetKeyState(17) >= 0 && GetKeyState(18) >= 0 }
+        && app.focus.is_none()
+        && focused_id().is_none()
+        && workspace::shell_tab_available(app)
+        && focus_rail(hwnd, app, unsafe { GetKeyState(16) < 0 })
+    {
+        return Some(0);
+    }
+    if msg == 0x100
+        && matches!(wp, 0x26 | 0x28 | 27)
+        && lp & (1 << 30) == 0
+        && unsafe { GetKeyState(17) >= 0 && GetKeyState(18) >= 0 }
+        && workspace::enabled(hwnd)
+        && focused_id().is_some_and(|id| workspace::Page::ALL.iter().any(|p| p.id() == id))
+    {
+        if wp == 27 {
+            product_focus();
+            app.focus = None;
+            invalidate(hwnd);
+        } else {
+            focus_rail(hwnd, app, wp == 0x26);
+        }
         return Some(0);
     }
     if msg == WAKE {

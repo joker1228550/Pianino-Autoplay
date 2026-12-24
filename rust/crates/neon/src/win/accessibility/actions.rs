@@ -728,7 +728,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
-        Command::Workspace(_) => {}
+        Command::Workspace(_) => {
+            // Rail focus is owned by the published UIA ticket. Clear the
+            // old product-local focus to avoid drawing a second target.
+            app.focus = None;
+        }
         Command::LandingNotice => {
             if !workspace::import_page::notifications_available(app) {
                 return ffi::NOT_ENABLED;
