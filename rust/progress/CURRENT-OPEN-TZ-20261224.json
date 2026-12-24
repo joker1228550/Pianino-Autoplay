@@ -2327,7 +2327,7 @@
       "run": 51532032165,
       "status": "first candidate Linux tests passed, format and unused import lint failed",
       "source_commit": "8f6e7f8380f074053fa3bead238654d62612801e",
-      "claim": "First candidate actual native Rust tests: Linux 458 lib + 812 main passed, Windows 515 lib + 1087 main passed, zero failures; 22/28 ignored respectively. Six killed-child history/Online Sequencer/Virtual Piano before/after commit boundaries, plus existing P09 killed-writer tests pass on both OS. Original format and Clippy unused-import failure corrected in c602e11a. Corrected workflow 51532764266 format and Linux core success; Windows native still in progress; no strict resource pass claimed."
+      "claim": "c602e11a: Linux format/core success; Windows 515 lib + 1087 main passed and Clippy success, native prefetch/navigation 11 observations, 3 frames, clean exit and native download 184 checks, 7 frames, 2 clean exits. Workflow failed on wrapper LASTEXITCODE after native script returned normally. Actual ZIP artifact 17746192807 SHA-256 75831f0320e04981d883a754c7901c441645d4eb61b19010ede74cabe3e93693 verified CRC and exact receipts. Exact binary b5951d553694b9c0293e440d35c17ddd9807da6d01fd825abd9a0f67522220af retained. Full P09 and strict T34 were skipped, resumed using retained executable, no compile. Original workflow now uses isolated child PowerShell and independent scoped readers."
     },
     {
       "area": "T34",
@@ -2352,6 +2352,13 @@
       "run": 51529635515,
       "status": "success",
       "claim": "native editor appearance and MIDI output focused proof on product_commit"
+    },
+    {
+      "area": "M0/T01/T05/T22/T35/T23",
+      "source_commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
+      "run": 51529635541,
+      "status": "verify, current-pin, current-lessons, current-unsigned-update, native update contract and bind succeeded",
+      "claim": "Actual current integrated Windows packaging and extracted native startup passed. 15 files; 128 exact stock files on ZIP and directory import; 4 ranked speeds; 100 starts and stops. Independent exact Portable pin verified. Same-run unsigned Full/Update produced. No production authorization or physical acceptance."
     }
   ],
   "active_runs": [
@@ -2369,12 +2376,6 @@
           "name": "Pianino draft archives and independent profile focused Windows proof",
           "status": "completed",
           "conclusion": "success"
-        },
-        {
-          "id": 51529635541,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
         },
         {
           "id": 51529635494,
@@ -2435,6 +2436,12 @@
           "name": "Pianino 3.18.7 Rust development checks",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51529635541,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     },
@@ -2446,6 +2453,17 @@
           "name": "Pianino T16 T34 durable stores and native ownership",
           "status": "completed",
           "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "6dac683ac89384892438088c77a5c5e121be2818",
+      "runs": [
+        {
+          "id": 51534711133,
+          "name": "Pianino T16 T34 retained native completion",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     }
@@ -2478,13 +2496,40 @@
     {
       "branch": "verification/catalog-durable-current-20261224",
       "commit": "c602e11a7222638eca11ac8b6dfe949f39c4c2db",
+      "run": 51532764266,
       "scope": "durable catalog history and both queue formats; exact cancellation/peer/backup protection, final UIA retirement, corrected unsigned-update permissions",
-      "status": "format and Linux core success; Windows native in progress; strict resource acceptance pending",
-      "run": 51532764266
+      "status": "actual Rust and native download/prefetch passed; wrapper failed before P09/T34; not integrated"
+    },
+    {
+      "branch": "verification/catalog-durable-native-recovery-20261224",
+      "commit": "6dac683ac89384892438088c77a5c5e121be2818",
+      "run": 51534711133,
+      "scope": "same exact c602 binary, independent original receipt + missing virtual/P09 native route and strict 50/1000 cycles; no recompile",
+      "status": "in progress",
+      "jobs": [
+        {
+          "id": 159269122546,
+          "name": "retained-native (virtual-p09)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159269122830,
+          "name": "retained-native (steady)",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 159269122967,
+          "name": "retained-native (short)",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
     }
   ],
   "blockers": [
-    "Current M0 and dependent exact Portable jobs must complete; do not cancel useful long-running jobs. Cross-run previous artifact download in current-unsigned-update lacks explicit actions: read on product_commit; corrected in candidate. If it fails, run targeted retained-artifact consumer instead of rebuilding M0.",
+    "Integrated M0 verify, exact pin, 100 lessons, unsigned Full/Update, update contract and bind now PASS. Earlier suspected cross-run permission issue did not occur in this run. Preserve exact long soak and native Windows update/independent delivery. Do not rebuild or repeat successful work.",
     "T18: annotated nonregression, MusicNet 26/30 strict, URMP Jupiter, independent exact original weights and continuous 1800-second run; existing long stage2 must finish. Paired window workers PR54 not admitted (no material CPU speed gain, memory regression). Do not repeat identical inference.",
     "T34 strict resource screen failed; COM/UIA class attribution is not a root-cause fix. New final HWND cleanup addresses omitted shutdown boundary only. No threshold relaxation.",
     "T24/T43: physical Windows 10/11, WASAPI/virtual cable, MIDI input/output, Narrator/IME, owner MP3 and approved Majestic RP, eight hours, real DPI/multiscreen and permitted game check remain open.",
@@ -2492,8 +2537,8 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Read completed M0, pin, 100 lessons, soak, unsigned-update, native rollback jobs and repair only failing stage on retained exact assets.",
-    "Read formatted catalog candidate results; integrate only verified source and evidence, not failed strict T34 as accepted.",
+    "Read current-soak/soak-readback and native-update/windows/delivery on 51529635541; use exact SHA-bound retained artifacts for corrections, never replace already passed M0 or 100 lessons.",
+    "Read 51534711133 exact retained c602 Windows VP/P09 and strict 50/1000 results. Integrate only verified durable catalog source; if T34 fails, separate shutdown ownership from catalog durability, retain strict open status.",
     "Continue T18 from actual original-weight mismatch evidence and long run; retain strict gates and no production regression.",
     "Advance hardware-ready owner acceptance with one exact candidate only after software gates pass."
   ],
@@ -2596,5 +2641,83 @@
       ],
       "decision": "Existing same-scope upstream collapse, min1/8/16 and protected distinct refinement already measured (M1-13-Dettato-distinct-refinement.md), improved GM but failed nonregression; no repeat or automatic promotion. This evidence is not a newly proven root cause."
     }
-  }
+  },
+  "current_portable": {
+    "commit": "66944a2b04e07202f47d2b12a7ba67f70e3d3de4",
+    "run": 51529635541,
+    "portable_bytes": 30206734,
+    "portable_sha256": "65454affd787613a9d02c6e222c1c1f2d192e2bf32b86ce2ad2a8e85a11de2fa",
+    "exe_sha256": "d45ddfaddfc36962dcada32085b3f0b67d6d2421cbca7c137559e0525a4d6f6f",
+    "worker_sha256": "9e0485505893047c5f0233687c8ebc2b82344cc50edf782c40b294f3c0b35586",
+    "artifact_id": 17746367368,
+    "full": {
+      "bytes": 30211442,
+      "sha256": "353cec2113807cab79fb76cd8ef2e41cf0af8dbef55fc18450853b3b641e6436"
+    },
+    "update": {
+      "bytes": 30211845,
+      "sha256": "cb08cb390fc4b1d8171ac63b7ae4000beb31a835e49031f6228c624ce6fc5634"
+    },
+    "unsigned_packets_artifact": 17746407853,
+    "stock_imports": 128,
+    "lessons": 100,
+    "production_acceptance": false,
+    "published": false
+  },
+  "closure_jobs": [
+    {
+      "id": 159252621575,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268066269,
+      "name": "current-pin",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268211432,
+      "name": "current-lessons",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268211470,
+      "name": "current-soak",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 159268211507,
+      "name": "current-unsigned-update",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268493133,
+      "name": "current-native-update / contract",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268493162,
+      "name": "current-native-update / bind",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159268689062,
+      "name": "current-native-update / windows",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159269621130,
+      "name": "current-native-update / delivery",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
 }
