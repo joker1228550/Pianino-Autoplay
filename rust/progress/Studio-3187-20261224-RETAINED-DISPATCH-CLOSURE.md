@@ -1,0 +1,3 @@
+# T23/T35 retained dispatch closure
+
+Exact previous 369afaf9 Portable, sequence 21, with previously successful internal proof 51557305764. Exact new f3cfa2c2 Portable (91c9a2c2..., 30,226,001 bytes) from actual successful M0 51556201252, artifact 17758066029; all 19 push suites completed SUCCESS including full Rust 51556201228. Rebind old and new immutable artifacts, reconstruct unsigned Full/Update sequence 21→22, actual native supervisor/rollback, independent reader and all 100 synthetic lesson start/stop cases. This is internal ephemeral proof only, not production signing or release; no product rebuild. Source branch currently contains newer changes; do not assign the result to them.
