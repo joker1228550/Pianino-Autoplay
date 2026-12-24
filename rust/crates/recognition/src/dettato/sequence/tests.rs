@@ -428,7 +428,11 @@ fn note_token_panels_match_scalar_for_fractional_repeated_positions_and_tails() 
     );
 }
 
-fn content_reference(model: &ContentAttention, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+fn content_reference(
+    model: &ContentAttention,
+    x: &[f32],
+    stop: &AtomicBool,
+) -> Result<Vec<f32>, String> {
     check(stop)?;
     if x.len() % model.width != 0 {
         return Err(INVALID.into());
@@ -491,7 +495,12 @@ fn content_reference(model: &ContentAttention, x: &[f32], stop: &AtomicBool) -> 
     Ok(output)
 }
 
-fn content_fixture(width: usize, inner: usize, heads: usize, stop: &AtomicBool) -> ContentAttention {
+fn content_fixture(
+    width: usize,
+    inner: usize,
+    heads: usize,
+    stop: &AtomicBool,
+) -> ContentAttention {
     let mut f = Fixture::default();
     f.linear("content.qkv", width, 3 * inner, 61);
     f.linear("content.o", inner, width, 77);
@@ -503,7 +512,12 @@ fn content_fixture(width: usize, inner: usize, heads: usize, stop: &AtomicBool) 
 #[test]
 fn content_attention_complete_rows_match_original_bits_and_cancel() {
     let stop = AtomicBool::new(false);
-    for (width, inner, heads, rows) in [(6, 6, 2, 1), (17, 18, 3, 7), (24, 24, 4, 33), (33, 46, 2, 129)] {
+    for (width, inner, heads, rows) in [
+        (6, 6, 2, 1),
+        (17, 18, 3, 7),
+        (24, 24, 4, 33),
+        (33, 46, 2, 129),
+    ] {
         let model = content_fixture(width, inner, heads, &stop);
         let mut input = vals(rows * width, 19);
         for value in input.iter_mut().step_by(11) {
@@ -513,7 +527,12 @@ fn content_attention_complete_rows_match_original_bits_and_cancel() {
         for workers in 1..=4 {
             let other = model.apply_workers(&input, workers, &stop).unwrap();
             assert_eq!(reference.len(), other.len());
-            assert!(reference.iter().zip(&other).all(|(a,b)| a.to_bits() == b.to_bits()));
+            assert!(
+                reference
+                    .iter()
+                    .zip(&other)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
         }
         assert!(model.apply_workers(&[], 4, &stop).is_err());
         assert!(model.apply_workers(&[f32::NAN; 1], 4, &stop).is_err());
@@ -521,7 +540,10 @@ fn content_attention_complete_rows_match_original_bits_and_cancel() {
     let model = content_fixture(6, 6, 2, &stop);
     assert!(model.apply_workers(&[f32::NAN; 6], 2, &stop).is_err());
     stop.store(true, Ordering::Release);
-    assert_eq!(model.apply_workers(&[0.; 6], 4, &stop).unwrap_err(), crate::CANCELLED);
+    assert_eq!(
+        model.apply_workers(&[0.; 6], 4, &stop).unwrap_err(),
+        crate::CANCELLED
+    );
 }
 
 #[test]
@@ -538,9 +560,16 @@ fn measured_exact_content_attention_rows() {
         for trial in 0..3 {
             let measure = |count| {
                 let start = Instant::now();
-                let actual = model.apply_workers(black_box(&input), count, &stop).unwrap();
+                let actual = model
+                    .apply_workers(black_box(&input), count, &stop)
+                    .unwrap();
                 let ns = start.elapsed().as_nanos();
-                assert!(actual.iter().zip(&expected).all(|(a,b)| a.to_bits() == b.to_bits()));
+                assert!(
+                    actual
+                        .iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
                 ns
             };
             let (serial, many) = if trial % 2 == 0 {
@@ -549,7 +578,9 @@ fn measured_exact_content_attention_rows() {
                 let many = measure(workers);
                 (measure(1), many)
             };
-            println!("PN_CONTENT_ATTENTION rows={rows} trial={trial} workers={workers} serial_ns={serial} parallel_ns={many} exact=true");
+            println!(
+                "PN_CONTENT_ATTENTION rows={rows} trial={trial} workers={workers} serial_ns={serial} parallel_ns={many} exact=true"
+            );
         }
     }
 }

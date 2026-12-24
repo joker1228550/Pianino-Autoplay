@@ -345,9 +345,8 @@ pub(super) fn overlap(
     stop: &AtomicBool,
 ) -> Result<Vec<Option<usize>>, String> {
     static FAST: OnceLock<bool> = OnceLock::new();
-    let fast = *FAST.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_CLUSTER_FAST").as_deref() == Ok("1")
-    });
+    let fast =
+        *FAST.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_FAST").as_deref() == Ok("1"));
     overlap_mode(count, local, old, fast, stop)
 }
 
@@ -395,12 +394,14 @@ fn overlap_mode(
         // overlap in sorted opposite-side order. No matrix is needed.
         if fast
             && let Some(&first) = edges.first()
-            && (edges.iter().all(|e| e.0 == first.0)
-                || edges.iter().all(|e| e.1 == first.1))
+            && (edges.iter().all(|e| e.0 == first.0) || edges.iter().all(|e| e.1 == first.1))
         {
-            let best = edges.iter().copied().fold(first, |best, edge| {
-                if edge.2 > best.2 { edge } else { best }
-            });
+            let best = edges.iter().copied().fold(
+                first,
+                |best, edge| {
+                    if edge.2 > best.2 { edge } else { best }
+                },
+            );
             result[best.0] = Some(best.1);
             shortcuts += 1;
             continue;
@@ -436,9 +437,8 @@ fn overlap_mode(
     }
     check(stop)?;
     static REPORT: OnceLock<bool> = OnceLock::new();
-    if *REPORT.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_CLUSTER_REPORT").as_deref() == Ok("1")
-    }) {
+    if *REPORT.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_REPORT").as_deref() == Ok("1"))
+    {
         eprintln!(
             r#"{{"cluster_overlap":true,"candidate":{fast},"notes":{},"local_clusters":{count},"shortcuts":{shortcuts}}}"#,
             local.len()
@@ -616,10 +616,12 @@ mod tests {
                 for _ in 0..32 {
                     let len = next() % 160;
                     let local: Vec<_> = (0..len).map(|_| next() % rows).collect();
-                    let old: Vec<_> = (0..len).map(|_| {
-                        let value = next() % (cols + 1);
-                        (value < cols).then_some(value * 7919 + 7)
-                    }).collect();
+                    let old: Vec<_> = (0..len)
+                        .map(|_| {
+                            let value = next() % (cols + 1);
+                            (value < cols).then_some(value * 7919 + 7)
+                        })
+                        .collect();
                     assert_eq!(
                         overlap_mode(rows, &local, &old, false, &stop).unwrap(),
                         overlap_mode(rows, &local, &old, true, &stop).unwrap()
@@ -628,12 +630,12 @@ mod tests {
             }
         }
         assert_eq!(
-            overlap_mode(1, &[0,0], &[Some(usize::MAX),Some(5)], true, &stop).unwrap(),
+            overlap_mode(1, &[0, 0], &[Some(usize::MAX), Some(5)], true, &stop).unwrap(),
             [Some(5)]
         );
         assert_eq!(
-            overlap_mode(3, &[2,0], &[Some(9),Some(9)], true, &stop).unwrap(),
-            [Some(9),None,None]
+            overlap_mode(3, &[2, 0], &[Some(9), Some(9)], true, &stop).unwrap(),
+            [Some(9), None, None]
         );
         assert!(overlap_mode(1, &[1], &[Some(9)], true, &stop).is_err());
         stop.store(true, std::sync::atomic::Ordering::Release);
@@ -648,13 +650,14 @@ mod tests {
         let stop = AtomicBool::new(false);
         for rows in [128, 512, 4096] {
             let local: Vec<_> = (0..rows).collect();
-            let old: Vec<_> = (0..rows).map(|i| Some(i*7919+7)).collect();
+            let old: Vec<_> = (0..rows).map(|i| Some(i * 7919 + 7)).collect();
             let expected = overlap_mode(rows, &local, &old, false, &stop).unwrap();
             for trial in 0..5 {
                 let measure = |fast| {
                     let start = Instant::now();
                     for _ in 0..10 {
-                        let result = overlap_mode(rows, black_box(&local), &old, fast, &stop).unwrap();
+                        let result =
+                            overlap_mode(rows, black_box(&local), &old, fast, &stop).unwrap();
                         assert_eq!(result, expected);
                     }
                     start.elapsed().as_nanos()
@@ -665,7 +668,9 @@ mod tests {
                     let candidate = measure(true);
                     (measure(false), candidate)
                 };
-                println!("PN_CLUSTER_STARS rows={rows} trial={trial} reference_ns={reference} candidate_ns={candidate} exact=true");
+                println!(
+                    "PN_CLUSTER_STARS rows={rows} trial={trial} reference_ns={reference} candidate_ns={candidate} exact=true"
+                );
             }
         }
     }

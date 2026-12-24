@@ -1124,10 +1124,14 @@ impl ContentAttention {
         let enabled = *PARALLEL.get_or_init(|| {
             std::env::var("PIANINO_DETTATO_CONTENT_PARALLEL").as_deref() == Ok("1")
         });
-        let workers = if enabled { parallel::workers(rows, cost) } else { 1 };
-        if *REPORT.get_or_init(|| {
-            std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1")
-        }) {
+        let workers = if enabled {
+            parallel::workers(rows, cost)
+        } else {
+            1
+        };
+        if *REPORT
+            .get_or_init(|| std::env::var("PIANINO_DETTATO_CONTENT_REPORT").as_deref() == Ok("1"))
+        {
             eprintln!(
                 r#"{{"content_attention":true,"rows":{rows},"width":{},"inner":{},"heads":{},"candidate":{enabled},"workers":{workers},"worker_cap":{}}}"#,
                 self.width,
