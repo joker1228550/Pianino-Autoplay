@@ -117,7 +117,7 @@ class Proof(NativeProof):
         require(self.appearance(0)==1,"text-scale CI protocol absent")
         self.resize(); self.ui.foreground(self.hwnd); self.owned()
         self.evidence["processes"].append(dict(label=label,ci=True,pid=self.process.pid,hwnd=int(self.hwnd)))
-        if self.client is None: self.client=Client(self.output,self.evidence)
+        if self.client is None: self.client=Client(self.output,self.evidence,startup_timeout=45)
         self.call(label+"_bind","bind",pid=self.process.pid,hwnd=int(self.hwnd))
 
     def snapshot(self,step,predicate):

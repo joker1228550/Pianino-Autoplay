@@ -1,7 +1,7 @@
 name: Workspace text scale focused
 on:
   push:
-    branches: [verification/native-modal-lifecycle-workspace-text-scale-20261224, verification/native-modal-lifecycle-workspace-combined-20261224, verification/native-modal-lifecycle-workspace-import-search-20261224, verification/native-modal-lifecycle-workspace-octave-20261224]
+    branches: [verification/native-modal-lifecycle-workspace-text-scale-20261224, verification/native-modal-lifecycle-workspace-combined-20261224, verification/native-modal-lifecycle-workspace-import-search-20261224, verification/native-modal-lifecycle-workspace-octave-20261224, verification/native-modal-lifecycle-workspace-acceptance-20261224]
   workflow_dispatch:
 permissions:
   contents: read

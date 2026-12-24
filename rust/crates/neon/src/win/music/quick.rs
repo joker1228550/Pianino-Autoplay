@@ -441,6 +441,7 @@ impl Drop for State {
 
 pub(crate) fn visible(app: &App) -> bool {
     !app.book.is_home()
+        && app.workspace_import.is_none()
         && !app.book.open
         && app.book.text.is_none()
         && app.manual.is_none()

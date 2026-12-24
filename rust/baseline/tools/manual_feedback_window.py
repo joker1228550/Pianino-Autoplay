@@ -53,14 +53,20 @@ class Proof(Desktop):
         w, h = self.size
         left = w - 32 - (210 if w < 1050 else 242)
         top = 199 if h < 680 else 220
-        x, y = left + 36, top + 72
+        # Rows now start below the direct Search / Performance buttons.
+        x, y = left + 36, top + 84 + 12
         require(self.metric(790) == 1 and self.metric(791) == 2,
                 "compact library not visible with two fixture songs")
         expected = self.metric(794, 0)
         other = self.metric(794, 1)
         require({expected, other} == {1, 2}, "right-side list does not match fixture")
+        self.click(x, y + 26)
+        require(self.metric(792) == other and self.metric(795) == 0,
+                "second visible song row did not receive the pointer")
         self.click(x, y)
-        require(self.metric(286) == 0, "single click unexpectedly switched the composition")
+        require(self.metric(792) == expected and self.metric(795) == 0
+                and self.metric(797) == 0 and self.metric(286) == 0,
+                "single row click did not select the song without opening it")
         self.key(0x71)
         self.wait(lambda: self.metric(979) == 2, "original MIDI playing before switch")
         self.double_click(x, y)
@@ -74,8 +80,9 @@ class Proof(Desktop):
                   "double click opens a different fixture song")
         self.evidence["observations"].append(dict(step="right library switches songs", ids=[expected, other]))
         self.capture("compact-library")
-        self.click(w - 55, top + 42)
-        self.click(left + 50, top + 32)
+        self.click(left + 45, top + 69)
+        require(self.metric(795) == 1 and self.metric(797) == 0,
+                "visible first-level search did not open the editor")
         self.ui.message(self.hwnd, 0x102, ord("B"), 1)
         self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == 2,
                   "compact music search filters matching titles")
@@ -221,7 +228,7 @@ class Proof(Desktop):
             self.click(w - 55, top + 42)
             self.click(w - 140, top + 24 + 5 * step + step // 2)
         x = w - 32 - 210 + 36
-        y = top + 72
+        y = top + 84 + 12
         before = self.metric(693)
         direct()
         self.wait(lambda: self.metric(691, 1) == 1, "direct P09 held after actual decode")
@@ -404,6 +411,12 @@ def main():
             if proof.process is not None:
                 proof.evidence["last_step"] = proof.waiting_for
                 if proof.process.poll() is None and proof.ui.find(proof.process, MAIN_CLASS):
+                    try:
+                        proof.evidence["last_owner"] = {
+                            str(k): proof.metric(k) for k in (0, 286, 690, 691, 790, 791, 792, 795, 797, 979)
+                        }
+                    except Exception as error:
+                        proof.evidence["last_owner_error"] = str(error)
                     proof.process.terminate()
                     proof.process.wait(timeout=10)
             (output / "check.json").write_text(
