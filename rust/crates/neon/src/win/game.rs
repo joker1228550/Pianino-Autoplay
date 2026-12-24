@@ -21,6 +21,11 @@ pub(super) const TIMER: usize = 5;
 const ERROR: &str = "Не удалось подготовить партию";
 pub(crate) const PREPARING_LABEL: &str = "Проверяем клавиши, темп и длинные ноты…";
 type Work = JoinHandle<Result<(Review, Changes), &'static str>>;
+static REVIEW_OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn next_review_owner() -> u64 {
+    REVIEW_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
 
 pub struct Panel {
     pub open: bool,
@@ -34,6 +39,8 @@ pub struct Panel {
     pub inspect_focus: bool,
     pub tail_focus: bool,
     pub acapella_focus: bool,
+    pub(crate) review_focus: Option<usize>,
+    ui_owner: u64,
     pub acapella: Option<acapella::Panel>,
     next_acapella: bool,
     tails: Option<bool>,
@@ -65,6 +72,8 @@ impl Panel {
             inspect_focus: false,
             tail_focus: false,
             acapella_focus: false,
+            review_focus: None,
+            ui_owner: 0,
             acapella: None,
             next_acapella: false,
             tails: None,
@@ -199,6 +208,8 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
 fn build(app: &mut App) -> Result<(), &'static str> {
     let p = &mut app.game;
     p.stop();
+    p.ui_owner = next_review_owner();
+    p.review_focus = None;
     p.draft = None;
     p.changes = None;
     p.inspecting = false;
@@ -388,6 +399,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.shifts = 0;
     let p = &mut app.game;
     p.open = true;
+    p.ui_owner = next_review_owner();
+    p.review_focus = None;
     p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
@@ -442,6 +455,7 @@ fn close(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.stop();
     p.open = false;
+    p.review_focus = None;
     p.next_acapella = false;
     p.acapella = None;
     p.acapella_focus = false;
@@ -509,6 +523,7 @@ pub(super) fn interrupt(app: &mut App) {
         panel.interrupt_preview();
     }
     app.game.confirm = 0;
+    app.game.review_focus = None;
     app.game.tail_focus = false;
     app.game.acapella_focus = false;
     app.game.inspect_focus = false;
@@ -814,6 +829,105 @@ pub(super) fn acapella_tab(hwnd: Handle, app: &mut App, reverse: bool) {
         panel.tab(reverse);
         invalidate(hwnd);
     }
+}
+
+/// Exact authority for controls on the current review. Absolute source
+/// rows remain stable while contextual actions bind their selected event.
+pub(super) fn review_stamp(app: &App, key: usize) -> Option<String> {
+    let p = &app.game;
+    if !p.open || p.acapella.is_some() {
+        return None;
+    }
+    let position = if p.inspecting && key < ROW && key != 27 {
+        p.changes.as_ref().map(|c| (c.source(), c.output()))
+    } else {
+        None
+    };
+    let anchor = (!p.inspecting && matches!(key, 0x25 | 0x27 | 0x41 | 0x42))
+        .then_some(p.anchor);
+    Some(format!(
+        "{}:{}:{}:{}:{}:{position:?}:{anchor:?}",
+        p.ui_owner,
+        p.loading(),
+        p.inspecting,
+        p.confirm,
+        p.draft.is_some()
+    ))
+}
+
+fn clear_review_focus(p: &mut Panel) {
+    p.review_focus = None;
+    p.steps_focus = false;
+    p.inspect_focus = false;
+    p.tail_focus = false;
+    p.acapella_focus = false;
+}
+
+pub(super) fn review_action_enabled(hwnd: Handle, app: &App, key: usize) -> bool {
+    client_layout(hwnd)
+        .accessible_game_review(app)
+        .iter()
+        .any(|a| a.key == key && a.enabled)
+}
+
+pub(super) fn focus_review(app: &mut App, key: usize) {
+    clear_review_focus(&mut app.game);
+    app.game.review_focus = Some(key);
+}
+
+/// Pointer and accessible actions name the actual control, not the Enter
+/// key. In particular, a focused tails or steps control must not redirect a
+/// click on Apply into a different operation.
+pub(super) fn explicit_review_action(hwnd: Handle, app: &mut App, key: usize) {
+    if app.game.acapella.is_none() {
+        clear_review_focus(&mut app.game);
+    }
+    command(hwnd, app, key);
+}
+
+pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
+    if key == 13
+        && let Some(focused) = app.game.review_focus
+    {
+        if review_action_enabled(hwnd, app, focused) {
+            explicit_review_action(hwnd, app, focused);
+        } else {
+            clear_review_focus(&mut app.game);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    if key == 9 && !app.game.inspecting {
+        // Preserve the established first four destinations and extend the
+        // sequence to the other visible controls. The inspection page keeps
+        // Tab as its existing "other source" command.
+        let actions = client_layout(hwnd).accessible_game_review(app);
+        let mut order = Vec::new();
+        for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY] {
+            if actions.iter().any(|a| a.key == key && a.enabled) {
+                order.push(key);
+            }
+        }
+        for action in actions {
+            if action.enabled && !order.contains(&action.key) {
+                order.push(action.key);
+            }
+        }
+        if !order.is_empty() {
+            let next = app
+                .game
+                .review_focus
+                .and_then(|key| order.iter().position(|&v| v == key))
+                .map_or(if reverse { order.len() - 1 } else { 0 }, |i| {
+                    (i + if reverse { order.len() - 1 } else { 1 }) % order.len()
+                });
+            focus_review(app, order[next]);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    clear_review_focus(&mut app.game);
+    command(hwnd, app, key);
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {

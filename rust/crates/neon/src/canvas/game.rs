@@ -51,6 +51,14 @@ impl Button {
         (self.1..self.1 + self.3).contains(&x) && (self.2..self.2 + self.4).contains(&y)
     }
 }
+pub(crate) struct ReviewAction {
+    pub(crate) key: usize,
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) bounds: crate::accessibility::Bounds,
+    pub(crate) enabled: bool,
+}
+
 impl Layout {
     /// The normal Studio's primary actions share one visible row. The
     /// minimum logical width is 850; no actions hide in a menu or overlap.
@@ -105,17 +113,109 @@ impl Layout {
         self.accessible_rect(36, self.h / 2 - 12, self.w - 72, 24)
     }
 
-    pub(crate) fn accessible_acapella_entry(
-        &self,
-        app: &App,
-    ) -> Option<crate::accessibility::Bounds> {
-        if app.game.confirm != 0 || app.game.inspecting || app.game.acapella.is_some() {
-            return None;
+    pub(crate) fn accessible_game_review(&self, app: &App) -> Vec<ReviewAction> {
+        use crate::win::game::{ROW, SOURCE};
+        let p = &app.game;
+        if !p.open || p.acapella.is_some() {
+            return Vec::new();
         }
-        self.game_buttons(app)
+        let buttons = if p.inspecting {
+            let Some(changes) = p.changes.as_ref() else {
+                return Vec::new();
+            };
+            self.navigation(changes, app.book.project.song().notes.len())
+        } else {
+            let mut buttons = self.game_buttons(app);
+            if p.draft.is_some() && p.confirm == 0 && !p.loading() {
+                buttons.extend(self.game_cards());
+            }
+            buttons
+        };
+        buttons
             .into_iter()
-            .find(|b| b.0 == p09::ENTRY)
-            .map(|Button(_, x, y, w, h)| self.accessible_rect(x, y, w, h))
+            .filter_map(|Button(key, x, y, w, h)| {
+                let (tail, label) = if p.inspecting {
+                    match key {
+                        27 => ("changes.back", "Назад к сравнению"),
+                        SOURCE => ("changes.source", "Открыть исходную ноту"),
+                        0x41 => ("changes.before", "Прослушать исходный фрагмент"),
+                        0x42 => ("changes.after", "Прослушать адаптированный фрагмент"),
+                        0x20 => ("changes.pause", "Пауза или продолжение"),
+                        sc::STOP => ("changes.stop", "Остановить прослушивание"),
+                        0x21 => ("changes.previous", "Предыдущее изменение"),
+                        0x22 => ("changes.next", "Следующее изменение"),
+                        0x25 => ("changes.previous-attack", "Предыдущее нажатие"),
+                        0x27 => ("changes.next-attack", "Следующее нажатие"),
+                        0x26 => ("changes.up", "Предыдущая исходная нота"),
+                        0x28 => ("changes.down", "Следующая исходная нота"),
+                        9 => ("changes.other-source", "Другой источник общей ноты"),
+                        ROW.. => {
+                            let index = key - ROW;
+                            let note = app.book.project.song().notes.get(index)?;
+                            return Some(ReviewAction {
+                                key,
+                                id: format!("game.changes.note.{index}"),
+                                name: format!(
+                                    "Нота {}: MIDI {}, тик {}",
+                                    index + 1,
+                                    note.pitch,
+                                    note.start_tick
+                                ),
+                                bounds: self.accessible_rect(x, y, w, h),
+                                enabled: true,
+                            });
+                        }
+                        _ => return None,
+                    }
+                } else {
+                    match key {
+                        27 if p.confirm != 0 => ("back", "Отмена подтверждения"),
+                        27 => ("back", "Назад в Студию"),
+                        13 if p.confirm == 0x53 => ("confirm", "Подтвердить сохранение копии MIDI"),
+                        13 if p.confirm != 0 => ("confirm", "Подтвердить изменение темпа"),
+                        13 => ("apply", "Применить адаптацию"),
+                        0x53 => ("save", "Сохранить отдельный MIDI"),
+                        0x52 => ("restore", "Вернуть исходную партию"),
+                        sc::POLICY if p.reliable => ("policy", "Надёжный ввод"),
+                        sc::POLICY => ("policy", "Обычный расчёт"),
+                        0x54 if !p.timing.automatic() => ("tempo", "Ручные интервалы · исходный темп"),
+                        0x54 if p.slower => ("tempo", "Сохранить темп"),
+                        0x54 => ("tempo", "Разрешить замедление"),
+                        TAILS => ("tails", "Повторы в паузах"),
+                        p09::ENTRY => ("acapella", "Настроить игру и акапеллу"),
+                        INSPECT => ("inspect", "Что изменилось"),
+                        ENTRY => ("steps", "Репетиция по шагам"),
+                        0x25 => ("previous", "Предыдущий такт"),
+                        0x27 => ("next", "Следующий такт"),
+                        0x20 => ("pause", "Пауза или продолжение"),
+                        0x73 => ("stop", "Остановить прослушивание"),
+                        0x41 => ("before", "Прослушать исходную партию"),
+                        0x42 => ("after", "Прослушать адаптированную партию"),
+                        _ => return None,
+                    }
+                };
+                Some(ReviewAction {
+                    key,
+                    id: format!("game.{tail}"),
+                    name: label.into(),
+                    bounds: self.accessible_rect(x, y, w, h),
+                    enabled: p.inspecting || key != 0x54 || p.timing.automatic(),
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) fn accessible_game_status(&self, app: &App) -> crate::accessibility::Bounds {
+        let center = if app.game.inspecting {
+            self.h - 101
+        } else if app.game.draft.as_ref().is_some_and(|r| {
+            repeat_note(&app.book.project, r.restored).is_some()
+        }) {
+            self.h - 95
+        } else {
+            self.h - 103
+        };
+        self.accessible_rect(36, center - 9, self.w - 72, 18)
     }
 
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
@@ -277,6 +377,10 @@ impl Canvas<'_> {
         let active = p.side == key - 0x40 && p.phase.busy();
         let c = if second { CYAN } else { 0xc3a7ff };
         self.panel(x, y, w, h, c);
+        if p.review_focus == Some(key) {
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, WHITE);
+            self.panel(x, y, w, h, c);
+        }
         self.round(
             x + 16,
             y + 12,
@@ -737,7 +841,8 @@ impl Canvas<'_> {
                 0x27 => "+",
                 _ => "",
             };
-            if (key == TAILS && p.tail_focus)
+            if p.review_focus == Some(key)
+                || (key == TAILS && p.tail_focus)
                 || (key == ENTRY && p.steps_focus)
                 || (key == INSPECT && p.inspect_focus)
                 || (key == p09::ENTRY && p.acapella_focus)

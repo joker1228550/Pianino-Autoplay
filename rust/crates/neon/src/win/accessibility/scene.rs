@@ -34,7 +34,10 @@ pub(super) enum Command {
     GameEntry,
     PerformanceEntry,
     AssistEntry,
-    P09Entry,
+    GameReview {
+        key: usize,
+        stamp: String,
+    },
     P09 {
         owner: u64,
         page: game::acapella::Page,
@@ -528,27 +531,57 @@ impl Builder<'_> {
                     None,
                 );
             }
-        } else if self.app.game.loading() {
-            // Publish the real visible progress label while there is no
-            // prepared review yet. Do not expose stale P09 actions or an
-            // empty root-only UIA scene during asynchronous preparation.
-            self.add(
-                Node::new(
-                    "game.preparing",
-                    game::PREPARING_LABEL,
-                    Role::Text,
-                    self.layout.accessible_game_loading(),
-                ),
-                None,
-            );
-        } else if let Some(bounds) = self.layout.accessible_acapella_entry(self.app) {
-            let mut n = Node::button("game.acapella", "Настроить игру и акапеллу", bounds);
-            n.enabled = self.app.game.draft.is_some() && !self.app.game.loading();
-            n.focused = self.app.game.acapella_focus;
-            self.add(n, Some(Command::P09Entry));
-            self.status(&self.app.game.status);
         } else {
-            self.status(&self.app.game.status);
+            for action in self.layout.accessible_game_review(self.app) {
+                let Some(stamp) = game::review_stamp(self.app, action.key) else {
+                    continue;
+                };
+                let mut node = Node::button(action.id, action.name, action.bounds);
+                node.enabled = action.enabled;
+                node.focused = self.app.game.review_focus == Some(action.key);
+                node.identity = stamp.clone();
+                self.add(
+                    node,
+                    Some(Command::GameReview {
+                        key: action.key,
+                        stamp,
+                    }),
+                );
+            }
+            if self.app.game.loading() {
+                self.add(
+                    Node::new(
+                        "game.preparing",
+                        game::PREPARING_LABEL,
+                        Role::Text,
+                        self.layout.accessible_game_loading(),
+                    ),
+                    None,
+                );
+            } else {
+                let p = &self.app.game;
+                let hint = if p.inspecting && !p.error {
+                    p.changes.as_ref().zip(p.draft.as_ref()).map_or("", |(c, r)| {
+                        c.output().map_or(
+                            "Нет пары для сравнения. Нота остаётся в исходнике.",
+                            |idx| r.repeat_reason(idx),
+                        )
+                    })
+                } else {
+                    &p.status
+                };
+                if !hint.is_empty() {
+                    self.add(
+                        Node::new(
+                            "screen.status",
+                            hint,
+                            Role::Text,
+                            self.layout.accessible_game_status(self.app),
+                        ),
+                        None,
+                    );
+                }
+            }
         }
     }
 

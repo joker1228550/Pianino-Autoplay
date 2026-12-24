@@ -729,7 +729,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         return Some(0);
     }
     match view {
-        sc::GAME => game::command(hwnd, app, command),
+        sc::GAME => game::keyboard(hwnd, app, command, shift),
         sc::SOUND => sound::keyboard(hwnd, app, command),
         sc::MIDI => rehearsal::command(hwnd, app, command),
         sc::CAL => calibrate::command(hwnd, app, command),

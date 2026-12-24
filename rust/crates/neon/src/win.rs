@@ -1510,10 +1510,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     if let Some(frame) = layout.game_wave_seek(app, x, y) {
                         game::seek_vocal(hwnd, app, frame);
                     } else if let Some(k) = layout.game_hit(app, x, y) {
-                        app.game.steps_focus = false;
-                        app.game.inspect_focus = false;
-                        app.game.acapella_focus = false;
-                        game::command(hwnd, app, k)
+                        game::explicit_review_action(hwnd, app, k)
                     }
                 }
                 return Some(0);

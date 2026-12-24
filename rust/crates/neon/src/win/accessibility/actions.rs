@@ -182,7 +182,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 ffi::UNAVAILABLE
             };
         }
-        return focus(app, command);
+        return focus(hwnd, app, command);
     }
     // Product invocations use the same checkpoint boundary as keyboard/mouse
     // input. Read-only tree queries, focus and viewport scrolling never enter
@@ -383,17 +383,14 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             game::toggle_assist(hwnd, app);
         }
-        (Command::P09Entry, Operation::Invoke) => {
-            if !app.game.open
-                || app.game.loading()
-                || app.game.confirm != 0
-                || app.game.inspecting
-                || app.game.draft.is_none()
-                || app.game.acapella.is_some()
-            {
+        (Command::GameReview { key, stamp }, Operation::Invoke) => {
+            if game::review_stamp(app, *key).as_ref() != Some(stamp) {
                 return ffi::UNAVAILABLE;
             }
-            game::command(hwnd, app, game::acapella::ENTRY);
+            if !game::review_action_enabled(hwnd, app, *key) {
+                return ffi::NOT_ENABLED;
+            }
+            game::explicit_review_action(hwnd, app, *key);
         }
         (Command::P09 { owner, page, key }, Operation::Invoke) => {
             let Some(p) = app
@@ -685,7 +682,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
     invalidate(hwnd);
     ffi::OK
 }
-fn focus(app: &mut App, command: &Command) -> i32 {
+fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
@@ -784,7 +781,15 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
             app.focus = Some(game::ASSIST_FOCUS);
         }
-        Command::P09Entry => app.game.acapella_focus = true,
+        Command::GameReview { key, stamp } => {
+            if game::review_stamp(app, *key).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !game::review_action_enabled(hwnd, app, *key) {
+                return ffi::NOT_ENABLED;
+            }
+            game::focus_review(app, *key);
+        }
         Command::P09 { owner, page, key } => {
             let Some(p) = app
                 .game

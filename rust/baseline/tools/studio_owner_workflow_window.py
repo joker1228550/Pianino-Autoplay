@@ -178,11 +178,32 @@ class Proof(NativeProof):
             require(assist_song.read_bytes() == playable, "Assist rewrote playable source")
         else:
             self.invoke("studio.game", "separate Majestic adaptation")
-            self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
+            review = self.until("adaptation", lambda rows: "game.acapella" in rows and self.sound(100) == 1)
+            self.check_visible("adaptation-880", review,
+                ("game.acapella", "game.inspect", "game.steps", "game.policy",
+                 "game.before", "game.after", "game.back"))
             self.idle("adaptation")
             self.capture("adaptation-880.png")
-            self.key(27)
+            self.call("retain review", "keep", id="game.inspect", key="old-review")
+            self.invoke("game.inspect", "open actual change inspection")
+            changes = self.until("changes", lambda rows: self.sound(119) == 1
+                                 and "game.changes.source" in rows)
+            self.check_visible("changes-880", changes,
+                ("game.changes.back", "game.changes.source", "game.changes.up",
+                 "game.changes.down"))
+            self.capture("adaptation-changes-880.png")
+            self.invoke("game.changes.back", "return from change inspection")
+            self.until("review again", lambda rows: self.sound(119) == 0 and "game.inspect" in rows)
+            stale = self.call("refuse stale review action", "retained-invoke",
+                              allow_error=True, key="old-review")
+            require(stale.get("ok") is False and stale.get("hresult") == -2147220991,
+                    "retained review action remained authorized")
+            require(self.sound(119) == 0, "stale action reopened inspection")
+            self.call("focus review back", "focus", id="game.back")
+            self.until("back focused", lambda rows: rows.get("game.back", {}).get("focused") is True)
+            self.key(13)
             self.until("return after adaptation", lambda rows: "studio.performance" in rows)
+            self.evidence["review_accessibility_verified"] = True
             self.invoke("studio.performance", "direct setup without F9")
             rows = self.until("setup", lambda rows: self.sound(129) == 0 and all(k in rows for k in SETUP))
             self.check_visible("setup-880", rows, SETUP)
