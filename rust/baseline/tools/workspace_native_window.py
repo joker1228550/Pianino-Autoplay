@@ -19,7 +19,7 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "assist", "window", "vocal", "manual", "play-game")
+ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "play-game")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
 
@@ -245,6 +245,9 @@ class Proof(NativeProof):
         original = index.read_bytes()
         midi_before = self.midi.read_bytes()
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        vocal_fixture = Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"
+        self.extra_environment["PIANINO_P09_VOCAL"] = str(vocal_fixture)
+        vocal_before = vocal_fixture.read_bytes()
         self.launch(work, profile)
         self.resize(1440, 810)
         self.ui.foreground(self.hwnd)
@@ -260,6 +263,8 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.snapshot("unlinked Studio explains saved vocal and target state", lambda n:
+            not n["workspace.vocal-file"]["enabled"] and
+            "библиотеки" in n["workspace.vocal-file"]["help"] and
             "Вне библиотеки" in n["workspace.vocal"]["help"] and
             "не проверены" in n["workspace.play-game"]["help"] and
             "Микрофон:" in n["workspace.vocal"]["help"])
@@ -422,12 +427,24 @@ class Proof(NativeProof):
         self.wait(lambda: self.game(129) == -1, "close settings")
         self.key(27)
         self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
-        self.invoke("workspace.assist")
+        # No UIA SetFocus or Invoke: ordinary Tab/Enter must reach the
+        # first-level mode strip and then the chosen difficulty.
+        self.click(180, 78)
+        for _ in range(40):
+            self.key(9)
+            result = self.client.call("keyboard-only mode traversal", "snapshot", allow_error=True)
+            if result.get("ok") and tree(result["result"], self.process.pid).get("workspace.assist", {}).get("focused"):
+                break
+        else:
+            raise AssertionError("ordinary Tab never reached Assist")
+        self.key(13)
         self.snapshot("five explicit Assist levels", lambda n: all(
             "workspace.assist.level."+level in n
             for level in ("beginner","easy","medium","hard","expert")))
         self.capture("workspace-assist-levels.png")
-        self.invoke("workspace.assist.level.beginner")
+        self.snapshot("keyboard focus follows opened difficulty chooser", lambda n:
+            n.get("workspace.assist.level.beginner", {}).get("focused"))
+        self.key(13)
         self.snapshot("mixed-range original enters local Assist", lambda n:
             all("workspace.assist."+a in n for a in ("lesson","test","exit")))
         require(self.metric(981) == 1 and self.metric(9) == 0,
@@ -457,8 +474,17 @@ class Proof(NativeProof):
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-restored-cover")
         self.snapshot("linked edition has no vocal binding yet", lambda n:
-            "Акапелла: Не добавлена" in n["workspace.vocal"]["help"])
-        self.invoke("workspace.vocal")
+            "Акапелла: Не добавлена" in n["workspace.vocal"]["help"] and
+            n["workspace.vocal-file"]["enabled"])
+        self.invoke("workspace.vocal-file")
+        self.snapshot("direct vocal file is actually decoded, not merely navigated", lambda n:
+            self.game(130) == 1 and self.game(131) > 0 and self.game(140) == 0 and
+            n.get("p09.save-track", {}).get("enabled"))
+        require(self.game(132) == 0, "new vocal was enabled without explicit request")
+        self.invoke("p09.enabled")
+        self.wait(lambda: self.game(132) == 1, "explicitly enable the new vocal draft")
+        self.invoke("p09.save-track")
+        self.wait(lambda: self.game(138) == 0, "exact saved binding")
         self.snapshot("linked P09 settings available", lambda n:
             n.get("p09.mode-chords", {}).get("enabled"))
         self.invoke("p09.mode-chords")
@@ -475,7 +501,32 @@ class Proof(NativeProof):
             "Профиль сохранён" in n["workspace.manual"]["help"])
         require(self.game(141) != 1 and self.game(153) != 1,
                 "saved profile readback armed game input")
+        self.snapshot("Studio reads the saved enabled MP3", lambda n:
+            "Акапелла: Включена" in n["workspace.vocal"]["help"] and
+            vocal_fixture.name in n["workspace.vocal-file"]["help"])
+        bindings = {p: p.read_bytes() for p in (work / "Music/P09/vocals.v1").glob("*.pnv")}
+        require(len(bindings) == 1, "binding not saved exactly once")
         self.capture("workspace-saved-p09.png")
+        self.invoke("workspace.manual")
+        self.snapshot("manual entry preserves saved chord mode", lambda n:
+            "выбран" in n.get("p09.mode-chords", {}).get("name", "") and self.game(139) == 0)
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close unchanged manual settings")
+        self.key(27)
+        self.snapshot("return after manual mode", lambda n:
+            n.get("workspace.vocal-file", {}).get("enabled"))
+        self.invoke("studio.compact.song.2")
+        self.snapshot("other edition does not inherit saved vocal", lambda n:
+            self.metric(286) == 2 and "Акапелла: Не добавлена" in
+            n.get("workspace.vocal", {}).get("help", ""))
+        self.invoke("studio.compact.song.1")
+        self.snapshot("exact original edition recovers its saved enabled vocal", lambda n:
+            self.metric(286) == 1 and "Акапелла: Включена" in
+            n.get("workspace.vocal", {}).get("help", "") and vocal_fixture.name in
+            n["workspace.vocal-file"]["help"])
+        require(vocal_fixture.read_bytes() == vocal_before and
+                all(p.read_bytes() == raw for p, raw in bindings.items()),
+                "readback or song switching rewrote source or binding")
         self.invoke("workspace.assist")
         self.snapshot("playable source difficulty options", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("enabled"))

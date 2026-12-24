@@ -263,6 +263,7 @@ impl Builder<'_> {
         for (action, bounds) in self.layout.accessible_studio_actions(self.app) {
             let mut n = Node::button(action.id(), action.label(), bounds);
             n.enabled = crate::win::workspace::studio_action_enabled(self.app, action);
+            n.focused = self.app.focus == Some(action.focus());
             n.help = if !n.enabled && self.app.book.dirty() {
                 "Сохраните текущую аранжировку кнопкой «Сохранить» или через «Ноты» перед игровой настройкой.".into()
             } else {

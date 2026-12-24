@@ -273,6 +273,23 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
     Ok(())
 }
 
+fn workspace_intent(key: usize, mode: pianino_neon::acapella::profile::Mode) -> usize {
+    if key == acapella::MODE_CONTINUOUS && mode == pianino_neon::acapella::profile::Mode::Chords {
+        acapella::MODE_CHORDS
+    } else {
+        key
+    }
+}
+
+#[test]
+fn broad_manual_entry_preserves_the_saved_manual_variant() {
+    use pianino_neon::acapella::profile::Mode;
+    assert_eq!(workspace_intent(acapella::MODE_CONTINUOUS, Mode::Chords), acapella::MODE_CHORDS);
+    assert_eq!(workspace_intent(acapella::MODE_CONTINUOUS, Mode::Automatic), acapella::MODE_CONTINUOUS);
+    assert_eq!(workspace_intent(acapella::MODE_AUTO, Mode::Chords), acapella::MODE_AUTO);
+    assert_eq!(workspace_intent(acapella::ATTACH, Mode::Chords), acapella::ATTACH);
+}
+
 pub(super) fn open_workspace(
     hwnd: Handle,
     app: &mut App,
@@ -280,10 +297,15 @@ pub(super) fn open_workspace(
 ) -> Result<(), &'static str> {
     if !matches!(
         intent,
-        acapella::MODE_AUTO | acapella::MODE_CONTINUOUS | acapella::SHOW_LIVE | acapella::ENTRY
+        acapella::MODE_AUTO
+            | acapella::MODE_CONTINUOUS
+            | acapella::SHOW_LIVE
+            | acapella::ENTRY
+            | acapella::ATTACH
     ) || !entry_available(app)
         || app.book.is_home()
         || app.book.dirty()
+        || (intent == acapella::ATTACH && app.music_link.is_none())
     {
         return Err("Остановите исполнение и откройте сохранённую композицию.");
     }
@@ -418,6 +440,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             if let Some(key) = workspace_entry
                 && let Some(panel) = app.game.acapella.as_mut()
             {
+                // The broad Manual entry must not silently change a saved
+                // chord-synchronised mode to continuous. Resolve it using
+                // the freshly admitted profile, not a cached Studio label.
+                let key = workspace_intent(key, panel.profile.mode);
                 panel.command(hwnd, app.ci, key);
                 invalidate(hwnd);
             }

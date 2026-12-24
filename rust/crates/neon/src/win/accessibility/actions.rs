@@ -702,7 +702,13 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
-        Command::Workspace(_) | Command::WorkspaceStudio(_) => {}
+        Command::Workspace(_) => {}
+        Command::WorkspaceStudio(action) => {
+            if !workspace::studio_action_enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(action.focus());
+        }
         Command::WorkspaceScore(action) => {
             if !workspace::score::enabled(app, *action) {
                 return ffi::NOT_ENABLED;

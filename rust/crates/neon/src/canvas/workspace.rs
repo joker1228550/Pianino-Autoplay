@@ -95,7 +95,7 @@ impl Layout {
         })
     }
 
-    pub(super) fn studio_strip(&self, app: &App) -> bool {
+    pub(crate) fn studio_strip(&self, app: &App) -> bool {
         self.modern() && self.h >= 620 && workspace::studio_action_visible(app)
     }
 
@@ -177,12 +177,15 @@ impl Canvas<'_> {
         for (action, r) in self.layout.studio_actions(app) {
             let enabled = workspace::studio_action_enabled(app, action);
             self.wash((r.x, r.y, r.width, r.height), 8, 0x18333c, 0x242840);
-            let label = if r.width < 152 {
+            let label = if action == StudioAction::VocalFile {
+                "Файл вокала"
+            } else if r.width < 152 {
                 match action {
-                    StudioAction::Automatic => "Автоматический",
-                    StudioAction::Assist => "Полуавтомат",
+                    StudioAction::Automatic => "Авто",
+                    StudioAction::Assist => "Полуавто",
                     StudioAction::Window => "Окно игры",
                     StudioAction::Vocal => "Акапелла",
+                    StudioAction::GamePlay => "В игре",
                     StudioAction::Lesson => "Обучение",
                     StudioAction::SkillTest => "Проверка",
                     _ => action.label(),
@@ -212,6 +215,10 @@ impl Canvas<'_> {
                     MUTED,
                     1,
                 );
+            }
+            if enabled && app.focus == Some(action.focus()) {
+                let outline = self.rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+                unsafe { DrawFocusRect(self.dc, &outline) };
             }
         }
     }

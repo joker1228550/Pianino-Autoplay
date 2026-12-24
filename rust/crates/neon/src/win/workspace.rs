@@ -93,6 +93,7 @@ pub(crate) enum StudioAction {
     Manual,
     Window,
     Vocal,
+    VocalFile,
     GamePlay,
     Level(assist::Level),
     CancelAssist,
@@ -101,12 +102,14 @@ pub(crate) enum StudioAction {
     ExitAssist,
 }
 impl StudioAction {
-    const MAIN: [Self; 6] = [
+    const FOCUS_BASE: usize = 0x6900;
+    const MAIN: [Self; 7] = [
         Self::Automatic,
         Self::Assist,
         Self::Manual,
         Self::Window,
         Self::Vocal,
+        Self::VocalFile,
         Self::GamePlay,
     ];
     const LEVELS: [Self; 6] = [
@@ -132,6 +135,18 @@ impl StudioAction {
         }
     }
 
+    fn focus_actions() -> impl Iterator<Item = Self> {
+        Self::MAIN.into_iter().chain(Self::LEVELS).chain(Self::TRAINING)
+    }
+
+    pub(crate) fn focus(self) -> usize {
+        Self::FOCUS_BASE + Self::focus_actions().position(|action| action == self).unwrap()
+    }
+
+    pub(crate) fn from_focus(focus: usize) -> Option<Self> {
+        Self::focus_actions().nth(focus.checked_sub(Self::FOCUS_BASE)?)
+    }
+
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Автоматический",
@@ -139,6 +154,7 @@ impl StudioAction {
             Self::Manual => "Ручной",
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
+            Self::VocalFile => "Добавить или заменить вокал",
             Self::GamePlay => "Играть в игре",
             Self::Level(level) => level.label(),
             Self::CancelAssist => "Отмена",
@@ -155,6 +171,7 @@ impl StudioAction {
             Self::Manual => "workspace.manual",
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
+            Self::VocalFile => "workspace.vocal-file",
             Self::GamePlay => "workspace.play-game",
             Self::Level(level) => level.id(),
             Self::CancelAssist => "workspace.assist.cancel",
@@ -168,9 +185,10 @@ impl StudioAction {
         match self {
             Self::Automatic => "Настроить автоматическое исполнение, без запуска",
             Self::Assist => "Выбрать сложность локального полуавтомата Assist",
-            Self::Manual => "Настроить ручное исполнение с непрерывным вокалом, без запуска",
+            Self::Manual => "Открыть ручное исполнение; сохранённый режим по аккордам не заменяется",
             Self::Window => "Подготовить выбор игрового окна, без запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
+            Self::VocalFile => "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку",
             Self::GamePlay => "Открыть проверку готовности и явное подтверждение игрового запуска",
             Self::Level(_) => "Верхняя граница сложности. Подготовка без запуска музыки",
             Self::CancelAssist => "Отменить выбор или подготовку, сохранить композицию",
@@ -197,6 +215,7 @@ pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
         StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
         StudioAction::ExitAssist => assist::can_return(app),
         StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
+        StudioAction::VocalFile if app.music_link.is_none() => false,
         _ => {
             base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
         }
@@ -208,9 +227,11 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
         return false;
     }
     accessibility::product_focus();
+    app.focus = None;
     let result = match command {
         StudioAction::Assist => {
             app.workspace_assist.choose();
+            app.focus = Some(StudioAction::Level(assist::Level::Beginner).focus());
             Ok(())
         }
         StudioAction::Level(level) => assist::prepare(hwnd, app, level),
@@ -234,6 +255,7 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
                 StudioAction::Manual => game::acapella::MODE_CONTINUOUS,
                 StudioAction::Window | StudioAction::GamePlay => game::acapella::SHOW_LIVE,
                 StudioAction::Vocal => game::acapella::ENTRY,
+                StudioAction::VocalFile => game::acapella::ATTACH,
                 _ => unreachable!("Assist commands handled above"),
             };
             game::open_workspace(hwnd, app, key)
@@ -720,6 +742,20 @@ fn pack_x(lp: isize, x: i32) -> isize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_studio_action_has_a_distinct_focus_and_identity() {
+        let actions: Vec<_> = StudioAction::focus_actions().collect();
+        for (index, action) in actions.iter().copied().enumerate() {
+            assert_eq!(StudioAction::from_focus(action.focus()), Some(action));
+            assert!(actions[index + 1..].iter().all(|other| other.id() != action.id()));
+        }
+        assert_eq!(StudioAction::from_focus(StudioAction::FOCUS_BASE - 1), None);
+        assert_eq!(
+            StudioAction::from_focus(StudioAction::FOCUS_BASE + actions.len()),
+            None
+        );
+    }
+
     #[test]
     fn client_and_screen_offsets_preserve_signed_message_coordinates() {
         for y in [-32768i16, -1024, 0, 720, 32767] {

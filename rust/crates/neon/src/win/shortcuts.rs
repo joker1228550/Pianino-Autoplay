@@ -807,6 +807,15 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         }
                     }
                 }
+                if client_layout(hwnd).studio_strip(app) {
+                    slots.extend(
+                        workspace::StudioAction::actions(app)
+                            .iter()
+                            .copied()
+                            .filter(|&action| workspace::studio_action_enabled(app, action))
+                            .map(workspace::StudioAction::focus),
+                    );
+                }
                 slots.push(10);
                 if playback::seek_visible(app) {
                     slots.push(playback::SEEK_FOCUS);
@@ -842,6 +851,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     return Some(0);
                 }
                 if let Some(i) = app.focus {
+                    if let Some(action) = workspace::StudioAction::from_focus(i) {
+                        if client_layout(hwnd).studio_strip(app) {
+                            workspace::studio_action(hwnd, app, action);
+                        }
+                        return Some(0);
+                    }
                     if let Some(action) = workspace::score::Action::from_focus(i) {
                         workspace::score::activate(hwnd, app, action);
                         return Some(0);

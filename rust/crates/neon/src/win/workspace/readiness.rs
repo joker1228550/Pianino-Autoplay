@@ -222,18 +222,25 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
         StudioAction::Automatic => summary.map_or("Чтение…", |s| s.mode_label(true)),
         StudioAction::Manual => summary.map_or("Чтение…", |s| s.mode_label(false)),
         StudioAction::Vocal => summary.map_or("Чтение…", |s| s.vocal),
+        StudioAction::VocalFile => summary.map_or("Чтение…", |s| {
+            s.filename.as_deref().unwrap_or(s.vocal)
+        }),
         StudioAction::GamePlay => summary.map_or("Чтение…", Summary::output_label),
         _ => return None,
     })
 }
 
 pub(crate) fn help(app: &App, action: StudioAction) -> String {
+    if action == StudioAction::VocalFile && app.music_link.is_none() {
+        return "Сначала добавьте и откройте композицию из библиотеки. MIDI без вокала доступно отдельно.".into();
+    }
     if matches!(
         action,
         StudioAction::Automatic
             | StudioAction::Manual
             | StudioAction::Window
             | StudioAction::Vocal
+            | StudioAction::VocalFile
             | StudioAction::GamePlay
     ) {
         let summary = app.workspace_readiness.result.as_ref().map_or_else(
