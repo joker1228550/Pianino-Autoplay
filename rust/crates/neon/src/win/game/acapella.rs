@@ -1560,7 +1560,10 @@ impl Panel {
             match result {
                 Ok(index) => {
                     self.select_catalog_track(index);
-                    self.notice("Дорожка выбрана. Нажмите «Привязать», чтобы проверить файл.", false);
+                    self.notice(
+                        "Дорожка выбрана. Нажмите «Привязать», чтобы проверить файл.",
+                        false,
+                    );
                 }
                 Err(error) => self.notice(error, true),
             }

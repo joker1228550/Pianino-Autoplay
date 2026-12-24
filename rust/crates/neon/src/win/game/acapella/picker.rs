@@ -255,7 +255,9 @@ impl Picker {
         }
         match &self.rows[key - ROW].value {
             Value::Track(index, song)
-                if tracks.get(*index).is_some_and(|track| track.song() == *song) =>
+                if tracks
+                    .get(*index)
+                    .is_some_and(|track| track.song() == *song) =>
             {
                 Ok(*index)
             }

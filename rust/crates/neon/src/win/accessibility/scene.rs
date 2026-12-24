@@ -533,7 +533,9 @@ impl Builder<'_> {
                         .catalog
                         .tracks
                         .get(p.track_cursor)
-                        .map_or_else(String::new, |track| track.path().to_string_lossy().into_owned());
+                        .map_or_else(String::new, |track| {
+                            track.path().to_string_lossy().into_owned()
+                        });
                 }
                 if key == p09::ARM || key == p09::ARM_MIDI {
                     n.help = if key == p09::ARM_MIDI {
