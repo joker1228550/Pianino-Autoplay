@@ -434,8 +434,7 @@ fn dettato_task_mode(
                 if variant.min_notes == 30 {
                     if std::env::var("PIANINO_DETTATO_TRACKLET_FROZEN_REPLAY").as_deref() == Ok("1")
                     {
-                        if std::env::var("PIANINO_DETTATO_TRACKLET_CONSENSUS_REPLAY")
-                            .as_deref()
+                        if std::env::var("PIANINO_DETTATO_TRACKLET_CONSENSUS_REPLAY").as_deref()
                             == Ok("1")
                         {
                             "tracklet-confirmed-parent-v1"

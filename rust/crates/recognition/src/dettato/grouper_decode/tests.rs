@@ -432,10 +432,9 @@ fn tracklet_consensus_retains_parent_and_revalidates_all_subgroup_names() {
         })
     };
     let mut counts = tracklet_head_split::Counts::default();
-    let result =
-        tracklet_head_split::recover_confirmed(&ids, &early, &stop, classify, &mut counts)
-            .unwrap()
-            .unwrap();
+    let result = tracklet_head_split::recover_confirmed(&ids, &early, &stop, classify, &mut counts)
+        .unwrap()
+        .unwrap();
     assert_eq!(
         result,
         [

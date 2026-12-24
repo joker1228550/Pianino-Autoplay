@@ -129,10 +129,15 @@ pub(super) fn recover_confirmed(
         } else {
             counts.ambiguous += 1;
         }
-        groups.entry(evidence.unwrap_or(parent)).or_default().extend(piece);
+        groups
+            .entry(evidence.unwrap_or(parent))
+            .or_default()
+            .extend(piece);
     }
     if groups.len() < 2
-        || groups.get(&parent).is_none_or(|rows| rows.len() < MIN_SUPPORT)
+        || groups
+            .get(&parent)
+            .is_none_or(|rows| rows.len() < MIN_SUPPORT)
     {
         return Ok(None);
     }
