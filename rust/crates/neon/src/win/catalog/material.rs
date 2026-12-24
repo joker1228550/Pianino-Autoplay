@@ -585,6 +585,7 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
     match hit {
         Hit::Prepare => {
             let panel = app.catalog.as_mut().unwrap();
+            panel.stop_prefetch();
             if let Some(item) = panel.session.view().selected_item().cloned() {
                 panel.material.request(item, directory, ci);
                 panel.focus = Hit::MaterialBack;
@@ -597,6 +598,7 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
         }
         Hit::MaterialResume => {
             let panel = app.catalog.as_mut().unwrap();
+            panel.stop_prefetch();
             panel.material.open = true;
             panel.focus = Hit::MaterialBack;
         }

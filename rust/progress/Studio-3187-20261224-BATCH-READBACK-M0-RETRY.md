@@ -1,0 +1,9 @@
+# Open-TZ batch result and native retry correction
+
+The isolated source integration plus 42-suite batch at aed90d3b61520e1324f69525d7c6b38445e434e3:
+- 51512915909 native/core group SUCCESS, all 36 jobs, including integrated catalog, library/durable owners, current bundle, migration, editor, browser, calibration and independent clean build. Admit only the exact product T16 blobs and original focused workflow, not the isolated reusable-workflow triggers.
+- Main 1ff2d3b5 Rust 51510999475 6/6 PASS and current bundle 51510999456 2/2 PASS.
+- Both M0 51510999490 and 51512915839 fail at the same M1.49 inventory check after M1_BUNDLE_PASS 113 checks and five clean exits. The old test expects only index + payloads, but the new durable library protocol deliberately creates music.pnlib.lease. Correct the exact inventory in the Windows test to require the ordinary zero-byte non-reparse lease, keep every old payload and sidecar/hash/timestamp guard, require 7 then 8 total files, and retain actual unexpected names on failure. No blanket filtering or resource-gate waiver. Native rerun required.
+- 51512916015: 21 successful / 5 failed jobs; original T34 50 and 1000 cycles plus both independent strict readers and aggregate failed. Eight isolated 50-cycle arms show both native routes stable (241->241 and 235->235); all six UIA routes grow 1–11 handles; 1653 retired custom providers per UIA arm all disconnected/dropped, zero failures. Root cause not proven. Retain strict threshold.
+- 51512915943 recognition still running; Jupiter strict gate fails (47 mutually unique cello notes incorrectly labeled violin; no artificial source-label override). Preserve original musical requirements and currently running MusicNet jobs. 51498571988 maximum-duration queue still executing.
+- No release, physical acceptance, production signature or acceptance matrix promotion. Do not rerun already successful groups merely to increase workflow count.

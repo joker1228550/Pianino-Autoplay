@@ -7060,8 +7060,23 @@ Version: 3.2
     Wait-PianinoText 'Retry no partial sets' 242 0
     Wait-PianinoText 'Retry two sets deferred' 257 0
     Wait-PianinoText 'Retry incomplete result' 287 1
-    $retryFiles=@(Get-ChildItem -LiteralPath $retryDir -Recurse -File | Where-Object {$_.FullName -ne $retryIndex})
-    if($retryFiles.Count -ne 5 -or @($retryFiles | Where-Object Extension -eq '.info').Count -ne 2){throw 'Retry expected three songs and two sidecars'}
+    # A durable library writer now keeps its dedicated zero-byte OS lease.
+    # It is a required, validated inventory member, not an ignored wildcard.
+    $retryLease=Join-Path $retryDir 'music.pnlib.lease'
+    function Test-PianinoRetryLease {
+        $lease=Get-Item -LiteralPath $retryLease -Force -ErrorAction Stop
+        if($lease.PSIsContainer -or $lease.Length -ne 0 -or
+           ($lease.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+            throw 'Retry library lease is not an ordinary empty file'
+        }
+    }
+    Test-PianinoRetryLease
+    $retryInventory=@(Get-ChildItem -LiteralPath $retryDir -Recurse -File -Force)
+    $retryFiles=@($retryInventory | Where-Object {$_.FullName -ne $retryIndex -and $_.FullName -ne $retryLease})
+    if($retryInventory.Count -ne 7 -or $retryFiles.Count -ne 5 -or
+       @($retryFiles | Where-Object Extension -eq '.info').Count -ne 2){
+        throw ('Retry expected three songs, two sidecars, index and lease; actual: '+(($retryInventory | ForEach-Object {[IO.Path]::GetRelativePath($retryDir,$_.FullName)}) -join ', '))
+    }
     $retryOld=@{}
     foreach($file in $retryFiles){$retryOld[$file.FullName]=(Get-PianinoBundleHash $file.FullName)+' '+$file.LastWriteTimeUtc.Ticks}
     $evidence['retry']=[ordered]@{
@@ -7162,7 +7177,12 @@ Version: 3.2
     foreach($p in $retryOld.Keys){
         if(((Get-PianinoBundleHash $p)+' '+[IO.File]::GetLastWriteTimeUtc($p).Ticks) -cne $retryOld[$p]){throw 'Retry rewrote an installed file'}
     }
-    if(@(Get-ChildItem -LiteralPath $retryDir -File -Recurse -Force).Count -ne 7){throw 'Retry unexpected files'}
+    Test-PianinoRetryLease
+    $retryFinal=@(Get-ChildItem -LiteralPath $retryDir -File -Recurse -Force)
+    if($retryFinal.Count -ne 8 -or @($retryFinal | Where-Object Extension -eq '.info').Count -ne 3){
+        throw ('Retry expected original six payloads, index and lease; actual: '+(($retryFinal | ForEach-Object {[IO.Path]::GetRelativePath($retryDir,$_.FullName)}) -join ', '))
+    }
+    $evidence.retry['durable_lease_validated']=$true
     if((Get-PianinoBundleHash $retryText) -ne $evidence.retry.first_report_sha256){throw 'Retry first TXT changed'}
     $evidence.retry['untouched_files']=$retryOld.Count
     $evidence.retry['checks']=$evidence.notation.checks.Count-$retryChecks

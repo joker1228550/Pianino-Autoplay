@@ -1,0 +1,7 @@
+# T16 adjacent-page admission candidate and consolidated open TZ
+
+Exact T16 candidate 7305ab7b228f9b96e9b07f13c225138987272615 passed Windows and Linux [51510859516](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51510859516), including actual native page navigation, passive prefetch, cancellation, and strict Rustfmt/Clippy. Earlier native timeout was traced to the fixture expecting separate history entries for pages despite the established same-search deduplication. Fixture now asserts the real contract and captures raw state on failure; it does not skip UI or change resource criteria.
+
+Copy exact candidate blobs into a separate integration tree based on 1ff2d3b57f5d7ffaa2ad81366e7294cc445a4f84. The common ancestor and both branch diffs were checked for overlapping files (none). The existing integrated Rust/M0 runs on the development ref are deliberately not cancelled. Bundle run 51510999456 passed on the base. This is a candidate, not production admission. Stable, main, existing update keys and published release are unchanged.
+
+All 42 active T routes and 46 P09 subscenarios retain partial/open status until their individual conditions are met. T31 remains excluded. Actual Windows 10/11, physical MIDI/audio/keyboard, virtual cable, approved Majestic game and continuous 8h physical acceptance cannot be replaced by hosted checks. Long T18 run 51498571988 stays in progress without duplicate launch. No model or numerical default promotion, no release authorization.
