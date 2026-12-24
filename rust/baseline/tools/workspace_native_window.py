@@ -370,6 +370,33 @@ class Proof(NativeProof):
             require(w > 0 and h > 0, f"missing bounds: {ident}")
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
+        # The persistent rail is one window-owned set of commands, not
+        # eleven new COM providers on each central page change.
+        rail_ids = {p: studio["workspace."+p]["runtime_id"] for p in PAGES}
+        lifetime_before = {str(k): self.metric(k) for k in range(984, 990)}
+        self.invoke("workspace.preview")
+        preview = self.snapshot("first native Preview authority", lambda n:
+            n.get("workspace.preview.sound", {}).get("enabled"))
+        card_id = preview["workspace.preview.sound"]["runtime_id"]
+        self.invoke("workspace.help")
+        help_page = self.snapshot("native Help authority", lambda n:
+            n.get("workspace.help.instructions", {}).get("enabled"))
+        self.invoke("workspace.preview")
+        again = self.snapshot("reopened native Preview authority", lambda n:
+            n.get("workspace.preview.sound", {}).get("enabled"))
+        require(again["workspace.preview.sound"]["runtime_id"] != card_id,
+                "page-specific control retained a stale owner identity")
+        self.invoke("workspace.studio")
+        returned = self.snapshot("stable native rail returns to Studio", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
+        for nodes in (preview, help_page, again, returned):
+            require(all(nodes["workspace."+p]["runtime_id"] == rail_ids[p] for p in PAGES),
+                    "persistent rail was replaced during a central page transition")
+        self.evidence["rail_authority"] = dict(
+            persistent_routes=len(rail_ids), transitions=4, stable_native_ids=True,
+            card_retired=True, before=lifetime_before,
+            after={str(k): self.metric(k) for k in range(984, 990)},
+            full_T34_accepted=False)
         self.snapshot("unlinked Studio explains saved vocal and target state", lambda n:
             n["workspace.register-current"]["enabled"] and
             "workspace.vocal-file" not in n and

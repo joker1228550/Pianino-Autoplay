@@ -386,6 +386,32 @@ struct Entry {
     parent_serial: u32,
 }
 
+// Only the eleven actual, directly owned navigation commands are global.
+// Page-local cards, transports, editor actions and document rows never
+// inherit this authority merely because an automation ID is similar.
+pub(crate) const WORKSPACE_RAIL_IDENTITY: &str = "pianino.workspace.rail.v1";
+
+fn persistent_rail(node: &Node) -> bool {
+    node.identity == WORKSPACE_RAIL_IDENTITY
+        && node.parent == "pianino.studio"
+        && node.role == Role::Button
+        && node.invoke
+        && matches!(
+            node.id.as_str(),
+            "workspace.studio"
+                | "workspace.music"
+                | "workspace.midi"
+                | "workspace.notes"
+                | "workspace.import"
+                | "workspace.recognition"
+                | "workspace.preview"
+                | "workspace.training"
+                | "workspace.overlay"
+                | "workspace.settings"
+                | "workspace.help"
+        )
+}
+
 const NO_LINK: usize = usize::MAX;
 
 #[derive(Default)]
@@ -449,10 +475,12 @@ impl Published {
             };
             let reuse = self.entries.get(&node.id).filter(|entry| {
                 self.live
-                    && (node.id == "pianino.studio" || same)
                     && entry.parent_serial == parent_serial
                     && self.scene.nodes.get(entry.index).is_some_and(|old| {
-                        old.identity == node.identity
+                        (node.id == "pianino.studio"
+                            || same
+                            || persistent_rail(node) && persistent_rail(old))
+                            && old.identity == node.identity
                             && old.role == node.role
                             && old.provider_mask() == node.provider_mask()
                     })
@@ -649,6 +677,81 @@ mod tests {
             ],
         }
     }
+    #[test]
+    fn workspace_rail_identity_survives_only_actual_global_routes() {
+        let mut first = scene("studio");
+        let mut rail = Node::button("workspace.preview", "Preview", Bounds::default());
+        rail.identity = WORKSPACE_RAIL_IDENTITY.into();
+        first.nodes.push(rail);
+        let mut card = Node::button("workspace.preview.sound", "Sound", Bounds::default());
+        card.identity = WORKSPACE_RAIL_IDENTITY.into();
+        first.nodes.push(card);
+        let mut p = Published::default();
+        assert!(p.publish(first.clone()));
+        let nav = p.ticket("workspace.preview").unwrap();
+        let page = p.ticket("workspace.preview.sound").unwrap();
+        let save = p.ticket("source.action.save").unwrap();
+        let mut next = first.clone();
+        next.context = "preview".into();
+        next.nodes[2].enabled = false;
+        assert!(p.publish(next.clone()));
+        assert_eq!(p.ticket("workspace.preview"), Some(nav.clone()));
+        assert!(!p.resolve(&nav).unwrap().enabled);
+        assert!(p.resolve(&page).is_none());
+        assert!(p.resolve(&save).is_none());
+        next.nodes.remove(2);
+        assert!(p.publish(next));
+        assert!(p.resolve(&nav).is_none());
+        assert!(p.publish(first.clone()));
+        assert_ne!(p.ticket("workspace.preview"), Some(nav.clone()));
+        let current = p.ticket("workspace.preview").unwrap();
+        first.context = "another owner".into();
+        first.nodes[2].identity.clear();
+        assert!(p.publish(first));
+        assert!(p.resolve(&current).is_none());
+        p.close();
+        assert!(p.ticket("workspace.preview").is_none());
+    }
+
+    #[test]
+    fn workspace_rail_reuse_avoids_eleven_replacements_per_page_change() {
+        let ids = [
+            "workspace.studio",
+            "workspace.music",
+            "workspace.midi",
+            "workspace.notes",
+            "workspace.import",
+            "workspace.recognition",
+            "workspace.preview",
+            "workspace.training",
+            "workspace.overlay",
+            "workspace.settings",
+            "workspace.help",
+        ];
+        let mut ordinary = Published::default();
+        let mut retained = Published::default();
+        for page in 0..=50 {
+            let mut base = scene(&format!("page-{page}"));
+            base.nodes.extend(
+                ids.iter()
+                    .map(|id| Node::button(*id, *id, Bounds::default())),
+            );
+            assert!(ordinary.publish(base.clone()));
+            for node in &mut base.nodes[2..] {
+                node.identity = WORKSPACE_RAIL_IDENTITY.into();
+            }
+            assert!(retained.publish(base));
+        }
+        assert_eq!(
+            ordinary.serial_ceiling() - retained.serial_ceiling(),
+            50 * 11
+        );
+        assert_eq!(
+            ordinary.live_serials().count(),
+            retained.live_serials().count()
+        );
+    }
+
     #[test]
     fn owned_stable_publication_keeps_exact_original_authority_and_old_scene() {
         let first = scene("studio");

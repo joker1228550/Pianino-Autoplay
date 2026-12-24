@@ -179,6 +179,15 @@ struct Request {
     ticket: Ticket,
     operation: actions::Operation,
     announced: bool,
+    // A persistent rail provider is readable across pages, but an already
+    // queued mutation may not cross the scene that admitted it.
+    epoch: Option<u64>,
+}
+
+impl Request {
+    fn matches_epoch(&self, epoch: u64) -> bool {
+        self.epoch.is_none_or(|expected| expected == epoch)
+    }
 }
 struct Runtime {
     bridge: Arc<Bridge>,
@@ -186,6 +195,7 @@ struct Runtime {
     objects: BTreeMap<u32, *mut provider::Object>,
     retired: Vec<*mut provider::Object>,
     pending: VecDeque<Request>,
+    epoch: u64,
     events: Vec<Event>,
     focus: Option<Ticket>,
     capture: CapturePolicy,
@@ -305,6 +315,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             objects: BTreeMap::new(),
             retired: vec![],
             pending: VecDeque::new(),
+            epoch: 0,
             events: vec![],
             focus: None,
             capture: CapturePolicy::default(),
@@ -337,7 +348,8 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             return;
         };
         let next = &state.scene;
-        let structural = old.context != next.context
+        let context_changed = old.context != next.context;
+        let structural = context_changed
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
                 a.id != b.id
@@ -346,10 +358,18 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                     || a.role != b.role
                     || a.provider_mask() != b.provider_mask()
             });
+        if context_changed {
+            // All asynchronous actions were admitted in the old context.
+            // Invalidate even stable navigation tickets for queued writes.
+            r.epoch = r.epoch.wrapping_add(1);
+            r.pending.clear();
+            r.focus = None;
+        }
         if structural {
             r.events.retain(|event| {
                 let ticket = match event {
                     Event::Structure => return false,
+                    Event::Focus(_) | Event::Invoked(_) if context_changed => return false,
                     Event::Focus(ticket)
                     | Event::Property(ticket, ..)
                     | Event::Invoked(ticket)
@@ -546,6 +566,7 @@ fn reference(bridge: &Arc<Bridge>, ticket: &Ticket, kind: usize) -> *mut ffi::In
 fn enqueue_invoke(
     pending: &mut VecDeque<Request>,
     ticket: Ticket,
+    epoch: u64,
     post: impl FnOnce() -> bool,
 ) -> i32 {
     if pending.len() >= 32 {
@@ -555,6 +576,7 @@ fn enqueue_invoke(
         ticket,
         operation: actions::Operation::Invoke,
         announced: false,
+        epoch: Some(epoch),
     });
     if post() {
         ffi::OK
@@ -608,7 +630,7 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
                     return valid;
                 }
             }
-            enqueue_invoke(&mut r.pending, ticket, || {
+            enqueue_invoke(&mut r.pending, ticket, r.epoch, || {
                 // SAFETY: asynchronous post; no request pointer crosses.
                 unsafe { ffi::PostMessageW(bridge.hwnd, WAKE, 0, 0) != 0 }
             })
@@ -630,6 +652,7 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
                 ticket,
                 operation,
                 announced: true,
+                epoch: None,
             },
         )
     });
@@ -664,6 +687,9 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
         let r = slot.try_borrow().ok()?;
         let r = r.as_ref()?;
         let state = r.bridge.lock();
+        if !request.matches_epoch(r.epoch) {
+            return None;
+        }
         let node = state.resolve(&request.ticket)?;
         let valid = actions::allowed(node, &request.operation);
         Some((valid, r.frame.commands.get(&request.ticket.id)?.clone()))
@@ -764,6 +790,7 @@ fn focus_rail(hwnd: Handle, app: &mut App, backward: bool) -> bool {
                 ticket,
                 operation: actions::Operation::Focus,
                 announced: true,
+                epoch: None,
             },
         ) >= 0
     })
@@ -799,9 +826,10 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     let owner = slot.borrow();
                     owner.as_ref().is_some_and(|r| {
                         let state = r.bridge.lock();
-                        state
-                            .resolve(&request.ticket)
-                            .is_some_and(|node| actions::allowed(node, &request.operation) >= 0)
+                        request.matches_epoch(r.epoch)
+                            && state.resolve(&request.ticket).is_some_and(|node| {
+                                actions::allowed(node, &request.operation) >= 0
+                            })
                     })
                 });
                 if !allowed {
@@ -868,6 +896,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                             ticket,
                             operation: actions::Operation::Focus,
                             announced: true,
+                            epoch: None,
                         },
                     );
                 }
@@ -887,6 +916,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                         ticket,
                         operation,
                         announced: true,
+                        epoch: None,
                     },
                 );
                 return Some(0);
@@ -1064,11 +1094,21 @@ mod owned_queue_tests {
     }
 
     #[test]
+    fn queued_invoke_is_pinned_even_if_its_provider_is_still_live() {
+        let mut pending = VecDeque::new();
+        assert_eq!(enqueue_invoke(&mut pending, ticket(1), 7, || true), ffi::OK);
+        let request = pending.pop_front().unwrap();
+        assert!(request.matches_epoch(7));
+        assert!(!request.matches_epoch(8));
+        assert!(!request.matches_epoch(9));
+    }
+
+    #[test]
     fn failed_initial_wake_cannot_leave_a_later_executable_invoke() {
         let mut pending = VecDeque::new();
-        assert_eq!(enqueue_invoke(&mut pending, ticket(1), || true), ffi::OK);
+        assert_eq!(enqueue_invoke(&mut pending, ticket(1), 0, || true), ffi::OK);
         assert_eq!(
-            enqueue_invoke(&mut pending, ticket(2), || false),
+            enqueue_invoke(&mut pending, ticket(2), 0, || false),
             ffi::UNAVAILABLE
         );
         assert_eq!(pending.len(), 1);
@@ -1076,12 +1116,12 @@ mod owned_queue_tests {
         assert!(pending.pop_front().is_none());
         for serial in 1..=32 {
             assert_eq!(
-                enqueue_invoke(&mut pending, ticket(serial), || true),
+                enqueue_invoke(&mut pending, ticket(serial), 0, || true),
                 ffi::OK
             );
         }
         assert_eq!(
-            enqueue_invoke(&mut pending, ticket(33), || panic!(
+            enqueue_invoke(&mut pending, ticket(33), 0, || panic!(
                 "full queue cannot post"
             )),
             ffi::REJECTED

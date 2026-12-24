@@ -1431,6 +1431,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     if b.layout.sidebar_px() > 0 {
         for (entry, bounds) in crate::win::workspace::accessible(&b.layout, app) {
             let mut n = Node::button(entry.page.id(), entry.page.label(), bounds);
+            n.identity = crate::accessibility::WORKSPACE_RAIL_IDENTITY.into();
             n.help = entry.description();
             n.enabled = entry.enabled;
             b.add(n, Some(Command::Workspace(entry.page)));
