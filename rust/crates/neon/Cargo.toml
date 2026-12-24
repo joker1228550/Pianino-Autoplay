@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[features]
+# Research-only exact requested-size allocation accounting; never enabled by release builds.
+allocation-diagnostics = []
+
 [dependencies]
 pianino-preview = { path = "../preview" }
 pianino-midi = { path = "../midi" }

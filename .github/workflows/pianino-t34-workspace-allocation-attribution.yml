@@ -1,0 +1,91 @@
+name: Pianino T34 Workspace allocation attribution
+on:
+  push:
+    branches: ['verification/t34-workspace-allocation-attribution-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [50, 1000]
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'allocation-attribution'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+      - name: Build exact native application
+        working-directory: rust
+        run: cargo build --frozen --release --features allocation-diagnostics --bin pianino-neon --bin pianino-profile
+      - name: Exact counter arithmetic and cancellation sample
+        working-directory: rust
+        run: cargo test --frozen --release -p pianino-neon --features allocation-diagnostics --bin pianino-neon allocation_diagnostics_counts_resize_and_release_exactly
+      - name: Prepare native piano and fonts
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'allocation-attribution'
+          $src = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Loader verification failed' }
+          Copy-Item -Recurse "$src/GUI/Assets/Fonts3180" "$bin/fonts"
+          python -B -c "import gzip,pathlib,sys; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$src/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Piano recovery failed' }
+      - name: Three actual pointer / UIA allocation attribution arms
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'allocation-attribution'
+          python -B rust/baseline/tools/workspace_allocation_probe.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof" $env:GITHUB_SHA ${{ matrix.count }}
+          if ($LASTEXITCODE -ne 0) { throw 'Scoped allocation resource screen failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: allocation-attribution-${{ matrix.count }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/allocation-attribution/proof
+          retention-days: 14
+          if-no-files-found: error
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        count: [50, 1000]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: allocation-attribution-${{ matrix.count }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independent exact raw evidence comparison
+        run: python -B rust/baseline/tools/workspace_allocation_receipt.py proof "$GITHUB_SHA" ${{ matrix.count }} --diagnose
+      - name: Unchanged scoped resource gate
+        if: always()
+        run: python -B rust/baseline/tools/workspace_allocation_receipt.py proof "$GITHUB_SHA" ${{ matrix.count }}

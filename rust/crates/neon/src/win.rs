@@ -1410,6 +1410,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
             1050..=1052 => return Some(app.cache.rail_metric(wp)),
             1053..=1059 => return Some(app.workspace_wave.metric(wp)),
+            #[cfg(feature = "allocation-diagnostics")]
+            1060..=1062 => return Some(workspace::allocation_probe(hwnd, app, wp, lp)),
+            #[cfg(feature = "allocation-diagnostics")]
+            1063..=1070 => return Some(crate::allocation_diagnostics::metric(wp)),
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),

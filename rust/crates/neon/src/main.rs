@@ -158,6 +158,8 @@ mod updates;
 #[cfg(any(windows, test))]
 #[path = "keys/score.rs"]
 mod virtual_score;
+#[cfg(all(windows, feature = "allocation-diagnostics"))]
+mod allocation_diagnostics;
 #[cfg(windows)]
 mod win;
 

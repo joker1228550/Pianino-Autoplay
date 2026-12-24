@@ -771,6 +771,33 @@ pub(super) fn sync(hwnd: Handle) {
     }
 }
 
+/// Diagnostic-build read-only geometry; the probe must still send the real
+/// pointer messages and reach the actual navigation handler.
+#[cfg(feature = "allocation-diagnostics")]
+pub(super) fn allocation_probe(hwnd: Handle, app: &App, key: usize, part: isize) -> isize {
+    if !enabled(hwnd) {
+        return -1;
+    }
+    if key == 1060 {
+        return current(app).index() as isize;
+    }
+    let Some(page) = usize::try_from(part).ok().and_then(|i| Page::ALL.get(i)) else {
+        return -1;
+    };
+    let layout = client_layout(hwnd);
+    if layout.sidebar_px() == 0 || !can_route(app, *page) {
+        return -1;
+    }
+    let rail = layout.sidebar_layout();
+    let rect = rail.navigation_rect(*page);
+    let bounds = rail.accessible_rect(rect.x, rect.y, rect.width, rect.height);
+    if key == 1061 {
+        (bounds.x + bounds.width / 2.) as isize
+    } else {
+        (bounds.y + bounds.height / 2.) as isize
+    }
+}
+
 pub(crate) fn accessible(layout: &canvas::Layout, app: &App) -> Vec<(Entry, Bounds)> {
     let rail = layout.sidebar_layout();
     entries(app)
