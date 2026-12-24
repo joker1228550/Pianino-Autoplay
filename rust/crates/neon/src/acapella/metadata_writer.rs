@@ -240,7 +240,10 @@ fn inspect_stage(stage: &Path, limit: usize, layout: Layout) -> Result<bool> {
     for entry in fs::read_dir(stage).map_err(|_| Fault::Io)? {
         let entry = entry.map_err(|_| Fault::Io)?;
         let meta = fs::symlink_metadata(entry.path()).map_err(|_| Fault::Io)?;
-        if entry.file_name() != layout.candidate() || !ordinary_file(&meta) || meta.len() > limit as u64 {
+        if entry.file_name() != layout.candidate()
+            || !ordinary_file(&meta)
+            || meta.len() > limit as u64
+        {
             return Err(Fault::Unknown);
         }
     }
@@ -367,7 +370,8 @@ impl Writer {
     fn verify_candidate(&self, bytes: &[u8]) -> Result<()> {
         ordinary_dir(&self.stage)?;
         if !inspect_stage(&self.stage, self.limit, self.layout)?
-            || read_record(&self.stage.join(self.layout.candidate()), self.limit)?.as_deref() != Some(bytes)
+            || read_record(&self.stage.join(self.layout.candidate()), self.limit)?.as_deref()
+                != Some(bytes)
         {
             return Err(Fault::Conflict);
         }
@@ -628,8 +632,8 @@ mod tests {
     #[test]
     fn catalog_crash_recovery_keeps_history_and_both_queue_formats() {
         use crate::{
-            catalog::{History, Query, SourceId, Store as HistoryStore},
-            catalog_queue::{Destination, NewJob, Queue, State, FILE_NAME, VP_FILE_NAME},
+            catalog::{Query, SourceId, Store as HistoryStore},
+            catalog_queue::{Destination, FILE_NAME, NewJob, Queue, State, VP_FILE_NAME},
         };
 
         let root = TestDir::new("catalog-crash");
@@ -641,37 +645,82 @@ mod tests {
             fs::create_dir_all(&detached).unwrap();
             let history_path = dir.join(crate::catalog::history::FILE_NAME);
             let (mut store, mut history) = HistoryStore::load(history_path.clone()).unwrap();
-            history.remember(Query::new(SourceId::OnlineSequencer, "first").unwrap()).unwrap();
+            history
+                .remember(Query::new(SourceId::OnlineSequencer, "first").unwrap())
+                .unwrap();
             store.save(&history).unwrap();
             let old_history = fs::read(&history_path).unwrap();
             let mut next = history.clone();
-            next.remember(Query::new(SourceId::OnlineSequencer, "next").unwrap()).unwrap();
+            next.remember(Query::new(SourceId::OnlineSequencer, "next").unwrap())
+                .unwrap();
             let new_history = detached.join("next-history.bin");
             fs::write(&new_history, next.encode().unwrap()).unwrap();
-            terminate_writer_with(&history_path, &new_history, &ready, after, Layout::CatalogHistory);
+            terminate_writer_with(
+                &history_path,
+                &new_history,
+                &ready,
+                after,
+                Layout::CatalogHistory,
+            );
             let (mut reopened, mut loaded) = HistoryStore::load(history_path.clone()).unwrap();
             assert_eq!(loaded, if after { next } else { history });
-            assert_eq!(fs::read(&history_path).unwrap(), if after { fs::read(&new_history).unwrap() } else { old_history });
-            loaded.remember(Query::new(SourceId::OnlineSequencer, "retry").unwrap()).unwrap();
+            assert_eq!(
+                fs::read(&history_path).unwrap(),
+                if after {
+                    fs::read(&new_history).unwrap()
+                } else {
+                    old_history
+                }
+            );
+            loaded
+                .remember(Query::new(SourceId::OnlineSequencer, "retry").unwrap())
+                .unwrap();
             reopened.save(&loaded).unwrap();
             assert_eq!(HistoryStore::load(history_path.clone()).unwrap().1, loaded);
-            let archive = dir.join(".catalog-history-recovery-00").join(Layout::CatalogHistory.stage(&history_path).file_name().unwrap());
+            let archive = dir.join(".catalog-history-recovery-00").join(
+                Layout::CatalogHistory
+                    .stage(&history_path)
+                    .file_name()
+                    .unwrap(),
+            );
             assert!(archive.is_dir());
             if after {
                 assert_eq!(fs::read_dir(archive).unwrap().count(), 0);
             } else {
-                assert_eq!(fs::read(archive.join(Layout::CatalogHistory.candidate())).unwrap(), fs::read(&new_history).unwrap());
+                assert_eq!(
+                    fs::read(archive.join(Layout::CatalogHistory.candidate())).unwrap(),
+                    fs::read(&new_history).unwrap()
+                );
             }
 
             for (name, url, virtual_piano, index) in [
                 (FILE_NAME, "https://onlinesequencer.net/1", false, 0),
-                (VP_FILE_NAME, "https://virtualpiano.net/music-sheet/fixture/", true, 1),
+                (
+                    VP_FILE_NAME,
+                    "https://virtualpiano.net/music-sheet/fixture/",
+                    true,
+                    1,
+                ),
             ] {
                 let open = |path: &Path| {
-                    if virtual_piano { Queue::open_virtual(path) } else { Queue::open(path) }
+                    if virtual_piano {
+                        Queue::open_virtual(path)
+                    } else {
+                        Queue::open(path)
+                    }
                 };
                 let mut queue = open(&dir).unwrap();
-                queue.enqueue(&[NewJob { url: url.into(), title: "Fixture".into() }], Destination::default(), 1, &stop).unwrap();
+                queue
+                    .enqueue(
+                        &[NewJob {
+                            url: url.into(),
+                            title: "Fixture".into(),
+                        }],
+                        Destination::default(),
+                        1,
+                        &stop,
+                    )
+                    .unwrap();
                 let id = queue.snapshot()[0].id.clone();
                 let path = dir.join(name);
                 let old = fs::read(&path).unwrap();
@@ -681,12 +730,26 @@ mod tests {
                 let mut candidate = open(&detached).unwrap();
                 candidate.cancel(&[&id], 2, &stop).unwrap();
                 let new = detached.join(name);
-                let other = dir.join(if virtual_piano { FILE_NAME } else { VP_FILE_NAME });
+                let other = dir.join(if virtual_piano {
+                    FILE_NAME
+                } else {
+                    VP_FILE_NAME
+                });
                 let peer_before = fs::read(&other).ok();
                 terminate_writer_with(&path, &new, &ready, after, Layout::CatalogQueue);
                 let mut loaded = open(&dir).unwrap();
-                assert_eq!(loaded.snapshot()[0].state, if after { State::Canceled } else { State::Waiting });
-                assert_eq!(fs::read(&path).unwrap(), if after { fs::read(&new).unwrap() } else { old });
+                assert_eq!(
+                    loaded.snapshot()[0].state,
+                    if after {
+                        State::Canceled
+                    } else {
+                        State::Waiting
+                    }
+                );
+                assert_eq!(
+                    fs::read(&path).unwrap(),
+                    if after { fs::read(&new).unwrap() } else { old }
+                );
                 if after {
                     loaded.retry(&[&id], 3, &stop).unwrap();
                     assert_eq!(open(&dir).unwrap().snapshot()[0].state, State::Waiting);
@@ -697,13 +760,18 @@ mod tests {
                 assert_eq!(fs::read(&other).ok(), peer_before);
                 assert_eq!(fs::read(&backup).unwrap(), b"immutable backup");
                 let stage = Layout::CatalogQueue.stage(&path);
-                let archive = dir.join(format!(".catalog-queue-recovery-{index:02}")).join(stage.file_name().unwrap());
+                let archive = dir
+                    .join(format!(".catalog-queue-recovery-{index:02}"))
+                    .join(stage.file_name().unwrap());
                 assert!(!stage.exists());
                 assert!(archive.is_dir());
                 if after {
                     assert_eq!(fs::read_dir(archive).unwrap().count(), 0);
                 } else {
-                    assert_eq!(fs::read(archive.join(Layout::CatalogQueue.candidate())).unwrap(), fs::read(new).unwrap());
+                    assert_eq!(
+                        fs::read(archive.join(Layout::CatalogQueue.candidate())).unwrap(),
+                        fs::read(new).unwrap()
+                    );
                 }
             }
         }

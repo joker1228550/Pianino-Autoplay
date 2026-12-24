@@ -83,7 +83,9 @@ impl Store {
             .with_file_name(format!("{}.queue-writing", self.kind.file_name()))
     }
     pub(super) fn available(&self) -> Result<()> {
-        Layout::CatalogQueue.check_stage(&self.path).map_err(storage_error)
+        Layout::CatalogQueue
+            .check_stage(&self.path)
+            .map_err(storage_error)
     }
     pub(super) fn backup_exists(&self) -> Result<bool> {
         match fs::symlink_metadata(self.backup_path()) {
@@ -134,7 +136,9 @@ impl Store {
             before_replace()?;
             check(cancel)?;
             self.verify_peer()?;
-            writer.commit_candidate(bytes, current.as_deref()).map_err(storage_error)?;
+            writer
+                .commit_candidate(bytes, current.as_deref())
+                .map_err(storage_error)?;
             Ok(Fingerprint::of(bytes))
         })();
         if result.is_err() {

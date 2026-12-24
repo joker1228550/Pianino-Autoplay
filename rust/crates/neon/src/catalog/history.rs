@@ -1,8 +1,8 @@
 //! Bounded, versioned catalog state. The legacy download queue and browser
 //! profiles are never read or overwritten by this independent history store.
 use super::{Query, SourceId};
-use pianino_midi::project_file::sha256;
 use crate::acapella::metadata_writer::{Fault, Layout, Writer, read_record};
+use pianino_midi::project_file::sha256;
 use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "catalog-history.bin";
@@ -270,7 +270,9 @@ impl Store {
             return Ok(());
         }
         let mut writer = Writer::begin_with(&path, MAX_BYTES, layout).map_err(storage_error)?;
-        writer.publish(&bytes, self.expected.as_deref()).map_err(storage_error)?;
+        writer
+            .publish(&bytes, self.expected.as_deref())
+            .map_err(storage_error)?;
         self.expected = Some(bytes);
         Ok(())
     }

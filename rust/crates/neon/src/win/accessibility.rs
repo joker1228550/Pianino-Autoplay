@@ -505,7 +505,11 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     }
     // Mark before marshaling, which may synchronously re-enter the owner.
     RUNTIME.with(|slot| {
-        if let Some(r) = slot.borrow_mut().as_mut().filter(|r| Arc::ptr_eq(&r.bridge, &bridge)) {
+        if let Some(r) = slot
+            .borrow_mut()
+            .as_mut()
+            .filter(|r| Arc::ptr_eq(&r.bridge, &bridge))
+        {
             r.root_marshaled = true;
         }
     });
