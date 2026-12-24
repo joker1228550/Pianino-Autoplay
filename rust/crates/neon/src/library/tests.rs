@@ -1890,3 +1890,131 @@ fn measured_batch_library_identity_10000() {
 
 #[path = "tests/restore_batch.rs"]
 mod restore_batch;
+
+#[test]
+fn streaming_source_verification_refuses_prefixes_growth_and_mid_read_cancellation() {
+    let bytes: Vec<_> = (0..SOURCE_BLOCK * 3 + 17)
+        .map(|i| (i % 251) as u8)
+        .collect();
+    for size in [0, 1, 55, 56, 63, 64, SOURCE_BLOCK - 1, SOURCE_BLOCK, bytes.len()] {
+        let data = &bytes[..size];
+        assert_eq!(
+            hash_source(data, size as u64, None).unwrap(),
+            sha256(data)
+        );
+        assert!(hash_source(data, size as u64 + 1, None).is_err());
+        if size != 0 {
+            assert!(hash_source(data, size as u64 - 1, None).is_err());
+        }
+    }
+    struct Cancel<'a> {
+        bytes: &'a [u8],
+        stop: &'a AtomicBool,
+    }
+    impl Read for Cancel<'_> {
+        fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+            assert!(out.len() <= SOURCE_BLOCK);
+            let n = self.bytes.read(out)?;
+            self.stop.store(true, Ordering::Release);
+            Ok(n)
+        }
+    }
+    let stop = AtomicBool::new(false);
+    let reader = Cancel {
+        bytes: &bytes,
+        stop: &stop,
+    };
+    assert_eq!(
+        hash_source(reader, bytes.len() as u64, Some(&stop))
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::Interrupted
+    );
+    let dir = temp("source-stream");
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("Тема.pianino");
+    fs::write(&path, &bytes).unwrap();
+    let song = Song {
+        id: 1,
+        title: "Тема".into(),
+        path: path.clone(),
+        favorite: false,
+        digest: sha256(&bytes),
+    };
+    assert!(source_matches(&song));
+    assert!(source_matches_cancellable(&song, &stop).is_err());
+    fs::write(&path, &bytes[..bytes.len() - 1]).unwrap();
+    assert!(!source_matches(&song));
+    fs::write(&path, &bytes).unwrap();
+    #[cfg(unix)]
+    {
+        let alias = dir.join("linked.pianino");
+        std::os::unix::fs::symlink(&path, &alias).unwrap();
+        let mut linked = song.clone();
+        linked.path = alias;
+        assert!(!source_matches(&linked));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ordinary_group_import_cannot_detach_archive_assets_or_partially_publish() {
+    let dir = temp("bundle-folder-import");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let bytes = snapshot("q");
+    let digest = sha256(&bytes);
+    let name: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    let folder = dir.join("pn-import-owned");
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join(format!("{name}.pianino"));
+    let copy = dir.join("Отдельная копия.pianino");
+    fs::write(&path, &bytes).unwrap();
+    fs::write(path.with_extension("info"), b"original metadata").unwrap();
+    fs::write(&copy, &bytes).unwrap();
+    lib.add(vec![(path.clone(), digest)]).unwrap();
+    lib.rename(1, "Моя композиция").unwrap();
+    lib.favorite(&[1], true).unwrap();
+    lib.edit_tags(&[1], "Сцена", TagEdit::Add).unwrap();
+    let set = lib.create_set("Подборка", &[1]).unwrap();
+    lib.remove(&[1]).unwrap();
+    // Re-adding the same digest from elsewhere restores the actual owned
+    // row and retains its sidecars, title, membership and manual identity.
+    assert_eq!(lib.add(vec![(copy.clone(), digest)]).unwrap(), 1);
+    assert_eq!(lib.songs()[0].path, path);
+    assert_eq!(lib.songs()[0].title, "Моя композиция");
+    assert!(lib.songs()[0].favorite);
+    assert_eq!(lib.tags(1), ["Сцена"]);
+    assert_eq!(lib.ordered_ids(Some(set)), [1]);
+    // A missing owned source cannot be silently repaired by moving only
+    // the matching song. Even a prior valid group row must not commit.
+    fs::remove_file(&path).unwrap();
+    for removed in [false, true] {
+        if removed {
+            lib.remove(&[1]).unwrap();
+        }
+        let before = fs::read(dir.join("music.pnlib")).unwrap();
+        let state = lib.index.clone();
+        assert_eq!(
+            lib.add(vec![track(&dir, 7), (copy.clone(), digest)])
+                .unwrap_err(),
+            BUNDLED
+        );
+        assert_eq!(lib.index, state);
+        assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+        assert_eq!(Library::open(dir.clone()).unwrap().index, state);
+        assert_eq!(
+            fs::read(path.with_extension("info")).unwrap(),
+            b"original metadata"
+        );
+        assert_eq!(fs::read(&copy).unwrap(), bytes);
+        assert!(!path.exists());
+    }
+    // Reinstalling the original file enables ordinary restoration, with
+    // the same ID and its original set. No replacement path is written.
+    fs::write(&path, &bytes).unwrap();
+    assert_eq!(lib.add(vec![(copy, digest)]).unwrap(), 1);
+    assert_eq!(lib.songs()[0].path, path);
+    assert_eq!(lib.songs()[0].id, 1);
+    assert_eq!(lib.ordered_ids(Some(set)), [1]);
+    fs::remove_dir_all(dir).unwrap();
+}

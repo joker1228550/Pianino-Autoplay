@@ -4,12 +4,13 @@
 //! IDs increase in insertion order and are not recycled after deletion.
 //! One removal group survives restart. Explicitly adding a removed digest
 //! restores that entry's identity and leaves the rest available to undo.
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 #[allow(dead_code)]
@@ -278,15 +279,94 @@ impl Incoming {
     }
 }
 
-pub(crate) fn source_matches(song: &Song) -> bool {
-    use pianino_midi::project_file::writing::MAX_BYTES as MAX_SONG;
-    if !fs::symlink_metadata(&song.path).is_ok_and(|m| m.is_file() && m.len() <= MAX_SONG as u64) {
-        return false;
+// File verification is shared by ZIP preflight, pending groups, relink,
+// snapshot recovery and rollback. Do not allocate another complete project
+// while the caller already owns a restoration batch.
+const SOURCE_BLOCK: usize = 64 * 1024;
+
+fn source_cancel(cancel: Option<&AtomicBool>) -> io::Result<()> {
+    if cancel.is_some_and(|stop| stop.load(Ordering::Acquire)) {
+        Err(io::ErrorKind::Interrupted.into())
+    } else {
+        Ok(())
     }
-    let mut bytes = Vec::new();
-    File::open(&song.path)
-        .and_then(|file| file.take(MAX_SONG as u64 + 1).read_to_end(&mut bytes))
-        .is_ok_and(|len| len <= MAX_SONG && sha256(&bytes) == song.digest)
+}
+
+fn hash_source(
+    mut input: impl Read,
+    mut remaining: u64,
+    cancel: Option<&AtomicBool>,
+) -> io::Result<Digest> {
+    use pianino_midi::project_file::writing::MAX_BYTES as MAX_SONG;
+    if remaining > MAX_SONG as u64 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let mut hash = Sha256::new();
+    let mut scratch = [0; SOURCE_BLOCK];
+    while remaining != 0 {
+        source_cancel(cancel)?;
+        let count = remaining.min(SOURCE_BLOCK as u64) as usize;
+        input.read_exact(&mut scratch[..count])?;
+        hash.update(&scratch[..count]);
+        remaining -= count as u64;
+    }
+    source_cancel(cancel)?;
+    // An extended or shortened file must not authenticate a prefix.
+    if input.read(&mut scratch[..1])? != 0 {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    source_cancel(cancel)?;
+    Ok(hash.finish())
+}
+
+fn ordinary_source(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return false;
+        }
+    }
+    meta.is_file()
+}
+
+fn check_source(song: &Song, cancel: Option<&AtomicBool>) -> io::Result<bool> {
+    use pianino_midi::project_file::writing::MAX_BYTES as MAX_SONG;
+    source_cancel(cancel)?;
+    let before = fs::symlink_metadata(&song.path)?;
+    if !ordinary_source(&before) || before.len() > MAX_SONG as u64 {
+        return Ok(false);
+    }
+    let mut file = File::open(&song.path)?;
+    let opened = file.metadata()?;
+    if !ordinary_source(&opened)
+        || opened.len() != before.len()
+        || opened.modified().ok() != before.modified().ok()
+    {
+        return Ok(false);
+    }
+    let hash = hash_source(&mut file, before.len(), cancel)?;
+    let after = file.metadata()?;
+    let named = fs::symlink_metadata(&song.path)?;
+    source_cancel(cancel)?;
+    Ok(ordinary_source(&named)
+        && after.len() == before.len()
+        && named.len() == before.len()
+        && after.modified().ok() == before.modified().ok()
+        && named.modified().ok() == before.modified().ok()
+        && hash == song.digest)
+}
+
+pub(crate) fn source_matches(song: &Song) -> bool {
+    check_source(song, None).unwrap_or(false)
+}
+
+fn source_matches_cancellable(song: &Song, cancel: &AtomicBool) -> Result<bool, String> {
+    let result = check_source(song, Some(cancel));
+    // Cancellation is distinct from a missing or changed file. In
+    // particular it cannot authorize repairing a source from a snapshot.
+    source_cancel(Some(cancel)).map_err(|_| "Восстановление отменено.".to_owned())?;
+    Ok(result.unwrap_or(false))
 }
 
 impl Index {
@@ -1275,6 +1355,11 @@ impl Library {
             if let Some(&i) = live.get(&digest) {
                 let song = &mut next.songs[i];
                 if song.path != path && matches!(song.path.try_exists(), Ok(false)) {
+                    // A plain folder import cannot transfer the sidecars
+                    // of an existing ZIP-owned song to another directory.
+                    if self.bundled(song) {
+                        return Err(BUNDLED.into());
+                    }
                     song.path = path;
                     changed += 1;
                 }
@@ -1284,9 +1369,19 @@ impl Library {
                 return Err(FULL.into());
             }
             let song = if let Some(old) = removed.get(&digest) {
-                Song {
-                    path,
-                    ..(*old).clone()
+                if self.bundled(old) {
+                    // Restore its exact archive location, not just the
+                    // matching MIDI/project bytes. If that source is
+                    // gone, refuse the entire ordinary import group.
+                    if path != old.path && !source_matches(old) {
+                        return Err(BUNDLED.into());
+                    }
+                    (*old).clone()
+                } else {
+                    Song {
+                        path,
+                        ..(*old).clone()
+                    }
                 }
             } else {
                 let title = path

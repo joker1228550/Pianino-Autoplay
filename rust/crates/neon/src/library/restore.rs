@@ -133,17 +133,22 @@ impl Library {
             if position.is_err() && next.songs.len() + additions.len() == LIMIT {
                 return Err(FULL.into());
             }
-            let write = match old {
-                Some(old) if source_matches(old) => false,
-                Some(old) if matches!(fs::symlink_metadata(&old.path), Err(e) if e.kind() == io::ErrorKind::NotFound) =>
-                {
+            let write = if let Some(old) = old {
+                if source_matches_cancellable(old, cancel)? {
+                    false
+                } else if matches!(
+                    fs::symlink_metadata(&old.path),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound
+                ) {
                     if self.bundled(old) {
                         return Err(BUNDLED.into());
                     }
                     true
+                } else {
+                    return Err(OLD_SOURCE.into());
                 }
-                Some(_) => return Err(OLD_SOURCE.into()),
-                None => true,
+            } else {
+                true
             };
             if write {
                 // The real path is supplied after every row passes preflight.
@@ -208,7 +213,10 @@ impl Library {
         if let Err(reason) = result {
             let mut incomplete = false;
             for song in created {
-                if source_matches(&song) && fs::remove_file(&song.path).is_err() {
+                // The same bounded verification is used during rollback,
+                // without observing the cancellation that caused rollback.
+                // A changed/redirected file is retained and reported.
+                if !source_matches(&song) || fs::remove_file(&song.path).is_err() {
                     incomplete = true;
                 }
             }
