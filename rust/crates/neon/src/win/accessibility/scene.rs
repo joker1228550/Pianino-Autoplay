@@ -122,6 +122,9 @@ impl Builder<'_> {
         }
         node.enabled &= !self.app.loading.active();
         if let Some(command) = command {
+            if self.app.workspace_assist.modal() && !matches!(&command, Command::WorkspaceStudio(_)) {
+                node.enabled = false;
+            }
             self.frame.commands.insert(node.id.clone(), command);
         }
         self.frame.scene.nodes.push(node);

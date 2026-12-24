@@ -173,6 +173,9 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
     }
 }
 pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Operation) -> i32 {
+    if app.workspace_assist.modal() && !matches!(command, Command::WorkspaceStudio(_)) {
+        return ffi::NOT_ENABLED;
+    }
     if let Operation::Focus = op {
         if let Command::CompactSong(id) = command {
             let count = client_layout(hwnd).quick_count(app);

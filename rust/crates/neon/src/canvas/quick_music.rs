@@ -353,7 +353,7 @@ impl Canvas<'_> {
             return;
         }
         for &(cmd, r) in &l.actions {
-            let enabled = p.enabled(cmd, app.loading.active());
+            let enabled = !app.workspace_assist.modal() && p.enabled(cmd, app.loading.active());
             let main = matches!(cmd, Command::Open | Command::Performance)
                 || (cmd == Command::AllSongs && !p.favorites_only)
                 || (cmd == Command::Favorites && p.favorites_only);
@@ -432,7 +432,7 @@ impl Canvas<'_> {
                 &song.title,
                 13,
                 if playing { 700 } else { 600 },
-                WHITE,
+                if app.workspace_assist.modal() { MUTED } else { WHITE },
                 0,
             );
             if let Some(octave) = octave {

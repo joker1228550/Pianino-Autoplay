@@ -1290,6 +1290,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if let Some(result) = accessibility::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }
+    if workspace::assist::modal_route(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
     if let Some(result) = piano_edit::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }

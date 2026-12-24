@@ -284,10 +284,22 @@ fn workspace_intent(key: usize, mode: pianino_neon::acapella::profile::Mode) -> 
 #[test]
 fn broad_manual_entry_preserves_the_saved_manual_variant() {
     use pianino_neon::acapella::profile::Mode;
-    assert_eq!(workspace_intent(acapella::MODE_CONTINUOUS, Mode::Chords), acapella::MODE_CHORDS);
-    assert_eq!(workspace_intent(acapella::MODE_CONTINUOUS, Mode::Automatic), acapella::MODE_CONTINUOUS);
-    assert_eq!(workspace_intent(acapella::MODE_AUTO, Mode::Chords), acapella::MODE_AUTO);
-    assert_eq!(workspace_intent(acapella::ATTACH, Mode::Chords), acapella::ATTACH);
+    assert_eq!(
+        workspace_intent(acapella::MODE_CONTINUOUS, Mode::Chords),
+        acapella::MODE_CHORDS
+    );
+    assert_eq!(
+        workspace_intent(acapella::MODE_CONTINUOUS, Mode::Automatic),
+        acapella::MODE_CONTINUOUS
+    );
+    assert_eq!(
+        workspace_intent(acapella::MODE_AUTO, Mode::Chords),
+        acapella::MODE_AUTO
+    );
+    assert_eq!(
+        workspace_intent(acapella::ATTACH, Mode::Chords),
+        acapella::ATTACH
+    );
 }
 
 pub(super) fn open_workspace(

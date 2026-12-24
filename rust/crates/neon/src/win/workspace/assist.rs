@@ -104,6 +104,9 @@ impl State {
     pub(crate) fn visiting(&self) -> bool {
         self.visit.is_some()
     }
+    pub(crate) fn modal(&self) -> bool {
+        self.choosing() || self.preparing()
+    }
     pub(super) fn choose(&mut self) {
         if self.pending.is_none() && self.visit.is_none() {
             self.choosing = true;
@@ -328,12 +331,80 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) ->
         && wp == 27
         && (app.workspace_assist.choosing() || app.workspace_assist.preparing())
     {
+        accessibility::product_focus();
+        app.focus = None;
         app.workspace_assist.cancel();
         app.hud_error = Some("Подготовка Assist отменена.".into());
         invalidate(hwnd);
         return true;
     }
     false
+}
+
+/// The choice/preparation strip temporarily owns ordinary keyboard and
+/// pointer commands. UIA Wake, worker completion, close and focus loss keep
+/// their established routes. Coordinates here already exclude the rail.
+pub(in crate::win) fn modal_route(
+    hwnd: Handle,
+    app: &mut App,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    if !app.workspace_assist.modal() {
+        return false;
+    }
+    match msg {
+        0x100 => {
+            use super::StudioAction;
+            let mut actions = StudioAction::actions(app)
+                .iter()
+                .copied()
+                .filter(|&action| super::studio_action_enabled(app, action));
+            if matches!(wp, 9 | 0x25 | 0x27) {
+                let actions = actions.collect::<Vec<_>>();
+                if !actions.is_empty() {
+                    let backwards = wp == 0x25 || (wp == 9 && unsafe { GetKeyState(16) < 0 });
+                    let current = actions.iter().position(|a| app.focus == Some(a.focus()));
+                    let next = current.map_or(
+                        if backwards { actions.len() - 1 } else { 0 },
+                        |i| (i + if backwards { actions.len() - 1 } else { 1 }) % actions.len(),
+                    );
+                    accessibility::product_focus();
+                    app.focus = Some(actions[next].focus());
+                    invalidate(hwnd);
+                }
+            } else if matches!(wp, 13 | 32) && lp & (1 << 30) == 0 {
+                let selected = app
+                    .focus
+                    .and_then(StudioAction::from_focus)
+                    .filter(|&action| super::studio_action_enabled(app, action))
+                    .or_else(|| actions.next());
+                if let Some(action) = selected {
+                    super::studio_action(hwnd, app, action);
+                }
+            }
+            true
+        }
+        0x102 | 0x103 | 0x106 => true,
+        0x201 => {
+            let layout = app_layout(hwnd, app);
+            if let Some(action) =
+                layout.studio_action_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+            {
+                super::studio_action(hwnd, app, action);
+            }
+            true
+        }
+        0x200..=0x20e => true,
+        0x233 => {
+            document::discard_drop(wp);
+            app.hud_error = Some("Сначала завершите или отмените подготовку Assist.".into());
+            invalidate(hwnd);
+            true
+        }
+        _ => false,
+    }
 }
 
 #[cfg(test)]

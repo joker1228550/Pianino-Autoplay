@@ -32,10 +32,15 @@ class Proof(NativeProof):
                              includes_native_readback_io=True)
 
     def raw_frame(self):
+        # Dib::write_frame intentionally uses File::create_new. Delete only
+        # our own disposable previous captures, never loosen that guard.
+        direct, submitted = self.work / "direct.bgra", self.work / "submitted.bgra"
+        direct.unlink(missing_ok=True)
+        submitted.unlink(missing_ok=True)
         require(self.ui.message(self.hwnd, 0x815a) == 1,
                 "owner WM_PRINTCLIENT capture refused")
-        raw = (self.work / "direct.bgra").read_bytes()
-        require(raw == (self.work / "submitted.bgra").read_bytes(),
+        raw = direct.read_bytes()
+        require(raw == submitted.read_bytes(),
                 "destination and source frame disagree")
         require(len(raw) == self.size[0] * self.size[1] * 4, "frame dimensions differ")
         return raw

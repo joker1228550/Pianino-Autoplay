@@ -429,7 +429,7 @@ class Proof(NativeProof):
         self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
         # No UIA SetFocus or Invoke: ordinary Tab/Enter must reach the
         # first-level mode strip and then the chosen difficulty.
-        self.click(180, 78)
+        self.click(205, 68)
         for _ in range(40):
             self.key(9)
             result = self.client.call("keyboard-only mode traversal", "snapshot", allow_error=True)
@@ -443,6 +443,18 @@ class Proof(NativeProof):
             for level in ("beginner","easy","medium","hard","expert")))
         self.capture("workspace-assist-levels.png")
         self.snapshot("keyboard focus follows opened difficulty chooser", lambda n:
+            n.get("workspace.assist.level.beginner", {}).get("focused") and
+            not n["studio.play"]["enabled"] and not n["studio.compact.search"]["enabled"])
+        self.key(0x71)
+        self.key(0x72)
+        self.snapshot("Assist choice owns transport and list until explicit selection", lambda n:
+            n.get("workspace.assist.level.beginner", {}).get("focused") and
+            self.metric(979) == 0 and self.metric(0) == 0)
+        self.key(9)
+        self.snapshot("Tab stays within the actual difficulty choices", lambda n:
+            n.get("workspace.assist.level.easy", {}).get("focused"))
+        self.key(0x25)
+        self.snapshot("left returns to first difficulty", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("focused"))
         self.key(13)
         self.snapshot("mixed-range original enters local Assist", lambda n:

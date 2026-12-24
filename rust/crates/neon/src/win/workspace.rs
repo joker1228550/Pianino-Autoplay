@@ -136,11 +136,17 @@ impl StudioAction {
     }
 
     fn focus_actions() -> impl Iterator<Item = Self> {
-        Self::MAIN.into_iter().chain(Self::LEVELS).chain(Self::TRAINING)
+        Self::MAIN
+            .into_iter()
+            .chain(Self::LEVELS)
+            .chain(Self::TRAINING)
     }
 
     pub(crate) fn focus(self) -> usize {
-        Self::FOCUS_BASE + Self::focus_actions().position(|action| action == self).unwrap()
+        Self::FOCUS_BASE
+            + Self::focus_actions()
+                .position(|action| action == self)
+                .unwrap()
     }
 
     pub(crate) fn from_focus(focus: usize) -> Option<Self> {
@@ -185,10 +191,14 @@ impl StudioAction {
         match self {
             Self::Automatic => "Настроить автоматическое исполнение, без запуска",
             Self::Assist => "Выбрать сложность локального полуавтомата Assist",
-            Self::Manual => "Открыть ручное исполнение; сохранённый режим по аккордам не заменяется",
+            Self::Manual => {
+                "Открыть ручное исполнение; сохранённый режим по аккордам не заменяется"
+            }
             Self::Window => "Подготовить выбор игрового окна, без запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
-            Self::VocalFile => "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку",
+            Self::VocalFile => {
+                "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку"
+            }
             Self::GamePlay => "Открыть проверку готовности и явное подтверждение игрового запуска",
             Self::Level(_) => "Верхняя граница сложности. Подготовка без запуска музыки",
             Self::CancelAssist => "Отменить выбор или подготовку, сохранить композицию",
@@ -747,7 +757,11 @@ mod tests {
         let actions: Vec<_> = StudioAction::focus_actions().collect();
         for (index, action) in actions.iter().copied().enumerate() {
             assert_eq!(StudioAction::from_focus(action.focus()), Some(action));
-            assert!(actions[index + 1..].iter().all(|other| other.id() != action.id()));
+            assert!(
+                actions[index + 1..]
+                    .iter()
+                    .all(|other| other.id() != action.id())
+            );
         }
         assert_eq!(StudioAction::from_focus(StudioAction::FOCUS_BASE - 1), None);
         assert_eq!(

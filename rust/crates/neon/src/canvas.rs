@@ -1040,7 +1040,9 @@ impl Canvas<'_> {
             0,
         );
         self.tools(app, y);
-        let meta = if let Some(message) = app.loading.status() {
+        let meta = if app.workspace_assist.choosing() {
+            "Выберите сложность Assist · Esc — отмена".into()
+        } else if let Some(message) = app.loading.status() {
             message.to_owned()
         } else if let Some(error) = &app.binding_error {
             error.clone()
@@ -1484,7 +1486,7 @@ impl Canvas<'_> {
             2,
         );
         let xend = 100 + (((w - 200) as u64 * frame) / app.duration.max(1)) as i32;
-        if crate::win::playback::seek_visible(app) {
+        if crate::win::playback::seek_visible(app) && !app.workspace_assist.modal() {
             if app.focus == Some(crate::win::playback::SEEK_FOCUS) {
                 self.round_as(Role::Selection, (94, h - 125, w - 188, 17), 6, 0x353653);
             }
@@ -1503,7 +1505,7 @@ impl Canvas<'_> {
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
-            let enabled = match index {
+            let enabled = !app.workspace_assist.modal() && match index {
                 0 => !app.state.busy() || app.state == Phase::Stopping,
                 1 => matches!(
                     app.state,
