@@ -148,6 +148,26 @@ impl Panel {
     pub fn busy(&self) -> bool {
         self.scan.is_some()
     }
+
+    /// Only a quiescent main library page may be left through the global
+    /// rail. Draft editors, transfer owners and the queue keep their own Back.
+    pub(super) fn workspace_idle(&self) -> bool {
+        !self.busy()
+            && self.writer.is_none()
+            && self.art.editor.is_none()
+            && self.resume.is_none()
+            && self.legacy.is_none()
+            && self.audit.is_none()
+            && self.transfer.is_none()
+            && self.picker.is_none()
+            && self.card.is_none()
+            && self.name.is_none()
+            && self.confirm.is_none()
+            && !self.arranging
+            && !self.composing
+            && !self.deck.open
+            && !self.deck.phase.busy()
+    }
     pub fn progress(&self) -> Option<(usize, usize)> {
         let scan = self.scan.as_ref()?;
         let count = scan.counts.done.load(Ordering::Acquire);

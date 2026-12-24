@@ -147,6 +147,17 @@ impl Panel {
             exports: 0,
         }
     }
+    pub(super) fn workspace_idle(&self) -> bool {
+        self.open
+            && !self.confirm
+            && !self.exporting
+            && self.picker.is_none()
+            && self.job.is_none()
+            && !self.phase.busy()
+            && self.player.as_ref().is_none_or(|p| !p.read().0.busy())
+            && self.legacy_preview.is_none()
+    }
+
     fn tone(&self) -> Tone {
         if self.second ^ self.swapped {
             Tone::Expressive

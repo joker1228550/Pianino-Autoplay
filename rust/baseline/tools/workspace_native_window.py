@@ -48,7 +48,13 @@ class Proof(NativeProof):
                 return False
             latest = tree(result["result"], self.process.pid)
             return condition(latest)
-        self.wait(ready, why, seconds=15)
+        try:
+            self.wait(ready, why, seconds=15)
+        except BaseException:
+            # Keep actual last native tree, including disabled controls and
+            # reasons. Never replace a failed observation with a fixture.
+            self.evidence["last_native_tree"] = latest
+            raise
         require(self.metric(0) == 0 and self.metric(43) == 0,
                 "navigation unexpectedly started local playback")
         self.evidence["observations"].append(dict(step=why,
@@ -87,6 +93,23 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.capture("workspace-studio-1440.png")
+        self.invoke("workspace.music")
+        self.snapshot("library section and direct return", lambda n:
+            not n["workspace.music"]["enabled"] and n["workspace.studio"]["enabled"])
+        self.capture("workspace-music.png")
+        self.invoke("workspace.studio")
+        self.snapshot("return from library without changing party", lambda n:
+            n.get("workspace.vocal", {}).get("enabled"))
+        self.invoke("workspace.preview")
+        self.snapshot("sound section", lambda n: "sound.back" in n or
+            not n["workspace.preview"]["enabled"])
+        self.capture("workspace-preview.png")
+        # Sound analysis may still own a worker. Its Back remains explicit
+        # and the persistent Studio route must appear once work has settled.
+        self.snapshot("idle preview allows direct Studio return", lambda n:
+            n["workspace.studio"]["enabled"])
+        self.invoke("workspace.studio")
+        self.snapshot("return from preview", lambda n: n.get("workspace.vocal", {}).get("enabled"))
         self.resize(1280, 720)
         self.snapshot("1280 workspace reflow", lambda n: all("workspace."+p in n for p in PAGES+ACTIONS))
         self.capture("workspace-studio-1280.png")

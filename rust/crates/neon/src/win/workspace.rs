@@ -344,6 +344,17 @@ fn settings_idle(app: &App) -> bool {
         && !notice_bridge::performing(app)
 }
 
+fn passive_page_idle(app: &App) -> bool {
+    (app.music.as_ref().is_some_and(music::Panel::workspace_idle)
+        || app.sound.workspace_idle())
+        && !app.loading.active()
+        && !app.player.read().0.busy()
+        && !app.book.dirty()
+        && app.audition.is_none()
+        && !app.staged()
+        && !notice_bridge::performing(app)
+}
+
 fn can_route(app: &App, page: Page) -> bool {
     if app.workspace_assist.visiting() {
         return page == Page::Studio && assist::can_return(app);
@@ -354,7 +365,7 @@ fn can_route(app: &App, page: Page) -> bool {
     if page == current(app) {
         return false;
     }
-    let can_leave = base(app) || catalog_idle(app) || settings_idle(app);
+    let can_leave = base(app) || catalog_idle(app) || settings_idle(app) || passive_page_idle(app);
     if !can_leave {
         return false;
     }
@@ -502,22 +513,28 @@ pub(super) fn sync(hwnd: Handle) {
     if !enabled(hwnd) {
         return;
     }
-    APP.with(|slot| {
-        let Ok(slot) = slot.try_borrow() else {
-            return;
-        };
-        let Some(app) = slot.as_ref() else {
-            return;
-        };
+    let frame = APP.with(|slot| {
+        let slot = slot.try_borrow().ok()?;
+        let app = slot.as_ref()?;
         let next = entries(app);
-        LAST.with(|last| {
+        let changed = LAST.with(|last| {
             let mut last = last.borrow_mut();
-            if *last != next {
+            if *last == next {
+                false
+            } else {
                 *last = next;
-                invalidate(hwnd);
+                true
             }
         });
+        // Child-window messages (e.g. recognition) can change the sidebar
+        // without passing through the Studio owner route. Publish the same
+        // state to UIA, not just the painted pixels, on actual changes.
+        changed.then(|| accessibility::capture_after_mutation(hwnd, app))
     });
+    if let Some(frame) = frame {
+        accessibility::publish(hwnd, frame);
+        invalidate(hwnd);
+    }
 }
 
 pub(crate) fn accessible(layout: &canvas::Layout, app: &App) -> Vec<(Entry, Bounds)> {
@@ -545,6 +562,12 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
         catalog::close(hwnd, app);
     } else if settings_idle(app) {
         shortcuts::select(hwnd, app, sc::Control::Cancel);
+    } else if passive_page_idle(app) {
+        if app.music.is_some() {
+            music::close(hwnd, app);
+        } else if app.sound.open {
+            sound::command(hwnd, app, 27);
+        }
     }
     if !base(app) {
         return false;

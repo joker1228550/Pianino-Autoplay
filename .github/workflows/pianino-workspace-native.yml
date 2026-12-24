@@ -10,6 +10,7 @@ on:
       - 'rust/crates/neon/src/win.rs'
       - 'rust/crates/neon/src/win/**'
       - 'rust/baseline/tools/workspace_native_window.py'
+      - 'rust/baseline/tools/accessibility_client.cs'
   workflow_dispatch:
 
 permissions:
