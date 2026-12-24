@@ -5807,7 +5807,7 @@
       "commit": "c6b07858425115bc04e2838ea8fd08de2e5493aa",
       "run": 51563615707,
       "scope": "Exact PCM cursor recovery after failed physical read/seek and cooperative RIFF cancellation",
-      "status": "223 tests passed (Windows 113, Linux 110), both Clippy/format. Same exact blobs composed on separate branch; no change to current main development ref before full combined proof.",
+      "status": "223 tests passed on original candidate (Windows 113, Linux 110); both exact composed core jobs also SUCCESS. Full combined admission remains open.",
       "composed_commit": "8dbf759ce33b1e0f844b9d909c64f7835167e16a",
       "composed_run": 51565842517,
       "jobs": [
@@ -5845,7 +5845,7 @@
       "commit": "d1e75465c1a5db9101aaa689171350b05ea1892e",
       "run": 51566014555,
       "scope": "Posterior/embedding-supported split after absorption, only in explicit research replay; four problem MusicNet windows and two solo controls",
-      "status": "Source checkout prerequisites and formatting corrected, both OS core gates passed; six real model jobs in flight at observation. No quality or production claim.",
+      "status": "Both native core jobs passed, six real-case jobs failed before model inference because historical artifacts omit raw reference notes. Corrected pinned CPU reference regeneration and four historical metric equality guards; no musical result or promotion.",
       "jobs": [
         {
           "id": 159372725011,
@@ -5900,6 +5900,15 @@
           "name": "aggregate",
           "status": "completed",
           "conclusion": "skipped"
+        }
+      ],
+      "correction_commit": "e5a2904cd583b05dac8addffbe5b620d6f2921f0",
+      "correction_runs": [
+        {
+          "id": 51567150096,
+          "name": "Pianino T18 learned posterior split replay on fixed real development windows",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     },
