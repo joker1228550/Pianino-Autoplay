@@ -385,6 +385,9 @@ impl Builder<'_> {
                 C::Undo => "undo",
                 C::Library => "library",
                 C::Performance => "performance",
+                C::AllSongs => "all",
+                C::Favorites => "favorites",
+                C::Queue => "queue",
                 C::Dismiss => "dismiss",
                 _ => continue,
             };
@@ -399,6 +402,13 @@ impl Builder<'_> {
             );
             n.parent = "studio.compact".into();
             n.enabled = p.enabled(cmd, self.app.loading.active());
+            if matches!(cmd, C::AllSongs | C::Favorites) {
+                n.help = if (cmd == C::Favorites) == p.favorites_only {
+                    "Активный фильтр".into()
+                } else {
+                    "Показать композиции".into()
+                };
+            }
             if matches!(
                 cmd,
                 C::Open | C::Favorite | C::Rename | C::Remove | C::Performance

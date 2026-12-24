@@ -93,6 +93,22 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.capture("workspace-studio-1440.png")
+        self.invoke("studio.compact.favorites")
+        self.snapshot("empty real favorites filter", lambda n:
+            n["studio.compact.favorites"]["help"] == "Активный фильтр" and
+            not any(key.startswith("studio.compact.song.") for key in n))
+        require(self.metric(791) == 0, "fixture has no favorite songs")
+        self.invoke("studio.compact.all")
+        self.snapshot("restore full list", lambda n:
+            n["studio.compact.all"]["help"] == "Активный фильтр" and
+            "studio.compact.song.1" in n)
+        require(self.metric(791) == 48, "full fixture library restored")
+        self.invoke("studio.compact.search")
+        self.snapshot("direct search button uses its actual owner", lambda n:
+            "studio.compact.edit.value" in n or self.metric(795) == 1)
+        self.key(27)
+        self.snapshot("close search without changing list", lambda n:
+            n.get("studio.compact.all", {}).get("enabled"))
         self.invoke("workspace.music")
         self.snapshot("library section and direct return", lambda n:
             not n["workspace.music"]["enabled"] and n["workspace.studio"]["enabled"])

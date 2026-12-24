@@ -7,7 +7,7 @@ const ROW: i32 = 26;
 
 struct Quick {
     panel: Rect,
-    actions: [(Command, Rect); 6],
+    actions: Vec<(Command, Rect)>,
     more: [(Command, Rect); 6],
     rows_at: i32,
     rows_left: i32,
@@ -20,11 +20,10 @@ impl Quick {
         let x = l.w - 32 - width;
         let y = if l.h < 680 { 199 } else { 220 } + if l.modern() && l.h >= 620 { 44 } else { 0 };
         let bottom = l.h - 164;
-        let rows_at = y + 84;
+        let filters = l.modern() && l.h >= 620;
+        let rows_at = y + if filters { 112 } else { 84 };
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
-        Self {
-            panel: Rect::new(x, y, width, bottom - y),
-            actions: [
+        let mut actions = vec![
                 (Command::Open, Rect::new(x + 9, y + 30, width - 113, 24)),
                 (Command::Import, Rect::new(x + width - 100, y + 30, 28, 24)),
                 (Command::Favorite, Rect::new(x + width - 68, y + 30, 28, 24)),
@@ -34,7 +33,18 @@ impl Quick {
                     Command::Performance,
                     Rect::new(x + 86, y + 57, width - 95, 24),
                 ),
-            ],
+        ];
+        if filters {
+            let third = (width - 28) / 3;
+            actions.extend([
+                (Command::AllSongs, Rect::new(x + 9, y + 85, third, 24)),
+                (Command::Favorites, Rect::new(x + 14 + third, y + 85, third, 24)),
+                (Command::Queue, Rect::new(x + 19 + 2 * third, y + 85, width - 28 - 2 * third, 24)),
+            ]);
+        }
+        Self {
+            panel: Rect::new(x, y, width, bottom - y),
+            actions,
             more: std::array::from_fn(|i| {
                 let action = quick::MENU[i];
                 (
@@ -330,10 +340,13 @@ impl Canvas<'_> {
         }
         for (cmd, r) in l.actions {
             let enabled = p.enabled(cmd, app.loading.active());
-            let main = matches!(cmd, Command::Open | Command::Performance);
+            let main = matches!(cmd, Command::Open | Command::Performance)
+                || (cmd == Command::AllSongs && !p.favorites_only)
+                || (cmd == Command::Favorites && p.favorites_only);
             let label = match cmd {
                 Command::Search => "Поиск",
                 Command::Performance => "Игра / вокал",
+                Command::Favorites => "Избр.",
                 _ => p.painted_label(cmd),
             };
             self.smooth_role_round(
@@ -415,7 +428,9 @@ impl Canvas<'_> {
         if p.len() == 0 {
             self.label(
                 (x + 10, l.rows_at + 11, width - 20),
-                if p.query.is_empty() {
+                if p.query.is_empty() && p.favorites_only {
+                    "Нет избранных композиций"
+                } else if p.query.is_empty() {
                     "Нажмите +, чтобы добавить MIDI"
                 } else {
                     "Ничего не найдено"
@@ -511,6 +526,23 @@ mod tests {
                 }
                 let last = q.row(q.row_count - 1);
                 assert!(last.bottom() <= q.panel.bottom() - 18);
+            }
+        }
+    }
+
+    #[test]
+    fn workspace_filters_have_distinct_visible_targets_and_rows() {
+        for (w, h) in [(1280, 720), (1440, 810), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let l = Layout::workspace(w, h, dpi);
+                let q = Quick::new(&l);
+                assert!(q.row_count > 0);
+                for cmd in [Command::AllSongs, Command::Favorites, Command::Queue] {
+                    let (_, r) = q.actions.iter().find(|(a, _)| *a == cmd).unwrap();
+                    assert!(r.bottom() <= q.rows_at);
+                    assert!(q.panel.contains(r.right() - 1, r.bottom() - 1));
+                    assert!(q.actions.iter().filter(|(_, other)| other.contains(r.x, r.y)).count() == 1);
+                }
             }
         }
     }
