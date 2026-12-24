@@ -7411,7 +7411,8 @@
     "Read full 9471bdad M0 and Windows Rust exact results, retain focused scale proof only as focused, require main-window binding. Do not promote on subset success.",
     "Read all local-supported-owner results 51676996118 and 51677541417. Preserve original nonexact reference flags, baseline ambiguity refusal and all five actual outcomes; no threshold fitting or default change.",
     "Read exact current T34 steady and independent Linux recomputation in 51677159198. Short strict still fails; no claim of root cause or fix from digest cache.",
-    "Read independent focused native text-scale reader 51677716465; no need to rebuild same product for focused route."
+    "Read independent focused native text-scale reader 51677716465; no need to rebuild same product for focused route.",
+    "Both actual local-owner cases 1819/2106 refused due to baseline SMF FIFO pairing ambiguity. Preserve actual serialized events and collect remaining results before any new hypothesis. Focused text scale now 2/2, including independent Linux reader."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -10469,7 +10470,17 @@
         "exact_reference_required_for_promotion": true
       },
       "full_T18_accepted": false,
-      "production_default_changed": false
+      "production_default_changed": false,
+      "actual_2106": {
+        "job": 159743707435,
+        "baseline_exact": true,
+        "notes": 197,
+        "serialized_identity_exact": true,
+        "drums_exact": true,
+        "changed": 0,
+        "reason": "midi-pairing-ambiguity",
+        "eligible": false
+      }
     },
     "t34_current_picker_cache_20261225": {
       "proof_commit": "53d244b03bb47bd4acc8715a20d33f8fc96ae802",
@@ -10535,7 +10546,13 @@
       "main_window_bound": false,
       "independent_job": 159745619756,
       "physical_dpi": false,
-      "final_M0_accepted": false
+      "final_M0_accepted": false,
+      "independent_success": true,
+      "independent_artifact": {
+        "id": 17804932817,
+        "sha256": "bd5d8052381f655bd651e9f5954390ac02c35235d779485689452e8db033d865",
+        "bytes": 3264
+      }
     }
   },
   "t34_b9_retained": {
