@@ -1,0 +1,7 @@
+# Read-only score views during ordinary listening
+
+Base c535250611863cfdd1cd1f96caa145197af0d860. Previous exact 609dbdcb native and full Rust both succeeded; f568338b M0 succeeded, with release-only jobs skipped. Local manual source f2ca88cb compiled and passed text-scale/migration; the native client namespace filtering issue was corrected on c5352506, whose exact native result still needs confirmation.
+
+Allow only Notes/Keys and a completed exact PCM envelope during ordinary local Playing/Paused. No fresh offline synthesis, editor, mixer, file save, external route or game mode while playback owns the clock. Preview exposes the same safe keyboard and cached waveform routes, with the original player retained. A second Notes click cannot enter the editor while listening; its UIA identity distinguishes view-only and editor authority. PCM commands distinguish cache, measurement and close. Added native active-clock and paused-frame checks, no extra render job and ordinary Stop. No physical sound or full T33/T34/T43 acceptance.
+
+T34 paired rail readback: run 51651974570 short arm, artifact 17794819593 (verified SHA-256 2b7d70b96def8c57bcd5a5679b72eb18404b36aa8cf1d99fdb45185af7f21973) shows 1100 fewer actual provider creations and 1100 fewer disconnects, both 22 live registry entries and no retired/dropped imbalance. Reference 259→260 handles, stable 253→254, type 18 +1 in each, GDI 68→68 and USER 13→13; scoped strict gate FAILED. No inference that a native leak is solved. Long arm remains separate.

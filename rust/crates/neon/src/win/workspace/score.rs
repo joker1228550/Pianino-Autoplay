@@ -71,6 +71,18 @@ impl Action {
     }
 
     pub(crate) fn help(self, app: &App) -> &'static str {
+        if listening_view(app) {
+            return match self {
+                Self::Notes => "Показать ноты, не открывая редактор и не прерывая звук",
+                Self::Keys => "Показать клавиши, не прерывая звук",
+                Self::Wave if app.workspace_wave.cached_for(app) => {
+                    "Показать уже измеренную PCM-волну без повторного анализа"
+                }
+                Self::Wave if app.workspace_wave.wave() => "Вернуться к нотам",
+                Self::Wave => "Остановите прослушивание для первого измерения PCM",
+                _ => "Остановите прослушивание, чтобы открыть инструмент.",
+            };
+        }
         if !available(app) {
             return "Завершите текущую операцию или остановите воспроизведение.";
         }
@@ -108,6 +120,22 @@ impl Action {
         }
     }
 
+    /// The normal score button opens analysis only when it is an actual
+    /// idle editor route. Retained UIA invokes must not cross that change
+    /// of authority when playback starts/stops or a presentation changes.
+    pub(crate) fn identity(self, app: &App) -> &'static str {
+        match self {
+            Self::Notes if listening_view(app) || app.workspace_wave.wave() || app.workspace_wave.keys() => {
+                "score-view-notes"
+            }
+            Self::Notes => "score-editor-notes",
+            Self::Wave if app.workspace_wave.wave() => "score-wave-close",
+            Self::Wave if app.workspace_wave.cached_for(app) => "score-wave-cached",
+            Self::Wave => "score-wave-measure",
+            _ => "",
+        }
+    }
+
     pub(crate) fn focus(self) -> usize {
         FOCUS_BASE + Self::ALL.iter().position(|&action| action == self).unwrap()
     }
@@ -139,7 +167,21 @@ fn available(app: &App) -> bool {
         && !notice_bridge::performing(app)
 }
 
+fn listening_view(app: &App) -> bool {
+    visible(app)
+        && super::listening_navigation(app)
+        && app.book.pending_kind().is_none()
+        && matches!(app.player.read().0, Phase::Playing | Phase::Paused)
+}
+
 pub(crate) fn enabled(app: &App, action: Action) -> bool {
+    if listening_view(app) {
+        return match action {
+            Action::Notes | Action::Keys => true,
+            Action::Wave => app.workspace_wave.wave() || app.workspace_wave.cached_for(app),
+            _ => false,
+        };
+    }
     available(app)
         && match action {
             Action::Tracks => app.book.has_tracks(),
@@ -157,9 +199,12 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     }
     accessibility::product_focus();
     app.focus = None;
-    app.hud_error = None;
+    let view_only = listening_view(app);
+    if !view_only {
+        app.hud_error = None;
+    }
     let success = match action {
-        Action::Notes if app.workspace_wave.wave() || app.workspace_wave.keys() => {
+        Action::Notes if view_only || app.workspace_wave.wave() || app.workspace_wave.keys() => {
             app.workspace_wave.show_notes(hwnd);
             true
         }

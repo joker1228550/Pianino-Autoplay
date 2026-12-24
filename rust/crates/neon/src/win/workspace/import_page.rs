@@ -286,6 +286,17 @@ impl Action {
         }
     }
 
+    fn listening_score(self, app: &App) -> bool {
+        super::listening_navigation(app)
+            && app.book.pending_kind().is_none()
+            && matches!(app.player.read().0, Phase::Playing | Phase::Paused)
+            && match self {
+                Self::PreviewKeys => true,
+                Self::PreviewWave => app.workspace_wave.cached_for(app),
+                _ => false,
+            }
+    }
+
     pub(crate) fn live_description(self, app: &App) -> &'static str {
         if app.manual_prepare.busy() {
             return match self {
@@ -300,6 +311,13 @@ impl Action {
         }
         if self == Self::PreviewWave && !app.player.waveform_available() {
             return "Нужна обычная локальная партия без внешнего MIDI-выхода.";
+        }
+        if self.listening_score(app) {
+            return if self == Self::PreviewWave {
+                "Показать готовую PCM-волну в студии без прерывания звука."
+            } else {
+                "Показать клавиши в студии без прерывания звука."
+            };
         }
         if self != self.back() && super::listening_navigation(app) {
             return "Остановите прослушивание, чтобы открыть инструмент.";
@@ -329,7 +347,9 @@ pub(crate) fn available(app: &App, action: Action) -> bool {
     }
     app.workspace_import
         .is_some_and(|focus| focus.page() == action.page())
-        && (base(app) || action == action.back() && super::listening_navigation(app))
+        && (base(app)
+            || action == action.back() && super::listening_navigation(app)
+            || action.listening_score(app))
         && match action {
             Action::Profile => app.book.is_home(),
             Action::PreviewManual => super::manual_preview_available(app),

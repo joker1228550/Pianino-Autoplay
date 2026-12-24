@@ -904,6 +904,54 @@ class Proof(NativeProof):
             self.metric(1057) == before_switch + 1 and self.metric(1055) == self.metric(316))
         self.invoke("studio.source")
         self.snapshot("return from new waveform", lambda n: self.metric(1053) == 0)
+        # Live presentation changes must never restart audio, reopen an
+        # editor, or launch a new synthesis worker.
+        cache_count = self.metric(1057)
+        self.invoke("studio.play")
+        playing = self.snapshot("ordinary listening admits only safe score views", lambda n:
+            self.metric(979) == 2 and self.metric(0) > 0 and
+            all(n.get("studio."+k, {}).get("enabled") for k in ("source", "keys", "wave")) and
+            all(not n.get("studio."+k, {}).get("enabled") for k in ("tracks", "editor", "game")),
+            transport_phase=2)
+        live_id = self.metric(741)
+        self.invoke("studio.keys")
+        self.snapshot("keyboard view retains actual playing generation", lambda n:
+            self.metric(1053) == 1 and self.metric(741) == live_id and self.metric(286) == 2,
+            transport_phase=2)
+        self.invoke("studio.pause")
+        self.snapshot("paused local clock before score changes", lambda n:
+            self.metric(979) == 3 and self.metric(741) == live_id, transport_phase=3)
+        live_frame = self.metric(0)
+        self.invoke("studio.wave")
+        self.snapshot("paused cached waveform has no new synthesis", lambda n:
+            self.metric(1053) == 2 and self.metric(1057) == cache_count and
+            self.metric(0) == live_frame and self.metric(741) == live_id,
+            transport_phase=3)
+        self.invoke("studio.source")
+        self.snapshot("paused Notes returns to score, not editor", lambda n:
+            self.metric(1053) == 0 and self.metric(30) == 0 and
+            self.metric(0) == live_frame and self.metric(741) == live_id,
+            transport_phase=3)
+        self.invoke("studio.source")
+        self.snapshot("already visible Notes cannot open editor during playback", lambda n:
+            self.metric(1053) == 0 and self.metric(30) == 0 and
+            self.metric(0) == live_frame and self.metric(741) == live_id,
+            transport_phase=3)
+        self.invoke("workspace.preview")
+        self.snapshot("Preview exposes safe views while paused", lambda n:
+            n.get("workspace.preview.wave", {}).get("enabled") and
+            n.get("workspace.preview.keys", {}).get("enabled") and
+            not n.get("workspace.preview.manual", {}).get("enabled") and
+            not n.get("workspace.preview.tracks", {}).get("enabled"),
+            transport_phase=3)
+        self.invoke("workspace.preview.wave")
+        self.snapshot("Preview opens cached waveform without replacing paused player", lambda n:
+            self.metric(1053) == 2 and self.metric(1057) == cache_count and
+            self.metric(0) == live_frame and self.metric(741) == live_id and self.metric(286) == 2,
+            transport_phase=3)
+        self.invoke("studio.stop")
+        self.snapshot("stop remains available after live score transitions", lambda n:
+            self.metric(979) == 4 and self.metric(0) == 0 and self.metric(741) == live_id)
         self.invoke("studio.compact.song.1")
         cover = self.snapshot("return to exact original cover", lambda n:
             self.metric(286) == 1 and

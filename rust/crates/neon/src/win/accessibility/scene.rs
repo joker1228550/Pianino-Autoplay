@@ -219,6 +219,7 @@ impl Builder<'_> {
         if self.layout.score_bar(self.app) {
             for (action, bounds) in self.layout.accessible_score_actions() {
                 let mut node = Node::button(action.id(), action.label(), bounds);
+                node.identity = action.identity(self.app).into();
                 node.enabled = workspace::score::enabled(self.app, action);
                 node.help = action.help(self.app).into();
                 node.focused = self.app.focus == Some(action.focus());

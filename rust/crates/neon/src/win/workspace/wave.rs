@@ -133,14 +133,19 @@ pub(super) fn toggle(hwnd: Handle, app: &mut App) -> bool {
         state.show_notes(hwnd);
         return true;
     }
-    let Some(source) = app.player.waveform_source() else {
-        return false;
-    };
     if cached {
         state.mode = Mode::Wave;
         state.reused = state.reused.saturating_add(1);
         return true;
     }
+    // A fresh measurement competes with audio rendering. Even a command
+    // already admitted by a caller must not submit work after Play wins.
+    if app.state.busy() || app.player.read().0.busy() || notice_bridge::performing(app) {
+        return false;
+    }
+    let Some(source) = app.player.waveform_source() else {
+        return false;
+    };
     state.reset(hwnd);
     state.mode = Mode::Wave;
     state.source = Some(source.clone());
