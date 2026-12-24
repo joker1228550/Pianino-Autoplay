@@ -6721,12 +6721,12 @@
         {
           "id": 51570798387,
           "name": "Pianino T18 pre-global tracklet head split on fixed real development windows",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "scope": "Research-only pre-global tracklet intersection preserving learned head and blended agreement; two actual failed fragments and one fixed solo control",
-      "status": "Actual retained four failed-case artifacts downloaded, hashes and local stage/naming counts read; new candidate implemented, initial format failure corrected, no new musical benefit or acceptance yet.",
+      "status": "6/6 diagnostic jobs success. All three historical baselines exact; two actual splits and two changed MIDI outputs; only 1819 eligible for further validation. 2303 unchanged; 2382 rejected for exact note identity, annotation and partition regression, and non-exact reconstructed upstream metrics. No holdout or promotion.",
       "observed_stages": {
         "1819_second": [
           21,
@@ -6754,7 +6754,190 @@
         ]
       },
       "eligible_requires_actual_split_and_changed_output": true,
-      "full_T18_accepted": false
+      "full_T18_accepted": false,
+      "readback": {
+        "artifact_id": 17762292153,
+        "cases": 3,
+        "baseline_exact": 3,
+        "actual_splits": 2,
+        "changed": 2,
+        "eligible": 1,
+        "heldout_confirmed": false,
+        "production_default_changed": false,
+        "case_results": [
+          {
+            "track": "1819",
+            "onset_f1": [
+              0.31024930747922436,
+              0.3379501385041551
+            ],
+            "offset_f1": [
+              0.13850415512465375,
+              0.15512465373961218
+            ],
+            "merge_pairs": [
+              490,
+              254
+            ],
+            "split_pairs": [
+              323,
+              260
+            ],
+            "exact_note_identity": true,
+            "eligible": true,
+            "archive_id": 17761927104,
+            "archive_sha256": "33e702510cbcbb27ff966fa29c37822142fbf70626808790e5c11a123747fe9a"
+          },
+          {
+            "track": "2303",
+            "changed": false,
+            "original_strict_gate": true,
+            "eligible": false
+          },
+          {
+            "track": "2382",
+            "onset_f1": [
+              0.5163551401869159,
+              0.514018691588785
+            ],
+            "offset_f1": [
+              0.37616822429906543,
+              0.3644859813084112
+            ],
+            "merge_pairs": [
+              6356,
+              5640
+            ],
+            "split_pairs": [
+              2350,
+              2750
+            ],
+            "exact_note_identity": false,
+            "eligible": false,
+            "archive_id": 17761552946,
+            "archive_sha256": "5e5de3deffb07bfe86ded888f4d6911f308f8bcd8fd8fc0906972c68161ffe82",
+            "independent_midi_tick_readback": {
+              "ppq": 4800,
+              "notes_before": 414,
+              "notes_after": 414,
+              "changed_unlabelled_identity_count": 1,
+              "pitch": 60,
+              "velocity": 110,
+              "on_tick": 152944,
+              "off_ticks": [
+                154052,
+                153937
+              ],
+              "delta_ticks": -115
+            }
+          }
+        ]
+      }
+    },
+    "workspace_live_shell_readback": {
+      "source_commit": "f568338b956a2db245af4904549761d92f5f5c1c",
+      "branch": "verification/native-modal-lifecycle-workspace-stable-rail-final-20261224",
+      "base_commit": "58cb2988d6becbeaab2ef2eb07a704615e0b01a0",
+      "commits": [
+        "9703bb90250865094c664bd698ce464b040117fe",
+        "912f073ad56ace67ae77c94931ca67a101b6b071",
+        "f568338b956a2db245af4904549761d92f5f5c1c"
+      ],
+      "actual_prior_failure": {
+        "run": 51645046787,
+        "artifact_id": 17792304199,
+        "playing_frame": 663475,
+        "audition": 0,
+        "transport_missing": true,
+        "all_eleven_rail_routes_disabled": true
+      },
+      "source_changes": [
+        "Distinguish competing performance owners from the ordinary local player; preserve full guards for competing operations.",
+        "Connect the actual landing notification bell, UIA action and keyboard shortcuts to the existing owner and safe navigation.",
+        "Retain only eleven explicit root-level workspace rail identities across scene changes; invalidate removed and page-specific providers and queued stale actions.",
+        "Correct the missing listening field in the existing native rail test fixture and formatting; no test relaxed."
+      ],
+      "expected_serial_reduction": {
+        "page_transitions": 50,
+        "persistent_buttons": 11,
+        "avoided_replacements": 550,
+        "whole_process_handle_improvement_proven": false
+      },
+      "jobs": [
+        {
+          "run": 51648000263,
+          "jobs": [
+            {
+              "id": 159646654112,
+              "name": "native",
+              "status": "completed",
+              "conclusion": "failure"
+            }
+          ]
+        },
+        {
+          "run": 51648000379,
+          "jobs": [
+            {
+              "id": 159646653969,
+              "name": "historical-controls (ubuntu-24.04)",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 159646654429,
+              "name": "rust (windows-2022)",
+              "status": "in_progress",
+              "conclusion": null
+            },
+            {
+              "id": 159646654464,
+              "name": "format",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 159646654511,
+              "name": "rust (ubuntu-24.04)",
+              "status": "in_progress",
+              "conclusion": null
+            },
+            {
+              "id": 159646654661,
+              "name": "historical-controls (windows-2022)",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "run": 51648000268,
+          "jobs": [
+            {
+              "id": 159646653849,
+              "name": "native",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "run": 51648000413,
+          "jobs": [
+            {
+              "id": 159646660886,
+              "name": "verify",
+              "status": "in_progress",
+              "conclusion": null
+            }
+          ]
+        }
+      ],
+      "full_T34_accepted": false,
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "published": false
     },
     "owner_navigation": {
       "commit": "1cc548fe9022c593ed079bbf1b9e95f7f0705124",
