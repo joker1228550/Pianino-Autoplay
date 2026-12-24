@@ -32,7 +32,7 @@ jobs:
   native:
     needs: gate
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -74,6 +74,16 @@ jobs:
               assert not f.is_symlink() and sha256(f.read_bytes()).hexdigest()==v, k
           assert sha256(Path('rust/fixtures/neon-etude.mid').read_bytes()).hexdigest()==p['midi_sha256']
           PY
+      - name: Restore pinned compatibility source for genuine main-window receipt
+        uses: ./.github/actions/pinned-public-source
+        with:
+          root: ${{ runner.temp }}/reference3187
+      - name: Verify pinned 3.18.7 compatibility source map
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned compatibility source map mismatch' }
       - name: Produce actual main-window receipt with retained executable
         id: window
         shell: pwsh
