@@ -25,7 +25,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            .github/scripts
       - name: Verify exact prior producer and binary artifact identity
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
         with:
