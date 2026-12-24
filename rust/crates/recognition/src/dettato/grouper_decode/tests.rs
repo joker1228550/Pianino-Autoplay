@@ -354,7 +354,6 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
     }
 }
 
-
 #[test]
 fn tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder() {
     use std::sync::atomic::Ordering;
@@ -367,12 +366,14 @@ fn tracklet_head_recovery_keeps_exact_membership_and_refuses_ambiguous_remainder
         &ids,
         &early,
         &stop,
-        |part| Ok(match part[0] {
-            0 => Some(40),
-            10 => Some(41),
-            20 => Some(40),
-            _ => None,
-        }),
+        |part| {
+            Ok(match part[0] {
+                0 => Some(40),
+                10 => Some(41),
+                20 => Some(40),
+                _ => None,
+            })
+        },
         &mut counts,
     )
     .unwrap()
