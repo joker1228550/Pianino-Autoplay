@@ -33,7 +33,7 @@ pub struct Picker {
     pub deleting: bool,
     pub counts: Vec<usize>,
     owner: u64,
-    pub(super) revision: u64,
+    revision: u64,
 }
 
 impl Picker {
@@ -208,6 +208,7 @@ impl Panel {
             });
         }
         Some(match wp {
+            13 if matches!(p.focus, Row(i) if i != p.current) => p.focus,
             13 if matches!(p.focus, Row(_)) => Open,
             13 => p.focus,
             0x24 => Row(0),

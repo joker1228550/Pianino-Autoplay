@@ -328,13 +328,9 @@ pub(super) fn accessibility_set_action(hwnd: Handle, app: &mut App, action: SetA
 
 pub(super) fn accessibility_set_focus(app: &mut App, action: SetAction) {
     if let Some(picker) = app.music.as_mut().and_then(|p| p.picker.as_mut()) {
-        if let SetAction::Row(index) = action {
-            // Same selection semantics as a direct click; the exact row is
-            // already visible and its destination has been authorized.
-            picker.current = index;
-            picker.revision = picker.revision.wrapping_add(1);
-            picker.deleting = false;
-        }
+        // UIA may SetFocus immediately before Invoke. Focus is not
+        // selection: changing the destination here would retire the very
+        // provider the client is about to invoke, and change delete scope.
         picker.focus = action;
     }
 }
