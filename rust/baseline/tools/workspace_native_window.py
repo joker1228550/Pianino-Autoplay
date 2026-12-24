@@ -849,11 +849,19 @@ class Proof(NativeProof):
         self.snapshot("keyboard focus follows opened difficulty chooser", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("focused") and
             not n["studio.play"]["enabled"] and not n["studio.compact.search"]["enabled"])
+        # This same session deliberately played and stopped in a tool hub.
+        # Preserve the exact stopped generation, rather than demanding a
+        # fresh Ready phase and accidentally rejecting an unchanged owner.
+        modal_phase, modal_run = self.metric(979), self.metric(741)
+        require(modal_phase == 4 and modal_run == run_id and self.metric(0) == 0,
+                "Assist chooser must begin with the earlier stopped player")
         self.key(0x71)
         self.key(0x72)
         self.snapshot("Assist choice owns transport and list until explicit selection", lambda n:
             n.get("workspace.assist.level.beginner", {}).get("focused") and
-            self.metric(979) == 0 and self.metric(0) == 0)
+            not n["studio.play"]["enabled"] and not n["studio.compact.search"]["enabled"] and
+            self.metric(979) == modal_phase and self.metric(741) == modal_run and
+            self.metric(0) == 0)
         self.key(9)
         self.snapshot("Tab stays within the actual difficulty choices", lambda n:
             n.get("workspace.assist.level.easy", {}).get("focused"))

@@ -6937,7 +6937,41 @@
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
-      "published": false
+      "published": false,
+      "native_partial_evidence": {
+        "run": 51648000263,
+        "artifact_id": 17792489772,
+        "source_commit": "f568338b956a2db245af4904549761d92f5f5c1c",
+        "persistent_routes": 11,
+        "transitions": 4,
+        "stable_native_ids": true,
+        "card_retired": true,
+        "provider_counts_before": {
+          "created": 69,
+          "disconnected": 5,
+          "retired": 5,
+          "errors": 0,
+          "live": 64,
+          "pending": 0
+        },
+        "provider_counts_after": {
+          "created": 151,
+          "disconnected": 87,
+          "retired": 87,
+          "errors": 0,
+          "live": 64,
+          "pending": 0
+        },
+        "live_shell_play_pause_navigation_and_stop_observed": true,
+        "notification_open_close_preserved_player": true,
+        "failed_step": "Assist choice owns transport and list until explicit selection",
+        "observed_pre_key_phase": 4,
+        "observed_pre_key_run_id": 3,
+        "frame": 0,
+        "beginner_focused": true,
+        "transport_disabled": true,
+        "diagnosis": "The same test deliberately stopped generation 3 earlier. Old assertion still demanded fresh Ready (0); actual retained Stopped (4) was correct. New assertion requires the exact stopped generation and unchanged phase, frame, focus and disabled conflicting controls. Full native run not accepted."
+      }
     },
     "owner_navigation": {
       "commit": "1cc548fe9022c593ed079bbf1b9e95f7f0705124",

@@ -9,3 +9,7 @@ Run 51570798387: 6/6 diagnostic jobs successful, baseline exact 3/3, two actual 
 ## Current admission
 
 The checkpoint records actual job states on the exact source commit, not on this documentation-only descendant. Native proof and full Rust/M0 must complete successfully before promotion. T34's historic strict handle/USER failures, T18, physical owner acceptance, packaging and release remain open. No new EXE delivered.
+
+## Native readback after source correction
+
+Exact f568338b run 51648000263 completed its geometry/authority tests and live navigation through play/pause/Stop, real notification center and pointer bell, as well as 11 stable native rail identities across four page transitions. Artifact 17792489772: 64 live providers before and after, 82 created and 82 retired during traversal, zero disconnect errors or pending retirement. This is a scoped real native check, not the strict T34 resource acceptance. Final run failed later at Assist: the previous observation had phase 4 and run ID 3, beginner remained focused, transport disabled, frame 0. The old assertion demanded fresh Ready (0) despite the intentional Stop earlier in the same test. New test pins exact stopped generation and checks all guards after shortcut input; no production code or gate weakened. Full native run must be green before promotion.
