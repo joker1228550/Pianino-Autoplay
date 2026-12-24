@@ -139,7 +139,10 @@ fn registration_pins_original_midi_and_refuses_home_or_relative_paths() {
     let path = std::env::temp_dir().join("pianino-registration.mid");
     let bytes = include_bytes!("../../../fixtures/neon-etude.mid");
     let book = Book::read(&path, bytes).unwrap();
-    assert_eq!(book.registration_source(&path), Some((path.as_path(), None)));
+    assert_eq!(
+        book.registration_source(&path),
+        Some((path.as_path(), None))
+    );
     assert_eq!(book.registration_source(Path::new("relative.mid")), None);
     assert_eq!(
         Book::empty_home(&path).unwrap().registration_source(&path),
@@ -184,12 +187,12 @@ impl Book {
                 && self.path.is_absolute()
                 && loading::supported(&self.path)
                 && (self.path == opened || self.path == opened.with_extension("pianino")))
-                .then_some((self.path.as_path(), Some(revision)))
+            .then_some((self.path.as_path(), Some(revision)))
         } else {
             (loading::supported(opened)
                 && self.path == opened.with_extension("pianino")
                 && self.root().bytes().starts_with(b"MThd"))
-                .then_some((opened, None))
+            .then_some((opened, None))
         }
     }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {

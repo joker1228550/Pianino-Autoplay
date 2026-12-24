@@ -164,7 +164,10 @@ impl Canvas<'_> {
         for (action, r) in self.layout.score_actions() {
             let enabled = score::enabled(app, action);
             let active = action == score::Action::Wave && app.workspace_wave.wave()
-                || action == score::Action::Keys && app.workspace_wave.keys();
+                || action == score::Action::Keys && app.workspace_wave.keys()
+                || action == score::Action::Notes
+                    && !app.workspace_wave.wave()
+                    && !app.workspace_wave.keys();
             let fill = if enabled && (active || action == score::Action::Save && app.book.dirty()) {
                 0x23554d
             } else if enabled {

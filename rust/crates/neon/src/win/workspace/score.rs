@@ -89,6 +89,9 @@ impl Action {
             Self::Wave if !app.player.waveform_available() => {
                 "Нужна обычная локальная партия, без внешнего MIDI-выхода"
             }
+            Self::Wave if app.workspace_wave.cached_for(app) => {
+                "Показать измеренную PCM-волну текущей партии без повторного синтеза"
+            }
             Self::Wave => {
                 "Измерить реальную стерео PCM-волну текущего локального синтезатора, без воспроизведения"
             }
@@ -157,7 +160,7 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     app.hud_error = None;
     let success = match action {
         Action::Notes if app.workspace_wave.wave() || app.workspace_wave.keys() => {
-            app.workspace_wave.reset(hwnd);
+            app.workspace_wave.show_notes(hwnd);
             true
         }
         Action::Notes => {

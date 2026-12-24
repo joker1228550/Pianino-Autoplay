@@ -388,6 +388,10 @@ class Proof(NativeProof):
             "PCM" in n["studio.wave.result"]["help"])
         self.capture("workspace-studio-wave.png")
         require(self.metric(286) == 0, "waveform changed selected source")
+        submitted, reused = self.metric(1057), self.metric(1058)
+        envelope = tuple(self.metric(k) for k in (1054, 1055, 1056))
+        require(submitted == 1 and reused == 0 and self.metric(1059) == 1,
+                "first waveform did not measure exactly one source")
         # Use the actual UIA graph bounds in client pixels, not a mock geometry.
         root = wave["pianino.studio"]["bounds"]
         x, y, width, height = wave["studio.wave.result"]["bounds"]
@@ -406,7 +410,21 @@ class Proof(NativeProof):
             self.metric(1053) == 2 and n.get("studio.seek", {}).get("focused"))
         self.invoke("studio.source")
         self.snapshot("Notes closes wave without replacing composition", lambda n:
-            self.metric(1053) == 0 and "studio.wave.result" not in n)
+            self.metric(1053) == 0 and "studio.wave.result" not in n and
+            self.metric(1054) == 0 and self.metric(1059) == 1)
+        for _ in range(3):
+            self.invoke("studio.wave")
+            self.snapshot("same exact source reuses completed PCM", lambda n:
+                self.metric(1053) == 2 and
+                tuple(self.metric(k) for k in (1054, 1055, 1056)) == envelope and
+                self.metric(1057) == submitted and self.metric(1059) == 1)
+            self.invoke("studio.keys")
+            self.snapshot("keyboard view retains only the completed cache", lambda n:
+                self.metric(1053) == 1 and self.metric(1054) == 0 and self.metric(1059) == 1)
+        require(self.metric(1058) == reused + 3, "wave reopen did not reuse each completed envelope")
+        self.invoke("studio.source")
+        self.snapshot("notes return retains the exact cache", lambda n:
+            self.metric(1053) == 0 and self.metric(1059) == 1)
         self.client.call("focus direct Notes", "focus", id="studio.source")
         self.snapshot("focus on direct score toolbar", lambda n:
             n.get("studio.source", {}).get("focused"))
@@ -740,12 +758,22 @@ class Proof(NativeProof):
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
         self.cover_pixels(cover, (229, 78, 45), "workspace-actual-cover")
         self.invoke("studio.wave")
+        self.snapshot("first library edition measures its own waveform", lambda n:
+            self.metric(1053) == 2 and self.metric(1059) == 1 and
+            self.metric(1055) == self.metric(316))
+        before_switch = self.metric(1057)
         self.invoke("studio.compact.song.2")
         hidden = self.snapshot("next song keeps its hidden cover preference", lambda n:
             self.metric(286) == 2 and self.metric(1053) == 0 and
-            self.metric(1054) == 0 and "studio.wave.result" not in n and
+            self.metric(1054) == 0 and self.metric(1059) == 0 and "studio.wave.result" not in n and
             n.get("studio.cover", {}).get("help") == "Обложка скрыта")
         self.cover_pixels(hidden, None, "workspace-hidden-cover")
+        self.invoke("studio.wave")
+        self.snapshot("new edition measures a new waveform", lambda n:
+            self.metric(1053) == 2 and self.metric(1059) == 1 and
+            self.metric(1057) == before_switch + 1 and self.metric(1055) == self.metric(316))
+        self.invoke("studio.source")
+        self.snapshot("return from new waveform", lambda n: self.metric(1053) == 0)
         self.invoke("studio.compact.song.1")
         cover = self.snapshot("return to exact original cover", lambda n:
             self.metric(286) == 1 and

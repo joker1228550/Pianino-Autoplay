@@ -1403,7 +1403,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             710..=725 => return Some(desktop_settings::metric(app, wp, lp)),
             970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
             1050..=1052 => return Some(app.cache.rail_metric(wp)),
-            1053..=1056 => return Some(app.workspace_wave.metric(wp)),
+            1053..=1059 => return Some(app.workspace_wave.metric(wp)),
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
             982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),

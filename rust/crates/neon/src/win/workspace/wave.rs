@@ -21,6 +21,8 @@ pub(crate) struct State {
     lane: Lane<Result<Envelope, String>>,
     active: Option<Task<Result<Envelope, String>>>,
     armed: bool,
+    submitted: usize,
+    reused: usize,
 }
 
 impl Default for State {
@@ -32,6 +34,8 @@ impl Default for State {
             lane: Lane::new("studio-wave"),
             active: None,
             armed: false,
+            submitted: 0,
+            reused: 0,
         }
     }
 }
@@ -45,7 +49,18 @@ impl State {
     }
 
     pub(crate) fn envelope(&self) -> Option<&Envelope> {
+        if !self.wave() {
+            return None;
+        }
         self.result.as_ref()?.as_ref().ok()
+    }
+
+    pub(crate) fn cached_for(&self, app: &App) -> bool {
+        matches!(self.result, Some(Ok(_)))
+            && self
+                .source
+                .as_ref()
+                .is_some_and(|source| app.player.waveform_matches(source))
     }
 
     pub(crate) fn status(&self) -> &str {
@@ -68,6 +83,9 @@ impl State {
                     .max()
                     .unwrap_or(0)
             }),
+            1057 => self.submitted as isize,
+            1058 => self.reused as isize,
+            1059 => isize::from(matches!(self.result, Some(Ok(_)))),
             _ => -1,
         }
     }
@@ -81,16 +99,27 @@ impl State {
         }
     }
 
-    pub(super) fn reset(&mut self, hwnd: Handle) {
+    fn reset(&mut self, hwnd: Handle) {
         self.cancel(hwnd);
         self.mode = Mode::Notes;
         self.source = None;
         self.result = None;
     }
 
+    /// Keep only a completed envelope for the same live player. A pending
+    /// or failed measurement has no cached authority and is cancelled.
+    pub(super) fn show_notes(&mut self, hwnd: Handle) {
+        self.cancel(hwnd);
+        self.mode = Mode::Notes;
+        if !matches!(self.result, Some(Ok(_))) {
+            self.source = None;
+            self.result = None;
+        }
+    }
+
     pub(super) fn toggle_keys(&mut self, hwnd: Handle) {
         let keys = self.keys();
-        self.reset(hwnd);
+        self.show_notes(hwnd);
         if !keys {
             self.mode = Mode::Keys;
         }
@@ -98,14 +127,20 @@ impl State {
 }
 
 pub(super) fn toggle(hwnd: Handle, app: &mut App) -> bool {
+    let cached = app.workspace_wave.cached_for(app);
     let state = &mut app.workspace_wave;
     if state.wave() {
-        state.reset(hwnd);
+        state.show_notes(hwnd);
         return true;
     }
     let Some(source) = app.player.waveform_source() else {
         return false;
     };
+    if cached {
+        state.mode = Mode::Wave;
+        state.reused = state.reused.saturating_add(1);
+        return true;
+    }
     state.reset(hwnd);
     state.mode = Mode::Wave;
     state.source = Some(source.clone());
@@ -115,6 +150,7 @@ pub(super) fn toggle(hwnd: Handle, app: &mut App) -> bool {
         && let Ok(task) = state.lane.submit(move |cancel| source.measure(cancel))
     {
         state.active = Some(task);
+        state.submitted = state.submitted.saturating_add(1);
     } else {
         state.cancel(hwnd);
         state.result = Some(Err("Не удалось начать анализ PCM.".into()));
@@ -129,14 +165,18 @@ pub(in crate::win) fn sync(hwnd: Handle, app: &mut App) -> bool {
     let visible = music::quick::visible(app) && !app.loading.active();
     let state = &mut app.workspace_wave;
     let mut changed = false;
-    if state.mode != Mode::Notes
-        && (!visible
-            || state
-                .source
-                .as_ref()
-                .is_some_and(|source| !app.player.waveform_matches(source)))
+    // Even when Notes or Keys is visible, never retain the old source
+    // allocation past a document, tone, bank, duration or route change.
+    if state
+        .source
+        .as_ref()
+        .is_some_and(|source| !app.player.waveform_matches(source))
+        || app.loading.active() && (state.source.is_some() || state.mode != Mode::Notes)
     {
         state.reset(hwnd);
+        changed = true;
+    } else if state.mode != Mode::Notes && !visible {
+        state.show_notes(hwnd);
         changed = true;
     }
     if state.active.is_some()
