@@ -519,6 +519,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             _ => return ffi::NOT_SUPPORTED,
         },
         (Command::Music(key), Operation::Invoke | Operation::Toggle) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             music::accessibility_action(hwnd, app, *key)
         }
         (Command::Resume(key), Operation::Invoke) => music::accessibility_resume(hwnd, app, *key),
@@ -622,11 +625,17 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         (Command::MusicValue, Operation::Value(value)) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             if !music::accessibility_value(app, value) {
                 return ffi::INVALID_ARGUMENT;
             }
         }
         (Command::MusicScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let count = client_layout(hwnd).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
@@ -643,6 +652,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             p.view.scroll_to(first, count);
         }
         (Command::Song(id), Operation::ScrollIntoView) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let count = client_layout(hwnd).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
@@ -877,6 +889,9 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
         }
         Command::Entry(key) => app.focus = Some([9, 11, 8, 7][*key]),
         Command::Music(key) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
@@ -897,6 +912,9 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             }
         }
         Command::MusicValue => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };

@@ -226,13 +226,20 @@ impl Panel {
     }
 }
 
+pub(super) fn accessibility_snapshot(app: &App) -> bool {
+    app.music
+        .as_ref()
+        .is_some_and(|p| p.view.snapshot_current(&p.lib))
+}
+
 /// UI Automation shares the actual command path, including the two explicit
 /// confirmations, the live writer guard, and source digest checks in Open.
 pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) {
     let Some(p) = app.music.as_ref() else {
         return;
     };
-    if p.writer.is_some()
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
         || p.resume.is_some()
         || p.legacy.is_some()
         || p.art.editor.is_some()
@@ -254,7 +261,11 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if p.writer.is_some() || p.name.is_some() || p.card.is_some() {
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
+        || p.name.is_some()
+        || p.card.is_some()
+    {
         return false;
     }
     let Some(index) = p
@@ -292,7 +303,11 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if p.writer.is_some() || p.card.is_some() || p.picker.is_some() {
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
+        || p.card.is_some()
+        || p.picker.is_some()
+    {
         return false;
     }
     if let Some(name) = p.name.as_mut() {

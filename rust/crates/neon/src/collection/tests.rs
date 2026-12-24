@@ -890,7 +890,7 @@ fn visible_semantic_digest_tracks_exact_order_scope_and_empty_view() {
             .collect();
         assert_eq!(
             view.visible_digest(lib),
-            pianino_midi::project_file::sha256(&bytes)
+            Some(pianino_midi::project_file::sha256(&bytes))
         );
         let marks: Vec<_> = view.ids().iter().flat_map(|id| id.to_le_bytes()).collect();
         assert_eq!(
@@ -938,7 +938,7 @@ fn cached_authorities_revalidate_every_mutation_and_library_snapshot() {
             .iter()
             .flat_map(|id| id.to_le_bytes())
             .collect();
-        let expected = (sha256(&visible), sha256(&selected));
+        let expected = (Some(sha256(&visible)), sha256(&selected));
         for _ in 0..3 {
             assert_eq!((view.visible_digest(lib), view.selected_digest()), expected);
         }
@@ -970,18 +970,16 @@ fn cached_authorities_revalidate_every_mutation_and_library_snapshot() {
     // A different library can have the same row count but distinct IDs.
     // No cache reuse on a mismatched path/revision, even before rebuild.
     let (other, other_lib, _) = four("cached-authority-other");
-    assert_eq!(
-        view.visible_digest(&other_lib),
-        digest_ids(view.visible_ids(&other_lib))
-    );
+    assert_eq!(view.visible_digest(&other_lib), None);
     assert!(view.visible_authority.get().is_none());
     oracle(&view, &lib);
     lib.favorite(&[1], true).unwrap();
-    assert_eq!(
-        view.visible_digest(&lib),
-        digest_ids(view.visible_ids(&lib))
-    );
+    assert_eq!(view.visible_digest(&lib), None);
     assert!(view.visible_authority.get().is_none());
+    // Removing rows must not panic or authorize a different row. This also
+    // exercises a changed revision with a shorter live table.
+    lib.remove(&[2, 3, 4]).unwrap();
+    assert_eq!(view.visible_digest(&lib), None);
     view.rebuild(&lib, Some(1));
     oracle(&view, &lib);
     fs::remove_dir_all(other).unwrap();
@@ -1017,7 +1015,7 @@ fn measured_cached_authority_10000() {
         let streaming = |view: &View| {
             (
                 digest_ids(view.marked().iter().copied()),
-                digest_ids(view.rows().iter().map(|&i| lib.songs()[i].id)),
+                Some(digest_ids(view.rows().iter().map(|&i| lib.songs()[i].id))),
             )
         };
         let cached = |view: &View| (view.selected_digest(), view.visible_digest(&lib));

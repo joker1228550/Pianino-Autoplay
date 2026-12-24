@@ -797,6 +797,10 @@ impl Builder<'_> {
             return;
         }
         if let Some(picker) = &p.picker {
+            if !p.view.snapshot_current(&p.lib) {
+                self.status("Библиотека изменилась. Откройте её заново.");
+                return;
+            }
             use music::SetAction::*;
             for (action, bounds, label) in self.layout.accessible_sets(p, picker) {
                 let Some(stamp) = music::accessibility_set_stamp(self.app, action) else {
@@ -857,7 +861,10 @@ impl Builder<'_> {
         }
         let writing = p.accessibility_writing();
         let selected_digest = p.view.selected_digest();
-        let visible_digest = p.view.visible_digest(&p.lib);
+        let Some(visible_digest) = p.view.visible_digest(&p.lib) else {
+            self.status("Библиотека изменилась. Откройте её заново.");
+            return;
+        };
         for (key, bounds, name) in self.layout.accessible_music(p) {
             let id = music_id(key);
             let mut n = Node::button(id, name, bounds);

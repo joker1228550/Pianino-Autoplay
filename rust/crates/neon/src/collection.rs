@@ -323,23 +323,30 @@ impl View {
         self.rows.iter().map(|&i| lib.songs()[i].id).collect()
     }
     #[cfg(any(windows, test))]
-    pub(crate) fn visible_digest(&self, lib: &Library) -> [u8; 32] {
-        // The row vector is private and changed only by filter. The index
-        // stamp binds the exact library path and committed byte identity.
-        // If a caller presents a different snapshot before rebuilding,
-        // compute from that snapshot, never reuse an older authority.
+    pub(crate) fn snapshot_current(&self, lib: &Library) -> bool {
         let (path, revision) = lib.view_stamp();
-        let current = self
-            .search
+        self.search
             .stamp
             .as_ref()
-            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision);
-        if current && let Some(digest) = self.visible_authority.get() {
-            return digest;
+            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn visible_digest(&self, lib: &Library) -> Option<[u8; 32]> {
+        // Positional rows belong to one exact library revision. Even an
+        // equally sized replacement may assign those positions other IDs.
+        // A shortened replacement could make an index out of bounds.
+        // Never synthesize command authority until the view is rebuilt.
+        if !self.snapshot_current(lib) {
+            self.visible_authority.set(None);
+            return None;
+        }
+        if let Some(digest) = self.visible_authority.get() {
+            return Some(digest);
         }
         let digest = digest_ids(self.rows.iter().map(|&i| lib.songs()[i].id));
-        self.visible_authority.set(current.then_some(digest));
-        digest
+        self.visible_authority.set(Some(digest));
+        Some(digest)
     }
 
     pub fn reorder(&mut self, lib: &mut Library, down: bool) -> Result<(), String> {
