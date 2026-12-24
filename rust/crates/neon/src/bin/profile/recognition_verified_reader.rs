@@ -41,7 +41,12 @@ impl<R: Read + Seek> VerifiedReader<R> {
         if length == 0 || length > MAX_BYTES {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        source.seek(SeekFrom::Start(0))?;
+        if stop.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::Interrupted.into());
+        }
+        if source.seek(SeekFrom::Start(0))? != 0 {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
         let mut cache = vec![0u8; BLOCK];
         let mut ledger = Vec::new();
         ledger
@@ -166,6 +171,26 @@ mod tests {
         assert!(
             VerifiedReader::open(Cursor::new(&data), length, hash, &AtomicBool::new(true)).is_err()
         );
+    }
+
+    #[test]
+    fn initial_seek_must_confirm_exact_zero_before_hashing() {
+        struct Misposition(Cursor<Vec<u8>>);
+        impl Read for Misposition {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                panic!("unconfirmed seek must never read input");
+            }
+        }
+        impl Seek for Misposition {
+            fn seek(&mut self, _: SeekFrom) -> io::Result<u64> {
+                self.0.seek(SeekFrom::Start(1))
+            }
+        }
+        let source = Misposition(Cursor::new(vec![0; 8]));
+        assert!(matches!(
+            VerifiedReader::open(source, 8, sha256(&[0; 8]), &AtomicBool::new(false)),
+            Err(error) if error.kind() == io::ErrorKind::InvalidData
+        ));
     }
 
     #[test]
