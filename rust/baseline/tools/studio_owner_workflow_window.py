@@ -46,7 +46,20 @@ class Proof(NativeProof):
         return self.client.call(step, op, **args)
 
     def read(self, step):
-        return tree(self.call(step, "snapshot")["result"], self.process.pid)
+        # A scene publication can retire an element during a cross-process
+        # snapshot. Retry only this read-only transient HRESULT, never an
+        # invocation, hit-test or any other failure. All attempts remain in
+        # the original transcript and the final snapshot is checked as before.
+        for attempt in range(3):
+            response = self.call(step, "snapshot", allow_error=True)
+            if response.get("ok") is True:
+                return tree(response["result"], self.process.pid)
+            require(response.get("error") == "System.Windows.Automation.ElementNotAvailableException"
+                    and response.get("hresult") == -2147220991,
+                    f"UIA {step}: {response}")
+            if attempt < 2:
+                time.sleep(.15)
+        raise AssertionError(f"UIA {step}: element unavailable after three read-only snapshots")
 
     def until(self, step, predicate, seconds=20):
         self.waiting_for = step

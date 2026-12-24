@@ -241,7 +241,7 @@ impl Canvas<'_> {
     pub(super) fn performance_entry(&mut self, app: &App) {
         self.studio_nav_label(
             0,
-            "Игра / MP3",
+            "Majestic / MP3",
             app.focus == Some(crate::win::game::SETUP_FOCUS),
             true,
         );
@@ -249,7 +249,7 @@ impl Canvas<'_> {
     pub(super) fn assist_entry(&mut self, app: &App) {
         self.studio_nav_label(
             2,
-            "Полуавто",
+            "Assist (ПК)",
             app.focus == Some(crate::win::game::ASSIST_FOCUS),
             false,
         );

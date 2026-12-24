@@ -273,7 +273,7 @@ impl Builder<'_> {
             self.add(n, Some(Command::GameEntry));
             let mut n = Node::button(
                 "studio.performance",
-                "Игра / MP3",
+                "Majestic / MP3",
                 self.layout.accessible_performance_entry(),
             );
             n.help = "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.".into();
@@ -286,12 +286,12 @@ impl Builder<'_> {
                 if self.app.practice.is_some() {
                     "Выйти из Assist"
                 } else {
-                    "Полуавто"
+                    "Assist (ПК)"
                 },
                 self.layout.accessible_assist_entry(self.app),
             );
             n.help =
-                "Локальный полуавтомат Assist: часть нот играет человек, часть — приложение".into();
+                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.".into();
             n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
             self.add(n, Some(Command::AssistEntry));
         }
