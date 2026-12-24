@@ -49,9 +49,9 @@ jobs:
         working-directory: rust
         run: |
           set -euo pipefail
-          cargo test --release --frozen -p pianino-neon --lib accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/query-core.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/query-core.log"
           grep -F 'indexed_selection_preserves_direct_children_order_and_stale_authority ... ok' "$RUNNER_TEMP/query-core.log"
-          cargo test --release --frozen -p pianino-neon --lib measured_indexed_direct_child_selection -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/query-selection.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_indexed_direct_child_selection -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/query-selection.log"
           test "$(grep -c 'PN_UIA_SELECTION_PAIR' "$RUNNER_TEMP/query-selection.log")" -eq 5
           if [ "$RUNNER_OS" = Windows ]; then
             cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1 | tee "$RUNNER_TEMP/query-native.log"
