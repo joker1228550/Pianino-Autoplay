@@ -1,0 +1,59 @@
+name: Workspace text scale focused
+on:
+  push:
+    branches: [verification/native-modal-lifecycle-workspace-text-scale-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: workspace-text-scale-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned source assets
+        shell: pwsh
+        run: |
+          git config core.longpaths true
+          git config core.autocrlf false
+          $root = Join-Path $env:RUNNER_TEMP 'workspace-text-scale'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build exact native application and worker
+        working-directory: rust
+        shell: pwsh
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Prepare independently pinned native inputs
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'workspace-text-scale'
+          $bin = Join-Path $pwd 'rust/target/release'
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise 100 110 125 percent and independent negative controls
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'workspace-text-scale'
+          $bin = Join-Path $root 'proof/bin'
+          python -B rust/baseline/tools/text_scale_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA --standalone
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B rust/baseline/tools/text_scale_receipt.py "$root/proof/window/text-scale/check.json" "$bin/pianino-neon.exe" "$root/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve real receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: workspace-text-scale-${{ github.run_id }}
+          path: ${{ runner.temp }}/workspace-text-scale/proof/
+          if-no-files-found: warn
