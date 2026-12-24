@@ -483,6 +483,24 @@ impl Published {
         self.ticket(&self.scene.nodes.get(target)?.id)
     }
 
+    /// Read Selection from validated direct-child links rather than scanning
+    /// unrelated controls. Keep scene order and the original ticket authority.
+    #[cfg(any(windows, test))]
+    pub(crate) fn selected_children(&self, ticket: &Ticket) -> Option<Vec<Ticket>> {
+        self.resolve(ticket)?;
+        let index = self.entries.get(&ticket.id)?.index;
+        let mut child = self.links.get(index)?[3];
+        let mut selected = Vec::new();
+        while child != NO_LINK {
+            let node = self.scene.nodes.get(child)?;
+            if node.selected == Some(true) {
+                selected.push(self.ticket(&node.id)?);
+            }
+            child = self.links.get(child)?[1];
+        }
+        Some(selected)
+    }
+
     #[cfg(any(windows, test))]
     pub(crate) fn serial_ceiling(&self) -> u32 {
         self.serial
@@ -643,6 +661,110 @@ mod tests {
         candidate.serial = u32::MAX;
         assert!(candidate.replace_scene(first).is_none());
         assert!(candidate.scene.nodes.is_empty() && !candidate.live);
+    }
+
+    fn selection_scene() -> Scene {
+        let mut scene = scene("selection");
+        scene.nodes[1] = Node::new("selection.list", "List", Role::List, Bounds::default());
+        for i in 0..32 {
+            let mut row = Node::new(
+                format!("selection.{i}"),
+                "Row",
+                Role::ListItem,
+                Bounds::default(),
+            );
+            row.parent = "selection.list".into();
+            row.selected = Some(i % 3 == 0);
+            scene.nodes.push(row);
+            let mut nested = Node::new(
+                format!("nested.{i}"),
+                "Nested",
+                Role::ListItem,
+                Bounds::default(),
+            );
+            nested.parent = format!("selection.{i}");
+            nested.selected = Some(true);
+            scene.nodes.push(nested);
+        }
+        for i in 0..10_000 {
+            let mut row = Node::button(format!("unrelated.{i}"), "Other", Bounds::default());
+            row.selected = Some(true);
+            scene.nodes.push(row);
+        }
+        scene
+    }
+
+    fn scanned_selection(p: &Published, ticket: &Ticket) -> Option<Vec<Ticket>> {
+        let node = p.resolve(ticket)?;
+        Some(
+            p.scene
+                .nodes
+                .iter()
+                .filter(|row| row.parent == node.id && row.selected == Some(true))
+                .filter_map(|row| p.ticket(&row.id))
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn indexed_selection_preserves_direct_children_order_and_stale_authority() {
+        let mut s = selection_scene();
+        let mut p = Published::default();
+        assert!(p.publish(s.clone()));
+        let list = p.ticket("selection.list").unwrap();
+        let first = p.selected_children(&list).unwrap();
+        assert_eq!(first.len(), 11);
+        assert_eq!(Some(first.clone()), scanned_selection(&p, &list));
+        s.nodes[2].selected = Some(false);
+        s.nodes[4].selected = Some(true);
+        s.nodes[2..6].rotate_left(2);
+        assert!(p.publish(s.clone()));
+        let next = p.selected_children(&list).unwrap();
+        assert_ne!(first, next);
+        assert_eq!(Some(next), scanned_selection(&p, &list));
+        s.context = "another owner".into();
+        assert!(p.publish(s));
+        assert!(p.selected_children(&list).is_none());
+        let new = p.ticket("selection.list").unwrap();
+        assert_eq!(p.selected_children(&new), scanned_selection(&p, &new));
+        p.close();
+        assert!(p.selected_children(&new).is_none());
+    }
+
+    #[test]
+    #[ignore = "explicit exact direct-child selection component comparison"]
+    fn measured_indexed_direct_child_selection() {
+        use std::{hint::black_box, time::Instant};
+        let mut p = Published::default();
+        assert!(p.publish(selection_scene()));
+        let ticket = p.ticket("selection.list").unwrap();
+        let expected = scanned_selection(&p, &ticket).unwrap();
+        assert_eq!(expected.len(), 11);
+        for round in 0..5 {
+            let reference = || {
+                let start = Instant::now();
+                for _ in 0..1000 {
+                    assert_eq!(black_box(scanned_selection(&p, &ticket).unwrap()), expected);
+                }
+                start.elapsed().as_nanos()
+            };
+            let candidate = || {
+                let start = Instant::now();
+                for _ in 0..1000 {
+                    assert_eq!(black_box(p.selected_children(&ticket).unwrap()), expected);
+                }
+                start.elapsed().as_nanos()
+            };
+            let (a, b) = if round % 2 == 0 {
+                (reference(), candidate())
+            } else {
+                let b = candidate();
+                (reference(), b)
+            };
+            eprintln!(
+                "PN_UIA_SELECTION_PAIR round={round} reference_ns={a} indexed_ns={b} exact=true"
+            );
+        }
     }
 
     #[test]

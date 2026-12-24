@@ -62,6 +62,22 @@ fn on_owner_thread(p: *mut Interface) -> Result<&'static Object, Hr> {
     Ok(o)
 }
 
+// Read only the requested field. The caller cannot retain a scene reference;
+// native operations and text ranges continue to use the original live path.
+fn read_node<T>(p: *mut Interface, read: impl FnOnce(&Node) -> Result<T, Hr>) -> Result<T, Hr> {
+    let o = on_owner_thread(p)?;
+    let state = o.bridge.lock();
+    read(state.resolve(&o.ticket).ok_or(UNAVAILABLE)?)
+}
+
+fn current(p: *mut Interface) -> Result<&'static Object, Hr> {
+    let o = on_owner_thread(p)?;
+    if o.bridge.lock().resolve(&o.ticket).is_none() {
+        return Err(UNAVAILABLE);
+    }
+    Ok(o)
+}
+
 fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     let o = on_owner_thread(p)?;
     let mut node = o
@@ -499,7 +515,7 @@ extern "system" fn bounds(p: *mut Interface, out: *mut Bounds) -> Hr {
     })
 }
 extern "system" fn embedded(p: *mut Interface, out: *mut *mut c_void) -> Hr {
-    protect(|| match live(p) {
+    protect(|| match current(p) {
         Ok(_) => write(out, null_mut()),
         Err(e) => e,
     })
@@ -520,7 +536,7 @@ extern "system" fn point(p: *mut Interface, x: f64, y: f64, out: *mut *mut Inter
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, _) = match live(p) {
+        let o = match current(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
@@ -546,7 +562,7 @@ extern "system" fn get_focus(p: *mut Interface, out: *mut *mut Interface) -> Hr 
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, _) = match live(p) {
+        let o = match current(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
@@ -632,14 +648,9 @@ extern "system" fn get_value(p: *mut Interface, out: *mut *mut u16) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (_, n) = match live(p) {
-            Ok(v) => v,
-            Err(e) => return e,
-        };
-        let Some(value) = n.value else {
-            return NOT_SUPPORTED;
-        };
-        match Variant::string(&value) {
+        match read_node(p, |n| {
+            Variant::string(n.value.as_deref().ok_or(NOT_SUPPORTED)?)
+        }) {
             Ok(v) => unsafe { write(out, v.data.pointer.cast()) },
             Err(e) => e,
         }
@@ -648,8 +659,8 @@ extern "system" fn get_value(p: *mut Interface, out: *mut *mut u16) -> Hr {
 macro_rules! int_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut i32) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => write(out, ($value)(&node)),
+            protect(|| match read_node(p, |node| Ok(($value)(node))) {
+                Ok(value) => write(out, value),
                 Err(e) => e,
             })
         }
@@ -671,13 +682,12 @@ int_property!(scroll_vertical, |n: &Node| i32::from(
 macro_rules! number_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => match node.range {
-                    Some(range) => write(out, ($value)(range)),
-                    None => NOT_SUPPORTED,
+            protect(
+                || match read_node(p, |node| node.range.map($value).ok_or(NOT_SUPPORTED)) {
+                    Ok(value) => write(out, value),
+                    Err(e) => e,
                 },
-                Err(e) => e,
-            })
+            )
         }
     };
 }
@@ -689,13 +699,12 @@ number_property!(range_small, |r: crate::accessibility::Range| r.step);
 macro_rules! scroll_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
-            protect(|| match live(p) {
-                Ok((_, node)) => match node.scroll {
-                    Some(scroll) => write(out, ($value)(scroll)),
-                    None => NOT_SUPPORTED,
+            protect(
+                || match read_node(p, |node| node.scroll.map($value).ok_or(NOT_SUPPORTED)) {
+                    Ok(value) => write(out, value),
+                    Err(e) => e,
                 },
-                Err(e) => e,
-            })
+            )
         }
     };
 }
@@ -717,19 +726,12 @@ extern "system" fn selection(p: *mut Interface, out: *mut *mut c_void) -> Hr {
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        let (o, n) = match live(p) {
+        let o = match on_owner_thread(p) {
             Ok(v) => v,
             Err(e) => return e,
         };
-        let tickets: Vec<_> = {
-            let state = o.bridge.lock();
-            state
-                .scene
-                .nodes
-                .iter()
-                .filter(|row| row.parent == n.id && row.selected == Some(true))
-                .filter_map(|row| state.ticket(&row.id))
-                .collect()
+        let Some(tickets) = o.bridge.lock().selected_children(&o.ticket) else {
+            return UNAVAILABLE;
         };
         // SAFETY: VT_UNKNOWN SAFEARRAY takes its own AddRef for each inserted
         // interface. Release our temporary references after each insertion.
@@ -760,10 +762,15 @@ extern "system" fn selection_container(p: *mut Interface, out: *mut *mut Interfa
         if write(out, null_mut()) < 0 {
             return POINTER;
         }
-        match live(p) {
-            Ok((o, n)) => related(o, Some(n.parent), SIMPLE_SLOT, out),
-            Err(e) => e,
-        }
+        let o = match current(p) {
+            Ok(v) => v,
+            Err(e) => return e,
+        };
+        let ticket = o.bridge.lock().related(&o.ticket, 0);
+        write(
+            out,
+            ticket.map_or(null_mut(), |t| super::reference(&o.bridge, &t, SIMPLE_SLOT)),
+        )
     })
 }
 
@@ -914,6 +921,88 @@ mod tests {
             node,
         )
     }
+    #[test]
+    fn native_scalar_reads_keep_exact_values_and_refuse_stale_owner() {
+        let mut node = Node::new("read.value", "Value", Role::Slider, Bounds::default());
+        node.help = "h".repeat(32_768);
+        node.identity = "i".repeat(32_768);
+        node.range = Some(crate::accessibility::Range {
+            value: 4.,
+            min: 0.,
+            max: 10.,
+            step: 1.,
+        });
+        let (bridge, ticket, node) = fixture_node(node);
+        let p = create(bridge.clone(), ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        let mut number = -1.;
+        let mut flag = -1;
+        assert_eq!(range_value(simple, &mut number), OK);
+        assert_eq!(number, 4.);
+        assert_eq!(read_only(simple, &mut flag), OK);
+        assert_eq!(flag, 0);
+        let mut next = bridge.lock().scene.clone();
+        next.nodes[1].range.as_mut().unwrap().value = 7.;
+        next.nodes[1].read_only = true;
+        assert!(bridge.lock().publish(next));
+        assert_eq!(range_value(simple, &mut number), OK);
+        assert_eq!(number, 7.);
+        assert_eq!(read_only(simple, &mut flag), OK);
+        assert_eq!(flag, 1);
+        bridge.lock().close();
+        assert_eq!(range_value(simple, &mut number), UNAVAILABLE);
+        assert_eq!(read_only(simple, &mut flag), UNAVAILABLE);
+        release_owner(p);
+    }
+
+    #[test]
+    #[ignore = "explicit native scalar callback component comparison"]
+    fn measured_scalar_reads_without_node_copy() {
+        use std::{hint::black_box, time::Instant};
+        let mut node = Node::new("read.large", "Value", Role::Slider, Bounds::default());
+        node.help = "h".repeat(32_768);
+        node.identity = "i".repeat(32_768);
+        node.value = Some("v".repeat(128_000));
+        node.range = Some(crate::accessibility::Range {
+            value: 4.,
+            min: 0.,
+            max: 10.,
+            step: 1.,
+        });
+        let (bridge, ticket, node) = fixture_node(node);
+        let p = create(bridge, ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        for round in 0..5 {
+            let reference = || {
+                let start = Instant::now();
+                for _ in 0..10_000 {
+                    let (_, node) = live(simple).unwrap();
+                    assert_eq!(black_box(node).range.unwrap().value, 4.);
+                }
+                start.elapsed().as_nanos()
+            };
+            let candidate = || {
+                let start = Instant::now();
+                for _ in 0..10_000 {
+                    let mut value = 0.;
+                    assert_eq!(range_value(simple, &mut value), OK);
+                    assert_eq!(black_box(value), 4.);
+                }
+                start.elapsed().as_nanos()
+            };
+            let (a, b) = if round % 2 == 0 {
+                (reference(), candidate())
+            } else {
+                let b = candidate();
+                (reference(), b)
+            };
+            eprintln!(
+                "PN_UIA_SCALAR_PAIR round={round} reference_ns={a} borrowed_ns={b} exact=true"
+            );
+        }
+        release_owner(p);
+    }
+
     #[test]
     fn native_pattern_change_revokes_old_com_provider() {
         let (bridge, ticket, node) = fixture();
