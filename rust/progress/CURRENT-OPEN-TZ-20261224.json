@@ -5048,6 +5048,89 @@
     }
   },
   "latest_session": {
+    "workspace_live_score_and_common_authority": {
+      "scope": "Latest workspace/T18/T34 cycle; not full acceptance or publication authorization",
+      "previous_native": {
+        "commit": "c535250611863cfdd1cd1f96caa145197af0d860",
+        "native_run": 51653535053,
+        "rust_run": 51653535049,
+        "rust_jobs_success": 6,
+        "local_manual": "Native proof passed for local manual preparation, direct score routes and return to retained player."
+      },
+      "live_score": {
+        "commits": [
+          "0593593aeff9cec89cb208756e45c80ae0a9bea4",
+          "70d09a3bf537d4cdde913f92ad0dc85d0bd868ca"
+        ],
+        "native_run": 51655075955,
+        "conclusion": "failure",
+        "artifact": 17795219503,
+        "observed": "New view controls became available while real playback was active. Uncached waveform was forbidden during playback. Keyboard-view observation failed the explicit phase/clock assertion. Fixture 2 contains only one 0.5-second note and 0.6-second output tail; retained failure frame 48510. Preserve original negative assertion and extend only workspace fixture 2 to 64 actual notes / 32 seconds. Rerun required; no product fault or success inferred from this receipt."
+      },
+      "common_authority": {
+        "source_commit": "bf729c126de86ca5f86ba761292d77365552953d",
+        "format_fix": "e646aaf1f47ed0bb44280ea470dd1cca2d85e8a3",
+        "source_run": 51655552512,
+        "native_run": 51655552496,
+        "scale_run": 51655552462,
+        "scale_conclusion": "success",
+        "migration_run": 51655552540,
+        "migration_conclusion": "success",
+        "scope": "Same ordinary local player: Play/Pause/Stop/volume/seek and landing notification; stale owner invalidation remains mandatory."
+      },
+      "recognition": {
+        "frozen_origin_commit": "789e4cd7c0f91d2496b62e7dfbad95dcbf453b78",
+        "run": 51653057274,
+        "artifact": 17795836540,
+        "baseline_exact": "5/5",
+        "note_identity_exact": "5/5 (prior 3/5)",
+        "quality_eligible": "1/5",
+        "strict_musicnet": "26/30",
+        "new_research": "e4a3a321294c9cdfa1a3034200110b9b11df2bfa",
+        "new_run": 51655177065,
+        "core_windows_linux": "success",
+        "model_quality": "not yet accepted"
+      },
+      "t34": {
+        "run": 51651974570,
+        "strict_50": "failure",
+        "strict_1000": "failure",
+        "short_artifact": 17794819593,
+        "long_artifact": 17796356109,
+        "provider_creations_50": [
+          2100,
+          1000
+        ],
+        "provider_creations_1000": [
+          42000,
+          20000
+        ],
+        "private_bytes_1000_reference": [
+          71839744,
+          137469952
+        ],
+        "private_bytes_1000_persistent": [
+          72056832,
+          175136768
+        ],
+        "cpu_seconds_1000": [
+          245.109,
+          271.781
+        ],
+        "handles_1000_reference": [
+          253,
+          262
+        ],
+        "handles_1000_persistent": [
+          259,
+          261
+        ],
+        "new_comparison_commit": "a5dc2f18a0ca939f182191e90ada608134c3af69",
+        "new_run": 51655871099,
+        "full_accepted": false
+      },
+      "release": "not authorized; no updated EXE published"
+    },
     "product": {
       "commit": "5380ad1c108e77fdc87c7394012090a729c45fb1",
       "runs": [

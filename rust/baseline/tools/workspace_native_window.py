@@ -934,6 +934,8 @@ class Proof(NativeProof):
         # Live presentation changes must never restart audio, reopen an
         # editor, or launch a new synthesis worker.
         cache_count = self.metric(1057)
+        require(self.metric(316) >= 30 * 44100,
+                "workspace live view fixture must contain at least 30 seconds of audio")
         self.invoke("studio.play")
         playing = self.snapshot("ordinary listening admits only safe score views", lambda n:
             self.metric(979) == 2 and self.metric(0) > 0 and

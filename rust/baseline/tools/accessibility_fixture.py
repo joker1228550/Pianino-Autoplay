@@ -28,6 +28,13 @@ def files(workspace=False):
                 events += b"\x83\x60" + bytes((0x80, chord[0], 0))
                 events += b"".join(bytes((0, 0x80, pitch, 0)) for pitch in chord[1:])
             events += b"\0\xff\x2f\0"
+        elif workspace and identity == 2:
+            # 32 seconds of actual notes leave time for independent UIA
+            # operations during playback. The ordinary scroll corpus is
+            # untouched; no artificial clock or playback phase is injected.
+            events = b"\0\xff\x03" + bytes([len(tag)]) + tag
+            events += b"\0\x90\x3c\x64\x83\x60\x80\x3c\0" * 64
+            events += b"\0\xff\x2f\0"
         midi = (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480)
                 + b"MTrk" + struct.pack(">I", len(events)) + events)
         digest = sha256(midi).digest()
