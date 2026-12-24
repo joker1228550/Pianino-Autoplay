@@ -289,3 +289,44 @@ fn linked_profile_is_neither_read_nor_replaced() {
             .is_symlink()
     );
 }
+
+#[test]
+fn monitor_and_geometry_publish_together_without_losing_audio_settings() {
+    let root = Root::new();
+    let store = root.store();
+    let old = store.load().unwrap();
+    let next = Hud {
+        x: 11,
+        y: 91,
+        ..old.settings.hud
+    };
+    let selected = Some("DISPLAY2".to_owned());
+    let saved = store
+        .save_hud_placement(next, selected.clone(), &old, None)
+        .unwrap();
+    assert_eq!(saved.monitor, selected);
+    assert_eq!(store.load().unwrap().settings.hud, next);
+    assert!(store.save_hud(Hud::default(), &old).is_err());
+    let audio = Preview {
+        volume: 21,
+        ..old.settings.preview.clone()
+    };
+    let combined = store.save_preview(audio.clone(), &old).unwrap();
+    assert_eq!(combined.monitor, selected);
+    assert_eq!(combined.settings.hud, next);
+    assert_eq!(combined.settings.preview, audio);
+    assert!(
+        store
+            .save_hud_placement(next, Some("bad\nname".into()), &combined, None)
+            .is_err()
+    );
+    assert_eq!(store.load().unwrap().monitor, selected);
+    let reset = store
+        .save_hud_placement(next, None, &combined, None)
+        .unwrap();
+    assert_eq!(reset.monitor, None);
+    assert_eq!(
+        Settings::decode(&fs::read(&store.path).unwrap()).unwrap(),
+        reset.settings
+    );
+}
