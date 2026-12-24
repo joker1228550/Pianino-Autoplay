@@ -494,8 +494,8 @@ impl Capture {
         if local {
             study.retained.capture_bytes += trace.owners.capacity() * size_of::<Origin>();
             let decisions = self.contexts.len();
-            let result = collect_local_support(&self.contexts, model, config, stop)
-                .and_then(|support| {
+            let result =
+                collect_local_support(&self.contexts, model, config, stop).and_then(|support| {
                     bind_local_support(
                         &self.contexts,
                         baseline,
@@ -656,7 +656,9 @@ fn bind_local_support(
     let mut evidence = Vec::with_capacity(owners.len());
     for (event, &origin) in baseline.notes.iter().zip(owners) {
         check(stop).map_err(|_| "cancelled")?;
-        let c = contexts.get(origin.segment).ok_or("lineage-not-bijective")?;
+        let c = contexts
+            .get(origin.segment)
+            .ok_or("lineage-not-bijective")?;
         let start = c.chunk.core.start as f64 / f64::from(rate);
         let end = c.chunk.core.end as f64 / f64::from(rate);
         if event.note.start < start || event.note.start >= end {
@@ -673,7 +675,9 @@ fn bind_local_support(
                 .and_then(|ids| ids.get(origin.row))
                 .ok_or("lineage-not-bijective")?;
             let original = c.values.rows.get(row).ok_or("lineage-not-bijective")?;
-            let value = *support[origin.segment].get(row).ok_or("lineage-not-bijective")?;
+            let value = *support[origin.segment]
+                .get(row)
+                .ok_or("lineage-not-bijective")?;
             if original.meta[2] != f32::from(event.note.pitch)
                 || std::mem::replace(&mut seen[origin.segment][row], true)
                 || value == LocalEvidence::Drum
@@ -683,7 +687,10 @@ fn bind_local_support(
             evidence.push(value);
             Some(row)
         };
-        lineage.push(Lineage { origin, context_row });
+        lineage.push(Lineage {
+            origin,
+            context_row,
+        });
     }
     check(stop).map_err(|_| "cancelled")?;
     Ok((lineage, evidence))
@@ -1141,8 +1148,14 @@ impl Study {
         midi_hex: Option<&str>,
         evidence: &[LocalEvidence],
     ) -> String {
-        let status = if self.song.is_some() { "candidate" } else { "refused" };
-        let reason = self.reason.map_or_else(|| "null".to_owned(), |r| format!("\"{r}\""));
+        let status = if self.song.is_some() {
+            "candidate"
+        } else {
+            "refused"
+        };
+        let reason = self
+            .reason
+            .map_or_else(|| "null".to_owned(), |r| format!("\"{r}\""));
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
         let mut counts = [0usize; 5];
         let mut changed = 0usize;
@@ -1166,9 +1179,18 @@ impl Study {
         }).collect::<Vec<_>>().join(",");
         format!(
             r#"{{"local_supported_owners":"v1","status":"{status}","reason":{reason},"source_rate":{},"source_frames":{},"contexts":{},"baseline_notes":{},"lineage":[{rows}],"unsupported":{},"remainder":{},"supported":{},"policy_conflict":{},"drums":{},"changed_notes":{changed},"identity_preserved":{},"midi_hex":{hex}}}"#,
-            self.source_rate, self.source_frames, self.decisions, baseline.notes.len(),
-            counts[0], counts[1], counts[2], counts[3], counts[4],
-            self.song.as_ref().is_some_and(|candidate| same_events(baseline, candidate))
+            self.source_rate,
+            self.source_frames,
+            self.decisions,
+            baseline.notes.len(),
+            counts[0],
+            counts[1],
+            counts[2],
+            counts[3],
+            counts[4],
+            self.song
+                .as_ref()
+                .is_some_and(|candidate| same_events(baseline, candidate))
         )
     }
 

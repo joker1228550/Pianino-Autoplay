@@ -670,8 +670,16 @@ fn local_support_changes_only_initial_owned_supported_rows_and_keeps_exact_clock
     let stop = AtomicBool::new(false);
     let (contexts, baseline, mut owners) = fixture();
     let support = vec![
-        vec![LocalEvidence::Supported(40), LocalEvidence::Remainder, LocalEvidence::Supported(41)],
-        vec![LocalEvidence::Supported(42), LocalEvidence::PolicyConflict(42), LocalEvidence::Supported(41)],
+        vec![
+            LocalEvidence::Supported(40),
+            LocalEvidence::Remainder,
+            LocalEvidence::Supported(41),
+        ],
+        vec![
+            LocalEvidence::Supported(42),
+            LocalEvidence::PolicyConflict(42),
+            LocalEvidence::Supported(41),
+        ],
     ];
     let (lineage, evidence) =
         bind_local_support(&contexts, &baseline, &owners, &support, 16000, &stop).unwrap();
@@ -688,7 +696,14 @@ fn local_support_changes_only_initial_owned_supported_rows_and_keeps_exact_clock
     );
     let candidate = apply_local_support(&baseline, &evidence, &stop).unwrap();
     assert!(same_events(&baseline, &candidate));
-    assert_eq!(candidate.notes.iter().map(|n| n.program).collect::<Vec<_>>(), [40, 0, 8, 8, 41]);
+    assert_eq!(
+        candidate
+            .notes
+            .iter()
+            .map(|n| n.program)
+            .collect::<Vec<_>>(),
+        [40, 0, 8, 8, 41]
+    );
     let mut before = parsed_intervals(&baseline);
     let mut after = parsed_intervals(&candidate);
     before.sort_unstable();
@@ -705,5 +720,8 @@ fn local_support_changes_only_initial_owned_supported_rows_and_keeps_exact_clock
         "midi-pairing-ambiguity"
     );
     stop.store(true, Ordering::Release);
-    assert_eq!(apply_local_support(&baseline, &evidence, &stop).unwrap_err(), "cancelled");
+    assert_eq!(
+        apply_local_support(&baseline, &evidence, &stop).unwrap_err(),
+        "cancelled"
+    );
 }

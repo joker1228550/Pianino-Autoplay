@@ -211,8 +211,15 @@ pub(super) fn support(
             &mut counts,
             |piece, proposal| {
                 let evidence = if let Some(program) = proposal {
-                    let chosen =
-                        label_track(model, rows, pred, piece, cfg.alpha, cfg.expected_credit, stop)?;
+                    let chosen = label_track(
+                        model,
+                        rows,
+                        pred,
+                        piece,
+                        cfg.alpha,
+                        cfg.expected_credit,
+                        stop,
+                    )?;
                     if chosen.program == program {
                         LocalEvidence::Supported(program)
                     } else {
