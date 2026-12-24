@@ -9,7 +9,7 @@ use super::{
 };
 use pianino_midi::project_file::sha256;
 use std::{
-    fs::{self, File},
+    fs::File,
     io::Read,
     path::{Path, PathBuf},
 };
@@ -460,8 +460,12 @@ fn write_error(error: metadata_writer::Fault) -> &'static str {
     match error {
         metadata_writer::Fault::Busy => BUSY,
         metadata_writer::Fault::Conflict => CONFLICT,
-        metadata_writer::Fault::Unknown => "Неизвестная незавершённая запись профиля. Файлы сохранены.",
-        metadata_writer::Fault::Full => "Достигнут предел сохранённых незавершённых профилей акапеллы.",
+        metadata_writer::Fault::Unknown => {
+            "Неизвестная незавершённая запись профиля. Файлы сохранены."
+        }
+        metadata_writer::Fault::Full => {
+            "Достигнут предел сохранённых незавершённых профилей акапеллы."
+        }
         metadata_writer::Fault::Io => IO,
     }
 }
@@ -470,6 +474,7 @@ fn write_error(error: metadata_writer::Fault) -> &'static str {
 mod tests {
     use super::super::test_fs::TestDir;
     use super::*;
+    use std::fs;
 
     #[test]
     fn fresh_profile_has_alt_and_f6_without_choosing_any_device() {

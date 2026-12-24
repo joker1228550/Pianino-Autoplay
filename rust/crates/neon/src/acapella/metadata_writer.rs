@@ -471,7 +471,9 @@ mod tests {
         writer.prepare(expected.as_deref()).unwrap();
         writer.write_candidate(&candidate).unwrap();
         if after {
-            writer.commit_candidate(&candidate, expected.as_deref()).unwrap();
+            writer
+                .commit_candidate(&candidate, expected.as_deref())
+                .unwrap();
         }
         fs::write(ready, b"owned-stage-ready").unwrap();
         loop {
@@ -484,7 +486,11 @@ mod tests {
     fn terminate_writer(target: &Path, candidate: &Path, ready: &Path, after: bool) {
         let mut child = ChildGuard(
             Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "acapella::metadata_writer::tests::metadata_writer_child", "--nocapture"])
+                .args([
+                    "--exact",
+                    "acapella::metadata_writer::tests::metadata_writer_child",
+                    "--nocapture",
+                ])
                 .env("PN_METADATA_CHILD_TARGET", target)
                 .env("PN_METADATA_CHILD_CANDIDATE", candidate)
                 .env("PN_METADATA_CHILD_READY", ready)
@@ -497,7 +503,10 @@ mod tests {
         );
         let deadline = Instant::now() + Duration::from_secs(10);
         while !ready.exists() {
-            assert!(child.0.try_wait().unwrap().is_none(), "metadata child exited");
+            assert!(
+                child.0.try_wait().unwrap().is_none(),
+                "metadata child exited"
+            );
             assert!(Instant::now() < deadline, "metadata child not ready");
             thread::sleep(Duration::from_millis(5));
         }
@@ -517,7 +526,8 @@ mod tests {
             id: 1,
             digest: [7; 32],
         };
-        let first_binding = Binding::attach(song, audio.clone(), Settings::default(), &stop).unwrap();
+        let first_binding =
+            Binding::attach(song, audio.clone(), Settings::default(), &stop).unwrap();
         let mut next_binding = first_binding.clone();
         next_binding.settings.volume = 17;
         let mut last_binding = next_binding.clone();
@@ -535,13 +545,19 @@ mod tests {
         let ready = root.0.join("child-ready");
         for after in [false, true] {
             let path = root.0.join(if after { "after" } else { "before" });
-            let staged = root.0.join(if after { "next-after" } else { "next-before" });
+            let staged = root
+                .0
+                .join(if after { "next-after" } else { "next-before" });
             let bindings = BindingStore::new(&path);
             let profiles = ProfileStore::new(&path);
             bindings.save(&first_binding, None).unwrap();
             profiles.save(&first_profile, None).unwrap();
-            BindingStore::new(&staged).save(&next_binding, None).unwrap();
-            ProfileStore::new(&staged).save(&next_profile, None).unwrap();
+            BindingStore::new(&staged)
+                .save(&next_binding, None)
+                .unwrap();
+            ProfileStore::new(&staged)
+                .save(&next_profile, None)
+                .unwrap();
             let bind_path = path.join("vocals.v1").join(&name);
             let profile_path = path.join("acapella.v1");
             let new_bind = staged.join("vocals.v1").join(&name);
@@ -552,18 +568,33 @@ mod tests {
             terminate_writer(&profile_path, &new_profile, &ready, after);
             let expected_binding = if after { &next_binding } else { &first_binding };
             let expected_profile = if after { &next_profile } else { &first_profile };
-            assert_eq!(bindings.load(song).unwrap().as_ref(), Some(expected_binding));
+            assert_eq!(
+                bindings.load(song).unwrap().as_ref(),
+                Some(expected_binding)
+            );
             assert_eq!(profiles.load().unwrap().as_ref(), Some(expected_profile));
             assert_eq!(
                 fs::read(&bind_path).unwrap(),
-                if after { fs::read(&new_bind).unwrap() } else { old_bind_bytes }
+                if after {
+                    fs::read(&new_bind).unwrap()
+                } else {
+                    old_bind_bytes
+                }
             );
             assert_eq!(
                 fs::read(&profile_path).unwrap(),
-                if after { fs::read(&new_profile).unwrap() } else { old_profile_bytes }
+                if after {
+                    fs::read(&new_profile).unwrap()
+                } else {
+                    old_profile_bytes
+                }
             );
-            bindings.save(&last_binding, Some(expected_binding)).unwrap();
-            profiles.save(&last_profile, Some(expected_profile)).unwrap();
+            bindings
+                .save(&last_binding, Some(expected_binding))
+                .unwrap();
+            profiles
+                .save(&last_profile, Some(expected_profile))
+                .unwrap();
             assert_eq!(bindings.load(song).unwrap(), Some(last_binding.clone()));
             assert_eq!(profiles.load().unwrap(), Some(last_profile.clone()));
             for (target, candidate) in [(&bind_path, &new_bind), (&profile_path, &new_profile)] {
@@ -578,7 +609,10 @@ mod tests {
                 if after {
                     assert_eq!(fs::read_dir(&archive).unwrap().count(), 0);
                 } else {
-                    assert_eq!(fs::read(archive.join(CANDIDATE)).unwrap(), fs::read(candidate).unwrap());
+                    assert_eq!(
+                        fs::read(archive.join(CANDIDATE)).unwrap(),
+                        fs::read(candidate).unwrap()
+                    );
                 }
             }
             bindings.remove(&last_binding).unwrap();

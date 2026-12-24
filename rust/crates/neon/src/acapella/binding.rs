@@ -804,8 +804,12 @@ fn write_error(error: metadata_writer::Fault) -> &'static str {
     match error {
         metadata_writer::Fault::Busy => BUSY,
         metadata_writer::Fault::Conflict => CONFLICT,
-        metadata_writer::Fault::Unknown => "Неизвестная незавершённая привязка вокала. Файлы сохранены.",
-        metadata_writer::Fault::Full => "Достигнут предел сохранённых незавершённых привязок вокала.",
+        metadata_writer::Fault::Unknown => {
+            "Неизвестная незавершённая привязка вокала. Файлы сохранены."
+        }
+        metadata_writer::Fault::Full => {
+            "Достигнут предел сохранённых незавершённых привязок вокала."
+        }
         metadata_writer::Fault::Io => IO,
     }
 }
