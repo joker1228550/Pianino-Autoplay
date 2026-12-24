@@ -125,3 +125,9 @@ Combined suites 12/15 SUCCESS, not all complete:
 - [51550229183](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229183) Pianino audio profiles and calibration Windows checks: completed/success
 - [51550229120](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229120) Pianino native built-in Help: completed/success
 - [51550229081](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550229081) Pianino migration diagnostics focused: in_progress/pending
+
+## 9. Повторный readback рабочего дерева и статусов
+
+All five product blobs exactly match their independently verified candidates; post-product commits are documentation only. main still 07b118361ad5ad20e103348a24e6b9233be5b060. Combined 13/15 SUCCESS at latest observation; 51550229193 Pianino Rust M0 source recovery and Windows render: in_progress/pending; 51550229208 Pianino 3.18.7 Rust development checks: in_progress/pending. Interaction full Linux/Windows both success when reported as such. T34 client lifetime: gate completed/success; native completed/success. Earlier continuous soak not restarted. No final acceptance or published release.
+
+Actual tail readback: native/1: handles 241→241, Event 42→42, original strict PASS; full-uia/1: handles 267→274, Event 60→61, original strict FAIL; full-uia/2: handles 268→274, Event 61→61, original strict FAIL; native/2: handles 235→235, Event 42→42, original strict PASS.

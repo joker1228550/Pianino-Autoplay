@@ -2827,6 +2827,18 @@
           "conclusion": "success"
         },
         {
+          "id": 51550229120,
+          "name": "Pianino native built-in Help",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51550229081,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
           "id": 51550229393,
           "name": "Pianino T21 T33 T34 T43 interaction and buffered PCM",
           "status": "completed",
@@ -2837,18 +2849,6 @@
           "name": "Pianino audio profiles and calibration Windows checks",
           "status": "completed",
           "conclusion": "success"
-        },
-        {
-          "id": 51550229120,
-          "name": "Pianino native built-in Help",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51550229081,
-          "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
         }
       ]
     }
@@ -3291,7 +3291,7 @@
       "source_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
       "run": 51550944666,
       "scope": "Observe same exact owned Studio and aggregate slot signatures before real MTA UIA client exit and at 0/250/1000/3000/10000/20000 ms after exit; matched native controls, preserve original modal transcript/strict screens; independent tail reader and tamper controls",
-      "status": "Candidate created, gate passed; native result pending unless separately recorded",
+      "status": "Both jobs success, independent tail readback retained; strict original gates not promoted.",
       "jobs": [
         {
           "id": 159322605237,
@@ -3302,8 +3302,8 @@
         {
           "id": 159322731789,
           "name": "native",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     }
@@ -3638,6 +3638,18 @@
           "conclusion": "success"
         },
         {
+          "id": 51550229120,
+          "name": "Pianino native built-in Help",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51550229081,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
           "id": 51550229393,
           "name": "Pianino T21 T33 T34 T43 interaction and buffered PCM",
           "status": "completed",
@@ -3648,18 +3660,6 @@
           "name": "Pianino audio profiles and calibration Windows checks",
           "status": "completed",
           "conclusion": "success"
-        },
-        {
-          "id": 51550229120,
-          "name": "Pianino native built-in Help",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51550229081,
-          "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
         }
       ]
     },
@@ -4179,8 +4179,8 @@
         {
           "id": 159322731789,
           "name": "native",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "diagnostic_only": true
@@ -4197,6 +4197,12 @@
       "trials": 3,
       "scope": "paused_control_only",
       "cpu_timer_resolution_limited": true
+    },
+    "integrated_source_readback": {
+      "all_five_exact_blob_hashes": true,
+      "source_commit": "369afaf9b8dd11cf6f7c27ef731816c75ac3f9dd",
+      "docs_only_head": "8286e3d76423c222d87813f248408f4b1ff4edd9",
+      "main_unchanged": "07b118361ad5ad20e103348a24e6b9233be5b060"
     }
   },
   "t34_b9_retained": {
@@ -5153,5 +5159,552 @@
       }
     ],
     "interpretation": "All observed Event signatures still present at end, no departure at sampled phases. Native first-cycle warm-up then stable; full UIA new signatures during search/open/bind. Metadata signature is not object identity. No root cause or repair proof."
+  },
+  "t34_client_lifetime_tail": {
+    "commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+    "diagnostic_only": true,
+    "full_T24_accepted": false,
+    "full_T34_accepted": false,
+    "results": [
+      {
+        "arm": "native",
+        "calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        },
+        "client_pid": null,
+        "original_strict_screen_passed": true,
+        "pid": 5344,
+        "round": 1,
+        "snapshots": [
+          {
+            "after_ms": null,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "before-quit",
+            "user_objects": 12
+          },
+          {
+            "after_ms": 0,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-0ms",
+            "user_objects": 12
+          },
+          {
+            "after_ms": 264,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-250ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 1000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-1000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 3000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-3000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 10000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-10000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 20000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 241,
+            "phase": "after-20000ms",
+            "user_objects": 11
+          }
+        ],
+        "tail_sha256": "c032e40b452ff5c1f551a4603c52460c34caa7c92750c29603d2fdf3a033aa35"
+      },
+      {
+        "arm": "full-uia",
+        "calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        },
+        "client_pid": 4736,
+        "original_strict_screen_passed": false,
+        "pid": 3956,
+        "round": 1,
+        "snapshots": [
+          {
+            "after_ms": null,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 50,
+              "initial_present": 50,
+              "new_age_ge6": 10,
+              "present": 60,
+              "retained": 60
+            },
+            "handles": 267,
+            "phase": "before-quit",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 0,
+            "client_exit": 0,
+            "event": {
+              "departed": 2,
+              "entered": 3,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 10,
+              "present": 61,
+              "retained": 58
+            },
+            "handles": 274,
+            "phase": "after-0ms",
+            "user_objects": 16
+          },
+          {
+            "after_ms": 264,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 10,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-250ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 1000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 10,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-1000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 3000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 10,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-3000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 10000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 10,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-10000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 20014,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 13,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-20000ms",
+            "user_objects": 15
+          }
+        ],
+        "tail_sha256": "ba94f90e2d76fbfe1a69a55d22561fecfe71e895258694009835acd4500431ff"
+      },
+      {
+        "arm": "full-uia",
+        "calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        },
+        "client_pid": 6448,
+        "original_strict_screen_passed": false,
+        "pid": 4040,
+        "round": 2,
+        "snapshots": [
+          {
+            "after_ms": null,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 50,
+              "initial_present": 50,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 268,
+            "phase": "before-quit",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 0,
+            "client_exit": 0,
+            "event": {
+              "departed": 2,
+              "entered": 2,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 59
+            },
+            "handles": 274,
+            "phase": "after-0ms",
+            "user_objects": 16
+          },
+          {
+            "after_ms": 250,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-250ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 1014,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-1000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 3000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-3000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 10000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 11,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-10000ms",
+            "user_objects": 15
+          },
+          {
+            "after_ms": 20000,
+            "client_exit": 0,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 48,
+              "initial_present": 48,
+              "new_age_ge6": 13,
+              "present": 61,
+              "retained": 61
+            },
+            "handles": 274,
+            "phase": "after-20000ms",
+            "user_objects": 15
+          }
+        ],
+        "tail_sha256": "7406c12765df5ccdd81a7473069b53576dc14a55fa699436312e51e685de2a81"
+      },
+      {
+        "arm": "native",
+        "calibration": {
+          "Event": 18,
+          "File": 39,
+          "IoCompletion": 37,
+          "Job": 6,
+          "Mutant": 19,
+          "Process": 7,
+          "Section": 44,
+          "Semaphore": 21,
+          "Thread": 8,
+          "Timer": 22
+        },
+        "client_pid": null,
+        "original_strict_screen_passed": true,
+        "pid": 1120,
+        "round": 2,
+        "snapshots": [
+          {
+            "after_ms": null,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "before-quit",
+            "user_objects": 12
+          },
+          {
+            "after_ms": 0,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-0ms",
+            "user_objects": 12
+          },
+          {
+            "after_ms": 250,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-250ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 1000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-1000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 3000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-3000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 10015,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-10000ms",
+            "user_objects": 11
+          },
+          {
+            "after_ms": 20000,
+            "client_exit": null,
+            "event": {
+              "departed": 0,
+              "entered": 0,
+              "initial_continuous": 32,
+              "initial_present": 32,
+              "new_age_ge6": 10,
+              "present": 42,
+              "retained": 42
+            },
+            "handles": 235,
+            "phase": "after-20000ms",
+            "user_objects": 11
+          }
+        ],
+        "tail_sha256": "21d6427529754eef363e68bc66659210b9dd4719d19b1ce080756403435c1306"
+      }
+    ],
+    "root_cause_proven": false,
+    "schema": "pianino.client-lifetime-tail.v1",
+    "slot_signature_is_object_identity": false
   }
 }
