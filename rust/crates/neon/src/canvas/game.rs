@@ -178,7 +178,9 @@ impl Layout {
                         0x52 => ("restore", "Вернуть исходную партию"),
                         sc::POLICY if p.reliable => ("policy", "Надёжный ввод"),
                         sc::POLICY => ("policy", "Обычный расчёт"),
-                        0x54 if !p.timing.automatic() => ("tempo", "Ручные интервалы · исходный темп"),
+                        0x54 if !p.timing.automatic() => {
+                            ("tempo", "Ручные интервалы · исходный темп")
+                        }
                         0x54 if p.slower => ("tempo", "Сохранить темп"),
                         0x54 => ("tempo", "Разрешить замедление"),
                         TAILS => ("tails", "Повторы в паузах"),
@@ -208,9 +210,12 @@ impl Layout {
     pub(crate) fn accessible_game_status(&self, app: &App) -> crate::accessibility::Bounds {
         let center = if app.game.inspecting {
             self.h - 101
-        } else if app.game.draft.as_ref().is_some_and(|r| {
-            repeat_note(&app.book.project, r.restored).is_some()
-        }) {
+        } else if app
+            .game
+            .draft
+            .as_ref()
+            .is_some_and(|r| repeat_note(&app.book.project, r.restored).is_some())
+        {
             self.h - 95
         } else {
             self.h - 103

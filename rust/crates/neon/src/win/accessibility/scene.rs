@@ -561,12 +561,15 @@ impl Builder<'_> {
             } else {
                 let p = &self.app.game;
                 let hint = if p.inspecting && !p.error {
-                    p.changes.as_ref().zip(p.draft.as_ref()).map_or("", |(c, r)| {
-                        c.output().map_or(
-                            "Нет пары для сравнения. Нота остаётся в исходнике.",
-                            |idx| r.repeat_reason(idx),
-                        )
-                    })
+                    p.changes
+                        .as_ref()
+                        .zip(p.draft.as_ref())
+                        .map_or("", |(c, r)| {
+                            c.output().map_or(
+                                "Нет пары для сравнения. Нота остаётся в исходнике.",
+                                |idx| r.repeat_reason(idx),
+                            )
+                        })
                 } else {
                     &p.status
                 };

@@ -843,8 +843,7 @@ pub(super) fn review_stamp(app: &App, key: usize) -> Option<String> {
     } else {
         None
     };
-    let anchor = (!p.inspecting && matches!(key, 0x25 | 0x27 | 0x41 | 0x42))
-        .then_some(p.anchor);
+    let anchor = (!p.inspecting && matches!(key, 0x25 | 0x27 | 0x41 | 0x42)).then_some(p.anchor);
     Some(format!(
         "{}:{}:{}:{}:{}:{position:?}:{anchor:?}",
         p.ui_owner,
