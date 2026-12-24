@@ -454,3 +454,50 @@ fn tracklet_head_recovery_refuses_contradictory_unions_and_remainders() {
     .unwrap();
     assert!(result.is_none());
 }
+
+#[test]
+fn accepted_tracklet_support_distinguishes_remainder_and_refuses_partial_witness() {
+    let stop = AtomicBool::new(false);
+    let early: Vec<_> = (0..40).map(|i| i / 10).collect();
+    let ids: Vec<_> = (0..40).collect();
+    let mut seen = Vec::new();
+    let result = tracklet_head_split::recover_observed(
+        &ids,
+        &early,
+        &stop,
+        |part| {
+            Ok(match part[0] {
+                0 | 20 => Some(40),
+                10 => Some(41),
+                _ => None,
+            })
+        },
+        &mut tracklet_head_split::Counts::default(),
+        |piece, label| {
+            seen.push((piece.to_vec(), label));
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert!(result.is_some());
+    assert_eq!(
+        seen,
+        [
+            ((0..10).chain(20..30).collect::<Vec<_>>(), Some(40)),
+            ((10..20).collect::<Vec<_>>(), Some(41)),
+            ((30..40).collect::<Vec<_>>(), None),
+        ]
+    );
+    assert!(
+        tracklet_head_split::recover_observed(
+            &ids,
+            &early,
+            &stop,
+            |_| Ok(Some(40)),
+            &mut tracklet_head_split::Counts::default(),
+            |_, _| panic!("refused split published evidence"),
+        )
+        .unwrap()
+        .is_none()
+    );
+}

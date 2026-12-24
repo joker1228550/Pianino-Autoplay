@@ -664,3 +664,46 @@ fn scope_uniform_nonunit_clock_retains_original_arithmetic() {
     assert_eq!(windows[1].origin.to_bits(), (12. / 0.98_f64 + 2.).to_bits());
     assert_eq!(windows[1].seconds, 24.);
 }
+
+#[test]
+fn local_support_changes_only_initial_owned_supported_rows_and_keeps_exact_clock() {
+    let stop = AtomicBool::new(false);
+    let (contexts, baseline, mut owners) = fixture();
+    let support = vec![
+        vec![LocalEvidence::Supported(40), LocalEvidence::Remainder, LocalEvidence::Supported(41)],
+        vec![LocalEvidence::Supported(42), LocalEvidence::PolicyConflict(42), LocalEvidence::Supported(41)],
+    ];
+    let (lineage, evidence) =
+        bind_local_support(&contexts, &baseline, &owners, &support, 16000, &stop).unwrap();
+    assert!(lineage[1].context_row.is_none());
+    assert_eq!(
+        evidence,
+        [
+            LocalEvidence::Supported(40),
+            LocalEvidence::Drum,
+            LocalEvidence::Remainder,
+            LocalEvidence::PolicyConflict(42),
+            LocalEvidence::Supported(41),
+        ]
+    );
+    let candidate = apply_local_support(&baseline, &evidence, &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    assert_eq!(candidate.notes.iter().map(|n| n.program).collect::<Vec<_>>(), [40, 0, 8, 8, 41]);
+    let mut before = parsed_intervals(&baseline);
+    let mut after = parsed_intervals(&candidate);
+    before.sort_unstable();
+    after.sort_unstable();
+    assert_eq!(before, after);
+    owners[2] = owners[0];
+    assert!(bind_local_support(&contexts, &baseline, &owners, &support, 16000, &stop).is_err());
+    let mut bad = evidence.clone();
+    bad[1] = LocalEvidence::Supported(40);
+    assert!(apply_local_support(&baseline, &bad, &stop).is_err());
+    let nested = pairing_song((0., 2., 80), (0.5, 1., 100));
+    assert_eq!(
+        apply_local_support(&nested, &[LocalEvidence::Supported(40); 2], &stop).unwrap_err(),
+        "midi-pairing-ambiguity"
+    );
+    stop.store(true, Ordering::Release);
+    assert_eq!(apply_local_support(&baseline, &evidence, &stop).unwrap_err(), "cancelled");
+}

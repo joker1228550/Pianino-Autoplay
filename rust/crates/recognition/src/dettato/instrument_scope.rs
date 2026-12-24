@@ -5,7 +5,7 @@
 use super::{
     Chunk, Event, INVALID, Stitched, check, event_order,
     grouper::Row,
-    grouper_decode::{self, Config},
+    grouper_decode::{self, Config, LocalEvidence},
     grouper_model::Model,
     grouper_predictions::{SongPredictions, WindowPrediction},
     instruments::{COUNT, TABLE},
@@ -433,6 +433,7 @@ pub struct Study {
     lineage: Vec<Lineage>,
     windows: Vec<WindowReceipt>,
     stitch: StitchCounts,
+    local_evidence: Option<Vec<LocalEvidence>>,
 }
 
 impl Capture {
@@ -445,6 +446,7 @@ impl Capture {
         stop: &AtomicBool,
     ) -> Result<Study, String> {
         check(stop)?;
+        let local = std::env::var("PIANINO_DETTATO_LOCAL_SUPPORT_REPLAY").as_deref() == Ok("1");
         let mut study = Study {
             song: None,
             reason: self.refusal.or(trace.refusal),
@@ -459,6 +461,7 @@ impl Capture {
             lineage: Vec::new(),
             windows: Vec::new(),
             stitch: trace.counts,
+            local_evidence: local.then(Vec::new),
         };
         if study.reason.is_some() {
             return Ok(study);
@@ -486,6 +489,35 @@ impl Capture {
         }
         if baseline.notes.len() != trace.owners.len() || self.contexts.is_empty() {
             study.reason = Some("lineage-not-bijective");
+            return Ok(study);
+        }
+        if local {
+            study.retained.capture_bytes += trace.owners.capacity() * size_of::<Origin>();
+            let decisions = self.contexts.len();
+            let result = collect_local_support(&self.contexts, model, config, stop)
+                .and_then(|support| {
+                    bind_local_support(
+                        &self.contexts,
+                        baseline,
+                        &trace.owners,
+                        &support,
+                        self.source_rate,
+                        stop,
+                    )
+                });
+            match result {
+                Ok((lineage, evidence)) => {
+                    study.decisions = decisions;
+                    study.lineage = lineage;
+                    match apply_local_support(baseline, &evidence, stop) {
+                        Ok(candidate) => study.song = Some(candidate),
+                        Err(reason) => study.reason = Some(reason),
+                    }
+                    study.local_evidence = Some(evidence);
+                }
+                Err(reason) => study.reason = Some(reason),
+            }
+            check(stop)?;
             return Ok(study);
         }
         let projected = project(
@@ -558,6 +590,139 @@ impl Capture {
         }
         Ok(study)
     }
+}
+
+fn collect_local_support(
+    contexts: &[Context],
+    model: &Model,
+    config: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<Vec<LocalEvidence>>, &'static str> {
+    let mut support = Vec::with_capacity(contexts.len());
+    for context in contexts {
+        check(stop).map_err(|_| "cancelled")?;
+        let rows = context
+            .values
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(source, row)| Row {
+                source,
+                meta: row.meta,
+                quantized: [[0; super::evidence::CHANNELS]; 3],
+                scales: [0; 3],
+            })
+            .collect::<Vec<_>>();
+        // Use each context's original clock and tensors, not rescaled
+        // global rows or a second model inference.
+        support.push(
+            grouper_decode::local_tracklet_support(
+                model,
+                &rows,
+                &context.values.prediction,
+                config,
+                stop,
+            )
+            .map_err(|_| "local-decoder-refused")?,
+        );
+    }
+    Ok(support)
+}
+
+fn bind_local_support(
+    contexts: &[Context],
+    baseline: &Stitched,
+    owners: &[Origin],
+    support: &[Vec<LocalEvidence>],
+    rate: u32,
+    stop: &AtomicBool,
+) -> Result<(Vec<Lineage>, Vec<LocalEvidence>), &'static str> {
+    if contexts.len() != support.len()
+        || contexts.len() > MAX_CONTEXTS
+        || baseline.notes.len() != owners.len()
+        || baseline.notes.len() > MAX_TRACE_ROWS
+        || !(8000..=192000).contains(&rate)
+    {
+        return Err("lineage-not-bijective");
+    }
+    let mut seen = Vec::with_capacity(contexts.len());
+    for (context, evidence) in contexts.iter().zip(support) {
+        if context.values.rows.len() != evidence.len() {
+            return Err("lineage-not-bijective");
+        }
+        seen.push(vec![false; evidence.len()]);
+    }
+    let mut lineage = Vec::with_capacity(owners.len());
+    let mut evidence = Vec::with_capacity(owners.len());
+    for (event, &origin) in baseline.notes.iter().zip(owners) {
+        check(stop).map_err(|_| "cancelled")?;
+        let c = contexts.get(origin.segment).ok_or("lineage-not-bijective")?;
+        let start = c.chunk.core.start as f64 / f64::from(rate);
+        let end = c.chunk.core.end as f64 / f64::from(rate);
+        if event.note.start < start || event.note.start >= end {
+            return Err("owner-outside-core");
+        }
+        let context_row = if event.drum {
+            evidence.push(LocalEvidence::Drum);
+            None
+        } else {
+            let row = *c
+                .values
+                .rendered
+                .get(origin.track)
+                .and_then(|ids| ids.get(origin.row))
+                .ok_or("lineage-not-bijective")?;
+            let original = c.values.rows.get(row).ok_or("lineage-not-bijective")?;
+            let value = *support[origin.segment].get(row).ok_or("lineage-not-bijective")?;
+            if original.meta[2] != f32::from(event.note.pitch)
+                || std::mem::replace(&mut seen[origin.segment][row], true)
+                || value == LocalEvidence::Drum
+            {
+                return Err("lineage-not-bijective");
+            }
+            evidence.push(value);
+            Some(row)
+        };
+        lineage.push(Lineage { origin, context_row });
+    }
+    check(stop).map_err(|_| "cancelled")?;
+    Ok((lineage, evidence))
+}
+
+fn apply_local_support(
+    baseline: &Stitched,
+    evidence: &[LocalEvidence],
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
+    check(stop).map_err(|_| "cancelled")?;
+    if baseline.notes.is_empty() {
+        return Err("no-result");
+    }
+    if evidence.len() != baseline.notes.len() || !midi_pairing_preserved(baseline, stop)? {
+        return Err("lineage-or-pairing-ambiguity");
+    }
+    let mut candidate = baseline.clone();
+    for (event, value) in candidate.notes.iter_mut().zip(evidence) {
+        check(stop).map_err(|_| "cancelled")?;
+        if event.drum != (*value == LocalEvidence::Drum) {
+            return Err("lineage-not-bijective");
+        }
+        if let LocalEvidence::Supported(program) = *value {
+            let &(name, _, _) = TABLE
+                .iter()
+                .find(|&&(_, p, _)| p == program)
+                .ok_or("invalid-instrument")?;
+            if event.program != program {
+                event.program = program;
+                event.name = Some(name.into());
+            }
+        }
+    }
+    if !same_events(baseline, &candidate) || !midi_pairing_preserved(&candidate, stop)? {
+        return Err("midi-pairing-ambiguity");
+    }
+    check(stop).map_err(|_| "cancelled")?;
+    Ok(candidate)
 }
 
 type Projected = (Vec<Row>, SongPredictions, Vec<Lineage>, Vec<WindowReceipt>);
@@ -970,12 +1135,52 @@ fn apply_decisions(
 }
 
 impl Study {
+    fn local_receipt(
+        &self,
+        baseline: &Stitched,
+        midi_hex: Option<&str>,
+        evidence: &[LocalEvidence],
+    ) -> String {
+        let status = if self.song.is_some() { "candidate" } else { "refused" };
+        let reason = self.reason.map_or_else(|| "null".to_owned(), |r| format!("\"{r}\""));
+        let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
+        let mut counts = [0usize; 5];
+        let mut changed = 0usize;
+        let rows = self.lineage.iter().zip(evidence).enumerate().map(|(event, (l, value))| {
+            let old = &baseline.notes[event];
+            let program = self.song.as_ref().map_or(old.program, |s| s.notes[event].program);
+            changed += usize::from(old.program != program);
+            let (index, kind, proposal) = match value {
+                LocalEvidence::Unsupported => (0, "unsupported", None),
+                LocalEvidence::Remainder => (1, "remainder", None),
+                LocalEvidence::Supported(p) => (2, "supported", Some(*p)),
+                LocalEvidence::PolicyConflict(p) => (3, "policy-conflict", Some(*p)),
+                LocalEvidence::Drum => (4, "drum", None),
+            };
+            counts[index] += 1;
+            let proposal = proposal.map_or_else(|| "null".to_owned(), |p| p.to_string());
+            let row = l.context_row.map_or_else(|| "null".to_owned(), |n| n.to_string());
+            format!(r#"{{"event":{event},"segment":{},"track":{},"row":{},"context_row":{row},"onset":{},"offset":{},"pitch":{},"velocity":{},"drum":{},"baseline_program":{},"candidate_program":{program},"evidence":"{kind}","proposal":{proposal}}}"#,
+                l.origin.segment, l.origin.track, l.origin.row, old.note.start, old.note.end,
+                old.note.pitch, old.note.velocity, old.drum, old.program)
+        }).collect::<Vec<_>>().join(",");
+        format!(
+            r#"{{"local_supported_owners":"v1","status":"{status}","reason":{reason},"source_rate":{},"source_frames":{},"contexts":{},"baseline_notes":{},"lineage":[{rows}],"unsupported":{},"remainder":{},"supported":{},"policy_conflict":{},"drums":{},"changed_notes":{changed},"identity_preserved":{},"midi_hex":{hex}}}"#,
+            self.source_rate, self.source_frames, self.decisions, baseline.notes.len(),
+            counts[0], counts[1], counts[2], counts[3], counts[4],
+            self.song.as_ref().is_some_and(|candidate| same_events(baseline, candidate))
+        )
+    }
+
     pub fn refuse_output(&mut self) {
         self.reason = Some("candidate-output-limit");
         self.song = None;
     }
 
     pub fn receipt(&self, baseline: &Stitched, midi_hex: Option<&str>) -> String {
+        if let Some(evidence) = &self.local_evidence {
+            return self.local_receipt(baseline, midi_hex, evidence);
+        }
         let status = if self.song.is_some() {
             "candidate"
         } else {

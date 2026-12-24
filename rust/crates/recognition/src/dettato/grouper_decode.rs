@@ -32,6 +32,15 @@ const CENTRE_BYTES: usize = 128 * 1024 * 1024;
 // remain unchanged. No source labels, pitch heuristic or forced GM label.
 mod tracklet_head_split;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocalEvidence {
+    Unsupported,
+    Remainder,
+    Supported(u8),
+    PolicyConflict(u8),
+    Drum,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     tau: f64,
@@ -829,6 +838,26 @@ pub(super) fn source_decisions_with_clock(
         ids.sort_unstable();
     }
     Ok(named)
+}
+
+/// Inspect the actual local partition, without changing its render or
+/// applying a source-wide clustering decision.
+pub(super) fn local_tracklet_support(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<LocalEvidence>, String> {
+    check(stop)?;
+    if cfg.protect_distinct || cfg.split_distinct || cfg.min_notes != 30 {
+        return Err(INVALID.into());
+    }
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    let groups = groups(rows, pred, cfg, stop)?;
+    tracklet_head_split::support(model, rows, pred, groups, cfg, stop)
 }
 
 pub(super) fn decode_scope(

@@ -2,8 +2,8 @@
 //! Never assign a GM label from annotations or from the proposed anchor.
 //! Re-run the original track classifier on exact proposed subgroups.
 use super::{
-    Config, INVALID, Model, Row, SongPredictions, blend_track_log, chain, check, posterior_top_two,
-    track_components,
+    Config, INVALID, LocalEvidence, Model, Row, SongPredictions, blend_track_log, chain, check,
+    label_track, posterior_top_two, track_components,
 };
 use std::{collections::BTreeMap, sync::atomic::AtomicBool};
 
@@ -34,8 +34,19 @@ pub(super) fn recover(
     ids: &[usize],
     early: &[usize],
     stop: &AtomicBool,
+    classify: impl FnMut(&[usize]) -> Result<Option<u8>, String>,
+    counts: &mut Counts,
+) -> Result<Option<Vec<Vec<usize>>>, String> {
+    recover_observed(ids, early, stop, classify, counts, |_, _| Ok(()))
+}
+
+pub(super) fn recover_observed(
+    ids: &[usize],
+    early: &[usize],
+    stop: &AtomicBool,
     mut classify: impl FnMut(&[usize]) -> Result<Option<u8>, String>,
     counts: &mut Counts,
+    mut observe: impl FnMut(&[usize], Option<u8>) -> Result<(), String>,
 ) -> Result<Option<Vec<Vec<usize>>>, String> {
     check(stop)?;
     if ids.len() < 2 * MIN_SUPPORT {
@@ -92,6 +103,14 @@ pub(super) fn recover(
             counts.remainder_refusals += 1;
             return Ok(None);
         }
+    }
+    // Only an entirely accepted split has a support witness. In particular
+    // an ambiguous remainder is not evidence for a new program.
+    for (&label, ids) in &named {
+        observe(ids, Some(label))?;
+    }
+    if !remainder.is_empty() {
+        observe(&remainder, None)?;
     }
     let mut groups: Vec<_> = named.into_values().collect();
     if !remainder.is_empty() {
@@ -156,4 +175,64 @@ pub(super) fn apply(
         rows.len()
     );
     Ok(result)
+}
+
+/// Explicit diagnostic: preserve early-tracklet provenance instead of
+/// rendering a new partition. The existing split thresholds are unchanged.
+pub(super) fn support(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    groups: Vec<Vec<usize>>,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<LocalEvidence>, String> {
+    check(stop)?;
+    if rows.len() > super::instrument_study::MAX_NOTES {
+        return Err(INVALID.into());
+    }
+    let early = chain(rows, pred, cfg, None, stop)?;
+    let mut out = vec![LocalEvidence::Unsupported; rows.len()];
+    let mut counts = Counts::default();
+    for ids in groups {
+        check(stop)?;
+        recover_observed(
+            &ids,
+            &early,
+            stop,
+            |piece| {
+                let (note, head) = track_components(model, rows, pred, piece, true, stop)?;
+                let head = head.ok_or(INVALID)?;
+                let blended = blend_track_log(note, Some(&head), cfg.alpha, stop)?;
+                let a = strong(posterior_top_two(&head)?);
+                let b = strong(posterior_top_two(&blended)?);
+                Ok(a.filter(|label| Some(*label) == b))
+            },
+            &mut counts,
+            |piece, proposal| {
+                let evidence = if let Some(program) = proposal {
+                    let chosen =
+                        label_track(model, rows, pred, piece, cfg.alpha, cfg.expected_credit, stop)?;
+                    if chosen.program == program {
+                        LocalEvidence::Supported(program)
+                    } else {
+                        LocalEvidence::PolicyConflict(program)
+                    }
+                } else {
+                    LocalEvidence::Remainder
+                };
+                for &id in piece {
+                    check(stop)?;
+                    let slot = out.get_mut(id).ok_or(INVALID)?;
+                    if *slot != LocalEvidence::Unsupported {
+                        return Err(INVALID.into());
+                    }
+                    *slot = evidence;
+                }
+                Ok(())
+            },
+        )?;
+    }
+    check(stop)?;
+    Ok(out)
 }
