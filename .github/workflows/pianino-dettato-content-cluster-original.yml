@@ -1,0 +1,65 @@
+name: Pianino T18 exact original-weight content and overlap A/B
+on:
+  push:
+    branches: ['verification/dettato-content-model-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51554180935})).data;
+            if(run.head_sha!=='01a544bc602213203d169cd6634d4ce9809bdbdc' || run.conclusion!=='success') throw Error('Wrong verified source gate');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:51554180935});
+            if(jobs.length!==2 || jobs.some(j=>j.conclusion!=='success')) throw Error('Incomplete OS gate');
+  original:
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+          fetch-depth: 2
+      - name: Bind exact source verified by both OS core jobs
+        shell: bash
+        run: git diff --exit-code 01a544bc602213203d169cd6634d4ce9809bdbdc HEAD -- rust/crates rust/fixtures rust/Cargo.toml rust/Cargo.lock
+      - name: Build native original-weight host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Evaluation-only pinned float WAV reader
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: Actual same-binary four-graph results and OS counters
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_content_cluster_ab.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/content-cluster-proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: content-cluster-original-${{ matrix.os }}
+          path: ${{ runner.temp }}/content-cluster-proof/evidence
+          retention-days: 14
