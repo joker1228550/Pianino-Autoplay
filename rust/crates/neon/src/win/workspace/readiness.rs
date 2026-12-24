@@ -234,6 +234,7 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
         StudioAction::Manual => summary.map_or("Чтение…", |s| s.mode_label(false)),
         StudioAction::Chords => summary.map_or("Чтение…", Summary::chords_label),
         StudioAction::Vocal => summary.map_or("Чтение…", |s| s.vocal),
+        StudioAction::Register => "Для вокала",
         StudioAction::VocalFile => summary.map_or("Чтение…", |s| {
             s.filename.as_deref().unwrap_or(s.vocal)
         }),
@@ -254,6 +255,9 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
 }
 
 pub(crate) fn help(app: &App, action: StudioAction) -> String {
+    if action == StudioAction::Register && !music::quick::registration_available(app) {
+        return "Откройте неизменённый MIDI или сохранённый проект; библиотека должна быть доступна.".into();
+    }
     if action == StudioAction::VocalFile && app.music_link.is_none() {
         return "Сначала добавьте и откройте композицию из библиотеки. MIDI без вокала доступно отдельно.".into();
     }

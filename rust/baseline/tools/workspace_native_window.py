@@ -20,7 +20,7 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "chords", "play-game",
+ACTIONS = ("auto", "assist", "window", "vocal", "register-current", "manual", "chords", "play-game",
            "output", "voice", "cable-test")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
@@ -148,6 +148,26 @@ class Proof(NativeProof):
             n.get("workspace.vocal", {}).get("enabled") and
             "workspace.import.midi" not in n)
         self.capture("workspace-import-retry.png")
+        self.snapshot("loose MIDI offers explicit library registration", lambda n:
+            n.get("workspace.register-current", {}).get("enabled") and
+            self.metric(286) == 0 and "workspace.vocal-file" not in n)
+        # The same file was already decoded. A different valid edition on disk
+        # must not be registered as that open composition.
+        replacement = bytes.fromhex("4d546864000000060000000100604d54726b0000000c00903c5060803c0000ff2f00")
+        valid.write_bytes(replacement)
+        self.invoke("workspace.register-current")
+        self.snapshot("changed disk source refuses current registration", lambda n:
+            self.metric(793) == 0 and self.metric(286) == 0 and
+            "Файл или открытая редакция изменились" in n.get("studio.compact.status", {}).get("name", ""))
+        valid.write_bytes(original)
+        self.invoke("workspace.register-current")
+        self.snapshot("same exact MIDI now admits vocal file route", lambda n:
+            self.metric(286) > 0 and self.metric(791) == 1 and
+            n.get("workspace.vocal-file", {}).get("enabled") and
+            "workspace.register-current" not in n)
+        require(self.metric(0) == 0 and self.metric(979) == 0 and self.game(141) == -1,
+                "registration started playback or game input")
+        self.capture("workspace-registered-current.png")
         require(valid.read_bytes() == original and invalid.read_bytes() == b"not a MIDI file",
                 "import altered input files")
         self.close()
@@ -300,8 +320,8 @@ class Proof(NativeProof):
             result = self.client.call("hit " + ident, "point", x=x+w/2, y=y+h/2)
             require(result["result"]["automation_id"] == ident, "UIA hit target differs")
         self.snapshot("unlinked Studio explains saved vocal and target state", lambda n:
-            not n["workspace.vocal-file"]["enabled"] and
-            "библиотеки" in n["workspace.vocal-file"]["help"] and
+            n["workspace.register-current"]["enabled"] and
+            "workspace.vocal-file" not in n and
             "Вне библиотеки" in n["workspace.vocal"]["help"] and
             "не проверены" in n["workspace.play-game"]["help"] and
             "Микрофон:" in n["workspace.vocal"]["help"])

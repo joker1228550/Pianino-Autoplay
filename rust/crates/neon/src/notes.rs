@@ -134,6 +134,22 @@ fn opening_a_damaged_midi_explains_the_cause_in_russian() {
     }
 }
 
+#[test]
+fn registration_pins_original_midi_and_refuses_home_or_relative_paths() {
+    let path = std::env::temp_dir().join("pianino-registration.mid");
+    let bytes = include_bytes!("../../../fixtures/neon-etude.mid");
+    let book = Book::read(&path, bytes).unwrap();
+    assert_eq!(
+        book.registration_digest(&path),
+        Some(project_file::sha256(bytes))
+    );
+    assert_eq!(book.registration_digest(Path::new("relative.mid")), None);
+    assert_eq!(
+        Book::empty_home(&path).unwrap().registration_digest(&path),
+        None
+    );
+}
+
 impl Book {
     #[cfg(any(windows, test))]
     pub fn empty_home(path: &Path) -> Result<Self, String> {
@@ -147,6 +163,27 @@ impl Book {
     }
     pub fn is_home(&self) -> bool {
         self.home
+    }
+
+    /// Only a clean, exactly opened edition can be registered without
+    /// reopening or replacing the current arrangement.
+    #[cfg(any(windows, test))]
+    pub(crate) fn registration_available(&self, opened: &Path) -> bool {
+        !self.home
+            && !self.dirty()
+            && opened.is_absolute()
+            && loading::supported(opened)
+            && if self.disk.is_some() {
+                self.saved && self.path == opened
+            } else {
+                self.root().bytes().starts_with(b"MThd")
+            }
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn registration_digest(&self, opened: &Path) -> Option<[u8; 32]> {
+        self.registration_available(opened)
+            .then(|| self.disk.unwrap_or_else(|| project_file::sha256(self.root().bytes())))
     }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         Self::plain_mode(path, bytes, false)

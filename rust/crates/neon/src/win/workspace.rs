@@ -97,6 +97,7 @@ pub(crate) enum StudioAction {
     Window,
     Vocal,
     VocalFile,
+    Register,
     Output,
     Voice,
     CableTest,
@@ -123,6 +124,14 @@ impl StudioAction {
         Self::Voice,
         Self::CableTest,
     ];
+    pub(crate) const UNLINKED: [Self; 11] = {
+        let mut actions = Self::MAIN;
+        actions[Self::MODE_COUNT] = Self::Register;
+        actions
+    };
+    pub(crate) fn is_main(actions: &[Self]) -> bool {
+        actions == Self::MAIN.as_slice() || actions == Self::UNLINKED.as_slice()
+    }
     const LEVELS: [Self; 6] = [
         Self::Level(assist::Level::Beginner),
         Self::Level(assist::Level::Easy),
@@ -141,6 +150,8 @@ impl StudioAction {
             &Self::WAITING
         } else if app.workspace_assist.choosing() {
             &Self::LEVELS
+        } else if app.music_link.is_none() {
+            &Self::UNLINKED
         } else {
             &Self::MAIN
         }
@@ -152,7 +163,7 @@ impl StudioAction {
             .filter(|&action| action != Self::Chords)
             .chain(Self::LEVELS)
             .chain(Self::TRAINING)
-            .chain([Self::Chords])
+            .chain([Self::Chords, Self::Register])
     }
 
     pub(crate) fn focus(self) -> usize {
@@ -175,6 +186,7 @@ impl StudioAction {
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
             Self::VocalFile => "Добавить или заменить вокал",
+            Self::Register => "Добавить текущую композицию в библиотеку",
             Self::Output => "Аудиовыход",
             Self::Voice => "Клавиша микрофона",
             Self::CableTest => "Тест звука",
@@ -196,6 +208,7 @@ impl StudioAction {
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
             Self::VocalFile => "workspace.vocal-file",
+            Self::Register => "workspace.register-current",
             Self::Output => "workspace.output",
             Self::Voice => "workspace.voice",
             Self::CableTest => "workspace.cable-test",
@@ -221,6 +234,7 @@ impl StudioAction {
             Self::VocalFile => {
                 "Выбрать MP3, WAV, FLAC или OGG для открытой редакции; затем явно сохранить привязку"
             }
+            Self::Register => "Добавить открытую редакцию в библиотеку без копирования или перезаписи файла; затем выбрать вокал",
             Self::Output => {
                 "Обновить список выходов, затем явно выбрать основной выход и сохранить профиль"
             }
@@ -254,6 +268,9 @@ pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
         StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
         StudioAction::ExitAssist => assist::can_return(app),
         StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
+        StudioAction::Register => {
+            base(app) && music::quick::registration_available(app)
+        }
         StudioAction::VocalFile if app.music_link.is_none() => false,
         _ => {
             base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
@@ -288,6 +305,12 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
             Ok(())
         }
         StudioAction::ExitAssist => assist::leave(hwnd, app),
+        StudioAction::Register => {
+            let result = music::quick::register_current(hwnd, app);
+            app.hud_error = result.as_ref().err().cloned();
+            invalidate(hwnd);
+            return result.is_ok();
+        }
         StudioAction::Window => {
             let result = target::choose(hwnd, app);
             app.hud_error = result.as_ref().err().cloned();

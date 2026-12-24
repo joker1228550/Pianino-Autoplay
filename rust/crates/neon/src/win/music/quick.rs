@@ -70,6 +70,39 @@ fn valid_edit(kind: EditKind, text: &str) -> bool {
 
 type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
 
+struct Registration {
+    path: PathBuf,
+    digest: [u8; 32],
+    library_path: PathBuf,
+    library_revision: Option<[u8; 32]>,
+}
+
+impl Registration {
+    fn capture(app: &App) -> Option<Self> {
+        let library = app.quick_music.library()?;
+        let (library_path, library_revision) = library.view_stamp();
+        Some(Self {
+            path: app.midi.path.clone(),
+            digest: app.book.registration_digest(&app.midi.path)?,
+            library_path: library_path.to_owned(),
+            library_revision,
+        })
+    }
+
+    fn current(&self, app: &App) -> bool {
+        app.music_link.is_none()
+            && visible(app)
+            && !app.loading.active()
+            && !app.player.read().0.busy()
+            && !app.state.busy()
+            && app.midi.path == self.path
+            && app.book.registration_digest(&app.midi.path) == Some(self.digest)
+            && app.quick_music.library().is_some_and(|library| {
+                library.view_stamp() == (self.library_path.as_path(), self.library_revision)
+            })
+    }
+}
+
 fn edition_is_open(song: Option<&Song>, link: Option<(Id, [u8; 32])>) -> bool {
     song.is_some_and(|song| link == Some((song.id, song.digest)))
 }
@@ -103,6 +136,7 @@ pub struct State {
     pending: Option<(Id, Instant)>,
     pub(super) performance_after_load: Option<Id>,
     import: Option<ImportTask>,
+    registration: Option<Registration>,
 }
 impl State {
     pub(in crate::win) fn new(ci: bool) -> Self {
@@ -133,6 +167,7 @@ impl State {
             pending: None,
             performance_after_load: None,
             import: None,
+            registration: None,
         };
         panel.reload(ci);
         panel
@@ -526,6 +561,31 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
         return Err("Библиотека недоступна".into());
     }
     let paths = document::pick_music(hwnd, app.ci)?;
+    start_import_paths(hwnd, app, paths)
+}
+
+pub(in crate::win) fn registration_available(app: &App) -> bool {
+    app.music_link.is_none()
+        && app.quick_music.library.is_some()
+        && app.book.registration_available(&app.midi.path)
+}
+
+pub(in crate::win) fn register_current(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if !registration_available(app)
+        || !visible(app)
+        || app.loading.active()
+        || !app.quick_music.can_open()
+        || app.player.read().0.busy()
+    {
+        return Err("Откройте неизменённый MIDI или сохранённый проект.".into());
+    }
+    let pin = Registration::capture(app).ok_or("Не удалось проверить текущую редакцию")?;
+    start_import_paths(hwnd, app, vec![pin.path.clone()])?;
+    app.quick_music.registration = Some(pin);
+    Ok(())
+}
+
+fn start_import_paths(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) -> Result<(), String> {
     if paths.is_empty() {
         return Ok(());
     }
@@ -690,27 +750,65 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
     }
 }
 
-pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
+fn finish_registration(
+    hwnd: Handle,
+    app: &mut App,
+    pin: Registration,
+    files: Files,
+) -> Result<(), String> {
+    if !pin.current(app) || files.as_slice() != [(pin.path.clone(), pin.digest)] {
+        return Err("Файл или открытая редакция изменились. Повторите добавление.".into());
+    }
     let p = &mut app.quick_music;
-    if p.import
+    let lib = p.library_mut()?;
+    lib.verify_current()?;
+    lib.add(files)?;
+    let row = lib
+        .known_song_id(pin.digest)
+        .and_then(|id| lib.live_song(id))
+        .cloned();
+    p.rebuild();
+    let row = row.ok_or("Редакция не найдена в библиотеке")?;
+    if row.path != pin.path {
+        return Err("Эта редакция уже есть в библиотеке по другому пути. Откройте её из списка.".into());
+    }
+    app.music_link = Some((row.id, row.digest));
+    app.title = row.title;
+    p.opened(row.id);
+    p.notice("Композиция в библиотеке. Теперь выберите файл вокала.", false);
+    caption(hwnd, app);
+    Ok(())
+}
+
+pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
+    if app
+        .quick_music
+        .import
         .as_ref()
         .is_some_and(|(_, task)| task.is_finished())
     {
-        let (cancel, task) = p.import.take().unwrap();
+        let (cancel, task) = app.quick_music.import.take().unwrap();
+        let registration = app.quick_music.registration.take();
         if cancel.load(Ordering::Relaxed) {
-            p.notice("Добавление отменено", false);
+            app.quick_music.notice("Добавление отменено", false);
         } else {
             let result = task
                 .join()
                 .map_err(|_| "Не удалось проверить файлы".to_string())
-                .and_then(|r| r)
-                .and_then(|files| p.library_mut()?.add(files));
-            match result {
-                Ok(n) => {
-                    p.rebuild();
-                    p.notice(format!("Добавлено: {n}"), false);
+                .and_then(|r| r);
+            if let Some(pin) = registration {
+                if let Err(error) = result.and_then(|files| finish_registration(hwnd, app, pin, files)) {
+                    app.quick_music.notice(error, true);
                 }
-                Err(error) => p.notice(error, true),
+            } else {
+                let p = &mut app.quick_music;
+                match result.and_then(|files| p.library_mut()?.add(files)) {
+                    Ok(n) => {
+                        p.rebuild();
+                        p.notice(format!("Добавлено: {n}"), false);
+                    }
+                    Err(error) => p.notice(error, true),
+                }
             }
         }
     }

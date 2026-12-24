@@ -101,7 +101,7 @@ impl Layout {
     }
 
     pub(super) fn studio_audio_strip(&self, app: &App) -> bool {
-        self.studio_strip(app) && StudioAction::actions(app) == StudioAction::MAIN.as_slice()
+        self.studio_strip(app) && StudioAction::is_main(StudioAction::actions(app))
     }
 
     fn studio_action_rects(&self, actions: &[StudioAction]) -> Vec<(StudioAction, Rect)> {
@@ -118,7 +118,7 @@ impl Layout {
                 )
             }));
         };
-        if actions == StudioAction::MAIN.as_slice() {
+        if StudioAction::is_main(actions) {
             let (modes, audio) = actions.split_at(StudioAction::MODE_COUNT);
             append(modes, self.w - 48, top + 49);
             // The second strip occupies only the score's left region;
@@ -201,6 +201,8 @@ impl Canvas<'_> {
             self.wash((r.x, r.y, r.width, r.height), 8, 0x18333c, 0x242840);
             let label = if action == StudioAction::VocalFile {
                 "Файл вокала"
+            } else if action == StudioAction::Register {
+                "В библиотеку"
             } else if r.width < 152 {
                 match action {
                     StudioAction::Automatic => "Авто",
@@ -573,6 +575,18 @@ mod tests {
                 let l = Layout::workspace(w, h, dpi);
                 let rows = l.studio_action_rects(&StudioAction::MAIN);
                 assert_eq!(rows.len(), StudioAction::MAIN.len());
+                let unlinked = l.studio_action_rects(&StudioAction::UNLINKED);
+                assert_eq!(unlinked.len(), rows.len());
+                for ((linked_action, linked_rect), (unlinked_action, unlinked_rect)) in
+                    rows.iter().zip(&unlinked)
+                {
+                    assert_eq!(linked_rect, unlinked_rect);
+                    if *linked_action == StudioAction::VocalFile {
+                        assert_eq!(*unlinked_action, StudioAction::Register);
+                    } else {
+                        assert_eq!(linked_action, unlinked_action);
+                    }
+                }
                 for (i, (_, r)) in rows.iter().enumerate() {
                     assert!(r.width >= 90 && r.right() <= l.w - 32);
                     if i >= StudioAction::MODE_COUNT {
