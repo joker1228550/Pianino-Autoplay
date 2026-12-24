@@ -100,6 +100,11 @@ pub struct Panel {
     pressed: Option<Hit>,
     job: Option<worker::Search>,
     pending: Option<domain::Request>,
+    prefetch_due: Option<u64>,
+    search_started: usize,
+    prefetch_started: usize,
+    prefetch_admitted: usize,
+    prefetch_promoted: usize,
     link: Option<Link>,
 }
 
@@ -159,12 +164,17 @@ impl Panel {
             pressed: None,
             job: None,
             pending: None,
+            prefetch_due: None,
+            search_started: 0,
+            prefetch_started: 0,
+            prefetch_admitted: 0,
+            prefetch_promoted: 0,
             link: None,
         }
     }
 
     pub fn busy(&self) -> bool {
-        self.job.is_some() || self.pending.is_some()
+        self.job.as_ref().is_some_and(|job| !job.prefetch) || self.pending.is_some()
     }
     pub fn queue_busy(&self) -> bool {
         self.downloads.loading || self.downloads.commands_pending
@@ -181,7 +191,10 @@ impl Panel {
                 .is_some_and(|active| active.stage == Stage::Publishing)
     }
     pub fn polls(&self) -> bool {
-        self.busy() || self.material.polls()
+        self.job.is_some()
+            || self.pending.is_some()
+            || self.prefetch_due.is_some()
+            || self.material.polls()
     }
     pub fn can_prepare(&self) -> bool {
         self.tab == 1
@@ -288,7 +301,15 @@ impl Panel {
         self.note = text.into();
         self.error = error;
     }
+    fn stop_prefetch(&mut self) {
+        self.prefetch_due = None;
+        self.session.cancel_prefetch();
+        if let Some(job) = self.job.as_ref().filter(|job| job.prefetch) {
+            job.cancel.store(true, Ordering::Release);
+        }
+    }
     fn cancel(&mut self) {
+        self.stop_prefetch();
         if let Some(job) = &self.job {
             job.cancel.store(true, Ordering::Release);
         }
@@ -311,6 +332,7 @@ impl Panel {
             );
             return;
         }
+        self.stop_prefetch();
         let request = match self.session.begin(self.query.clone(), self.now()) {
             Ok(request) => request,
             Err(error) => {
@@ -338,6 +360,33 @@ impl Panel {
         self.top = index(&view.top);
     }
     fn navigate(&mut self) {
+        let now = self.now();
+        if let Some(job) = self
+            .job
+            .as_mut()
+            .filter(|job| job.prefetch && !job.cancel.load(Ordering::Acquire))
+        {
+            match self
+                .session
+                .promote_prefetch(&job.request, &self.query, now)
+            {
+                Ok(Some(request)) => {
+                    self.prefetch_due = None;
+                    job.request = request;
+                    job.prefetch = false;
+                    self.prefetch_promoted = self.prefetch_promoted.saturating_add(1);
+                    self.restore_position();
+                    self.message("Получаем следующую страницу…", false);
+                    return;
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    self.message(error, true);
+                    return;
+                }
+            }
+        }
+        self.stop_prefetch();
         match self.session.restore_cached(self.query.clone(), self.now()) {
             Ok(true) => {
                 if let Some(job) = &self.job {
@@ -348,6 +397,7 @@ impl Panel {
                 self.restore_position();
                 self.message("Страница из памяти. «Найти» обновит результаты.", false);
                 self.save_history();
+                self.schedule_prefetch();
             }
             Ok(false) => self.search(),
             Err(error) => self.message(error, true),
@@ -596,6 +646,7 @@ pub(super) fn accept_browser(
             "Дождитесь завершения записи или действия очереди перед передачей страницы.".into(),
         );
     }
+    panel.stop_prefetch();
     panel.material.captured(material, directory, app.ci)?;
     panel.focus = Hit::MaterialBack;
     arm(hwnd, app);
@@ -667,6 +718,9 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
             | Hit::QueueConfirm
             | Hit::QueueDraftCancel
     ) {
+        if let Some(panel) = app.catalog.as_mut() {
+            panel.stop_prefetch();
+        }
         downloads::activate(hwnd, app, hit);
         return;
     }
@@ -1008,10 +1062,23 @@ pub(super) fn route(
             87 => isize::from(
                 panel.transfer_target && panel.material.can_transfer() && panel.queue_idle(),
             ),
+            88 => isize::from(panel.job.as_ref().is_some_and(|job| job.prefetch)),
+            89 => panel.session.cache_len() as isize,
+            90 => isize::from(panel.prefetch_due.is_some()),
+            91 => isize::from(panel.session.view().from_cache),
+            92 => panel.session.view().query.page as isize,
+            93 => panel.search_started as isize,
+            94 => panel.prefetch_started as isize,
+            95 => panel.prefetch_admitted as isize,
+            96 => panel.prefetch_promoted as isize,
             _ => -1,
         });
     }
     if msg == 0x113 && wp == TIMER {
+        let visible_work = app
+            .catalog
+            .as_ref()
+            .is_some_and(|panel| panel.busy() || panel.material.polls());
         if let Some(panel) = app.catalog.as_mut() {
             panel.tick();
             panel.material.tick();
@@ -1021,7 +1088,9 @@ pub(super) fn route(
                 KillTimer(hwnd, TIMER);
             }
         }
-        invalidate(hwnd);
+        if visible_work {
+            invalidate(hwnd);
+        }
         return Some(0);
     }
     let panel = app.catalog.as_mut()?;

@@ -103,13 +103,22 @@ fn check(cancel: &AtomicBool, deadline: Instant) -> Result<(), Failure> {
     }
 }
 
-fn fixture(path: &Path, source: SourceId) -> Result<Response, Failure> {
+pub(crate) fn paged_fixture_enabled() -> bool {
+    std::env::args_os().any(|arg| arg == "--ci")
+        && std::env::var_os("PIANINO_CATALOG_PAGED_FIXTURE").is_some_and(|v| v == "1")
+        && std::env::var_os(FIXTURE_ENV).is_some_and(|v| Path::new(&v).is_absolute())
+}
+
+fn fixture(path: &Path, query: &Query, paged: bool) -> Result<Response, Failure> {
     if !path.is_absolute() {
         return Err(Failure::InvalidRequest);
     }
-    let name = match source {
-        SourceId::OnlineSequencer => "online-sequencer.html",
-        SourceId::VirtualPiano => "virtual-piano.json",
+    let name = match query.source {
+        SourceId::OnlineSequencer if paged => {
+            format!("online-sequencer-page-{}.html", query.page)
+        }
+        SourceId::OnlineSequencer => "online-sequencer.html".into(),
+        SourceId::VirtualPiano => "virtual-piano.json".into(),
         _ => return Err(Failure::InvalidRequest),
     };
     let mut body = Vec::new();
@@ -210,7 +219,17 @@ pub(crate) fn fetch(query: &Query, cancel: &AtomicBool) -> Result<Page, Failure>
     }
     let fixture_root = std::env::var_os(FIXTURE_ENV).map(PathBuf::from);
     let response = if let Some(path) = fixture_root {
-        fixture(&path, query.source)?
+        let paged = paged_fixture_enabled();
+        if paged && query.page > 1 {
+            // A bounded CI-only delay makes cancellation during a real
+            // worker observable. Ordinary/live routes never use it.
+            let end = Instant::now() + Duration::from_millis(1500);
+            while Instant::now() < end {
+                check(cancel, deadline)?;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        fixture(&path, query, paged)?
     } else {
         if std::env::args_os().any(|arg| arg == "--ci") {
             return Err(Failure::Offline);
