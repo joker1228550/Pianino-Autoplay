@@ -14,15 +14,18 @@ import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
 from diagnostic_route_attribution import SCHEMA, ALL_ARMS, COUNT, QUERY, verify, digest, route_plan
+from diagnostic_api_counts import METRICS
 
 
 class Route(Proof):
-    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False):
+    def __init__(self, exe, bank, output, commit, arm, round_index, calibrate=False, api_counts=False):
         super().__init__(exe, bank, output, commit)
         self.arm = arm
         self.round_index = round_index
         self.plan = route_plan(arm)
         self.calibrate = calibrate
+        self.api_counts = api_counts
+        require(not api_counts or calibrate, "API attribution requires calibration")
         self.evidence.update(route_schema=SCHEMA, arm=arm, round=round_index, phases=[],
                              diagnostic_only=True, measurement_complete=False,
                              full_T24_accepted=False, full_T34_accepted=False)
@@ -64,6 +67,8 @@ class Route(Proof):
             self.host.click_main((width-span)//2 + 2*(third+12) + third//2,
                                  height//2 - 4 + 72 + 22)
         self.wait(lambda: self.host.metric(120) == 1, "ordinary settings ready")
+        if self.arm == "main-uia-watch":
+            self.call("subscribe", "watch-values-and-names")
 
     def run_route(self):
         try:
@@ -85,6 +90,13 @@ class Route(Proof):
                            providers={key:self.host.metric(984+i) for i,key in enumerate(
                                ("created","dropped","disconnected","disconnect_failed",
                                 "registry","retired","last_error"))})
+                if self.api_counts:
+                    values = {name: self.host.metric(key) for name, key in METRICS.items()}
+                    require(all(type(v) is int and v >= 0 for v in values.values()),
+                            "Missing actual native API counters")
+                    with (self.output / "api-counts.jsonl").open("a", encoding="utf-8") as out:
+                        out.write(json.dumps(dict(cycle=index, phase=phase, pid=row["pid"],
+                                                  counters=values), allow_nan=False)+"\n")
                 self.evidence["phases"].append(row)
                 with (self.output / "route-progress.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps(row, allow_nan=False)+"\n")
@@ -147,6 +159,11 @@ class Route(Proof):
             summary = self.evidence["resources"]
             self.evidence["strict_screen_passed"] = (summary["private_growth_within_10_percent"]
                                                      and summary["handle_medians_not_increased"])
+            if self.arm == "main-uia-watch":
+                events = self.call("observed-events", "events")["result"]
+                require(type(events.get("records")) is list and type(events.get("overflow")) is bool,
+                        "Missing actual subscription evidence")
+                self.call("unsubscribe", "unwatch")
             if self.client:
                 self.client.finish()
                 self.client = None
@@ -178,5 +195,6 @@ if __name__ == "__main__":
     p.add_argument("--arm", choices=ALL_ARMS, required=True)
     p.add_argument("--round", type=int, choices=(1, 2), required=True)
     p.add_argument("--calibrate", action="store_true")
+    p.add_argument("--api-counts", action="store_true")
     a = p.parse_args()
-    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate).run_route()
+    Route(a.exe, a.bank, a.output, a.commit, a.arm, a.round, a.calibrate, a.api_counts).run_route()

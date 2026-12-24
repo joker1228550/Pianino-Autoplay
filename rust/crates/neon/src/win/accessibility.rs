@@ -34,6 +34,7 @@ struct Lifetime {
     wake_only: std::sync::atomic::AtomicUsize,
     batch: std::sync::atomic::AtomicUsize,
     listener: std::sync::atomic::AtomicUsize,
+    api: [std::sync::atomic::AtomicUsize; 12],
 }
 
 impl Lifetime {
@@ -50,6 +51,7 @@ impl Lifetime {
             1006 => self.wake_only.load(Relaxed) as isize,
             1007 => self.batch.load(Relaxed) as isize,
             1008 => self.listener.load(Relaxed) as isize,
+            1010..=1021 => self.api[key - 1010].load(Relaxed) as isize,
             _ => -1,
         }
     }
@@ -84,6 +86,19 @@ impl CallbackTrace {
     }
 }
 impl Bridge {
+    fn api_count(&self, index: usize) {
+        if let Some(trace) = &self.ci_lifetime {
+            trace.api[index].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    fn record_raise(&self, index: usize, result: ffi::Hr) {
+        self.api_count(index);
+        if result < 0 {
+            self.api_count(10);
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, Published> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
@@ -504,6 +519,7 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     // SAFETY: a live IRawElementProviderSimple is retained over this marshaling
     // call. UIA takes its own reference; the registry retains the owner reference.
     let result = unsafe { ffi::UiaReturnRawElementProvider(hwnd, wp, lp, p) };
+    bridge.api_count(0);
     provider::release_interface(p);
     Some(result)
 }
@@ -935,6 +951,7 @@ pub fn flush() {
     if unsafe { ffi::UiaClientsAreListening() } == 0 {
         return;
     }
+    bridge.api_count(3);
     for event in events {
         let ticket = match &event {
             Event::Structure => bridge.lock().ticket("pianino.studio"),
@@ -956,27 +973,31 @@ pub fn flush() {
         unsafe {
             match event {
                 Event::Structure => {
-                    ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0);
+                    bridge.record_raise(4, ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0));
                 }
                 Event::Focus(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20005);
+                    bridge.record_raise(5, ffi::UiaRaiseAutomationEvent(ptr, 20005));
                 }
                 Event::Text(_, event) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, event);
+                    bridge.record_raise(9, ffi::UiaRaiseAutomationEvent(ptr, event));
                 }
                 Event::Invoked(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20009);
+                    bridge.record_raise(7, ffi::UiaRaiseAutomationEvent(ptr, 20009));
                 }
                 Event::Selected(_, yes) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
+                    bridge.record_raise(8, ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 }));
                 }
                 Event::Property(_, pair, id) => {
                     if let Ok(mut a) = pair.0.variant() {
                         if let Ok(mut b) = pair.1.variant() {
-                            ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
+                            bridge.record_raise(6, ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b));
                             ffi::VariantClear(&mut b);
+                        } else {
+                            bridge.api_count(11);
                         }
                         ffi::VariantClear(&mut a);
+                    } else {
+                        bridge.api_count(11);
                     }
                 }
             }

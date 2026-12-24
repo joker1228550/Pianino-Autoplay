@@ -429,7 +429,12 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
         };
         if o.ticket.id == "pianino.studio" {
             // SAFETY: original owner HWND; UIA owns the returned ref.
-            unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) }
+            let result = unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) };
+            o.bridge.api_count(1);
+            if result < 0 {
+                o.bridge.api_count(2);
+            }
+            result
         } else {
             OK
         }

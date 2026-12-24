@@ -18,13 +18,16 @@ ARMS = ("native", "main-uia", "full-uia")
 ISOLATION_ARMS = ("native", "bind-native", "search-uia", "invoke-uia",
                   "main-uia-reuse", "main-uia")
 CHILD_ARMS = ("native", "main-uia", "child-bind-only", "full-uia")
-ALL_ARMS = tuple(dict.fromkeys(ARMS + ISOLATION_ARMS + CHILD_ARMS))
+ALL_ARMS = tuple(dict.fromkeys(ARMS + ISOLATION_ARMS + CHILD_ARMS + ("main-uia-watch",)))
 KNOWN_TYPES = ("Event", "Mutant", "Semaphore", "Timer", "Section",
                "IoCompletion", "Job", "Process", "Thread", "File")
 
 
 def route_plan(arm):
     require(arm in ALL_ARMS, "Unknown owned route")
+    # Watch uses the exact reuse route, with one explicit subscription.
+    if arm == "main-uia-watch":
+        arm = "main-uia-reuse"
     return dict(client=arm != "native",
                 home_uia=arm in ("main-uia", "full-uia", "main-uia-reuse", "child-bind-only"),
                 rebind=arm not in ("native", "main-uia-reuse"),
@@ -119,6 +122,8 @@ def transcript(folder, report, arm, pid, owner, groups):
     expected = [("home-bind", "bind", {"hwnd": owner, "pid": pid})]
     if plan["home_uia"]:
         expected.append(("home-controls", "invoke", {"id": "home.controls"}))
+    if arm == "main-uia-watch":
+        expected.append(("subscribe", "watch-values-and-names", {}))
     for index, group in enumerate(groups, 1):
         if plan["rebind"]:
             expected.append((f"bind-{index}", "bind", {"hwnd": owner, "pid": pid}))
@@ -132,6 +137,8 @@ def transcript(folder, report, arm, pid, owner, groups):
                              {"hwnd": group[2]["panel"], "pid": pid}))
         if plan["child"]:
             expected.append((f"close-{index}", "invoke", {"id": "114"}))
+    if arm == "main-uia-watch":
+        expected += [("observed-events", "events", {}), ("unsubscribe", "unwatch", {})]
     expected.append(("client_quit", "quit", {}))
     require(len(commands) == len(expected) and len(lines) == len(commands)+1
             and json.loads(lines[0])["ready"] is True, "incomplete route transcript")
