@@ -93,12 +93,20 @@ pub(super) fn scrub(
     if !drag && msg != 0x201 {
         return false;
     }
-    let Some(frame) = layout.scrub_at(
-        lp as i16 as i32,
-        (lp >> 16) as i16 as i32,
-        app.duration,
-        drag,
-    ) else {
+    let x = lp as i16 as i32;
+    let y = (lp >> 16) as i16 as i32;
+    // A graph click uses the same owner and restrictions as transport seek.
+    // Do not turn it into a bottom-slider drag or let a quick menu leak input.
+    if !drag
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none()
+        && let Some(frame) = layout.wave_seek_at(app, x, y)
+    {
+        app.focus = Some(SEEK_FOCUS);
+        seek_to(hwnd, app, frame);
+        return true;
+    }
+    let Some(frame) = layout.scrub_at(x, y, app.duration, drag) else {
         return false;
     };
     match msg {

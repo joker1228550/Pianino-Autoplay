@@ -305,6 +305,9 @@ impl Builder<'_> {
                 self.layout.accessible_wave_result(self.app),
             );
             n.help = self.app.workspace_wave.status().into();
+            if playback::seek_visible(self.app) && self.app.workspace_wave.envelope().is_some() {
+                n.help.push_str(" Щелчок по волне меняет позицию; с клавиатуры доступен ползунок.");
+            }
             self.add(n, None);
         }
         if !self.layout.score_bar(self.app) && game::entry_available(self.app) {

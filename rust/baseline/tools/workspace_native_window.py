@@ -317,12 +317,28 @@ class Proof(NativeProof):
         self.snapshot("Notes returns from keyboard view without opening the editor", lambda n:
             self.metric(1053) == 0 and self.metric(30) == 0 and n["studio.wave"]["enabled"])
         self.invoke("studio.wave")
-        self.snapshot("measured PCM of current player", lambda n:
+        wave = self.snapshot("measured PCM of current player", lambda n:
             self.metric(1053) == 2 and 1 <= self.metric(1054) <= 512 and
             self.metric(1055) == self.metric(316) and self.metric(1056) > 0 and
             "PCM" in n["studio.wave.result"]["help"])
         self.capture("workspace-studio-wave.png")
         require(self.metric(286) == 0, "waveform changed selected source")
+        # Use the actual UIA graph bounds in client pixels, not a mock geometry.
+        root = wave["pianino.studio"]["bounds"]
+        x, y, width, height = wave["studio.wave.result"]["bounds"]
+        left, top = int(x - root[0]), int(y - root[1])
+        cy = top + int(height / 2)
+        duration, phase = self.metric(316), self.metric(979)
+        require(width > 2 and height > 2 and duration > 1, "missing seekable graph")
+        self.click(left + int(width) - 1, cy)
+        self.wait(lambda: self.metric(0) == duration - 1, "graph right edge selects last frame")
+        self.click(left + int(width / 2), cy)
+        self.wait(lambda: abs(self.metric(0) - duration / 2) < duration * .02,
+                  "graph midpoint selects source midpoint")
+        self.click(left, cy)
+        self.snapshot("wave seek preserves idle playback and source", lambda n:
+            self.metric(0) == 0 and self.metric(979) == phase and self.metric(286) == 0 and
+            self.metric(1053) == 2 and n.get("studio.seek", {}).get("focused"))
         self.invoke("studio.source")
         self.snapshot("Notes closes wave without replacing composition", lambda n:
             self.metric(1053) == 0 and "studio.wave.result" not in n)

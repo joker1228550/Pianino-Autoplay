@@ -394,7 +394,31 @@ impl Roll {
         )
     }
 }
+// Map the half-open physical graph bounds to the complete source timeline.
+// The final visible pixel selects the last valid frame, never duration itself.
+fn wave_frame_at(x: i32, left: i32, right: i32, duration: u64) -> Option<u64> {
+    if duration == 0 || right <= left || !(left..right).contains(&x) {
+        return None;
+    }
+    let width = (right - left - 1).max(1);
+    Some((u128::from(duration - 1) * (x - left) as u128 / width as u128) as u64)
+}
+
 impl Layout {
+    pub(crate) fn wave_seek_at(&self, app: &App, x: i32, y: i32) -> Option<u64> {
+        if !self.score_bar(app)
+            || !app.workspace_wave.wave()
+            || app.workspace_wave.envelope()?.frames != app.duration
+        {
+            return None;
+        }
+        let roll = Roll::new(self, app);
+        if !(self.px(roll.y0)..self.px(roll.y1)).contains(&y) {
+            return None;
+        }
+        wave_frame_at(x, self.px(roll.x0), self.px(roll.x1), app.duration)
+    }
+
     pub(crate) fn accessible_wave_result(&self, app: &App) -> crate::accessibility::Bounds {
         let roll = Roll::new(self, app);
         self.accessible_rect(roll.x0, roll.y0, roll.x1 - roll.x0, roll.y1 - roll.y0)
@@ -1729,6 +1753,19 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waveform_hit_maps_full_source_and_rejects_outside_pixels() {
+        assert_eq!(wave_frame_at(10, 10, 111, 1001), Some(0));
+        assert_eq!(wave_frame_at(60, 10, 111, 1001), Some(500));
+        assert_eq!(wave_frame_at(110, 10, 111, 1001), Some(1000));
+        assert_eq!(wave_frame_at(9, 10, 111, 1001), None);
+        assert_eq!(wave_frame_at(111, 10, 111, 1001), None);
+        assert_eq!(wave_frame_at(10, 10, 111, 0), None);
+        assert_eq!(wave_frame_at(10, 10, 10, 1001), None);
+        assert_eq!(wave_frame_at(10, 10, 11, 1001), Some(0));
+        assert_eq!(wave_frame_at(110, 10, 111, u64::MAX), Some(u64::MAX - 1));
+    }
 
     #[test]
     fn ready_header_keeps_midi_sound_and_calibration_separate() {
