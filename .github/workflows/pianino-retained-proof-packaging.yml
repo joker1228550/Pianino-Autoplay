@@ -1,0 +1,156 @@
+name: Pianino retained M0 packaging and exact T18 readback without rebuild
+on:
+  push:
+    branches: ['verification/retained-proof-packaging-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retained-m0:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PN_TESTED_COMMIT: 'e01ed021b18f01a7273380c2e075f67dfdd0493a'
+      PN_TESTED_RUN: '51522024642'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: correction
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ env.PN_TESTED_COMMIT }}
+          path: tested
+      - name: Require exact original producer, successful preceding native steps and retained artifact identities
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const check=async (id,commit,artifact,digest,expected)=>{
+              const r=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:id})).data;
+              if(r.head_sha!==commit||r.run_attempt!==1||r.status!=='completed'||r.conclusion!==expected||
+                 r.path!=='.github/workflows/pianino-rust3187-reference.yml') throw Error('Unexpected original producer');
+              const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:artifact})).data;
+              if(a.expired||a.workflow_run?.id!==id||a.workflow_run?.head_sha!==commit||a.digest!==digest)
+                throw Error('Unexpected retained artifact');
+            };
+            await check(51522024642,process.env.PN_TESTED_COMMIT,17743333718,
+                        'sha256:755ef94ef939692bd86ad6961ca9da6435bf4806fd29c88c1ff76fdba605e7ff','failure');
+            await check(51502837393,'00b57a92a5b7eb9c01f6c8aec256bc683c4b5aac',17734969240,
+                        'sha256:042f493f12fedcb8ca0aea504d2a171f7bd017fb9010383234294c5361e32f03','success');
+            const js=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:51522024642,per_page:100});
+            if(js.length!==1||js[0].name!=='verify') throw Error('Missing original native producer');
+            const steps=js[0].steps;
+            const last=steps.findIndex(s=>s.name==='Package the exact tested portable binary');
+            if(last<0||steps[last].conclusion!=='failure'||
+               steps.slice(0,last).some(s=>s.conclusion!=='success'&&s.name!=='Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles'))
+              throw Error('A preceding native check did not pass');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51522024642
+          name: windows-piano-proof-51522024642-1
+          path: ${{ runner.temp }}/tested-proof
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51502837393
+          name: windows-piano-proof-51502837393-1
+          path: ${{ runner.temp }}/prior-proof
+      - name: Read back the actual sealed Music inventory before repackaging
+        shell: pwsh
+        working-directory: tested
+        run: |
+          $ErrorActionPreference='Stop'
+          Copy-Item ../correction/rust/baseline/tools/legacy_recovery_receipt.py rust/baseline/tools/legacy_recovery_receipt.py
+          python -B rust/baseline/tools/legacy_recovery_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy reader controls failed' }
+          @'
+          import hashlib,json,os,pathlib,sys,zipfile
+          sys.path.insert(0,'rust/baseline/tools')
+          import legacy_recovery_receipt as legacy
+          from package_portable import BANK
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=root/'tested-proof'
+          result=legacy.verify_native_receipt(json.loads((proof/'window/window-check.json').read_text(encoding='utf-8-sig')),proof/'window')
+          print(json.dumps(result,sort_keys=True))
+          prior=list((root/'prior-proof').rglob('Pianino_Studio_3.18.7_Rust_Portable.zip'))
+          assert len(prior)==1
+          with zipfile.ZipFile(prior[0]) as archive:
+              bank=archive.read('bank.bin')
+          assert hashlib.sha256(bank).hexdigest()==BANK
+          (root/'piano.bin').write_bytes(bank)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Retained proof or exact bank readback failed' }
+      - name: Exercise the complete original packager and semantic Full glue on the retained tested binary
+        shell: pwsh
+        working-directory: tested
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'tested-proof'
+          python -B rust/baseline/tools/package_portable.py "$root/bin/pianino-neon.exe" "$env:RUNNER_TEMP/piano.bin" "$root/window/window-check.json" $env:PN_TESTED_COMMIT "$env:RUNNER_TEMP/retained-preflight.zip" --recognition-worker "$root/bin/pianino-profile.exe" --recognition-proof "$root/native-recognition.json" --current-bundle "$root/resources/current-bundle" --current-bundle-fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Retained full packager preflight failed' }
+          # Deliberately do not upload a distributable archive from this failed original M0.
+          $hash=(Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP/retained-preflight.zip").Hash.ToLowerInvariant()
+          @{schema='pianino.retained-packager-preflight.v1'; source_commit=$env:PN_TESTED_COMMIT; source_run=51522024642; packager_passed=$true; temporary_sha256=$hash; full_m0=$false; production_acceptance=$false} | ConvertTo-Json | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/retained-preflight.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-m0-packager-preflight
+          path: ${{ runner.temp }}/retained-preflight.json
+          if-no-files-found: error
+          retention-days: 14
+  retained-t18:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 56ca8a6f4f763a9701b6ef2acee371dcc4bf3a9e
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/crates/recognition/src/dettato
+      - name: Bind the original completed measure job and exact immutable archive
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=51524710201;
+            const r=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(r.head_sha!=='56ca8a6f4f763a9701b6ef2acee371dcc4bf3a9e'||r.run_attempt!==1||r.status!=='completed') throw Error('Wrong native scope run');
+            const j=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(j.filter(x=>x.name==='measure'&&x.conclusion==='success').length!==1) throw Error('Actual measurement not successful');
+            const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17744355448})).data;
+            if(a.expired||a.workflow_run?.id!==run_id||a.digest!=='sha256:720851afc74e6e425a8ac3ae4f249e65ced445a39a27718d29c0df2234e90992') throw Error('Wrong evidence archive');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51524710201
+          name: fifo-real-evidence
+          path: ${{ runner.temp }}/fifo-real
+      - name: Recompute both original-weight cases with complete instrument table
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/dettato_scope_archive.py readback --evidence "$RUNNER_TEMP/fifo-real" | tee "$RUNNER_TEMP/interval-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-t18-readback
+          path: ${{ runner.temp }}/interval-readback.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve unchanged strict and nonregression quality refusal
+        run: python -B rust/baseline/tools/dettato_scope_archive.py strict --evidence "$RUNNER_TEMP/fifo-real"
