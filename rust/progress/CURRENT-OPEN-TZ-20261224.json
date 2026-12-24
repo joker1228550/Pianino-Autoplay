@@ -2593,7 +2593,14 @@
       "commit": "e7b7fcea9802723e1042d81ada6c47da00f99b8c",
       "run": 51681400604,
       "status": "4/4 native owner routes succeeded, including disabled pointer clicks, disabled Tab skip, original stale delete and move undo. Owned UIA 3/3 success at 51681400593.",
-      "claim": "Exact isolated candidate software evidence; artifact metadata only (no independent ZIP read in this session). Physical owner acceptance remains open."
+      "claim": "Exact isolated software evidence; independently verified archive SHA-256/CRC, 86 raw response hashes, 3 captures, persisted library and clean exit. Physical owner acceptance remains open."
+    },
+    {
+      "area": "T15/T17 saved visible order contracts",
+      "commit": "b6eceee748b3f37afadd3555a948c9ae8be2326f",
+      "run": 51682085038,
+      "status": "Both OS contract jobs succeeded; independent two ZIP readback, 80 raw trials, eight medians exactly reproduced and all equality gates true.",
+      "claim": "New saved-order regression passes; existing direct traversal component regression, not T34 resource closure. Native composed proof still separately required."
     }
   ],
   "active_runs": [
@@ -4663,8 +4670,8 @@
         {
           "id": 51681400653,
           "name": "Pianino current bundle focused",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -4691,8 +4698,8 @@
         {
           "id": 51682085038,
           "name": "Pianino large library manual order traversal",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -4720,12 +4727,23 @@
         {
           "id": 51682179040,
           "name": "Pianino owner first-use native workflow",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         },
         {
           "id": 51682179058,
           "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "c5491d5e295cb24b8813ca0316476b735eb71325",
+      "runs": [
+        {
+          "id": 51682757715,
+          "name": "Pianino exact collection Toggle and saved order native proof",
           "status": "in_progress",
           "conclusion": null
         }
@@ -8073,8 +8091,8 @@
         {
           "id": 51681400653,
           "name": "Pianino current bundle focused",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
@@ -8115,8 +8133,8 @@
         {
           "id": 51682085038,
           "name": "Pianino large library manual order traversal",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
@@ -8151,12 +8169,30 @@
         {
           "id": 51682179040,
           "name": "Pianino owner first-use native workflow",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         },
         {
           "id": 51682179058,
           "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "candidate only; exact final acceptance incomplete"
+    },
+    {
+      "commit": "c5491d5e295cb24b8813ca0316476b735eb71325",
+      "branch": "verification/collection-owner-toggle-proof-20261225",
+      "scope": "Test-only corrected native collection Toggle proof, source parent identical.",
+      "runs": [
+        {
+          "id": 51682757715,
+          "name": "Pianino exact collection Toggle and saved order native proof",
           "status": "in_progress",
           "conclusion": null
         }
@@ -8165,7 +8201,7 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "candidate only; exact final acceptance incomplete"
+      "status": "focused proof, no product promotion"
     }
   ],
   "blockers": [
@@ -8217,7 +8253,8 @@
     "T34 actual current 50 and 1000 strict both fail, independent Linux reader complete and local 6307 response/1050 cycle readback. No identical rerun until a new causal hypothesis; do not relax threshold or claim leak cause.",
     "29d72893 native 4/4 passed; collection CRC, 84 exact command-response hashes, three screenshots, final persisted library verified. Retained manual feedback 64 exact responses and four frames passes (pre-package only). Await exact candidate Rust/UIA/M0 result; no stable promotion.",
     "Frozen FIFO v2 actual 1819/2106 complete: exact serialized identity and frozen route multisets independently verified; 1819 eligible for further validation, 2106 rejected by existing nonregression gates. Together with prior 2416 v1, two research candidates qualify only on development evidence. Do not select by track ID, promote production defaults, relax gates, or assert independent holdout acceptance.",
-    "2026-12-25: finish exact b6eceee7 dual OS library order contracts, and 5431e75e combined actual native order, full Rust/M0, owned UIA and bundle. Read failing logs and fix if needed; do not substitute previous artifact for current. Retain both independent candidates, no promotion until exact gates. T34 strict and physical/owner gates remain open."
+    "2026-12-25: finish exact b6eceee7 dual OS library order contracts, and 5431e75e combined actual native order, full Rust/M0, owned UIA and bundle. Read failing logs and fix if needed; do not substitute previous artifact for current. Retain both independent candidates, no promotion until exact gates. T34 strict and physical/owner gates remain open.",
+    "Combined 5431e75e native route failed only at unsupported InvokePattern on library.sort; downloaded raw evidence verifies TogglePattern 10015. Read corrected focused exact-parent proof c5491d5e/51682757715, require actual before/after order and persisted library. Do not rerun unrelated exact native routes or mark original failure green."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -11697,7 +11734,31 @@
           "id": 17806867079,
           "sha256": "sha256:9d375e9c3448f57c97925d2fd05f80c935a0a2928945790c4f775b7da1e466a0",
           "bytes": 168754,
-          "archive_independently_read_in_this_session": false
+          "archive_independently_read_in_this_session": true,
+          "crc_verified": true,
+          "response_hashes": 86,
+          "frame_hashes": 3,
+          "clean_exits": 1,
+          "exe_sha256": "8817dc8cdab7c2fd68d007af7a359cb62d18d853439d4e1d50eb5508034b82ee",
+          "final_library_sha256": "301cb9e648de7f696146821255f8a162389c45598897e9f22d2f2d748a54faf9",
+          "verified_focused_ids": [
+            "library.set.back",
+            "library.set.name"
+          ],
+          "stale_delete_hresult": -2147220991
+        },
+        "bundle": {
+          "run": 51681400653,
+          "success": 2,
+          "readback": {
+            "frames": 5,
+            "commands": 36,
+            "negative_controls": 25,
+            "source_preserved": true,
+            "active_profile_preserved": true,
+            "collision_preserved": true,
+            "portable_accepted": false
+          }
         }
       },
       "visible_order": {
@@ -11705,7 +11766,66 @@
         "format_failure_run": 51681782996,
         "reason": "Both OS exact rustfmt line wrapping; no unit test result in rejected run.",
         "corrected_commit": "b6eceee748b3f37afadd3555a948c9ae8be2326f",
-        "corrected_run": 51682085038
+        "corrected_run": 51682085038,
+        "both_os_contracts_success": true,
+        "contract_results": {
+          "windows": {
+            "collection": 15,
+            "library": 54,
+            "release_collection": 15,
+            "benchmark": 1
+          },
+          "linux": {
+            "collection": 15,
+            "library": 52,
+            "release_collection": 15,
+            "benchmark": 1
+          }
+        },
+        "independent_benchmark_readback": {
+          "scope": "Existing previous-row vs direct-row traversal regression, 100 passes per trial, four real index states, not a new whole-process speedup or T34 closure.",
+          "rows": [
+            10000,
+            10000,
+            5000,
+            4800
+          ],
+          "windows": {
+            "artifact": 17807403583,
+            "sha256": "b8963b112aa56e4f75ec4541b4482a1838103afc8e9203b0fed53e7c12d96838",
+            "old_ns": [
+              2690100,
+              19129300,
+              27225600,
+              25925800
+            ],
+            "direct_ns": [
+              703000,
+              1120300,
+              17293900,
+              16670100
+            ]
+          },
+          "linux": {
+            "artifact": 17806688936,
+            "sha256": "f8cf607ef5f71be07d6baacb900223e26c8149e3505cf661602b228903eff150",
+            "old_ns": [
+              2990505,
+              27780789,
+              53057975,
+              51504728
+            ],
+            "direct_ns": [
+              1167545,
+              2249634,
+              29323379,
+              29197569
+            ]
+          },
+          "exact_cases": 8,
+          "raw_trials": 80,
+          "crc_and_medians_verified": true
+        }
       },
       "combined": {
         "commit": "5431e75e47c9ce977da8f974b11d9ea526400a0d",
@@ -11736,18 +11856,51 @@
           {
             "id": 51682179040,
             "name": "Pianino owner first-use native workflow",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "failure"
           },
           {
             "id": 51682179058,
             "name": "Pianino exact owned UIA publication and rejected wake",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "format_passed": true,
-        "product_promoted": false
+        "product_promoted": false,
+        "native_failed_run": 51682179040,
+        "native_passed_other_routes": 3,
+        "collection_failure": {
+          "artifact": 17807622492,
+          "sha256": "60ec71c235105b0fc273432774bc1f011a112e681a9c3ea27699f6853f9b2245",
+          "crc_verified": true,
+          "response_hashes": 26,
+          "actual_pattern": 10015,
+          "actual_toggle": 0,
+          "invalid_invocation_hresult": -2146233079,
+          "reason": "Harness invoked InvokePattern on library.sort; actual snapshot advertised TogglePattern only. Failure before saved-order assertions. No product defect established by this failure."
+        },
+        "proof_correction": {
+          "commit": "c5491d5e295cb24b8813ca0316476b735eb71325",
+          "parent": "5431e75e47c9ce977da8f974b11d9ea526400a0d",
+          "tree": "7cc196a0313eb63c26a6e3f312393a82e830ef03",
+          "run": 51682757715,
+          "changed_files": [
+            "rust/baseline/tools/studio_owner_workflow_window.py",
+            ".github/workflows/pianino-owner-collection-toggle-proof.yml"
+          ],
+          "product_source_unchanged": true,
+          "focused_only": true,
+          "scope": "Verify actual TogglePattern, toggle 0→1 before saving and 1→0 after opening, keep exact geometry/order assertions and all prior refusal controls.",
+          "runs": [
+            {
+              "id": 51682757715,
+              "name": "Pianino exact collection Toggle and saved order native proof",
+              "status": "in_progress",
+              "conclusion": null
+            }
+          ]
+        }
       },
       "full_acceptance": false,
       "published": false
