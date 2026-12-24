@@ -86,6 +86,7 @@ pub(crate) enum StudioAction {
     Manual,
     Window,
     Vocal,
+    GamePlay,
     Level(assist::Level),
     CancelAssist,
     Lesson,
@@ -93,7 +94,14 @@ pub(crate) enum StudioAction {
     ExitAssist,
 }
 impl StudioAction {
-    const MAIN: [Self; 5] = [Self::Automatic, Self::Assist, Self::Manual, Self::Window, Self::Vocal];
+    const MAIN: [Self; 6] = [
+        Self::Automatic,
+        Self::Assist,
+        Self::Manual,
+        Self::Window,
+        Self::Vocal,
+        Self::GamePlay,
+    ];
     const LEVELS: [Self; 6] = [
         Self::Level(assist::Level::Beginner),
         Self::Level(assist::Level::Easy),
@@ -124,6 +132,7 @@ impl StudioAction {
             Self::Manual => "Ручной",
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
+            Self::GamePlay => "Играть в игре",
             Self::Level(level) => level.label(),
             Self::CancelAssist => "Отмена",
             Self::Lesson => "Обучение и разбор",
@@ -139,6 +148,7 @@ impl StudioAction {
             Self::Manual => "workspace.manual",
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
+            Self::GamePlay => "workspace.play-game",
             Self::Level(level) => level.id(),
             Self::CancelAssist => "workspace.assist.cancel",
             Self::Lesson => "workspace.assist.lesson",
@@ -154,6 +164,7 @@ impl StudioAction {
             Self::Manual => "Настроить ручное исполнение с непрерывным вокалом, без запуска",
             Self::Window => "Подготовить выбор игрового окна, без запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
+            Self::GamePlay => "Открыть проверку готовности и явное подтверждение игрового запуска",
             Self::Level(_) => "Верхняя граница сложности. Подготовка без запуска музыки",
             Self::CancelAssist => "Отменить выбор или подготовку, сохранить композицию",
             Self::Lesson => "Открыть существующий стол обучения и разбора Assist",
@@ -172,12 +183,16 @@ pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
         return false;
     }
     match action {
-        StudioAction::CancelAssist => app.workspace_assist.choosing() || app.workspace_assist.preparing(),
+        StudioAction::CancelAssist => {
+            app.workspace_assist.choosing() || app.workspace_assist.preparing()
+        }
         StudioAction::Lesson => assist::can_return(app) && lesson::enabled(app, 0x42),
         StudioAction::SkillTest => assist::can_return(app) && calibrate::exercise::available(app),
         StudioAction::ExitAssist => assist::can_return(app),
         StudioAction::Assist | StudioAction::Level(_) => assist::can_enter(app),
-        _ => base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open(),
+        _ => {
+            base(app) && !app.book.is_home() && app.audition.is_none() && app.quick_music.can_open()
+        }
     }
 }
 
@@ -210,7 +225,7 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
             let key = match other {
                 StudioAction::Automatic => game::acapella::MODE_AUTO,
                 StudioAction::Manual => game::acapella::MODE_CONTINUOUS,
-                StudioAction::Window => game::acapella::SHOW_LIVE,
+                StudioAction::Window | StudioAction::GamePlay => game::acapella::SHOW_LIVE,
                 StudioAction::Vocal => game::acapella::ENTRY,
                 _ => unreachable!("Assist commands handled above"),
             };
@@ -345,8 +360,7 @@ fn settings_idle(app: &App) -> bool {
 }
 
 fn passive_page_idle(app: &App) -> bool {
-    (app.music.as_ref().is_some_and(music::Panel::workspace_idle)
-        || app.sound.workspace_idle())
+    (app.music.as_ref().is_some_and(music::Panel::workspace_idle) || app.sound.workspace_idle())
         && !app.loading.active()
         && !app.player.read().0.busy()
         && !app.book.dirty()

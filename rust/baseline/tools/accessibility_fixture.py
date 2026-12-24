@@ -11,13 +11,23 @@ COUNT = 48
 FILTER_QUERY = "Прокрутка завершающая"
 
 
-def files():
+def files(workspace=False):
     result = {}
     index = bytearray(b"PNMUSIC5PNMUSIC1" + struct.pack("<QII", COUNT + 1, COUNT, 0))
     for identity in range(1, COUNT + 1):
         tag = f"UIA scroll {identity:03}".encode("ascii")
         events = (b"\0\xff\x03" + bytes([len(tag)]) + tag
                   + b"\0\x90\x3c\x64\x83\x60\x80\x3c\0\0\xff\x2f\0")
+        if workspace and identity == 1:
+            # Independent playable chord fixture; keep the Scroll proof's
+            # ordinary one-note corpus unchanged.
+            chord = (48, 50, 52, 53, 55, 57, 59, 60)
+            events = b"\0\xff\x03" + bytes([len(tag)]) + tag
+            for _ in range(4):
+                events += b"".join(bytes((0, 0x90, pitch, 100)) for pitch in chord)
+                events += b"\x83\x60" + bytes((0x80, chord[0], 0))
+                events += b"".join(bytes((0, 0x80, pitch, 0)) for pitch in chord[1:])
+            events += b"\0\xff\x2f\0"
         midi = (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480)
                 + b"MTrk" + struct.pack(">I", len(events)) + events)
         digest = sha256(midi).digest()

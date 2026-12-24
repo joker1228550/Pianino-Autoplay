@@ -18,7 +18,7 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "assist", "window", "vocal", "manual")
+ACTIONS = ("auto", "assist", "window", "vocal", "manual", "play-game")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
 
@@ -69,7 +69,7 @@ class Proof(NativeProof):
         return self.ui.message(self.hwnd, 0x8153, key)
 
     def run(self, work):
-        for relative, data in library_fixture().items():
+        for relative, data in library_fixture(workspace=True).items():
             path = work / "Music" / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
@@ -159,6 +159,20 @@ class Proof(NativeProof):
             for level in ("beginner","easy","medium","hard","expert")))
         self.capture("workspace-assist-levels.png")
         self.invoke("workspace.assist.level.beginner")
+        self.snapshot("unsupported original is rejected without replacing it", lambda n:
+            "Ноты вне диапазона" in n.get("screen.status", {}).get("name", "") and
+            n.get("workspace.assist", {}).get("enabled"))
+        require(self.metric(981) == 0, "unsupported source entered training")
+        self.capture("workspace-assist-range-warning.png")
+        self.invoke("studio.compact.song.1")
+        self.snapshot("open fully playable chord fixture from actual library", lambda n:
+            "Прокрутка 001" in n.get("pianino.studio", {}).get("help", "") and
+            n.get("workspace.assist", {}).get("enabled"))
+        require(self.metric(286) == 1, "wrong library source selected")
+        self.invoke("workspace.assist")
+        self.snapshot("playable source difficulty options", lambda n:
+            n.get("workspace.assist.level.beginner", {}).get("enabled"))
+        self.invoke("workspace.assist.level.beginner")
         self.snapshot("real local Assist prepared without starting", lambda n:
             all("workspace.assist."+a in n for a in ("lesson","test","exit")))
         require(self.metric(981) == 1 and self.metric(9) == 0,
@@ -166,7 +180,20 @@ class Proof(NativeProof):
         self.capture("workspace-assist.png")
         self.invoke("workspace.assist.exit")
         self.snapshot("return to ordinary composition", lambda n: n.get("workspace.assist",{}).get("enabled"))
-        require(self.metric(981) == 0, "training owner retained after return")
+        require(self.metric(981) == 0 and self.metric(286) == 1,
+                "training owner retained or ordinary source changed after return")
+        self.invoke("workspace.play-game")
+        self.snapshot("separate game action opens explicit readiness", lambda n:
+            "p09.target" in n and "p09.arm-midi" in n)
+        require(self.game(141) == 0 and self.game(153) == 0,
+                "game shortcut armed without confirmation")
+        self.capture("workspace-play-game.png")
+        self.invoke("p09.back")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close game readiness")
+        self.key(27)
+        self.snapshot("ordinary studio after game readiness", lambda n:
+            n.get("workspace.play-game", {}).get("enabled"))
         self.close()
         require(index.read_bytes() == original and self.midi.read_bytes() == midi_before,
                 "navigation modified protected library or MIDI")
