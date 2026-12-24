@@ -122,9 +122,8 @@ impl Trace {
                 return -1;
             }
             let mut snapshot = self.snapshot.lock().unwrap_or_else(|p| p.into_inner());
-            *snapshot = std::array::from_fn(|i| {
-                std::array::from_fn(|field| self.sites[i].metric(field))
-            });
+            *snapshot =
+                std::array::from_fn(|i| std::array::from_fn(|field| self.sites[i].metric(field)));
             return 1;
         }
         let Some(offset) = key.checked_sub(FIRST) else {
