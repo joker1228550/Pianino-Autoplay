@@ -6718,7 +6718,8 @@
     "Keep 09447ede verified native 2/2 and owned UIA 3/3 evidence attached only to that exact source; repeat on latest before promoting.",
     "Read exact fbb349f1 combined owner/UIA/Rust/M0/migration; correct observed failures before integrating. Verify full real native text scale and owner usability; never substitute fixture endpoints or simulated game/audio for physical approval.",
     "Retain cb34d36e warm-cache component results and exact invalidation proof; strict T34 50/1000 and real whole-process resources still open.",
-    "Read 862326fb five real native V4 results and aggregate, preserve exact original baseline and event identity, reject regression; no production or held-out claim."
+    "Read 862326fb five real native V4 results and aggregate, preserve exact original baseline and event identity, reject regression; no production or held-out claim.",
+    "Fresh text-scale failure observed in 51669913542; retrieve its exact trace/artifact once available, diagnose actual failing assertion before modifying the current combined candidate. Do not treat previous partial glyph readback as pass."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -9283,11 +9284,18 @@
         },
         "scope": "Independent local check of retained snapshot and glyph coordinates/natural width only; not complete native text-scale or M0 acceptance."
       },
-      "native_result": "fresh exact candidate pending",
+      "native_result": "Fresh e33804c5 M0 text-scale step failed. Job still running and exact log unavailable (GitHub BlobNotFound); no speculative fix or acceptance.",
       "rust_run": 51669913636,
       "rust_success": true,
       "owned_uia_run": 51669913573,
-      "owner_run": 51669913562
+      "owner_run": 51669913562,
+      "fresh_failure": {
+        "run": 51669913542,
+        "job": 159719442549,
+        "step": "Check actual text scale reflow and persisted appearance settings",
+        "conclusion": "failure",
+        "job_log_available": false
+      }
     },
     "library_semantic_digest_ab_20261225": {
       "initial": "3e72c9aa655f96d8c0cc1329839e57f21aa78b48",
