@@ -832,7 +832,13 @@ mod tests {
         let negative = vec![i16::MIN; 65_539];
         assert_eq!(
             reduce_part(&negative, true),
-            (Peak { min: i16::MIN, max: i16::MIN }, (negative.len() as u64) << 30)
+            (
+                Peak {
+                    min: i16::MIN,
+                    max: i16::MIN
+                },
+                (negative.len() as u64) << 30
+            )
         );
         let pcm: Vec<_> = pcm.into_iter().cycle().take(1_000_003).collect();
         let mut old = Accumulator::default();
@@ -855,8 +861,7 @@ mod tests {
         use std::{hint::black_box, time::Instant};
 
         let frames = 44_100u64 * 180;
-        let pcm: [i16; BLOCK] =
-            std::array::from_fn(|i| (i as u16).wrapping_mul(40503) as i16);
+        let pcm: [i16; BLOCK] = std::array::from_fn(|i| (i as u16).wrapping_mul(40503) as i16);
         for pair in 0..5 {
             let mut results = [None, None];
             let mut elapsed = [0; 2];
