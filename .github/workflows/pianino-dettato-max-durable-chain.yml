@@ -1,0 +1,183 @@
+name: Pianino T18 1800-second durable maximum queue across three bounded runners
+on:
+  push:
+    branches: ['verification/dettato-1800-durable-chain-20261224']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python -B rust/baseline/tools/dettato_long_queue.py self-test
+          python -B rust/baseline/tools/dettato_maximum_runner_chain.py self-test
+  stage-1:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 220
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse exactly the successful tested Portable worker
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51447579748
+          name: windows-piano-proof-51447579748-1
+          path: tested
+      - name: Actual original weights, exact queue attempt 1 and durable boundary
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem tested -Recurse -Filter Pianino_Studio_3.18.7_Rust_Portable.zip -File)
+          if ($files.Count -ne 1) { throw 'Expected unique tested Portable' }
+          python -B rust/baseline/tools/dettato_maximum_runner_chain.py stage 1 $files[0].FullName "$env:RUNNER_TEMP/max-transfer" "$env:RUNNER_TEMP/max-work" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual maximum-duration queue stage incomplete' }
+      - name: Transfer exact synthetic queue only after a successful durable retry
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: max-queue-transfer-1
+          path: ${{ runner.temp }}/max-transfer/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+      - name: Retain bounded stage proof without PCM or model payloads
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: max-queue-evidence-1
+          path: ${{ runner.temp }}/max-transfer/chain/
+          retention-days: 14
+  stage-2:
+    needs: stage-1
+    runs-on: windows-2022
+    timeout-minutes: 220
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse exactly the successful tested Portable worker
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51447579748
+          name: windows-piano-proof-51447579748-1
+          path: tested
+      - name: Restore only the previous verified synthetic queue transfer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: max-queue-transfer-1
+          path: ${{ runner.temp }}/max-transfer
+      - name: Actual original weights, exact queue attempt 2 and durable boundary
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem tested -Recurse -Filter Pianino_Studio_3.18.7_Rust_Portable.zip -File)
+          if ($files.Count -ne 1) { throw 'Expected unique tested Portable' }
+          python -B rust/baseline/tools/dettato_maximum_runner_chain.py stage 2 $files[0].FullName "$env:RUNNER_TEMP/max-transfer" "$env:RUNNER_TEMP/max-work" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual maximum-duration queue stage incomplete' }
+      - name: Transfer exact synthetic queue only after a successful durable retry
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: max-queue-transfer-2
+          path: ${{ runner.temp }}/max-transfer/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+      - name: Retain bounded stage proof without PCM or model payloads
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: max-queue-evidence-2
+          path: ${{ runner.temp }}/max-transfer/chain/
+          retention-days: 14
+  stage-3:
+    needs: stage-2
+    runs-on: windows-2022
+    timeout-minutes: 220
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse exactly the successful tested Portable worker
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51447579748
+          name: windows-piano-proof-51447579748-1
+          path: tested
+      - name: Restore only the previous verified synthetic queue transfer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: max-queue-transfer-2
+          path: ${{ runner.temp }}/max-transfer
+      - name: Actual original weights, exact queue attempt 3 and durable boundary
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem tested -Recurse -Filter Pianino_Studio_3.18.7_Rust_Portable.zip -File)
+          if ($files.Count -ne 1) { throw 'Expected unique tested Portable' }
+          python -B rust/baseline/tools/dettato_maximum_runner_chain.py stage 3 $files[0].FullName "$env:RUNNER_TEMP/max-transfer" "$env:RUNNER_TEMP/max-work" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual maximum-duration queue stage incomplete' }
+      - name: Retain bounded stage proof without PCM or model payloads
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: max-queue-evidence-3
+          path: ${{ runner.temp }}/max-transfer/chain/
+          retention-days: 14
+  readback:
+    needs: stage-3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: max-queue-evidence-3
+          path: chain
+      - name: Reuse independent earlier actual 113-context assembly, not new synthetic expected MIDI
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51380179852
+          name: context-1800s-assembled
+          path: oracle
+      - name: Independently compare all 113 context receipts, histories and actual full MIDI
+        run: python -B rust/baseline/tools/dettato_maximum_runner_chain.py readback chain oracle "$GITHUB_SHA"
