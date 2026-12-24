@@ -386,10 +386,12 @@ struct Entry {
     parent_serial: u32,
 }
 
-// Only the eleven actual, directly owned navigation commands are global.
-// Page-local cards, transports, editor actions and document rows never
-// inherit this authority merely because an automation ID is similar.
+// Explicitly owned, root-level Workspace commands may keep their authority
+// across central-page transitions. Page-local cards, editors and document
+// rows never inherit that authority merely from a similar automation ID.
 pub(crate) const WORKSPACE_RAIL_IDENTITY: &str = "pianino.workspace.rail.v1";
+pub(crate) const WORKSPACE_TRANSPORT_PREFIX: &str = "pianino.workspace.transport.v1:";
+pub(crate) const WORKSPACE_NOTICE_IDENTITY: &str = "pianino.workspace.notice.v1";
 
 fn persistent_rail(node: &Node) -> bool {
     node.identity == WORKSPACE_RAIL_IDENTITY
@@ -410,6 +412,37 @@ fn persistent_rail(node: &Node) -> bool {
                 | "workspace.settings"
                 | "workspace.help"
         )
+}
+
+fn persistent_common(node: &Node) -> bool {
+    if persistent_rail(node) {
+        return true;
+    }
+    if node.parent != "pianino.studio" {
+        return false;
+    }
+    if node.id == "workspace.notifications" {
+        return node.identity == WORKSPACE_NOTICE_IDENTITY
+            && node.role == Role::Button
+            && node.invoke;
+    }
+    if !node
+        .identity
+        .strip_prefix(WORKSPACE_TRANSPORT_PREFIX)
+        .and_then(|value| value.parse::<u64>().ok())
+        .is_some_and(|id| id != 0)
+    {
+        return false;
+    }
+    match node.id.as_str() {
+        "studio.play" | "studio.pause" | "studio.stop" => {
+            node.role == Role::Button && node.invoke
+        }
+        "studio.volume" | "studio.seek" => {
+            node.role == Role::Slider && node.range.is_some() && !node.invoke
+        }
+        _ => false,
+    }
 }
 
 const NO_LINK: usize = usize::MAX;
@@ -479,7 +512,7 @@ impl Published {
                     && self.scene.nodes.get(entry.index).is_some_and(|old| {
                         (node.id == "pianino.studio"
                             || same
-                            || persistent_rail(node) && persistent_rail(old))
+                            || persistent_common(node) && persistent_common(old))
                             && old.identity == node.identity
                             && old.role == node.role
                             && old.provider_mask() == node.provider_mask()
@@ -750,6 +783,57 @@ mod tests {
             ordinary.live_serials().count(),
             retained.live_serials().count()
         );
+    }
+
+    #[test]
+    fn workspace_common_authority_requires_same_player_and_exact_root_command() {
+        let mut first = scene("studio");
+        let owner = format!("{WORKSPACE_TRANSPORT_PREFIX}7");
+        for id in ["studio.play", "studio.pause", "studio.stop", "source.fake"] {
+            let mut node = Node::button(id, id, Bounds::default());
+            node.identity = owner.clone();
+            first.nodes.push(node);
+        }
+        let mut seek = Node::new("studio.seek", "Seek", Role::Slider, Bounds::default());
+        seek.identity = owner.clone();
+        seek.range = Some(Range {
+            value: 0.,
+            min: 0.,
+            max: 10.,
+            step: 1.,
+        });
+        first.nodes.push(seek);
+        let mut notice = Node::button("workspace.notifications", "Notice", Bounds::default());
+        notice.identity = WORKSPACE_NOTICE_IDENTITY.into();
+        first.nodes.push(notice);
+        let mut p = Published::default();
+        assert!(p.publish(first.clone()));
+        let play = p.ticket("studio.play").unwrap();
+        let seek = p.ticket("studio.seek").unwrap();
+        let notice = p.ticket("workspace.notifications").unwrap();
+        let fake = p.ticket("source.fake").unwrap();
+        let mut next = first.clone();
+        next.context = "preview".into();
+        assert!(p.publish(next.clone()));
+        assert_eq!(p.ticket("studio.play"), Some(play.clone()));
+        assert_eq!(p.ticket("studio.seek"), Some(seek.clone()));
+        assert_eq!(p.ticket("workspace.notifications"), Some(notice.clone()));
+        assert!(p.resolve(&fake).is_none());
+        for node in &mut next.nodes {
+            if node.identity == owner {
+                node.identity = format!("{WORKSPACE_TRANSPORT_PREFIX}8");
+            }
+        }
+        next.context = "new player".into();
+        assert!(p.publish(next.clone()));
+        assert!(p.resolve(&play).is_none());
+        assert!(p.resolve(&seek).is_none());
+        assert_eq!(p.ticket("workspace.notifications"), Some(notice.clone()));
+        let second_seek = p.ticket("studio.seek").unwrap();
+        next.nodes.retain(|n| n.id != "studio.seek" && n.id != "workspace.notifications");
+        assert!(p.publish(next));
+        assert!(p.resolve(&second_seek).is_none());
+        assert!(p.resolve(&notice).is_none());
     }
 
     #[test]

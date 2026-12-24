@@ -497,6 +497,11 @@ fn local_transport(app: &App) -> bool {
         && app.player.ordinary_local_transport()
 }
 
+pub(super) fn transport_owner(app: &App) -> Option<u64> {
+    (local_transport(app) && app.player.accessibility_owner() != 0)
+        .then(|| app.player.accessibility_owner())
+}
+
 pub(crate) fn landing_transport(app: &App) -> bool {
     app.workspace_import.is_some() && local_transport(app)
 }

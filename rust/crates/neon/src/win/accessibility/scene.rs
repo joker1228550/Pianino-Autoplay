@@ -303,9 +303,18 @@ impl Builder<'_> {
         }
     }
     fn transport(&mut self) {
+        let identity = if self.layout.sidebar_px() > 0
+            && common_authority(self.app)
+            && let Some(owner) = workspace::transport_owner(self.app)
+        {
+            format!("{}{owner}", crate::accessibility::WORKSPACE_TRANSPORT_PREFIX)
+        } else {
+            String::new()
+        };
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {
                 let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
+                n.identity.clone_from(&identity);
                 n.focusable = true;
                 n.focused = self.app.focus == Some(3);
                 n.range = Some(Range {
@@ -334,6 +343,7 @@ impl Builder<'_> {
                 name,
                 bounds,
             );
+            n.identity.clone_from(&identity);
             n.enabled = enabled;
             n.focused = self.app.focus == Some(index);
             self.add(n, Some(Command::Transport(index)));
@@ -347,6 +357,7 @@ impl Builder<'_> {
             );
             let rate = f64::from(pianino_preview::RATE);
             let end = self.app.duration.saturating_sub(1);
+            n.identity.clone_from(&identity);
             n.range_continuous = true;
             n.range = Some(Range {
                 value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
@@ -1322,6 +1333,13 @@ impl Builder<'_> {
     }
 }
 
+fn common_authority(app: &App) -> bool {
+    // Exact same-binary comparison is exclusively an isolated CI mode.
+    !app.ci
+        || std::env::var_os("PIANINO_WORKSPACE_COMMON_AUTHORITY_REFERENCE")
+            .is_none_or(|v| v != "1")
+}
+
 pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     let layout = app_layout(hwnd, app);
     let mut origin = [0, 0];
@@ -1501,6 +1519,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
                 "Уведомления",
                 b.layout.accessible_notification_bell(false),
             );
+            if common_authority(app) {
+                bell.identity = crate::accessibility::WORKSPACE_NOTICE_IDENTITY.into();
+            }
             bell.help = format!(
                 "Непрочитанных: {}. Открыть историю уведомлений.",
                 app.notifications.unread()

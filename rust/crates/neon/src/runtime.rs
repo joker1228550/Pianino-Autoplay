@@ -239,7 +239,19 @@ impl WaveSource {
     }
 }
 
+#[cfg(windows)]
+static NEXT_TRANSPORT_OWNER: AtomicU64 = AtomicU64::new(1);
+
+#[cfg(windows)]
+fn next_transport_owner() -> Result<u64, String> {
+    NEXT_TRANSPORT_OWNER
+        .fetch_update(AcqRel, Acquire, |id| id.checked_add(1))
+        .map_err(|_| "Исчерпаны идентификаторы проигрывателя".into())
+}
+
 pub struct Player {
+    #[cfg(windows)]
+    accessibility_owner: u64,
     #[cfg(windows)]
     waveform_input: Option<(Arc<Song>, Arc<Bank>)>,
     pub audition_output: Option<Route>,
@@ -281,6 +293,8 @@ impl Player {
         {
             return Err("Размер партии не совпадает с MIDI".into());
         }
+        #[cfg(windows)]
+        let accessibility_owner = next_transport_owner()?;
         let song = Arc::new(song);
         #[cfg(windows)]
         let waveform_input = Some((song.clone(), bank.clone()));
@@ -417,6 +431,8 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            #[cfg(windows)]
+            accessibility_owner,
             #[cfg(windows)]
             waveform_input,
             audition_output: None,
@@ -629,6 +645,11 @@ impl Player {
         }
         self.sound.bank = selection;
         Ok(())
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn accessibility_owner(&self) -> u64 {
+        self.accessibility_owner
     }
 
     #[cfg(windows)]
@@ -1289,6 +1310,8 @@ mod tests {
     /// interleavings deterministic without sleeps or a sound device.
     pub(super) fn fixture() -> Player {
         Player {
+            #[cfg(windows)]
+            accessibility_owner: 0,
             #[cfg(windows)]
             waveform_input: None,
             audition_output: None,

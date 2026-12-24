@@ -373,6 +373,8 @@ class Proof(NativeProof):
         # The persistent rail is one window-owned set of commands, not
         # eleven new COM providers on each central page change.
         rail_ids = {p: studio["workspace."+p]["runtime_id"] for p in PAGES}
+        common_ids = ("studio.play", "studio.pause", "studio.stop", "studio.volume", "studio.seek")
+        transport_ids = {p: studio[p]["runtime_id"] for p in common_ids}
         lifetime_before = {str(k): self.metric(k) for k in range(984, 990)}
         self.invoke("workspace.preview")
         preview = self.snapshot("first native Preview authority", lambda n:
@@ -392,6 +394,16 @@ class Proof(NativeProof):
         for nodes in (preview, help_page, again, returned):
             require(all(nodes["workspace."+p]["runtime_id"] == rail_ids[p] for p in PAGES),
                     "persistent rail was replaced during a central page transition")
+            require(all(nodes[p]["runtime_id"] == transport_ids[p] for p in common_ids),
+                    "same ordinary player lost its common transport identity")
+        require(preview["workspace.notifications"]["runtime_id"] ==
+                help_page["workspace.notifications"]["runtime_id"] ==
+                again["workspace.notifications"]["runtime_id"] and
+                "workspace.notifications" not in returned,
+                "common notification identity was replaced or leaked into an absent route")
+        self.evidence["common_authority"] = dict(
+            same_player_controls=len(common_ids), transitions=4, stable=True,
+            notification_transitions=2, full_T34_accepted=False)
         self.evidence["rail_authority"] = dict(
             persistent_routes=len(rail_ids), transitions=4, stable_native_ids=True,
             card_retired=True, before=lifetime_before,
@@ -886,6 +898,8 @@ class Proof(NativeProof):
         require(self.metric(286) == 1, "wrong library source selected")
         cover = self.snapshot("actual stored cover for the opened song", lambda n:
             n.get("studio.cover", {}).get("help") == "Сохранённая обложка")
+        require(all(cover[p]["runtime_id"] != transport_ids[p] for p in common_ids),
+                "a replacement player inherited stale transport tickets")
         self.cover_pixels(cover, (229, 78, 45), "workspace-actual-cover")
         require(self.metric(1059) == 0, "new source unexpectedly retained a PCM cache")
         no_cache = self.metric(1057)
