@@ -6,7 +6,12 @@ use reflow::Rect;
 impl Layout {
     pub(crate) fn navigation_rect(&self, page: Page) -> Rect {
         let compact = self.w < 180;
-        Rect::new(8, page.y(compact), self.w - 16, if compact { 36 } else { 42 })
+        Rect::new(
+            8,
+            page.y(compact),
+            self.w - 16,
+            if compact { 36 } else { 42 },
+        )
     }
 
     pub(crate) fn navigation_hit(&self, x: i32, y: i32) -> Option<Page> {
@@ -151,7 +156,11 @@ impl Canvas<'_> {
             );
             self.label(
                 (32, y + if compact { 27 } else { 30 }, w - 42),
-                &entry.status, 11, 500, color, 0,
+                &entry.status,
+                11,
+                500,
+                color,
+                0,
             );
         }
         self.label((14, h - 18, w - 28), "NEON WORKSPACE", 10, 600, MUTED, 0);
@@ -164,8 +173,13 @@ mod tests {
     #[test]
     fn wide_layout_keeps_content_and_navigation_disjoint_at_real_dpi() {
         for (width, height) in [
-            (850, 500), (880, 520), (1024, 600), (1280, 720),
-            (1440, 810), (1920, 1080), (2560, 1440),
+            (850, 500),
+            (880, 520),
+            (1024, 600),
+            (1280, 720),
+            (1440, 810),
+            (1920, 1080),
+            (2560, 1440),
         ] {
             for dpi in [96, 120, 144, 192] {
                 let layout = Layout::workspace(width, height, dpi);
@@ -180,7 +194,10 @@ mod tests {
                 for page in Page::ALL {
                     let r = rail.navigation_rect(page);
                     let bounds = rail.accessible_rect(r.x, r.y, r.width, r.height);
-                    assert_eq!(rail.navigation_hit(rail.px(r.x + r.width / 2), rail.px(r.center_y())), Some(page));
+                    assert_eq!(
+                        rail.navigation_hit(rail.px(r.x + r.width / 2), rail.px(r.center_y())),
+                        Some(page)
+                    );
                     assert!(r.bottom() <= rail.h - 28);
                     assert!(
                         bounds.x >= 0.0 && bounds.x + bounds.width <= layout.sidebar_px() as f64

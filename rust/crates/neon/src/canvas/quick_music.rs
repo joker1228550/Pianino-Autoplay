@@ -538,7 +538,14 @@ mod tests {
 
     #[test]
     fn workspace_filters_have_distinct_visible_targets_and_rows() {
-        for (w, h) in [(850, 500), (880, 520), (1024, 600), (1280, 720), (1440, 810), (1920, 1080)] {
+        for (w, h) in [
+            (850, 500),
+            (880, 520),
+            (1024, 600),
+            (1280, 720),
+            (1440, 810),
+            (1920, 1080),
+        ] {
             for dpi in [96, 120, 144, 192, 240] {
                 let l = Layout::workspace(w, h, dpi);
                 let q = Quick::new(&l);
