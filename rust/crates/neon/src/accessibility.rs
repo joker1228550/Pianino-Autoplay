@@ -1340,7 +1340,8 @@ mod tests {
                 let fresh = p.ticket(&t.id);
                 assert_eq!(
                     fresh.as_ref().map(|t| (t.id.as_str(), t.serial)),
-                    p.lookup_node(&t.id).map(|(n, serial)| (n.id.as_str(), serial))
+                    p.lookup_node(&t.id)
+                        .map(|(n, serial)| (n.id.as_str(), serial))
                 );
             }
             s.context.push('x');
