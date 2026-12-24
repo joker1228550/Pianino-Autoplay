@@ -2,7 +2,7 @@
 //! The shell does not open an audio stream, inject game input or invent progress.
 use super::*;
 use crate::accessibility::Bounds;
-use pianino_neon::catalog::sources::SourceId;
+use crate::catalog::SourceId;
 use std::cell::Cell;
 
 thread_local! {
@@ -95,7 +95,7 @@ pub(crate) struct Entry {
 }
 impl Entry {
     pub(crate) fn description(&self) -> String {
-        if self.enabled {
+        if self.enabled || self.selected {
             self.status.clone()
         } else {
             format!("{}. Завершите текущий экран или операцию.", self.status)
@@ -203,8 +203,7 @@ fn can_route(app: &App, page: Page) -> bool {
     if !can_leave {
         return false;
     }
-    !app.book.is_home()
-        || !matches!(page, Page::Preview | Page::Training | Page::Overlay)
+    !app.book.is_home() || !matches!(page, Page::Preview | Page::Training | Page::Overlay)
 }
 
 fn phase(phase: Phase) -> (&'static str, Tone) {
@@ -221,8 +220,12 @@ fn phase(phase: Phase) -> (&'static str, Tone) {
 pub(crate) fn entries(app: &App) -> Vec<Entry> {
     let active = current(app);
     let owner = OWNER.get();
+    let can_leave = base(app) || catalog_idle(app) || settings_idle(app);
+    let home = app.book.is_home();
     let catalog_status = |source| {
-        app.catalog.as_ref().filter(|p| p.query.source == source && p.tab != 0)
+        app.catalog
+            .as_ref()
+            .filter(|p| p.query.source == source && p.tab != 0)
             .map(|p| {
                 if p.error {
                     ("Ошибка".into(), Tone::Error)
@@ -234,93 +237,110 @@ pub(crate) fn entries(app: &App) -> Vec<Entry> {
             })
             .unwrap_or_else(|| ("Поиск композиций".into(), Tone::Neutral))
     };
-    Page::ALL.into_iter().map(|page| {
-        let (status, tone) = match page {
-            Page::Studio => {
-                if app.loading.active() {
-                    ("Открытие…".into(), Tone::Active)
-                } else if app.game.acapella.as_ref().is_some_and(|p| p.live_active()) {
-                    ("Игровой сеанс".into(), Tone::Active)
-                } else if app.book.is_home() {
-                    ("Нет композиции".into(), Tone::Warning)
-                } else {
-                    let (label, tone) = phase(app.state);
-                    (label.into(), tone)
+    Page::ALL
+        .into_iter()
+        .map(|page| {
+            let (status, tone) = match page {
+                Page::Studio => {
+                    if app.loading.active() {
+                        ("Открытие…".into(), Tone::Active)
+                    } else if app.game.acapella.as_ref().is_some_and(|p| p.live_active()) {
+                        ("Игровой сеанс".into(), Tone::Active)
+                    } else if app.book.is_home() {
+                        ("Нет композиции".into(), Tone::Warning)
+                    } else {
+                        let (label, tone) = phase(app.state);
+                        (label.into(), tone)
+                    }
                 }
-            }
-            Page::Music => {
-                if app.music.as_ref().is_some_and(|p| p.error) || app.quick_music.error {
-                    ("Ошибка библиотеки".into(), Tone::Error)
-                } else if app.music.as_ref().is_some_and(|p| p.busy()) || !app.quick_music.can_open() {
-                    ("Обработка…".into(), Tone::Active)
-                } else {
-                    app.music.as_ref().map(|p| p.lib.songs().len()).or_else(|| app.quick_music.total())
-                        .map_or_else(|| ("Недоступна".into(), Tone::Warning), |n| (format!("Композиций: {n}"), Tone::Neutral))
+                Page::Music => {
+                    if app.music.as_ref().is_some_and(|p| p.error) || app.quick_music.error {
+                        ("Ошибка библиотеки".into(), Tone::Error)
+                    } else if app.music.as_ref().is_some_and(|p| p.busy())
+                        || !app.quick_music.can_open()
+                    {
+                        ("Обработка…".into(), Tone::Active)
+                    } else {
+                        app.music
+                            .as_ref()
+                            .map(|p| p.lib.songs().len())
+                            .or_else(|| app.quick_music.total())
+                            .map_or_else(
+                                || ("Недоступна".into(), Tone::Warning),
+                                |n| (format!("Композиций: {n}"), Tone::Neutral),
+                            )
+                    }
                 }
-            }
-            Page::Midi => catalog_status(SourceId::OnlineSequencer),
-            Page::Notes => catalog_status(SourceId::VirtualPiano),
-            Page::Import => {
-                if app.import.as_ref().is_some_and(|p| p.busy()) || app.loading.active() {
-                    ("Обработка…".into(), Tone::Active)
-                } else {
-                    ("Файлы и записи".into(), Tone::Neutral)
+                Page::Midi => catalog_status(SourceId::OnlineSequencer),
+                Page::Notes => catalog_status(SourceId::VirtualPiano),
+                Page::Import => {
+                    if app.import.as_ref().is_some_and(|p| p.busy()) || app.loading.active() {
+                        ("Обработка…".into(), Tone::Active)
+                    } else {
+                        ("Файлы и записи".into(), Tone::Neutral)
+                    }
                 }
-            }
-            Page::Recognition => {
-                if owner != 0 && recognition::busy(owner) {
-                    ("В работе…".into(), Tone::Active)
-                } else if owner != 0 && recognition::opened(owner) {
-                    ("Окно открыто".into(), Tone::Active)
-                } else {
-                    ("Распознавание".into(), Tone::Neutral)
+                Page::Recognition => {
+                    if owner != 0 && recognition::busy(owner) {
+                        ("В работе…".into(), Tone::Active)
+                    } else if owner != 0 && recognition::opened(owner) {
+                        ("Окно открыто".into(), Tone::Active)
+                    } else {
+                        ("Распознавание".into(), Tone::Neutral)
+                    }
                 }
-            }
-            Page::Preview => {
-                if app.sound.open {
-                    let (label, tone) = phase(app.sound.phase);
-                    (label.into(), tone)
-                } else if app.midi.step != 0 {
-                    ("MIDI-вход".into(), Tone::Active)
-                } else {
-                    ("Звук и клавиши".into(), Tone::Neutral)
+                Page::Preview => {
+                    if app.sound.open {
+                        let (label, tone) = phase(app.sound.phase);
+                        (label.into(), tone)
+                    } else if app.midi.step != 0 {
+                        ("MIDI-вход".into(), Tone::Active)
+                    } else {
+                        ("Звук и клавиши".into(), Tone::Neutral)
+                    }
                 }
-            }
-            Page::Training => {
-                if app.calibration.active() {
-                    ("Калибровка".into(), Tone::Active)
-                } else if app.practice.is_some() {
-                    ("Тренировка".into(), Tone::Active)
-                } else {
-                    ("Уроки и проверка".into(), Tone::Neutral)
+                Page::Training => {
+                    if app.calibration.active() {
+                        ("Калибровка".into(), Tone::Active)
+                    } else if app.practice.is_some() {
+                        ("Тренировка".into(), Tone::Active)
+                    } else {
+                        ("Уроки и проверка".into(), Tone::Neutral)
+                    }
                 }
-            }
-            Page::Overlay => {
-                if app.placement.editing() {
-                    ("Редактирование".into(), Tone::Warning)
-                } else if app.placement.visible() {
-                    ("Отображается".into(), Tone::Active)
-                } else {
-                    ("Выключен".into(), Tone::Neutral)
+                Page::Overlay => {
+                    if app.placement.editing() {
+                        ("Редактирование".into(), Tone::Warning)
+                    } else if app.placement.visible() {
+                        ("Отображается".into(), Tone::Active)
+                    } else {
+                        ("Выключен".into(), Tone::Neutral)
+                    }
                 }
-            }
-            Page::Settings => {
-                if app.preferences.as_ref().is_some_and(|p| p.draft != app.keys) {
-                    ("Есть изменения".into(), Tone::Warning)
-                } else {
-                    ("Параметры".into(), Tone::Neutral)
+                Page::Settings => {
+                    if app
+                        .preferences
+                        .as_ref()
+                        .is_some_and(|p| p.draft != app.keys)
+                    {
+                        ("Есть изменения".into(), Tone::Warning)
+                    } else {
+                        ("Параметры".into(), Tone::Neutral)
+                    }
                 }
+                Page::Help => ("Источники и помощь".into(), Tone::Neutral),
+            };
+            Entry {
+                page,
+                status,
+                tone,
+                selected: page == active,
+                enabled: page != active
+                    && can_leave
+                    && (!home || !matches!(page, Page::Preview | Page::Training | Page::Overlay)),
             }
-            Page::Help => ("Источники и помощь".into(), Tone::Neutral),
-        };
-        Entry {
-            page,
-            status,
-            tone,
-            selected: page == active,
-            enabled: can_route(app, page),
-        }
-    }).collect()
+        })
+        .collect()
 }
 
 pub(super) fn sync(hwnd: Handle) {
@@ -347,10 +367,13 @@ pub(super) fn sync(hwnd: Handle) {
 
 pub(crate) fn accessible(layout: &canvas::Layout, app: &App) -> Vec<(Entry, Bounds)> {
     let rail = layout.sidebar_layout();
-    entries(app).into_iter().map(|entry| {
-        let bounds = rail.accessible_rect(8, entry.page.y(), 172, 42);
-        (entry, bounds)
-    }).collect()
+    entries(app)
+        .into_iter()
+        .map(|entry| {
+            let bounds = rail.accessible_rect(8, entry.page.y(), 172, 42);
+            (entry, bounds)
+        })
+        .collect()
 }
 
 pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
@@ -388,11 +411,15 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
 }
 
 fn catalog_page(hwnd: Handle, app: &mut App, page: Page) -> bool {
-    catalog::open_workspace(hwnd, app, match page {
-        Page::Midi => Some(SourceId::OnlineSequencer),
-        Page::Notes => Some(SourceId::VirtualPiano),
-        _ => None,
-    })
+    catalog::open_workspace(
+        hwnd,
+        app,
+        match page {
+            Page::Midi => Some(SourceId::OnlineSequencer),
+            Page::Notes => Some(SourceId::VirtualPiano),
+            _ => None,
+        },
+    )
 }
 
 /// Translate only coordinates belonging to the owner client. Existing hit
@@ -423,7 +450,10 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
             let rail = layout.sidebar_layout();
             let (x, y) = rail.logical_point(local[0], local[1]);
             if (8..180).contains(&x) {
-                if let Some(page) = Page::ALL.into_iter().find(|p| (p.y()..p.y()+42).contains(&y)) {
+                if let Some(page) = Page::ALL
+                    .into_iter()
+                    .find(|p| (p.y()..p.y() + 42).contains(&y))
+                {
                     navigate(hwnd, app, page);
                 }
             }

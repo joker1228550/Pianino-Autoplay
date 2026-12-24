@@ -42,8 +42,8 @@ mod source;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
-mod writing;
 pub(crate) mod workspace;
+mod writing;
 use super::{
     canvas,
     hud::Placement,

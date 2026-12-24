@@ -580,15 +580,12 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     let size = (layout.width, layout.height);
     let palette = pianino_neon::appearance::system::current();
     let mut cache = app.cache.0.borrow_mut();
-    if cache
-        .as_ref()
-        .is_none_or(|s| {
-            s.size != size
-                || s.sidebar_px != layout.sidebar_px
-                || s.palette != palette
-                || s.text_scale != layout.text_scale
-        })
-    {
+    if cache.as_ref().is_none_or(|s| {
+        s.size != size
+            || s.sidebar_px != layout.sidebar_px
+            || s.palette != palette
+            || s.text_scale != layout.text_scale
+    }) {
         *cache = Surface::new(size).and_then(|mut surface| {
             surface.sidebar_px = layout.sidebar_px;
             if layout.sidebar_px > 0 {
@@ -636,8 +633,19 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         let dc = sidebar.dc;
         // SAFETY: both memory DCs and their backing bitmaps are still owned.
         if unsafe {
-            BitBlt(dc, layout.sidebar_px, 0, size.0, size.1, surface.bitmap.context(), 0, 0, 0x00cc0020)
-        } == 0 {
+            BitBlt(
+                dc,
+                layout.sidebar_px,
+                0,
+                size.0,
+                size.1,
+                surface.bitmap.context(),
+                0,
+                0,
+                0x00cc0020,
+            )
+        } == 0
+        {
             *cache = None;
             return;
         }
