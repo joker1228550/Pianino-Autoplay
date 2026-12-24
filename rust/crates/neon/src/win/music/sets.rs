@@ -77,8 +77,8 @@ impl Panel {
             245 => self.view.set.is_some() as isize,
             246 => self.lib.can_undo_exclude() as isize,
             247 => (picker.is_some() && self.error) as isize,
-            248 => self.view.marked.len() as isize,
-            249 => self.view.rows.len() as isize,
+            248 => self.view.marked().len() as isize,
+            249 => self.view.rows().len() as isize,
             _ => -1,
         }
     }
@@ -190,7 +190,7 @@ impl Panel {
                 if op == Rename {
                     target?;
                 }
-                if op == Save && self.view.rows.is_empty() {
+                if op == Save && self.view.rows().is_empty() {
                     return Err("Список пуст. Можно создать пустую подборку.".into());
                 }
                 if picker.editing != Some(op) {

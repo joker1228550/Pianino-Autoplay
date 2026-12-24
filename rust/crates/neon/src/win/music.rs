@@ -249,19 +249,24 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     if p.writer.is_some() || p.name.is_some() || p.card.is_some() {
         return false;
     }
-    let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == id) else {
+    let Some(index) = p
+        .view
+        .rows()
+        .iter()
+        .position(|&i| p.lib.songs()[i].id == id)
+    else {
         return false;
     };
     match operation {
         0 => p.focus_row(index, false, false),
         1 => {
             p.view.follow_cursor();
-            p.view.marked.insert(id);
+            p.view.set_mark(id, true);
             p.view.current = index;
             p.focus = Row(index);
         }
         2 => {
-            p.view.marked.remove(&id);
+            p.view.set_mark(id, false);
         }
         _ => {
             p.view.follow_cursor();
@@ -366,8 +371,8 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         236 => (p.card.is_some() && p.error) as isize,
         190 => 1,
         191 => p.lib.songs().len() as isize,
-        192 => p.view.rows.len() as isize,
-        193 => p.view.marked.len() as isize,
+        192 => p.view.rows().len() as isize,
+        193 => p.view.marked().len() as isize,
         194 => p.view.current as isize,
         195 => p.favorite_count as isize,
         196 => p.lib.can_undo() as isize,
@@ -831,7 +836,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 format!(
                     "{scope} позиция {} из {}.",
                     p.view.current + 1,
-                    p.view.rows.len()
+                    p.view.rows().len()
                 ),
                 false,
             );
@@ -1022,7 +1027,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 .lib
                 .songs()
                 .iter()
-                .any(|s| p.view.marked.contains(&s.id) && !s.favorite);
+                .any(|s| p.view.marked().contains(&s.id) && !s.favorite);
             p.lib.favorite(&ids, yes)?;
             p.rebuild(selected);
         }
@@ -1168,7 +1173,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
         13 => p.focus,
         32 if matches!(p.focus, Row(_)) => Mark(i),
         0x24 => Row(0),
-        0x23 => Row(p.view.rows.len().saturating_sub(1)),
+        0x23 => Row(p.view.rows().len().saturating_sub(1)),
         0x26 => Row(i.saturating_sub(1)),
         0x28 => Row(i + 1),
         0x21 => Row(i.saturating_sub(page)),
@@ -1296,7 +1301,7 @@ pub(super) fn route(
             if let Some(Row(i)) = l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32) {
                 // The first click already selected the same row. Preserve any
                 // digest-change confirmation attached to exactly that row.
-                if p.view.current != i || p.view.marked.len() != 1 {
+                if p.view.current != i || p.view.marked().len() != 1 {
                     p.confirm = None;
                     p.focus_row(i, false, false);
                 }

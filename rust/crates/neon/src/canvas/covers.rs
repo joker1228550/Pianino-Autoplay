@@ -221,7 +221,7 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
     }
     let n = l.music_count();
     let start = p.view.current / n * n;
-    let count = p.view.rows.len().saturating_sub(start).min(n);
+    let count = p.view.rows().len().saturating_sub(start).min(n);
     let first = l.cover_region(0);
     if count == 0
         || r.l != first.l
@@ -258,7 +258,7 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
             song.id,
             i,
             150 + 40 * offset as i32,
-            p.view.marked.contains(&song.id),
+            p.view.marked().contains(&song.id),
         );
     }
     // SAFETY: both DCs are live. BeginPaint clips disjoint tile regions.

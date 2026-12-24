@@ -804,7 +804,7 @@ impl Builder<'_> {
             return;
         }
         let writing = p.accessibility_writing();
-        let selected_digest = crate::collection::digest_ids(p.view.marked.iter().copied());
+        let selected_digest = p.view.selected_digest();
         let visible_digest = p.view.visible_digest(&p.lib);
         for (key, bounds, name) in self.layout.accessible_music(p) {
             let id = music_id(key);
@@ -856,7 +856,7 @@ impl Builder<'_> {
                 key,
                 Open | Name | Favorite | Remove | Details | Insert | Append | Archive | Locate
             ) {
-                n.enabled &= !p.view.marked.is_empty();
+                n.enabled &= !p.view.marked().is_empty();
             }
             if key == Undo || key == Restore {
                 n.enabled &= p.restorable();
@@ -889,13 +889,13 @@ impl Builder<'_> {
             list.enabled = !writing;
             let count = self.layout.music_count();
             let first = p.view.first_row(count);
-            list.scroll = Some(Scroll::new(first, count, p.view.rows.len()));
+            list.scroll = Some(Scroll::new(first, count, p.view.rows().len()));
             self.add(list, Some(Command::MusicScroll));
             // Only the viewport and marked/current rows form the fragment.
             // Retained selected entries can scroll back without changing selection.
-            for (index, &row) in p.view.rows.iter().enumerate() {
+            for (index, &row) in p.view.rows().iter().enumerate() {
                 let song = &p.lib.songs()[row];
-                let selected = p.view.marked.contains(&song.id);
+                let selected = p.view.marked().contains(&song.id);
                 if !(first..first + count).contains(&index) && !selected && index != p.view.current
                 {
                     continue;
@@ -931,8 +931,8 @@ impl Builder<'_> {
         self.status(if p.message.is_empty() {
             format!(
                 "Композиций: {}. Выбрано: {}.",
-                p.view.rows.len(),
-                p.view.marked.len()
+                p.view.rows().len(),
+                p.view.marked().len()
             )
         } else {
             p.message.clone()
