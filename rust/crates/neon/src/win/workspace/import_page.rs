@@ -271,9 +271,7 @@ impl Action {
 pub(crate) fn available(app: &App, action: Action) -> bool {
     app.workspace_import
         .is_some_and(|focus| focus.page() == action.page())
-        && (base(app)
-            || action == action.back()
-                && super::listening_navigation(app))
+        && (base(app) || action == action.back() && super::listening_navigation(app))
         && match action {
             Action::Profile => app.book.is_home(),
             Action::Sound
@@ -461,10 +459,12 @@ fn step_focus(app: &mut App, focus: Action, backwards: bool) {
     let current = app
         .focus
         .map_or(LandingFocus::Card(focus), LandingFocus::Transport);
-    let next = slots.iter().position(|&slot| slot == current).map_or(
-        if backwards { slots.len() - 1 } else { 0 },
-        |at| (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len(),
-    );
+    let next = slots
+        .iter()
+        .position(|&slot| slot == current)
+        .map_or(if backwards { slots.len() - 1 } else { 0 }, |at| {
+            (at + if backwards { slots.len() - 1 } else { 1 }) % slots.len()
+        });
     match slots[next] {
         LandingFocus::Card(card) => {
             app.workspace_import = Some(card);
@@ -582,6 +582,11 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
                 invalidate(hwnd);
                 return true;
             }
+            // Ctrl/Alt/Win combinations not assigned to the transport do not
+            // become an unrelated landing action.
+            if [17, 18, 91, 92].into_iter().any(|key| unsafe { GetKeyState(key) < 0 }) {
+                return true;
+            }
             match wp {
                 27 => {
                     activate(hwnd, app, focus.back());
@@ -618,7 +623,7 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             }
             true
         }
-        0x200..=0x20e => true,
+        0x203..=0x20e => true,
         0x233 => {
             if focus.page() != Page::Import || !base(app) {
                 document::discard_drop(wp);

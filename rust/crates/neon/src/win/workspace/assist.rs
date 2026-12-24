@@ -406,7 +406,7 @@ pub(in crate::win) fn modal_route(
             }
             true
         }
-        0x200..=0x20e => true,
+        0x202..=0x20e => true,
         0x233 => {
             document::discard_drop(wp);
             app.hud_error = Some("Сначала завершите или отмените подготовку Assist.".into());

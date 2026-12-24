@@ -1602,8 +1602,8 @@ impl Canvas<'_> {
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
-            let enabled = !app.workspace_assist.modal()
-                && crate::win::playback::control_enabled(app, index);
+            let enabled =
+                !app.workspace_assist.modal() && crate::win::playback::control_enabled(app, index);
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;
             let words = match index {
