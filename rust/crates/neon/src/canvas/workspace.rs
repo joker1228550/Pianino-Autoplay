@@ -204,7 +204,8 @@ impl Canvas<'_> {
             } else if r.width < 152 {
                 match action {
                     StudioAction::Automatic => "Авто",
-                    StudioAction::Assist => "Полуавто",
+                    StudioAction::Assist => "Assist",
+                    StudioAction::Chords => "Аккорды",
                     StudioAction::Window => "Окно игры",
                     StudioAction::Vocal => "Акапелла",
                     StudioAction::Output => "Выход",

@@ -81,7 +81,7 @@ impl State {
         }
     }
 
-    fn reset(&mut self, hwnd: Handle) {
+    pub(super) fn reset(&mut self, hwnd: Handle) {
         self.cancel(hwnd);
         self.mode = Mode::Notes;
         self.source = None;

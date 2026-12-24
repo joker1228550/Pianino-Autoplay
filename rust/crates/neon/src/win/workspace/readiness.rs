@@ -92,6 +92,15 @@ impl Summary {
         }
     }
 
+    fn chords_label(&self) -> &'static str {
+        match self.mode {
+            None => "Неизвестен",
+            Some(Mode::Chords) if self.saved_profile => "Сохранён",
+            Some(Mode::Chords) => "По умолчанию",
+            Some(_) => "Выбрать",
+        }
+    }
+
     fn description(&self) -> String {
         let mode = self.mode.map_or("неизвестен", Mode::label);
         let mic = self.mic.as_deref().unwrap_or("неизвестен");
@@ -221,6 +230,7 @@ pub(crate) fn secondary(app: &App, action: StudioAction) -> Option<&str> {
         StudioAction::Assist => "Локально",
         StudioAction::Automatic => summary.map_or("Чтение…", |s| s.mode_label(true)),
         StudioAction::Manual => summary.map_or("Чтение…", |s| s.mode_label(false)),
+        StudioAction::Chords => summary.map_or("Чтение…", Summary::chords_label),
         StudioAction::Vocal => summary.map_or("Чтение…", |s| s.vocal),
         StudioAction::VocalFile => summary.map_or("Чтение…", |s| {
             s.filename.as_deref().unwrap_or(s.vocal)
@@ -249,6 +259,7 @@ pub(crate) fn help(app: &App, action: StudioAction) -> String {
         action,
         StudioAction::Automatic
             | StudioAction::Manual
+            | StudioAction::Chords
             | StudioAction::Window
             | StudioAction::Vocal
             | StudioAction::VocalFile
@@ -323,6 +334,9 @@ mod tests {
             access: Access::default(),
         });
         assert_eq!(saved.mode_label(false), "Сохранён");
+        assert_eq!(saved.chords_label(), "Сохранён");
+        assert_eq!(plain.chords_label(), "Выбрать");
+        assert_eq!(damaged.chords_label(), "Неизвестен");
         assert_eq!(saved.vocal, "Не добавлена");
         assert_eq!(saved.output_label(), "Выход задан");
         assert!(!saved.description().contains("endpoint-id"));

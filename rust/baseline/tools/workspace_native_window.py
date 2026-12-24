@@ -20,7 +20,7 @@ from accessibility_receipt import require, tree
 
 PAGES = ("studio", "music", "midi", "notes", "import", "recognition",
          "preview", "training", "overlay", "settings", "help")
-ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "play-game",
+ACTIONS = ("auto", "assist", "window", "vocal", "vocal-file", "manual", "chords", "play-game",
            "output", "voice", "cable-test")
 MODES = ("mode-auto", "mode-manual", "mode-chords")
 
@@ -313,6 +313,9 @@ class Proof(NativeProof):
         self.snapshot("actual keyboard view", lambda n: self.metric(1053) == 1 and
             "включены" in n["studio.keys"]["help"])
         self.capture("workspace-studio-keys.png")
+        self.invoke("studio.source")
+        self.snapshot("Notes returns from keyboard view without opening the editor", lambda n:
+            self.metric(1053) == 0 and self.metric(30) == 0 and n["studio.wave"]["enabled"])
         self.invoke("studio.wave")
         self.snapshot("measured PCM of current player", lambda n:
             self.metric(1053) == 2 and 1 <= self.metric(1054) <= 512 and
@@ -320,8 +323,8 @@ class Proof(NativeProof):
             "PCM" in n["studio.wave.result"]["help"])
         self.capture("workspace-studio-wave.png")
         require(self.metric(286) == 0, "waveform changed selected source")
-        self.invoke("studio.wave")
-        self.snapshot("wave view closes without replacing composition", lambda n:
+        self.invoke("studio.source")
+        self.snapshot("Notes closes wave without replacing composition", lambda n:
             self.metric(1053) == 0 and "studio.wave.result" not in n)
         self.client.call("focus direct Notes", "focus", id="studio.source")
         self.snapshot("focus on direct score toolbar", lambda n:
@@ -560,6 +563,19 @@ class Proof(NativeProof):
         self.wait(lambda: self.game(129) == -1, "close settings")
         self.key(27)
         self.snapshot("studio after modes", lambda n: n.get("workspace.vocal",{}).get("enabled"))
+        self.invoke("workspace.chords")
+        self.snapshot("direct game chord draft is distinct from local Assist", lambda n:
+            "выбран" in n.get("p09.mode-chords", {}).get("name", "") and
+            "выбран" not in n["p09.mode-auto"]["name"] and self.game(139) == 0)
+        require(self.game(141) == 0 and self.game(153) == 0,
+                "chord route armed a game without confirmation")
+        self.capture("workspace-direct-chords.png")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "cancel direct chord draft")
+        self.key(27)
+        self.snapshot("discarded chord draft returns to ordinary default", lambda n:
+            "Автоматически" in n.get("workspace.chords", {}).get("help", "") and
+            n["workspace.assist"]["enabled"] and self.metric(981) == 0)
         self.invoke("workspace.output")
         self.snapshot("direct output inventories existing endpoints without opening audio", lambda n:
             self.game(129) == 0 and self.game(140) == 0 and

@@ -21,6 +21,30 @@ pub struct Envelope {
     pub bins: Vec<Peak>,
 }
 
+impl Envelope {
+    /// Conservative extrema of measured bins overlapping this time column.
+    /// The final (possibly short) bin is positioned by actual frame bounds.
+    /// No finer-grained PCM values are fabricated at zoomed widths.
+    pub fn column(&self, index: usize, columns: usize) -> Option<Peak> {
+        if columns == 0 || index >= columns || self.frames == 0 || self.frames_per_bin == 0 {
+            return None;
+        }
+        let total = u128::from(self.frames);
+        let width = columns as u128;
+        let start = total * index as u128 / width;
+        let end = (total * (index as u128 + 1)).div_ceil(width);
+        let size = u128::from(self.frames_per_bin);
+        let first = usize::try_from(start / size).ok()?;
+        let last = usize::try_from(end.div_ceil(size)).ok()?.min(self.bins.len());
+        let mut peaks = self.bins.get(first..last)?.iter().copied();
+        let initial = peaks.next()?;
+        Some(peaks.fold(initial, |a, b| Peak {
+            min: a.min.min(b.min),
+            max: a.max.max(b.max),
+        }))
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     pub tone: Tone,
@@ -108,6 +132,31 @@ mod tests {
             b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0",
         )
         .unwrap()
+    }
+
+    #[test]
+    fn display_columns_use_frame_boundaries_and_preserve_extrema() {
+        let peaks = vec![
+            Peak { min: -10, max: 11 },
+            Peak { min: -20, max: 21 },
+            Peak { min: -30, max: 31 },
+        ];
+        let report = Envelope {
+            frames: 7,
+            frames_per_bin: 3,
+            bins: peaks.clone(),
+        };
+        let expected = [peaks[0], peaks[0], peaks[0], peaks[1], peaks[1], peaks[1], peaks[2]];
+        for (index, peak) in expected.into_iter().enumerate() {
+            assert_eq!(report.column(index, 7), Some(peak));
+        }
+        assert_eq!(report.column(0, 1), Some(Peak { min: -30, max: 31 }));
+        assert_eq!(report.column(0, 2), Some(Peak { min: -20, max: 21 }));
+        assert_eq!(report.column(1, 2), Some(Peak { min: -30, max: 31 }));
+        assert_eq!(report.column(13, 14), Some(peaks[2]));
+        assert_eq!(report.column(7, 7), None);
+        assert_eq!(report.column(0, 0), None);
+        assert_eq!(Envelope { frames: 0, ..report }.column(0, 1), None);
     }
 
     #[test]

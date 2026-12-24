@@ -93,6 +93,7 @@ pub(crate) enum StudioAction {
     Automatic,
     Assist,
     Manual,
+    Chords,
     Window,
     Vocal,
     VocalFile,
@@ -108,11 +109,12 @@ pub(crate) enum StudioAction {
 }
 impl StudioAction {
     const FOCUS_BASE: usize = 0x6900;
-    pub(crate) const MODE_COUNT: usize = 5;
-    pub(crate) const MAIN: [Self; 10] = [
+    pub(crate) const MODE_COUNT: usize = 6;
+    pub(crate) const MAIN: [Self; 11] = [
         Self::Automatic,
         Self::Assist,
         Self::Manual,
+        Self::Chords,
         Self::Window,
         Self::GamePlay,
         Self::VocalFile,
@@ -147,8 +149,10 @@ impl StudioAction {
     fn focus_actions() -> impl Iterator<Item = Self> {
         Self::MAIN
             .into_iter()
+            .filter(|&action| action != Self::Chords)
             .chain(Self::LEVELS)
             .chain(Self::TRAINING)
+            .chain([Self::Chords])
     }
 
     pub(crate) fn focus(self) -> usize {
@@ -165,8 +169,9 @@ impl StudioAction {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Автоматический",
-            Self::Assist => "Полуавтоматический",
+            Self::Assist => "Assist · локально",
             Self::Manual => "Ручной",
+            Self::Chords => "По аккордам",
             Self::Window => "Выбрать окно игры",
             Self::Vocal => "Акапелла и звук",
             Self::VocalFile => "Добавить или заменить вокал",
@@ -187,6 +192,7 @@ impl StudioAction {
             Self::Automatic => "workspace.auto",
             Self::Assist => "workspace.assist",
             Self::Manual => "workspace.manual",
+            Self::Chords => "workspace.chords",
             Self::Window => "workspace.window",
             Self::Vocal => "workspace.vocal",
             Self::VocalFile => "workspace.vocal-file",
@@ -205,10 +211,11 @@ impl StudioAction {
     pub(crate) fn help(self) -> &'static str {
         match self {
             Self::Automatic => "Настроить автоматическое исполнение, без запуска",
-            Self::Assist => "Выбрать сложность локального полуавтомата Assist",
+            Self::Assist => "Локальный полуавтомат Assist: обучение, без игрового ввода",
             Self::Manual => {
                 "Открыть ручное исполнение; сохранённый режим по аккордам не заменяется"
             }
+            Self::Chords => "Настроить ручную синхронизацию по аккордам в игре, без запуска",
             Self::Window => "Выбрать или сбросить игровое окно без подготовки и запуска",
             Self::Vocal => "Привязка вокала, выход, микрофон, проверка звука",
             Self::VocalFile => {
@@ -291,6 +298,7 @@ pub(super) fn studio_action(hwnd: Handle, app: &mut App, command: StudioAction) 
             let key = match other {
                 StudioAction::Automatic => game::acapella::MODE_AUTO,
                 StudioAction::Manual => game::acapella::MODE_CONTINUOUS,
+                StudioAction::Chords => game::acapella::MODE_CHORDS,
                 StudioAction::GamePlay => game::acapella::SHOW_LIVE,
                 StudioAction::Vocal => game::acapella::ENTRY,
                 StudioAction::VocalFile => game::acapella::ATTACH,

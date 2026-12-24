@@ -75,6 +75,9 @@ impl Action {
             return "Завершите текущую операцию или остановите воспроизведение.";
         }
         match self {
+            Self::Notes if app.workspace_wave.wave() || app.workspace_wave.keys() => {
+                "Вернуться к обычной партитуре без открытия редактора"
+            }
             Self::Notes => "Разбор нот текущей партии",
             Self::Keys if app.workspace_wave.keys() => {
                 "Подписи клавиш включены; нажмите для обычной партитуры"
@@ -153,6 +156,10 @@ pub(in crate::win) fn activate(hwnd: Handle, app: &mut App, action: Action) -> b
     app.focus = None;
     app.hud_error = None;
     let success = match action {
+        Action::Notes if app.workspace_wave.wave() || app.workspace_wave.keys() => {
+            app.workspace_wave.reset(hwnd);
+            true
+        }
         Action::Notes => {
             source::handle(hwnd, app, 0x45);
             app.book.open

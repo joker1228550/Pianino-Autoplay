@@ -1403,22 +1403,23 @@ impl Canvas<'_> {
             self.bar(x, center, w, 1, 0x303750);
             let columns = w.clamp(1, 512) as usize;
             for i in 0..columns {
-                let first = i * report.bins.len() / columns;
-                let end = ((i + 1) * report.bins.len())
-                    .div_ceil(columns)
-                    .min(report.bins.len());
-                let peaks = &report.bins[first..end];
-                if peaks.is_empty() {
+                let Some(peak) = report.column(i, columns) else {
                     continue;
-                }
-                let lo = peaks.iter().map(|p| p.min).min().unwrap_or(0);
-                let hi = peaks.iter().map(|p| p.max).max().unwrap_or(0);
+                };
                 let px = x + i as i32 * w / columns as i32;
-                self.bar(px, yy(hi), 1, (yy(lo) - yy(hi) + 1).max(1), CYAN);
+                let next = x + (i as i32 + 1) * w / columns as i32;
+                self.bar(
+                    px,
+                    yy(peak.max),
+                    (next - px).max(1),
+                    (yy(peak.min) - yy(peak.max) + 1).max(1),
+                    CYAN,
+                );
             }
-            let progress =
-                (app.frame.min(report.frames) * (w - 1).max(0) as u64 / report.frames) as i32;
-            self.bar(x + progress, y, 2, h, WHITE);
+            let progress = (u128::from(app.frame.min(report.frames))
+                * (w - 1).max(0) as u128
+                / u128::from(report.frames)) as i32;
+            self.bar(x + progress, y, (w - progress).clamp(1, 2), h, WHITE);
         } else {
             self.label(
                 (x + 12, y + h / 2, w - 24),

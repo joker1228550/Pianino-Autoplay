@@ -300,6 +300,12 @@ fn broad_manual_entry_preserves_the_saved_manual_variant() {
         workspace_intent(acapella::MODE_AUTO, Mode::Chords),
         acapella::MODE_AUTO
     );
+    for mode in [Mode::Automatic, Mode::Continuous, Mode::Chords] {
+        assert_eq!(
+            workspace_intent(acapella::MODE_CHORDS, mode),
+            acapella::MODE_CHORDS
+        );
+    }
     assert_eq!(
         workspace_intent(acapella::ATTACH, Mode::Chords),
         acapella::ATTACH
@@ -327,6 +333,7 @@ pub(super) fn open_workspace(
         intent,
         acapella::MODE_AUTO
             | acapella::MODE_CONTINUOUS
+            | acapella::MODE_CHORDS
             | acapella::SHOW_LIVE
             | acapella::ENTRY
             | acapella::ATTACH
