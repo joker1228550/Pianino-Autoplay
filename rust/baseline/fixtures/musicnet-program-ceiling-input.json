@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.musicnet-program-ceiling-input.v1",
+  "producer": "afdceb2e41dd92ba9d1f5c2c1d886c8db050545e",
+  "run_id": 51315339111,
+  "artifacts": [
+    {
+      "id": 17657231110,
+      "name": "expanded-1759",
+      "digest": "sha256:c8ab4ca4754fbe660417e9d7922aa77f75cc069706df22afdaf9285b30d9b45d",
+      "bytes": 28963
+    },
+    {
+      "id": 17657391378,
+      "name": "expanded-1819",
+      "digest": "sha256:38af518180a74f9b2c9f53e0158adc4b61651849b03a25572bf36929eea4125f",
+      "bytes": 30655
+    },
+    {
+      "id": 17656382736,
+      "name": "expanded-2106",
+      "digest": "sha256:abe789752ab261dcc8ae6aacfb3a4640f49224bd0c71f6e07499caf735466be6",
+      "bytes": 34138
+    },
+    {
+      "id": 17657143679,
+      "name": "expanded-2191",
+      "digest": "sha256:2a33cc412a1a4a9d64417a9cd171b7a02b1f0f039895984407b4367898c87ecf",
+      "bytes": 24532
+    },
+    {
+      "id": 17657201708,
+      "name": "expanded-2298",
+      "digest": "sha256:aad25b53ba7b8ce558a059b6f0fae59a3c58c17a48409991f920f619ff412426",
+      "bytes": 26446
+    },
+    {
+      "id": 17658800847,
+      "name": "expanded-2303",
+      "digest": "sha256:20f8f158c238c6534d01e41f41f3d6d096cce93757537b6275dac6341aaccddd",
+      "bytes": 27131
+    },
+    {
+      "id": 17657879304,
+      "name": "expanded-2382",
+      "digest": "sha256:143fdb0f33f81c5119533bbc3a6d720734a1e0028929920565800ec0bc49511b",
+      "bytes": 44351
+    },
+    {
+      "id": 17658259931,
+      "name": "expanded-2416",
+      "digest": "sha256:a49ad53e91fd0a94b0f5b308311b5498b56918432d6daf5f7087f76d97316ce7",
+      "bytes": 32816
+    },
+    {
+      "id": 17659260585,
+      "name": "expanded-2556",
+      "digest": "sha256:245e019e0c998b5c676559f1d21bca07156af0d255c528caca9fcee1f1e1c753",
+      "bytes": 30158
+    },
+    {
+      "id": 17659277897,
+      "name": "expanded-2628",
+      "digest": "sha256:a604689ef4143fcb4bea734874fabff029fb702616aeb551eaec715a59a4361b",
+      "bytes": 34785
+    },
+    {
+      "id": 17655432096,
+      "name": "expanded-frozen-cohort",
+      "digest": "sha256:dada9bbec82bec81555ab38261eeb6cc1bb3d2c1afc09c13505a9eb789a8ac4e",
+      "bytes": 7057
+    },
+    {
+      "id": 17657399511,
+      "name": "expanded-summary",
+      "digest": "sha256:31c99e0c182a3ef1c9fdc49c2c0d946a7104f8f985d3b375f565834cc11cd349",
+      "bytes": 26898
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+name: Pianino T18 learned posterior split replay on fixed real development windows
+on:
+  push:
+    branches: ['verification/dettato-posterior-split-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Exact formatting, old and new partition controls
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          echo PN_RUSTFMT_PATCH_BEGIN
+          git -C .. diff --full-index --no-ext-diff --no-color -- '*.rs'
+          echo PN_RUSTFMT_PATCH_END
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-recognition --lib | tee "$RUNNER_TEMP/partition.log"
+          grep -F 'posterior_split_requires_distinct_supported_embeddings_and_complete_assignment ... ok' "$RUNNER_TEMP/partition.log"
+          cargo clippy --frozen -p pianino-recognition --all-targets -- -D warnings
+  measure:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        track: ['1759','1819','2106','2303','2382','2416']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify original producer and exact retained artifacts
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const p=JSON.parse(require('fs').readFileSync('rust/baseline/fixtures/musicnet-program-ceiling-input.json','utf8'));
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:p.run_id})).data;
+            if(run.head_sha!==p.producer||run.conclusion!=='failure'||run.run_attempt!==1)throw Error('Wrong original producer');
+            const actual=await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id:p.run_id,per_page:100});
+            for(const x of p.artifacts){
+              const a=actual.find(v=>v.id===x.id);
+              if(!a||a.expired||a.name!==x.name||a.digest!==x.digest||a.size_in_bytes!==x.bytes)throw Error('Changed retained evidence');
+            }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51315339111
+          pattern: expanded-*
+          path: ${{ runner.temp }}/retained
+      - name: Build exact native original-model host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Pinned WAV-only evaluation dependencies
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: One actual original-weight inference and shared-prediction replay
+        run: |
+          python -B rust/baseline/tools/dettato_posterior_split.py --host rust/target/release/pianino-recognize --artifacts "$RUNNER_TEMP/retained" --track "${{ matrix.track }}" --work "$RUNNER_TEMP/split"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: posterior-split-${{ matrix.track }}
+          path: |
+            ${{ runner.temp }}/split/report.json
+            ${{ runner.temp }}/split/stage/evidence/baseline.mid
+            ${{ runner.temp }}/split/stage/evidence/candidate.mid
+            ${{ runner.temp }}/split/stage/evidence/shared.measurement.json
+          retention-days: 14
+  aggregate:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: posterior-split-*
+          path: ${{ runner.temp }}/results
+      - name: Require all six cases and preserve every refusal
+        run: |
+          python -B - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
+          tracks=("1759","1819","2106","2303","2382","2416")
+          rows=[]
+          for track in tracks:
+              files=list((root/("posterior-split-"+track)).rglob("report.json"))
+              if len(files)!=1: raise ValueError("Missing case "+track)
+              row=json.loads(files[0].read_text(encoding="utf-8"))
+              if row["track"]!=track or row["schema"]!="pianino.dettato.posterior-split-replay.v1" or row["full_T18_accepted"] is not False: raise ValueError("Wrong receipt")
+              rows.append(row)
+          output=dict(cases=len(rows),baseline_exact=sum(r["baseline_exact"] for r in rows),eligible=sum(r["eligible_for_further_validation"] for r in rows),actual_splits=sum(x["accepted"] for r in rows for x in r["split"]),changed=sum(r["metrics"]["changed"] for r in rows),full_T18_accepted=False,production_default_changed=False,results=rows)
+          (root/"summary.json").write_text(json.dumps(output,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          print(json.dumps({k:v for k,v in output.items() if k!="results"},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: posterior-split-summary
+          path: ${{ runner.temp }}/results/summary.json
+          retention-days: 14

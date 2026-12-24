@@ -27,6 +27,11 @@ const MAX_WINDOW: usize = 4096;
 const GLOBAL_CAP: usize = 600;
 const CENTRE_BYTES: usize = 128 * 1024 * 1024;
 
+// Experimental post-absorption split of mixed groups. Reuse learned
+// note posteriors and embeddings; ordinary grouping and learned naming
+// remain unchanged. No source labels, pitch heuristic or forced GM label.
+mod posterior_split;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     tau: f64,
@@ -34,6 +39,7 @@ pub struct Config {
     lam: f64,
     min_notes: usize,
     protect_distinct: bool,
+    split_distinct: bool,
     refine: usize,
     alpha: f64,
     expected_credit: bool,
@@ -50,6 +56,7 @@ impl Default for Config {
             lam: 0.5,
             min_notes: 30,
             protect_distinct: false,
+            split_distinct: false,
             refine: 2,
             alpha: 0.5,
             expected_credit: true,
@@ -759,9 +766,12 @@ pub(super) fn replay_partitions(
     let mut result = std::array::from_fn(|_| Vec::new());
     for (tracks, min_notes) in result.iter_mut().zip(instrument_study::REPLAY_MIN_NOTES) {
         check(stop)?;
+        let split = min_notes == 30
+            && std::env::var("PIANINO_DETTATO_POSTERIOR_SPLIT_REPLAY").as_deref() == Ok("1");
         let variant = Config {
             min_notes,
-            protect_distinct: min_notes == 30,
+            protect_distinct: min_notes == 30 && !split,
+            split_distinct: split,
             ..cfg
         };
         *tracks = decode(model, rows, pred, variant, ratio, stop)?.tracks;
@@ -790,7 +800,7 @@ pub(super) fn source_decisions_with_clock(
     window_seconds: Option<&[f64]>,
     stop: &AtomicBool,
 ) -> Result<Vec<(usize, Vec<usize>)>, String> {
-    if cfg.protect_distinct || cfg.min_notes != 30 {
+    if cfg.protect_distinct || cfg.split_distinct || cfg.min_notes != 30 {
         return Err(INVALID.into());
     }
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
@@ -944,6 +954,11 @@ fn decode_inner(
         groups_with_stages_mode(rows, pred, cfg, global_probe, stop)?
     } else {
         (groups(rows, pred, cfg, stop)?, [0; 4])
+    };
+    let groups = if cfg.split_distinct {
+        posterior_split::apply(groups, pred, cfg, stop)?
+    } else {
+        groups
     };
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];

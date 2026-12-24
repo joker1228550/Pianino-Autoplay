@@ -353,3 +353,55 @@ fn mixed_clock_decoder_validates_durations_and_retains_equal_window_results() {
         assert!(groups_with_stages_clock(&rows, &pred, cfg, false, Some(&invalid), &stop).is_err());
     }
 }
+
+#[test]
+fn posterior_split_requires_distinct_supported_embeddings_and_complete_assignment() {
+    use std::sync::atomic::Ordering;
+
+    let stop = AtomicBool::new(false);
+    let rows: Vec<_> = (0..40)
+        .map(|i| row(i as f32 * 0.3, if i < 23 { 60 } else { 72 }))
+        .collect();
+    let mut pred = song(&rows, &stop);
+    let cfg = Config {
+        split_distinct: true,
+        ..Config::default()
+    };
+    let mixed = || vec![(0..40).collect::<Vec<_>>()];
+    let parts = posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap();
+    assert_eq!(
+        parts,
+        [(0..23).collect::<Vec<_>>(), (23..40).collect::<Vec<_>>()]
+    );
+
+    // Without independent embedding separation, labels alone do not split.
+    let original = pred.embeddings.clone();
+    for embedding in pred.embeddings.chunks_exact_mut(2) {
+        embedding.copy_from_slice(&[1., 0.]);
+    }
+    assert_eq!(
+        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
+        mixed()
+    );
+    pred.embeddings = original;
+    // A row equally compatible with both groups preserves the entire old
+    // partition; a new group is never manufactured from ambiguous notes.
+    let probability = pred.probabilities[0];
+    pred.probabilities[0].fill(0.);
+    pred.probabilities[0][0] = 0.5;
+    pred.probabilities[0][30] = 0.5;
+    pred.embeddings[..2].copy_from_slice(&[0.5f32.sqrt(), 0.5f32.sqrt()]);
+    assert_eq!(
+        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
+        mixed()
+    );
+    pred.probabilities[0] = probability;
+    pred.embeddings[..2].copy_from_slice(&[1., 0.]);
+    assert_eq!(
+        posterior_split::apply(mixed(), &pred, cfg, &stop).unwrap(),
+        parts
+    );
+    assert!(posterior_split::apply(mixed(), &pred, Config::default(), &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(posterior_split::apply(mixed(), &pred, cfg, &stop).is_err());
+}
