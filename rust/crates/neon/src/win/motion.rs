@@ -216,7 +216,11 @@ pub(super) fn rail_pointer(
 ) {
     if in_rail {
         track(hwnd, &mut app.motion, page.map(|p| TRANSPORT + p.index()));
-    } else if app.motion.target.is_some_and(|i| (TRANSPORT..SCORE).contains(&i)) {
+    } else if app
+        .motion
+        .target
+        .is_some_and(|i| (TRANSPORT..SCORE).contains(&i))
+    {
         change(hwnd, &mut app.motion, None);
     }
 }
@@ -337,7 +341,10 @@ mod tests {
                 assert!(slots.insert(LANDING + action as usize));
             }
         }
-        assert_eq!(slots.into_iter().collect::<Vec<_>>(), (0..SLOTS).collect::<Vec<_>>());
+        assert_eq!(
+            slots.into_iter().collect::<Vec<_>>(),
+            (0..SLOTS).collect::<Vec<_>>()
+        );
     }
 
     #[test]

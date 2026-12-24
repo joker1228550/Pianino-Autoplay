@@ -465,7 +465,13 @@ pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
         0x100..=0x109 => true,
         0x200 => {
             let layout = app_layout(hwnd, app);
-            motion::pointer(hwnd, app, &layout, lp as i16 as i32, (lp >> 16) as i16 as i32);
+            motion::pointer(
+                hwnd,
+                app,
+                &layout,
+                lp as i16 as i32,
+                (lp >> 16) as i16 as i32,
+            );
             true
         }
         0x201 => {

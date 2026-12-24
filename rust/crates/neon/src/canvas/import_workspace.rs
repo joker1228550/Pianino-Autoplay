@@ -63,7 +63,12 @@ impl Canvas<'_> {
                 if focused {
                     CYAN
                 } else if enabled {
-                    mix(PURPLE, CYAN, i32::from(app.motion.landing_value(action)), 100)
+                    mix(
+                        PURPLE,
+                        CYAN,
+                        i32::from(app.motion.landing_value(action)),
+                        100,
+                    )
                 } else {
                     PURPLE
                 },

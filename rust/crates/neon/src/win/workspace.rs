@@ -110,7 +110,8 @@ pub(crate) enum StudioAction {
 }
 impl StudioAction {
     const FOCUS_BASE: usize = 0x6900;
-    pub(crate) const HOVER_COUNT: usize = Self::MAIN.len() + Self::LEVELS.len() + Self::TRAINING.len() + 1;
+    pub(crate) const HOVER_COUNT: usize =
+        Self::MAIN.len() + Self::LEVELS.len() + Self::TRAINING.len() + 1;
 
     pub(crate) fn hover_index(self) -> usize {
         self.focus() - Self::FOCUS_BASE

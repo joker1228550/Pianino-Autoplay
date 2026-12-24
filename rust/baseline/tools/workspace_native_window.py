@@ -113,6 +113,9 @@ class Proof(NativeProof):
         invalid.write_bytes(b"not a MIDI file")
         self.extra_environment["PIANINO_DROP_DIR"] = str(drop)
         self.extra_environment["PIANINO_PAUSE_LOCAL_LOAD"] = valid.name
+        vocal_fixture = Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"
+        self.extra_environment["PIANINO_P09_VOCAL"] = str(vocal_fixture)
+        vocal_before = vocal_fixture.read_bytes()
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.launch(work, profile, song=False)
         self.resize(880, 520)
@@ -168,8 +171,31 @@ class Proof(NativeProof):
         require(self.metric(0) == 0 and self.metric(979) == 0 and self.game(141) == -1,
                 "registration started playback or game input")
         self.capture("workspace-registered-current.png")
-        require(valid.read_bytes() == original and invalid.read_bytes() == b"not a MIDI file",
-                "import altered input files")
+        registered_id = self.metric(286)
+        self.invoke("workspace.vocal-file")
+        self.snapshot("registered loose MIDI opens the real MP3 attachment", lambda n:
+            self.game(130) == 1 and self.game(131) > 0 and self.game(140) == 0 and
+            n.get("p09.save-track", {}).get("enabled"))
+        require(self.game(132) == 0, "registration enabled the attached vocal implicitly")
+        self.invoke("p09.enabled")
+        self.wait(lambda: self.game(132) == 1, "explicit enable after registration")
+        self.invoke("p09.save-track")
+        self.wait(lambda: self.game(138) == 0, "saved binding after registration")
+        self.invoke("p09.back")
+        self.wait(lambda: self.game(129) == -1, "close registered MIDI settings")
+        self.key(27)
+        self.snapshot("registered edition reads its saved vocal", lambda n:
+            self.metric(286) == registered_id and
+            "Акапелла: Включена" in n.get("workspace.vocal", {}).get("help", "") and
+            vocal_fixture.name in n.get("workspace.vocal-file", {}).get("help", ""))
+        require(len(list((work / "Music/P09/vocals.v1").glob("*.pnv"))) == 1,
+                "registration did not save exactly one vocal binding")
+        require(self.metric(0) == 0 and self.metric(979) == 0 and self.game(141) != 1
+                and self.game(153) != 1, "vocal setup started playback or game input")
+        self.capture("workspace-registered-vocal.png")
+        require(valid.read_bytes() == original and invalid.read_bytes() == b"not a MIDI file"
+                and vocal_fixture.read_bytes() == vocal_before, "import altered input files")
+        self.extra_environment.pop("PIANINO_P09_VOCAL")
         self.close()
         self.extra_environment.pop("PIANINO_DROP_DIR")
         self.extra_environment.pop("PIANINO_PAUSE_LOCAL_LOAD")

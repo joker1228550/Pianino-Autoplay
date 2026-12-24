@@ -173,7 +173,12 @@ impl Canvas<'_> {
                 0x171d2b
             };
             let fill = if enabled {
-                mix(fill, 0x375f72, i32::from(app.motion.score_value(action)), 100)
+                mix(
+                    fill,
+                    0x375f72,
+                    i32::from(app.motion.score_value(action)),
+                    100,
+                )
             } else {
                 fill
             };
