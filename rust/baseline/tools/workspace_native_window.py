@@ -156,8 +156,47 @@ class Proof(NativeProof):
         self.snapshot("undo restores zero and direct game configuration", lambda n:
             "Без переноса" in n.get("screen.status", {}).get("name", "") and
             n.get("workspace.vocal", {}).get("enabled"))
+        # Redo the real edit and save from the visible first-level Studio.
+        self.invoke("studio.source")
+        self.wait(lambda: self.metric(30) == 1, "direct notes route")
+        self.key(0x59)
+        self.wait(lambda: self.metric(71) == 48 and self.metric(74) == 1, "redo octave")
+        self.key(27)
+        self.snapshot("direct save is available with dirty octave", lambda n:
+            n.get("studio.save", {}).get("enabled") and
+            n.get("workspace.vocal", {}).get("enabled") is False)
+        target = source.with_suffix(".pianino")
+        target.write_bytes(b"occupied project")
+        self.invoke("studio.save")
+        self.snapshot("occupied project refuses direct save", lambda n:
+            n.get("studio.save", {}).get("enabled") and
+            n.get("workspace.vocal", {}).get("enabled") is False)
+        require(target.read_bytes() == b"occupied project", "direct save overwrote another project")
+        target.unlink()
+        self.invoke("studio.save")
+        self.snapshot("direct save retains actual octave and enables game setup", lambda n:
+            target.is_file() and self.metric(71) == 48 and
+            n.get("studio.save", {}).get("enabled") is False and
+            n.get("workspace.vocal", {}).get("enabled"))
+        saved = target.read_bytes()
         require(source.read_bytes() == midi and settings.read_bytes() == b"PNMIMP1\0\0\x02",
                 "octave observation altered source or next-import settings")
+        self.close()
+        original_midi = self.midi
+        self.midi = target
+        try:
+            self.launch(work, profile)
+        finally:
+            self.midi = original_midi
+        self.resize(1440, 810)
+        self.ui.foreground(self.hwnd)
+        self.client.call("bind saved octave", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        self.snapshot("reopen actual saved project without applying defaults twice", lambda n:
+            self.metric(71) == 48 and self.metric(74) == 1 and
+            n.get("studio.save", {}).get("enabled") is False and
+            n.get("workspace.vocal", {}).get("enabled"))
+        require(target.read_bytes() == saved and source.read_bytes() == midi,
+                "reopen modified saved arrangement or source")
         self.close()
         self.extra_environment.pop("PIANINO_DROP_DIR")
         self.extra_environment.pop("PIANINO_MIDI_IMPORT_PROFILE")
@@ -223,6 +262,28 @@ class Proof(NativeProof):
             "Без переноса" in n.get("studio.compact.song.1", {}).get("help", ""))
         require(self.metric(286) == 0, "metadata scan opened a library song")
         self.capture("workspace-studio-1440.png")
+        self.client.call("focus direct Notes", "focus", id="studio.source")
+        self.snapshot("focus on direct score toolbar", lambda n:
+            n.get("studio.source", {}).get("focused"))
+        self.key(9)
+        self.snapshot("Tab moves to direct Tracks", lambda n:
+            n.get("studio.tracks", {}).get("focused"))
+        self.key(13)
+        self.snapshot("Enter opens actual track mixer", lambda n: self.metric(64) == 1)
+        self.capture("workspace-direct-tracks.png")
+        self.key(27)
+        self.key(27)
+        self.snapshot("track cancel returns without modifying source", lambda n:
+            n.get("studio.editor", {}).get("enabled") and self.metric(64) == 0)
+        self.invoke("studio.editor")
+        self.snapshot("direct editor opens real piano roll", lambda n:
+            n.get("roll.surface", {}).get("enabled") and "roll.cancel" in n)
+        self.capture("workspace-direct-editor.png")
+        self.invoke("roll.cancel")
+        self.key(27)
+        self.key(27)
+        self.snapshot("editor cancel returns to same Studio", lambda n:
+            n.get("studio.tracks", {}).get("enabled") and self.metric(286) == 0)
         self.client.call("focus native navigation", "focus", id="workspace.music")
         self.snapshot("real sidebar keyboard focus", lambda n: n["workspace.music"]["focused"])
         self.key(9)

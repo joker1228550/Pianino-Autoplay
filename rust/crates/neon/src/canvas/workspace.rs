@@ -2,8 +2,54 @@
 use super::*;
 use crate::win::workspace::{self, Page, StudioAction, Tone};
 use reflow::Rect;
+use workspace::score;
 
 impl Layout {
+    pub(crate) fn score_bar(&self, app: &App) -> bool {
+        self.modern() && self.h >= 620 && score::visible(app)
+    }
+
+    fn score_top(&self) -> i32 {
+        if self.h < 680 { 149 } else { 170 }
+    }
+
+    fn score_actions(&self) -> [(score::Action, Rect); 8] {
+        let gap = 6;
+        let width = (self.w - 96 - 7 * gap) / 8;
+        std::array::from_fn(|i| {
+            (
+                score::Action::ALL[i],
+                Rect::new(48 + i as i32 * (width + gap), self.score_top() + 9, width, 34),
+            )
+        })
+    }
+
+    // The entire replacement strip owns the pointer, including the gaps.
+    // No old hidden score-header target receives a click.
+    pub(crate) fn score_header_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if !self.score_bar(app) {
+            return false;
+        }
+        let (x, y) = self.logical_point(x, y);
+        Rect::new(32, self.score_top(), self.w - 64, 48).contains(x, y)
+    }
+
+    pub(crate) fn score_action_hit(&self, x: i32, y: i32) -> Option<score::Action> {
+        let (x, y) = self.logical_point(x, y);
+        self.score_actions()
+            .into_iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map(|(action, _)| action)
+    }
+
+    pub(crate) fn accessible_score_actions(
+        &self,
+    ) -> [(score::Action, crate::accessibility::Bounds); 8] {
+        self.score_actions().map(|(action, r)| {
+            (action, self.accessible_rect(r.x, r.y, r.width, r.height))
+        })
+    }
+
     pub(crate) fn navigation_rect(&self, page: Page) -> Rect {
         let compact = self.w < 180;
         Rect::new(
@@ -71,6 +117,32 @@ impl Layout {
 }
 
 impl Canvas<'_> {
+    pub(super) fn workspace_score_actions(&mut self, app: &App) {
+        for (action, r) in self.layout.score_actions() {
+            let enabled = score::enabled(app, action);
+            let fill = if enabled && action == score::Action::Save && app.book.dirty() {
+                0x23554d
+            } else if enabled {
+                0x26334a
+            } else {
+                0x171d2b
+            };
+            self.smooth_role_round(Role::Button, (r.x, r.y, r.width, r.height), 7, fill);
+            self.label(
+                (r.x + 3, r.center_y(), r.width - 6),
+                action.label(),
+                12,
+                700,
+                if enabled { WHITE } else { MUTED },
+                1,
+            );
+            if app.focus == Some(action.focus()) && enabled {
+                let outline = self.rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+                unsafe { DrawFocusRect(self.dc, &outline) };
+            }
+        }
+    }
+
     pub(super) fn workspace_studio_actions(&mut self, app: &App) {
         if !self.layout.studio_strip(app) {
             return;
@@ -358,6 +430,25 @@ mod tests {
         assert_eq!(distance_to_stroke([5., 5.], [2., 5., 8., 5.]), 0.);
         assert_eq!(distance_to_stroke([5., 7.], [2., 5., 8., 5.]), 2.);
     }
+    #[test]
+    fn score_toolbar_is_disjoint_from_modes_at_supported_scales() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720), (1440, 810), (2560, 1440)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let l = Layout::workspace(w, h, dpi);
+                let actions = l.score_actions();
+                for (i, (action, r)) in actions.iter().enumerate() {
+                    assert!(r.width >= 80 && r.right() <= l.w - 32);
+                    assert!(r.bottom() < l.score_top() + 49);
+                    assert_eq!(
+                        l.score_action_hit(l.px(r.x + r.width / 2), l.px(r.center_y())),
+                        Some(*action)
+                    );
+                    assert!(actions[i + 1..].iter().all(|(_, other)| r.right() <= other.x));
+                }
+            }
+        }
+    }
+
     #[test]
     fn wide_layout_keeps_content_and_navigation_disjoint_at_real_dpi() {
         for (width, height) in [

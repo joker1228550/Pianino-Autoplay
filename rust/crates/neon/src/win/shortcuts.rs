@@ -791,7 +791,14 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     }
                 }
                 slots.push(6);
-                if !app.state.busy() && app.practice.is_none() {
+                if client_layout(hwnd).score_bar(app) {
+                    slots.extend(
+                        workspace::score::Action::ALL
+                            .into_iter()
+                            .filter(|&action| workspace::score::enabled(app, action))
+                            .map(workspace::score::Action::focus),
+                    );
+                } else if !app.state.busy() && app.practice.is_none() {
                     slots.extend([7, 8, 9]);
                     if source::available(app) {
                         slots.push(11);
@@ -835,6 +842,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     return Some(0);
                 }
                 if let Some(i) = app.focus {
+                    if let Some(action) = workspace::score::Action::from_focus(i) {
+                        workspace::score::activate(hwnd, app, action);
+                        return Some(0);
+                    }
                     match i {
                         4 => editor(hwnd, app),
                         5 => tool(hwnd, app, sc::FILE),

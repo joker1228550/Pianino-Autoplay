@@ -3,6 +3,7 @@
 use super::*;
 pub(crate) mod assist;
 pub(crate) mod import_page;
+pub(crate) mod score;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;

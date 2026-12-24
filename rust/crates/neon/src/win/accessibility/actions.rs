@@ -379,6 +379,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
         }
+        (Command::WorkspaceScore(action), Operation::Invoke) => {
+            if !workspace::score::activate(hwnd, app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+        }
         (Command::WorkspaceImport(action), Operation::Invoke) => {
             if !workspace::import_page::activate(hwnd, app, *action) {
                 return ffi::NOT_ENABLED;
@@ -698,6 +703,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
         Command::Workspace(_) | Command::WorkspaceStudio(_) => {}
+        Command::WorkspaceScore(action) => {
+            if !workspace::score::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(action.focus());
+        }
         Command::WorkspaceImport(action) => {
             if !workspace::import_page::available(app, *action) {
                 return ffi::NOT_ENABLED;

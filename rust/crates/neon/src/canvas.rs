@@ -1081,107 +1081,111 @@ impl Canvas<'_> {
     fn score(&mut self, app: &App, top: i32, bottom: i32) {
         let w = self.layout.w;
         self.panel(32, top, w - 64, bottom - top, PURPLE);
-        if let Some(t) = &app.practice {
-            let next = t.cue(&app.chart, app.keyboard);
-            let heading = if app.state == Phase::Finished {
-                if let Some(offer) = t.session.offer().filter(|_| t.hints) {
-                    let total = t.session.offer_total().unwrap_or_default();
-                    format!(
-                        "Посмотреть «{}»  ·  {} → {total}",
-                        offer.label(),
-                        t.session.total()
-                    )
-                } else {
-                    format!(
-                        "{} очк.   /   Лучшая серия {}",
-                        t.session.score().points,
-                        t.session.score().best_combo
-                    )
-                }
-            } else if let Some(key) = next.filter(|_| app.state.busy()) {
-                self.cta(249, top + 11, 34, 30, true);
-                self.label((249, top + 26, 34), key, 16, 700, BG, 1);
-                "Следующая клавиша".into()
-            } else {
-                "Партитура".to_owned()
-            };
-            self.label(
-                (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
-                &heading,
-                16,
-                700,
-                WHITE,
-                0,
-            );
-        } else if !app.state.busy() && !app.placement.editing() {
-            self.composition_entry(app, top);
-            self.versions_entry(app);
-            self.music_entry(app);
-        } else {
-            self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
-        }
-        if !app.state.busy()
-            && !app.placement.editing()
-            && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
-        {
-            self.action_label(
-                (w - 547, top + 26, 106),
-                &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
-                CYAN,
-            );
-            if app.practice.is_none() {
-                self.game_entry(app, top);
-            }
-        }
-        let channels = app.chart.channels;
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
-        let mut right = w - 54;
-        let count = channels.iter().filter(|x| **x).count();
-        if let Some(t) = &app.practice {
-            let human = t.session.total();
-            let piano = t.piano;
-            self.round(right - 373, top + 21, 10, 11, 3, CYAN);
-            self.label(
-                (right - 354, top + 26, 157),
-                &format!("Ваша партия · {human}"),
-                14,
-                700,
-                WHITE,
-                0,
-            );
-            self.circle(right - 191, top + 27, 5, PURPLE);
-            self.label(
-                (right - 178, top + 26, 183),
-                &format!("Сопровождение · {piano}"),
-                14,
-                600,
-                MUTED,
-                0,
-            );
-        } else if count <= 1 || (count <= 3 && (app.state.busy() || app.placement.editing())) {
-            for ch in (0..16).rev() {
-                if channels[ch] {
-                    self.circle(right - 93, top + 27, 4, colors[ch % 4]);
-                    self.label(
-                        (right - 80, top + 26, 80),
-                        &format!("Канал {}", ch + 1),
-                        14,
-                        600,
-                        MUTED,
-                        0,
-                    );
-                    right -= 111;
+        if self.layout.score_bar(app) {
+            self.workspace_score_actions(app);
+        } else {
+            if let Some(t) = &app.practice {
+                let next = t.cue(&app.chart, app.keyboard);
+                let heading = if app.state == Phase::Finished {
+                    if let Some(offer) = t.session.offer().filter(|_| t.hints) {
+                        let total = t.session.offer_total().unwrap_or_default();
+                        format!(
+                            "Посмотреть «{}»  ·  {} → {total}",
+                            offer.label(),
+                            t.session.total()
+                        )
+                    } else {
+                        format!(
+                            "{} очк.   /   Лучшая серия {}",
+                            t.session.score().points,
+                            t.session.score().best_combo
+                        )
+                    }
+                } else if let Some(key) = next.filter(|_| app.state.busy()) {
+                    self.cta(249, top + 11, 34, 30, true);
+                    self.label((249, top + 26, 34), key, 16, 700, BG, 1);
+                    "Следующая клавиша".into()
+                } else {
+                    "Партитура".to_owned()
+                };
+                self.label(
+                    (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
+                    &heading,
+                    16,
+                    700,
+                    WHITE,
+                    0,
+                );
+            } else if !app.state.busy() && !app.placement.editing() {
+                self.composition_entry(app, top);
+                self.versions_entry(app);
+                self.music_entry(app);
+            } else {
+                self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+            }
+            if !app.state.busy()
+                && !app.placement.editing()
+                && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+            {
+                self.action_label(
+                    (w - 547, top + 26, 106),
+                    &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
+                    CYAN,
+                );
+                if app.practice.is_none() {
+                    self.game_entry(app, top);
                 }
             }
-        } else {
-            self.label(
-                (right - 118, top + 26, 118),
-                &format!("Каналы MIDI · {count}"),
-                14,
-                600,
-                MUTED,
-                2,
-            );
+            let channels = app.chart.channels;
+            let mut right = w - 54;
+            let count = channels.iter().filter(|x| **x).count();
+            if let Some(t) = &app.practice {
+                let human = t.session.total();
+                let piano = t.piano;
+                self.round(right - 373, top + 21, 10, 11, 3, CYAN);
+                self.label(
+                    (right - 354, top + 26, 157),
+                    &format!("Ваша партия · {human}"),
+                    14,
+                    700,
+                    WHITE,
+                    0,
+                );
+                self.circle(right - 191, top + 27, 5, PURPLE);
+                self.label(
+                    (right - 178, top + 26, 183),
+                    &format!("Сопровождение · {piano}"),
+                    14,
+                    600,
+                    MUTED,
+                    0,
+                );
+            } else if count <= 1 || (count <= 3 && (app.state.busy() || app.placement.editing())) {
+                for ch in (0..16).rev() {
+                    if channels[ch] {
+                        self.circle(right - 93, top + 27, 4, colors[ch % 4]);
+                        self.label(
+                            (right - 80, top + 26, 80),
+                            &format!("Канал {}", ch + 1),
+                            14,
+                            600,
+                            MUTED,
+                            0,
+                        );
+                        right -= 111;
+                    }
+                }
+            } else {
+                self.label(
+                    (right - 118, top + 26, 118),
+                    &format!("Каналы MIDI · {count}"),
+                    14,
+                    600,
+                    MUTED,
+                    2,
+                );
+            }
         }
         let roll = Roll::new(self.layout, app);
         let Roll {

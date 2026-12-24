@@ -1322,6 +1322,18 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && app.scrub_frame.is_none()
         && !app.quick_music.more
         && app.quick_music.edit_kind().is_none()
+        && layout.score_header_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+    {
+        if let Some(command) = layout.score_action_hit(lp as i16 as i32, (lp >> 16) as i16 as i32) {
+            workspace::score::activate(hwnd, app, command);
+        }
+        return Some(0);
+    }
+    if msg == 0x201
+        && app.pressed.is_none()
+        && app.scrub_frame.is_none()
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none()
         && let Some(command) =
             layout.studio_action_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
     {

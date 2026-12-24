@@ -21,6 +21,7 @@ mod text_scale_scene;
 pub(super) enum Command {
     Workspace(crate::win::workspace::Page),
     WorkspaceStudio(crate::win::workspace::StudioAction),
+    WorkspaceScore(crate::win::workspace::score::Action),
     WorkspaceImport(crate::win::workspace::import_page::Action),
     Home(usize),
     Transport(usize),
@@ -263,13 +264,21 @@ impl Builder<'_> {
             let mut n = Node::button(action.id(), action.label(), bounds);
             n.enabled = crate::win::workspace::studio_action_enabled(self.app, action);
             n.help = if !n.enabled && self.app.book.dirty() {
-                "Сохраните текущую аранжировку через «Ноты». Игровые настройки не запускаются для несохранённой партии.".into()
+                "Сохраните текущую аранжировку кнопкой «Сохранить» или через «Ноты» перед игровой настройкой.".into()
             } else {
                 action.help().into()
             };
             self.add(n, Some(Command::WorkspaceStudio(action)));
         }
-        if self.app.practice.is_none() && self.app.manual.is_none() {
+        if self.layout.score_bar(self.app) {
+            for (action, bounds) in self.layout.accessible_score_actions() {
+                let mut node = Node::button(action.id(), action.label(), bounds);
+                node.enabled = workspace::score::enabled(self.app, action);
+                node.help = action.help(self.app).into();
+                node.focused = self.app.focus == Some(action.focus());
+                self.add(node, Some(Command::WorkspaceScore(action)));
+            }
+        } else if self.app.practice.is_none() && self.app.manual.is_none() {
             for (key, bounds, name) in self.layout.accessible_entries(self.app) {
                 let id = [
                     "studio.music",
@@ -283,7 +292,7 @@ impl Builder<'_> {
                 self.add(n, Some(Command::Entry(key)));
             }
         }
-        if game::entry_available(self.app) {
+        if !self.layout.score_bar(self.app) && game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",
                 "Адаптация Majestic",
