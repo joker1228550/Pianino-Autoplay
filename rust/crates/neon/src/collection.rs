@@ -190,6 +190,28 @@ impl SearchIndex {
     }
 }
 
+// Exact semantic authority used by UIA for destructive batch commands.
+// Preserve the old concatenated little-endian byte hash without allocating
+// an ID vector and a second byte vector on every semantic publication.
+#[cfg(any(windows, test))]
+pub(crate) fn digest_ids(ids: impl IntoIterator<Item = Id>) -> [u8; 32] {
+    use pianino_midi::project_file::Sha256;
+
+    let mut hash = Sha256::new();
+    let mut block = [0u8; 64];
+    let mut used = 0;
+    for id in ids {
+        block[used..used + 8].copy_from_slice(&id.to_le_bytes());
+        used += 8;
+        if used == block.len() {
+            hash.update(&block).expect("bounded library IDs");
+            used = 0;
+        }
+    }
+    hash.update(&block[..used]).expect("bounded library IDs");
+    hash.finish()
+}
+
 #[derive(Default)]
 pub struct View {
     pub query: String,
@@ -262,6 +284,11 @@ impl View {
     pub fn visible_ids(&self, lib: &Library) -> Vec<Id> {
         self.rows.iter().map(|&i| lib.songs()[i].id).collect()
     }
+    #[cfg(any(windows, test))]
+    pub(crate) fn visible_digest(&self, lib: &Library) -> [u8; 32] {
+        digest_ids(self.rows.iter().map(|&i| lib.songs()[i].id))
+    }
+
     pub fn reorder(&mut self, lib: &mut Library, down: bool) -> Result<(), String> {
         if self.alphabetical || self.favorites || self.unchecked || !self.query.is_empty() {
             return Err(
@@ -357,3 +384,24 @@ impl View {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod semantic_digest_tests {
+    use super::*;
+    use pianino_midi::project_file::sha256;
+
+    #[test]
+    fn streamed_semantic_digest_is_exact_at_all_block_boundaries_and_library_limit() {
+        for len in [0, 1, 7, 8, 9, 15, 16, 17, 9999, 10000] {
+            let ids: Vec<Id> = (0..len)
+                .map(|i| u64::MAX.wrapping_sub(i * 65539))
+                .collect();
+            for order in [ids.clone(), ids.into_iter().rev().collect()] {
+                let bytes: Vec<_> = order.iter().flat_map(|id| id.to_le_bytes()).collect();
+                assert_eq!(digest_ids(order), sha256(&bytes));
+            }
+        }
+        assert_ne!(digest_ids([1, 2, 3]), digest_ids([3, 2, 1]));
+    }
+
+}

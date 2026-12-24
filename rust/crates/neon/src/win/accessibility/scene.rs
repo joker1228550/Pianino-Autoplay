@@ -723,20 +723,8 @@ impl Builder<'_> {
             return;
         }
         let writing = p.accessibility_writing();
-        let selected_bytes: Vec<_> = p
-            .view
-            .marked
-            .iter()
-            .flat_map(|id| id.to_le_bytes())
-            .collect();
-        let selected_digest = pianino_midi::project_file::sha256(&selected_bytes);
-        let visible_bytes: Vec<_> = p
-            .view
-            .visible_ids(&p.lib)
-            .into_iter()
-            .flat_map(|id| id.to_le_bytes())
-            .collect();
-        let visible_digest = pianino_midi::project_file::sha256(&visible_bytes);
+        let selected_digest = crate::collection::digest_ids(p.view.marked.iter().copied());
+        let visible_digest = p.view.visible_digest(&p.lib);
         for (key, bounds, name) in self.layout.accessible_music(p) {
             let id = music_id(key);
             let mut n = Node::button(id, name, bounds);
