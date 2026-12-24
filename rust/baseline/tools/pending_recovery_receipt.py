@@ -143,6 +143,28 @@ def no_pin(raw):
     return digest(raw)
 
 
+def retired_music(initial, observed, stage):
+    """The Studio transaction lease is persistent but never contains payload.
+    An ignored late delivery must not create even that lease. Every real
+    checkpoint/cancel transaction must retain its exact empty lease file.
+    No library, queue, temporary candidate or unknown member is exempted.
+    """
+    lease = "studio.pns.lease"
+    empty = dict(bytes=0, sha256=digest(b""))
+    require("studio.pns" not in initial, "pending initial Music contains a session")
+    require(lease not in initial or initial[lease] == empty,
+            "pending initial Studio lease is not empty")
+    expected = dict(initial)
+    if stage != "late-cancel":
+        expected[lease] = empty
+    actual = {key: value for key, value in observed.items() if key != "studio.pns"}
+    require(actual == expected,
+            "retirement changed owned Music: missing=" + repr(sorted(set(expected) - set(actual)))
+            + "; added=" + repr(sorted(set(actual) - set(expected)))
+            + "; changed=" + repr(sorted(key for key in set(actual) & set(expected)
+                                         if actual[key] != expected[key])))
+
+
 def verify(path, exe, worker, commit):
     path = Path(path)
     receipt = path if path.name == "check.json" else path / SUBDIR / "check.json"
@@ -184,8 +206,7 @@ def verify(path, exe, worker, commit):
         require(observed == row.get("files"), "retired Music bytes differ: " + stage)
         kind = "note" if stage == "late-cancel" else stage.removesuffix("-cancel")
         initial_music = root / "packages" / (kind + "-initial") / "Working/PianinoStudio/NeonPreview/Music"
-        require({k: v for k, v in observed.items() if k != "studio.pns"} == inventory(initial_music),
-                "retirement changed the owned library or added a writer")
+        retired_music(inventory(initial_music), observed, stage)
         session = directory / "studio.pns"
         require(type(row.get("present")) is bool and row["present"] == session.exists(),
                 "retired session presence differs: " + stage)
@@ -379,7 +400,27 @@ def self_test():
                 rejected += 1
             else:
                 raise ValueError("pending reader accepted corrupt control")
-    return dict(passed=True, positive=3, negative=rejected, scope="bounded independent decoder controls")
+    empty = dict(bytes=0, sha256=digest(b""))
+    baseline = {"music.pnlib": dict(bytes=1, sha256=digest(b"m")),
+                "music.pnlib.lease": empty}
+    retired_music(baseline, dict(baseline), "late-cancel")
+    committed = dict(baseline, **{"studio.pns.lease": empty})
+    retired_music(baseline, committed, "note-cancel")
+    for observed, stage in (
+            (committed, "late-cancel"),
+            (baseline, "note-cancel"),
+            (dict(committed, **{"studio.pns.lease": dict(bytes=1, sha256=digest(b"x"))}), "note-cancel"),
+            (dict(committed, **{"studio.pns.writing/candidate.pns": empty}), "note-cancel"),
+            (dict(committed, **{"foreign.lease": empty}), "batch-cancel"),
+            (dict(committed, **{"music.pnlib": empty}), "tracks-cancel"),
+            ({key: value for key, value in committed.items() if key != "music.pnlib.lease"}, "note-cancel")):
+        try:
+            retired_music(baseline, observed, stage)
+        except ValueError:
+            rejected += 1
+        else:
+            raise ValueError("pending reader accepted an invalid retired Music inventory")
+    return dict(passed=True, positive=5, negative=rejected, scope="bounded independent decoder controls")
 
 
 def main():
