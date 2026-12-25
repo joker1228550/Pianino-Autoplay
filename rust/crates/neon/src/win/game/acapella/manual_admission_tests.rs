@@ -194,6 +194,29 @@ impl Owner {
         Self(hwnd)
     }
 
+    fn activate_target(&self, controller: &mut Controller) {
+        assert!(controller.child.try_wait().unwrap().is_none());
+        assert!(controller.identity(controller.hwnd) && controller.identity(controller.other));
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground == self.0 {
+            let mut pid = 0;
+            assert_ne!(unsafe { GetWindowThreadProcessId(self.0, &mut pid) }, 0);
+            assert_eq!(pid, std::process::id());
+            // The new normal-Panel owner is a different process from the
+            // target. Transfer foreground permission only from this actual
+            // foreground owner to its still-live, retained child. The old
+            // controller already grants the reverse permission on ACTIVATE.
+            assert_ne!(
+                unsafe { AllowSetForegroundWindow(controller.child.id()) },
+                0
+            );
+        } else {
+            assert!([controller.hwnd, controller.other].contains(&foreground));
+            assert!(controller.identity(foreground));
+        }
+        controller.activate(0);
+    }
+
     fn confirm(&self, panel: &mut Panel, choice: usize, root: &Path, index: usize) {
         assert!(matches!(choice, 6 | 7));
         assert!(!panel.busy());
@@ -368,10 +391,10 @@ fn row(log: &mut File, stage: &str, panel: &Panel, controller: &Controller) {
     eprintln!("PN_MANUAL_PANEL_STAGE {stage}");
 }
 
-fn arm(owner: &Owner, controller: &Controller, panel: &mut Panel, root: &Path, index: usize) {
-    controller.activate(0);
+fn arm(owner: &Owner, controller: &mut Controller, panel: &mut Panel, root: &Path, index: usize) {
+    owner.activate_target(controller);
     owner.confirm(panel, 6, root, index);
-    controller.activate(0);
+    owner.activate_target(controller);
     until(panel, |panel| phase(panel, manual::Phase::AwaitingStart));
     assert_eq!(
         panel.manual_status.as_ref().unwrap().progress.unwrap().hits,
@@ -467,12 +490,12 @@ fn native_manual_panel_admission_owned_target() {
     )
     .unwrap();
     row(&mut log, "owned_target_selected", &panel, &controller);
-    controller.activate(0);
+    owner.activate_target(&mut controller);
     owner.confirm(&mut panel, 7, &root, 0);
     row(&mut log, "consent_no_idle", &panel, &controller);
     assert!(panel.manual_status.is_none() && panel.live_controls.is_none());
 
-    arm(&owner, &controller, &mut panel, &root, 1);
+    arm(&owner, &mut controller, &mut panel, &root, 1);
     row(&mut log, "first_armed", &panel, &controller);
     key_phase(
         &mut controller,
@@ -517,7 +540,7 @@ fn native_manual_panel_admission_owned_target() {
     );
     row(&mut log, "hotkey_stop_clean", &panel, &controller);
 
-    arm(&owner, &controller, &mut panel, &root, 2);
+    arm(&owner, &mut controller, &mut panel, &root, 2);
     row(&mut log, "second_armed_fresh", &panel, &controller);
     key_phase(
         &mut controller,
@@ -532,7 +555,7 @@ fn native_manual_panel_admission_owned_target() {
     until(&mut panel, |panel| phase(panel, manual::Phase::Closed));
     row(&mut log, "panel_stop_clean", &panel, &controller);
 
-    arm(&owner, &controller, &mut panel, &root, 3);
+    arm(&owner, &mut controller, &mut panel, &root, 3);
     row(&mut log, "third_armed_fresh", &panel, &controller);
     key_phase(
         &mut controller,
