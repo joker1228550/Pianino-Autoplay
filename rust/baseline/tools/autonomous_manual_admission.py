@@ -148,6 +148,12 @@ def source_guards(root: Path) -> dict:
             "Normal Panel, picker or manual handler path is missing")
     require("manual::Job::start" not in test and "authorized: true" not in test
             and not re.search(r"panel\.target\s*=", test), "Admission fixture bypasses the real handler")
+    observer = test[test.index("fn native_class("):test.index("struct Owner(")]
+    require("EnumThreadWindows" in observer and "SendMessageTimeoutW" in observer
+            and "GetWindowTextW" not in observer
+            and not re.search(r"\bSendMessageW\s*\(", observer)
+            and re.search(r"PostMessageW\(button,\s*0xf5,\s*0,\s*0\)", observer),
+            "Consent observation uses an unbounded read or bypasses the native button")
     return dict(target.source_guards(root), exact_four_proof_paths=changed,
         product_base=BASE, product_base_tree=BASE_TREE,
         original_owned_input_controller_unchanged=True, normal_panel_ci_false=True,
@@ -155,7 +161,9 @@ def source_guards(root: Path) -> dict:
 
 
 def validate_log(code: int, stdout: str, stderr: str) -> None:
-    require(code == 0 and "panicked" not in stderr, "Native normal Panel test failed")
+    require(code == 0 and "panicked" not in stderr
+            and "PN_MANUAL_PANEL_DIALOG_OBSERVER_FAILED" not in stderr,
+            "Native normal Panel test failed")
     require(bool(re.search(r"(?m)^running 1 test\r?$", stdout))
             and bool(re.search(r"(?m)^test " + re.escape(NAME) + r" \.\.\. ok\r?$", stdout))
             and "test result: ok. 1 passed; 0 failed; 0 ignored;" in stdout,
@@ -168,6 +176,10 @@ def validate_log(code: int, stdout: str, stderr: str) -> None:
     for index, choice in enumerate((7, 6, 6, 6)):
         require(stderr.count(f"PN_MANUAL_PANEL_CONSENT {index} {choice}\n") == 1,
                 "Missing native consent boundary")
+        for phase in ("BEFORE", "OBSERVED", "QUEUED", "RETURNED"):
+            suffix = f" {choice}" if phase == "QUEUED" else ""
+            require(stderr.count(f"PN_MANUAL_PANEL_DIALOG_{phase} {index}{suffix}\n") == 1,
+                    "Missing or repeated raw native dialog phase " + phase)
     require(stderr.count("PN_MANUAL_LIVE_CAPTURE " + CAPTURE + "\n") == 1,
             "Actual live Strip pixels were not captured")
 
@@ -299,6 +311,31 @@ def self_check() -> dict:
         controls.append("wrong target in consent text")
     else:
         raise ValueError("Foreign target prompt accepted")
+    stdout = f"running 1 test\ntest {NAME} ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\n"
+    stderr = "".join("PN_MANUAL_PANEL_STAGE " + row[0] + "\n" for row in EXPECTED)
+    stderr += "PN_MANUAL_PANEL_ADMISSION_COMPLETE\nPN_MANUAL_LIVE_CAPTURE " + CAPTURE + "\n"
+    for index, choice in enumerate((7, 6, 6, 6)):
+        stderr += f"PN_MANUAL_PANEL_CONSENT {index} {choice}\n"
+        for phase in ("BEFORE", "OBSERVED", "QUEUED", "RETURNED"):
+            suffix = f" {choice}" if phase == "QUEUED" else ""
+            stderr += f"PN_MANUAL_PANEL_DIALOG_{phase} {index}{suffix}\n"
+    validate_log(0, stdout, stderr)
+    invalid_logs = []
+    for phase in ("BEFORE", "OBSERVED", "QUEUED", "RETURNED"):
+        suffix = " 7" if phase == "QUEUED" else ""
+        invalid_logs.append(("missing raw dialog " + phase,
+            stderr.replace(f"PN_MANUAL_PANEL_DIALOG_{phase} 0{suffix}\n", "", 1)))
+    invalid_logs += [
+        ("wrong native button queued", stderr.replace("DIALOG_QUEUED 1 6", "DIALOG_QUEUED 1 7")),
+        ("observer failure hidden by test result", stderr + "PN_MANUAL_PANEL_DIALOG_OBSERVER_FAILED 1 timeout\n"),
+    ]
+    for label, invalid in invalid_logs:
+        try:
+            validate_log(0, stdout, invalid)
+        except ValueError:
+            controls.append(label)
+        else:
+            raise ValueError("Negative raw dialog control accepted: " + label)
     inherited = target.self_check()
     return dict(validator_self_check=True, negative_controls=controls,
         inherited_owned_target_negative_controls=inherited["negative_controls"],

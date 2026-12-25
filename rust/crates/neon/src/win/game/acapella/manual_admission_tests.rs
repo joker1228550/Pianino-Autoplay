@@ -9,9 +9,21 @@ unsafe extern "system" {
     fn GetWindow(hwnd: Handle, command: u32) -> Handle;
     fn GetParent(hwnd: Handle) -> Handle;
     fn GetClassNameW(hwnd: Handle, text: *mut u16, count: i32) -> i32;
-    fn GetWindowTextW(hwnd: Handle, text: *mut u16, count: i32) -> i32;
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
-    fn SetActiveWindow(hwnd: Handle) -> Handle;
+    fn EnumThreadWindows(
+        thread: u32,
+        callback: extern "system" fn(Handle, isize) -> i32,
+        value: isize,
+    ) -> i32;
+    fn SendMessageTimeoutW(
+        hwnd: Handle,
+        message: u32,
+        wp: usize,
+        lp: isize,
+        flags: u32,
+        timeout: u32,
+        result: *mut usize,
+    ) -> isize;
     fn EnumChildWindows(
         hwnd: Handle,
         callback: extern "system" fn(Handle, isize) -> i32,
@@ -38,112 +50,195 @@ struct Consent {
     prompt: String,
     prompt_matches: bool,
     clicked: usize,
+    index: usize,
+    error: Option<&'static str>,
+    // WM_GETTEXT buffers must remain stable even if a bounded send times out.
+    // The result is retained until the UI thread has left MessageBox and joined
+    // the observer, so an in-flight native read cannot outlive its storage.
+    buffers: Vec<Box<[u16]>>,
 }
 
-thread_local! {
-    static CONSENT: RefCell<Option<Consent>> = const { RefCell::new(None) };
-}
-
-fn native_text(hwnd: Handle, class: bool) -> String {
-    let mut value = [0u16; 4096];
-    let size = unsafe {
-        if class {
-            GetClassNameW(hwnd, value.as_mut_ptr(), value.len() as i32)
-        } else {
-            GetWindowTextW(hwnd, value.as_mut_ptr(), value.len() as i32)
-        }
-    };
+fn native_class(hwnd: Handle) -> String {
+    let mut value = [0u16; 80];
+    let size = unsafe { GetClassNameW(hwnd, value.as_mut_ptr(), value.len() as i32) };
     if size <= 0 || size as usize >= value.len() - 1 {
         return String::new();
     }
     String::from_utf16_lossy(&value[..size as usize])
 }
 
-extern "system" fn collect_prompt(hwnd: Handle, value: isize) -> i32 {
+fn bounded_message(hwnd: Handle, message: u32, wp: usize, lp: isize) -> Option<usize> {
+    let mut value = 0;
+    // BLOCK | ABORTIFHUNG | ERRORONEXIT. No unbounded cross-thread SendMessage.
+    (unsafe { SendMessageTimeoutW(hwnd, message, wp, lp, 0x23, 250, &mut value) } != 0)
+        .then_some(value)
+}
+
+fn bounded_text(request: &mut Consent, hwnd: Handle) -> String {
+    let index = request.buffers.len();
+    let mut value = vec![0u16; 4096].into_boxed_slice();
+    let ptr = value.as_mut_ptr();
+    let size = value.len();
+    request.buffers.push(value);
+    match bounded_message(hwnd, 0xd, size, ptr as isize) {
+        Some(count) if count < size - 1 => {
+            String::from_utf16_lossy(&request.buffers[index][..count])
+        }
+        _ => {
+            request.error = Some("Native consent text read timed out or was truncated");
+            String::new()
+        }
+    }
+}
+
+fn owned_dialog(request: &Consent, hwnd: Handle) -> bool {
     let mut pid = 0;
-    unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
-    if pid == std::process::id() && native_text(hwnd, true) == "Static" {
-        // The borrowed destination lives through this synchronous enumeration.
-        let prompt = unsafe { &mut *(value as *mut String) };
-        prompt.push_str(&native_text(hwnd, false));
-        prompt.push('\n');
+    let tid = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    pid == request.owner_pid
+        && tid == request.owner_tid
+        && tid != 0
+        && unsafe { GetWindow(hwnd, 4) } == request.owner
+        && native_class(hwnd) == "#32770"
+}
+
+fn post_button(request: &Consent, choice: usize) -> bool {
+    if !owned_dialog(request, request.dialog)
+        || unsafe { GetForegroundWindow() } != request.dialog
+        || unsafe { IsWindowVisible(request.dialog) } == 0
+    {
+        return false;
+    }
+    let button = unsafe { GetDlgItem(request.dialog, choice as i32) };
+    let mut pid = 0;
+    let tid = unsafe { GetWindowThreadProcessId(button, &mut pid) };
+    button != 0
+        && unsafe { GetParent(button) } == request.dialog
+        && pid == request.owner_pid
+        && tid == request.owner_tid
+        && native_class(button) == "Button"
+        && unsafe { PostMessageW(button, 0xf5, 0, 0) } != 0
+}
+
+extern "system" fn collect_prompt(hwnd: Handle, value: isize) -> i32 {
+    let request = unsafe { &mut *(value as *mut Consent) };
+    let mut pid = 0;
+    let tid = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    if pid == request.owner_pid && tid == request.owner_tid && native_class(hwnd) == "Static" {
+        let text = bounded_text(request, hwnd);
+        request.prompt.push_str(&text);
+        request.prompt.push('\n');
     }
     1
 }
 
-extern "system" fn owner_proc(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
-    if message == 0x121 && wp == 0 {
-        // WM_ENTERIDLE supplies the actual modal dialog owned by this test
-        // window. Take/drop the RefCell borrow before any native dispatch.
-        let request = CONSENT.with(|slot| slot.borrow_mut().take());
-        if let Some(mut request) = request {
-            if request.dialog == 0 {
-                let dialog = lp as Handle;
-                request.owner_tid =
-                    unsafe { GetWindowThreadProcessId(hwnd, &mut request.owner_pid) };
-                request.dialog_tid =
-                    unsafe { GetWindowThreadProcessId(dialog, &mut request.dialog_pid) };
-                let owned = hwnd == request.owner
-                    && request.owner_pid == std::process::id()
-                    && request.owner_tid != 0
-                    && request.dialog_tid == request.owner_tid
-                    && request.dialog_pid == request.owner_pid
-                    && unsafe { GetWindow(dialog, 4) } == hwnd;
-                if owned && native_text(dialog, true) == "#32770" {
-                    request.dialog = dialog;
-                    request.visible = unsafe { IsWindowVisible(dialog) } != 0;
-                    let default = unsafe { SendMessageW(dialog, 0x400, 0, 0) } as usize;
-                    request.default_id = if default >> 16 == 0x534b {
-                        default & 0xffff
-                    } else {
-                        0
-                    };
-                    request.button = unsafe { GetDlgItem(dialog, request.choice as i32) };
-                    request.identity = native_text(dialog, false) == CAPTION
-                        && request.button != 0
-                        && unsafe { GetParent(request.button) } == dialog
-                        && native_text(request.button, true) == "Button";
-                    unsafe {
-                        EnumChildWindows(
-                            dialog,
-                            collect_prompt,
-                            &mut request.prompt as *mut String as isize,
-                        )
-                    };
-                    request.prompt_matches = request.prompt.contains(&request.target)
-                        && request.prompt.contains("правила сервера разрешают")
-                        && request.prompt.contains("Pianino не отправляет нажатия")
-                        && request
-                            .prompt
-                            .contains("не включает микрофон, MP3 или посадку")
-                        && request
-                            .prompt
-                            .contains("При потере фокуса сеанс остановится")
-                        && request.prompt.contains("Разрешить только этот сеанс?");
-                    // A mismatched own dialog may only receive No. No foreign
-                    // HWND is changed, and no fabricated return value is used.
-                    request.clicked = if request.identity
-                        && request.visible
-                        && request.default_id == 7
-                        && request.prompt_matches
-                    {
-                        request.choice
-                    } else {
-                        7
-                    };
-                    let button = unsafe { GetDlgItem(dialog, request.clicked as i32) };
-                    if button != 0 && unsafe { GetParent(button) } == dialog {
-                        unsafe {
-                            SetActiveWindow(dialog);
-                            SendMessageW(button, 0xf5, 0, 0);
-                        }
-                    }
-                }
-            }
-            CONSENT.with(|slot| *slot.borrow_mut() = Some(request));
-        }
-        return 0;
+extern "system" fn observe_dialog(hwnd: Handle, value: isize) -> i32 {
+    let request = unsafe { &mut *(value as *mut Consent) };
+    if !owned_dialog(request, hwnd)
+        || unsafe { IsWindowVisible(hwnd) } == 0
+        || unsafe { GetForegroundWindow() } != hwnd
+    {
+        return 1;
     }
+    request.dialog = hwnd;
+    request.visible = true;
+    request.dialog_tid = unsafe { GetWindowThreadProcessId(hwnd, &mut request.dialog_pid) };
+    eprintln!("PN_MANUAL_PANEL_DIALOG_OBSERVED {}", request.index);
+    let default = bounded_message(hwnd, 0x400, 0, 0).unwrap_or_else(|| {
+        request.error = Some("Native default-button read timed out");
+        0
+    });
+    request.default_id = if default >> 16 == 0x534b {
+        default & 0xffff
+    } else {
+        0
+    };
+    request.button = unsafe { GetDlgItem(hwnd, request.choice as i32) };
+    request.identity = bounded_text(request, hwnd) == CAPTION
+        && request.button != 0
+        && unsafe { GetParent(request.button) } == hwnd
+        && native_class(request.button) == "Button";
+    unsafe { EnumChildWindows(hwnd, collect_prompt, request as *mut Consent as isize) };
+    request.prompt_matches = request.prompt.contains(&request.target)
+        && request.prompt.contains("правила сервера разрешают")
+        && request.prompt.contains("Pianino не отправляет нажатия")
+        && request
+            .prompt
+            .contains("не включает микрофон, MP3 или посадку")
+        && request
+            .prompt
+            .contains("При потере фокуса сеанс остановится")
+        && request.prompt.contains("Разрешить только этот сеанс?");
+    let choice = if request.error.is_none()
+        && request.identity
+        && request.prompt_matches
+        && request.default_id == 7
+    {
+        request.choice
+    } else {
+        7
+    };
+    if post_button(request, choice) {
+        request.clicked = choice;
+        eprintln!("PN_MANUAL_PANEL_DIALOG_QUEUED {} {choice}", request.index);
+    } else {
+        request.error = Some("Owned active consent button could not receive BM_CLICK");
+    }
+    0
+}
+
+fn observe_consent(mut request: Consent, root: &Path) -> Consent {
+    let start = Instant::now();
+    let deadline = Duration::from_secs(5);
+    while request.dialog == 0 && start.elapsed() < deadline {
+        unsafe {
+            EnumThreadWindows(
+                request.owner_tid,
+                observe_dialog,
+                &mut request as *mut Consent as isize,
+            )
+        };
+        if request.dialog == 0 {
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+    if request.dialog == 0 {
+        request.error = Some("Owned native consent was not observed before the deadline");
+    } else {
+        while owned_dialog(&request, request.dialog) && start.elapsed() < deadline {
+            thread::sleep(Duration::from_millis(5));
+        }
+        if owned_dialog(&request, request.dialog) {
+            request.error = Some("Owned native consent did not close before the deadline");
+            // Failure may cancel only the same currently active owned dialog.
+            let _ = post_button(&request, 7);
+        }
+    }
+    if let Some(error) = request.error {
+        eprintln!(
+            "PN_MANUAL_PANEL_DIALOG_OBSERVER_FAILED {} {error}",
+            request.index
+        );
+        // The child polls only this fixture's already-verified private root.
+        // Do not send input or a close command to a foreign foreground window.
+        let _ = fs::write(root.join("target.stop"), b"owned consent observer failed\n");
+    }
+    let mut evidence = new_file(&root.join(format!("consent-{}-observer.tsv", request.index)));
+    writeln!(
+        evidence,
+        "{}\t{}\t{}\t{}\t{}\t{}",
+        request.index,
+        request.dialog,
+        request.default_id,
+        request.clicked,
+        u8::from(request.prompt_matches),
+        request.error.unwrap_or("none")
+    )
+    .unwrap();
+    evidence.sync_all().unwrap();
+    request
+}
+
+extern "system" fn owner_proc(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
     unsafe { DefWindowProcW(hwnd, message, wp, lp) }
 }
 
@@ -221,22 +316,27 @@ impl Owner {
         assert!(matches!(choice, 6 | 7));
         assert!(!panel.busy());
         assert!(panel.button_enabled(ARM_MANUAL));
-        CONSENT.with(|slot| {
-            assert!(slot.borrow().is_none());
-            *slot.borrow_mut() = Some(Consent {
-                owner: self.0,
-                choice,
-                target: panel.target_label(),
-                ..Consent::default()
-            });
-        });
+        let mut request = Consent {
+            owner: self.0,
+            choice,
+            target: panel.target_label(),
+            index,
+            ..Consent::default()
+        };
+        request.owner_tid = unsafe { GetWindowThreadProcessId(self.0, &mut request.owner_pid) };
+        assert_ne!(request.owner_tid, 0);
+        assert_eq!(request.owner_pid, std::process::id());
         unsafe {
             SetForegroundWindow(self.0);
             SetFocus(self.0);
         }
         assert_eq!(unsafe { GetForegroundWindow() }, self.0);
+        let observer_root = root.to_owned();
+        let observer = thread::spawn(move || observe_consent(request, &observer_root));
+        eprintln!("PN_MANUAL_PANEL_DIALOG_BEFORE {index}");
         assert!(!panel.command(self.0, false, ARM_MANUAL));
-        let result = CONSENT.with(|slot| slot.borrow_mut().take().unwrap());
+        eprintln!("PN_MANUAL_PANEL_DIALOG_RETURNED {index}");
+        let result = observer.join().expect("owned consent observer panicked");
         fs::write(
             root.join(format!("consent-{index}-prompt.txt")),
             &result.prompt,
@@ -260,6 +360,11 @@ impl Owner {
             u8::from(result.prompt_matches)
         )
         .unwrap();
+        assert!(
+            result.error.is_none(),
+            "consent observer failed: {:?}",
+            result.error
+        );
         assert_ne!(result.dialog, 0, "normal consent dialog was not observed");
         assert!(result.visible && result.identity && result.prompt_matches);
         assert_eq!(result.default_id, 7, "consent must default to No");
@@ -272,7 +377,6 @@ impl Owner {
 
 impl Drop for Owner {
     fn drop(&mut self) {
-        CONSENT.with(|slot| slot.borrow_mut().take());
         unsafe { DestroyWindow(self.0) };
     }
 }
