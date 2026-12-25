@@ -30,6 +30,7 @@ pub struct Plan {
     channels: Channels,
     source_port: u8,
     notes: usize,
+    used_channels: u16,
 }
 
 impl Plan {
@@ -41,6 +42,22 @@ impl Plan {
         channels: Channels,
         speed: u8,
     ) -> Result<Self, String> {
+        Self::prepare_if(song, source_port, channels, speed, || true)?
+            .ok_or_else(|| "Подготовка MIDI-выхода отменена".into())
+    }
+
+    /// The worker's generation is checked throughout preflight, even for
+    /// excluded routes. No partial schedule can be opened as a MIDI session.
+    pub fn prepare_if(
+        song: &Song,
+        source_port: u8,
+        channels: Channels,
+        speed: u8,
+        mut allowed: impl FnMut() -> bool,
+    ) -> Result<Option<Self>, String> {
+        if !allowed() {
+            return Ok(None);
+        }
         if !pianino_preview::valid_queue_speed(speed) || source_port > 127 {
             return Err("Неверная скорость или исходный MIDI-порт".into());
         }
@@ -55,6 +72,9 @@ impl Plan {
         let mut notes = 0;
         let mut duration_us = time(song.duration_us)?;
         for (id, note) in song.notes.iter().enumerate() {
+            if id % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             if note.port != source_port || !channels.contains(note.channel) {
                 continue;
             }
@@ -87,10 +107,16 @@ impl Plan {
             });
             notes += 1;
         }
+        if !allowed() {
+            return Ok(None);
+        }
         if notes == 0 {
             return Err("На выбранном порту и каналах нет нот".into());
         }
-        for control in song.controls() {
+        for (i, control) in song.controls().iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             if control.port != source_port || !channels.contains(control.channel) {
                 continue;
             }
@@ -122,28 +148,40 @@ impl Plan {
         if events.len() > MAX_EVENTS {
             return Err("Слишком много событий MIDI-выхода".into());
         }
+        if !allowed() {
+            return Ok(None);
+        }
         events.sort_by_key(|event| (event.at_us, event.order));
-        if events
-            .windows(2)
-            .any(|pair| (pair[0].at_us, pair[0].order) == (pair[1].at_us, pair[1].order))
-        {
-            return Err("Неоднозначный порядок MIDI-событий".into());
+        if !allowed() {
+            return Ok(None);
         }
         if let Some(last) = events.last() {
             duration_us = duration_us.max(last.at_us);
         }
         // Validate the bounded sounding-voice set before any device action.
         let mut state = Voices::default();
-        for event in &events {
-            state.apply(*event)?;
+        let mut previous = None;
+        let mut used_channels = 0u16;
+        for (i, &event) in events.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
+            let order = (event.at_us, event.order);
+            if previous == Some(order) {
+                return Err("Неоднозначный порядок MIDI-событий".into());
+            }
+            previous = Some(order);
+            state.apply(event)?;
+            used_channels |= 1 << event.message.channel();
         }
-        Ok(Self {
+        Ok(allowed().then_some(Self {
             events,
             duration_us,
             channels,
             source_port,
             notes,
-        })
+            used_channels,
+        }))
     }
 
     pub fn duration_us(&self) -> u64 {
@@ -154,6 +192,10 @@ impl Plan {
     }
     pub fn channels(&self) -> Channels {
         self.channels
+    }
+
+    pub fn used_channels(&self) -> u16 {
+        self.used_channels
     }
     pub fn source_port(&self) -> u8 {
         self.source_port

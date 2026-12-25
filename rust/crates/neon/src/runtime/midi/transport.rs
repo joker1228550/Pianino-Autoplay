@@ -145,10 +145,7 @@ pub(super) fn run<S: Sink, C: Clock>(
     clock: &mut C,
     trace: Option<&Trace>,
 ) -> Result<Outcome, String> {
-    let used = plan
-        .events()
-        .iter()
-        .fold(0u16, |mask, event| mask | (1 << event.message.channel()));
+    let used = plan.used_channels();
     let mut cursor = anchor_us;
     let mut next = first;
     let mut running = false;

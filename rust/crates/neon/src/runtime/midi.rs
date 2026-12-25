@@ -66,7 +66,13 @@ pub(super) fn play(
     volume: &AtomicU8,
     simulation: bool,
 ) -> Result<(), String> {
-    let plan = Plan::prepare(song, target.source_port, target.channels, speed)?;
+    let Some(plan) = Plan::prepare_if(song, target.source_port, target.channels, speed, || {
+        gate.is_current(run.id)
+    })?
+    else {
+        run.publish(Phase::Stopped, 0);
+        return Ok(());
+    };
     if simulation {
         let trace = Arc::new(Trace::new(
             target.port.id,
