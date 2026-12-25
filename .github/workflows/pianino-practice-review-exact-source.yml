@@ -1,7 +1,7 @@
 name: Pianino T27 exact original practice take identity
 on:
   push:
-    branches: ['verification/practice-review-exact-source-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint']
+    branches: ['verification/practice-review-exact-source-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final-active-vocal']
   workflow_dispatch:
 permissions:
   contents: read

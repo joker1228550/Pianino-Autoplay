@@ -185,6 +185,15 @@ pub enum State {
     Failed,
 }
 
+/// The caller may abandon a rendered suffix on a newer command.
+/// Superseded carries the consumed frame, after confirmed endpoint cleanup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PumpTick {
+    Idle,
+    Finished,
+    Superseded(u64),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Status {
     pub state: State,
@@ -683,20 +692,60 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     fn pump_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
+        Ok(self.pump_when(allowed, || true)? == PumpTick::Finished)
+    }
+
+    /// During an independently supersedable audition, never submit a
+    /// newly rendered block for an old command. Unlike a terminal Stop,
+    /// a pause/seek replacement needs the exact already consumed cursor.
+    pub fn pump_cancellable_while(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, String> {
+        self.pump_when(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            ready,
+        )
+    }
+
+    fn supersede_pump(&mut self) -> Result<PumpTick, String> {
+        // A partially rendered but unsubmitted packet invalidates the
+        // source cursor. Stop the physical clock first, then reset the
+        // queue. The caller reconstructs at this consumed position.
+        self.pause()?;
+        let position = self.status.position;
+        self.stop()?;
+        Ok(PumpTick::Superseded(position))
+    }
+
+    fn pump_when(
+        &mut self,
+        allowed: impl Fn() -> bool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, String> {
         if self.status.state != State::Playing || !allowed() {
-            return Ok(false);
+            return Ok(PumpTick::Idle);
+        }
+        if !ready() {
+            return self.supersede_pump();
         }
         if let Err(e) = self
             .source
             .check_health()
             .and_then(|()| self.refresh())
-            .and_then(|()| self.feed(&allowed))
+            .and_then(|()| self.feed(&|| allowed() && ready()))
         {
             self.clean_failure();
             return Err(e);
         }
         if !allowed() {
-            return Ok(false);
+            return Ok(PumpTick::Idle);
+        }
+        if !ready() {
+            return self.supersede_pump();
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -713,23 +762,25 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 return Err(error);
             }
             self.status.state = State::Paused;
-            return Ok(false);
+            return Ok(PumpTick::Idle);
         }
         if self.submitted == self.status.duration && self.status.queued == 0 {
             if let Err(e) = self.reset_sink() {
                 self.status.state = State::Failed;
                 return Err(e);
             }
-            // Reset may block in the device driver. A Stop or replacement
-            // observed during it must not turn into a natural completion.
-            // As with cancellation during feed, the owner finishes Stop.
+            // The endpoint has already reset. Do not query the old device
+            // clock after this boundary or report a superseded natural end.
             if !allowed() {
-                return Ok(false);
+                return Ok(PumpTick::Idle);
             }
             self.status.state = State::Finished;
-            return Ok(true);
+            if !ready() {
+                return Ok(PumpTick::Superseded(self.status.position));
+            }
+            return Ok(PumpTick::Finished);
         }
-        Ok(false)
+        Ok(PumpTick::Idle)
     }
 }
 

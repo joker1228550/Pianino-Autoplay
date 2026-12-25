@@ -1,7 +1,7 @@
 name: Pianino T18 Dettato cancellable durable checkpoint codec
 on:
   push:
-    branches: ['verification/dettato-checkpoint-cancellable-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint']
+    branches: ['verification/dettato-checkpoint-cancellable-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final-active-vocal']
   workflow_dispatch:
 permissions:
   contents: read

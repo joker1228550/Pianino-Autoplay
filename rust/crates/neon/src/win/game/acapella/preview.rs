@@ -466,22 +466,33 @@ fn run(
             }
             if output.status().state == State::Finished {
                 c.publish(output.status());
+                if c.has_seek() {
+                    continue;
+                }
                 return Ok(());
             }
             let paused = c.paused.load(Ordering::Acquire);
             if paused {
                 output.pause()?;
+                output.pump()?;
             } else {
                 let Some(ticket) = c.play_ticket() else {
                     continue;
                 };
-                if !output.play_while(|| c.play_ready(ticket))? || !c.play_ready(ticket) {
+                if !output.play_while(|| c.play_ready(ticket))? {
+                    continue;
+                }
+                output.pump_while(|| c.play_ready(ticket))?;
+                if !c.play_ready(ticket) {
+                    c.publish(output.status());
                     continue;
                 }
             }
-            output.pump()?;
             c.publish(output.status());
             if output.status().state == State::Finished {
+                if c.has_seek() {
+                    continue;
+                }
                 return Ok(());
             }
             c.wait(paused);

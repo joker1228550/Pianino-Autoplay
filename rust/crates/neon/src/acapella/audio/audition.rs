@@ -2,7 +2,7 @@
 //! monitor ID, never the cable or a default endpoint. No input backend.
 
 use super::{MonitorRoute, Route, VocalRead};
-use pianino_output::{Engine, Sink, Source, StartGate, State, Status};
+use pianino_output::{Engine, PumpTick, Sink, Source, StartGate, State, Status};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -235,8 +235,11 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         if before.state == State::Finished {
             return Ok(true);
         }
-        if self.engine.is_none() {
-            self.prepare_segment()?;
+        if self.engine.is_none()
+            && let Err(error) = self.prepare_segment()
+        {
+            self.failed = true;
+            return Err(error);
         }
         let engine = self.engine.as_mut().ok_or("Нет локального аудиовыхода.")?;
         let started =
@@ -276,20 +279,35 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     }
 
     pub fn pump(&mut self) -> Result<bool, String> {
+        self.pump_while(|| true)
+    }
+
+    pub fn pump_while(&mut self, ready: impl Fn() -> bool) -> Result<bool, String> {
         self.live()?;
         if let Some(engine) = &mut self.engine {
             let result = (|| {
                 if engine.status().state == State::Paused {
                     engine.check_quiet_health()?;
                 }
-                engine.pump_cancellable(&self.gate, self.generation, &self.cancel)
+                engine.pump_cancellable_while(&self.gate, self.generation, &self.cancel, ready)
             })();
-            if result.is_err() {
-                self.failed = true;
+            match result {
+                Ok(PumpTick::Idle) => Ok(false),
+                Ok(PumpTick::Finished) => Ok(true),
+                Ok(PumpTick::Superseded(position)) => {
+                    self.start += position;
+                    self.engine = None;
+                    self.paused = true;
+                    Ok(false)
+                }
+                Err(error) => {
+                    self.failed = true;
+                    Err(error)
+                }
             }
-            return result;
+        } else {
+            Ok(false)
         }
-        Ok(false)
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
@@ -337,6 +355,7 @@ mod tests {
         fail_reset: bool,
         resets: usize,
         fail_submit: bool,
+        reset_revokes: Option<Rc<std::cell::Cell<bool>>>,
     }
 
     #[derive(Clone, Default)]
@@ -379,6 +398,9 @@ mod tests {
             }
             d.queued = 0;
             d.running = false;
+            if let Some(ready) = d.reset_revokes.take() {
+                ready.set(false);
+            }
             Ok(())
         }
     }
@@ -620,6 +642,125 @@ mod tests {
         assert!(output.seek(600).is_err());
         assert!(output.play().is_err());
         assert_eq!(opens.get(), 2);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn running_pump_revocation_discards_unsubmitted_pcm_and_resumes_consumed_frame() {
+        use std::cell::Cell;
+
+        struct ReaderAfterStart<'a> {
+            ready: &'a Cell<bool>,
+            interrupt: &'a Cell<bool>,
+        }
+        impl VocalRead for ReaderAfterStart<'_> {
+            fn frames(&self) -> u64 {
+                1000
+            }
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                for (i, sample) in dst.iter_mut().enumerate() {
+                    *sample = (start + i as u64 + 1) as i16;
+                }
+                if self.interrupt.replace(false) {
+                    self.ready.set(false);
+                }
+                Ok(dst.len())
+            }
+        }
+
+        let ready = Cell::new(true);
+        let interrupt = Cell::new(false);
+        let sink = TestSink::default();
+        let opens = Cell::new(0);
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let mut output = Audition::new_monitor(
+            ReaderAfterStart {
+                ready: &ready,
+                interrupt: &interrupt,
+            },
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Ok(sink.clone())
+            },
+        )
+        .unwrap();
+        output.seek(200).unwrap();
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted.len(), 128);
+        sink.0.borrow_mut().queued = 64;
+        interrupt.set(true);
+        assert!(!output.pump_while(|| ready.get()).unwrap());
+        assert_eq!(output.status().position, 264);
+        assert_eq!(output.status().state, State::Paused);
+        assert_eq!(sink.0.borrow().submitted.len(), 128);
+        assert!(!sink.0.borrow().running);
+        assert_eq!(sink.0.borrow().queued, 0);
+        ready.set(true);
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted[128], 265);
+        assert_eq!(opens.get(), 2);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn replacement_during_final_reset_never_reports_old_natural_completion() {
+        use std::cell::Cell;
+
+        let ready = Rc::new(Cell::new(true));
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let sink = TestSink::default();
+        let mut output = Audition::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| Ok(sink.clone()),
+        )
+        .unwrap();
+        output.seek(950).unwrap();
+        output.play().unwrap();
+        sink.0.borrow_mut().queued = 0;
+        sink.0.borrow_mut().reset_revokes = Some(ready.clone());
+        assert!(!output.pump_while(|| ready.get()).unwrap());
+        assert_eq!(output.status().position, 1000);
+        assert!(!sink.0.borrow().running);
+        ready.set(true);
+        output.seek(500).unwrap();
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted[50], 501);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn failed_monitor_open_latches_terminal_audition() {
+        use std::cell::Cell;
+
+        let opens = Cell::new(0);
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let mut output = Audition::<Reader, TestSink, _>::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Err("unavailable".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(output.play().unwrap_err(), "unavailable");
+        assert_eq!(output.status().state, State::Failed);
+        assert!(output.play().is_err());
+        assert!(output.seek(100).is_err());
+        assert_eq!(opens.get(), 1);
         output.stop().unwrap();
     }
 }

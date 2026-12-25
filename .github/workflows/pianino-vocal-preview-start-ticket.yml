@@ -1,7 +1,7 @@
 name: Pianino P09 vocal preview command authority and exact cue
 on:
   push:
-    branches: ['verification/vocal-preview-start-ticket-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint']
+    branches: ['verification/vocal-preview-start-ticket-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final-active-vocal']
   workflow_dispatch:
 permissions:
   contents: read
