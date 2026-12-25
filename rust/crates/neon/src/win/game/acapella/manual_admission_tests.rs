@@ -293,11 +293,6 @@ impl Owner {
         assert!(controller.child.try_wait().unwrap().is_none());
         assert!(controller.identity(controller.hwnd) && controller.identity(controller.other));
         let foreground = unsafe { GetForegroundWindow() };
-        if foreground == controller.hwnd {
-            // A redundant queued ACTIVATE could run after confirm opens
-            // its dialog and steal focus back to the already-active child.
-            return;
-        }
         if foreground == self.0 {
             let mut pid = 0;
             assert_ne!(unsafe { GetWindowThreadProcessId(self.0, &mut pid) }, 0);
@@ -314,7 +309,35 @@ impl Owner {
             assert!([controller.hwnd, controller.other].contains(&foreground));
             assert!(controller.identity(foreground));
         }
-        controller.activate(0);
+        // Wait for the pointer-free owned callback to finish, including
+        // its reverse foreground grant. Foreground alone can be observed
+        // before that grant; a queued repeat could also outlive this call.
+        // Without BLOCK, this owner may process synchronous focus messages.
+        let mut acknowledged = 0;
+        assert_ne!(
+            unsafe {
+                SendMessageTimeoutW(
+                    controller.hwnd,
+                    ACTIVATE,
+                    0,
+                    0,
+                    0x22,
+                    250,
+                    &mut acknowledged,
+                )
+            },
+            0,
+            "owned target activation was not acknowledged"
+        );
+        assert_eq!(acknowledged, 0);
+        assert!(controller.child.try_wait().unwrap().is_none());
+        assert!(controller.identity(controller.hwnd) && controller.identity(controller.other));
+        assert_eq!(unsafe { GetForegroundWindow() }, controller.hwnd);
+        eprintln!(
+            "PN_MANUAL_PANEL_TARGET_ACK {} {}",
+            controller.hwnd,
+            controller.child.id()
+        );
     }
 
     fn confirm(&self, panel: &mut Panel, choice: usize, root: &Path, index: usize) {
