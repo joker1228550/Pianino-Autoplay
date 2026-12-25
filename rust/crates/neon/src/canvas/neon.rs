@@ -123,7 +123,7 @@ impl Lights {
     }
 }
 
-use pianino_neon::appearance::raster::rounded_gradient;
+use pianino_neon::appearance::raster::{rounded_gradient, rounded_halo};
 
 impl Canvas<'_> {
     pub(super) fn soft_round(
@@ -251,8 +251,20 @@ impl Canvas<'_> {
             self.round_as(Role::Accent, (x, y, w, h), 2, accent);
             return;
         }
-        let halo = mix(SURFACE, accent, 18, 100);
-        self.soft_round((x - 2, y - 2, w + 4, h + 4), 4, halo, SURFACE);
+        // The dark focus underline on an active cyan CTA is deliberately
+        // a narrow core, not a dark opaque halo that eats the gradient.
+        if accent != BG {
+            let scale = self.layout.scale;
+            rounded_halo(
+                self.bitmap.pixels_mut(),
+                (self.layout.width, self.layout.height),
+                [x, y, x + w, y + h].map(|v| v as f32 * scale),
+                2. * scale,
+                2. * scale,
+                accent,
+                46,
+            );
+        }
         self.soft_round((x, y, w, h), 2, accent, accent);
     }
 
@@ -261,16 +273,16 @@ impl Canvas<'_> {
             self.circle(x, y, r, CYAN);
             return;
         }
-        for i in (1..=3).rev() {
-            let radius = r + i * 2;
-            let halo = mix(SURFACE, accent, (4 - i) * (4 - i), 43);
-            self.soft_round(
-                (x - radius, y - radius, radius * 2, radius * 2),
-                radius,
-                halo,
-                halo,
-            );
-        }
+        let scale = self.layout.scale;
+        rounded_halo(
+            self.bitmap.pixels_mut(),
+            (self.layout.width, self.layout.height),
+            [x - r, y - r, x + r, y + r].map(|v| v as f32 * scale),
+            r as f32 * scale,
+            6. * scale,
+            accent,
+            96,
+        );
         self.soft_round((x - r, y - r, r * 2, r * 2), r, accent, accent);
     }
 
