@@ -1,7 +1,7 @@
 name: Pianino actual update policy Neon dropdown and preference authority
 on:
   push:
-    branches: ['verification/neon-update-dropdown-exact-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-provenance-tile', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer']
+    branches: ['verification/neon-update-dropdown-exact-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-provenance-tile', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review']
   workflow_dispatch:
 permissions:
   contents: read

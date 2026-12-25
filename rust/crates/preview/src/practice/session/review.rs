@@ -165,15 +165,7 @@ impl Session {
             || !self.take.journal.complete()
             || self.source.fixed.is_some()
             || self.events().is_empty()
-            || song.notes.len() != self.source.mapping.len()
-            || song.duration_us != self.source.duration_us
-            || song.tempo_map != self.source.tempo
-            || song.notes.iter().zip(&self.source.mapping).any(|(n, &i)| {
-                let original = self.source.attacks[i];
-                n.pitch != original.pitch
-                    || n.start_us != original.start_us
-                    || n.end_us > original.end_us
-            })
+            || !self.source.matches_song(song)
         {
             return Vec::new();
         }
