@@ -9695,6 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
+    "Read 51739760651 exact Windows active pump and corrected Help 51740368791; merge only passing exact blobs including tested 9b8b80b3 recovered-prefix regression, do not relabel original 820 Help failure as pass. Retained e832 Full/Update/100 lessons 5/5 internal only; exact 820 M0 archive separately passed, T18 synthetic seam exact not held-out. Preserve T34 strict/owner/physical/private/signing blockers.",
     "Read 820ec2b0 full integrated gates, 51735320262 original model recovery, 51735609567 recovered-prefix test child separately, and e8321705 exact M0/Rust. Preserve prior 32f/6a9 independent archive proofs and both format failures. Do not promote without exact integrated verification and physical/owner/T18/T34/private/signing acceptance.",
     "Read exact 6a9fa76c integrated workflows and 32f763a5 full M0; verify fresh exact Portable archive only after M0 passes. MIDI preflight e4e5ab8b is separate until its Windows gate passes; it supersedes the four MIDI blobs, not a disjoint third parent. Do not merge incompatible overlapping MIDI revisions or promote before integrated gates. Physical and owner usability, strict T18/T34, private corpus/signing remain open.",
     "Read exact 51729602341 Windows transport and 51730125552 preflight child; preserve failed formatter and wrong lib-filter results. Compose passing latest MIDI child and T27 a1379096 only after both exact focused gates and no overlapping source changes; keep 32f763a5 full Rust/M0 pending until actual results. 7a0b653b all 9 software workflows and retained independent archive readback passed; keep it exact and separate. No physical T24/T43, owner, T18 quality, T34 strict, private/signing acceptance or release claim.",
@@ -16753,6 +16754,12 @@
         "integrated": "e83217056541d75c9e007845505c24febd9ebcf7",
         "runs": [
           {
+            "id": 51734436049,
+            "name": "Pianino signed models focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
             "id": 51734436072,
             "name": "Pianino exact native Neon tile reuse",
             "status": "completed",
@@ -16801,22 +16808,16 @@
             "conclusion": "success"
           },
           {
-            "id": 51734436049,
-            "name": "Pianino signed models focused",
+            "id": 51734436055,
+            "name": "Pianino 3.18.7 Rust development checks",
             "status": "completed",
             "conclusion": "success"
           },
           {
             "id": 51734436027,
             "name": "Pianino Rust M0 source recovery and Windows render",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 51734436055,
-            "name": "Pianino 3.18.7 Rust development checks",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51734436021,
@@ -16889,9 +16890,8 @@
           "runs": [
             {
               "id": 51735320262,
-              "name": "Pianino T18 original Dettato durable boundary after cancellable codec",
-              "status": "in_progress",
-              "conclusion": null
+              "status": "completed",
+              "conclusion": "success"
             }
           ]
         },
@@ -16935,8 +16935,8 @@
             "runs": [
               {
                 "id": 51736272892,
-                "status": "queued",
-                "conclusion": null
+                "status": "completed",
+                "conclusion": "success"
               }
             ],
             "production_blobs_unchanged": true,
@@ -16983,98 +16983,98 @@
           {
             "id": 51735812860,
             "name": "Pianino P09 vocal preview command authority and exact cue",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 51735812616,
-            "name": "Pianino actual Neon native octave settings proof",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 51735812596,
-            "name": "Pianino actual update policy Neon dropdown and preference authority",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 51735812610,
-            "name": "Pianino 3.18.7 Rust development checks",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 51735812644,
-            "name": "Pianino recognition writer source clock and cancellation",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 51735812664,
-            "name": "Pianino owner first-use native workflow",
-            "status": "queued",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51735812578,
             "name": "Pianino T43 cancellable manual and continuous onset validation",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 51735812594,
-            "name": "Pianino supplementary native menu visual coverage",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 51735812596,
+            "name": "Pianino actual update policy Neon dropdown and preference authority",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51735812602,
             "name": "Pianino exact native Neon tile reuse",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 51735812642,
-            "name": "Pianino signed models focused",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 51735812638,
+            "name": "Pianino external MIDI pause authority and dense release exactness",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 51735812673,
-            "name": "Pianino T21 typed notification identity and progress isolation",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 51735812574,
-            "name": "Pianino T18 Dettato cancellable durable checkpoint codec",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 51735812594,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "completed",
+            "conclusion": "failure"
           },
           {
             "id": 51735812588,
             "name": "Pianino measured Majestic default and native MIDI export",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 51735812667,
-            "name": "Pianino Rust M0 source recovery and Windows render",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 51735812574,
+            "name": "Pianino T18 Dettato cancellable durable checkpoint codec",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812673,
+            "name": "Pianino T21 typed notification identity and progress isolation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812644,
+            "name": "Pianino recognition writer source clock and cancellation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812616,
+            "name": "Pianino actual Neon native octave settings proof",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812610,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51735812650,
             "name": "Pianino exact owned UIA publication and rejected wake",
-            "status": "queued",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812642,
+            "name": "Pianino signed models focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51735812664,
+            "name": "Pianino owner first-use native workflow",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51735812730,
             "name": "Pianino current bundle focused",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51735812591,
@@ -17083,10 +17083,10 @@
             "conclusion": "success"
           },
           {
-            "id": 51735812638,
-            "name": "Pianino external MIDI pause authority and dense release exactness",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 51735812667,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "release_accepted": false
@@ -17096,6 +17096,420 @@
       "full_T34_accepted": false,
       "release_accepted": false,
       "production_registry_unchanged": true
+    },
+    "active_vocal_help_closure_20261225": {
+      "base": "820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee",
+      "base_tree": "bf4308ae32c6983984204ec38d128dde3d24b9f1",
+      "base_runs": [
+        {
+          "id": 51735812860,
+          "name": "Pianino P09 vocal preview command authority and exact cue",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812578,
+          "name": "Pianino T43 cancellable manual and continuous onset validation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812596,
+          "name": "Pianino actual update policy Neon dropdown and preference authority",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812602,
+          "name": "Pianino exact native Neon tile reuse",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812638,
+          "name": "Pianino external MIDI pause authority and dense release exactness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812594,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51735812588,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812574,
+          "name": "Pianino T18 Dettato cancellable durable checkpoint codec",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812673,
+          "name": "Pianino T21 typed notification identity and progress isolation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812644,
+          "name": "Pianino recognition writer source clock and cancellation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812616,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812610,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812650,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812642,
+          "name": "Pianino signed models focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812664,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812730,
+          "name": "Pianino current bundle focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812591,
+          "name": "Pianino T27 exact original practice take identity",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51735812667,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "previous_runs": [
+        {
+          "id": 51734436049,
+          "name": "Pianino signed models focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436072,
+          "name": "Pianino exact native Neon tile reuse",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436069,
+          "name": "Pianino T43 cancellable manual and continuous onset validation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436053,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436130,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436487,
+          "name": "Pianino actual update policy Neon dropdown and preference authority",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436041,
+          "name": "Pianino T21 typed notification identity and progress isolation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436482,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436114,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436055,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436027,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436021,
+          "name": "Pianino recognition writer source clock and cancellation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436035,
+          "name": "Pianino T27 exact original practice take identity",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436031,
+          "name": "Pianino external MIDI pause authority and dense release exactness",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436033,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51734436022,
+          "name": "Pianino current bundle focused",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "retained": [
+        {
+          "commit": "e83217056541d75c9e007845505c24febd9ebcf7",
+          "run": 51734436027,
+          "id": 17830232318,
+          "bytes": 84997501,
+          "sha256": "213ac524d7139a38ca7f335f4fc6f2a8acc313b3a10c6f6b780d66c52ae4197e",
+          "portable_sha256": "00275a775f35f189112d934a6f334ede03e2980f423c7487d91b8dbf8b32d28e",
+          "readback_commit": "86d6fa85ed76e2fe41214bfed0428d7d81b7e360",
+          "readback_run": 51739188985,
+          "readback_artifact": 17829244118,
+          "receipt_sha256": "0f576509e7a8c43a15d812adaeffaa1589ed8934f57fb6568dbed5bdfe289130",
+          "verify": "success",
+          "independent_readback": "success",
+          "zip_entries": 2325,
+          "png": 570,
+          "required": 104,
+          "groups": 19,
+          "negative_controls": 9,
+          "portable_files": 15,
+          "stock": 128,
+          "closure_skipped": 6,
+          "physical": false,
+          "release_accepted": false
+        },
+        {
+          "commit": "820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee",
+          "run": 51735812667,
+          "id": 17830179947,
+          "bytes": 85026345,
+          "sha256": "75a1953916090a82139a8a29e85689e15137168ba44f6e723132d5249a4d081c",
+          "portable_sha256": "41d74951567b8bbfcbf3582145f244ea3ce6585198d6746cd7a6ca1f63df24d8",
+          "readback_commit": "85f6a63082ede4ee2bcc153ff124c448e96ba8e0",
+          "readback_run": 51740058715,
+          "readback_artifact": 17831065170,
+          "receipt_sha256": "8d913686d5d5121f23bf5aba5af859edf3c5e637c9342cc4fdf5689126ac6095",
+          "verify": "success",
+          "independent_readback": "success",
+          "zip_entries": 2325,
+          "png": 570,
+          "required": 104,
+          "groups": 19,
+          "negative_controls": 9,
+          "portable_files": 15,
+          "stock": 128,
+          "closure_skipped": 6,
+          "physical": false,
+          "release_accepted": false
+        }
+      ],
+      "closure": {
+        "product_commit": "e83217056541d75c9e007845505c24febd9ebcf7",
+        "proof_commit": "d3eb7e46e77d929d42004c52b87854e3322d1627",
+        "run": 51739916645,
+        "jobs": [
+          {
+            "id": 159948197437,
+            "name": "contract",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          },
+          {
+            "id": 159948197820,
+            "name": "bind",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          },
+          {
+            "id": 159948415586,
+            "name": "current-lessons",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          },
+          {
+            "id": 159948415589,
+            "name": "windows",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          },
+          {
+            "id": 159949173566,
+            "name": "delivery",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          }
+        ],
+        "lessons": 100,
+        "native_trials": 13,
+        "commands": 82,
+        "observations": 21,
+        "helper_crashes": 3,
+        "read_lease_denials": 16,
+        "directory_lease_denials": 2,
+        "clean_exits": 10,
+        "frames": 3,
+        "signatures": 22,
+        "lesson_artifact": 17829419574,
+        "packages_artifact": 17830703393,
+        "proof_artifact": 17830394641,
+        "pins_artifact": 17831165582,
+        "receipt_sha256": "e0b0142a20fb8874d13e50fad9649ccd7c250b1183bd4ccdd2bcffb2a865f694",
+        "internal_signer_only": true,
+        "outer_packages_signed": false,
+        "production_installer": false,
+        "release_accepted": false
+      },
+      "model": {
+        "commit": "c4dd500420e0a672f16a1966ca6d77ae9fecc302",
+        "run": 51735320262,
+        "artifact": 17829710154,
+        "archive_sha256": "335e69abcb5cb4d7d28acbf79e51eb7db8745d2a6a69374d66f4d01f6da4ac61",
+        "original_weights_verified": true,
+        "forced_exit": true,
+        "restored_segments": 1,
+        "computed_after_resume": 1,
+        "segments": 2,
+        "notes": 4,
+        "exact_midi_sha256": "f6d3dc5845378eb8ef02be0086d2814aa42c6d82d5fe662f4cb7e0e9efe96127",
+        "seam": {
+          "onset_f1": 1,
+          "offset_f1": 1,
+          "matched": 4,
+          "reference": 4,
+          "scope": "synthetic 17s two-context"
+        },
+        "previous_exact_midi_match": true,
+        "exported_exact": true,
+        "real_recordings_accepted": false,
+        "release_accepted": false
+      },
+      "store_test": {
+        "commit": "9b8b80b3253bfe5d437293049806003ff2252846",
+        "run": 51736272892,
+        "conclusion": "success",
+        "exact_test_blob": "3f963561ba0a8ab1ddc5ab6aa1b58161ad72001c",
+        "included_in_base": false
+      },
+      "active_pump": {
+        "initial_commit": "01d7abf0887ad1e01e337c840e75f7233ffad700",
+        "initial_run": 51739624576,
+        "initial_failure": "exact rustfmt only",
+        "commit": "f564e70bad50aa4992ee65463acaab3b3a5af6b9",
+        "tree": "a1aa4360c9584fe967f7fa4021f694206fa6fe5e",
+        "run": 51739760651,
+        "jobs": [
+          {
+            "id": 159947703759,
+            "name": "core (windows-2022)",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          },
+          {
+            "id": 159947704038,
+            "name": "core (ubuntu-24.04)",
+            "status": "completed",
+            "conclusion": "success",
+            "failed": []
+          }
+        ],
+        "linux_output": 54,
+        "linux_p09": 252,
+        "scope": "Guard active pumping with command ticket before/after render; discard stale PCM and reconstruct consumed frame after confirmed pause/reset, suppress old completion on reset revocation, latch failed endpoint open.",
+        "physical": false
+      },
+      "help": {
+        "original_run": 51735812594,
+        "original_failed_job": 159935097886,
+        "original_failure": "hidden_search_query ElementNotAvailable after asynchronous Invoke",
+        "original_artifact": 17828563200,
+        "first_fix": "591319288ff050087df41cef0a3283ef25e517f7",
+        "first_run": 51739379452,
+        "first_artifact": 17830955666,
+        "first_failure": "Wrong readiness pattern ID 10004; all 16 actual read-only observations had owned focused writable edit, 10002 ValuePattern",
+        "diagnostic_commit": "959151e14c8ee93c78d52cbdcfb5e38f01f7301b",
+        "diagnostic_run": 51740262735,
+        "diagnostic_artifact": 17831455209,
+        "diagnostic_pass": true,
+        "corrected_commit": "8b5c96b1293c51e3ab34ca12cfb65656371d3c56",
+        "corrected_run": 51740368791,
+        "jobs": [
+          {
+            "id": 159949623499,
+            "name": "native",
+            "status": "in_progress",
+            "conclusion": null,
+            "failed": []
+          }
+        ],
+        "scope": "Test-only wait for owned new editable provider before single SetValue; independently reject mutation retries and foreign/stale final provider. Product authority untouched.",
+        "integrated": false
+      },
+      "combined": null,
+      "full_T18_accepted": false,
+      "full_T34_accepted": false,
+      "production_registry_unchanged": true,
+      "release_accepted": false
     }
   },
   "t34_b9_retained": {
