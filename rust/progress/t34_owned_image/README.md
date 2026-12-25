@@ -18,8 +18,15 @@ after samples) completes before file collection. The existing `detach` CDB
 checkpoint has disabled htrace and keeps the owned target paused. Only then does
 the collector select current-run Event PCs, bind every selected checkpoint module
 to its fresh terminal mapped metadata, and open that exact module-enumeration
-path. System32 and WinSxS paths are permitted; basename search, UNC/device/ADS,
-leaf reparse points and foreign paths are refused.
+path. System32 and WinSxS DLLs and the one exact retained target EXE are permitted;
+basename search, a general application-directory allowance, UNC/device/ADS,
+leaf reparse points and foreign paths are refused. The EXE role requires its
+full retained SHA256 and case-insensitive equality with the guarded target's
+canonical path, also checked against `retained/bin/pianino-neon.exe`. The sibling
+manifest retains that target identity, and the reader binds it to the request,
+fresh terminal module path and file hash. The full terminal module map must
+contain one observed Pianino executable even when no selected Event PC lies
+inside it; a different target path cannot relabel that executable as a DLL.
 
 Read-only, non-inheritable file handles deny sharing for write and delete.
 FileIdInfo, final NT path, mapped path, ordinary-file attributes, stable
@@ -36,9 +43,25 @@ Capture, symbol lookup, cache growth and output are bounded. Error cleanup close
 the Job and its descendants, all held files and the ephemeral PDB cache.
 
 The original twelve mapped sidecars keep `disk_file_sha256=null`; they are never
-rewritten as disk proof. The new sibling records describe exact sampled-RVA-byte
-correspondence, not full mapped-memory equality or allocation-time module
-generation. New files or identities never reattribute any older capture.
+rewritten as disk proof. Exact sampled-RVA-byte correspondence keeps an explicit
+`imagebase_observation=null`. There is one separate comparison variant for the
+exact retained EXE: `sampled-rva-except-observed-exe-imagebase`. It requires a
+different raw disk metadata hash, the validated PE32+ preferred ImageBase field,
+and two direct eight-byte observations from the paused owned process. Each read
+must equal the actual enumerated module base. Replacing only that field in an
+in-memory comparison buffer must reproduce all fresh mapped metadata, including
+its sampled digest. The original disk metadata and full-file hash remain
+unchanged; the held file passed to any native API is never patched.
+
+The detached reader repeats this comparison from the exact retained EXE bytes,
+rather than trusting a supplied reconstructed digest. DLLs, other fields,
+multiple changes, foreign bases and partial observations cannot use this variant.
+The [PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
+defines the preferred ImageBase field and distinguishes it from a loaded address;
+that specification alone does not prove why a particular mapped header differs.
+These bounded observations claim neither loader causality, full mapped-memory
+equality nor allocation-time module generation. New files or identities never
+reattribute any older capture.
 
 ## Source and evidence boundary
 
@@ -66,6 +89,14 @@ outside the artifact tree and are removed before completion. Image handles do
 not grant acceptance: matching GUID/age, PDB symbol type, unmatched flags and
 the existing symbol guards remain mandatory; every unavailable result remains
 explicit.
+
+A fresh capture can contain application PCs as well as Windows PCs. The entire
+request and reference set stays visible. A target EXE without its private PDB is
+explicitly unavailable for symbol lookup; its PDB name is not sent to the public
+Microsoft server. Supported system DLLs continue through the original strict
+PDB guards. The first complete owned-image capture contained such an application
+module, which the earlier system-only file policy refused; that unavailable
+result and its failed resource screen remain preserved.
 
 This proves a new diagnostic input and its observed resolution outcome. It does
 not establish application ownership of the remaining Event allocations, fix the

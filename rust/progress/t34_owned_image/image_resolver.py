@@ -3,12 +3,13 @@
 The collector owns and closes every image handle. This module never reopens an
 image path, transfers a handle, starts a child, or executes an image. The outer
 worker Job supplies the hard deadline; the original cache limits also apply.
-Exact sampled RVA correspondence is not full image or allocation-generation
-identity. A matching public symbol is not automatically a calling function.
+Sampled RVA correspondence, including the explicitly observed EXE ImageBase
+variant, is not full image or allocation-generation identity. A matching public
+symbol is not automatically a calling function.
 """
 import ctypes as C
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import stat
 import sys
@@ -21,7 +22,8 @@ for folder in ("t34_htrace", "t34_symbols"):
 
 import resolve as legacy
 import symbol_receipt as contract
-from disk_identity import MAX_FILES, same, snapshot_valid
+from binding import EXE_SHA
+from disk_identity import MAX_FILES, local_path, same, snapshot_valid, validate_correspondence
 
 SCHEMA = "pianino.t34-owned-image.symbols.v1"
 MANIFEST = "pianino.t34-owned-image.manifest.v1"
@@ -30,6 +32,7 @@ SHA = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 PHASE_KEYS = ("resources_completed_ns", "terminal_identity_ns", "qd_completed_ns",
               "target_exit_ns", "resolver_begin_ns")
+PRIVATE_PDB_REASON = "private-pdb-not-provided"
 
 
 def need(value, message):
@@ -51,7 +54,7 @@ def validate_manifest(value, *, live=False):
     keys = {"schema", "proof_commit", "product_commit", "run_id", "run_attempt", "pid", "capture_nonce",
             "exe_sha256", "worker_pid", "supervisor_pid", "job", "resource_samples_complete",
             "resource_sample_count", "normal_detach", "target_exit_code", "client_exited", "phase_timestamps",
-            "requests", "images", "references", "capture_refs", "source", "invocation"}
+            "requests", "images", "references", "capture_refs", "source", "invocation", "owned_target_image"}
     need(type(value) is dict and set(value) == keys and value["schema"] == MANIFEST,
          "Complete owned-image manifest required")
     for key in ("proof_commit", "product_commit"):
@@ -63,7 +66,15 @@ def validate_manifest(value, *, live=False):
     need(len({value[k] for k in ("pid", "worker_pid", "supervisor_pid")}) == 3,
          "Target, worker and supervisor must differ")
     need(type(value["capture_nonce"]) is str and re.fullmatch(r"[0-9a-f]{32}", value["capture_nonce"])
-         and type(value["exe_sha256"]) is str and SHA.fullmatch(value["exe_sha256"]), "Fresh capture identity absent")
+         and type(value["exe_sha256"]) is str and value["exe_sha256"] == EXE_SHA, "Fresh capture identity absent")
+    target = value["owned_target_image"]
+    need(type(target) is dict and set(target) == {"path", "sha256"}
+         and type(target["path"]) is str and 0 < len(target["path"]) <= 4096
+         and not any(ord(c) < 32 for c in target["path"]) and PureWindowsPath(target["path"]).is_absolute()
+         and PureWindowsPath(target["path"]).name.casefold() == "pianino-neon.exe"
+         and type(target["sha256"]) is str and target["sha256"] == EXE_SHA,
+         "Exact retained owned target image required")
+    local_path(target["path"])
     need(same(value["job"], dict(assigned_before_start=True, kill_on_close=True))
          and value["resource_samples_complete"] is True and type(value["resource_sample_count"]) is int
          and value["resource_sample_count"] == 50 and value["normal_detach"] is True
@@ -86,7 +97,7 @@ def validate_manifest(value, *, live=False):
     images = value["images"]
     need(type(images) is list and len(images) == len(rows) <= MAX_FILES, "Complete bounded leased-image set required")
     for request, image in zip(rows, images, strict=True):
-        validate_image_record(request, image)
+        validate_image_record(request, image, target)
     refs = value["references"]
     need(type(refs) is list and 0 < len(refs) <= contract.MAX_REFERENCES, "Bounded actual Event references required")
     by_id = {r["id"]: r for r in rows}
@@ -134,12 +145,12 @@ def validate_manifest(value, *, live=False):
     return rows
 
 
-def validate_image_record(request, value):
+def validate_image_record(request, value, target):
     keys = {"schema", "status", "request_id", "module", "file", "file_sha256", "mapped_path_nt", "disk_metadata",
             "section_table_sha256", "correspondence", "read_only", "share_write", "share_delete", "handle_inheritable",
             "same_held_handle_required", "leaf_reparse_refused", "all_ancestor_reparse_absence_proven",
             "full_mapped_image_byte_match", "mapped_backing_file_id_proven", "allocation_time_module_generation_proven",
-            "image_file_copied"}
+            "image_file_copied", "image_role", "imagebase_observation"}
     need(type(value) is dict and set(value) == keys and value["schema"] == FILE_SCHEMA
          and value["status"] == "observed" and value["request_id"] == request["id"], "Held image record differs")
     module = value["module"]
@@ -154,15 +165,22 @@ def validate_image_record(request, value):
     need(type(value["file_sha256"]) is str and SHA.fullmatch(value["file_sha256"])
          and type(value["section_table_sha256"]) is str and SHA.fullmatch(value["section_table_sha256"])
          and type(value["mapped_path_nt"]) is str
-         and value["mapped_path_nt"].casefold() == value["file"]["final_path_nt"].casefold()
-         and same(value["disk_metadata"], {k: module[k] for k in
-             ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")}),
+         and value["mapped_path_nt"].casefold() == value["file"]["final_path_nt"].casefold(),
          "Disk and fresh mapped metadata correspondence differs")
-    need(value["correspondence"] == "exact-sampled-rva-bytes" and all(value[k] is True for k in
+    need(all(value[k] is True for k in
          ("read_only", "same_held_handle_required", "leaf_reparse_refused")) and all(value[k] is False for k in
          ("share_write", "share_delete", "handle_inheritable", "all_ancestor_reparse_absence_proven",
           "full_mapped_image_byte_match", "mapped_backing_file_id_proven", "allocation_time_module_generation_proven",
           "image_file_copied")), "Image correspondence scope or handle contract differs")
+    # The role is derived from the single captured target path and full file
+    # hash. A marker alone cannot convert a system DLL into a private image.
+    if module["path"].casefold() == target["path"].casefold():
+        need(value["image_role"] == "pinned-target-exe" and value["file_sha256"] == target["sha256"] == EXE_SHA,
+             "Pinned target image path/hash/role differs")
+    else:
+        need(value["image_role"] == "system-dll" and PureWindowsPath(module["path"]).suffix.casefold() == ".dll"
+             and value["file_sha256"] != EXE_SHA, "Only system DLLs or the exact retained target image are allowed")
+    validate_correspondence(value, module)
 
 
 def validate_leases(held_images, manifest):
@@ -418,6 +436,17 @@ def native_admission(request, file, trace, *, pending=False):
     return dict(status="accepted")
 
 
+def private_pdb_result(request):
+    """No private PDB is provided; never query Microsoft's server for this row.
+
+This reason belongs only to the new owned-image schema. It does not extend the
+old public-PDB reason set or bypass either legacy admission function.
+"""
+    status = dict(status="unavailable", reason=PRIVATE_PDB_REASON, win32_error=0)
+    return dict(id=request["id"], **status, file=None, native_load=None, pdb_lookup_performed=False,
+                symbols=[dict(pc=pc, **status) for pc in request["pcs"]])
+
+
 def summary_for(manifest, modules):
     count = sum(len(r["pcs"]) for r in manifest["requests"])
     symbols = [symbol for row in modules for symbol in row.get("symbols", [])]
@@ -426,9 +455,13 @@ def summary_for(manifest, modules):
         requested_images=len(manifest["requests"]), requested_pcs=count,
         actual_event_pc_references=len(manifest["references"]),
         native_image_loads=sum(row["native_load"] is not None for row in modules),
+        actual_pc_lookup_results=sum(len(row["symbols"]) for row in modules if row["status"] == "matching-PDB"),
         matching_pdb_modules=sum(row["status"] == "matching-PDB" for row in modules),
         matching_pdb_symbols=matched, unavailable_pcs=count - matched,
         function_extents_proven=sum(symbol.get("extent_proven", False) for symbol in symbols),
+        private_pdb_images_unavailable=sum(image["image_role"] == "pinned-target-exe" for image in manifest["images"]),
+        private_pdb_pcs_unavailable=sum(len(request["pcs"]) for request, image in
+            zip(manifest["requests"], manifest["images"], strict=True) if image["image_role"] == "pinned-target-exe"),
         native_negative_identity_probes=0, native_identity_enforcement_proven=False,
         full_mapped_image_byte_match=False, mapped_backing_file_id_proven=False,
         allocation_time_module_generation_proven=False, ownership_proven=False, root_cause_proven=False,
@@ -456,16 +489,25 @@ def validate_owned_result(manifest, value, sdk_abi):
          "Owned image lookup module count or engine differs")
     if engine["status"] == "unavailable":
         failure(engine, {"platform-unavailable", "sdk-unavailable", "session-unavailable"})
-        need(same(modules, [dict(id=r["id"], file=None, native_load=None, **engine) for r in rows]),
+        need(same(modules, [private_pdb_result(request) if image["image_role"] == "pinned-target-exe"
+            else dict(id=request["id"], file=None, native_load=None, **engine)
+            for request, image in zip(rows, manifest["images"], strict=True)]),
              "Unavailable engine invented image symbols")
+    elif engine["status"] == "not-requested":
+        need(same(engine, dict(status="not-requested", reason=PRIVATE_PDB_REASON))
+             and all(image["image_role"] == "pinned-target-exe" for image in manifest["images"]),
+             "Public image request omitted its symbol engine")
     else:
         need(set(engine) == {"status", "sdk", "abi", "session_cleanup", "single_thread"}
              and engine["status"] == "completed" and engine["session_cleanup"] is True
              and engine["single_thread"] is True and same(engine["abi"], legacy.layouts()),
              "Image DbgHelp engine/ABI differs")
         contract.sdk_records(engine["sdk"])
-    for request, row in zip(rows, modules, strict=True):
+    for request, row, image in zip(rows, modules, manifest["images"], strict=True):
         need(type(row) is dict and row["id"] == request["id"], "Image lookup request differs")
+        if image["image_role"] == "pinned-target-exe":
+            need(same(row, private_pdb_result(request)), "Private PDB absence/PC coverage invented a lookup")
+            continue
         file, trace = row["file"], row["native_load"]
         if file is not None:
             contract.pdb_file(file)
@@ -517,22 +559,33 @@ def resolve_owned_images(held_images, manifest, output, *, cache, sdk_abi):
     deadline.check()
     native = None
     try:
-        native = ImageNative(cache, deadline)
+        if any(image["image_role"] == "system-dll" for image in manifest["images"]):
+            native = ImageNative(cache, deadline)
         modules = []
         for held, request in zip(held_images, rows, strict=True):
             deadline.check()
             legacy.cache_usage(cache)
-            modules.append(resolve_one(native, held, request))
+            if held.record["image_role"] == "pinned-target-exe":
+                recheck(held)
+                modules.append(private_pdb_result(request))
+            else:
+                need(native is not None, "Public image request lacks symbol engine")
+                modules.append(resolve_one(native, held, request))
             deadline.check()
         legacy.cache_usage(cache)
-        native.close()
-        engine = dict(status="completed", sdk=native.sdk, abi=native.abi, session_cleanup=True, single_thread=True)
+        if native is not None:
+            native.close()
+            engine = dict(status="completed", sdk=native.sdk, abi=native.abi, session_cleanup=True, single_thread=True)
+        else:
+            engine = dict(status="not-requested", reason=PRIVATE_PDB_REASON)
     except contract.Unavailable as error:
         # An interrupted/unclean session must never publish its prior symbols.
         # The owning worker records that failure and closes all leased handles.
         if native is not None or error.reason not in {"platform-unavailable", "sdk-unavailable", "session-unavailable"}:
             raise
-        modules = [contract.unavailable(error.reason, error.error, id=r["id"], file=None, native_load=None) for r in rows]
+        modules = [private_pdb_result(request) if image["image_role"] == "pinned-target-exe"
+            else contract.unavailable(error.reason, error.error, id=request["id"], file=None, native_load=None)
+            for request, image in zip(rows, manifest["images"], strict=True)]
         engine = contract.unavailable(error.reason, error.error)
     finally:
         if native is not None:

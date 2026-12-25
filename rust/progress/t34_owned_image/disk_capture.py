@@ -20,10 +20,10 @@ ROOT = Path(__file__).resolve().parents[3]
 for folder in ("t34_htrace", "t34_symbols"):
     sys.path.insert(0, str(ROOT / "rust/progress" / folder))
 
-from binding import PRODUCT, require
+from binding import EXE_SHA, PRODUCT, require
 import module_capture
 from disk_identity import Budget, MAX_FILES, MAX_TOTAL_FILE_BYTES, NativeFiles, hold_image, same
-from disk_receipt import SCHEMA, digest, file_record, plan, read, source_guard, write
+from disk_receipt import SCHEMA, digest, file_record, plan, read, source_guard, validate_target_binding, write
 from symbol_receipt import canonical
 
 MAX_CAPTURE_SECONDS = 720
@@ -36,6 +36,7 @@ class Pool:
         self.held = []
         self.errors = []
         self.plan = None
+        self.owned_target_image = None
         self.resources_completed_ns = self.terminal_identity_ns = self.qd_completed_ns = 0
         self.target_exit_ns = 0
         self.pid = None
@@ -68,6 +69,8 @@ class Pool:
             self.plan = plan(controller.output, detached=False)
             require(self.pid == self.plan["pid"], "post-measurement owned PID differs")
             api = NativeFiles(controller.owned)
+            self.owned_target_image = {"path": api.application_path, "sha256": api.application_sha256}
+            validate_target_binding(self.owned_target_image, self.plan["owned_target_image"])
             budget = Budget()
             total = 0
             for module in self.plan["modules"]:
@@ -148,6 +151,11 @@ def manifest(args, source, pool, job):
     current = plan(args.output / "capture/reuse/diagnostic-export/debugger", detached=True)
     require(same(current, pool.plan) and not pool.errors and len(pool.held) == len(current["requests"]),
             "complete fresh held-image set unavailable")
+    require(pool.owned_target_image is not None and pool.owned_target_image["sha256"] == EXE_SHA
+            and pool.owned_target_image["path"].casefold() ==
+                str((args.retained / "bin/pianino-neon.exe").resolve(strict=True)).casefold(),
+            "owned target path differs from exact retained input")
+    validate_target_binding(pool.owned_target_image, current["owned_target_image"])
     debug = args.output / "capture/reuse/diagnostic-export/debugger"
     refs = {"frames": file_record(debug / "frames.json"),
             "module_index": file_record(debug / "module-identities/index.json"),
@@ -168,6 +176,7 @@ def manifest(args, source, pool, job):
             "resource_samples_complete": True, "resource_sample_count": 50,
             "normal_detach": True, "target_exit_code": 0, "client_exited": True,
             "phase_timestamps": times, "source": source, "capture_refs": refs,
+            "owned_target_image": pool.owned_target_image,
             "images": [held.record for held in pool.held],
             "invocation": {"adapter": "module_capture.workload-subclass", "worker_job_added": True,
                            "zero_instrumentation_influence_claimed": False}}

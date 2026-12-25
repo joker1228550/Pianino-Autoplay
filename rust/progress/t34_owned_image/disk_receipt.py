@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import ntpath
 from pathlib import Path
 import re
 import subprocess
@@ -12,7 +13,8 @@ for folder in ("t34_htrace", "t34_symbols"):
     sys.path.insert(0, str(ROOT / "rust/progress" / folder))
 
 from binding import EXE_SHA, PRODUCT, HARNESS_FILES, harness_binding, require, source_binding
-from disk_identity import MAX_FILES, request_id, same, snapshot_valid, integer
+from disk_identity import (MAX_FILES, MAX_FILE_BYTES, METADATA_KEYS, FilePe, request_id, same,
+                           snapshot_valid, integer, local_path, target_image, validate_correspondence)
 import module_receipt
 from protocol import parse_frame
 from symbol_receipt import FILES as SYMBOL_FILES, canonical, requests, parse as strict_parse
@@ -220,6 +222,11 @@ def plan(folder, *, detached):
         parsed.append((frame, rows, module_receipt.map_event_records(frame, raw, rows, frames["pid"])))
     terminal = parsed[-1]
     fresh = {row["base"]: row for row in terminal[1]}
+    targets = [row for row in terminal[1]
+               if ntpath.basename(row["path"]).casefold() == "pianino-neon.exe"]
+    require(len(targets) == 1 and targets[0]["status"] == "observed",
+            "unique observed owned target absent from terminal module map")
+    owned_target = target_image({"path": targets[0]["path"], "sha256": EXE_SHA})
     modules, pc_sets, references = {}, {}, []
     for frame, rows, events in parsed:
         source = {row["base"]: row for row in rows}
@@ -246,38 +253,82 @@ def plan(folder, *, detached):
                        "pcs": sorted(pc_sets[key])})
     requests(wanted)
     return {"pid": frames["pid"], "capture_nonce": frames["nonce"], "exe_sha256": EXE_SHA,
+            "owned_target_image": owned_target,
             "requests": wanted, "references": references, "modules": ordered,
             "terminal_frame": {key: terminal[0][key] for key in ("ordinal", "phase", "file", "bytes", "sha256")},
             "terminal_sidecar": file_record(folder / "module-identities" / index["entries"][-1]["file"])}
 
 
-def validate_file(value, module):
+def validate_file(value, module, owned_target_image):
     from disk_identity import SCHEMA as FILE_SCHEMA
-    require(set(value) == {"schema", "status", "request_id", "module", "file", "file_sha256",
-        "mapped_path_nt", "disk_metadata", "section_table_sha256", "correspondence", "read_only",
+    require(set(value) == {"schema", "status", "request_id", "module", "file", "file_sha256", "image_role",
+        "mapped_path_nt", "disk_metadata", "section_table_sha256", "correspondence", "imagebase_observation", "read_only",
         "share_write", "share_delete", "handle_inheritable", "same_held_handle_required", "leaf_reparse_refused",
         "all_ancestor_reparse_absence_proven", "full_mapped_image_byte_match", "mapped_backing_file_id_proven",
         "allocation_time_module_generation_proven", "image_file_copied"}, "held file schema")
     require(value["schema"] == FILE_SCHEMA and value["status"] == "observed"
             and value["request_id"] == request_id(module) and same(value["module"], module), "held module record")
+    target_image(owned_target_image)
+    local_path(module["path"])
+    role = "pinned-target-exe" if module["path"].casefold() == owned_target_image["path"].casefold() else "system-dll"
+    require(value["image_role"] == role and (role != "pinned-target-exe" or value["file_sha256"] == EXE_SHA),
+            "held role or pinned owned target path/hash differs")
+    if role == "system-dll":
+        parts = ntpath.splitdrive(module["path"])[1].casefold().split("\\")
+        # This Windows-hosted proof uses the observed drive:\Windows layout.
+        # A similarly named System32 folder below the retained app is not a
+        # system scope; the producer additionally checks the native Windows dir.
+        require(len(parts) >= 4 and parts[1] == "windows" and parts[2] in ("system32", "winsxs")
+                and parts[-1].endswith(".dll") and value["file_sha256"] != EXE_SHA,
+                "non-target image is not in a system DLL scope")
     snapshot_valid(value["file"])
     require(re.fullmatch(r"[0-9a-f]{64}", value["file_sha256"]) is not None
             and re.fullmatch(r"[0-9a-f]{64}", value["section_table_sha256"]) is not None
-            and value["mapped_path_nt"].casefold() == value["file"]["final_path_nt"].casefold()
-            and same(value["disk_metadata"], {key: module[key] for key in
-                ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")}), "disk metadata correspondence")
-    require(value["correspondence"] == "exact-sampled-rva-bytes" and all(value[key] is True for key in
+            and value["mapped_path_nt"].casefold() == value["file"]["final_path_nt"].casefold(), "disk file identity digest/path")
+    validate_correspondence(value, module)
+    require(all(value[key] is True for key in
             ("read_only", "same_held_handle_required", "leaf_reparse_refused")) and all(value[key] is False for key in
             ("share_write", "share_delete", "handle_inheritable", "all_ancestor_reparse_absence_proven",
              "full_mapped_image_byte_match", "mapped_backing_file_id_proven",
              "allocation_time_module_generation_proven", "image_file_copied")), "disk correspondence claim scope")
 
 
+def validate_target_binding(value, expected):
+    target_image(value)
+    target_image(expected)
+    require(value["path"].casefold() == expected["path"].casefold() and value["sha256"] == expected["sha256"],
+            "owned target path differs from full terminal module map")
+
+
+def replay_target_file(value, retained):
+    """Recompute raw and comparison metadata from the exact retained EXE."""
+    require(value["image_role"] == "pinned-target-exe", "retained EXE replay used for another role")
+    path = retained / "bin/pianino-neon.exe"
+    require(path.is_file() and not path.is_symlink() and 64 <= path.stat().st_size <= MAX_FILE_BYTES,
+            "retained EXE missing or oversized")
+    raw = path.read_bytes()
+    require(len(raw) == value["file"]["file_bytes"] and digest(raw) == value["file_sha256"] == EXE_SHA,
+            "retained EXE full bytes differ")
+    pe = FilePe(lambda offset, count: raw[offset:offset + count], len(raw))
+    require(same(pe.metadata(), value["disk_metadata"]) and pe.sections_sha256 == value["section_table_sha256"],
+            "retained EXE raw metadata or section table differs")
+    validate_correspondence(value, value["module"])
+    if value["imagebase_observation"] is not None:
+        observation = value["imagebase_observation"]
+        require(same(observation["field_rva"], pe.imagebase_rva)
+                and same(observation["disk_preferred_base"], pe.preferred_base)
+                and observation["disk_bytes_le"] == pe.imagebase_bytes.hex()
+                and same(observation["reconstructed_metadata"], pe.imagebase_comparison(value["module"]["base"])),
+                "retained EXE ImageBase reconstruction differs")
+
+
 def lifecycle(output, manifest, supervisor, expected):
     require(set(manifest) == {"schema", "proof_commit", "product_commit", "run_id", "run_attempt",
         "pid", "capture_nonce", "exe_sha256", "requests", "references", "worker_pid", "supervisor_pid", "job",
         "resource_samples_complete", "resource_sample_count", "normal_detach", "target_exit_code", "client_exited",
-        "phase_timestamps", "source", "capture_refs", "images", "invocation"}, "manifest fields differ")
+        "phase_timestamps", "source", "capture_refs", "images", "invocation", "owned_target_image"}, "manifest fields differ")
+    target_image(manifest["owned_target_image"])
+    require(manifest["owned_target_image"]["sha256"] == manifest["exe_sha256"], "owned target/capture SHA differs")
     for field in ("run_id", "run_attempt", "worker_pid", "supervisor_pid", "pid"):
         integer(manifest[field], 1, (1 << 63) - 1, "manifest identifier " + field)
     require(manifest["worker_pid"] != manifest["supervisor_pid"] and manifest["pid"] not in
@@ -360,9 +411,12 @@ def verify(output, retained, repo, commit):
     require(same(manifest["source"], source), "manifest source closure differs")
     for key in ("pid", "capture_nonce", "exe_sha256", "requests", "references"):
         require(same(manifest[key], expected[key]), "owned manifest raw binding: " + key)
+    validate_target_binding(manifest["owned_target_image"], expected["owned_target_image"])
     require(len(manifest["images"]) == len(expected["modules"]), "held image count")
     for record, module in zip(manifest["images"], expected["modules"]):
-        validate_file(record, module)
+        validate_file(record, module, manifest["owned_target_image"])
+        if record["image_role"] == "pinned-target-exe":
+            replay_target_file(record, retained)
     supervisor = read(output / "supervisor.json")
     lifecycle(output, manifest, supervisor, expected)
     require(same(overall["lookup"], file_record(output / "image-symbols.json"))

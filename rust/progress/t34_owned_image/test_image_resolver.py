@@ -7,6 +7,7 @@ are used. No DLL is opened by Win32 and no symbol server is contacted.
 from contextlib import ExitStack
 import copy
 import ctypes as C
+import hashlib
 import os
 from pathlib import Path
 import stat
@@ -18,7 +19,7 @@ from unittest.mock import patch
 import uuid
 
 import image_resolver as r
-from test_disk_identity import Files, disk_fixture
+from test_disk_identity import Files, TARGET_PATH, disk_fixture, imagebase_fixture
 from test_symbols import abi_fixture, set_wide
 
 d, old, contract = r.sys.modules["disk_identity"], r.legacy, r.contract
@@ -33,7 +34,8 @@ def manifest(held):
     now = time.monotonic_ns()
     identity = dict(bytes=32, sha256="a" * 64)
     return dict(schema=r.MANIFEST, proof_commit="1" * 40, product_commit="2" * 40,
-        run_id=101, run_attempt=1, pid=target, capture_nonce="b" * 32, exe_sha256="c" * 64,
+        run_id=101, run_attempt=1, pid=target, capture_nonce="b" * 32, exe_sha256=r.EXE_SHA,
+        owned_target_image=dict(path=held.api.application_path, sha256=r.EXE_SHA),
         worker_pid=os.getpid(), supervisor_pid=os.getppid(),
         job=dict(assigned_before_start=True, kill_on_close=True), resource_samples_complete=True,
         resource_sample_count=50, normal_detach=True, target_exit_code=0, client_exited=True,
@@ -164,6 +166,8 @@ class DbgHelp:
 
 class Fixture:
     def __init__(self, **policy):
+        self.private_target = policy.pop("private_target", None)
+        self.observed_imagebase = policy.pop("observed_imagebase", False)
         self.policy = policy
         self.stack = ExitStack()
 
@@ -173,11 +177,43 @@ class Fixture:
         self.output.parent.mkdir()
         self.cache = self.root / "cache"
         self.cache.mkdir()
-        self.files = Files()
-        self.held = d.hold_image(self.files, disk_fixture()[1], lambda: None, d.Budget())
+        raw, module = imagebase_fixture() if self.observed_imagebase else disk_fixture()
+        if self.private_target:
+            pinned = hashlib.sha256(raw).hexdigest()
+            self.stack.enter_context(patch.object(d, "EXE_SHA", pinned))
+            self.stack.enter_context(patch.object(r, "EXE_SHA", pinned))
+            module["path"] = TARGET_PATH
+        self.files = Files(raw)
+        if self.private_target:
+            self.files.data["final_path_nt"] = "\\Device\\HarddiskVolume4\\retained\\bin\\pianino-neon.exe"
+            self.files.mapped = lambda _: self.files.data["final_path_nt"]
+        self.held = d.hold_image(self.files, module, lambda: None, d.Budget())
         self.stack.callback(self.held.close)
+        self.held_images = (self.held,)
         self.manifest = manifest(self.held)
         self.request = self.manifest["requests"][0]
+        if self.private_target:
+            self.request["pcs"].append(self.request["pcs"][0] + 1)
+            self.manifest["references"].append(dict(self.manifest["references"][0], pc=self.request["pcs"][1]))
+        if self.private_target == "mixed":
+            raw, module = disk_fixture()
+            # Give this independent synthetic DLL a different real RSDS age.
+            raw[0x514:0x518] = (2).to_bytes(4, "little")
+            module.update(d.FilePe(lambda offset, count: bytes(raw[offset:offset + count]), len(raw)).metadata())
+            module["base"] += 0x20000
+            self.system_files = Files(raw)
+            self.system_files.data["file_id"] = "02" * 16
+            def open_system(path):
+                self.system_files.opened.append(path)
+                return 78
+            self.system_files.open = open_system
+            self.system_held = d.hold_image(self.system_files, module, lambda: None, d.Budget())
+            self.stack.callback(self.system_held.close)
+            public = manifest(self.system_held)
+            for key in ("requests", "images", "references"):
+                self.manifest[key].extend(public[key])
+            self.held_images += (self.system_held,)
+            self.request = public["requests"][0]
         self.abi = abi_fixture()
         self.dll = DbgHelp(self, self.policy)
         self.stack.enter_context(patch.object(C, "get_last_error", lambda: self.dll.error, create=True))
@@ -202,7 +238,7 @@ class Fixture:
         return native
 
     def run(self):
-        self.result = r.resolve_owned_images((self.held,), self.manifest, self.output, cache=self.cache, sdk_abi=self.abi)
+        self.result = r.resolve_owned_images(self.held_images, self.manifest, self.output, cache=self.cache, sdk_abi=self.abi)
         return self.result
 
     def __exit__(self, *exc):
@@ -476,6 +512,164 @@ class NativeRoute(unittest.TestCase):
             self.assertEqual(value["summary"]["lookup_status"], "unavailable")
             self.assertEqual(value["summary"]["native_image_loads"], 0)
             self.assertEqual(f.dll.calls, [])
+
+
+class PrivatePdb(unittest.TestCase):
+    def test_observed_exe_imagebase_variant_keeps_distinct_hashes_and_private_scope(self):
+        with Fixture(private_target="mixed", observed_imagebase=True) as f:
+            record = f.held.record
+            observation = record["imagebase_observation"]
+            self.assertEqual(record["correspondence"], "sampled-rva-except-observed-exe-imagebase")
+            self.assertNotEqual(record["disk_metadata"]["metadata_sha256"], record["module"]["metadata_sha256"])
+            self.assertEqual(observation["reconstructed_metadata"]["metadata_sha256"], record["module"]["metadata_sha256"])
+            self.assertEqual(observation["owned_paused_reads"], 2)
+            self.assertEqual(observation["mapped_bytes_le"], [record["module"]["base"].to_bytes(8, "little").hex()] * 2)
+            value = f.run()
+            self.assertEqual(hashlib.sha256(f.files.raw).hexdigest(), record["file_sha256"])
+            self.assertEqual(value["modules"][0]["reason"], r.PRIVATE_PDB_REASON)
+            self.assertIsNone(value["modules"][0]["native_load"])
+            self.assertEqual(value["modules"][1]["status"], "matching-PDB")
+            self.assertEqual(f.dll.calls.count("find"), 1)
+
+    def test_exe_imagebase_missing_changed_or_invented_observation_refused(self):
+        for mode in ("missing", "mapped_read", "preferred", "reconstructed", "width", "scope"):
+            with self.subTest(mode=mode), Fixture(private_target="only", observed_imagebase=True) as f:
+                record = f.manifest["images"][0]
+                observation = record["imagebase_observation"]
+                if mode == "missing": record["imagebase_observation"] = None
+                elif mode == "mapped_read": observation["mapped_bytes_le"][1] = "0" * 16
+                elif mode == "preferred": observation["disk_preferred_base"] += 65536
+                elif mode == "reconstructed": observation["reconstructed_metadata"]["metadata_sha256"] = "0" * 64
+                elif mode == "width": observation["field_bytes"] = 8.0
+                else: record["correspondence"] = "exact-sampled-rva-bytes"
+                with self.assertRaises(ValueError): f.run()
+                f.factory.assert_not_called()
+
+    def test_system_dll_cannot_use_the_exe_imagebase_variant(self):
+        with Fixture() as f:
+            f.manifest["images"][0]["correspondence"] = "sampled-rva-except-observed-exe-imagebase"
+            with self.assertRaises(ValueError): f.run()
+            f.factory.assert_not_called()
+
+    def test_private_only_never_initializes_native_or_queries_symbol_server(self):
+        with Fixture(private_target="only") as f:
+            value = f.run()
+            self.assertEqual(value["engine"], dict(status="not-requested", reason=r.PRIVATE_PDB_REASON))
+            f.factory.assert_not_called()
+            self.assertEqual(f.dll.calls, [])
+            row = value["modules"][0]
+            self.assertEqual(row, r.private_pdb_result(f.request))
+            self.assertFalse(row["pdb_lookup_performed"])
+            self.assertEqual([item["pc"] for item in row["symbols"]], f.request["pcs"])
+            self.assertEqual(value["summary"]["requested_pcs"], 2)
+            self.assertEqual(value["summary"]["private_pdb_pcs_unavailable"], 2)
+            self.assertEqual(value["summary"]["unavailable_pcs"], 2)
+            self.assertEqual(value["summary"]["native_image_loads"], 0)
+            self.assertEqual(value["summary"]["actual_pc_lookup_results"], 0)
+            self.assertNotIn(r.PRIVATE_PDB_REASON, contract.REASONS)
+            self.assertFalse(f.held.closed)
+
+    def test_private_first_does_not_block_public_system_lookup_or_drop_denominator(self):
+        with Fixture(private_target="mixed") as f:
+            value = f.run()
+            private, public = value["modules"]
+            self.assertEqual(private["reason"], r.PRIVATE_PDB_REASON)
+            self.assertIsNone(private["file"]); self.assertIsNone(private["native_load"])
+            self.assertEqual(public["status"], "matching-PDB")
+            self.assertEqual(f.dll.calls.count("find"), 1)
+            self.assertEqual(f.dll.find_identity[1], f.request["pdb"]["age"])
+            self.assertNotEqual(f.request["pdb"]["age"], f.manifest["requests"][0]["pdb"]["age"])
+            self.assertEqual([load["file"].value for load in f.dll.loads], [f.system_held.handle])
+            self.assertEqual([load["base"] for load in f.dll.loads], [f.request["base"]])
+            self.assertEqual(f.dll.lookups, f.request["pcs"])
+            self.assertEqual(value["summary"]["requested_images"], 2)
+            self.assertEqual(value["summary"]["requested_pcs"], 3)
+            self.assertEqual(value["summary"]["matching_pdb_symbols"], 1)
+            self.assertEqual(value["summary"]["unavailable_pcs"], 2)
+            self.assertEqual(value["summary"]["actual_event_pc_references"], 3)
+            self.assertEqual(value["summary"]["actual_pc_lookup_results"], 1)
+            self.assertEqual(value["summary"]["lookup_status"], "partial")
+            self.assertEqual(f.system_files.closed, [])
+
+    def test_private_absence_survives_unavailable_public_engine(self):
+        with Fixture(private_target="mixed") as f:
+            f.factory.side_effect = contract.Unavailable("sdk-unavailable")
+            value = f.run()
+            self.assertEqual(value["modules"][0]["reason"], r.PRIVATE_PDB_REASON)
+            self.assertEqual(value["modules"][1]["reason"], "sdk-unavailable")
+            self.assertEqual(value["summary"]["requested_pcs"], 3)
+            self.assertEqual(value["summary"]["unavailable_pcs"], 3)
+            self.assertEqual(value["summary"]["private_pdb_pcs_unavailable"], 2)
+            self.assertEqual(f.dll.calls, [])
+
+    def test_forged_private_marker_and_target_path_hash_or_role_relabel_refused(self):
+        with Fixture() as f:
+            f.held.record["image_role"] = f.manifest["images"][0]["image_role"] = "pinned-target-exe"
+            with self.assertRaises(ValueError): f.run()
+            f.factory.assert_not_called()
+        for mode in ("role", "path", "target_hash", "file_hash", "capture_hash"):
+            with self.subTest(mode=mode), Fixture(private_target="only") as f:
+                if mode == "role":
+                    f.held.record["image_role"] = f.manifest["images"][0]["image_role"] = "system-dll"
+                elif mode == "path":
+                    f.manifest["owned_target_image"]["path"] = "D:\\other\\pianino-neon.exe"
+                    # An attacker also relabeling the actual EXE as a system
+                    # module must not avoid the exact owned-target path check.
+                    f.held.record["image_role"] = f.manifest["images"][0]["image_role"] = "system-dll"
+                elif mode == "target_hash": f.manifest["owned_target_image"]["sha256"] = "0" * 64
+                elif mode == "capture_hash": f.manifest["exe_sha256"] = "0" * 64
+                else: f.held.record["file_sha256"] = f.manifest["images"][0]["file_sha256"] = "0" * 64
+                with self.assertRaises(ValueError): f.run()
+                f.factory.assert_not_called()
+
+    def test_target_path_grammar_remains_local_canonical_not_generic_exe_scope(self):
+        for path in ("\\\\host\\share\\pianino-neon.exe", "D:\\retained\\..\\bin\\pianino-neon.exe",
+                     "D:/retained/bin/pianino-neon.exe", "D:\\retained\\bin\\other.exe"):
+            with self.subTest(path=path), Fixture() as f:
+                f.manifest["owned_target_image"]["path"] = path
+                with self.assertRaises(ValueError): f.run()
+                f.factory.assert_not_called()
+
+    def test_private_receipt_cannot_invent_trace_search_or_lose_pc(self):
+        with Fixture(private_target="only") as f:
+            original = f.run()
+            for mode in ("trace", "file", "search", "bool_alias", "pc", "drop", "reason"):
+                with self.subTest(mode=mode):
+                    value = copy.deepcopy(original); row = value["modules"][0]
+                    if mode == "trace": row["native_load"] = dict(status="invented")
+                    elif mode == "file": row["file"] = dict(sha256="a" * 64)
+                    elif mode == "search": row["pdb_lookup_performed"] = True
+                    elif mode == "bool_alias": row["pdb_lookup_performed"] = 0
+                    elif mode == "pc": row["symbols"][0]["pc"] = True
+                    elif mode == "drop": row["symbols"].pop()
+                    else: row["reason"] = "file-unavailable"
+                    with self.assertRaises(ValueError): r.validate_owned_result(f.manifest, value, f.abi)
+
+    def test_private_lease_rechecked_before_publication_even_without_native(self):
+        original = r.private_pdb_result
+        with Fixture(private_target="only") as f:
+            def changed(request):
+                value = original(request)
+                f.files.raw[0x900] ^= 1
+                return value
+            with patch.object(r, "private_pdb_result", side_effect=changed):
+                with self.assertRaises(ValueError): f.run()
+            self.assertFalse(f.output.exists())
+            f.factory.assert_not_called()
+
+    def test_private_module_cannot_be_removed_from_result_denominator(self):
+        with Fixture(private_target="mixed") as f:
+            value = f.run()
+            value["modules"].pop(0)
+            value["summary"] = r.summary_for(f.manifest, value["modules"])
+            with self.assertRaises(ValueError): r.validate_owned_result(f.manifest, value, f.abi)
+
+    def test_private_reason_cannot_suppress_a_system_dll_lookup(self):
+        with Fixture() as f:
+            value = f.run()
+            value["modules"][0] = r.private_pdb_result(f.request)
+            value["summary"] = r.summary_for(f.manifest, value["modules"])
+            with self.assertRaises(ValueError): r.validate_owned_result(f.manifest, value, f.abi)
 
 
 class RetainedReader(unittest.TestCase):

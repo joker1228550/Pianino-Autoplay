@@ -24,6 +24,7 @@ from test_module_identity import BASE, SIZE, fixture, parsed, sidecar_fixture, w
 
 PATH = "C:\\Windows\\System32\\system.dll"
 NT_PATH = "\\Device\\HarddiskVolume3\\Windows\\System32\\system.dll"
+TARGET_PATH = "D:\\retained\\bin\\pianino-neon.exe"
 
 
 def disk_fixture():
@@ -38,13 +39,45 @@ def disk_fixture():
     return disk, module
 
 
+def imagebase_fixture():
+    raw, module = disk_fixture()
+    struct.pack_into("<Q", raw, 0x98 + 24, 0x140000000)
+    memory = bytearray(SIZE)
+    memory[:0x400], memory[0x1000:0x2000] = raw[:0x400], raw[0x400:0x1400]
+    struct.pack_into("<Q", memory, 0x98 + 24, BASE)
+    module.update(parsed(memory), path=TARGET_PATH)
+    return raw, module
+
+
+def owned_sidecar_fixture(folder):
+    sidecar_fixture(folder)
+    index = receipt.read(folder / "module-identities/index.json")
+    for entry in index["entries"]:
+        path = folder / "module-identities" / entry["file"]
+        side = receipt.read(path)
+        identity = side["identity"]
+        target = copy.deepcopy(identity["modules"][0])
+        target.update(base=BASE + SIZE * 2, path=TARGET_PATH)
+        identity["modules"].append(target)
+        identity["module_count"] += 1
+        identity["read_calls"] *= 2
+        identity["read_bytes"] *= 2
+        raw = write_json(path, side)
+        entry.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    index["bytes"] = sum(entry["bytes"] for entry in index["entries"])
+    write_json(folder / "module-identities/index.json", index)
+
+
 class Files:
     windows = "C:\\Windows"
     def __init__(self, raw=None):
+        self.application_path = TARGET_PATH
+        self.application_sha256 = d.EXE_SHA
         self.raw = disk_fixture()[0] if raw is None else raw
         self.opened = []
         self.closed = []
         self.reads = []
+        self.memory_reads = []
         self.snapshots = 0
         self.after_read = None
         self.data = dict(volume_serial="0" * 15 + "1", file_id="01" * 16,
@@ -64,6 +97,10 @@ class Files:
 
     def mapped(self, base):
         return NT_PATH
+
+    def read_imagebase(self, base, rva):
+        self.memory_reads.append((base + rva, 8))
+        return struct.pack("<Q", BASE)
 
     def snapshot(self, handle):
         self.snapshots += 1
@@ -128,6 +165,45 @@ class DiskPe(unittest.TestCase):
 
 
 class HeldControls(unittest.TestCase):
+    def test_exact_owned_exe_role_requires_full_hash_and_keeps_file_id_guard(self):
+        raw, module = disk_fixture(); module["path"] = TARGET_PATH.upper()
+        pinned = hashlib.sha256(raw).hexdigest()
+        with patch.object(d, "EXE_SHA", pinned), patch.object(receipt, "EXE_SHA", pinned):
+            api = Files(raw)
+            api.data["final_path_nt"] = "\\Device\\HarddiskVolume4\\retained\\bin\\pianino-neon.exe"
+            api.mapped = lambda _: api.data["final_path_nt"]
+            held = d.hold_image(api, module, lambda: None, d.Budget())
+            self.assertEqual(api.opened, [TARGET_PATH.upper()])
+            self.assertEqual(held.record["image_role"], "pinned-target-exe")
+            self.assertEqual(held.record["file_sha256"], pinned)
+            receipt.validate_file(held.record, module, {"path": TARGET_PATH, "sha256": pinned})
+            with self.assertRaises(ValueError):
+                receipt.validate_file(held.record, module, {"path": "D:\\other\\pianino-neon.exe", "sha256": pinned})
+            api.data["file_id"] = "02" * 16
+            with self.assertRaisesRegex(ValueError, "identity/stats changed"): held.recheck()
+            held.close()
+
+    def test_bit_identical_other_path_and_application_directory_are_not_allowed(self):
+        raw, module = disk_fixture()
+        with patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+            for path in ("D:\\other\\pianino-neon.exe", "D:\\retained\\bin\\other.exe",
+                         "D:\\retained\\bin\\helper.dll", "C:\\Windows\\System32\\pianino-neon.exe"):
+                api = Files(raw); module["path"] = path
+                with self.assertRaises(ValueError): d.hold_image(api, module, lambda: None, d.Budget())
+                self.assertEqual(api.opened, [])
+
+    def test_owned_exe_metadata_match_cannot_replace_full_hash(self):
+        raw, module = disk_fixture(); module["path"] = TARGET_PATH
+        with patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+            api = Files(bytearray(raw)); api.raw[0x900] ^= 1
+            with self.assertRaisesRegex(ValueError, "EXE bytes differ"):
+                d.hold_image(api, module, lambda: None, d.Budget())
+            self.assertEqual(api.closed, [77])
+            api = Files(raw); api.application_sha256 = "0" * 64
+            with self.assertRaisesRegex(ValueError, "target identity differs"):
+                d.hold_image(api, module, lambda: None, d.Budget())
+            self.assertEqual(api.opened, [])
+
     def test_same_handle_held_across_rechecks_and_closed_once(self):
         api = Files(); module = disk_fixture()[1]
         held = d.hold_image(api, module, lambda: None, d.Budget())
@@ -205,6 +281,120 @@ class HeldControls(unittest.TestCase):
             with self.assertRaises(ValueError): api.open(PATH)
 
 
+class ImageBaseControls(unittest.TestCase):
+    def test_one_field_comparison_preserves_original_file_and_raw_metadata(self):
+        raw, module = imagebase_fixture()
+        original = bytes(raw)
+        pe = d.FilePe(lambda offset, count: bytes(raw[offset:offset + count]), len(raw))
+        disk = pe.metadata()
+        self.assertEqual(pe.imagebase_rva, 0xb0)
+        self.assertEqual(pe.preferred_base, 0x140000000)
+        self.assertNotEqual(disk["metadata_sha256"], module["metadata_sha256"])
+        self.assertEqual(pe.imagebase_comparison(BASE), {key: module[key] for key in d.METADATA_KEYS})
+        self.assertEqual(bytes(raw), original)
+        self.assertEqual(pe.metadata(), disk)
+
+    def test_held_variant_requires_two_direct_reads_bracketed_by_paused_guard(self):
+        raw, module = imagebase_fixture(); pinned = hashlib.sha256(raw).hexdigest()
+        api = Files(raw); api.application_sha256 = pinned; calls = []
+        original_read = api.read_imagebase
+        def direct(base, rva):
+            calls.append("direct")
+            return original_read(base, rva)
+        api.read_imagebase = direct
+        with patch.object(d, "EXE_SHA", pinned), patch.object(receipt, "EXE_SHA", pinned):
+            held = d.hold_image(api, module, lambda: calls.append("paused"), d.Budget())
+            self.assertEqual(held.record["correspondence"], "sampled-rva-except-observed-exe-imagebase")
+            self.assertEqual(api.memory_reads, [(BASE + 0xb0, 8)] * 2)
+            for index, call in enumerate(calls):
+                if call == "direct": self.assertEqual(calls[index - 1:index + 2], ["paused", "direct", "paused"])
+            self.assertNotEqual(held.record["disk_metadata"]["metadata_sha256"], module["metadata_sha256"])
+            receipt.validate_file(held.record, module, {"path": TARGET_PATH, "sha256": pinned})
+            self.assertEqual(held.recheck()["file_sha256"], pinned)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), pinned)
+            held.close()
+
+    def test_foreign_partial_changed_and_unavailable_direct_reads_refused(self):
+        raw, module = imagebase_fixture()
+        for readings in ([b""], [b"1234567"], [bytearray(struct.pack("<Q", BASE))],
+                         [struct.pack("<Q", BASE + 65536)],
+                         [struct.pack("<Q", BASE), struct.pack("<Q", 0x140000000)]):
+            with self.subTest(readings=readings), patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+                api = Files(raw); values = iter(readings)
+                api.read_imagebase = lambda *_: next(values)
+                with self.assertRaises(ValueError): d.hold_image(api, module, lambda: None, d.Budget())
+                self.assertEqual(api.closed, [77])
+        with patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+            api = Files(raw)
+            api.read_imagebase = lambda *_: (_ for _ in ()).throw(ValueError("owned RPM unavailable"))
+            with self.assertRaisesRegex(ValueError, "RPM unavailable"):
+                d.hold_image(api, module, lambda: None, d.Budget())
+            self.assertEqual(api.closed, [77])
+
+    def test_variant_never_applies_to_dll_or_to_a_second_changed_field(self):
+        raw, original_module = imagebase_fixture()
+        with patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+            api = Files(raw); module = copy.deepcopy(original_module); module["path"] = PATH
+            with self.assertRaisesRegex(ValueError, "disk and mapped metadata differ"):
+                d.hold_image(api, module, lambda: None, d.Budget())
+            self.assertEqual(api.memory_reads, [])
+        for offset in (0xb0 - 1, 0xb0 + 8, 0x98 + 40):
+            changed = bytearray(raw); changed[offset] ^= 1
+            with self.subTest(offset=offset), patch.object(d, "EXE_SHA", hashlib.sha256(changed).hexdigest()):
+                api = Files(changed)
+                with self.assertRaisesRegex(ValueError, "one ImageBase field"):
+                    d.hold_image(api, original_module, lambda: None, d.Budget())
+                self.assertEqual(api.closed, [77])
+
+    def test_retained_replay_rejects_supplied_offset_preferred_value_and_hash(self):
+        raw, module = imagebase_fixture(); pinned = hashlib.sha256(raw).hexdigest()
+        with tempfile.TemporaryDirectory() as name, patch.object(d, "EXE_SHA", pinned), patch.object(receipt, "EXE_SHA", pinned):
+            retained = Path(name); (retained / "bin").mkdir()
+            path = retained / "bin/pianino-neon.exe"; path.write_bytes(raw)
+            held = d.hold_image(Files(raw), module, lambda: None, d.Budget())
+            receipt.replay_target_file(held.record, retained)
+            for mutate in (
+                lambda o: o.update(field_rva=o["field_rva"] + 8, mapped_address=o["mapped_address"] + 8),
+                lambda o: o.update(disk_preferred_base=0x150000000, disk_bytes_le=struct.pack("<Q", 0x150000000).hex()),
+                lambda o: o["reconstructed_metadata"].update(metadata_sha256="0" * 64)):
+                changed = copy.deepcopy(held.record); mutate(changed["imagebase_observation"])
+                with self.assertRaises(ValueError): receipt.replay_target_file(changed, retained)
+            different = bytearray(raw); different[0x900] ^= 1; path.write_bytes(different)
+            with self.assertRaisesRegex(ValueError, "full bytes differ"):
+                receipt.replay_target_file(held.record, retained)
+            held.close()
+
+    def test_typed_observations_and_exact_route_cannot_hide_adjustment(self):
+        raw, module = imagebase_fixture()
+        with patch.object(d, "EXE_SHA", hashlib.sha256(raw).hexdigest()):
+            held = d.hold_image(Files(raw), module, lambda: None, d.Budget())
+            for field in ("field_rva", "field_bytes", "disk_preferred_base", "mapped_address", "mapped_value", "owned_paused_reads"):
+                bad = copy.deepcopy(held.record)
+                bad["imagebase_observation"][field] = float(bad["imagebase_observation"][field])
+                with self.subTest(field=field), self.assertRaises(ValueError): d.validate_correspondence(bad, module)
+            for mutate in (lambda v: v.update(image_role="system-dll"),
+                           lambda v: v.update(correspondence="exact-sampled-rva-bytes"),
+                           lambda v: v.update(imagebase_observation=None),
+                           lambda v: v["imagebase_observation"].update(extra_transformation=True)):
+                bad = copy.deepcopy(held.record); mutate(bad)
+                with self.assertRaises(ValueError): d.validate_correspondence(bad, module)
+            held.close()
+        held = d.hold_image(Files(), disk_fixture()[1], lambda: None, d.Budget())
+        self.assertIsNone(held.record["imagebase_observation"])
+        bad = copy.deepcopy(held.record); bad["imagebase_observation"] = {}
+        with self.assertRaises(ValueError): d.validate_correspondence(bad, bad["module"])
+        held.close()
+
+    def test_native_adapter_uses_exact_address_eight_bytes_and_no_new_handle(self):
+        api = object.__new__(d.NativeFiles); seen = []
+        api.memory = SimpleNamespace(read=lambda *args: seen.append(args) or b"1" * 8)
+        self.assertEqual(api.read_imagebase(BASE, 0xb0), b"1" * 8)
+        self.assertEqual(seen, [(BASE + 0xb0, 8)])
+        for base, rva in ((True, 0xb0), (BASE, True), (BASE, 1), ((1 << 63) - 1, 0xb0)):
+            with self.assertRaises(ValueError): api.read_imagebase(base, rva)
+        self.assertEqual(len(seen), 1)
+
+
 class CaptureControls(unittest.TestCase):
     def test_raw_clock_equal_ticks_preserve_ordinals_and_backward_tick_refused(self):
         pool = capture.Pool()
@@ -278,7 +468,7 @@ class CaptureControls(unittest.TestCase):
 
     def test_plan_binds_actual_raw_pc_and_refuses_terminal_drift(self):
         with tempfile.TemporaryDirectory() as name:
-            root = Path(name); sidecar_fixture(root)
+            root = Path(name); owned_sidecar_fixture(root)
             index = receipt.read(root / "module-identities/index.json")
             frames = receipt.read(root / "frames.json")
             frames["detached"] = index["detached"] = True
@@ -287,6 +477,8 @@ class CaptureControls(unittest.TestCase):
             self.assertEqual(len(wanted["requests"]), 1)
             self.assertEqual(wanted["requests"][0]["pcs"], [BASE + 0x2000])
             self.assertEqual(wanted["references"][0]["allocation_context"]["process_id"], 77)
+            self.assertEqual(wanted["owned_target_image"], {"path": TARGET_PATH, "sha256": d.EXE_SHA})
+            self.assertNotIn(TARGET_PATH, [module["path"] for module in wanted["modules"]])
             entry = index["entries"][-1]; path = root / "module-identities" / entry["file"]
             side = receipt.read(path); side["identity"]["modules"][0]["pe"]["checksum"] += 1
             raw = write_json(path, side); entry.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
@@ -294,15 +486,59 @@ class CaptureControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "terminal mapped"):
                 receipt.plan(root, detached=True)
 
+    def test_plan_refuses_missing_or_duplicate_target_in_full_terminal_map(self):
+        for duplicate in (False, True):
+            with self.subTest(duplicate=duplicate), tempfile.TemporaryDirectory() as name:
+                root = Path(name)
+                (owned_sidecar_fixture if duplicate else sidecar_fixture)(root)
+                frames = receipt.read(root / "frames.json"); frames["detached"] = True
+                write_json(root / "frames.json", frames)
+                if duplicate:
+                    index = receipt.read(root / "module-identities/index.json")
+                    entry = index["entries"][-1]
+                    path = root / "module-identities" / entry["file"]
+                    side = receipt.read(path); identity = side["identity"]
+                    second = copy.deepcopy(identity["modules"][-1]); second["base"] += SIZE * 2
+                    identity["modules"].append(second); identity["module_count"] += 1
+                    identity["read_calls"] += 10; identity["read_bytes"] += second["metadata_bytes"] * 2
+                    raw = write_json(path, side)
+                    entry.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+                    write_json(root / "module-identities/index.json", index)
+                with self.assertRaisesRegex(ValueError, "unique observed owned target"):
+                    receipt.plan(root, detached=True)
+
     def test_metadata_claim_cannot_promote_full_mapped_bytes(self):
         api = Files(); module = disk_fixture()[1]
         held = d.hold_image(api, module, lambda: None, d.Budget())
-        receipt.validate_file(held.record, module)
+        owned = {"path": TARGET_PATH, "sha256": d.EXE_SHA}
+        receipt.validate_file(held.record, module, owned)
         for field in ("full_mapped_image_byte_match", "mapped_backing_file_id_proven",
                       "allocation_time_module_generation_proven", "share_delete"):
             value = copy.deepcopy(held.record); value[field] = True
-            with self.assertRaises(ValueError): receipt.validate_file(value, module)
+            with self.assertRaises(ValueError): receipt.validate_file(value, module, owned)
+        value = copy.deepcopy(held.record); value["image_role"] = "pinned-target-exe"
+        value["file_sha256"] = d.EXE_SHA
+        with self.assertRaises(ValueError): receipt.validate_file(value, module, owned)
+        for path in ("D:\\retained\\System32\\system.dll", "C:\\Windows\\other\\System32\\system.dll"):
+            value = copy.deepcopy(held.record); changed = copy.deepcopy(module)
+            changed["path"] = path; value["module"] = changed
+            with self.assertRaisesRegex(ValueError, "system DLL scope"):
+                receipt.validate_file(value, changed, owned)
         held.close()
+
+    def test_target_marker_substitution_and_role_relabel_are_not_admission(self):
+        expected = {"path": TARGET_PATH, "sha256": d.EXE_SHA}
+        receipt.validate_target_binding({"path": TARGET_PATH.upper(), "sha256": d.EXE_SHA}, expected)
+        with self.assertRaisesRegex(ValueError, "full terminal module map"):
+            receipt.validate_target_binding({"path": "D:\\other\\pianino-neon.exe", "sha256": d.EXE_SHA}, expected)
+        raw, module = disk_fixture(); module["path"] = TARGET_PATH
+        pinned = hashlib.sha256(raw).hexdigest()
+        with patch.object(d, "EXE_SHA", pinned), patch.object(receipt, "EXE_SHA", pinned):
+            held = d.hold_image(Files(raw), module, lambda: None, d.Budget())
+            relabeled = copy.deepcopy(held.record); relabeled["image_role"] = "system-dll"
+            with self.assertRaisesRegex(ValueError, "system DLL scope"):
+                receipt.validate_file(relabeled, module, {"path": "D:\\other\\pianino-neon.exe", "sha256": pinned})
+            held.close()
 
 
 def lifecycle_fixture(output):
@@ -323,7 +559,8 @@ def lifecycle_fixture(output):
     names = ("resources_completed_ns", "terminal_identity_ns", "qd_completed_ns", "target_exit_ns", "resolver_begin_ns")
     times = {name: (index + 1) * 100 for index, name in enumerate(names)}
     value = {"schema": receipt.SCHEMA, "proof_commit": "a" * 40, "product_commit": "b" * 40,
-        "run_id": 1, "run_attempt": 1, "pid": 77, "capture_nonce": "c" * 32, "exe_sha256": "d" * 64,
+        "run_id": 1, "run_attempt": 1, "pid": 77, "capture_nonce": "c" * 32, "exe_sha256": d.EXE_SHA,
+        "owned_target_image": {"path": TARGET_PATH, "sha256": d.EXE_SHA},
         "requests": [request], "references": [], "worker_pid": 88, "supervisor_pid": 99,
         "job": {"assigned_before_start": True, "kill_on_close": True}, "resource_samples_complete": True,
         "resource_sample_count": 50, "normal_detach": True, "target_exit_code": 0, "client_exited": True,

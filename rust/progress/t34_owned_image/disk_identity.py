@@ -13,8 +13,8 @@ import re
 import struct
 import time
 
-from binding import require
-from module_identity import integer, parse_mapped, MAX_HEADER_OFFSET, MAX_OPTIONAL_BYTES
+from binding import EXE_SHA, require
+from module_identity import integer, parse_mapped, NativeModules, MAX_HEADER_OFFSET, MAX_OPTIONAL_BYTES
 
 MAX_FILES = 32
 MAX_FILE_BYTES = 64 << 20
@@ -23,6 +23,8 @@ MAX_HASH_BYTES = 1 << 30
 BLOCK_BYTES = 1 << 20
 MAX_SECONDS = 30
 SCHEMA = "pianino.t34-owned-image.file.v1"
+IMAGEBASE_SCHEMA = "pianino.t34-owned-image.imagebase.v1"
+METADATA_KEYS = ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")
 
 
 def request_id(module):
@@ -43,17 +45,30 @@ def same(a, b):
     return a == b
 
 
-def system_path(path, windows):
+def local_path(path):
     require(isinstance(path, str) and 0 < len(path) <= 4096 and "\0" not in path
             and "/" not in path and not any(ord(c) < 32 for c in path), "invalid owned module path")
     drive, tail = ntpath.splitdrive(path)
     require(re.fullmatch(r"[A-Za-z]:", drive) is not None and tail.startswith("\\")
             and ":" not in tail and all(p not in ("", ".", "..") and p.rstrip(" .") == p
                                         for p in tail[1:].split("\\")), "nonordinary local module path")
+    return path
+
+
+def system_path(path, windows):
+    local_path(path)
     require(path.casefold().endswith(".dll") and any(path.casefold().startswith(
         ntpath.join(windows, part).rstrip("\\").casefold() + "\\") for part in ("System32", "WinSxS")),
         "owned module is outside Windows System32/WinSxS")
     return path
+
+
+def target_image(value):
+    require(type(value) is dict and set(value) == {"path", "sha256"}
+            and value["sha256"] == EXE_SHA, "pinned owned target identity differs")
+    local_path(value["path"])
+    require(ntpath.basename(value["path"]).casefold() == "pianino-neon.exe", "pinned owned target name differs")
+    return value
 
 
 def snapshot_valid(value):
@@ -98,6 +113,9 @@ class FilePe:
                 "disk PE machine/sections/optional bound")
         optional = self.get(nt + 24, optional_size)
         require(struct.unpack_from("<H", optional)[0] == 0x20b, "disk PE32+ required")
+        self.imagebase_rva = nt + 24 + 24
+        self.imagebase_bytes = optional[24:32]
+        self.preferred_base = struct.unpack("<Q", self.imagebase_bytes)[0]
         self.image_size, self.headers = struct.unpack_from("<II", optional, 56)
         require(64 <= self.image_size <= 1 << 31 and nt + 24 + optional_size + count * 40 <= self.headers
                 <= self.file_size, "disk PE header span")
@@ -154,6 +172,60 @@ class FilePe:
                 if entry[4] == 2 and entry[6]:
                     require(entry[7] == self.offset(entry[6], entry[5]), "CodeView file pointer/RVA differ")
         return value
+
+    def imagebase_comparison(self, base):
+        """Compare one validated PE32+ field; never modify the held file."""
+        integer(base, 1, (1 << 63) - 1, "comparison image base")
+        require(0 < self.preferred_base < 1 << 63 and self.preferred_base % 65536 == 0
+                and self.preferred_base != base, "preferred and observed image bases must differ")
+        changed = []
+        def read(rva, count):
+            raw = self.rva(rva, count)
+            start, end = self.imagebase_rva, self.imagebase_rva + 8
+            if rva < end and start < rva + count:
+                require(rva <= start and end <= rva + count and not changed,
+                        "ImageBase comparison must change one complete field once")
+                offset = start - rva
+                require(raw[offset:offset + 8] == self.imagebase_bytes, "disk ImageBase field changed")
+                changed.append(start)
+                return raw[:offset] + struct.pack("<Q", base) + raw[offset + 8:]
+            return raw
+        value = parse_mapped(read, self.image_size)
+        require(changed == [self.imagebase_rva], "ImageBase comparison field was not sampled")
+        return value
+
+
+def validate_correspondence(record, module):
+    """Typed metadata claims; the reader separately replays the retained EXE."""
+    expected = {key: module[key] for key in METADATA_KEYS}
+    disk, observation = record["disk_metadata"], record["imagebase_observation"]
+    if record["correspondence"] == "exact-sampled-rva-bytes":
+        require(observation is None and same(disk, expected), "exact disk metadata correspondence")
+        return
+    require(record["correspondence"] == "sampled-rva-except-observed-exe-imagebase"
+            and record["image_role"] == "pinned-target-exe", "ImageBase comparison is restricted to the pinned target")
+    require(type(disk) is dict and set(disk) == set(METADATA_KEYS)
+            and isinstance(disk["metadata_sha256"], str)
+            and re.fullmatch(r"[0-9a-f]{64}", disk["metadata_sha256"]) is not None
+            and disk["metadata_sha256"] != expected["metadata_sha256"]
+            and same({key: disk[key] for key in METADATA_KEYS if key != "metadata_sha256"},
+                     {key: expected[key] for key in METADATA_KEYS if key != "metadata_sha256"}),
+            "ImageBase variant changed other metadata fields or erased raw disk hash")
+    require(type(observation) is dict and set(observation) == {"schema", "field", "field_rva", "field_bytes",
+        "disk_preferred_base", "disk_bytes_le", "mapped_address", "mapped_bytes_le", "mapped_value",
+        "owned_paused_reads", "reconstructed_metadata"}, "ImageBase observation fields")
+    require(observation["schema"] == IMAGEBASE_SCHEMA
+            and observation["field"] == "IMAGE_OPTIONAL_HEADER64.ImageBase", "ImageBase observation schema")
+    rva = integer(observation["field_rva"], 64 + 48, MAX_HEADER_OFFSET + 48, "ImageBase field RVA")
+    require(rva + 8 <= expected["pe"]["size_of_headers"], "ImageBase outside PE headers")
+    preferred = integer(observation["disk_preferred_base"], 1, (1 << 63) - 1, "preferred ImageBase")
+    require(preferred % 65536 == 0 and preferred != module["base"], "preferred ImageBase did not differ")
+    require(same(observation["field_bytes"], 8) and same(observation["owned_paused_reads"], 2)
+            and same(observation["mapped_address"], module["base"] + rva)
+            and same(observation["mapped_value"], module["base"])
+            and observation["disk_bytes_le"] == struct.pack("<Q", preferred).hex()
+            and same(observation["mapped_bytes_le"], [struct.pack("<Q", module["base"]).hex()] * 2)
+            and same(observation["reconstructed_metadata"], expected), "direct ImageBase observation or reconstruction differs")
 
 
 class Budget:
@@ -212,7 +284,11 @@ class HeldImage:
 def hold_image(api, module, verify, budget):
     """verify is the fresh owned paused guard; hFile never changes owner."""
     verify()
-    path = system_path(module["path"], api.windows)
+    path = local_path(module["path"])
+    owned = target_image({"path": api.application_path, "sha256": api.application_sha256})
+    role = "pinned-target-exe" if path.casefold() == owned["path"].casefold() else "system-dll"
+    if role == "system-dll":
+        system_path(path, api.windows)
     require(module["status"] == "observed" and module["codeview"]["status"] == "rsds",
             "mapped native RSDS unavailable")
     mapped_path = api.mapped(module["base"])
@@ -226,23 +302,44 @@ def hold_image(api, module, verify, budget):
             return api.read(handle, offset, count)
         pe = FilePe(read, before["file_bytes"])
         first, second = pe.metadata(), pe.metadata()
-        expected = {key: module[key] for key in
-                    ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")}
-        require(same(first, second) and same(first, expected), "disk and mapped metadata differ")
+        expected = {key: module[key] for key in METADATA_KEYS}
+        require(same(first, second), "disk metadata changed between reads")
         digest = hash_file(api, handle, before["file_bytes"], budget)
+        require(role != "pinned-target-exe" or digest == EXE_SHA, "pinned owned EXE bytes differ")
+        correspondence, observation = "exact-sampled-rva-bytes", None
+        if not same(first, expected):
+            require(role == "pinned-target-exe", "disk and mapped metadata differ")
+            direct = []
+            for _ in range(2):
+                verify(); budget.guard(8)
+                raw = api.read_imagebase(module["base"], pe.imagebase_rva)
+                verify(); budget.guard()
+                require(type(raw) is bytes and len(raw) == 8, "short direct ImageBase read")
+                require(struct.unpack("<Q", raw)[0] == module["base"], "observed ImageBase differs from loaded base")
+                direct.append(raw.hex())
+            reconstructed = pe.imagebase_comparison(module["base"])
+            require(same(reconstructed, expected), "one ImageBase field does not explain mapped metadata")
+            correspondence = "sampled-rva-except-observed-exe-imagebase"
+            observation = {"schema": IMAGEBASE_SCHEMA, "field": "IMAGE_OPTIONAL_HEADER64.ImageBase",
+                "field_rva": pe.imagebase_rva, "field_bytes": 8, "disk_preferred_base": pe.preferred_base,
+                "disk_bytes_le": pe.imagebase_bytes.hex(), "mapped_address": module["base"] + pe.imagebase_rva,
+                "mapped_bytes_le": direct, "mapped_value": module["base"], "owned_paused_reads": 2,
+                "reconstructed_metadata": reconstructed}
         after = snapshot_valid(api.snapshot(handle))
         verify()
         require(same(before, after) and api.mapped(module["base"]) == mapped_path,
                 "file or mapped path changed during capture")
         record = {"schema": SCHEMA, "status": "observed", "request_id": request_id(module), "module": module,
+                  "image_role": role,
                   "file": after, "file_sha256": digest, "mapped_path_nt": mapped_path,
                   "disk_metadata": first, "section_table_sha256": pe.sections_sha256,
-                  "correspondence": "exact-sampled-rva-bytes", "read_only": True,
+                  "correspondence": correspondence, "imagebase_observation": observation, "read_only": True,
                   "share_write": False, "share_delete": False, "handle_inheritable": False,
                   "same_held_handle_required": True, "leaf_reparse_refused": True,
                   "all_ancestor_reparse_absence_proven": False, "full_mapped_image_byte_match": False,
                   "mapped_backing_file_id_proven": False, "allocation_time_module_generation_proven": False,
                   "image_file_copied": False}
+        validate_correspondence(record, module)
         return HeldImage(handle, path, record, api, budget)
     except BaseException:
         api.close(handle)
@@ -254,6 +351,10 @@ class NativeFiles:
         require(os.name == "nt" and C.sizeof(C.c_void_p) == 8 and C.sizeof(C.c_wchar) == 2,
                 "native x64 file identity unavailable")
         self.owned = owned
+        self.memory = NativeModules(owned)
+        owned.live()
+        target = target_image({"path": str(owned.image), "sha256": owned.image_sha256})
+        self.application_path, self.application_sha256 = target["path"], target["sha256"]
         self.kernel = C.WinDLL("kernel32", use_last_error=True)
         self.psapi = C.WinDLL("psapi", use_last_error=True)
         self.create = self.api(self.kernel, "CreateFileW", [C.c_wchar_p, C.c_uint32, C.c_uint32, C.c_void_p,
@@ -299,6 +400,14 @@ class NativeFiles:
         require(0 < size < len(text), "mapped file path unavailable")
         self.owned.live()
         return text.value
+
+    def read_imagebase(self, base, rva):
+        integer(base, 1, (1 << 63) - 1, "direct ImageBase module base")
+        integer(rva, 64 + 48, MAX_HEADER_OFFSET + 48, "direct ImageBase field RVA")
+        require(base + rva + 8 < 1 << 63, "direct ImageBase address overflow")
+        # The caller derives this one PE32+ field and brackets both reads with
+        # verify_paused. NativeModules retains the existing owned handle.
+        return self.memory.read(base + rva, 8)
 
     def rewind(self, handle):
         require(bool(self.seek(handle, 0, None, 0)), "image file rewind failed")
