@@ -265,7 +265,9 @@ fn measure_dense_release_pairs() {
         assert!(new.1.voices.is_empty());
         println!(
             "PN_MIDI_RELEASE_PAIR pair={pair} events={} old_ns={} new_ns={} exact=true",
-            events.len(), old.0, new.0
+            events.len(),
+            old.0,
+            new.0
         );
     }
 }
