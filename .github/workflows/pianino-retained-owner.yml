@@ -1,0 +1,507 @@
+# Retained software fixtures only. Bind final M0 before publishing this proof branch.
+name: Pianino retained Full fixture and owner routes
+'on':
+  push:
+    branches:
+    - verification/retained-owner-c3-b3-20261225
+    paths:
+    - .github/workflows/pianino-retained-owner.yml
+    - rust/progress/owner_retained/**
+    - Release3187Package/rust_full_inputs.json
+    - Release3187Package/rust_owner_handoff_inputs.json
+    - Release3187Package/rust_owner_return_inputs.json
+  workflow_dispatch: null
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Refuse unbound inputs and non-CI source changes before artifact access
+      run: |
+        set -euo pipefail
+        python -B rust/progress/owner_retained/test_retained.py -v
+        python -B rust/progress/owner_retained/retained.py preflight --proof-commit "$GITHUB_SHA"
+    - name: Download only independently pinned successful M0 A and B artifacts
+      uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+      with:
+        script: |
+          const fs = require('fs'), path = require('path'), crypto = require('crypto');
+          const pin = JSON.parse(fs.readFileSync('rust/progress/owner_retained/input.json', 'utf8'));
+          const {owner, repo} = context.repo;
+          if (`${owner}/${repo}` !== pin.repository) throw Error('Wrong retained proof repository');
+          const root = path.join(process.env.RUNNER_TEMP, 'retained-owner-downloads');
+          fs.mkdirSync(root);
+          for (const slot of ['A', 'B']) {
+            const selected = pin.slots[slot], p = selected.producer;
+            const {data: run} = await github.request('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}', {
+              owner, repo, run_id: p.run_id, attempt_number: p.run_attempt
+            });
+            if (run.id !== p.run_id || run.run_attempt !== p.run_attempt || run.head_sha !== selected.source_commit ||
+                run.head_commit?.tree_id !== selected.source_tree || run.path !== p.workflow_path ||
+                run.status !== 'completed' || run.conclusion !== 'success' ||
+                run.repository?.full_name !== pin.repository || run.head_repository?.full_name !== pin.repository) {
+              throw Error('Wrong retained M0 run ' + slot);
+            }
+            const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs', {
+              owner, repo, run_id: p.run_id, attempt_number: p.run_attempt, per_page: 100
+            });
+            const native = jobs.filter(j => j.name === 'verify');
+            if (jobs.length > 100 || native.length !== 1 || native[0].id !== p.native_job_id ||
+                native[0].status !== 'completed' || native[0].conclusion !== 'success') throw Error('Wrong actual M0 job ' + slot);
+            const {data: listing} = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id: p.run_id, per_page: 100});
+            const found = listing.artifacts.filter(a => a.name === p.artifact_name);
+            if (listing.total_count > 100 || found.length !== 1) throw Error('Absent or duplicate retained artifact ' + slot);
+            const a = found[0];
+            if (a.id !== p.artifact_id || a.size_in_bytes !== p.artifact_bytes || a.digest !== `sha256:${p.artifact_sha256}` ||
+                a.expired !== false || a.workflow_run?.id !== p.run_id || a.workflow_run?.head_sha !== selected.source_commit) {
+              throw Error('Retained artifact metadata changed ' + slot);
+            }
+            const response = await github.rest.actions.downloadArtifact({owner, repo, artifact_id: a.id, archive_format: 'zip'});
+            const bytes = Buffer.from(response.data);
+            if (bytes.length !== p.artifact_bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== p.artifact_sha256) {
+              throw Error('Original retained artifact bytes changed ' + slot);
+            }
+            fs.writeFileSync(path.join(root, `source-${slot}.zip`), bytes, {flag: 'wx'});
+            const metadata = {
+              schema: 'pianino.retained-owner.producer.v1', repository: pin.repository, proof_commit: context.sha, slot,
+              run: {id: run.id, run_attempt: run.run_attempt, head_sha: run.head_sha, tree_id: run.head_commit.tree_id,
+                path: run.path, status: run.status, conclusion: run.conclusion,
+                repository: run.repository.full_name, head_repository: run.head_repository.full_name},
+              jobs: jobs.map(j => ({id: j.id, name: j.name, status: j.status, conclusion: j.conclusion})),
+              artifact: {id: a.id, name: a.name, size_in_bytes: a.size_in_bytes, digest: a.digest, expired: a.expired,
+                workflow_run: {id: a.workflow_run.id, head_sha: a.workflow_run.head_sha}}
+            };
+            fs.writeFileSync(path.join(root, `producer-${slot}.json`), JSON.stringify(metadata, null, 2) + '\n', {flag: 'wx'});
+            core.info(`Bound ${slot}: source ${run.head_sha}, run ${run.id}, artifact ${a.id}; no app rebuild.`);
+          }
+    - name: Prepare exact Portable bytes and source-bound public fixture resources
+      run: |
+        python -B rust/progress/owner_retained/retained.py prepare --proof-commit "$GITHUB_SHA" --work "$RUNNER_TEMP/retained-owner-downloads" --output "$RUNNER_TEMP/retained-owner-inputs"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs/
+        if-no-files-found: error
+        retention-days: 14
+  full:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Verify deterministic package and independent refusal controls
+      run: |
+        python -B -m unittest Release3187Package.test_current_delivery Release3187Package.test_full_distribution Release3187Package.test_personal_full_distribution -v
+        if ($LASTEXITCODE -ne 0) { throw 'Full packaging contract tests failed' }
+        python -B .github/scripts/rust_full_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Independent Full reader controls failed' }
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - name: Read back prepared source and artifact bindings before native execution
+      run: |
+        python -B rust/progress/owner_retained/retained.py stage --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --destination "$env:RUNNER_TEMP/rust-full" --case full
+        if ($LASTEXITCODE -ne 0) { throw 'Exact retained owner input binding failed' }
+    - name: Bind original Portable signing inputs with the unchanged reader
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+        python -B .github/scripts/rust_full_receipt.py --signature-inputs --pins Release3187Package/rust_full_inputs.json `
+          --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+          --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Unchanged exact input signing scope differs' }
+        ./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+          -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+    - name: Run actual Full consent, first profile, preservation, update and failure paths
+      timeout-minutes: 15
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+        python -B .github/scripts/rust_full_trial.py --pins Release3187Package/rust_full_inputs.json `
+          --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+          --input "$root/input" --signatures "$root/signatures" --output "$root/proof" --commit $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Actual Full handoff failed; retained failure evidence must be inspected' }
+    - name: Independently read real profile, archive, UI, signatures and accepted journal
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+        python -B .github/scripts/rust_full_receipt.py --proof "$root/proof/rust-full-native.json" `
+          --commit $env:GITHUB_SHA --negative-controls
+        if ($LASTEXITCODE -ne 0) { throw 'Independent native Full readback refused evidence' }
+    - name: Independently bind native evidence to the retained original artifact origins
+      run: |
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --native "$env:RUNNER_TEMP/rust-full" `
+          --case full --output "$env:RUNNER_TEMP/rust-full/delivery-windows.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Original native reader or retained artifact binding failed' }
+    - name: Retain unconfigured fixture Full and actual bounded evidence
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: retained-owner-full-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/rust-full/proof/
+          ${{ runner.temp }}/rust-full/signatures/
+          ${{ runner.temp }}/rust-full/input/artifact-A.json
+          ${{ runner.temp }}/rust-full/input/artifact-B.json
+          ${{ runner.temp }}/rust-full/retained-input-binding.json
+          ${{ runner.temp }}/rust-full/delivery-windows.json
+        include-hidden-files: true
+        retention-days: 14
+        if-no-files-found: error
+    needs: prepare
+  readback-full:
+    needs:
+    - prepare
+    - full
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-full-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-full
+    - name: Recompute original native reader controls and delivery result without executing a PE
+      run: |
+        set -euo pipefail
+        python -B .github/scripts/rust_full_receipt.py --self-test
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit "$GITHUB_SHA" \
+          --input "$RUNNER_TEMP/retained-owner-inputs" --native "$RUNNER_TEMP/rust-full" \
+          --case full --output "$RUNNER_TEMP/rust-full/delivery-linux.json"
+        cmp "$RUNNER_TEMP/rust-full/delivery-windows.json" "$RUNNER_TEMP/rust-full/delivery-linux.json"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: retained-owner-readback-full-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-full/delivery-linux.json
+        if-no-files-found: error
+        retention-days: 14
+  handoff:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Check the independent no-offer reader controls
+      run: |
+        python -B .github/scripts/rust_owner_handoff_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Owner transport reader controls failed' }
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - name: Read back prepared source and artifact bindings before native execution
+      run: |
+        python -B rust/progress/owner_retained/retained.py stage --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --destination "$env:RUNNER_TEMP/rust-owner-handoff" --case handoff
+        if ($LASTEXITCODE -ne 0) { throw 'Exact retained owner input binding failed' }
+    - name: Bind original Portable signing inputs with the unchanged reader
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-handoff'
+        python -B .github/scripts/rust_owner_handoff_receipt.py --signature-inputs `
+          --pins Release3187Package/rust_owner_handoff_inputs.json `
+          --c-zip "$root/input/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+          --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Actual single-C identity differs' }
+    - name: Create one fresh internal-test signature without exporting a private key
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $tokens = $null
+        $errors = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile(
+          (Resolve-Path '.github/scripts/rust_owner_handoff_signatures.ps1'), [ref]$tokens, [ref]$errors)
+        if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-handoff'
+        ./.github/scripts/rust_owner_handoff_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+          -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+    - name: Compile only the source-frozen native Setup helper
+      working-directory: rust
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-handoff'
+        $null = New-Item -ItemType Directory -Path "$root/helpers"
+        rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+        if ($LASTEXITCODE -ne 0) { throw 'Pinned native Rust unavailable' }
+        rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+        if ($LASTEXITCODE -ne 0) { throw 'Native owner helper formatting differs' }
+        rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `
+          ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe" `
+          2>&1 | Tee-Object -FilePath "$root/helpers/compile.log"
+        if ($LASTEXITCODE -ne 0) { throw 'Internal owner Setup helper build failed' }
+        $compile = [ordered]@{
+          schema = 'pianino.rust-owner.transport.compile.v1'; proof_commit = $env:GITHUB_SHA
+          rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'
+          internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')
+          internal_anchor = $env:PN_CURRENT_ANCHOR; publisher_key_used = $false
+        }
+        [IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
+    - name: Exercise same-owner Show, real Setup No and ordinary Studio completion
+      timeout-minutes: 7
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-handoff'
+        python -B .github/scripts/rust_owner_handoff_trial.py `
+          --pins Release3187Package/rust_owner_handoff_inputs.json `
+          --c-zip "$root/input/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+          --artifact-receipt "$root/input/artifact.json" --signatures "$root/signatures" `
+          --internal "$root/helpers/Pianino_Setup_Internal.exe" --helpers "$root/helpers" `
+          --output "$root/proof" --commit $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Actual single-C no-offer owner transport failed' }
+    - name: Read back actual owner frames, process exits, journal and profile bytes
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-handoff'
+        python -B .github/scripts/rust_owner_handoff_receipt.py `
+          --proof "$root/proof/rust-owner-handoff-native.json" --commit $env:GITHUB_SHA --negative-controls
+        if ($LASTEXITCODE -ne 0) { throw 'Independent no-offer owner evidence readback failed' }
+    - name: Independently bind native evidence to the retained original artifact origins
+      run: |
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --native "$env:RUNNER_TEMP/rust-owner-handoff" `
+          --case handoff --output "$env:RUNNER_TEMP/rust-owner-handoff/delivery-windows.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Original native reader or retained artifact binding failed' }
+    - name: Retain actual owner evidence and failures without claiming an upgrade
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: retained-owner-handoff-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/rust-owner-handoff/proof/
+          ${{ runner.temp }}/rust-owner-handoff/helpers/
+          ${{ runner.temp }}/rust-owner-handoff/signatures/
+          ${{ runner.temp }}/rust-owner-handoff/input/artifact.json
+          ${{ runner.temp }}/rust-owner-handoff/retained-input-binding.json
+          ${{ runner.temp }}/rust-owner-handoff/delivery-windows.json
+        include-hidden-files: true
+        retention-days: 14
+        if-no-files-found: error
+    needs: prepare
+  readback-handoff:
+    needs:
+    - prepare
+    - handoff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-handoff-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-owner-handoff
+    - name: Recompute original native reader controls and delivery result without executing a PE
+      run: |
+        set -euo pipefail
+        python -B .github/scripts/rust_owner_handoff_receipt.py --self-test
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit "$GITHUB_SHA" \
+          --input "$RUNNER_TEMP/retained-owner-inputs" --native "$RUNNER_TEMP/rust-owner-handoff" \
+          --case handoff --output "$RUNNER_TEMP/rust-owner-handoff/delivery-linux.json"
+        cmp "$RUNNER_TEMP/rust-owner-handoff/delivery-windows.json" "$RUNNER_TEMP/rust-owner-handoff/delivery-linux.json"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: retained-owner-readback-handoff-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-owner-handoff/delivery-linux.json
+        if-no-files-found: error
+        retention-days: 14
+  return:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Check the independent prepared-return reader controls
+      run: |
+        python -B rust/baseline/tools/update_settings_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Bounded native update observation controls failed' }
+        python -B .github/scripts/rust_owner_return_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Prepared return reader controls failed' }
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - name: Read back prepared source and artifact bindings before native execution
+      run: |
+        python -B rust/progress/owner_retained/retained.py stage --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --destination "$env:RUNNER_TEMP/rust-owner-return" --case return
+        if ($LASTEXITCODE -ne 0) { throw 'Exact retained owner input binding failed' }
+    - name: Bind original Portable signing inputs with the unchanged reader
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+        python -B .github/scripts/rust_owner_return_receipt.py --signature-inputs `
+          --pins Release3187Package/rust_owner_return_inputs.json `
+          --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+          --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'The two original Portable identities differ' }
+    - name: Sign both original Portable inputs with one fresh internal-test key
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $tokens = $null
+        $errors = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile(
+          (Resolve-Path '.github/scripts/rust_setup_signatures.ps1'), [ref]$tokens, [ref]$errors)
+        if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+        ./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+          -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+    - name: Compile only the source-frozen native Setup helper
+      working-directory: rust
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+        $null = New-Item -ItemType Directory -Path "$root/helpers"
+        rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+        if ($LASTEXITCODE -ne 0) { throw 'Pinned native Rust unavailable' }
+        rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+        if ($LASTEXITCODE -ne 0) { throw 'Native owner helper formatting differs' }
+        rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `
+          ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe" `
+          2>&1 | Tee-Object -FilePath "$root/helpers/compile.log"
+        if ($LASTEXITCODE -ne 0) { throw 'Internal owner Setup helper build failed' }
+        $compile = [ordered]@{
+          schema = 'pianino.rust-owner.return.compile.v1'; proof_commit = $env:GITHUB_SHA
+          rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'
+          internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')
+          internal_anchor = $env:PN_CURRENT_ANCHOR; publisher_key_used = $false
+        }
+        [IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
+    - name: Exercise one explicit prepared return, actual B readiness and rollback A
+      timeout-minutes: 10
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+        python -B .github/scripts/rust_owner_return_trial.py `
+          --pins Release3187Package/rust_owner_return_inputs.json `
+          --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+          --artifact-a "$root/input/artifact-A.json" --artifact-b "$root/input/artifact-B.json" `
+          --signatures "$root/signatures" --internal "$root/helpers/Pianino_Setup_Internal.exe" `
+          --helpers "$root/helpers" --output "$root/proof" --commit $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Actual prepared-return sequence failed; no retry or manufactured consent is allowed' }
+    - name: Read back actual owner frames, process exits, journal and profile bytes
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'rust-owner-return'
+        python -B .github/scripts/rust_owner_return_receipt.py `
+          --proof "$root/proof/rust-owner-return-native.json" --commit $env:GITHUB_SHA --negative-controls
+        if ($LASTEXITCODE -ne 0) { throw 'Independent prepared-return evidence readback failed' }
+    - name: Independently bind native evidence to the retained original artifact origins
+      run: |
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit $env:GITHUB_SHA `
+          --input "$env:RUNNER_TEMP/retained-owner-inputs" --native "$env:RUNNER_TEMP/rust-owner-return" `
+          --case return --output "$env:RUNNER_TEMP/rust-owner-return/delivery-windows.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Original native reader or retained artifact binding failed' }
+    - name: Retain actual return evidence and diagnostic failures
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: retained-owner-return-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/rust-owner-return/proof/
+          ${{ runner.temp }}/rust-owner-return/helpers/
+          ${{ runner.temp }}/rust-owner-return/signatures/
+          ${{ runner.temp }}/rust-owner-return/input/artifact-A.json
+          ${{ runner.temp }}/rust-owner-return/input/artifact-B.json
+          ${{ runner.temp }}/rust-owner-return/retained-input-binding.json
+          ${{ runner.temp }}/rust-owner-return/delivery-windows.json
+        include-hidden-files: true
+        retention-days: 14
+        if-no-files-found: error
+    needs: prepare
+  readback-return:
+    needs:
+    - prepare
+    - return
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/retained-owner-inputs
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: retained-owner-return-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-owner-return
+    - name: Recompute original native reader controls and delivery result without executing a PE
+      run: |
+        set -euo pipefail
+        python -B .github/scripts/rust_owner_return_receipt.py --self-test
+        python -B rust/progress/owner_retained/retained.py verify-case --proof-commit "$GITHUB_SHA" \
+          --input "$RUNNER_TEMP/retained-owner-inputs" --native "$RUNNER_TEMP/rust-owner-return" \
+          --case return --output "$RUNNER_TEMP/rust-owner-return/delivery-linux.json"
+        cmp "$RUNNER_TEMP/rust-owner-return/delivery-windows.json" "$RUNNER_TEMP/rust-owner-return/delivery-linux.json"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: retained-owner-readback-return-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/rust-owner-return/delivery-linux.json
+        if-no-files-found: error
+        retention-days: 14

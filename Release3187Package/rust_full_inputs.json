@@ -2,18 +2,18 @@
   "schema": "pianino.rust-full.inputs.v1",
   "slots": {
     "A": {
-      "commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
-      "portable_sha256": "50a4824cfd28c2026eaa3e96ff8d73e25d52d7abd6b8ea7076e284d93b201c84",
-      "run_id": 50684020397,
+      "commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+      "portable_sha256": "20b15dd80ff74549c9259718d4e29a5ca19fbc9bb0fca3cddbd7e00fb64f7276",
       "run_attempt": 1,
-      "sequence": 100
+      "run_id": 51824565871,
+      "sequence": 1
     },
     "B": {
-      "commit": "d170aa182f0221fb625c3890f0a61fe97b38227f",
-      "portable_sha256": "669a0510ce40427c2327be969749a62939ad0383b5e1eb3a04d5f8d45e03793b",
-      "run_id": 50691906373,
+      "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
       "run_attempt": 1,
-      "sequence": 101
+      "run_id": 51835570954,
+      "sequence": 2
     }
   }
 }
