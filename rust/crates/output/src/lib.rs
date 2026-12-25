@@ -705,7 +705,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
         cancel: &AtomicBool,
         ready: impl Fn() -> bool,
     ) -> Result<PumpTick, String> {
-        self.pump_when(|| gate.is_current(id) && !cancel.load(Ordering::Acquire), ready)
+        self.pump_when(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            ready,
+        )
     }
 
     fn supersede_pump(&mut self) -> Result<PumpTick, String> {
