@@ -1,24 +1,45 @@
-diff --git a/rust/crates/neon/src/training.rs b/rust/crates/neon/src/training.rs
-index f77327b3..e5b7d3e2 100644
---- a/rust/crates/neon/src/training.rs
-+++ b/rust/crates/neon/src/training.rs
-@@ -928,6 +928,10 @@ impl Training {
-     }
+diff --git a/rust/crates/neon/src/runtime.rs b/rust/crates/neon/src/runtime.rs
+index 8f072a576d2561969ffcab2ff5f41eaff8efbc27..f3f14873207215590af8e0b2465028ee4ba55e28 100644
+--- a/rust/crates/neon/src/runtime.rs
++++ b/rust/crates/neon/src/runtime.rs
+@@ -1199,6 +1199,16 @@
+     tests::fixture()
  }
  
-+#[cfg(test)]
-+#[path = "training/review_binding_tests.rs"]
-+mod review_binding_tests;
++#[cfg(all(test, windows))]
++pub(crate) fn training_player_fixture(duration: u64, assigned: Vec<bool>) -> Player {
++    // Training opens a player with an existing part mask. Keep that real
++    // constructor contract while leaving the fixture's worker unscheduled.
++    let mut player = tests::fixture();
++    player.duration = duration;
++    player.assigned = Some(assigned);
++    player
++}
 +
  #[cfg(test)]
  mod tests {
      use super::*;
+diff --git a/rust/crates/neon/src/training.rs b/rust/crates/neon/src/training.rs
+index f77327b3a6750fda4780a53169a9625b6b53ceaa..e5b7d3e2c6ab9307472b7f2b60917bac19a6016c 100644
+--- a/rust/crates/neon/src/training.rs
++++ b/rust/crates/neon/src/training.rs
+@@ -929,6 +929,10 @@
+ }
+ 
+ #[cfg(test)]
++#[path = "training/review_binding_tests.rs"]
++mod review_binding_tests;
++
++#[cfg(test)]
+ mod tests {
+     use super::*;
+     use pianino_preview::RATE;
 diff --git a/rust/crates/neon/src/training/review_binding_tests.rs b/rust/crates/neon/src/training/review_binding_tests.rs
 new file mode 100644
-index 00000000..65ddecff
+index 0000000000000000000000000000000000000000..72ce3ecfd251df461fc229dd9c4b0e90829cae8e
 --- /dev/null
 +++ b/rust/crates/neon/src/training/review_binding_tests.rs
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,246 @@
 +use super::*;
 +use crate::session::attempt_review::Receipt;
 +use pianino_midi::{Project, project_file};
@@ -109,7 +130,10 @@ index 00000000..65ddecff
 +#[test]
 +fn abort_preserves_old_detail_and_restart_binds_the_next_profile() {
 +    let (mut training, _, original) = started((-125, 7));
-+    let mut player = crate::runtime::idle_player_fixture();
++    let mut player = crate::runtime::training_player_fixture(
++        training.length,
++        training.session.assigned().to_vec(),
++    );
 +    training.active = true;
 +    training.calibrate(48_000, 8);
 +    training.cancel(&mut player);
@@ -149,7 +173,10 @@ index 00000000..65ddecff
 +        .unwrap();
 +    training.desk = Some(Desk::new(&training.song, &training.session, false, false));
 +    let mut chart = Chart::new(&training.song);
-+    let mut player = crate::runtime::idle_player_fixture();
++    let mut player = crate::runtime::training_player_fixture(
++        training.length,
++        training.session.assigned().to_vec(),
++    );
 +    training.start_clip(&mut chart, &mut player).unwrap();
 +    training.session.stage_timing(-125, 7).unwrap();
 +    training.session.advance(0, 2048).unwrap();

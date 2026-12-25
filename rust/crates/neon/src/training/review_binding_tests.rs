@@ -88,7 +88,10 @@ fn endpoint_rejection_before_first_frame_updates_only_unstarted_calibration() {
 #[test]
 fn abort_preserves_old_detail_and_restart_binds_the_next_profile() {
     let (mut training, _, original) = started((-125, 7));
-    let mut player = crate::runtime::idle_player_fixture();
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
     training.active = true;
     training.calibrate(48_000, 8);
     training.cancel(&mut player);
@@ -128,7 +131,10 @@ fn returning_from_local_clip_restores_original_take_provenance() {
         .unwrap();
     training.desk = Some(Desk::new(&training.song, &training.session, false, false));
     let mut chart = Chart::new(&training.song);
-    let mut player = crate::runtime::idle_player_fixture();
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
     training.start_clip(&mut chart, &mut player).unwrap();
     training.session.stage_timing(-125, 7).unwrap();
     training.session.advance(0, 2048).unwrap();

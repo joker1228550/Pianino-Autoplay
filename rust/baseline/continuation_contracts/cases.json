@@ -78,10 +78,11 @@
     {
       "id": "review-binding",
       "patch": "rust/baseline/continuation_contracts/review-binding.patch",
-      "patch_sha256": "57a9e3a5c594118f7c1edf68d0bfca0b3235a24b95572c14241a0b78178db4cc",
+      "patch_sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be",
       "files": [
         "rust/crates/neon/src/training.rs",
-        "rust/crates/neon/src/training/review_binding_tests.rs"
+        "rust/crates/neon/src/training/review_binding_tests.rs",
+        "rust/crates/neon/src/runtime.rs"
       ],
       "package": "pianino-neon",
       "target": "bin:pianino-neon",
