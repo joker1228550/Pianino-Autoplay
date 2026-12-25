@@ -90,14 +90,24 @@ fn capacity(notes: &[Note], generated: &[u64], at: u64, count: usize) -> bool {
 
 fn valid(baseline: &Export) -> bool {
     let notes = &baseline.song.notes;
-    notes.len() == baseline.order.len()
-        && notes.len() <= MAX_NOTES
-        && baseline.generated.iter().all(|&v| !v)
-        && notes.is_sorted_by_key(|n| n.start_us)
-        && notes
+    if notes.len() != baseline.order.len()
+        || notes.len() != baseline.generated.len()
+        || notes.len() > MAX_NOTES
+        || baseline.generated.iter().any(|&v| v)
+        || !notes.is_sorted_by_key(|n| n.start_us)
+        || notes
             .iter()
-            .all(|n| n.pitch < 128 && n.start_us < n.end_us && n.end_us <= MAX_DURATION)
-        && baseline.order.iter().all(|&i| i < notes.len())
+            .any(|n| n.pitch >= 128 || n.start_us >= n.end_us || n.end_us > MAX_DURATION)
+    {
+        return false;
+    }
+    // The encoded unextended projection must contain every projected
+    // attack exactly once. A duplicate order index cannot own two notes.
+    let mut seen = vec![false; notes.len()];
+    baseline.order.iter().all(|&i| {
+        seen.get_mut(i)
+            .is_some_and(|v| !std::mem::replace(v, true))
+    })
 }
 
 pub(super) fn evaluate(
@@ -200,12 +210,33 @@ pub(super) fn evaluate(
     Ok((out, why))
 }
 
+#[derive(Clone, Copy)]
+struct Coverage<'a> {
+    original: &'a Note,
+    stop: u64,
+    cursor: u64,
+    missing: u64,
+    last_end: Option<(u64, u64)>,
+}
+
 pub(super) fn coverage(
     baseline: &Export,
     actual: &Export,
     layout: &Layout,
 ) -> Result<AcousticReport, &'static str> {
-    if !valid(baseline) || actual.song.notes.len() != actual.order.len() {
+    if !valid(baseline)
+        || actual.song.notes.len() != actual.order.len()
+        || actual.song.notes.len() != actual.generated.len()
+        || actual.song.notes.len() > MAX_NOTES
+        || actual.song.ppq != baseline.song.ppq
+        || actual.song.duration_ticks != baseline.song.duration_ticks
+        || !actual
+            .song
+            .tempo_map
+            .changes()
+            .eq(baseline.song.tempo_map.changes())
+        || !actual.song.notes.is_sorted_by_key(|n| n.start_us)
+    {
         return Err(BAD);
     }
     let notes = &baseline.song.notes;
@@ -216,20 +247,62 @@ pub(super) fn coverage(
         let stop = until[i].max(note.start_us);
         let audible = (note.start_us + SOUND_US).min(stop);
         report.short_notes += usize::from(stop - note.start_us < SOUND_US);
-        let slot = state.get_mut(baseline.order[i]).ok_or(BAD)?;
-        if slot.replace((stop, audible, 0u64)).is_some() {
+        state[baseline.order[i]] = Some(Coverage {
+            original: note,
+            stop,
+            cursor: audible,
+            missing: 0,
+            last_end: None,
+        });
+    }
+    for ((note, &index), &generated) in actual
+        .song
+        .notes
+        .iter()
+        .zip(&actual.order)
+        .zip(&actual.generated)
+    {
+        let s = state.get_mut(index).and_then(Option::as_mut).ok_or(BAD)?;
+        let original = s.original;
+        if note.pitch != original.pitch
+            || note.velocity != original.velocity
+            || note.channel != original.channel
+            || note.port != original.port
+            || note.track != original.track
+            || note.start_tick >= note.end_tick
+            || note.start_us >= note.end_us
+            || note.end_tick > original.end_tick
+            || note.end_us > original.end_us
+        {
             return Err(BAD);
         }
-    }
-    for (note, &index) in actual.song.notes.iter().zip(&actual.order) {
-        let (stop, cursor, missing) = state.get_mut(index).and_then(Option::as_mut).ok_or(BAD)?;
-        let onset = note.start_us.min(*stop);
-        *missing += onset.saturating_sub(*cursor);
-        *cursor = (*cursor).max((onset + SOUND_US).min(*stop));
+        if generated {
+            // The exact encoded original must precede a contiguous segment
+            // of that same attack. Do not credit missing or unrelated
+            // material as acoustic coverage.
+            if s.last_end != Some((note.start_tick, note.start_us))
+                || note.start_us < s.cursor
+                || s.stop.saturating_sub(note.start_us) < SOUND_US
+                || layout[usize::from(note.pitch)].is_none()
+            {
+                return Err(BAD);
+            }
+            s.missing += note.start_us.saturating_sub(s.cursor);
+            s.cursor = (note.start_us + SOUND_US).min(s.stop);
+        } else if s.last_end.is_some()
+            || note.start_tick != original.start_tick
+            || note.start_us != original.start_us
+        {
+            return Err(BAD);
+        }
+        s.last_end = Some((note.end_tick, note.end_us));
     }
     for entry in state {
-        let (stop, cursor, missing) = entry.ok_or(BAD)?;
-        let missing = missing + stop.saturating_sub(cursor);
+        let s = entry.ok_or(BAD)?;
+        if s.last_end != Some((s.original.end_tick, s.original.end_us)) {
+            return Err(BAD);
+        }
+        let missing = s.missing + s.stop.saturating_sub(s.cursor);
         report.uncovered_notes += usize::from(missing != 0);
         report.max_uncovered_us = report.max_uncovered_us.max(missing);
     }
@@ -448,5 +521,61 @@ mod tests {
             plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(),
             [4_000_000]
         );
+    }
+
+    #[test]
+    fn measured_coverage_refuses_corrupted_encoded_attack_provenance() {
+        let bytes = midi(&[(0, 6000, 60), (100, 500, 64)], 6000, &[]);
+        let song = parse(&bytes).unwrap();
+        let layout = keys();
+        let p = projection::group_only(&song, &layout, 100).unwrap();
+        let baseline = || {
+            super::super::file::encode(&song, &p, &[], 100, majestic::Clock::Beats).unwrap()
+        };
+        let base = baseline();
+        let (plan, _) = evaluate(&song, &base, &layout).unwrap();
+        assert_eq!(plan.repeats.len(), 2);
+        let actual = || {
+            super::super::file::encode(&song, &p, &plan.repeats, 100, majestic::Clock::Beats)
+                .unwrap()
+        };
+        assert_eq!(coverage(&base, &actual(), &layout).unwrap().uncovered_notes, 0);
+
+        let mut bad = baseline();
+        bad.generated.pop();
+        assert!(evaluate(&song, &bad, &layout).is_err());
+        let mut bad = baseline();
+        bad.order[1] = bad.order[0];
+        assert!(evaluate(&song, &bad, &layout).is_err());
+
+        let mut bad = actual();
+        bad.generated.pop();
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        bad.generated[0] = true;
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        bad.order[1] = bad.order[0];
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        bad.song.notes.remove(1);
+        bad.order.remove(1);
+        bad.generated.remove(1);
+        assert!(coverage(&base, &bad, &layout).is_err());
+
+        let mut bad = actual();
+        let i = bad.generated.iter().position(|&v| v).unwrap();
+        bad.song.notes[i].start_us += 1;
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        let i = bad.generated.iter().position(|&v| v).unwrap();
+        bad.song.notes[i].velocity -= 1;
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        bad.song.notes.last_mut().unwrap().end_tick -= 1;
+        assert!(coverage(&base, &bad, &layout).is_err());
+        let mut bad = actual();
+        bad.song.duration_ticks += 1;
+        assert!(coverage(&base, &bad, &layout).is_err());
     }
 }
