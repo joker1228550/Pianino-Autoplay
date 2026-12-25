@@ -2699,6 +2699,27 @@
       "run": 51697181558,
       "status": "Coverage and 3 notification tests plus native performance pass, raw 107 responses, 9 frames and 2 files verified.",
       "claim": "Actual screenshot shows separate smooth outline and badge over original header; no raster scaling; hit target unchanged. Integrated gate still pending."
+    },
+    {
+      "area": "Neon shared raster and native controls",
+      "commit": "1dccc0d48f450fa5beb0e3eb5cd3e53dedff7fc9",
+      "run": 51699383653,
+      "status": "3/3 focused; Windows 9 appearance, 56 canvas, 3 native checkbox; Linux 8 appearance; strict Clippy both.",
+      "claim": "Fractional physical coverage, clipping, disabled/high-contrast semantics; not physical monitor acceptance."
+    },
+    {
+      "area": "Neon exact current visual native routes",
+      "commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+      "run": 51699954356,
+      "status": "5/5 native, UIA 3/3, four supplemental routes.",
+      "claim": "Local exact artifact CRC/SHA, 589 raw response hashes and 40 real PNG hashes across nine routes; 20 representative current visuals reviewed. Full 19-group M0 visual inventory pending."
+    },
+    {
+      "area": "Neon raster performance component",
+      "commit": "d53b458f661d21dc26a2d17d06fe2cea170a6987",
+      "run": 51700413070,
+      "status": "Native test passed; workflow grep failed; local CRC/SHA and all 21 paired results verified.",
+      "claim": "Median component draw time 0.300→0.733 / 0.539→1.529 / 0.829→2.461 ms. GUI counts unchanged in bounded test; not T34 strict."
     }
   ],
   "active_runs": [
@@ -5058,14 +5079,14 @@
         {
           "id": 51697997818,
           "name": "Pianino owner first-use native workflow",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51697997834,
           "name": "Pianino exact owned UIA publication and rejected wake",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -5088,6 +5109,74 @@
           "name": "Pianino T34 exact c835 UIA client lifecycle isolation",
           "status": "completed",
           "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "1dccc0d48f450fa5beb0e3eb5cd3e53dedff7fc9",
+      "runs": [
+        {
+          "id": 51699383653,
+          "name": "Pianino shared Neon raster and native controls",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+      "runs": [
+        {
+          "id": 51699954483,
+          "name": "Pianino Rust checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51699954369,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51699954395,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51699954356,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51699954448,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "d53b458f661d21dc26a2d17d06fe2cea170a6987",
+      "runs": [
+        {
+          "id": 51700413070,
+          "name": "Native GDI vs smooth raster measurement",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "b0b40b06524c7cbbb4b53625123fa091d2225502",
+      "runs": [
+        {
+          "id": 51701183582,
+          "name": "Retained native Neon raster measurement readback",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     }
@@ -8835,21 +8924,21 @@
         {
           "id": 51697997818,
           "name": "Pianino owner first-use native workflow",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51697997834,
           "name": "Pianino exact owned UIA publication and rejected wake",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Focused native and unit tests pass; full integrated checks pending."
+      "status": "Focused native and unit tests, combined native 5/5 and owned UIA 3/3 success; no exact icon-only M0 or owner acceptance."
     },
     {
       "commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
@@ -8886,6 +8975,102 @@
       "physical_sound": false,
       "release_accepted": false,
       "status": "2/2 diagnostic and independent readback; original strict T34 still fails."
+    },
+    {
+      "commit": "1dccc0d48f450fa5beb0e3eb5cd3e53dedff7fc9",
+      "branch": "verification/neon-native-controls-formatted-20261225",
+      "scope": "Shared AA shape raster and five native theme adapters",
+      "runs": [
+        {
+          "id": 51699383653,
+          "name": "Pianino shared Neon raster and native controls",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "3/3 focused success, independent log CRC/SHA; no package."
+    },
+    {
+      "commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final",
+      "scope": "Full menu styling, cover raster, mandatory visual inventory and supplemental real native screens",
+      "runs": [
+        {
+          "id": 51699954483,
+          "name": "Pianino Rust checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51699954369,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51699954395,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51699954356,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51699954448,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Owner native 5/5 and owned UIA 3/3, four supplementary routes pass; full Rust/M0 incomplete."
+    },
+    {
+      "commit": "d53b458f661d21dc26a2d17d06fe2cea170a6987",
+      "branch": "verification/neon-raster-performance-20261225",
+      "scope": "Test-only native component measurement on exact parent",
+      "runs": [
+        {
+          "id": 51700413070,
+          "name": "Native GDI vs smooth raster measurement",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Native test success, original workflow failure at log parser. Local exact archive readback validates 21 paired measurements; overhead, no whole-app claim."
+    },
+    {
+      "commit": "b0b40b06524c7cbbb4b53625123fa091d2225502",
+      "branch": "verification/neon-raster-readback-20261225",
+      "scope": "Independent retained benchmark readback (no rebuild)",
+      "runs": [
+        {
+          "id": 51701183582,
+          "name": "Retained native Neon raster measurement readback",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Readback started; local evidence independently verified."
     }
   ],
   "blockers": [
@@ -8942,7 +9127,8 @@
     "Read dd3feaf7/51684501611 actual native vocal list, cancel, stale row and stale bind, target settings and saved file checksum. Both OS catalog candidate 0163d425 accepted only as independent source. Read 514afd44 Windows exact contracts and valid cached-authority comparison. Compose exact nonconflicting blobs with previous test-only child only after focused gates; full M0/owner/UIA/Rust and exact package remain required.",
     "All three focused source blocks pass. Combined 8417eb36 staged exact three-parent tree b94fd82c with five native routes, without promotion. Read full Rust, owned UIA, migration, M0, native 5 routes and exact new archive; fix actual failures. Keep T18/T34, physical and owner gates open; no identical soak or strict reruns.",
     "Read combined c835d2cd exact five workflows and archive/native evidence; fix actual failures, no stable promotion. Read failed-only retry of 2628 and aggregate, no threshold fitting or research promotion. T34 50/1000 strict handle gates still fail; pursue causal evidence, not identical rerun.",
-    "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged."
+    "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged.",
+    "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -13505,14 +13691,14 @@
           {
             "id": 51697997818,
             "name": "Pianino owner first-use native workflow",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51697997834,
             "name": "Pianino exact owned UIA publication and rejected wake",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "product_changes_only": "cached native coverage glyph, badge, focus ring; preserve hit rectangle, header, notification semantics",
@@ -13521,6 +13707,261 @@
       },
       "release_accepted": false,
       "published": false
+    },
+    "neon_menu_audit_20261225": {
+      "owner_requirement": "Audit all menus, submenus and settings; no pixelation; unified Neon style.",
+      "baseline_visual": {
+        "commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+        "archive_id": 17812788909,
+        "archive_sha256": "127d1a67ff05d3bfb1a919e3c194278179897e98248fd51b3a87e16047ca0cca",
+        "crc_entries": 2324,
+        "verified_png_chunk_crc_dimensions_sha": 570,
+        "distinct_image_sizes": 27,
+        "visually_inspected_representative_frames": 28,
+        "all_frames_manual_acceptance": false,
+        "portable_inventory_files": 15,
+        "inventory_digests": 14
+      },
+      "source_blocks": [
+        {
+          "commit": "6309a64dd68dd71e7c392ffc43d00fb3cf79a5f6",
+          "area": "native physical-pixel opaque rounded rectangles, triangles, circles, strokes; shared raster; preserve HC GDI fallback",
+          "initial_run": 51699007526,
+          "initial_conclusion": "failure",
+          "initial_failure": "rustfmt only"
+        },
+        {
+          "commit": "961f278f925e03803cc3ae4e17b8cdb7082b371e",
+          "area": "native owner-drawn buttons across five theme adapters; antialiased check marks; bounded reusable RGB tile; preserve actual HWND, UIA, keyboard, HC",
+          "initial_run": 51699201750,
+          "initial_conclusion": "failure",
+          "initial_failure": "rustfmt only"
+        },
+        {
+          "commit": "1dccc0d48f450fa5beb0e3eb5cd3e53dedff7fc9",
+          "tree": "8535e57e2bbed33e3054160aa5b16ae55a0ce9e3",
+          "run": 51699383653,
+          "success": true,
+          "focused_windows": {
+            "appearance": 9,
+            "canvas": 56,
+            "native_checkbox": 3,
+            "clippy": true,
+            "artifact": 17815230130,
+            "sha256": "8465bec2e2b46f330fd2c31735bb42ccbb04a3f556d8a8014d0c5abbf5b6fc85"
+          },
+          "focused_linux": {
+            "appearance": 8,
+            "clippy": true,
+            "artifact": 17814197608,
+            "sha256": "cd6fc05277ac93a74694f7392364db9ff10f310752e8cefc65df79d528742777"
+          }
+        },
+        {
+          "commit": "3a1f989bcaed9dc1ca042da2e9b4fc6d9f475ce9",
+          "area": "AA cover/thumbnail mask and note glyph, preserve premultiplied image and original storage; mandatory 19 visual groups, 104 named real captures plus all PNG CRC/SHA and source inventory",
+          "initial_runs": [
+            51699793465,
+            51699793477,
+            51699793471,
+            51699793486,
+            51699793752
+          ],
+          "known_initial_failures": "UIA and Rust formatting failures preserved; corrected exact patch, no functional threshold relaxation"
+        }
+      ],
+      "combined": {
+        "commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+        "tree": "7c00ab17c0ada41f6b36801cde0f17da4f52515a",
+        "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final",
+        "runs": [
+          {
+            "id": 51699954483,
+            "name": "Pianino Rust checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51699954369,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51699954395,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51699954356,
+            "name": "Pianino owner first-use native workflow",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51699954448,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "exe_sha256": "ee18c703976e1434dd715758d5a92998341591b1c16b66e000e0ef89315920c0",
+        "worker_sha256": "47c2dc5bf0d2b90ae853fdc77115871187ca9ce5e89db584c4d4c1c6fb603c28",
+        "native_artifacts": [
+          {
+            "route": "performance",
+            "id": 17815460194,
+            "bytes": 511847,
+            "sha256": "8bad231539360bf235ec45761059f20b06f24cad92da976032b9c284b4b261ce",
+            "commands": 107,
+            "frames": 9,
+            "files": 2,
+            "clean_exits": 1
+          },
+          {
+            "route": "collections",
+            "id": 17814962382,
+            "bytes": 177542,
+            "sha256": "9e845023ee556c4e5e06e63dd3426730a5c98a23359227447b9fc96276d48f62",
+            "commands": 92,
+            "frames": 3,
+            "files": 1,
+            "clean_exits": 1
+          },
+          {
+            "route": "pickers",
+            "id": 17815190892,
+            "bytes": 231251,
+            "sha256": "ad205374b72674930e150d84e78674d1f6eaee07a17205664bee583d544d1045",
+            "commands": 78,
+            "frames": 5,
+            "files": 1,
+            "clean_exits": 1
+          },
+          {
+            "route": "vocal-library",
+            "id": 17815015976,
+            "bytes": 165537,
+            "sha256": "34432d09beef32a958e22e171cbb52e3126a76d96729653c97233108de68ff72",
+            "commands": 60,
+            "frames": 3,
+            "files": 1,
+            "clean_exits": 1
+          },
+          {
+            "route": "assist",
+            "id": 17813514283,
+            "bytes": 281566,
+            "sha256": "0bb4c513553f983cb6514b72d2a57a8f4663de8dc650b80365a8be9b0f029ddc",
+            "commands": 42,
+            "frames": 5,
+            "files": 0,
+            "clean_exits": 1
+          }
+        ],
+        "native_commands": 379,
+        "native_frames": 25,
+        "native_files": 5,
+        "native_clean_exits": 5,
+        "native_local_crc_sha_verified": true,
+        "supplement": {
+          "id": 17814688895,
+          "bytes": 31704042,
+          "sha256": "734a9fdd327b39061c29568aaac295aa99c535b63f6345bd029e7608cad15e4c",
+          "routes": [
+            {
+              "route": "audio-diagnostics",
+              "commands": 32,
+              "frames": 3
+            },
+            {
+              "route": "audio-profiles",
+              "commands": 58,
+              "frames": 5,
+              "files": 10
+            },
+            {
+              "route": "diagnostic-export",
+              "commands": 38,
+              "frames": 2
+            },
+            {
+              "route": "help",
+              "commands": 82,
+              "frames": 5,
+              "files": 5
+            }
+          ],
+          "local_crc_sha_response_frame_verified": true,
+          "commands": 210,
+          "frames": 15
+        },
+        "combined_locally_verified_commands": 589,
+        "combined_locally_verified_frames": 40,
+        "visual_review_current_representative_frames": 20,
+        "full_M0_verified": false,
+        "physical_dpi": false,
+        "owner_acceptance": false,
+        "release_accepted": false
+      },
+      "raster_measurement": {
+        "source_commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+        "proof_commit": "d53b458f661d21dc26a2d17d06fe2cea170a6987",
+        "run": 51700413070,
+        "artifact": 17815480135,
+        "sha256": "72d5de27b5eb8ef57cc5648408100eb74d3f3acd17c363552bd2963374992e50",
+        "native_test_passed": true,
+        "workflow_conclusion": "failure",
+        "failure": "strict start-of-line grep misses first libtest-prefixed measurement, not native test failure; ABI redeclaration warnings recorded",
+        "locally_verified_crc_sha": true,
+        "all_21_pairs_and_3_gui_checks": true,
+        "median_ms_per_menu_draw": [
+          {
+            "size": [
+              880,
+              520
+            ],
+            "legacy": 0.30024,
+            "smooth": 0.732605
+          },
+          {
+            "size": [
+              1320,
+              780
+            ],
+            "legacy": 0.539195,
+            "smooth": 1.528805
+          },
+          {
+            "size": [
+              1760,
+              1040
+            ],
+            "legacy": 0.82861,
+            "smooth": 2.460775
+          }
+        ],
+        "gui_objects_before_after": [
+          2,
+          2
+        ],
+        "user_objects_before_after": [
+          2,
+          2
+        ],
+        "whole_app": false,
+        "t34_accepted": false,
+        "readback_commit": "b0b40b06524c7cbbb4b53625123fa091d2225502",
+        "readback_run": 51701183582,
+        "readback_status": "in_progress"
+      },
+      "remaining": [
+        "Full exact Rust Windows + independent release profile and M0 including 104 named frames + actual Portable readback; do not use c835 archive as final proof.",
+        "Native system scrollbars/comboboxes keep OS semantics and appearance; external WebView/model-manager separate; physical DPI and owner visual acceptance not established.",
+        "New raster component costs more CPU time than old hard-edge GDI; optimize only with retained geometry and measured quality; no strict T34 acceptance.",
+        "T18 annotated quality, T34 strict 50/1000, physical T24/T43, private corpus, signer, historical conditions unchanged."
+      ]
     }
   },
   "t34_b9_retained": {
