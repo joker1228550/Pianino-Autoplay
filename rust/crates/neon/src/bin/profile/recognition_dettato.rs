@@ -146,7 +146,7 @@ impl Store {
                 return Err(CANCELLED.into());
             }
             let digest = pcm_digest(&source.read_range(chunk.context, stop)?, stop)?;
-            if self.read(index, digest)?.is_none() {
+            if self.read_cancellable(index, digest, stop)?.is_none() {
                 return Err(INVALID.into());
             }
         }
@@ -168,6 +168,18 @@ impl Store {
 
 impl Segments for Store {
     fn read(&mut self, index: usize, pcm: Digest) -> Result<Option<(Vec<Track>, SegmentInfo)>> {
+        self.read_cancellable(index, pcm, &AtomicBool::new(false))
+    }
+
+    fn read_cancellable(
+        &mut self,
+        index: usize,
+        pcm: Digest,
+        stop: &AtomicBool,
+    ) -> Result<Option<(Vec<Track>, SegmentInfo)>> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
         if index >= self.identity.segments() {
             return Err(INVALID.into());
@@ -179,9 +191,33 @@ impl Segments for Store {
             }
             return Ok(None);
         }
-        let data = read(&path, MAX_BLOCK as u64)?;
-        let map = self.identity.decode(index, pcm, &data)?;
+        // Preserve the existing no-follow descriptor/stamp checks while
+        // reading bounded blocks. A cancelled read never becomes a miss.
+        let data = verify::with_stable_file(
+            &probe(path, "recognition-checkpoint"),
+            MAX_BLOCK as u64,
+            |mut file, expected| {
+                let mut data = Vec::with_capacity(expected as usize);
+                let mut block = [0u8; 64 * 1024];
+                while data.len() < expected as usize {
+                    if stop.load(Ordering::Acquire) {
+                        return Err(CANCELLED);
+                    }
+                    let n = (expected as usize - data.len()).min(block.len());
+                    file.read_exact(&mut block[..n]).map_err(|_| INVALID)?;
+                    data.extend_from_slice(&block[..n]);
+                }
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED);
+                }
+                Ok(data)
+            },
+        )?;
+        let map = self.identity.decode_cancellable(index, pcm, &data, stop)?;
         self.check()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(Some(map))
     }
 
@@ -192,11 +228,22 @@ impl Segments for Store {
         tracks: &[Track],
         info: &SegmentInfo,
     ) -> Result<()> {
+        self.save_cancellable(index, pcm, tracks, info, &AtomicBool::new(false))
+    }
+
+    fn save_cancellable(
+        &mut self,
+        index: usize,
+        pcm: Digest,
+        tracks: &[Track],
+        info: &SegmentInfo,
+        stop: &AtomicBool,
+    ) -> Result<()> {
         self.check()?;
         if index != self.complete {
             return Err(INVALID.into());
         }
-        let data = self.identity.encode(index, pcm, tracks, info)?;
+        let data = self.identity.encode_cancellable(index, pcm, tracks, info, stop)?;
         let bytes = self
             .bytes
             .checked_add(data.len() as u64)
@@ -207,6 +254,12 @@ impl Segments for Store {
         if state(&pending) != State::Missing || state(&final_path) != State::Missing {
             return Err(INVALID.into());
         }
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        // From the first durable write onward finish the existing atomic
+        // transaction, including in-memory counters, before reporting Stop.
+        // This leaves either the prior prefix or one complete new segment.
         bundle::create(&pending, &data)?;
         if read(&pending, MAX_BLOCK as u64)? != data {
             return Err(INVALID.into());
@@ -221,6 +274,9 @@ impl Segments for Store {
         }
         self.complete += 1;
         self.bytes = bytes;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(())
     }
 }

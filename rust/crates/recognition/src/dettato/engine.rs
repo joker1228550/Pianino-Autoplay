@@ -625,7 +625,7 @@ fn process_cached_observed(
                 [0; 32]
             };
             let saved = match cache.as_mut() {
-                Some(store) => store.read(segment - 1, digest)?,
+                Some(store) => store.read_cancellable(segment - 1, digest, stop)?,
                 None => None,
             };
             let restored = saved.is_some();
@@ -641,7 +641,7 @@ fn process_cached_observed(
                 return Err(INVALID.into());
             }
             if !restored && let Some(store) = cache.as_mut() {
-                store.save(segment - 1, digest, &tracks, &info)?;
+                store.save_cancellable(segment - 1, digest, &tracks, &info, stop)?;
             }
             check(stop)?;
             segments.push(info);

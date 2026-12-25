@@ -1,0 +1,51 @@
+name: Pianino T18 Dettato cancellable durable checkpoint codec
+on:
+  push:
+    branches: ['verification/dettato-checkpoint-cancellable-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Exact checkpoint and durable worker regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-recognition --lib dettato:: -- --test-threads=1 | tee "$RUNNER_TEMP/checkpoint-core.log"
+          grep -F 'checkpoint_cancellation_never_returns_partial_payload_or_tracks ... ok' "$RUNNER_TEMP/checkpoint-core.log"
+          grep -F 'dense_checkpoint_keeps_exact_legacy_bytes_and_metadata ... ok' "$RUNNER_TEMP/checkpoint-core.log"
+          grep -F 'cached_segments_restore_exact_stitch_and_reject_changed_pcm ... ok' "$RUNNER_TEMP/checkpoint-core.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-profile recognition_queue:: -- --test-threads=1 | tee "$RUNNER_TEMP/checkpoint-worker.log"
+          grep -E '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/checkpoint-worker.log"
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-checkpoint-${{ matrix.os }}
+          path: ${{ runner.temp }}/checkpoint-*.log
+          retention-days: 14
