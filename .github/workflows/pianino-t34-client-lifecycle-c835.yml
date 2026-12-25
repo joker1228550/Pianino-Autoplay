@@ -1,0 +1,119 @@
+name: Pianino T34 exact c835 UIA client lifecycle isolation
+on:
+  push:
+    branches: ['verification/t34-client-lifecycle-c835-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PRODUCT: 'c835d2cd67910bec3d52ea1f858699866e7ba86c'
+  PORTABLE_SHA: '3efcfc7745d6d3b15f34c6063de82de441af20de8148115abfd0e3ef9921e296'
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bind the actual successful retained producer
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id:51692907112})).data;
+            const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:17812788909})).data;
+            if(run.head_sha!==process.env.PRODUCT||run.conclusion!=='success'||a.expired||
+               a.name!=='windows-piano-proof-51692907112-1'||a.workflow_run?.head_sha!==run.head_sha||
+               a.digest!=='sha256:127d1a67ff05d3bfb1a919e3c194278179897e98248fd51b3a87e16047ca0cca'||a.size_in_bytes!==83919389)
+              throw Error('Wrong retained exact producer');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51692907112
+          name: windows-piano-proof-51692907112-1
+          path: ${{ runner.temp }}/exact-proof
+      - name: Verify original Portable inventory and run independent owned processes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'lifecycle'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          @'
+          import os,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'exact-proof/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==os.environ['PORTABLE_SHA']
+          stage_portable(archive,root/'exact-app',os.environ['PRODUCT'])
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact staging refused' }
+          $exe = "$env:RUNNER_TEMP/exact-app/Pianino_Studio.exe"
+          $bank = "$env:RUNNER_TEMP/exact-app/bank.bin"
+          $arms = @('idle','unbound','reuse-bound','recreate-bound')
+          foreach ($round in @(1,2)) {
+            if ($round -eq 2) { [Array]::Reverse($arms) }
+            foreach ($arm in $arms) {
+              python -B rust/baseline/tools/diagnostic_client_lifecycle_window.py $exe $bank "$root/round-$round-$arm" --arm $arm --round $round
+              if ($LASTEXITCODE -ne 0) { throw "Lifecycle arm $round/$arm failed" }
+            }
+          }
+          python -B rust/baseline/tools/diagnostic_client_lifecycle_receipt.py $root "$env:RUNNER_TEMP/exact-proof/Pianino_Studio_3.18.7_Rust_Portable.zip" | Set-Content -Encoding utf8 "$root/native-summary.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle readback refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lifecycle-native
+          path: |
+            ${{ runner.temp }}/lifecycle/**/lifecycle.json
+            ${{ runner.temp }}/lifecycle/**/lifecycle-progress.jsonl
+            ${{ runner.temp }}/lifecycle/**/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/lifecycle/**/accessibility-client-stderr.txt
+            ${{ runner.temp }}/lifecycle/native-summary.json
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lifecycle-native
+          path: lifecycle
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51692907112
+          name: windows-piano-proof-51692907112-1
+          path: exact-proof
+      - name: Independently reconstruct all phase deltas without executing a PE
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/diagnostic_client_lifecycle_receipt.py lifecycle exact-proof/Pianino_Studio_3.18.7_Rust_Portable.zip | tee independent.json
+          python -B - <<'PY'
+          import json,pathlib
+          assert json.loads(pathlib.Path('independent.json').read_text())==json.loads(pathlib.Path('lifecycle/native-summary.json').read_text(encoding='utf-8-sig'))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lifecycle-independent
+          path: independent.json
+          retention-days: 14
