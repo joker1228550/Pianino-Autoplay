@@ -5242,12 +5242,6 @@
           "conclusion": null
         },
         {
-          "id": 51704344970,
-          "name": "Pianino supplementary native menu visual coverage",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
           "id": 51704344987,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -5262,6 +5256,12 @@
         {
           "id": 51704344984,
           "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344970,
+          "name": "Pianino supplementary native menu visual coverage",
           "status": "completed",
           "conclusion": "success"
         },
@@ -9243,12 +9243,6 @@
           "conclusion": null
         },
         {
-          "id": 51704344970,
-          "name": "Pianino supplementary native menu visual coverage",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
           "id": 51704344987,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -9263,6 +9257,12 @@
         {
           "id": 51704344984,
           "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344970,
+          "name": "Pianino supplementary native menu visual coverage",
           "status": "completed",
           "conclusion": "success"
         },
@@ -14386,12 +14386,6 @@
             "conclusion": null
           },
           {
-            "id": 51704344970,
-            "name": "Pianino supplementary native menu visual coverage",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
             "id": 51704344987,
             "name": "Pianino exact owned UIA publication and rejected wake",
             "status": "completed",
@@ -14406,6 +14400,12 @@
           {
             "id": 51704344984,
             "name": "Pianino migration diagnostics focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51704344970,
+            "name": "Pianino supplementary native menu visual coverage",
             "status": "completed",
             "conclusion": "success"
           },
@@ -14461,7 +14461,24 @@
           "new_workflow_executed": false
         },
         "physical_game": false,
-        "release_accepted": false
+        "release_accepted": false,
+        "measured_rerun": {
+          "run": 51704344955,
+          "jobs_passed": 2,
+          "artifact": 17816502571,
+          "sha256": "e8d333c738965b65b817c73fb73b04deb98f787063d46c64a6dd11fd0c702286",
+          "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+          "exe_sha256": "6bfb7f558dfbc9b11e04d32052ec88982e48877fabd56c9b79f94727196bc9f0",
+          "verified_commands": 38,
+          "verified_frames": 4,
+          "verified_files": 3,
+          "clean_exits": 2,
+          "saved_and_reopened_sha256": "51d275823f9b28b151fd0ad6e8a972b55759d8a52b6dac70e642e1c802e16bf1",
+          "locally_verified": true
+        },
+        "all_locally_verified_commands": 627,
+        "all_locally_verified_frames": 44,
+        "all_clean_exits": 17
       }
     }
   },
