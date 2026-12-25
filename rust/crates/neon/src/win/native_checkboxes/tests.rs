@@ -330,7 +330,10 @@ fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
         refresh(controls.parent, false);
         let mut data = usize::MAX;
         unsafe {
-            assert_eq!(GetWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID, &mut data), 1);
+            assert_eq!(
+                GetWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID, &mut data),
+                1
+            );
             assert_eq!(data, 0);
         }
         let (rect, info) = combo_geometry(combo).expect("actual dropdown geometry");
@@ -344,21 +347,29 @@ fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
             }
             assert_eq!(unsafe { GetTextColor(dc) }, 0x123456);
             assert_eq!(unsafe { GetBkMode(dc) }, 2);
-            dib.pixels_mut().iter().map(|v| v & 0xffffff).collect::<Vec<_>>()
+            dib.pixels_mut()
+                .iter()
+                .map(|v| v & 0xffffff)
+                .collect::<Vec<_>>()
         };
         let normal = render();
         let arrow = |image: &[u32]| {
-            (info.button.t..info.button.b).flat_map(|y| {
-                let left = (y * rect.r + info.button.l) as usize;
-                let right = (y * rect.r + info.button.r) as usize;
-                image[left..right].iter().copied()
-            }).collect::<Vec<_>>()
+            (info.button.t..info.button.b)
+                .flat_map(|y| {
+                    let left = (y * rect.r + info.button.l) as usize;
+                    let right = (y * rect.r + info.button.r) as usize;
+                    image[left..right].iter().copied()
+                })
+                .collect::<Vec<_>>()
         };
         let icon = arrow(&normal);
         assert!(icon.contains(&CYAN));
         assert!(icon.contains(&SURFACE));
         assert!(!icon.contains(&0xffffff));
-        assert!(icon.iter().any(|v| ![BG, BORDER, SURFACE, CYAN].contains(v)));
+        assert!(
+            icon.iter()
+                .any(|v| ![BG, BORDER, SURFACE, CYAN].contains(v))
+        );
         unsafe {
             SetFocus(combo);
             SendMessageW(combo, 0x100, 0x28, 1);
@@ -382,10 +393,18 @@ fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
         let system = || {
             let mut dib = Dib::new([rect.r, rect.b]).unwrap();
             unsafe { SendMessageW(combo, 0x318, dib.context(), 0) };
-            dib.pixels_mut().iter().map(|v| v & 0xffffff).collect::<Vec<_>>()
+            dib.pixels_mut()
+                .iter()
+                .map(|v| v & 0xffffff)
+                .collect::<Vec<_>>()
         };
         let delegated = system();
-        unsafe { assert_ne!(RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID), 0) };
+        unsafe {
+            assert_ne!(
+                RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID),
+                0
+            )
+        };
         assert_eq!(system(), delegated);
     }
 }
