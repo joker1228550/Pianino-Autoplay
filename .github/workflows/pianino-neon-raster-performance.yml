@@ -1,0 +1,48 @@
+name: Pianino native menu raster component performance comparison
+on:
+  push:
+    branches: ['verification/neon-raster-performance-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify only test and proof files differ from the exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = f838b6e02f7f37e998c27cfd423e9a1df6e2a40a
+          git diff --name-only HEAD^ HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' .github/workflows/pianino-neon-raster-performance.yml rust/crates/neon/src/canvas/neon.rs | sort > "$RUNNER_TEMP/expected.txt"
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+          # Test source is a child of the exact candidate; no release binary is published here.
+          cargo --version
+      - name: Native actual GDI versus antialiased menu raster
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_native_menu_raster -- --ignored --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/neon-raster-timing.log"
+          test "$(grep -cE '^PN_NEON_RASTER_PAIR .*geometry_checked=true' "$RUNNER_TEMP/neon-raster-timing.log")" = 21
+          test "$(grep -cE '^PN_NEON_RASTER_GUI ' "$RUNNER_TEMP/neon-raster-timing.log")" = 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-neon-raster-timing
+          path: ${{ runner.temp }}/neon-raster-timing.log
+          retention-days: 14

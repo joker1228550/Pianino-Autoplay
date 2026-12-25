@@ -294,6 +294,182 @@ impl Canvas<'_> {
 mod tests {
     use super::rounded_gradient;
 
+    // Test-only component comparison: the previous native GDI primitives
+    // versus the new antialiased renderer, with the same ordered menu shapes.
+    #[test]
+    #[ignore = "explicit native menu raster performance comparison"]
+    fn measured_native_menu_raster() {
+        use crate::canvas::{
+            BG, BORDER, CYAN, Dib, Ellipse, GetStockObject, MUTED, Polygon, PURPLE, RoundRect,
+            SURFACE, SelectObject, SetDCBrushColor, bgr,
+        };
+        use pianino_neon::appearance::raster::Shape;
+        use std::{hint::black_box, time::Instant};
+
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentProcess() -> usize;
+            fn GetProcessTimes(
+                process: usize,
+                creation: *mut u64,
+                exit: *mut u64,
+                kernel: *mut u64,
+                user: *mut u64,
+            ) -> i32;
+        }
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn GetGuiResources(process: usize, flags: u32) -> u32;
+        }
+
+        fn cpu() -> u64 {
+            let (mut creation, mut exit, mut kernel, mut user) = (0, 0, 0, 0);
+            assert_ne!(
+                unsafe {
+                    GetProcessTimes(
+                        GetCurrentProcess(),
+                        &mut creation,
+                        &mut exit,
+                        &mut kernel,
+                        &mut user,
+                    )
+                },
+                0
+            );
+            kernel + user
+        }
+
+        fn gui() -> [u32; 2] {
+            // SAFETY: numeric process-wide observation of this test process.
+            unsafe {
+                [
+                    GetGuiResources(GetCurrentProcess(), 0),
+                    GetGuiResources(GetCurrentProcess(), 1),
+                ]
+            }
+        }
+
+        #[derive(Clone, Copy)]
+        struct Button {
+            bounds: [i32; 4],
+            radius: i32,
+            color: u32,
+        }
+
+        for scale in [1.0_f32, 1.5, 2.0] {
+            let px = |v: i32| (v as f32 * scale).round() as i32;
+            let (width, height) = (px(880), px(520));
+            let mut dib = Dib::new([width, height]).unwrap();
+            let dc = dib.context();
+            // SAFETY: use the same borrowed stock objects as the real Canvas.
+            unsafe {
+                SelectObject(dc, GetStockObject(8));
+                SelectObject(dc, GetStockObject(18));
+            }
+            let mut buttons = Vec::new();
+            for row in 0..10 {
+                for col in 0..6 {
+                    let (x, y) = (24 + col * 140, 74 + row * 39);
+                    buttons.push(Button {
+                        bounds: [px(x), px(y), px(x + 128), px(y + 33)],
+                        radius: px(7),
+                        color: if (row + col) % 7 == 0 { CYAN } else { SURFACE },
+                    });
+                }
+            }
+            let panel = Button {
+                bounds: [px(12), px(65), px(868), px(485)],
+                radius: px(14),
+                color: BORDER,
+            };
+            let draw = |dib: &mut Dib, smooth: bool| {
+                dib.pixels_mut().fill(BG);
+                for b in std::iter::once(&panel).chain(buttons.iter()) {
+                    let [l, t, r, bottom] = b.bounds;
+                    if smooth {
+                        dib.paint_opaque(Shape::Rounded {
+                            bounds: b.bounds.map(|v| v as f32),
+                            radius: b.radius as f32,
+                            colors: (b.color, b.color),
+                        });
+                    } else {
+                        unsafe {
+                            SetDCBrushColor(dc, bgr(b.color));
+                            RoundRect(dc, l, t, r + 1, bottom + 1, b.radius * 2, b.radius * 2);
+                        }
+                    }
+                }
+                for col in 0..6 {
+                    let x = px(43 + col * 140);
+                    let y = px(90);
+                    let radius = px(5);
+                    let bounds = [x - radius, y - radius, x + radius, y + radius];
+                    let points = [[px(70 + col * 140), px(83)],
+                                  [px(82 + col * 140), px(90)],
+                                  [px(70 + col * 140), px(97)]];
+                    if smooth {
+                        dib.paint_opaque(Shape::Rounded {
+                            bounds: bounds.map(|v| v as f32),
+                            radius: radius as f32,
+                            colors: (PURPLE, PURPLE),
+                        });
+                        dib.paint_opaque(Shape::Triangle {
+                            points: points.map(|p| p.map(|v| v as f32)),
+                            color: MUTED,
+                        });
+                    } else {
+                        unsafe {
+                            SetDCBrushColor(dc, bgr(PURPLE));
+                            Ellipse(dc, bounds[0], bounds[1], bounds[2] + 1, bounds[3] + 1);
+                            SetDCBrushColor(dc, bgr(MUTED));
+                            Polygon(dc, points.as_ptr(), 3);
+                        }
+                    }
+                }
+                // Synchronize before measuring completion on both paths.
+                black_box(dib.pixels_mut()[0]);
+            };
+            draw(&mut dib, false);
+            let old = dib.pixels_mut().iter().map(|p| p & 0xffffff).collect::<Vec<_>>();
+            draw(&mut dib, true);
+            let new = dib.pixels_mut().iter().map(|p| p & 0xffffff).collect::<Vec<_>>();
+            assert_eq!(old[0], new[0]);
+            assert_eq!(new[0], BG);
+            let centre = (px(74 + 16) * width + px(24 + 100)) as usize;
+            assert_eq!(old[centre], new[centre]);
+            assert!(new.iter().any(|p| ![BG, BORDER, SURFACE, CYAN, PURPLE, MUTED].contains(p)));
+            assert_ne!(old, new);
+
+            let before = gui();
+            for pair in 0..7 {
+                let run = |dib: &mut Dib, smooth| {
+                    let ticks = cpu();
+                    let start = Instant::now();
+                    for _ in 0..20 {
+                        draw(dib, smooth);
+                    }
+                    (start.elapsed().as_nanos(), cpu() - ticks)
+                };
+                let (legacy, smooth) = if pair % 2 == 0 {
+                    (run(&mut dib, false), run(&mut dib, true))
+                } else {
+                    let smooth = run(&mut dib, true);
+                    (run(&mut dib, false), smooth)
+                };
+                eprintln!(
+                    "PN_NEON_RASTER_PAIR width={width} height={height} pair={pair} iterations=20 legacy_ns={} smooth_ns={} legacy_cpu_100ns={} smooth_cpu_100ns={} geometry_checked=true",
+                    legacy.0, smooth.0, legacy.1, smooth.1
+                );
+            }
+            let after = gui();
+            eprintln!(
+                "PN_NEON_RASTER_GUI width={width} height={height} before_gdi={} after_gdi={} before_user={} after_user={}",
+                before[0], after[0], before[1], after[1]
+            );
+            assert_eq!(before, after, "component retained a GUI object");
+        }
+    }
+
     #[test]
     fn soft_corner_has_partial_coverage_and_a_solid_core() {
         let mut canvas = [0; 144];
