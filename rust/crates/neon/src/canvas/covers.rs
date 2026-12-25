@@ -112,20 +112,20 @@ impl Canvas<'_> {
                 {
                     continue;
                 }
-                let alpha = rounded_coverage(
-                    i as f32 + 0.5,
-                    j as f32 + 0.5,
-                    dw as f32,
-                    dh as f32,
-                    radius,
-                );
+                let alpha =
+                    rounded_coverage(i as f32 + 0.5, j as f32 + 0.5, dw as f32, dh as f32, radius);
                 if alpha == 0 {
                     continue;
                 }
                 let (l, r, fx) = axis(i, w, dw);
                 let index = ((oy + j) * self.layout.width + ox + i) as usize;
                 let background = out[index];
-                let image = blend([get(l, t), get(r, t), get(l, b), get(r, b)], fx, fy, background);
+                let image = blend(
+                    [get(l, t), get(r, t), get(l, b), get(r, b)],
+                    fx,
+                    fy,
+                    background,
+                );
                 out[index] = mix(background, image, i32::from(alpha), 255);
             }
         }

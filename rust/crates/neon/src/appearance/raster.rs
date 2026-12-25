@@ -171,7 +171,9 @@ fn triangle(pixels: &mut [u32], (width, height): (i32, i32), points: [[f32; 2]; 
 /// Coverage at a physical pixel centre of a clipped, rounded content image.
 /// The caller composites the original premultiplied image over its backing.
 pub fn rounded_coverage(x: f32, y: f32, width: f32, height: f32, radius: f32) -> u8 {
-    if ![x, y, width, height, radius].into_iter().all(f32::is_finite)
+    if ![x, y, width, height, radius]
+        .into_iter()
+        .all(f32::is_finite)
         || width <= 0.
         || height <= 0.
         || radius < 0.
@@ -300,7 +302,10 @@ mod tests {
         for size in [16, 31, 39, 62, 194, 388] {
             let size = size as f32;
             let radius = size / 4.;
-            assert_eq!(rounded_coverage(size / 2., size / 2., size, size, radius), 255);
+            assert_eq!(
+                rounded_coverage(size / 2., size / 2., size, size, radius),
+                255
+            );
             assert_eq!(rounded_coverage(0.5, 0.5, size, size, radius), 0);
             let mut partial = 0;
             for x in 0..size as i32 {
