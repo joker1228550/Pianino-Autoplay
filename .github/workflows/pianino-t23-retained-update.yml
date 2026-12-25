@@ -1,0 +1,253 @@
+name: Pianino exact retained T23 Full Update recovery
+
+on:
+  push:
+    branches: [verification/retained-t23-continuation2-20261225]
+    paths:
+      - '.github/workflows/pianino-t23-retained-update.yml'
+      - 'rust/progress/t23_retained/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - name: Check exact source and nonempty refusal controls before artifact access
+        run: |
+          set -euo pipefail
+          python -B rust/progress/t23_retained/retained.py preflight --proof-commit "$GITHUB_SHA"
+          python -B - <<'PY'
+          import unittest
+          for directory, pattern in [('rust/progress/t23_retained', 'test_*.py'),
+                                     ('Release3187Package', 'test_rust_candidate*.py')]:
+              suite = unittest.TestLoader().discover(directory, pattern=pattern)
+              if not suite.countTestCases():
+                  raise SystemExit('No selected controls in ' + directory)
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped:
+                  raise SystemExit('Failed or skipped controls in ' + directory)
+          PY
+          python -B .github/scripts/rust_candidate_receipt.py --self-test
+          python -B .github/scripts/test_rust_payload_inventory.py -v
+          python -B .github/scripts/test_portable_consumers.py -v
+      - name: Download only the two exact successful retained M0 artifacts
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const fs = require('fs'), path = require('path'), crypto = require('crypto');
+            const pin = JSON.parse(fs.readFileSync('rust/progress/t23_retained/input.json', 'utf8'));
+            const {owner, repo} = context.repo;
+            if (`${owner}/${repo}` !== pin.repository) throw Error('Wrong retained proof repository');
+            const root = path.join(process.env.RUNNER_TEMP, 'retained-t23');
+            fs.mkdirSync(root);
+            for (const slot of ['A', 'B']) {
+              const selected = pin.slots[slot], p = selected.producer;
+              const {data: run} = await github.request('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}', {
+                owner, repo, run_id: p.run_id, attempt_number: p.run_attempt
+              });
+              if (run.id !== p.run_id || run.run_attempt !== p.run_attempt || run.head_sha !== selected.source_commit ||
+                  run.head_commit?.tree_id !== selected.source_tree || run.path !== p.workflow_path ||
+                  run.status !== 'completed' || run.conclusion !== 'success' ||
+                  run.repository?.full_name !== pin.repository || run.head_repository?.full_name !== pin.repository) {
+                throw Error('Wrong retained M0 run ' + slot);
+              }
+              const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs', {
+                owner, repo, run_id: p.run_id, attempt_number: p.run_attempt, per_page: 100
+              });
+              const native = jobs.filter(j => j.name === 'verify');
+              if (jobs.length > 100 || native.length !== 1 || native[0].id !== p.native_job_id ||
+                  native[0].status !== 'completed' || native[0].conclusion !== 'success') throw Error('Wrong actual M0 job ' + slot);
+              const {data: listing} = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id: p.run_id, per_page: 100});
+              const found = listing.artifacts.filter(a => a.name === p.artifact_name);
+              if (listing.total_count > 100 || found.length !== 1) throw Error('Absent or duplicate retained artifact ' + slot);
+              const a = found[0];
+              if (a.id !== p.artifact_id || a.size_in_bytes !== p.artifact_bytes || a.digest !== `sha256:${p.artifact_sha256}` ||
+                  a.expired !== false || a.workflow_run?.id !== p.run_id || a.workflow_run?.head_sha !== selected.source_commit) {
+                throw Error('Retained artifact metadata changed ' + slot);
+              }
+              const response = await github.rest.actions.downloadArtifact({owner, repo, artifact_id: a.id, archive_format: 'zip'});
+              const bytes = Buffer.from(response.data);
+              if (bytes.length !== p.artifact_bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== p.artifact_sha256) {
+                throw Error('Original retained artifact bytes changed ' + slot);
+              }
+              fs.writeFileSync(path.join(root, `source-${slot}.zip`), bytes, {flag: 'wx'});
+              const metadata = {
+                schema: 'pianino.t23-retained.producer.v1', repository: pin.repository, proof_commit: context.sha, slot,
+                run: {id: run.id, run_attempt: run.run_attempt, head_sha: run.head_sha, tree_id: run.head_commit.tree_id,
+                  path: run.path, status: run.status, conclusion: run.conclusion,
+                  repository: run.repository.full_name, head_repository: run.head_repository.full_name},
+                jobs: jobs.map(j => ({id: j.id, name: j.name, status: j.status, conclusion: j.conclusion})),
+                artifact: {id: a.id, name: a.name, size_in_bytes: a.size_in_bytes, digest: a.digest, expired: a.expired,
+                  workflow_run: {id: a.workflow_run.id, head_sha: a.workflow_run.head_sha}}
+              };
+              fs.writeFileSync(path.join(root, `producer-${slot}.json`), JSON.stringify(metadata, null, 2) + '\n', {flag: 'wx'});
+              core.info(`Bound ${slot}: source ${run.head_sha}, run ${run.id}, artifact ${a.id}; no app rebuild.`);
+            }
+      - name: Assemble Full and Update once through the unchanged builder
+        run: |
+          python -B rust/progress/t23_retained/retained.py prepare --proof-commit "$GITHUB_SHA" --work "$RUNNER_TEMP/retained-t23"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-t23-binding-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/binding/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-t23-packages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/packages/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    needs: prepare
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-t23-binding-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/binding
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-t23-packages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/packages
+      - name: Bind the exact Windows inputs and parse the unchanged signing controller
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B rust/progress/t23_retained/retained.py preflight --proof-commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Retained source preflight failed' }
+          python -B -c "import sys; from pathlib import Path; sys.path.insert(0, 'rust/progress/t23_retained'); import retained; retained.verify_binding(Path(sys.argv[1]), sys.argv[2])" "$env:RUNNER_TEMP/retained-t23" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained input binding refused' }
+          $tokens = $null
+          $parseErrors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path '.github/scripts/rust_candidate_signatures.ps1'),
+            [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count -ne 0) { throw ($parseErrors | Out-String) }
+      - name: Create only ephemeral internal PNUP4 signatures without exporting the private key
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'retained-t23'
+          ./.github/scripts/rust_candidate_signatures.ps1 `
+            -PreviousFull "$root/packages/Previous_Full_CANDIDATE.zip" `
+            -Full "$root/packages/Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip" `
+            -Update "$root/packages/Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA `
+            -ApplicationPins "$root/binding/application-pins.json"
+      - name: Compile the unchanged native helper roles with the repository toolchain
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'retained-t23'
+          $helpers = New-Item -ItemType Directory -Path "$root/helpers"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust compiler unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs ../Release3187Upgrade/Current/signed.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper formatting differs' }
+          rustc --edition=2024 -Dwarnings ../Release3187Upgrade/Current/signed.rs -o "$root/helpers/current-signed.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'PNUP4 verifier compilation failed' }
+          rustc --edition=2024 -Dwarnings ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-normal.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary native supervisor compilation failed' }
+          rustc --edition=2024 -Dwarnings --cfg current_native_proof ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-supervisor.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Instrumented native supervisor compilation failed' }
+          rustc --edition=2024 -Dwarnings --cfg current_native_proof --cfg current_trial_fault ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-fault.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Native interruption controller compilation failed' }
+          rustc --edition=2024 -Dwarnings --test ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper tests failed to compile' }
+          & "$root/helpers/current-tests.exe" --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/native-tests.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Current native helper tests failed' }
+      - name: Execute all 13 original native startup recovery trials on A and B
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'retained-t23'
+          python -B .github/scripts/rust_candidate_trial.py `
+            --previous-full "$root/packages/Previous_Full_CANDIDATE.zip" `
+            --full "$root/packages/Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip" `
+            --update "$root/packages/Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip" `
+            --signatures "$root/signatures" --helper "$root/helpers/current-supervisor.exe" `
+            --ordinary-helper "$root/helpers/current-normal.exe" `
+            --verifier "$root/helpers/current-signed.exe" --fault-helper "$root/helpers/current-fault.exe" `
+            --output "$root/proof" --commit $env:GITHUB_SHA `
+            --application-pins "$root/binding/application-pins.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual retained native trial failed' }
+      - name: Read back original native evidence and unchanged inputs on Windows
+        run: |
+          python -B rust/progress/t23_retained/retained.py verify --proof-commit $env:GITHUB_SHA `
+            --work "$env:RUNNER_TEMP/retained-t23" --output "$env:RUNNER_TEMP/retained-t23/delivery-windows.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Retained native evidence readback failed' }
+      - name: Retain exact native evidence including any failed attempt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-t23-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/retained-t23/proof/
+            ${{ runner.temp }}/retained-t23/helpers/
+            ${{ runner.temp }}/retained-t23/delivery-windows.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  delivery:
+    needs: [prepare, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-t23-binding-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/binding
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-t23-packages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/packages
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-t23-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23
+      - name: Independently read all delivered bytes without executing a PE or native script
+        run: |
+          set -euo pipefail
+          python -B rust/progress/t23_retained/retained.py verify --proof-commit "$GITHUB_SHA" \
+            --work "$RUNNER_TEMP/retained-t23" --output "$RUNNER_TEMP/retained-t23/delivery-linux.json"
+          cmp "$RUNNER_TEMP/retained-t23/delivery-windows.json" "$RUNNER_TEMP/retained-t23/delivery-linux.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-t23-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-t23/delivery-linux.json
+          if-no-files-found: error
+          retention-days: 14

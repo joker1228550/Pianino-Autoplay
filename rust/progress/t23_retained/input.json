@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.t23-retained.inputs.v1",
+  "scope": "internal-test-only",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "proof_base": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "packages": {
+    "Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip": {
+      "bytes": 30332333,
+      "sha256": "04cbb29434138906cb025cc0f9d407b9000b90425110b185765a99116814754e"
+    },
+    "Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip": {
+      "bytes": 30332736,
+      "sha256": "89fd9415f6da9fca065efc9e6fc227a76b50c634a1188239153908c24c7fd28c"
+    },
+    "Previous_Full_CANDIDATE.zip": {
+      "bytes": 30332326,
+      "sha256": "a21677aa97c294953d12244a90db36a60ef2d3b2966a5cb363d0cea7342dd7f0"
+    },
+    "rust-candidate-receipt.json": {
+      "bytes": 8168,
+      "sha256": "21ddc687053a6a299bbd77430667e14d0738ae1c8c39f8026844b23116359c45"
+    }
+  },
+  "slots": {
+    "A": {
+      "source_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+      "source_tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+      "sequence": 21,
+      "producer": {
+        "run_id": 51763062980,
+        "run_attempt": 1,
+        "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+        "native_job_id": 160022558222,
+        "artifact_id": 17840972355,
+        "artifact_name": "windows-piano-proof-51763062980-1",
+        "artifact_bytes": 85077504,
+        "artifact_sha256": "7666ff723b5bd73c5d700a25cacb6b3a3f574b9004ff538cef72882c933a9cfd"
+      },
+      "portable": {
+        "bytes": 30327618,
+        "sha256": "2245436d9c10c4f83d1b5391451b28ffb32e88126d1a6443ba169fda056f28f2",
+        "exe_sha256": "2d86d0add1b12f66984c63ade34fdee0c0338e91ef448843bfc050ea52e8fa09",
+        "inventory_sha256": "5912f85b61f8c37d4ed3befd42c162e2875c8dc5b3f78b560b0e8c65ccab5643"
+      }
+    },
+    "B": {
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+      "sequence": 22,
+      "producer": {
+        "run_id": 51764298577,
+        "run_attempt": 1,
+        "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+        "native_job_id": 160026491574,
+        "artifact_id": 17841756583,
+        "artifact_name": "windows-piano-proof-51764298577-1",
+        "artifact_bytes": 85060400,
+        "artifact_sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8"
+      },
+      "portable": {
+        "bytes": 30327625,
+        "sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+        "exe_sha256": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4",
+        "inventory_sha256": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302"
+      }
+    }
+  }
+}
