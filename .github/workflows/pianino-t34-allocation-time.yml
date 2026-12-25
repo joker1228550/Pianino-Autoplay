@@ -1,0 +1,90 @@
+name: Pianino allocation-time hardware observer calibration
+on:
+  push:
+    branches: ['verification/t34-allocation-time-c3-20261225']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require complete refusal controls and unchanged legacy sources
+        run: |
+          python -B - <<'PY'
+          import os, sys, unittest
+          from pathlib import Path
+          sys.path.insert(0, 'rust/progress/t34_allocation_time')
+          import source
+          source.guard(Path('.'), os.environ['GITHUB_SHA'])
+          suite = unittest.TestLoader().discover('rust/progress/t34_allocation_time', pattern='test_*.py')
+          count = suite.countTestCases()
+          if count < 30: raise SystemExit('Calibration refusal controls are missing')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+              raise SystemExit('Incomplete calibration controls')
+          PY
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Real owned CDB hardware qualification before any Studio capture
+        shell: pwsh
+        run: |
+          python -B rust/progress/t34_allocation_time/calibrate.py run $env:GITHUB_WORKSPACE "$env:RUNNER_TEMP/t34-allocation-calibration" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native hardware observation unsupported; original raw evidence retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-allocation-calibration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t34-allocation-calibration/**
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-allocation-calibration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t34-allocation-proof
+      - name: Independently replay original raw calls and exact handle generations
+        run: |
+          python -B rust/progress/t34_allocation_time/calibrate.py readback "$GITHUB_WORKSPACE" "$RUNNER_TEMP/t34-allocation-proof" "$GITHUB_SHA" --receipt "$RUNNER_TEMP/t34-allocation-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-allocation-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t34-allocation-readback.json
+          retention-days: 14
+          if-no-files-found: warn
