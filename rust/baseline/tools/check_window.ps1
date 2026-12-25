@@ -6204,11 +6204,12 @@ Version: 3.2
                 $window.ClickSync(355,472)
                 Wait-PianinoText 'Queue next skips missing middle' 212 2
                 Wait-PianinoText 'Queue next plays available MIDI' 215 2
-                Wait-PianinoText 'Queue next selects MIDI' 214 2
+                # TZ 11.5: active playback is independent of the selected row.
+                Wait-PianinoText 'Queue next preserves selected legacy row' 214 3
                 $window.ClickSync(230,472)
                 Wait-PianinoText 'Queue previous skips missing middle' 212 3
                 Wait-PianinoText 'Queue previous plays legacy' 215 2
-                Wait-PianinoText 'Queue previous selects legacy' 214 3
+                Wait-PianinoText 'Queue previous preserves selected legacy row' 214 3
                 $window.ClickSync(485,472)
                 Wait-PianinoText 'Queue stop button stops' 215 4
                 Wait-PianinoText 'Queue stop button resets frame' 223 0
@@ -6224,7 +6225,7 @@ Version: 3.2
             Wait-PianinoText 'Queue natural advance to next MIDI' 212 2
             Wait-PianinoText 'Queue following MIDI playing' 215 2
             $evidence.queue['natural_transition_ms']=$clock.ElapsedMilliseconds-$qStarted
-            Wait-PianinoText 'Queue following MIDI selected' 214 2
+            Wait-PianinoText 'Queue natural advance preserves selected short study' 214 1
             $window.ClickSync(485,472)
             Wait-PianinoText 'Queue stop after automatic advance' 215 4
             $window.ClickSync(230,170)
