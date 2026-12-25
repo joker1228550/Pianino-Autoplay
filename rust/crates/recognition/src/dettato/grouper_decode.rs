@@ -663,6 +663,7 @@ fn groups_with_stages_clock(
 pub struct Decoded {
     pub tracks: Vec<Track>,
     pub merged_duplicates: usize,
+    pub(super) stage_identity: Option<super::stage_identity::LocalStages>,
 }
 
 /// Final track building is also a separately testable pure stage.
@@ -679,6 +680,16 @@ pub fn render_tracks(
     ratio: f64,
     stop: &AtomicBool,
 ) -> Result<Decoded, String> {
+    render_tracks_observed(rows, named, ratio, stop, false)
+}
+
+pub(super) fn render_tracks_observed(
+    rows: &[Row],
+    named: &[(usize, Vec<usize>)],
+    ratio: f64,
+    stop: &AtomicBool,
+    observe: bool,
+) -> Result<Decoded, String> {
     check(stop)?;
     if rows.len() > MAX_NOTES || !(0.9..=1.1).contains(&ratio) {
         return Err(INVALID.into());
@@ -689,7 +700,9 @@ pub fn render_tracks(
     let mut result = Decoded {
         tracks: Vec::with_capacity(named.len()),
         merged_duplicates: 0,
+        stage_identity: None,
     };
+    let mut before = observe.then(super::stage_identity::Snapshot::default);
     for i in order {
         check(stop)?;
         let (instrument, ids) = &named[i];
@@ -721,6 +734,9 @@ pub fn render_tracks(
             let vel = velocity_proxy(conf);
             notes.push([on, off, f64::from(r[2]), f64::from(vel)]);
         }
+        if let Some(before) = &mut before {
+            before.append(program, false, &notes, stop)?;
+        }
         // Source dedup: keep the earlier note of a pitch within 30 ms
         // of the last retained onset, not an arbitrary higher score.
         notes.sort_by(|a, b| a[2].total_cmp(&b[2]).then(a[0].total_cmp(&b[0])));
@@ -745,12 +761,19 @@ pub fn render_tracks(
     if seen.iter().any(|v| !v) {
         return Err(INVALID.into());
     }
+    if let Some(before_render) = before {
+        result.stage_identity = Some(super::stage_identity::LocalStages {
+            before_render,
+            after_render: super::stage_identity::Snapshot::tracks(&result.tracks, stop)?,
+        });
+    }
     check(stop)?;
     Ok(result)
 }
 
 /// Explicit policy sweep over the same neural predictions. No source,
 /// threshold or global-merge setting other than the minimum changes.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn replay_partitions(
     model: &Model,
     rows: &[Row],
@@ -758,6 +781,7 @@ pub(super) fn replay_partitions(
     cfg: Config,
     ratio: f64,
     stop: &AtomicBool,
+    baseline: Option<&super::stage_identity::LocalStages>,
 ) -> Result<[Vec<Track>; instrument_study::REPLAY_MIN_NOTES.len()], String> {
     check(stop)?;
     if cfg.min_notes != 30 || rows.len() > instrument_study::MAX_NOTES {
@@ -774,7 +798,20 @@ pub(super) fn replay_partitions(
             split_distinct: split,
             ..cfg
         };
-        *tracks = decode(model, rows, pred, variant, ratio, stop)?.tracks;
+        let decoded = decode(model, rows, pred, variant, ratio, stop)?;
+        if split && super::stage_identity::enabled() {
+            eprintln!(
+                "{}",
+                super::stage_identity::local_pair(
+                    rows,
+                    ratio,
+                    baseline.ok_or(INVALID)?,
+                    decoded.stage_identity.as_ref().ok_or(INVALID)?,
+                    stop,
+                )?
+            );
+        }
+        *tracks = decoded.tracks;
     }
     Ok(result)
 }
@@ -1031,7 +1068,8 @@ fn decode_inner(
     if context_trace {
         instrument_study::trace_decoder_context(rows, pred, ratio, &context_members, stop)?;
     }
-    let decoded = render_tracks(rows, &named, ratio, stop)?;
+    let capture_identity = super::stage_identity::enabled() && (observing || cfg.split_distinct);
+    let decoded = render_tracks_observed(rows, &named, ratio, stop, capture_identity)?;
     if let Some(lineage) = lineage {
         *lineage = rendered_lineage(rows, &named, ratio, &decoded, stop).ok();
         check(stop)?;

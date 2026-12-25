@@ -45,6 +45,7 @@ pub mod repair_model;
 pub mod resample;
 pub mod sequence;
 mod spectral;
+pub mod stage_identity;
 mod stitch_lookup;
 pub mod taps;
 pub mod tensors;

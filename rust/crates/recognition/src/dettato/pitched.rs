@@ -368,6 +368,7 @@ impl Pitched {
                     self.decoding,
                     ratio,
                     stop,
+                    decoded.stage_identity.as_ref(),
                 )?;
             }
             decoded

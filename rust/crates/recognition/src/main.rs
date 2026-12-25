@@ -408,7 +408,15 @@ fn dettato_task_mode(
         );
         for variant in study.partition_replay {
             cancelled(stop)?;
+            if variant.min_notes == 30 {
+                dettato::stage_identity::emit_stitched_pair(&result.song, &variant.song, stop)?;
+            }
             let midi = variant.song.midi()?.map(|m| m.transcription);
+            if variant.min_notes == 30
+                && let Some(midi) = &midi
+            {
+                dettato::stage_identity::emit_smf("candidate", midi, stop)?;
+            }
             let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
             eprintln!(
                 r#"{{"partition_replay":"shared-predictions-v2","min_notes":{},"policy":"{}","notes":{},"midi_hex":"{hex}"}}"#,
@@ -626,6 +634,9 @@ fn dettato_task_mode(
         || midi.transcription.get(8..10) != Some(&[0, 1])
     {
         return Err("Ошибка проверки результата MIDI Dettato".into());
+    }
+    if instrument_study {
+        dettato::stage_identity::emit_smf("baseline", &midi.transcription, stop)?;
     }
     publish(output, &midi.transcription, stop)?;
     println!(
