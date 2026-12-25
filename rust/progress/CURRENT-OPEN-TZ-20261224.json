@@ -5193,6 +5193,17 @@
         {
           "id": 51701733731,
           "name": "Pianino Neon focus and glow regression",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "ad64c4fb3be69c9daeb9f9e0d0a35fe5bdabfdf0",
+      "runs": [
+        {
+          "id": 51701933667,
+          "name": "Pianino Neon focus and glow regression",
           "status": "in_progress",
           "conclusion": null
         }
@@ -9098,6 +9109,24 @@
         {
           "id": 51701733731,
           "name": "Pianino Neon focus and glow regression",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Initial rustfmt failure only, exact formatting corrected separately."
+    },
+    {
+      "commit": "ad64c4fb3be69c9daeb9f9e0d0a35fe5bdabfdf0",
+      "branch": "verification/neon-focus-glow-formatted-20261225",
+      "scope": "Exact rustfmt-only correction to halo candidate",
+      "runs": [
+        {
+          "id": 51701933667,
+          "name": "Pianino Neon focus and glow regression",
           "status": "in_progress",
           "conclusion": null
         }
@@ -9106,7 +9135,7 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Source implemented; native visual regression and raster checks running."
+      "status": "Focused native screenshot regression pending."
     }
   ],
   "blockers": [
@@ -9165,7 +9194,8 @@
     "Read combined c835d2cd exact five workflows and archive/native evidence; fix actual failures, no stable promotion. Read failed-only retry of 2628 and aggregate, no threshold fitting or research promotion. T34 50/1000 strict handle gates still fail; pursue causal evidence, not identical rerun.",
     "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged.",
     "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open.",
-    "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact."
+    "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact.",
+    "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -14043,7 +14073,12 @@
         },
         "change": "Alpha-composite fading halo into destination. Dark CTA focus retains only narrow 2px core, not opaque halo. LED uses bounded fading halo instead of opaque concentric surface rings. System/HC fallback retained.",
         "test": "Exact fresh binary audio-profile native route and 880x520 actual screenshot pixel guard at x700, rows 485/486/489/490 bright; 487/488 dark narrow focus core.",
-        "source_only_until_ci": true
+        "source_only_until_ci": true,
+        "initial_run_conclusion": "failure",
+        "initial_failure": "rustfmt only: exact one-line test invocation; no native result",
+        "formatted_commit": "ad64c4fb3be69c9daeb9f9e0d0a35fe5bdabfdf0",
+        "formatted_tree": "491fc0719e1eb951d71b7f2aa1b9c6a8b1151683",
+        "formatted_run": 51701933667
       }
     }
   },
