@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import stat
+import struct
 import tempfile
 import types
 import unittest
@@ -32,8 +33,32 @@ def archive_bytes(rows):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, value in rows:
+            if isinstance(name, str):
+                # ZipInfo(str) sanitizes host separators before writing. The
+                # refusal fixture needs the requested bytes in both ZIP names.
+                entry = zipfile.ZipInfo()
+                entry.filename = entry.orig_filename = name
+                entry.compress_type = archive.compression
+                name = entry
             archive.writestr(name, value)
     return stream.getvalue()
+
+
+def raw_archive_names(raw):
+    end = raw.rindex(b"PK\x05\x06")
+    count = struct.unpack_from("<H", raw, end + 10)[0]
+    central = struct.unpack_from("<I", raw, end + 16)[0]
+    names = []
+    for _ in range(count):
+        assert raw[central:central + 4] == b"PK\x01\x02"
+        length, extra, comment = struct.unpack_from("<HHH", raw, central + 28)
+        local = struct.unpack_from("<I", raw, central + 42)[0]
+        assert raw[local:local + 4] == b"PK\x03\x04"
+        local_length = struct.unpack_from("<H", raw, local + 26)[0]
+        names.append((raw[local + 30:local + 30 + local_length], raw[central + 46:central + 46 + length]))
+        central += 46 + length + extra + comment
+    assert central == end
+    return names
 
 
 class DeliveryControls(unittest.TestCase):
@@ -118,10 +143,25 @@ class DeliveryControls(unittest.TestCase):
                  (("proof\\native", b"x"),), (("proof/a", b"a"), ("PROOF/A", b"b")))
         for index, rows in enumerate(cases):
             path, pin = self._archive(rows, name=f"{index}.zip")
+            self.assertEqual(raw_archive_names(path.read_bytes()),
+                             [(name.encode(), name.encode()) for name, _ in rows])
             output = self.root / f"out{index}"
             with self.assertRaisesRegex(ValueError, "Unsafe|duplicate"):
                 d.inspect_archive(path, pin, output)
             self.assertFalse(output.exists())
+
+    def test_fixture_preserves_raw_backslash_names_under_both_host_flavours(self):
+        name = "proof\\native"
+        for index, separator in enumerate(("/", "\\")):
+            with self.subTest(separator=separator), mock.patch.object(zipfile.os, "sep", separator):
+                path, pin = self._archive(((name, b"actual"),), name=f"flavour{index}.zip")
+                self.assertEqual(raw_archive_names(path.read_bytes()), [(name.encode(), name.encode())])
+                with zipfile.ZipFile(path) as archive:
+                    member, = archive.infolist()
+                    self.assertEqual(member.orig_filename, name)
+                    self.assertEqual(member.filename, name if separator == "/" else "proof/native")
+                with self.assertRaisesRegex(ValueError, "Unsafe|duplicate"):
+                    d.inspect_archive(path, pin, self.root / f"flavour-output{index}")
 
     def test_archive_symlink_and_excess_entries_refused(self):
         item = zipfile.ZipInfo("proof/link")
