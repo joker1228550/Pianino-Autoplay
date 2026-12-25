@@ -9695,6 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
+    "Read 860754a5 integrated 18 workflows and corrected Help 51740368791. If exact native Help and Linux reader succeed, carry only its three test blobs and branch-filter changes forward; preserve original two failures. Verify latest package only against own source. T34 strict, T18 held-out, physical/owner/private/signing remain open.",
     "Read 51739760651 exact Windows active pump and corrected Help 51740368791; merge only passing exact blobs including tested 9b8b80b3 recovered-prefix regression, do not relabel original 820 Help failure as pass. Retained e832 Full/Update/100 lessons 5/5 internal only; exact 820 M0 archive separately passed, T18 synthetic seam exact not held-out. Preserve T34 strict/owner/physical/private/signing blockers.",
     "Read 820ec2b0 full integrated gates, 51735320262 original model recovery, 51735609567 recovered-prefix test child separately, and e8321705 exact M0/Rust. Preserve prior 32f/6a9 independent archive proofs and both format failures. Do not promote without exact integrated verification and physical/owner/T18/T34/private/signing acceptance.",
     "Read exact 6a9fa76c integrated workflows and 32f763a5 full M0; verify fresh exact Portable archive only after M0 passes. MIDI preflight e4e5ab8b is separate until its Windows gate passes; it supersedes the four MIDI blobs, not a disjoint third parent. Do not merge incompatible overlapping MIDI revisions or promote before integrated gates. Physical and owner usability, strict T18/T34, private corpus/signing remain open.",
@@ -17448,7 +17449,8 @@
         "run": 51736272892,
         "conclusion": "success",
         "exact_test_blob": "3f963561ba0a8ab1ddc5ab6aa1b58161ad72001c",
-        "included_in_base": false
+        "included_in_base": false,
+        "included_in_combined": true
       },
       "active_pump": {
         "initial_commit": "01d7abf0887ad1e01e337c840e75f7233ffad700",
@@ -17476,7 +17478,11 @@
         "linux_output": 54,
         "linux_p09": 252,
         "scope": "Guard active pumping with command ticket before/after render; discard stale PCM and reconstruct consumed frame after confirmed pause/reset, suppress old completion on reset revocation, latch failed endpoint open.",
-        "physical": false
+        "physical": false,
+        "windows_output": 65,
+        "windows_p09": 301,
+        "windows_native": 27,
+        "success": true
       },
       "help": {
         "original_run": 51735812594,
@@ -17498,14 +17504,153 @@
             "id": 159949623499,
             "name": "native",
             "status": "in_progress",
-            "conclusion": null,
-            "failed": []
+            "conclusion": null
           }
         ],
         "scope": "Test-only wait for owned new editable provider before single SetValue; independently reject mutation retries and foreign/stale final provider. Product authority untouched.",
         "integrated": false
       },
-      "combined": null,
+      "combined": {
+        "commit": "860754a595b3ec8fbd7dfe01351c9d5778e9617a",
+        "tree": "d3b3f57a45206b7876804b6b6e9757fe0ff34c41",
+        "base": "820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee",
+        "parents": [
+          "f564e70bad50aa4992ee65463acaab3b3a5af6b9",
+          "9b8b80b3253bfe5d437293049806003ff2252846"
+        ],
+        "source_blobs": [
+          {
+            "path": "rust/crates/neon/src/acapella/audio/audition.rs",
+            "sha": "81bc215076692b7a798cbc50ad67144c808a5028"
+          },
+          {
+            "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+            "sha": "3f963561ba0a8ab1ddc5ab6aa1b58161ad72001c"
+          },
+          {
+            "path": "rust/crates/neon/src/win/game/acapella/preview.rs",
+            "sha": "dacd34300244e744229d5762f96ce1ede7519cf8"
+          },
+          {
+            "path": "rust/crates/output/src/lib.rs",
+            "sha": "5b2f5bdddd105e60bb662d4e95df39a666613829"
+          }
+        ],
+        "exact_source_blobs": 4,
+        "ci_filters_only": 10,
+        "runs": [
+          {
+            "id": 51740801677,
+            "name": "Pianino T27 exact original practice take identity",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801579,
+            "name": "Pianino current bundle focused",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801621,
+            "name": "Pianino exact native Neon tile reuse",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801630,
+            "name": "Pianino owner first-use native workflow",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801532,
+            "name": "Pianino T18 Dettato cancellable durable checkpoint codec",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801372,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801544,
+            "name": "Pianino T21 typed notification identity and progress isolation",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801589,
+            "name": "Pianino T43 cancellable manual and continuous onset validation",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801378,
+            "name": "Pianino external MIDI pause authority and dense release exactness",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801442,
+            "name": "Pianino recognition writer source clock and cancellation",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801449,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801816,
+            "name": "Pianino P09 active vocal preview supersession and consumed cursor",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801386,
+            "name": "Pianino P09 vocal preview command authority and exact cue",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51740801473,
+            "name": "Pianino actual update policy Neon dropdown and preference authority",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51740801430,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51740801594,
+            "name": "Pianino actual Neon native octave settings proof",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51740801401,
+            "name": "Pianino signed models focused",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51740801403,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "help_included": false,
+        "release_accepted": false
+      },
       "full_T18_accepted": false,
       "full_T34_accepted": false,
       "production_registry_unchanged": true,

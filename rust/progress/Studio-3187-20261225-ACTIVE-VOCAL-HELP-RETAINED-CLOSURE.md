@@ -27,3 +27,7 @@ Original 51735812594 failed on first SetValue after async button Invoke; no muta
 ## Scope
 
 T34 strict 50/1000 still fails on historical evidence; no new causal resource proof. Full T18, real Windows 10/11/physical audio/MIDI/Majestic, owner navigation/visual, private corpus, production signer and release remain open. Product registry unchanged.
+
+## Verified next source composition
+
+Active vocal exact 51739760651 2/2 SUCCESS: Linux 54 output +252 P09, Windows 65 output +301 P09 +27 native owner; 699 executed passes total, strict Clippy both OS. Three actual source blobs plus one separately verified recovered-prefix test blob composed into [`860754a595b3ec8fbd7dfe01351c9d5778e9617a`](https://github.com/joker1228550/Pianino-Autoplay/commit/860754a595b3ec8fbd7dfe01351c9d5778e9617a). Exact four blob SHA comparison successful; 10 CI-only filters, 18 actual workflows observed. Help corrected route is separate (native: in_progress), not silently merged or counted green. Production registry unchanged, no final EXE or release.

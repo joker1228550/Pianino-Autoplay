@@ -3,6 +3,8 @@
 ## Рабочая точка · 25 декабря 2026 · active vocal, Help, T23/T35
 
 [Журнал](rust/progress/Studio-3187-20261225-ACTIVE-VOCAL-HELP-RETAINED-CLOSURE.md). e8321705 16/16 software workflows; 820ec2b0 17/18, original Help FAIL. Exact independent retained M0 [e832](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739188985)/[820](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740058715) success each. [T23/T35](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739916645) 5/5 internal, 100 lessons +13 native update trials and independent delivery; no publisher. [T18 original weights](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51735320262) exact 17s boundary recovery, 4/4 synthetic notes, [strong store test](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51736272892) 2/2. [Active vocal](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739760651) Linux PASS 54+252 tests, Windows tracked separately. [Failed Help readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740262735) confirmed exact writable ValuePattern 10002; [corrected](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740368791) separate. Physical/owner/T18/T34/private/signing not accepted.
+**Композиция:** [860754a5](https://github.com/joker1228550/Pianino-Autoplay/commit/860754a595b3ec8fbd7dfe01351c9d5778e9617a), active vocal 2/2 PASS (699 tests, strict lint), exact 4 Rust blobs including recovered-prefix test, 18 CI. Help corrected focused gate separate.
+
 
 ## Рабочая точка · 25 декабря 2026 · P09 vocal authority и T18 checkpoint
 
