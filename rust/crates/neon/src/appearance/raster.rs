@@ -187,6 +187,58 @@ pub fn rounded_coverage(x: f32, y: f32, width: f32, height: f32, radius: f32) ->
     ((0.5 - distance).clamp(0., 1.) * 255.).round() as u8
 }
 
+/// Blend a bounded, fading halo over the actual destination pixels.
+/// Unlike an opaque SURFACE-colored rectangle this preserves gradients
+/// and adjacent controls even when the indicator sits on a bright button.
+pub fn rounded_halo(
+    pixels: &mut [u32],
+    (width, height): (i32, i32),
+    [left, top, right, bottom]: [f32; 4],
+    radius: f32,
+    spread: f32,
+    color: u32,
+    opacity: u8,
+) {
+    if !valid_target(pixels, width, height)
+        || ![left, top, right, bottom, radius, spread]
+            .into_iter()
+            .all(f32::is_finite)
+        || right <= left
+        || bottom <= top
+        || radius < 0.
+        || spread <= 0.
+        || opacity == 0
+    {
+        return;
+    }
+    let radius = radius.min(0.5 * (right - left).min(bottom - top));
+    let cx = (left + right) * 0.5;
+    let cy = (top + bottom) * 0.5;
+    let half_w = (right - left) * 0.5 - radius;
+    let half_h = (bottom - top) * 0.5 - radius;
+    let x0 = ((left - spread).floor() as i32).clamp(0, width);
+    let x1 = ((right + spread).ceil() as i32).clamp(x0, width);
+    let y0 = ((top - spread).floor() as i32).clamp(0, height);
+    let y1 = ((bottom + spread).ceil() as i32).clamp(y0, height);
+    for y in y0..y1 {
+        let dy = (y as f32 + 0.5 - cy).abs() - half_h;
+        for x in x0..x1 {
+            let dx = (x as f32 + 0.5 - cx).abs() - half_w;
+            let distance = if dx > 0. && dy > 0. {
+                (dx * dx + dy * dy).sqrt()
+            } else {
+                dx.max(dy)
+            } - radius;
+            let falloff = (1. - distance.max(0.) / spread).clamp(0., 1.);
+            let alpha = (f32::from(opacity) * falloff * falloff).round() as i32;
+            if alpha > 0 {
+                let pixel = &mut pixels[(y * width + x) as usize];
+                *pixel = mix(*pixel, color, alpha, 255);
+            }
+        }
+    }
+}
+
 /// Round-capped polyline, for small native check marks. Geometry is supplied
 /// in physical pixels; the caller owns the already drawn opaque backing.
 pub fn stroke(
@@ -279,6 +331,33 @@ mod tests {
                 assert_eq!(pixels[(n * n - 1) as usize], BG);
             }
         }
+    }
+
+    #[test]
+    fn halo_composites_instead_of_replacing_the_destination() {
+        let base = 0x68ffdf;
+        let mut pixels = [base; 32 * 16];
+        rounded_halo(&mut pixels, (32, 16), [8., 6., 24., 10.], 2., 3., INK, 64);
+        assert_eq!(pixels[0], base);
+        assert_eq!(pixels[15 * 32 + 31], base);
+        assert_eq!(pixels[8 * 32 + 16], mix(base, INK, 64, 255));
+        assert_ne!(pixels[4 * 32 + 16], base);
+        assert!(pixels.iter().all(|pixel| {
+            (*pixel & 0xff00) == (base & 0xff00)
+                && (*pixel & 0xff) == (base & 0xff)
+                && (*pixel >> 16) >= (INK >> 16)
+        }));
+        let before = pixels;
+        rounded_halo(
+            &mut pixels,
+            (32, 16),
+            [0., 0., 5., 5.],
+            2.,
+            f32::NAN,
+            BG,
+            64,
+        );
+        assert_eq!(pixels, before);
     }
 
     #[test]
