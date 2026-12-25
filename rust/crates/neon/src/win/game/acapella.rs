@@ -761,6 +761,31 @@ impl Panel {
         }
     }
 
+    pub(crate) fn preflight_lines(&self) -> Option<[indicators::PreflightLine; 3]> {
+        if self.page != Page::Live
+            || self.live_active()
+            || self.live_status.is_some()
+            || self.midi_status.is_some()
+        {
+            return None;
+        }
+        let recovered = self.recovery_state.message().map_or(Ok(()), Err);
+        Some(
+            indicators::Preflight {
+                access: self.vocal_access,
+                binding: self.binding.as_ref(),
+                track_changed: self.track_changed(),
+                profile_changed: self.profile_changed(),
+                profile: &self.profile,
+                outputs: self.outputs.as_deref(),
+                vocal_gate: recovered.and_then(|()| self.readiness()),
+                midi_gate: recovered.and_then(|()| self.midi_readiness()),
+                midi_start: self.midi_commands.label(0).to_owned(),
+            }
+            .lines(),
+        )
+    }
+
     pub(crate) fn has_target(&self) -> bool {
         self.target.is_some()
     }
