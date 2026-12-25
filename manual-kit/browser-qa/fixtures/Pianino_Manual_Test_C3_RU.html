@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru-RU" xml:lang="ru-RU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Pianino — инструкция ручной проверки</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">:root { color-scheme: dark; font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.65; color: #ecedf8; background: #11131b; }
+body { max-width: 1080px; margin: 0 auto; padding: 40px 28px 72px; }
+h1, h2, h3 { color: #f4f2ff; line-height: 1.3; scroll-margin-top: 24px; }
+h1 { font-size: 2.1rem; border-bottom: 3px solid #a99cff; padding-bottom: 22px; }
+h2 { margin-top: 2.4em; font-size: 1.5rem; }
+a { color: #b6caff; text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:hover { color: #e2e8ff; }
+strong { color: #fff; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: #252938; padding: .12em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { padding: 18px; overflow-x: auto; background: #252938; border-radius: 8px; }
+pre code { padding: 0; }
+table { width: 100%; border-collapse: collapse; margin: 22px 0; font-size: .95rem; }
+th, td { border: 1px solid #41465e; padding: 12px 14px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #303653; color: #fff; }
+tr:nth-child(even) td { background: #191e2c; }
+#TOC { background: #1d2232; border: 1px solid #41465e; border-radius: 10px; padding: 15px 22px; }
+#TOC ul { margin: 8px 0; padding-left: 20px; }
+#local-checklist { border-top: 3px solid #a99cff; margin-top: 54px; }
+.case { border: 1px solid #505773; border-radius: 8px; padding: 16px 20px; margin: 22px 0; }
+legend { padding: 0 8px; font-weight: 650; }
+label { display: block; margin: 12px 0 6px; }
+input, textarea, select { box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; color: #f4f2ff; background: #1d2232; border: 1px solid #67718e; border-radius: 6px; }
+textarea { resize: vertical; }
+select { max-width: 340px; }
+button { color: #11131b; background: #bcb0ff; border: 0; border-radius: 6px; padding: 12px 18px; font: inherit; font-weight: 650; cursor: pointer; }
+button:hover { background: #d8d0ff; }
+:focus-visible { outline: 3px solid #7fddf4; outline-offset: 3px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+#form-status { min-height: 2em; color: #bddcd6; }
+@media (max-width: 620px) { body { padding: 20px 12px 40px; } h1 { font-size: 1.6rem; } th, td { padding: 9px 7px; font-size: .88rem; } .case { padding: 10px 12px; } }
+@media print { :root { color-scheme: light; color: #111; background: #fff; font-size: 10pt; } body { max-width: none; padding: 0; } h1, h2, h3, strong, a { color: #111; } th, td, code, pre, #TOC, tr:nth-child(even) td { background: #fff; color: #111; } th, td { border-color: #888; } input, textarea, select { color: #111; background: #fff; border-color: #999; } .actions, #form-status { display: none; } h2, h3, legend { break-after: avoid; } .case { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#pianino-ручная-проверка-c3-для-windows-10" id="toc-pianino-ручная-проверка-c3-для-windows-10">Pianino — ручная
+проверка C3 для Windows 10</a>
+<ul>
+<li><a href="#быстрый-первый-проход-1520-минут" id="toc-быстрый-первый-проход-1520-минут">Быстрый первый проход — 15–20
+минут</a></li>
+<li><a href="#проверенная-сборка-и-границы-теста" id="toc-проверенная-сборка-и-границы-теста">1. Проверенная сборка и
+границы теста</a></li>
+<li><a href="#отдельная-установка-на-d-и-сохранность-прежних-данных" id="toc-отдельная-установка-на-d-и-сохранность-прежних-данных">2.
+Отдельная установка на D: и сохранность прежних данных</a></li>
+<li><a href="#импорт-библиотеки-и-локальные-материалы" id="toc-импорт-библиотеки-и-локальные-материалы">3. Импорт библиотеки и
+локальные материалы</a></li>
+<li><a href="#очередь-темп-выделение-и-фокус" id="toc-очередь-темп-выделение-и-фокус">4. Очередь, темп, выделение и
+фокус</a></li>
+<li><a href="#окна-диагностики-моделей-и-параметров" id="toc-окна-диагностики-моделей-и-параметров">5. Окна диагностики,
+моделей и параметров</a></li>
+<li><a href="#p09-подготовка-vac-и-четыре-режима" id="toc-p09-подготовка-vac-и-четыре-режима">6. P09: подготовка VAC и
+четыре режима</a></li>
+<li><a href="#как-сохранить-результат-и-диагностический-журнал" id="toc-как-сохранить-результат-и-диагностический-журнал">7. Как
+сохранить результат и диагностический журнал</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="pianino-ручная-проверка-c3-для-windows-10">Pianino — ручная
+проверка C3 для Windows 10</h1>
+<p><strong>Статус: development candidate C3 для ручной проверки на
+компьютере владельца. Исходники, Portable и программные доказательства
+привязаны к точным версиям ниже.</strong> Этот список помогает
+обнаружить сбои в реальных условиях. Даже успешное прохождение этого
+списка не означает окончательную приёмку полного ТЗ, T18 или всех 46
+сценариев T43/P09.</p>
+<h2 id="быстрый-первый-проход-1520-минут">Быстрый первый проход — 15–20
+минут</h2>
+<p>Этот проход выполняется после сохранения старой установки/профиля и
+подготовки двух коротких собственных MIDI. Полный перенос библиотеки,
+проверка моделей, настройка VAC и все вокальные сценарии в эти 20 минут
+не входят; подробные шаги расположены ниже.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Время</th>
+<th>Действие</th>
+<th>Что записать</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0–3 мин</td>
+<td>Разместить согласованный комплект в <code>D:\Pianino_Test_C3</code>;
+проверить папки <code>App</code>, <code>Profile</code>,
+<code>Imported</code>, <code>Evidence</code>. Запустить
+<strong>Start_Test.cmd</strong>. В <code>App</code> должны быть все 15
+неизменённых файлов проверенной Portable</td>
+<td>Открылось ли главное окно; профиль создаётся в
+<code>Profile\PianinoStudio\NeonPreview</code>; самопроизвольного звука
+нет</td>
+</tr>
+<tr class="even">
+<td>3–5 мин</td>
+<td>На пустом стартовом экране открыть <strong>«Распознавание
+аудиофайла»</strong>. Открыть/закрыть <strong>«Модели…»</strong> и
+<strong>«Параметры…»</strong>; в параметрах изменить поле, нажать
+Escape, снова открыть. Затем закрыть окно распознавания</td>
+<td>Окна открываются повторно, Escape отменяет несохранённое изменение;
+приложение остаётся доступным. Установка/загрузка модели для этого шага
+не нужна</td>
+</tr>
+<tr class="odd">
+<td>5–8 мин</td>
+<td><strong>«Моя музыка» → «Файлы…»</strong>, добавить два собственных
+коротких MIDI, открыть один через <strong>«Открыть»</strong>. Проверить
+F2, F3, F3, F4 по фактическим назначениям в
+<strong>«Управление»</strong></td>
+<td>Есть старт, остановка позиции на паузе, продолжение и остановка
+звука</td>
+</tr>
+<tr class="even">
+<td>8–12 мин</td>
+<td>Добавить обе записи в очередь через <strong>«В конец»</strong>. В
+<strong>«Очереди»</strong> запустить одну, выбрать другую строку; Tab
+перевести фокус на кнопку и дождаться перехода. Проверить
+<strong>«Далее»</strong>, затем явное <strong>«Играть»</strong> для
+выбранной записи</td>
+<td>Активная запись меняется; выделение и фокус остаются у пользователя.
+Явный запуск открывает выбранную композицию</td>
+</tr>
+<tr class="odd">
+<td>12–17 мин</td>
+<td>Если разрешённая игра уже открыта: <strong>«Majestic / MP3» → «3.
+Запуск в игре →» → «Выбрать игровое окно» → «Вручную без MP3»</strong>.
+Подтвердить именно этот сеанс, самостоятельно сесть, проверить F2/F3/F4
+и видимую подсказку. VAC не требуется. Если игры нет, отметить шаг «не
+проверено»</td>
+<td>Подсказка ждёт неполный аккорд и сохраняет его на паузе; приложение
+не играет ноты само. Уход фокуса останавливает сеанс, возвращение его не
+возобновляет</td>
+</tr>
+<tr class="even">
+<td>17–20 мин</td>
+<td>После остановки вернуться к обычному окну. <strong>«Управление» →
+«Данные» → «Диагностика и отчёт…»</strong>: выбрать фактический профиль,
+новую подпапку <code>Evidence</code>, затем <strong>«Просмотреть состав»
+→ «Сохранить отчёт»</strong>. Закрыть приложение и сохранить
+<code>Diagnostics\runtime</code></td>
+<td>Короткий итог по каждому шагу, текст ошибки/снимок при сбое, путь
+профиля и сформированный отчёт</td>
+</tr>
+</tbody>
+</table>
+<p>Если возник сбой, зафиксировать последний выполненный шаг и сохранить
+журнал. Продолжать другой самостоятельный сценарий можно после штатного
+закрытия/повторного открытия; сбойный профиль не очищать. В результатах
+различать «прошло», «сбой» и «не проверено».</p>
+<h2 id="проверенная-сборка-и-границы-теста">1. Проверенная сборка и
+границы теста</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Поле</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Полный commit исходников B3</td>
+<td><code>31200a25d22203023a32f539ea68419c6e5d81ca</code></td>
+</tr>
+<tr class="even">
+<td>Git tree исходников B3</td>
+<td><code>8bb83dbea3c6a5fe9ece1523e028b48d42d44fab</code></td>
+</tr>
+<tr class="odd">
+<td>Исходный Portable ZIP</td>
+<td><code>Pianino_Studio_3.18.7_Rust_Portable.zip</code> · <strong>30
+352 210 байт</strong> · SHA-256
+<code>58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e</code></td>
+</tr>
+<tr class="even">
+<td>Источник Portable в CI</td>
+<td><a href="https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/artifacts/17869646791">Артефакт
+M0 № 17869646791</a> · срок хранения в CI: <strong>8 января 2027,
+22:52:46 МСК</strong>. Сам исходный Portable предоставляется также
+отдельным ZIP при передаче</td>
+</tr>
+<tr class="odd">
+<td>SHA-256 <code>Pianino_Studio.exe</code></td>
+<td><code>d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df</code></td>
+</tr>
+<tr class="even">
+<td>M0 и программные проверки</td>
+<td><a href="https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954">Run
+51835570954 / попытка 1</a>, native job 160254135036 — SUCCESS. 51
+успешный номерной шаг; шаг 33 и шесть зависимых jobs пропущены по
+условиям ветки. Независимая проверка Portable/шрифтов пройдена; SHA-256
+отчёта
+<code>00f5be3001f6579df5b0b709dbc98b4afadc663fbbb2080a672996af58489dd2</code></td>
+</tr>
+<tr class="odd">
+<td>Windows 10: редакция, сборка, разрядность; масштаб экрана</td>
+<td>ЗАПОЛНЯЕТСЯ ПРИ ПРОВЕРКЕ</td>
+</tr>
+<tr class="even">
+<td>Дата, часовой пояс, фактические папки профиля;
+аудиоустройства/VAC</td>
+<td>ЗАПОЛНЯЕТСЯ ПРИ ПРОВЕРКЕ</td>
+</tr>
+</tbody>
+</table>
+<p>Машиночитаемая привязка к этому архиву и двум отдельным нативным
+проверкам ручного маршрута находится в
+<code>Candidate_Binding_C3.json</code>; состав 15 неизменённых
+App-файлов — в <code>App_Manifest_C3.json</code>. Доказательства
+программного стенда сохраняют собственные исходные версии и не означают,
+что пользователь уже прошёл тест. Используется обычный запуск
+приложения, без <code>--ci</code> и других параметров автоматического
+стенда.</p>
+<p>Внешний комплект:
+<code>Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip</code>. Полные
+исходники предоставляются отдельно:
+<code>Pianino_Studio_3.18.7_C3_Source_31200a25.zip</code>, 96 178 689
+байт, SHA-256
+<code>1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789</code>.
+Окончательная приёмка полного ТЗ, длительный стенд и физическая
+игра/клавиатура/VAC остаются отдельной работой.</p>
+<h2 id="отдельная-установка-на-d-и-сохранность-прежних-данных">2.
+Отдельная установка на D: и сохранность прежних данных</h2>
+<ol type="1">
+<li>Закрыть прежнюю Pianino. Скопировать её установку и фактические
+отдельные папки профиля в резервное место. Для прежней Portable
+сохранить также <code>App\UserData</code>, если она используется.
+Сохранить оригиналы музыки: библиотечный индекс может содержать ссылки
+на внешние файлы. Прежняя установка остаётся в своей папке.</li>
+<li>Использовать новую папку комплекта. Если
+<code>D:\Pianino_Test_C3</code> уже существует, распаковать комплект в
+другую новую папку, чтобы начать с чистого профиля. Для свободного
+стандартного пути распаковать <strong>ZIP комплекта ручного теста в
+<code>D:\</code></strong>. Архив уже содержит корневую папку
+<code>Pianino_Test_C3</code>: после распаковки в ней находятся
+<code>App</code> со всеми 15 файлами программы, пустые
+<code>Profile</code>, <code>Imported</code>, <code>Evidence</code>,
+запускатель <code>Start_Test.cmd</code> и инструкция. Папки создавать и
+Portable повторно распаковывать не требуется. Проверить итоговый путь
+запускателя: <code>D:\Pianino_Test_C3\Start_Test.cmd</code>.</li>
+<li>Открыть <code>Pianino_Manual_Test_C3_RU.html</code> в Chrome или
+Edge и запустить приложение через
+<strong><code>Start_Test.cmd</code></strong> из той же папки.
+Запускатель проверяет четыре папки и два EXE в <code>App</code>, задаёт
+<code>LOCALAPPDATA</code> и <code>APPDATA</code> только для нового
+процесса и запускает <code>App\Pianino_Studio.exe</code>. При неполном
+комплекте он показывает ошибку; сведения о комплектности всех 15 файлов
+находятся в <code>App_Manifest_C3.json</code>.</li>
+</ol>
+<p>Запускать этот экземпляр через <code>Start_Test.cmd</code>, чтобы
+использовать отдельный профиль
+<code>D:\Pianino_Test_C3\Profile\PianinoStudio\NeonPreview</code>.
+Значения окружения действуют для приложения и его потомков. Настройки
+всей Windows и профиль ранее установленной Pianino этот запускатель не
+меняет. Если выбран другой корень комплекта, путь
+<code>Profile\PianinoStudio\NeonPreview</code> находится внутри
+него.</p>
+<p>Каталог <code>Imported</code> предназначен для отдельного результата
+переноса прежней музыки, <code>Evidence</code> — для отчётов, снимков и
+записей проверки. Сохранить прежние файлы до проверки результата
+переноса. Полные исходники предоставляются отдельным архивом и для
+запуска комплекта не требуются.</p>
+<p>В HTML-инструкции есть <strong>12 пунктов результатов</strong>,
+изначально отмеченных как не проверенные. Заполнить их по своим
+наблюдениям и нажать <strong>«Сохранить результат JSON»</strong>.
+Сохранённый JSON положить в <code>Evidence</code> рядом с
+диагностическим отчётом. Эти отметки записывают результат ручной
+проверки и сами по себе не подтверждают окончательную приёмку.</p>
+<h2 id="импорт-библиотеки-и-локальные-материалы">3. Импорт библиотеки и
+локальные материалы</h2>
+<p>Использовать только свои уже имеющиеся MIDI/проекты и аудиофайлы. Для
+опытов с перемещением файлов подготовить отдельные копии материала.</p>
+<p><strong>Перенос прежней музыки без старых настроек:</strong> на
+пустом стартовом экране открыть <strong>«Перенос данных» → «Комплектные
+ноты» → «Моя музыка» → «Старая библиотека»</strong>. Через
+<strong>«Старая программа»</strong> указать папку <code>App</code>
+прежней установки, через <strong>«LocalAppData»</strong> — её
+фактический исходный каталог LocalAppData/отдельного профиля. Это
+особенно важно после запуска с новым <code>LOCALAPPDATA</code>: нельзя
+подставлять пустую папку нового теста вместо источника. Через
+<strong>«Куда сохранить»</strong> выбрать
+<code>D:\Pianino_Test_C3\Imported</code>.</p>
+<p>Нажать <strong>«Проверить музыку»</strong>, сверить состав, затем
+<strong>«Создать копию»</strong>. После проверки результата —
+<strong>«Открыть копию»</strong>. Откроется отдельное окно;
+зафиксировать фактически созданную папку <code>PianinoMusic-…</code>.
+Его профиль расположен в <code>Working\PianinoStudio\NeonPreview</code>
+внутри этой копии. Открытие не должно автоматически запускать очередь.
+Для возврата закрыть второе окно. Повторное открытие готовой копии
+доступно через <strong>«Открыть готовую…»</strong> в этом же
+мастере.</p>
+<p><strong>Небольшая чистая библиотека:</strong> в основном тестовом
+окне выбрать <strong>«Моя музыка» → «Файлы…»</strong> или
+<strong>«Папка…»</strong>. Добавить несколько разных композиций; для
+проверки страниц нужен список длиннее одной страницы. Проверить
+<strong>«Найти музыку»</strong>, <strong>«Сбросить фильтры»</strong>,
+выделение нескольких строк и открытие одной через
+<strong>«Открыть»</strong>/Enter. Двойной щелчок проверять здесь, в
+библиотеке. Для штатного ZIP библиотеки существует отдельный путь
+<strong>«ZIP…» → «Импорт из ZIP» → «Импортировать»</strong> после
+просмотра состава.</p>
+<p><strong>Ожидается:</strong> названия, доступность, состав и порядок
+перенесённых данных совпадают с показанным планом; исходные файлы
+сохранены. При ошибке переноса сохранить текст/снимок отказа, не
+исправлять индекс вручную. Записать, в каком из двух профилей
+выполняются дальнейшие действия.</p>
+<h2 id="очередь-темп-выделение-и-фокус">4. Очередь, темп, выделение и
+фокус</h2>
+<p>В <strong>«Моя музыка»</strong> отметить несколько записей, нажать
+<strong>«В конец»</strong>; отдельно проверить
+<strong>«Следующими»</strong>. Открыть <strong>«Очередь»</strong>.
+Запуск выбранной строки — <strong>«Играть»</strong> или Enter при фокусе
+на строке. Отдельной команды запуска двойным щелчком в очереди этот
+список проверок не предполагает.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Проверка</th>
+<th>Наблюдаемый результат</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Начать короткую композицию; выбрать другую строку, при наличии
+списка — на другой странице. Tab перевести фокус на «Пауза», дождаться
+конца текущей</td>
+<td>Подсветка фактически активной записи меняется. Выбранная строка,
+страница и фокус кнопки не перескакивают к новой активной записи</td>
+</tr>
+<tr class="even">
+<td>Повторить с «Повтор одной», затем с «Повтор всех» при переходе
+последней записи к первой</td>
+<td>Повтор запускает нужную композицию; выделение, страница и фокус
+остаются у пользователя</td>
+</tr>
+<tr class="odd">
+<td>Выбрать другую строку, изменить её темп кнопками «−»/«+», затем явно
+нажать «Играть»</td>
+<td>Запускается именно выбранная композиция с её темпом. Изменение темпа
+активной композиции применяется при следующем запуске, о чём сообщает
+интерфейс</td>
+</tr>
+<tr class="even">
+<td>«Предыдущая», «Далее», «Перемешать»/«Вернуть порядок»</td>
+<td>Порядок и фактически активная запись понятны; операции не запускают
+посторонний выбранный файл</td>
+</tr>
+<tr class="odd">
+<td>В отдельной тестовой копии сделать следующий исходный файл
+недоступным и дождаться перехода</td>
+<td>Недоступная запись пропускается/показывается как недоступная;
+очередь не зависает и не подменяет выбор пользователя. Затем вернуть
+файл; при перемещении использовать «К музыке» → «Действия…» → «Найти
+файл…»</td>
+</tr>
+<tr class="even">
+<td>«Убрать из очереди», затем закрыть и снова открыть
+приложение/копию</td>
+<td>Удаление из очереди не удаляет исходный файл. Сохранённая очередь
+открывается без автоматического звука</td>
+</tr>
+</tbody>
+</table>
+<p>В обычной студии/очереди проверить <strong>F2 — старт, F3 — пауза и
+продолжение, F4 — стоп</strong>. При восстановленных назначениях сначала
+сверить фактические клавиши в <strong>«Управление»</strong>. На паузе
+позиция не идёт вперёд; Stop прекращает звук. При уходе фокуса во время
+очереди ожидается пауза либо отмена ещё подготавливаемого открытия;
+возврат фокуса сам не возобновляет музыку. Проверить Tab/Shift+Tab,
+Enter, Escape, изменение размера и разворачивание окна. Отсутствующую
+вторую страницу отметить как «не проверено».</p>
+<h2 id="окна-диагностики-моделей-и-параметров">5. Окна диагностики,
+моделей и параметров</h2>
+<p>В <strong>«Управление» → «Данные»</strong> доступны
+<strong>«Диагностика и отчёт…»</strong> и <strong>«Проверка
+звучания…»</strong>. На пустом стартовом экране <strong>«Распознавание
+аудиофайла»</strong> открывает окно с кнопками
+<strong>«Модели…»</strong> и <strong>«Параметры…»</strong>.</p>
+<ul>
+<li>Несколько раз открыть и закрыть каждое окно кнопкой
+<strong>«Закрыть»</strong>, крестиком и обычным Escape там, где он
+предусмотрен. В <strong>«Параметры…»</strong> изменить поле и нажать
+Escape/«Отмена»: несохранённая правка не применяется. Повторное
+открытие, Tab и <strong>«По умолчанию»</strong> должны работать.
+Отдельно проверить явное <strong>«Применить»</strong> для следующего
+задания, если такой тест запланирован.</li>
+<li>В <strong>«Модели…»</strong>, если уже имеется допустимый локальный
+пакет, выбрать его через <strong>«Папка…»</strong>/«Выбрать ZIP…»,
+нажать <strong>«Проверить пакет»</strong>, затем проверить
+<strong>«Отмена»</strong> и закрытие. Пока выполняется отмена, допустимо
+ожидание завершения работ; после него окно снова доступно. Без пакета
+отметить этот вариант «не проверено». Новая загрузка модели для
+smoke-теста не требуется.</li>
+<li>В <strong>«Проверка звучания…»</strong> проверить
+<strong>«Обновить»</strong>, закрытие и повторное открытие без записи.
+Если нужна отдельная короткая запись, явно выбрать выход,
+<strong>«Новая…»</strong>, длительность и <strong>«Согласен на запись
+общего звука этого выхода»</strong>, затем
+<strong>«Записать»</strong>/«Остановить». Захватывается общий звук
+выбранного выхода, включая другие приложения; это отдельный опыт, не
+условие получения технического журнала.</li>
+</ul>
+<p><strong>Ожидается:</strong> нет аварийного выхода, зависшего
+неактивного родительского окна, самопроизвольной установки модели или
+повторной операции после закрытия. Обычный Escape в параметрах особенно
+важен; ручное открытие/закрытие не заменяет автоматические проверки
+принудительного уничтожения HWND.</p>
+<h2 id="p09-подготовка-vac-и-четыре-режима">6. P09: подготовка VAC и
+четыре режима</h2>
+<p>Этот раздел выполняется только в разрешённом игровом окружении после
+отдельной передачи кандидата. Использовать MIDI из <strong>«Моя
+музыка»</strong>. Для двух вариантов с акапеллой дополнительно
+потребуются установленный VAC и подходящий локальный вокал; ручной и
+автоматический варианты без MP3 не требуют вокального выхода. Если
+оборудования/игры нет, соответствующие строки остаются «не
+проверено».</p>
+<p>Открыть <strong>«Majestic / MP3»</strong> — панель <strong>«Игра /
+MP3»</strong>. Через <strong>«+ Добавить MP3 / WAV»</strong> выбрать
+вокал; проверить <strong>«Прослушать»</strong>,
+<strong>«Пауза»</strong>, <strong>«Стоп»</strong>, <strong>«−5
+с»</strong>/«+5 с», громкость, нормализацию и сдвиг. Для выступления
+нажать <strong>«Включить акапеллу»</strong>, если она ещё выключена,
+затем <strong>«Сохранить привязку»</strong>; после повторного выбора той
+же композиции параметры должны восстановиться.</p>
+<p>В <strong>«Выход MP3: …»</strong> явно выбрать выход установленного
+виртуального кабеля. В игре отдельно выбрать соответствующий вход
+кабеля; записать реальные имена обоих устройств. <strong>«Наушники:
+…»</strong> задаёт независимое локальное прослушивание. Нажать
+<strong>«Тест выхода»</strong>, проверить поступление сигнала на
+выбранный вход, затем <strong>«Стоп теста»</strong>. Не заменять выбор
+VAC устройством по умолчанию. Обычный локальный предпросмотр не должен
+включать голос или игровой ввод.</p>
+<p>Проверить <strong>«Микр.: …»</strong>, <strong>«Вход: …»</strong>,
+<strong>«Автопосадка ✓»</strong> и <strong>«Калибровка»</strong>. Для
+свежего профиля голос — <strong>LAlt</strong>, взаимодействие —
+<strong>E</strong>. Назначение голоса в самой игре должно совпадать. В
+калибровке отображаются фактические <strong>«Старт»</strong>,
+<strong>«Пауза»</strong>, <strong>«Стоп»</strong>. При LAlt штатная
+остановка P09 — <strong>F6</strong>, а не F4: нажатие F4 при удержанном
+Alt может закрыть игру. Обычные F2/F3/F4 других режимов сохраняются.</p>
+<p>После подготовки перейти в <strong>«3. Запуск в игре →»</strong>,
+явно <strong>«Выбрать игровое окно»</strong>. Кнопки <strong>«С
+вокалом»</strong>, <strong>«Только MIDI»</strong> и <strong>«Вручную без
+MP3»</strong> открывают отдельные подтверждения своего маршрута.
+Следовать подтверждению, перейти именно в выбранное окно и запускать
+указанной клавишей либо кнопкой <strong>«Старт»</strong> игровой панели.
+Для видимой панели использовать оконный или безрамочный режим. Вокальные
+настройки и кнопки «Авто»/«Вручную»/«Аккорды» не меняют действие
+отдельной кнопки «Только MIDI».</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Режим ТЗ</th>
+<th>Реальный маршрут и проверка</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Автоматический без акапеллы</td>
+<td><strong>«Только MIDI»</strong>. Самостоятельно сесть за пианино,
+затем F2 согласно подтверждению. Идут автоматические ноты; приложение не
+активирует голос, MP3 или автоматическую посадку</td>
+</tr>
+<tr class="even">
+<td>Автоматический с акапеллой</td>
+<td><strong>«Авто» → «С вокалом»</strong>. После запуска голос
+активируется, проходит не менее 1000 мс, затем E нажимается/отпускается,
+выдерживается «Посадка», начинается совместный транспорт</td>
+</tr>
+<tr class="odd">
+<td>Ручной без акапеллы</td>
+<td><strong>«Вручную без MP3»</strong>. Самостоятельно сесть за пианино,
+затем F2 согласно подтверждению. Подсказка видна над выбранным игровым
+окном и перечисляет все клавиши текущего аккорда. Неполный аккорд ждёт;
+правильные нажатия продвигают его. F3 сохраняет сыгранную часть, F4
+останавливает наблюдение. Голос, MP3, автоматическая посадка и
+автоматические музыкальные нажатия отсутствуют</td>
+</tr>
+<tr class="even">
+<td>Ручной с акапеллой</td>
+<td><strong>«Вручную» → «С вокалом»</strong>: вокал идёт непрерывно,
+ноты играет человек. Отдельно <strong>«Аккорды» → «С вокалом»</strong>:
+ожидание правильного аккорда останавливает транспорт/вокал; правильный
+ввод продолжает их. Голос удерживается и во время ожидания</td>
+</tr>
+</tbody>
+</table>
+<p>Для вокальных режимов проверить <strong>F3 → F3</strong>: на паузе
+MIDI/вокал стоят, голос остаётся активным; продолжение не повторяет E.
+Повторный F2 не создаёт второй сеанс. Проверить F6/фактически
+назначенный Stop и отдельно Stop во время начального ожидания:
+отложенный E после отмены недопустим. Проверить уход фокуса; при
+доступной возможности — отключение выбранного VAC. Ожидается безопасное
+завершение без автоматического возобновления и без перенаправления
+вокала на другое устройство.</p>
+<p>В <strong>«Вручную без MP3»</strong> дополнительно удержать одну
+ожидаемую клавишу до F2: она не должна засчитываться без отпускания и
+нового нажатия. Сыграть часть аккорда, нажать F3, удержать ещё одну его
+клавишу, продолжить через F3: удержание не засчитывается; требуется
+отпустить и нажать снова. Проверить <strong>«Стоп»</strong> мышью и F4;
+панель не должна забирать фокус игры. После ухода фокуса сеанс
+завершается, возвращение в игру само его не возобновляет. Для повторения
+явно подготовить новый сеанс. Приложение прекращает наблюдение;
+физически удерживаемые пользователем клавиши пользователь отпускает
+сам.</p>
+<p>После вокального сеанса дождаться завершения очистки и сохранить
+<strong>«Отчёт»</strong> в новый файл под <code>Evidence</code>. При
+автоматической посадке поле <code>voice_lead_ms</code> должно быть не
+меньше 1000; <code>unobserved</code> не означает успешное измерение.
+Сверить <code>cleanup_confirmed</code> и сообщение об освобождении
+клавиш. Отчёт отражает наблюдения приложения:
+<code>physical_audio_verified=false</code> и
+<code>physical_game_verified=false</code> не следует переписывать.
+Реальную активацию голоса, посадку и слышимый результат проверяют
+отдельно в игре. Без такого наблюдения T43 не закрывается. Ручной сеанс
+без MP3 отдельного вокального отчёта не создаёт: кнопка
+<strong>«Отчёт»</strong> на его экране недоступна, прежний вокальный
+файл не считается его результатом. Для него сохранить снимки подсказки и
+общий диагностический журнал из следующего раздела.</p>
+<h2 id="как-сохранить-результат-и-диагностический-журнал">7. Как
+сохранить результат и диагностический журнал</h2>
+<p>Для отдельного блока P09 можно заранее открыть <strong>«Диагностика и
+отчёт…»</strong>, в <strong>«Маршруты ТЗ (T18, T43.05)»</strong> указать
+<code>T43</code>, нажать <strong>«Начать проверку»</strong>, дождаться
+отметки и закрыть только это окно. После сценария открыть его снова;
+<strong>«Здесь сбой»</strong>, <strong>«Успешно»</strong>,
+<strong>«Блокер»</strong> или <strong>«Не проверено»</strong> отмечают
+наблюдение. Завершить кнопкой <strong>«Закончить проверку»</strong>.
+Метка пользователя не равна автоматическому доказательству приёмки всего
+маршрута.</p>
+<p>В поле профиля выбрать фактический
+<code>…\PianinoStudio\NeonPreview</code> проверяемого окна. В
+<strong>«Новая папка для локального отчёта»</strong> указать ещё не
+существующую подпапку <code>Evidence</code>; затем <strong>«Просмотреть
+состав» → «Сохранить отчёт»</strong>. Очередь распознавания и попытку
+переноса включать соответствующими флажками лишь когда они участвовали в
+опыте. Для основного и перенесённого профилей нужны отдельные
+отчёты.</p>
+<p>После штатного закрытия приложения дополнительно сохранить копию
+<code>Diagnostics\runtime</code> из проверяемого профиля. При аварии
+сохранить уже записанный каталог перед новым запуском. Не редактировать
+бинарный журнал и не очищать профиль до разбора.</p>
+<p>Рядом положить краткие наблюдения: сценарий, время, шаги,
+ожидаемый/фактический результат, точный текст ошибки, снимки окна, имена
+устройств, путь профиля и отдельные отчёты P09. Поле
+<strong>«Комментарий · только локально»</strong> не заменяет такой текст
+для передачи. Аудио/видео, если оно записывалось, указать отдельно.
+Пропущенные проверки отметить явно; отсутствие сбоя в коротком тесте не
+подтверждает длительную стабильность, точность распознавания или
+окончательную приёмку.</p>
+<section id="local-checklist" aria-labelledby="checklist-title">
+<h2 id="checklist-title">Лист ручной проверки</h2>
+<p>Отметьте только фактически выполненные сценарии. По умолчанию каждый пункт — «Не проверено».
+Файл результата содержит ваши наблюдения; окончательная приёмка полного ТЗ проводится отдельно.</p>
+<p>Отметки сохраняются в этом браузере, если доступно локальное хранилище. Перед закрытием страницы
+нажмите «Сохранить результат JSON». Отчёты и журналы самого Pianino приложите отдельно.</p>
+<form id="observations"><label for="environment">Windows, масштаб экрана, устройства и версия VAC</label>
+<textarea id="environment" rows="2" maxlength="12000" placeholder="Например: Windows 10 x64, 125%; реальные названия устройств"></textarea>
+<label for="profile">Фактический путь профиля проверенного окна</label>
+<input id="profile" type="text" maxlength="2048" placeholder="D:\Pianino_Test_C3\Profile\PianinoStudio\NeonPreview">
+<label for="general">Дата проверки, общие замечания и имена приложенных отчётов</label>
+<textarea id="general" rows="3" maxlength="24000"></textarea><fieldset class="case"><legend>Запуск через Start_Test.cmd и отдельный профиль</legend><label for="state-launch">Результат</label><select id="state-launch" data-case="launch"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-launch">Наблюдение, ошибка или причина пропуска</label><textarea id="note-launch" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Окна распознавания, модели и параметры; Escape и повторное открытие</legend><label for="state-dialogs">Результат</label><select id="state-dialogs" data-case="dialogs"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-dialogs">Наблюдение, ошибка или причина пропуска</label><textarea id="note-dialogs" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Собственный MIDI: старт, пауза, продолжение и остановка</legend><label for="state-playback">Результат</label><select id="state-playback" data-case="playback"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-playback">Наблюдение, ошибка или причина пропуска</label><textarea id="note-playback" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Очередь: переходы сохраняют выделение и фокус</legend><label for="state-queue">Результат</label><select id="state-queue" data-case="queue"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-queue">Наблюдение, ошибка или причина пропуска</label><textarea id="note-queue" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Игра вручную без MP3: подсказка, частичный аккорд, пауза</legend><label for="state-manual_no_mp3">Результат</label><select id="state-manual_no_mp3" data-case="manual_no_mp3"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-manual_no_mp3">Наблюдение, ошибка или причина пропуска</label><textarea id="note-manual_no_mp3" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Ручной сеанс: Stop и уход фокуса завершают сеанс</legend><label for="state-manual_focus">Результат</label><select id="state-manual_focus" data-case="manual_focus"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-manual_focus">Наблюдение, ошибка или причина пропуска</label><textarea id="note-manual_focus" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Сохранение диагностического отчёта и журнала</legend><label for="state-report">Результат</label><select id="state-report" data-case="report"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-report">Наблюдение, ошибка или причина пропуска</label><textarea id="note-report" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Отдельная копия прежней библиотеки; исходные файлы сохранены</legend><label for="state-import">Результат</label><select id="state-import" data-case="import"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-import">Наблюдение, ошибка или причина пропуска</label><textarea id="note-import" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Автоматическая игра без MP3 в выбранном окне</legend><label for="state-midi_auto">Результат</label><select id="state-midi_auto" data-case="midi_auto"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-midi_auto">Наблюдение, ошибка или причина пропуска</label><textarea id="note-midi_auto" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Автоматическая игра с MP3: голос до посадки, синхронизация</legend><label for="state-vocal_auto">Результат</label><select id="state-vocal_auto" data-case="vocal_auto"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-vocal_auto">Наблюдение, ошибка или причина пропуска</label><textarea id="note-vocal_auto" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Ручная игра с MP3 и выбранным виртуальным кабелем</legend><label for="state-vocal_manual">Результат</label><select id="state-vocal_manual" data-case="vocal_manual"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-vocal_manual">Наблюдение, ошибка или причина пропуска</label><textarea id="note-vocal_manual" rows="2" maxlength="12000"></textarea></fieldset><fieldset class="case"><legend>Штатное закрытие и повторный запуск кандидата</legend><label for="state-close">Результат</label><select id="state-close" data-case="close"><option value="not_run">Не проверено</option><option value="passed">Прошло</option><option value="failed">Сбой</option><option value="blocked">Есть препятствие</option></select><label for="note-close">Наблюдение, ошибка или причина пропуска</label><textarea id="note-close" rows="2" maxlength="12000"></textarea></fieldset>
+<div class="actions"><button id="export-result" type="button">Сохранить результат JSON</button>
+<button id="print-guide" type="button">Печать инструкции и отметок</button></div>
+<p id="form-status" role="status" aria-live="polite">Все пункты ещё не проверены.</p></form></section><script>
+"use strict";
+(() => {
+  const binding = {"product": {"commit": "31200a25d22203023a32f539ea68419c6e5d81ca", "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"}, "portable": {"filename": "Pianino_Studio_3.18.7_Rust_Portable.zip", "bytes": 30352210, "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e", "studio_exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df"}, "verified_m0": {"run_id": 51835570954, "run_attempt": 1, "result_sha256": "00f5be3001f6579df5b0b709dbc98b4afadc663fbbb2080a672996af58489dd2"}};
+  const cases = [["launch", "Запуск через Start_Test.cmd и отдельный профиль"], ["dialogs", "Окна распознавания, модели и параметры; Escape и повторное открытие"], ["playback", "Собственный MIDI: старт, пауза, продолжение и остановка"], ["queue", "Очередь: переходы сохраняют выделение и фокус"], ["manual_no_mp3", "Игра вручную без MP3: подсказка, частичный аккорд, пауза"], ["manual_focus", "Ручной сеанс: Stop и уход фокуса завершают сеанс"], ["report", "Сохранение диагностического отчёта и журнала"], ["import", "Отдельная копия прежней библиотеки; исходные файлы сохранены"], ["midi_auto", "Автоматическая игра без MP3 в выбранном окне"], ["vocal_auto", "Автоматическая игра с MP3: голос до посадки, синхронизация"], ["vocal_manual", "Ручная игра с MP3 и выбранным виртуальным кабелем"], ["close", "Штатное закрытие и повторный запуск кандидата"]];
+  const storageKey = "pianino-manual-observations:" + binding.product.commit;
+  const statuses = new Set(["not_run", "passed", "failed", "blocked"]);
+  const status = document.getElementById("form-status");
+  const fields = ["environment", "profile", "general"];
+  const get = id => document.getElementById(id);
+  function collect() {
+    const result = {schema: "pianino.manual-user-observations.v1", binding,
+      saved_at_utc: new Date().toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      full_tz_accepted: false, observation_scope: "user_entered_manual_observations",
+      observations: cases.map(([id, title]) => ({id, title,
+        status: get("state-" + id).value, note: get("note-" + id).value}))};
+    fields.forEach(id => { result[id] = get(id).value; });
+    return result;
+  }
+  try {
+    const old = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (old && old.schema === "pianino.manual-user-observations.v1"
+        && old.binding?.product?.commit === binding.product.commit
+        && old.binding?.portable?.sha256 === binding.portable.sha256) {
+      fields.forEach(id => { if (typeof old[id] === "string") get(id).value = old[id].slice(0, get(id).maxLength); });
+      if (Array.isArray(old.observations)) for (const row of old.observations) {
+        if (!row || !cases.some(([id]) => id === row.id) || !statuses.has(row.status)) continue;
+        get("state-" + row.id).value = row.status;
+        if (typeof row.note === "string") get("note-" + row.id).value = row.note.slice(0, 12000);
+      }
+      status.textContent = "Восстановлены отметки для этой сборки из этого браузера.";
+    }
+  } catch (_) { status.textContent = "Локальное сохранение недоступно. Сохраните результат JSON перед закрытием."; }
+  get("observations").addEventListener("submit", event => event.preventDefault());
+  get("observations").addEventListener("input", () => {
+    try { localStorage.setItem(storageKey, JSON.stringify(collect())); status.textContent = "Отметки сохранены в этом браузере."; }
+    catch (_) { status.textContent = "Отметки остаются на странице. Сохраните результат JSON перед закрытием."; }
+  });
+  get("export-result").addEventListener("click", () => {
+    const result = collect();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2) + "\n"], {type: "application/json;charset=utf-8"}));
+    const link = document.createElement("a"); link.href = url;
+    link.download = "Pianino_Manual_Result_" + binding.product.commit.slice(0, 8) + "_" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = "Файл результата подготовлен. Сохраните его вместе с отчётами и журналами Pianino.";
+  });
+  get("print-guide").addEventListener("click", () => window.print());
+})();
+</script>
+</body>
+</html>

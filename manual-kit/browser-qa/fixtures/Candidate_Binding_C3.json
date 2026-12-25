@@ -1,0 +1,185 @@
+{
+  "schema": "pianino.manual-test-kit.binding.v1",
+  "binding_state": "ready_for_manual_test",
+  "scope": "development-candidate-manual-smoke",
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "verified_m0": {
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "native_job_id": 160254135036,
+    "artifact_id": 17869646791,
+    "artifact_name": "windows-piano-proof-51835570954-1",
+    "artifact_bytes": 85256197,
+    "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+    "result_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160254135036",
+    "result_sha256": "00f5be3001f6579df5b0b709dbc98b4afadc663fbbb2080a672996af58489dd2",
+    "passed": true,
+    "result_kind": "independent_portable_readback",
+    "producer_binding_sha256": "a7ec4bdaf796ae6f37bb1ee7dd365624d83475aa9e3430f039e17e1d79d3e74c",
+    "numbered_steps_successful": 51,
+    "branch_conditioned_steps_skipped": [
+      33
+    ],
+    "dependent_jobs_skipped": 6
+  },
+  "native_manual_target": {
+    "run_id": 51830358763,
+    "run_attempt": 1,
+    "job_id": 160237510762,
+    "result_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51830358763/job/160237510762",
+    "result_sha256": "b1ec5c077d734a19a28f4f73148648ab2fea85b35e33070b149bc9155db1bde1",
+    "passed": true,
+    "product_base_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "result_kind": "independent_readback",
+    "product_base_rust_crates_tree": "d9bad45bc6d5de0e5fe9bdb69a591839d351c6e0",
+    "source_equivalent_to_candidate": true,
+    "test_binary_is_portable": false
+  },
+  "original_portable": {
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 30352210,
+    "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "studio_exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "download_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/artifacts/17869646791",
+    "expires_at": "2027-01-08T19:52:46Z",
+    "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+    "artifact_member": "Pianino_Studio_3.18.7_Rust_Portable.zip"
+  },
+  "app_manifest": {
+    "expected_file_count": 15,
+    "filename": "App_Manifest_C3.json",
+    "bytes": 2655,
+    "sha256": "1a1d81b2bd8046b6d6a16b4ec1a76a6c064d08b7a3902a5e1f725db68368b070",
+    "files": [
+      {
+        "path": "Pianino_Studio.exe",
+        "bytes": 12726272,
+        "sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "bytes": 7397376,
+        "sha256": "002f0104eb6d9f66f62c0c7e7e6808d44e2919a791941448ed2384c5d37ab56b"
+      },
+      {
+        "path": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "README_RU.txt",
+        "bytes": 29515,
+        "sha256": "62f6d4ab4fdddc469abb213747850e8c0686585a295656af00a28e1713ec6b63"
+      },
+      {
+        "path": "build.json",
+        "bytes": 53792,
+        "sha256": "818129868b23d11b2c01244b8a5f023551fc57c770044a3a06333523e5063b4b"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "cac3eb7f8ba21a2fd268e471cb9649ce0be568e978c604042abbda4a83773fa4"
+      }
+    ],
+    "app_bytes_changed": false
+  },
+  "kit": {
+    "suggested_root": "D:\\Pianino_Test_C3",
+    "launcher": "Start_Test.cmd",
+    "guide": "Pianino_Manual_Test_C3_RU.md",
+    "app_directory": "App",
+    "profile_directory": "Profile\\PianinoStudio\\NeonPreview",
+    "imported_directory": "Imported",
+    "evidence_directory": "Evidence",
+    "runtime_journal": "Profile\\PianinoStudio\\NeonPreview\\Diagnostics\\runtime",
+    "archive_filename": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+    "html_guide": "Pianino_Manual_Test_C3_RU.html"
+  },
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  },
+  "limitations": [
+    "Development candidate for user manual observations; full TZ, T18/T34/T43, physical keyboard/game/audio and owner smoke acceptance remain open.",
+    "Controlled Windows target and normal Panel tests are not physical keyboard, game or VAC acceptance.",
+    "M0 numbered step 33 was branch-conditionally skipped; six dependent jobs were skipped. Those skips are not successful acceptance scenarios.",
+    "The manual no-MP3 route has no vocal performance receipt; retain screenshots and the general diagnostic journal."
+  ],
+  "complete_source": {
+    "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+    "bytes": 96178689,
+    "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+    "git_commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+  },
+  "native_manual_admission": {
+    "product_base_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+    "run_id": 51838077053,
+    "run_attempt": 1,
+    "job_id": 160262204687,
+    "proof_commit": "ab9ea64db88ef6635dbe70c27a670beea83fab40",
+    "result_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51838077053/job/160262204687",
+    "result_sha256": "5f21dd7d000cf33adf40b5c6d44f33b4e433303844ee25af6dd56db68ac074c7",
+    "passed": true,
+    "status": "actual_native_and_independent_readback_passed",
+    "result_kind": "independent_readback",
+    "product_base_rust_crates_tree": "d9bad45bc6d5de0e5fe9bdb69a591839d351c6e0",
+    "source_equivalent_to_candidate": true,
+    "test_binary_is_portable": false
+  }
+}

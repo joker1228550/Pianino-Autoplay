@@ -1,0 +1,68 @@
+name: Pianino offline manual guide in Windows Edge
+
+on:
+  push:
+    branches: ['verification/manual-guide-browser-c3-20261225']
+    paths:
+      - '.github/workflows/pianino-manual-guide-browser.yml'
+      - 'manual-kit/browser-qa/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-manual-guide-browser-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  edge-document:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prepare exact document QA inputs and pinned browser library
+        shell: pwsh
+        run: |
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-manual-guide-browser-proof'
+          $deps = Join-Path $env:RUNNER_TEMP 'pianino-manual-guide-browser-deps'
+          New-Item -ItemType Directory -Path $proof, $deps | Out-Null
+          if ((git rev-parse HEAD).Trim() -ne $env:GITHUB_SHA) { throw 'Wrong proof checkout' }
+          $nodeMajor = [int](node -p "process.versions.node.split('.')[0]")
+          if ($LASTEXITCODE -ne 0 -or $nodeMajor -lt 20) { throw 'Node 20 or newer is required' }
+          node --check manual-kit/browser-qa/check_guide.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Document QA script syntax failed' }
+          [ordered]@{ proof_commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; run_attempt=$env:GITHUB_RUN_ATTEMPT; node=(node --version); npm=(npm --version); scope='document-qa-only'; pianino_executed=$false } | ConvertTo-Json | Set-Content -Encoding utf8 "$proof/environment.json"
+          npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.66.1 *> "$proof/npm-install.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$proof/npm-install.log"; throw 'Pinned Playwright install failed' }
+          Copy-Item "$deps/package-lock.json" "$proof/npm-package-lock.json"
+      - name: Exercise the exact file guide in installed Microsoft Edge
+        shell: pwsh
+        run: |
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-manual-guide-browser-proof'
+          $deps = Join-Path $env:RUNNER_TEMP 'pianino-manual-guide-browser-deps'
+          node manual-kit/browser-qa/check_guide.cjs manual-kit/browser-qa/fixtures "$proof/browser" "$deps" *> "$proof/browser.log"
+          $result = $LASTEXITCODE
+          Get-Content "$proof/browser.log"
+          if ($result -ne 0) { throw 'Actual Edge document QA failed' }
+      - name: Retain original guide, fixture downloads and browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-manual-guide-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-manual-guide-browser-proof/
+          if-no-files-found: error
+          retention-days: 14
