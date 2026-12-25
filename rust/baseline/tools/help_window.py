@@ -24,6 +24,7 @@ import recognition_window as native
 from help_receipt import (
     ROOT, SCHEMA, SUBDIR, CLASS, CI, IDS, BUTTONS, HOME, FLAGS, STEPS, PROTECTED,
     custom_bindings, delivered_readme, digest, row, sources, panel, accessible, verify,
+    search_edit_ready, SEARCH_READY_LIMIT, STALE_READ,
 )
 
 get_owner = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -198,11 +199,33 @@ class Proof:
         self.wait(lambda: self.panel.metric(5) == 0 and (self.panel.metric(2) == 1 or self.panel.metric(6) == 1), "Help preference read")
         self.call(label + "_bind", "bind-native-settings", hwnd=int(self.panel.hwnd), pid=self.process.pid)
 
+    def wait_search_edit(self, label):
+        # Invoke returns after enqueue, not after the UI has replaced the
+        # button provider with a new editable ValuePattern provider.
+        self.wait(lambda: self.metric(120) == 1 and self.metric(133) == 1,
+                  "owned search editor entered")
+        deadline = time.monotonic() + 5
+        for attempt in range(1, SEARCH_READY_LIMIT + 1):
+            self.owned()
+            require(time.monotonic() < deadline, "Help search UIA readiness deadline")
+            response = self.client.call(f"{label}_ready_{attempt}", "node",
+                                        id="controls.find", allow_error=True)
+            if response.get("ok") is True:
+                if search_edit_ready(response.get("result"), self.process.pid):
+                    return
+            else:
+                require(response.get("error") == STALE_READ,
+                        "Unexpected Help search readiness error")
+            time.sleep(.05)
+        raise ValueError("Help search did not publish an owned writable ValuePattern")
+
     def open_help(self, label, search=False, existing=False):
         self.bind_main(label + "_main")
         if not existing: self.call(label + "_controls", "invoke", id="home.controls")
+        self.wait(lambda: self.metric(120) == 1, "owned controls page entered")
         if search:
             self.call(label + "_find", "invoke", id="controls.find")
+            self.wait_search_edit(label)
             self.call(label + "_query", "set-value", id="controls.find", text="первые шаги")
             self.wait(lambda: self.metric(135) == 1 and self.metric(137) == 10, "Help unique search destination")
             self.call(label + "_open", "invoke", id="controls.open-help")
@@ -299,7 +322,10 @@ class Proof:
             self.wait(lambda:self.metric(120) == 0, "cancel draft")
             self.evidence["shortcut_file_created"] = (self.profile / "shortcuts.v1").exists()
             self.chord("home_search", 0x4b, lambda:self.metric(120) == 1 and self.metric(133) == 1, ctrl=True)
+            self.wait_search_edit("home_search")
             self.call("help_query", "set-value", id="controls.find", text="первые шаги")
+            self.wait(lambda: self.metric(135) == 1 and self.metric(137) == 10,
+                      "Help unique keyboard search destination")
             self.call("help_result", "invoke", id="controls.open-help")
             self.locate_help("diagnostics_help")
             before = sorted(str(p.relative_to(self.profile)) for p in self.profile.rglob("*") if p.is_file())

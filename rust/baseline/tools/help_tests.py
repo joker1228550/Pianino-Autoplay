@@ -6,7 +6,10 @@ import struct
 import tempfile
 import unittest
 
-from help_receipt import IDS, BUTTONS, STEPS, CLASS, panel, accessible, checked, row, custom_bindings, digest
+from help_receipt import (
+    IDS, BUTTONS, STEPS, CLASS, panel, accessible, checked, row, custom_bindings, digest,
+    verify_search_commands, STALE_READ,
+)
 
 
 def example():
@@ -82,6 +85,38 @@ class ReaderTests(unittest.TestCase):
                 altered={**entry,field:value}
                 with self.assertRaises(ValueError):checked(root,altered)
             with self.assertRaises(ValueError):checked(root,entry,limit=2)
+
+    def test_async_search_requires_fresh_owned_edit_and_single_successful_mutation(self):
+        commands, responses = [], []
+        for prefix, query, pid in (("home_search", "help_query", 11),
+                                   ("hidden_search", "hidden_search_query", 12)):
+            commands.extend([
+                dict(label=prefix + "_ready_1", request=dict(op="node", id="controls.find")),
+                dict(label=prefix + "_ready_2", request=dict(op="node", id="controls.find")),
+                dict(label=query, request=dict(op="set-value", id="controls.find", text="первые шаги")),
+            ])
+            responses.extend([
+                dict(ok=False, error=STALE_READ),
+                dict(ok=True, result=dict(automation_id="controls.find", process_id=pid,
+                    control_type=50004, enabled=True, focused=True, offscreen=False,
+                    value_readonly=False, value="", patterns=[10004])),
+                dict(ok=True),
+            ])
+        verify_search_commands(commands, responses, [11, 12])
+        for mutate in (
+            lambda c,r:r[1]["result"].update(control_type=50000, patterns=[10000]),
+            lambda c,r:r[1]["result"].update(process_id=12),
+            lambda c,r:r[1]["result"].update(value_readonly=True),
+            lambda c,r:r[0].update(error="System.InvalidOperationException"),
+            lambda c,r:c[0]["request"].update(op="invoke"),
+            lambda c,r:r[2].update(ok=False, error=STALE_READ),
+            lambda c,r:(c.append(copy.deepcopy(c[2])),r.append(dict(ok=True))),
+            lambda c,r:(c.pop(1),r.pop(1)),
+        ):
+            c,r = copy.deepcopy(commands),copy.deepcopy(responses)
+            mutate(c,r)
+            with self.assertRaises(ValueError):
+                verify_search_commands(c,r,[11,12])
 
     def test_custom_profile_uses_existing_wire_codec_and_exact_conflict(self):
         data=custom_bindings(); self.assertEqual(data[:8],b"PNSHORT6")
