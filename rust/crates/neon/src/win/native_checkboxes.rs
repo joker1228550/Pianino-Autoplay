@@ -33,6 +33,7 @@ unsafe extern "system" {
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
     fn GetComboBoxInfo(hwnd: Handle, info: *mut ComboInfo) -> i32;
+    fn GetFocus() -> Handle;
     fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn FrameRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn DrawFocusRect(dc: Handle, rect: *const Rect) -> i32;
@@ -520,7 +521,7 @@ fn draw_combo(hwnd: Handle, dc: Handle, rect: Rect, info: &ComboInfo) -> bool {
             return false;
         }
         let enabled = IsWindowEnabled(hwnd) != 0;
-        let focused = enabled && super::GetFocus() == hwnd;
+        let focused = enabled && GetFocus() == hwnd;
         let expanded = SendMessageW(hwnd, 0x157, 0, 0) != 0;
         let drawn = tile(dc, rect, BG, |pixels, size| {
             combo_pixels(pixels, size, info.button, enabled, focused, expanded);
