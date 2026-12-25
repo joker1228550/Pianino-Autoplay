@@ -271,3 +271,42 @@ fn measure_dense_release_pairs() {
         );
     }
 }
+
+#[test]
+fn cancellable_preflight_never_publishes_partial_schedule_or_loses_controller_routes() {
+    use std::cell::Cell;
+
+    let mut bytes = Vec::new();
+    for i in 0..1024 {
+        bytes.extend([0, 0x90, 60, 90, 1, 0x80, 60, 0]);
+        bytes.extend([0, 0xb2, 7, (i % 128) as u8]);
+    }
+    let source = song(&bytes);
+    let channels = Channels::new(0b1111).unwrap();
+    let expected = Plan::prepare(&source, 0, channels, 100).unwrap();
+    assert_eq!(expected.used_channels(), 0b0101);
+    let checks = Cell::new(0);
+    let actual = Plan::prepare_if(&source, 0, channels, 100, || {
+        checks.set(checks.get() + 1);
+        true
+    })
+    .unwrap()
+    .unwrap();
+    assert_eq!(expected.events(), actual.events());
+    assert_eq!(expected.duration_us(), actual.duration_us());
+    assert_eq!(expected.used_channels(), actual.used_channels());
+    let full_checks = checks.get();
+    assert!(full_checks >= 20);
+    for limit in 1..=full_checks {
+        checks.set(0);
+        let result = Plan::prepare_if(&source, 0, channels, 100, || {
+            checks.set(checks.get() + 1);
+            checks.get() < limit
+        })
+        .unwrap();
+        assert!(result.is_none());
+        assert_eq!(checks.get(), limit);
+    }
+    let filtered = Plan::prepare(&source, 0, Channels::new(1).unwrap(), 100).unwrap();
+    assert_eq!(filtered.used_channels(), 1);
+}

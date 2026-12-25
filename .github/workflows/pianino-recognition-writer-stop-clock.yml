@@ -1,7 +1,7 @@
 name: Pianino recognition writer source clock and cancellation
 on:
   push:
-    branches: ['verification/recognition-writer-stop-clock-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review']
+    branches: ['verification/recognition-writer-stop-clock-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight']
   workflow_dispatch:
 permissions:
   contents: read

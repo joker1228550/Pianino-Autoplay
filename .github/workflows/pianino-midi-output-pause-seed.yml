@@ -1,7 +1,7 @@
 name: Pianino external MIDI pause authority and dense release exactness
 on:
   push:
-    branches: ['verification/midi-output-pause-seed-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review']
+    branches: ['verification/midi-output-pause-seed-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,7 @@ jobs:
           cargo test --release --frozen -p pianino-output --lib midi_output:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-plan.log"
           grep -F 'cancellable_seed_keeps_exact_prefix_and_never_returns_partial_messages ... ok' "$RUNNER_TEMP/midi-plan.log"
           grep -F 'indexed_note_release_matches_full_sweep_with_pedals_and_channel_modes ... ok' "$RUNNER_TEMP/midi-plan.log"
+          grep -F 'cancellable_preflight_never_publishes_partial_schedule_or_loses_controller_routes ... ok' "$RUNNER_TEMP/midi-plan.log"
           cargo test --release --frozen -p pianino-output --lib measure_dense_release_pairs -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/midi-pairs.log"
           test "$(grep -cE 'PN_MIDI_RELEASE_PAIR .*exact=true' "$RUNNER_TEMP/midi-pairs.log")" = 5
           cargo test --release --frozen -p pianino-neon --bin pianino-neon runtime::midi:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-owner.log"
