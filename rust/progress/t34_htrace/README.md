@@ -230,3 +230,62 @@ An unchanged window is reported as no growth observed in this window and
 does not establish that UIA commands are necessary for growth. Both outcomes
 leave `root_cause_proven`, `full_T34_accepted` and comparative performance
 acceptance false; the original strict T34 refusal remains unchanged.
+
+## Loaded-module identity successor
+
+`module_capture.py` runs the original helper and one original `reuse` arm of
+50 cycles, with zero transition delays. It does not run a replacement arm,
+the 12-second idle experiment or a post-client-exit time series. The original
+UIA command sequence, resource sampling, strict resource reader and debugger
+frames are unchanged. `MetadataController` wraps the already-paused CDB
+checkpoints and writes separate `module-identities/*.json` sidecars.
+
+The reader uses only the retained handle of the process this harness launched.
+It enumerates that process's x64 modules, reads bounded DOS/PE/debug metadata
+and mapped CodeView records, repeats each metadata read and checks that the
+module enumeration is unchanged. It never opens a foreign PID or reads
+arbitrary application data. Per checkpoint the bounds are 256 modules, 4 MiB
+of metadata reads, 4096 read calls and 10 seconds; no single read exceeds 4 KiB.
+Unavailable mapped metadata remains unavailable. Invalid or changing metadata
+aborts this diagnostic and preserves its original failure.
+
+Sidecars contain module base, loaded span and path, PE machine, image/header
+sizes, timestamp and checksum, and mapped RSDS GUID, age and PDB basename.
+Full PDB build paths are not retained. Header/record hashes identify the
+observed metadata only. The on-disk file SHA is explicitly `null/not-proven`:
+a file at the same path is not proof of the bytes loaded into the process.
+No system DLL, PDB or memory dump is saved or uploaded.
+Only native CodeView directory version 0/0 is supported. Portable PDB
+MinorVersion `0x504d` and other versions remain explicitly unavailable; their
+RSDS bytes must not be mistaken for the native GUID-plus-age matching scheme.
+
+`module_receipt.py` first applies the unchanged helper and `verify_arm` checks,
+including all 50 cycles and 303 responses. It then checks every sidecar's
+frame hash, nonce, target identity, schema, bounds and exact source closure.
+Supplemental parsing requires the allocation record's own Process ID before
+mapping a PC to the paused module map; the debugger target PID is not used as
+a substitute. A complete metadata result requires at least one settled-50
+Event allocation and mapped RSDS for every PC of every such Event record.
+Missing identity produces `unavailable` (reader exit 2), not guessed symbols.
+The map describes the observed checkpoint, not proof of module-generation
+continuity since allocation. It neither resolves symbols nor proves ownership.
+
+Microsoft documents [public Windows symbols](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/microsoft-public-symbols)
+and [symbol-store indexing](https://learn.microsoft.com/en-us/windows/win32/debug/using-symstore).
+PDB selection uses its signature and age, not a generic Windows build label.
+[IMAGE_DEBUG_DIRECTORY](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-image_debug_directory)
+distinguishes an RVA in a loaded image from a file offset; this reader uses
+only the mapped RVA. The API contracts for
+[EnumProcessModulesEx](https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-enumprocessmodulesex)
+and [ReadProcessMemory](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-readprocessmemory)
+motivate the stopped-process guard, stable enumeration and exact read checks.
+The [Microsoft Portable PDB specification](https://github.com/dotnet/runtime/blob/main/docs/design/specs/PE-COFF.md)
+documents the different GUID-plus-debug-timestamp identity of version `0x504d`.
+
+This successor does not query a symbol server. A future resolver can use only
+these new identities, outside the measurement interval, with matching GUID
+and age and an actual PDB symbol type. Network/missing/mismatched symbols must
+remain unavailable. Nearest-export labels are retained observations, not exact
+PDB results. Old module identities and old measurements are never reconstructed
+from a newer host. All ownership, resource acceptance, physical acceptance and
+full-TZ acceptance claims remain false.

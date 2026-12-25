@@ -72,7 +72,7 @@ class StageSources(unittest.TestCase):
 
     def test_whole_harness_manifest_and_original_baseline_bind_exact_files(self):
         manifest = harness_binding(REPO)
-        self.assertEqual(len(manifest["files"]), 21)
+        self.assertEqual(len(manifest["files"]), 26)
         for row in manifest["files"]:
             raw = (REPO / row["file"]).read_bytes()
             self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()), (row["bytes"], row["sha256"]))
