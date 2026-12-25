@@ -53,13 +53,19 @@ def check(stage, archive, source_zip):
         ["git", "show", product["commit"] + ":Release3187Package/rust_contract.py"], cwd=ROOT)
     need(pinned_contract == (ROOT / "Release3187Package/rust_contract.py").read_bytes(),
          "Portable contract differs from the product")
-    for key in ("verified_m0", "native_manual_target"):
+    for key in ("verified_m0", "native_manual_target", "native_manual_admission"):
         proof = binding[key]
         need(proof.get("passed") is True, key + " is not independently verified")
         need(type(proof.get("run_id")) is int and proof["run_id"] > 0
              and type(proof.get("run_attempt")) is int and proof["run_attempt"] > 0,
              key + " lacks exact run identity")
         contract.hex_value(proof["result_sha256"], 64, key + " lacks exact readback identity")
+        if key != "verified_m0":
+            base = proof["product_base_commit"]
+            contract.hex_value(base, 40, key + " lacks the tested product base")
+            actual = subprocess.check_output(["git", "rev-parse", base + ":rust/crates"], cwd=ROOT)
+            expected = subprocess.check_output(["git", "rev-parse", product["commit"] + ":rust/crates"], cwd=ROOT)
+            need(actual == expected, key + " tested different product sources")
     acceptance = binding["acceptance"]
     need(acceptance.get("manual_smoke") == "not_run"
          and all(acceptance.get(k) is False for k in FALSE_FLAGS), "Unexpected acceptance promotion")

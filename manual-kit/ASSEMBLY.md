@@ -18,8 +18,12 @@ The staging directory initially contains the final guide, the exact launcher,
 `Candidate_Binding_C3.json`, optional Markdown/HTML/JSON evidence documents,
 and four empty directories: `App`, `Profile`, `Imported`, `Evidence`.
 The binding must be `ready_for_manual_test`, with exact source commit/tree,
-original Portable filename/size/SHA/EXE SHA, actual M0 and native manual
+original Portable filename/size/SHA/EXE SHA, actual M0 and both native manual
 run/attempt/readback identities, and the separately verified complete source ZIP.
+The native gates cover the owned target lifecycle and the normal Panel admission
+with its actual consent dialog. Each pins its tested product base; the complete
+`rust/crates` Git subtree must equal the selected candidate. Their test executables
+remain separate from the Portable executable.
 User smoke remains `not_run`; physical and full acceptance flags remain false.
 The guide must contain the actual commit and original Portable SHA.
 

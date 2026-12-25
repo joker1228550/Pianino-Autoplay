@@ -30,7 +30,8 @@ SCENARIOS = (
 def build(stage):
     binding = json.loads((stage / "Candidate_Binding_C3.json").read_text(encoding="utf-8"))
     assert binding["binding_state"] == "ready_for_manual_test", "Guide binding is still pending"
-    assert all(binding[key]["passed"] is True for key in ("verified_m0", "native_manual_target"))
+    assert all(binding[key]["passed"] is True
+               for key in ("verified_m0", "native_manual_target", "native_manual_admission"))
     assert binding["acceptance"]["manual_smoke"] == "not_run"
     assert binding["acceptance"]["full_tz_accepted"] is False
     commit = binding["product"]["commit"]
