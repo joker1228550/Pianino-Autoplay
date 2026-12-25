@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pianino-owner-workflow-${{ github.ref }}
+  group: pianino-measured-majestic-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   native:
