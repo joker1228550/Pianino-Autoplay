@@ -43,7 +43,7 @@ use crate::{
     win::{App, Rect, wide},
 };
 use overlay::ink::{HudFace, Letters};
-use pianino_neon::appearance::{Palette, Role, TextScale, reflow};
+use pianino_neon::appearance::{Palette, Role, TextScale, raster::Shape, reflow};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
@@ -381,6 +381,15 @@ impl Canvas<'_> {
             return;
         }
         let r = self.rect(x, y, w, h);
+        if !self.palette.high_contrast() {
+            let color = self.palette.color(role, color);
+            self.bitmap.paint_opaque(Shape::Rounded {
+                bounds: [r.l, r.t, r.r, r.b].map(|v| v as f32),
+                radius: radius.max(0) as f32 * self.layout.scale,
+                colors: (color, color),
+            });
+            return;
+        }
         let k = self.layout.px(radius * 2);
         unsafe {
             if self.palette.high_contrast() && matches!(role, Role::Surface | Role::Button) {
@@ -407,14 +416,26 @@ impl Canvas<'_> {
         }
     }
     fn circle(&self, x: i32, y: i32, radius: i32, color: u32) {
+        if radius <= 0 {
+            return;
+        }
         let r = self.rect(x - radius, y - radius, 2 * radius, 2 * radius);
+        let role = match color {
+            BG | SURFACE => Role::Background,
+            WHITE => Role::Text,
+            _ => Role::Accent,
+        };
+        let color = self.palette.color(role, color);
+        if !self.palette.high_contrast() {
+            self.bitmap.paint_opaque(Shape::Rounded {
+                bounds: [r.l, r.t, r.r, r.b].map(|v| v as f32),
+                radius: radius as f32 * self.layout.scale,
+                colors: (color, color),
+            });
+            return;
+        }
         unsafe {
-            let role = match color {
-                BG | SURFACE => Role::Background,
-                WHITE => Role::Text,
-                _ => Role::Accent,
-            };
-            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
+            SetDCBrushColor(self.dc, bgr(color));
             Ellipse(self.dc, r.l, r.t, r.r + 1, r.b + 1);
         }
     }
@@ -433,8 +454,16 @@ impl Canvas<'_> {
     fn triangle_as(&self, role: Role, x: i32, y: i32, color: u32) {
         let p = |n| self.layout.px(n);
         let pts = [[p(x), p(y - 8)], [p(x + 13), p(y)], [p(x), p(y + 8)]];
+        let color = self.palette.color(role, color);
+        if !self.palette.high_contrast() {
+            self.bitmap.paint_opaque(Shape::Triangle {
+                points: pts.map(|point| point.map(|v| v as f32)),
+                color,
+            });
+            return;
+        }
         unsafe {
-            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
+            SetDCBrushColor(self.dc, bgr(color));
             Polygon(self.dc, pts.as_ptr(), 3);
         }
     }

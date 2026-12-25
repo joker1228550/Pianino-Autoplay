@@ -123,69 +123,7 @@ impl Lights {
     }
 }
 
-// The opaque Studio DIB is already at the native window resolution. Render
-// coverage at physical pixel centres rather than enlarging logical pixels.
-// Only corner bands need distance math; solid spans use one slice fill.
-fn rounded_gradient(
-    pixels: &mut [u32],
-    (width, height): (i32, i32),
-    [left, top, right, bottom]: [f32; 4],
-    radius: f32,
-    (from, to): (u32, u32),
-) {
-    if right <= left || bottom <= top {
-        return;
-    }
-    let radius = radius.min(0.5 * (right - left).min(bottom - top));
-    let centre_x = (left + right) * 0.5;
-    let centre_y = (top + bottom) * 0.5;
-    let half_w = (right - left) * 0.5 - radius;
-    let half_h = (bottom - top) * 0.5 - radius;
-    let x0 = (left.floor() as i32).clamp(0, width);
-    let x1 = (right.ceil() as i32).clamp(x0, width);
-    let y0 = (top.floor() as i32).clamp(0, height);
-    let y1 = (bottom.ceil() as i32).clamp(y0, height);
-    for y in y0..y1 {
-        let py = y as f32 + 0.5;
-        let dy = (py - centre_y).abs() - half_h;
-        let color = if from == to {
-            from
-        } else {
-            fade(from, to, (py - top) / (bottom - top))
-        };
-        let inset = if dy > 0. { radius + 1. } else { 1. };
-        let solid_start = ((left + inset).ceil() as i32).clamp(x0, x1);
-        let solid_end = ((right - inset).floor() as i32).clamp(solid_start, x1);
-        let row_start = (y * width) as usize;
-        let row = &mut pixels[row_start..row_start + width as usize];
-        let mut apply = |x: i32, coverage: f32| {
-            let alpha = (coverage.clamp(0., 1.) * 255.).round() as i32;
-            if alpha > 0 {
-                let pixel = &mut row[x as usize];
-                *pixel = mix(*pixel, color, alpha, 255);
-            }
-        };
-        let coverage_at = |x: i32| {
-            let dx = (x as f32 + 0.5 - centre_x).abs() - half_w;
-            let distance = if dx > 0. && dy > 0. {
-                (dx * dx + dy * dy).sqrt()
-            } else {
-                dx.max(dy)
-            } - radius;
-            0.5 - distance
-        };
-        for x in (x0..solid_start).chain(solid_end..x1) {
-            apply(x, coverage_at(x));
-        }
-        if dy > radius - 0.5 {
-            for x in solid_start..solid_end {
-                apply(x, 0.5 - (dy - radius));
-            }
-        } else {
-            row[solid_start as usize..solid_end as usize].fill(color);
-        }
-    }
-}
+use pianino_neon::appearance::raster::rounded_gradient;
 
 impl Canvas<'_> {
     pub(super) fn soft_round(

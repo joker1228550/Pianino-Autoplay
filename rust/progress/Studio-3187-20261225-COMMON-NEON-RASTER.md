@@ -1,0 +1,3 @@
+# Shared Neon raster
+
+All opaque Canvas round/circle/triangle routes now use one native-resolution coverage raster, sharing the established gradient implementation with the keyboard and brand. Includes main menu, library, collections, source, catalog, notification panels, sound, game/P09, lessons, HUD editor and settings that use Canvas; no hit/semantic changes. High contrast still uses original Windows primitives and roles. Native controls and independent WebView remain separate. Pure Windows/Linux coverage tests, bounds, degenerate and fractional scales; full real Windows screenshot audit still required.

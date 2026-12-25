@@ -291,6 +291,25 @@ impl Dib {
         }
     }
 
+    /// A bounded opaque primitive on the owning UI thread. No slice or
+    /// callback escapes this method; all other pixel borrows require &mut
+    /// Dib. This is the same synchronization boundary as the existing
+    /// GDI primitive methods, not an API for writing translucent HUD pixels.
+    pub(crate) fn paint_opaque(&self, shape: pianino_neon::appearance::raster::Shape) {
+        // SAFETY: the selected DIB is live and private to the owner. Safe
+        // Rust cannot simultaneously hold a slice returned by pixels_mut
+        // or draw_mask while borrowing self here. The pure renderer never
+        // calls native code, reenters a window procedure, or retains storage.
+        unsafe {
+            GdiFlush();
+            let pixels = std::slice::from_raw_parts_mut(
+                self.pixels,
+                (self.size[0] * self.size[1]) as usize,
+            );
+            pianino_neon::appearance::raster::paint(pixels, (self.size[0], self.size[1]), shape);
+        }
+    }
+
     // No outstanding GDI work may touch the bitmap during the CPU phase.
     pub(crate) fn draw_mask(&mut self, draw: impl FnOnce(H)) -> &[u32] {
         // SAFETY: exclusively borrowed, owning DIB, with GDI flushed before access.
