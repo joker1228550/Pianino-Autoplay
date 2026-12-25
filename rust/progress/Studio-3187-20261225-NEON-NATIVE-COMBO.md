@@ -1,0 +1,3 @@
+# Native dropdown consistency
+
+Required f838 MIDI-import frames show the remaining classic white native combobox arrow, verified RGB (240,240,240) at x650,y255. Native noneditable string dropdown now shares Neon rounded surface and antialiased chevron using actual GetComboBoxInfo geometry. Retain original HWND, item selection, focus, keyboard, event and UIA semantics, no editable/owner-draw/IME interception. High contrast delegates. Popup selected-item and scrollbar remain OS-owned; color only when Windows asks the native owner. Require actual MIDI-import screenshot and original legacy/profile protection proof. No OS theme changes, no physical DPI acceptance.

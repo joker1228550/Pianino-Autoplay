@@ -13,6 +13,7 @@ use std::cell::RefCell;
 
 type Subclass = extern "system" fn(Handle, u32, usize, isize, usize, usize) -> isize;
 const SUBCLASS_ID: usize = 0x504e4342;
+const COMBO_SUBCLASS_ID: usize = 0x504e434f;
 
 #[link(name = "comctl32")]
 unsafe extern "system" {
@@ -28,6 +29,8 @@ unsafe extern "system" {
         data: isize,
     ) -> i32;
     fn GetClassNameW(hwnd: Handle, name: *mut u16, max: i32) -> i32;
+    fn GetComboBoxInfo(hwnd: Handle, info: *mut ComboInfo) -> i32;
+    fn GetFocus() -> Handle;
     fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
@@ -65,6 +68,17 @@ unsafe extern "system" {
         info: *const u32,
         mode: u32,
     ) -> i32;
+}
+
+#[repr(C)]
+struct ComboInfo {
+    bytes: u32,
+    item: Rect,
+    button: Rect,
+    state: u32,
+    combo: Handle,
+    edit: Handle,
+    list: Handle,
 }
 
 #[derive(Default)]
@@ -112,6 +126,19 @@ pub(super) fn refresh(parent: Handle, high_contrast: bool) {
                 // native control in place. No state is moved into the theme.
                 SetWindowSubclass(hwnd, checkbox_proc, SUBCLASS_ID, data as usize);
                 InvalidateRect(hwnd, std::ptr::null(), 1);
+            } else if len == 8
+                && name[..8]
+                    .iter()
+                    .zip(b"COMBOBOX")
+                    .all(|(a, b)| *a == u16::from(*b) || *a == u16::from(b.to_ascii_lowercase()))
+            {
+                let style = GetWindowLongPtrW(hwnd, -16) as u32;
+                // Only a native noneditable string dropdown. Editable and
+                // owner-drawn variants keep their own renderer and IME.
+                if style & 3 == 3 && style & 0x30 == 0 {
+                    SetWindowSubclass(hwnd, combo_proc, COMBO_SUBCLASS_ID, data as usize);
+                    InvalidateRect(hwnd, std::ptr::null(), 1);
+                }
             }
         }
         1
@@ -415,6 +442,148 @@ extern "system" fn checkbox_proc(
     let result = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
     if high_contrast == 0 && matches!(msg, 0x6..=0x8 | 0xa | 0xc | 0x30 | 0xf1 | 0xf3 | 0x128) {
         unsafe { InvalidateRect(hwnd, std::ptr::null(), 1) };
+    }
+    result
+}
+
+// The native dropdown stays the real COMBOBOX. Paint only its closed face;
+// the popup, selection, notification, keyboard, focus, UIA and HC paths
+// still belong to Windows. rcButton is supplied by Windows (including RTL).
+fn draw_combo(hwnd: Handle, dc: Handle) -> bool {
+    let mut rect = Rect::default();
+    // SAFETY: COMBOBOXINFO is initialized with its documented ABI size.
+    let mut info: ComboInfo = unsafe { std::mem::zeroed() };
+    info.bytes = std::mem::size_of::<ComboInfo>() as u32;
+    unsafe {
+        if dc == 0
+            || GetClientRect(hwnd, &mut rect) == 0
+            || GetComboBoxInfo(hwnd, &mut info) == 0
+            || info.combo != hwnd
+            || info.button.r <= info.button.l
+            || info.button.b <= info.button.t
+            || rect.r < 16
+            || rect.b < 12
+        {
+            return false;
+        }
+        let selected = SendMessageW(hwnd, 0x147, 0, 0);
+        let mut label = [0u16; 1024];
+        let count = if selected < 0 {
+            0
+        } else {
+            let len = SendMessageW(hwnd, 0x149, selected as usize, 0);
+            if !(0..1024).contains(&len) {
+                return false;
+            }
+            let copied = SendMessageW(
+                hwnd,
+                0x148,
+                selected as usize,
+                label.as_mut_ptr() as isize,
+            );
+            if copied != len {
+                return false;
+            }
+            len as i32
+        };
+        let saved = SaveDC(dc);
+        if saved == 0 {
+            return false;
+        }
+        let enabled = IsWindowEnabled(hwnd) != 0;
+        let dropped = SendMessageW(hwnd, 0x157, 0, 0) != 0;
+        let focus = enabled && (GetFocus() == hwnd || dropped);
+        let ink = if enabled { WHITE } else { MUTED };
+        let edge = if focus { CYAN } else { BORDER };
+        let painted = tile(dc, rect, BG, |pixels, size| {
+            button_pixels(pixels, size, [BG, SURFACE, edge], focus);
+            let cx = (info.button.l + info.button.r) as f32 * 0.5;
+            let cy = (info.button.t + info.button.b) as f32 * 0.5;
+            let radius = ((info.button.r - info.button.l).min(info.button.b - info.button.t)
+                as f32 * 0.22)
+                .clamp(2., 10.);
+            let direction = if dropped { -1. } else { 1. };
+            stroke(
+                pixels,
+                size,
+                &[
+                    [cx - radius, cy - radius * 0.45 * direction],
+                    [cx, cy + radius * 0.45 * direction],
+                    [cx + radius, cy - radius * 0.45 * direction],
+                ],
+                (radius / 5.).max(0.7),
+                if focus { CYAN } else { MUTED },
+            );
+        });
+        if painted {
+            let font = SendMessageW(hwnd, 0x31, 0, 0) as Handle;
+            if font != 0 {
+                SelectObject(dc, font);
+            }
+            SetBkMode(dc, 1);
+            SetTextColor(dc, bgr(ink));
+            let mut label_rect = info.item;
+            label_rect.l = (label_rect.l + 4).max(2);
+            label_rect.r = (label_rect.r - 2).min(rect.r - 2);
+            label_rect.t = label_rect.t.max(0);
+            label_rect.b = label_rect.b.min(rect.b);
+            if label_rect.l < label_rect.r && label_rect.t < label_rect.b {
+                DrawTextW(dc, label.as_ptr(), count, &mut label_rect, 0x8824);
+            }
+        }
+        RestoreDC(dc, saved);
+        painted
+    }
+}
+
+extern "system" fn combo_proc(
+    hwnd: Handle,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    id: usize,
+    high_contrast: usize,
+) -> isize {
+    if msg == 0x82 {
+        unsafe { RemoveWindowSubclass(hwnd, combo_proc, id) };
+    } else if high_contrast == 0 {
+        match msg {
+            0xf => {
+                let mut paint: Paint = unsafe { std::mem::zeroed() };
+                let dc = unsafe { BeginPaint(hwnd, &mut paint) };
+                if !draw_combo(hwnd, dc) {
+                    unsafe { DefSubclassProc(hwnd, 0x318, dc, 0) };
+                }
+                unsafe { EndPaint(hwnd, &paint) };
+                return 0;
+            }
+            0x318 if lp & 1 == 0 || unsafe { IsWindowVisible(hwnd) } != 0 => {
+                if draw_combo(hwnd, wp) {
+                    return 0;
+                }
+            }
+            0x134 if wp != 0 => {
+                // This changes the unselected popup colors only if Windows
+                // asks this owner; selected items and scrollbars stay native.
+                unsafe {
+                    SetTextColor(wp, bgr(WHITE));
+                    SetBkColor(wp, bgr(SURFACE));
+                    SetBkMode(wp, 2);
+                }
+                return brush(wp, bgr(SURFACE)) as isize;
+            }
+            0x14 => return 1,
+            _ => {}
+        }
+    }
+    let result = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
+    // State lives exclusively in the real control. Paint after the native
+    // state transition; do not synthesize any notification or selection.
+    if high_contrast == 0
+        && matches!(msg, 0x6..=0x8 | 0xa | 0xc | 0x30 | 0x100..=0x103
+            | 0x14e | 0x14f | 0x201 | 0x202 | 0x20a)
+    {
+        unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
     }
     result
 }

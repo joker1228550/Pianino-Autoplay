@@ -296,3 +296,70 @@ fn shared_native_button_keeps_neon_palette_and_smooth_corners() {
         assert_eq!(ordinary[(width * height - 1) as usize], BG);
     }
 }
+
+#[test]
+fn native_neon_combo_preserves_selection_keyboard_and_system_renderer() {
+    for scale in [96, 120, 144, 192] {
+        let controls = Controls::new(scale);
+        let px = |v| v * scale / 96;
+        let combo = unsafe {
+            CreateWindowExW(
+                0,
+                wide("COMBOBOX").as_ptr(),
+                wide("").as_ptr(),
+                0x50210003,
+                10,
+                0,
+                px(160),
+                px(180),
+                controls.parent,
+                1003,
+                GetModuleHandleW(std::ptr::null()),
+                0,
+            )
+        };
+        assert_ne!(combo, 0);
+        unsafe {
+            SendMessageW(combo, 0x30, controls.font, 1);
+            SendMessageW(combo, 0x143, 0, wide("-1 октава").as_ptr() as isize);
+            SendMessageW(combo, 0x143, 0, wide("+1 октава").as_ptr() as isize);
+            SendMessageW(combo, 0x14e, 0, 0);
+        }
+        refresh(controls.parent, false);
+        let mut rect = Rect::default();
+        assert_ne!(unsafe { GetClientRect(combo, &mut rect) }, 0);
+        let render = || {
+            let mut dib = Dib::new([rect.r, rect.b]).unwrap();
+            unsafe { SendMessageW(combo, 0x318, dib.context(), 0) };
+            dib.pixels_mut()
+                .iter()
+                .map(|p| p & 0xffffff)
+                .collect::<Vec<_>>()
+        };
+        let initial = render();
+        assert_eq!(initial[0], BG);
+        assert!(initial.contains(&SURFACE));
+        assert!(initial.iter().any(|p| ![BG, SURFACE, BORDER, WHITE, MUTED].contains(p)));
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 0);
+        unsafe {
+            SetFocus(combo);
+            SendMessageW(combo, 0x100, 0x28, 1);
+            SendMessageW(combo, 0x101, 0x28, (1u32 << 31) as isize);
+        }
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 1);
+        let selected = render();
+        assert_ne!(initial, selected);
+        unsafe { EnableWindow(combo, 0) };
+        let disabled = render();
+        assert_ne!(selected, disabled);
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 1);
+        refresh(controls.parent, true);
+        let system = render();
+        unsafe {
+            assert_ne!(RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID), 0);
+        }
+        assert_eq!(system, render());
+        refresh(controls.parent, false);
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 1);
+    }
+}
