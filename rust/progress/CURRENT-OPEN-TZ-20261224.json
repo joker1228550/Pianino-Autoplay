@@ -16908,7 +16908,40 @@
               "conclusion": null
             }
           ],
-          "included": false
+          "included": false,
+          "followup": {
+            "commit": "9b8b80b3253bfe5d437293049806003ff2252846",
+            "tree": "8ff076a10e4a915e19729b3c88ac35f1adaa48aa",
+            "previous_run": 51735609567,
+            "previous_jobs": [
+              {
+                "id": 159934435920,
+                "name": "core (windows-2022)",
+                "status": "completed",
+                "conclusion": "failure"
+              },
+              {
+                "id": 159934436293,
+                "name": "core (ubuntu-24.04)",
+                "status": "completed",
+                "conclusion": "failure"
+              }
+            ],
+            "linux_tests_passed": {
+              "recognition": 177,
+              "worker": 68
+            },
+            "failure": "strict Clippy cmp_owned in three test-only cancellation error comparisons; no failed functional assertions in Linux log",
+            "runs": [
+              {
+                "id": 51736272892,
+                "status": "queued",
+                "conclusion": null
+              }
+            ],
+            "production_blobs_unchanged": true,
+            "included": false
+          }
         }
       },
       "combined": {

@@ -23,3 +23,7 @@ Base `e83217056541d75c9e007845505c24febd9ebcf7`; product registry remains `5380a
 ## Composition
 
 [820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee](https://github.com/joker1228550/Pianino-Autoplay/commit/820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee), six source/test Rust blobs exactly match the two passing parents, 9 CI-only branch filters. 1/18 workflows successful at observation. Registry unchanged. T18 strict 26/30, T34 strict 50/1000, physical Windows/audio/MIDI/Majestic, owner, private corpus and signing remain open.
+
+## Follow-up test-only lint
+
+51735609567 Linux 177 recognition +68 durable worker tests passed, including strengthened actual recovered-prefix test; strict Clippy rejected three unnecessary error.to_string() comparisons. Changed only those comparisons to direct String equality, commit `9b8b80b3253bfe5d437293049806003ff2252846`, new runs 51736272892: queued/pending. No relaxed lint, no source production change; original failure remains recorded. Combined 820ec2b0 does not include the unverified test-only child.
