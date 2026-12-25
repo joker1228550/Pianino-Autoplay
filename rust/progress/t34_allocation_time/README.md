@@ -119,6 +119,23 @@ paused fixture, without editing the original controller. Temporary-file cleanup
 is bounded and always leaves a supervisor receipt, including primary and cleanup
 failures separately. A new actual Windows run is still required.
 
+The second run, `51831339771` at `e9dfb72d`, is also retained as unsupported.
+Its artifact `17866276306` is 82,229 bytes, SHA256
+`0af068053746b0afa4547c83350041b78a904f6b3491117443c2be78bbb2c2da`.
+The observer reached a real owner-thread `NtCreateEvent` entry, but the CDB
+symbol label was joined to the last field instead of starting on a new line.
+The exact-field parser refused that line before accepting any case. Its
+supervisor receipt independently records closed Job ownership, no cleanup
+errors and successful temporary EXE/PDB removal on the first attempt.
+
+The breakpoint command now escapes backslashes before quotes at the outer
+`ba` CommandString layer, so the inner `.printf` format retains its newline
+escape. The documented two-level command contract is checked for all three
+entry and return paths. The actual joined line remains a negative control;
+neither entry nor return parsing accepts a symbol suffix or extra field.
+This is a command-generation correction, not a retrospective successful
+observation. Actual native qualification remains pending.
+
 After actual native qualification, the next adapter can reuse the unchanged
 owned reuse50 route and the exact retained product
 `d780abf8f0649897f15066525c6dd5f758de0cf0` (EXE SHA256
@@ -131,6 +148,7 @@ would remain instrumented diagnostic evidence, never release acceptance.
 API contracts:
 
 - [Hardware breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/ba--break-on-access-)
+- [Printf format and arguments](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-printf)
 - [Processor versus software breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/processor-breakpoints---ba-breakpoints-)
 - [Live stack frame count](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/k--kb--kc--kd--kp--kp--kv--display-stack-backtrace-)
 - [Native event creation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwcreateevent)

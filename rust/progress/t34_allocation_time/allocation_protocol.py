@@ -75,6 +75,16 @@ def command_frame(raw, nonce, ordinal):
     return observed
 
 
+def quoted_breakpoint_body(body):
+    # ba's outer CommandString consumes C escapes before .printf parses its
+    # inner format. Preserve the literal backslash in \n through that layer;
+    # a single escape becomes command whitespace and joins debugger text to
+    # the observation. Raw entry/return field counts remain exact.
+    require(type(body) is str and "\n" not in body and "\r" not in body,
+            "breakpoint body must remain one command line")
+    return '"' + body.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def entry_command(nonce, api, owner_tid, handles=()):
     """Three hardware slots; only selected calls stop the owned process."""
     require(api in APIS, "unknown entry API")
@@ -96,7 +106,7 @@ def entry_command(nonce, api, owner_tid, handles=()):
     # The breakpoint persists. A mismatching thread executes gc; it must not
     # consume a one-shot return breakpoint belonging to another invocation.
     body = f'.if ({condition}) {{ {output}; }} .else {{ gc; }}'
-    return f'ba{SLOTS[api]} e1 ntdll!{api} "' + body.replace('"', '\\"') + '"'
+    return f'ba{SLOTS[api]} e1 ntdll!{api} ' + quoted_breakpoint_body(body)
 
 
 def parse_entry(raw, nonce, expected_pid):
@@ -141,7 +151,7 @@ def return_command(nonce, entry, *, guard_tid=None, guard_rsp=None):
     else:
         output = f'.printf "{prefix} %x %x %p %p %x 0 0\\n",' + common
     body = f'.if ({condition}) {{ {output}; }} .else {{ gc; }}'
-    return f'ba{RETURN_SLOT} e1 0x{entry["return_address"]:x} "' + body.replace('"', '\\"') + '"'
+    return f'ba{RETURN_SLOT} e1 0x{entry["return_address"]:x} ' + quoted_breakpoint_body(body)
 
 
 def parse_return(raw, nonce, entry):

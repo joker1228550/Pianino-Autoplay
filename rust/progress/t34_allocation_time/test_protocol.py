@@ -131,6 +131,42 @@ class IndependentFixtureReadback(unittest.TestCase):
 
 
 class ObservedRuntimeBoundary(unittest.TestCase):
+    def test_printf_newline_survives_the_outer_breakpoint_command_layer(self):
+        import json
+        import re
+        commands = [p.entry_command(NONCE, api, 20) for api in p.APIS]
+        commands += [p.return_command(NONCE, entry()),
+                     p.return_command(NONCE, entry(api="NtClose", rcx=0x44)),
+                     p.return_command(NONCE, entry(api="NtDuplicateObject", rcx=p.U64,
+                                                  rdx=0x44, r8=p.U64, r9=0x5000))]
+        for command in commands:
+            with self.subTest(command=command):
+                # JSON and the documented ba CommandString C escapes have the
+                # same quote/backslash/newline subset used by this protocol.
+                body = json.loads(command[command.index('"'):])
+                self.assertNotIn("\n", body)
+                formats = re.findall(r'\.printf "([^"]*)",', body)
+                self.assertTrue(formats)
+                self.assertTrue(all(value.endswith(r"\n") for value in formats))
+
+    def test_actual_second_run_joined_entry_remains_a_refusal(self):
+        actual = (
+            b'0:002> PN_ALLOC_3dc5adca1fafbbc1139a93fd613eaa79_ENTRY NtCreateEvent '
+            b'1e00 53c 0000002bed4ff748 00007ffef0320c70 0000002bed4ffe28 '
+            b'00000000001f0003 0000000000000000 0000000000000001 '
+            b'0000000000000000 0000000000000000 0000000000000000 '
+            b'00007ff7b9691036 ntdll!NtCreateEvent:\n'
+        )
+        with self.assertRaisesRegex(ValueError, "entry field count"):
+            p.parse_entry(actual, "3dc5adca1fafbbc1139a93fd613eaa79", 0x1e00)
+        with self.assertRaisesRegex(ValueError, "return field count"):
+            p.parse_return(raw_return().rstrip() + b' fixture!deep_create:\n', NONCE, entry())
+
+    def test_outer_breakpoint_command_refuses_physical_newlines(self):
+        for body in ('first\nsecond', 'first\rsecond'):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "one command line"):
+                p.quoted_breakpoint_body(body)
+
     def test_actual_double_prompt_end_from_first_windows_run(self):
         from calibrate import Debugger
         actual = b'0:002> 0:002> PN_ALLOC_83d87785cbdd866048f0a79d35f638df_END 3\n'
