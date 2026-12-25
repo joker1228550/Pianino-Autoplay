@@ -23,8 +23,7 @@ fn valid_target(pixels: &[u32], width: i32, height: i32) -> bool {
 
 fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
     let channel = |s: u32| {
-        (((a >> s) & 255) * (total - n) as u32 + ((b >> s) & 255) * n as u32)
-            / total as u32
+        (((a >> s) & 255) * (total - n) as u32 + ((b >> s) & 255) * n as u32) / total as u32
     };
     (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
@@ -55,7 +54,9 @@ pub fn rounded_gradient(
     (from, to): (u32, u32),
 ) {
     if !valid_target(pixels, width, height)
-        || ![left, top, right, bottom, radius].into_iter().all(f32::is_finite)
+        || ![left, top, right, bottom, radius]
+            .into_iter()
+            .all(f32::is_finite)
         || right <= left
         || bottom <= top
         || radius < 0.
@@ -113,17 +114,10 @@ pub fn rounded_gradient(
     }
 }
 
-
 // Signed distance to each of three oriented edges. Only the bounded
 // physical footprint is touched; background outside the glyph is retained.
-fn triangle(
-    pixels: &mut [u32],
-    (width, height): (i32, i32),
-    points: [[f32; 2]; 3],
-    color: u32,
-) {
-    if !valid_target(pixels, width, height)
-        || !points.iter().flatten().copied().all(f32::is_finite)
+fn triangle(pixels: &mut [u32], (width, height): (i32, i32), points: [[f32; 2]; 3], color: u32) {
+    if !valid_target(pixels, width, height) || !points.iter().flatten().copied().all(f32::is_finite)
     {
         return;
     }

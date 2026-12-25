@@ -302,10 +302,8 @@ impl Dib {
         // calls native code, reenters a window procedure, or retains storage.
         unsafe {
             GdiFlush();
-            let pixels = std::slice::from_raw_parts_mut(
-                self.pixels,
-                (self.size[0] * self.size[1]) as usize,
-            );
+            let pixels =
+                std::slice::from_raw_parts_mut(self.pixels, (self.size[0] * self.size[1]) as usize);
             pianino_neon::appearance::raster::paint(pixels, (self.size[0], self.size[1]), shape);
         }
     }

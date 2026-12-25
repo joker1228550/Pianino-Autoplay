@@ -191,12 +191,7 @@ fn button_pixels(
             pixels,
             (width, height),
             Shape::Rounded {
-                bounds: [
-                    inset,
-                    inset,
-                    width as f32 - inset,
-                    height as f32 - inset,
-                ],
+                bounds: [inset, inset, width as f32 - inset, height as f32 - inset],
                 radius: (radius - inset).max(0.),
                 colors: (color, color),
             },
@@ -232,7 +227,11 @@ fn paint_neon_check(dc: Handle, glyph: Rect, fill: u32, ink: u32) -> bool {
         stroke(
             pixels,
             (w as i32, h as i32),
-            &[[w * 0.18, h * 0.49], [w * 0.42, h * 0.76], [w * 0.82, h * 0.21]],
+            &[
+                [w * 0.18, h * 0.49],
+                [w * 0.42, h * 0.76],
+                [w * 0.82, h * 0.21],
+            ],
             (h / 14.).max(0.7),
             bgr(ink),
         );
