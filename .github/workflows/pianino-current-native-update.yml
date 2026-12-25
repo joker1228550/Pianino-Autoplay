@@ -1,20 +1,18 @@
-name: Pianino exact same-run native Full Update recovery
+name: Pianino e832 retained exact native Full Update and 100 lessons
 on:
-  workflow_call:
-    inputs:
-      portable_sha256:
-        type: string
-        required: true
+  push:
+    branches: ['verification/retained-current-closure-e832-20261225']
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
 env:
-  PN_CURRENT_RUN: ${{ github.run_id }}
-  PN_CURRENT_COMMIT: ${{ github.sha }}
-  PN_EXPECTED_PORTABLE: ${{ inputs.portable_sha256 }}
-  PN_PREVIOUS_RUN: '51502837393'
-  PN_PREVIOUS_COMMIT: '00b57a92a5b7eb9c01f6c8aec256bc683c4b5aac'
-  PN_PREVIOUS_SHA: 'd8d324acde4fdd7f42ded6419d362a7334bcff1cd7c8a937e4f24791f62c4b60'
+  PN_CURRENT_RUN: '51734436027'
+  PN_CURRENT_COMMIT: 'e83217056541d75c9e007845505c24febd9ebcf7'
+  PN_EXPECTED_PORTABLE: '00275a775f35f189112d934a6f334ede03e2980f423c7487d91b8dbf8b32d28e'
+  PN_PREVIOUS_RUN: '51529635541'
+  PN_PREVIOUS_COMMIT: '66944a2b04e07202f47d2b12a7ba67f70e3d3de4'
+  PN_PREVIOUS_SHA: '65454affd787613a9d02c6e222c1c1f2d192e2bf32b86ce2ad2a8e85a11de2fa'
   PYTHONUTF8: '1'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
@@ -43,106 +41,197 @@ jobs:
 
   bind:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Bind exact same-run successful native and unsigned package producers
+      - name: Require successful original native producers and exact API artifact digests
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
         with:
           script: |
-            const {owner,repo}=context.repo,current=context.runId,previous=51502837393;
-            const run=async id=>(await github.rest.actions.getWorkflowRun({owner,repo,run_id:id})).data;
+            const {owner,repo}=context.repo;
+            const get=async id=>(await github.rest.actions.getWorkflowRun({owner,repo,run_id:id})).data;
             const jobs=async id=>github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:id,per_page:100});
-            const artifacts=async id=>github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id:id,per_page:100});
-            const p=await run(previous),c=await run(current);
-            if(p.head_sha!==process.env.PN_PREVIOUS_COMMIT||p.conclusion!=='success'||p.run_attempt!==1||
-               p.path!=='.github/workflows/pianino-rust3187-reference.yml'||c.head_sha!==context.sha||
-               c.path!=='.github/workflows/pianino-rust3187-reference.yml') throw Error('Wrong source run');
-            if((await jobs(previous)).filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Previous M0 not verified');
-            const currentJobs=await jobs(current);
-            for(const name of ['verify','current-pin','current-unsigned-update'])
-              if(currentJobs.filter(j=>j.name===name&&j.conclusion==='success').length!==1) throw Error('Missing exact successful '+name);
-            const find=async(id,name,sha)=>{
-              const a=(await artifacts(id)).filter(x=>x.name===name&&!x.expired);
-              if(a.length!==1||a[0].workflow_run?.head_sha!==sha||a[0].workflow_run?.id!==id||
-                 a[0].size_in_bytes<=0||!/^sha256:[0-9a-f]{64}$/.test(a[0].digest??''))throw Error('Wrong artifact '+name);
-              return {id:a[0].id,name,digest:a[0].digest,bytes:a[0].size_in_bytes,run:id,commit:sha};
-            };
-            const meta={
-              previous:await find(previous,'windows-piano-proof-51502837393-1',p.head_sha),
-              current:await find(current,'windows-piano-proof-'+current+'-'+process.env.GITHUB_RUN_ATTEMPT,c.head_sha),
-              pinned:await find(current,'current-exact-portable-input',c.head_sha),
-              packets:await find(current,'current-exact-unsigned-test-packets',c.head_sha)
-            };
-            require('fs').writeFileSync(require('path').join(process.env.RUNNER_TEMP,'producer-artifacts.json'),JSON.stringify(meta,null,2)+'\n',{flag:'wx'});
-      - name: Download original previously tested Portable
+            const p=await get(51529635541),c=await get(51734436027),r=await get(51734436055);
+            if(p.head_sha!==process.env.PN_PREVIOUS_COMMIT || c.head_sha!==process.env.PN_CURRENT_COMMIT ||
+               r.head_sha!==process.env.PN_CURRENT_COMMIT || c.conclusion!=='success'||r.conclusion!=='success'||
+               p.run_attempt!==1||c.run_attempt!==1||p.path!=='.github/workflows/pianino-rust3187-reference.yml'||
+               c.path!=='.github/workflows/pianino-rust3187-reference.yml') throw Error('Wrong original producers');
+            const prior=await jobs(p.id),current=await jobs(c.id),coreJobs=await jobs(r.id);
+            for(const name of ['verify','current-pin','current-unsigned-update','current-native-update / windows','current-native-update / delivery'])
+              if(prior.filter(j=>j.name===name&&j.conclusion==='success').length!==1)throw Error('Previous missing '+name);
+            if(current.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1 ||
+               coreJobs.length!==6 || coreJobs.some(j=>j.conclusion!=='success'))throw Error('Current native/Rust not successful');
+            const expected=[
+              [p.id,p.head_sha,17747276483,'windows-piano-proof-51529635541-1','sha256:2eb0f3c2cadbf8e28141a43d24770a7e2296fddc76c6c651a3a9b7548a6e62ca',83641327],
+              [c.id,c.head_sha,17830232318,'windows-piano-proof-51734436027-1','sha256:213ac524d7139a38ca7f335f4fc6f2a8acc313b3a10c6f6b780d66c52ae4197e',84997501]
+            ];
+            const records=[];
+            for(const [run_id,sha,id,name,digest,bytes] of expected){
+              const a=(await github.rest.actions.getArtifact({owner,repo,artifact_id:id})).data;
+              if(a.expired||a.name!==name||a.digest!==digest||a.size_in_bytes!==bytes||
+                 a.workflow_run?.id!==run_id||a.workflow_run?.head_sha!==sha)throw Error('Changed producer artifact');
+              records.push({id,run_id,commit:sha,name,digest,bytes});
+            }
+            require('fs').writeFileSync(require('path').join(process.env.RUNNER_TEMP,'producer-artifacts.json'),JSON.stringify(records,null,2)+'\n',{flag:'wx'});
+      - name: Download verified previous Portable and native receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ env.PN_PREVIOUS_RUN }}
-          name: windows-piano-proof-51502837393-1
+          run-id: 51529635541
+          name: windows-piano-proof-51529635541-1
           path: ${{ runner.temp }}/previous-proof
-      - name: Download actual current independently read-back Portable
+      - name: Download verified combined Portable and native receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: current-exact-portable-input
+          github-token: ${{ github.token }}
+          run-id: 51734436027
+          name: windows-piano-proof-51734436027-1
           path: ${{ runner.temp }}/current-proof
-      - name: Download the exact packages, no repeat assembly
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: current-exact-unsigned-test-packets
-          path: ${{ runner.temp }}/unsigned-packets
-      - name: Bind actual Portable bytes and validate both Full packages and reconstructed Update independently
+      - name: Independently verify current archive, both exact producer hashes and stock proof
         shell: bash
         run: |
           set -euo pipefail
           python -B - <<'PY'
-          import hashlib, json, os, pathlib, sys
-          sys.path.insert(0, '.github/scripts')
-          sys.path.insert(0, 'Release3187Package')
-          import rust_candidate_receipt as proof
+          import json, os, pathlib, shutil, sys
+          sys.path.insert(0,'rust/baseline/tools')
+          sys.path.insert(0,'Release3187Package')
+          from portable_zip_receipt import verify
           import rust_contract as contract
-          root = pathlib.Path(os.environ['RUNNER_TEMP'])
-          def one(directory):
-              paths = list(directory.rglob('Pianino_Studio_3.18.7_Rust_Portable.zip'))
-              if len(paths) != 1 or not paths[0].is_file():
-                  raise ValueError('Expected exactly one tested Portable')
-              return paths[0]
-          a = one(root/'previous-proof')
-          b = one(root/'current-proof')
-          pa = contract.inspect_portable(contract.bounded_file(a), os.environ['PN_PREVIOUS_SHA'], os.environ['PN_PREVIOUS_COMMIT'])
-          binding = proof.parse_json((root/'current-proof/binding.json').read_bytes())
-          proof.require(binding['source_commit'] == os.environ['PN_CURRENT_COMMIT'] and
-                        binding['producer_run'] == int(os.environ['PN_CURRENT_RUN']) and
-                        binding['production_acceptance'] is False, 'Wrong dependent Portable binding')
-          meta = proof.parse_json((root/'producer-artifacts.json').read_bytes())
-          proof.require(binding['producer_artifact'] == meta['current']['id'], 'Current producer artifact differs')
-          proof.require(binding['portable_sha256'] == os.environ['PN_EXPECTED_PORTABLE'], 'Wrong verified Portable SHA')
-          pb = contract.inspect_portable(contract.bounded_file(b), binding['portable_sha256'], os.environ['PN_CURRENT_COMMIT'])
-          pins = dict(schema=proof.EXPLICIT_PINS_SCHEMA,scope='internal-test-only',
-                      proof_commit=os.environ['GITHUB_SHA'],slots={
-                        'A':dict(commit=pa.source_commit,portable_sha256=pa.sha256,run_id=int(os.environ['PN_PREVIOUS_RUN']),sequence=19),
-                        'B':dict(commit=pb.source_commit,portable_sha256=pb.sha256,run_id=int(os.environ['PN_CURRENT_RUN']),sequence=20)})
-          out = root/'native-pins'
-          out.mkdir()
-          pin_path = out/'application-pins.json'
-          with pin_path.open('x',encoding='utf-8') as f:
-              json.dump(pins,f,indent=2)
-          proof.configure_application_pins(pin_path,os.environ['GITHUB_SHA'])
-          packages = proof.package_inputs({role:root/'unsigned-packets'/name for role,name in proof.PACKAGE_NAMES.items()})
-          proof.require(packages['previous_full'].portable.raw == pa.raw and packages['full'].portable.raw == pb.raw,
-                        'Package not identical to its tested producer')
-          (out/'producer-artifacts.json').write_bytes((root/'producer-artifacts.json').read_bytes())
-          (out/'packages.json').write_text(json.dumps(proof.package_rows(packages),indent=2)+'\n',encoding='utf-8')
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          def one(folder,name):
+              found=[p for p in folder.rglob(name) if p.is_file() and not p.is_symlink()]
+              if len(found)!=1:
+                  raise ValueError('Expected exactly one '+name)
+              return found[0]
+          pins=[]
+          for slot,folder,source,digest,run_id in (
+              ('A','previous-proof','PN_PREVIOUS_COMMIT','PN_PREVIOUS_SHA','PN_PREVIOUS_RUN'),
+              ('B','current-proof','PN_CURRENT_COMMIT','PN_EXPECTED_PORTABLE','PN_CURRENT_RUN')):
+              directory=root/folder
+              archive=one(directory,'Pianino_Studio_3.18.7_Rust_Portable.zip')
+              commit=os.environ[source]
+              portable=contract.inspect_portable(contract.bounded_file(archive),os.environ[digest],commit)
+              stock=json.loads(one(directory,'portable-stock.json').read_text(encoding='utf-8'))
+              if not(stock['commit']==commit and stock['portable_sha256']==portable.sha256 and
+                     stock['checked_zip']==stock['checked_folder']==stock['checked_rust_folder']==128 and
+                     stock['overwrite_refused'] is True and stock['tamper_refused'] is True):
+                  raise ValueError('Stock proof changed')
+              pins.append(dict(slot=slot,commit=commit,portable_sha256=portable.sha256,
+                               run_id=int(os.environ[run_id]),portable_bytes=len(portable.raw)))
+              if slot=='B':
+                  native=[p for p in directory.rglob('check.json') if p.parent.name=='portable-zip']
+                  if len(native)!=1:
+                      raise ValueError('Missing actual extracted candidate receipt')
+                  receipt=verify(native[0],archive,commit)
+                  if receipt['passed'] is not True or receipt['portable']['portable_sha256']!=portable.sha256:
+                      raise ValueError('Current native receipt changed')
+                  out=root/'pinned-portable'
+                  out.mkdir()
+                  shutil.copyfile(archive,out/archive.name)
+                  (out/'binding.json').write_text(json.dumps(dict(source_commit=commit,
+                    portable_sha256=portable.sha256,producer_run=int(os.environ[run_id]),
+                    producer_artifact=17830232318,native_receipt=receipt['receipt_sha256'],
+                    production_acceptance=False),indent=2)+'\n',encoding='utf-8')
           print(json.dumps(pins,indent=2))
+          PY
+      - name: Assemble and independently reconstruct unsigned internal packets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t old < <(find "$RUNNER_TEMP/previous-proof" -type f -name Pianino_Studio_3.18.7_Rust_Portable.zip)
+          test "${#old[@]}" = 1
+          python -B Release3187Package/rust_candidate.py build \
+            --previous-zip "${old[0]}" --previous-sha "$PN_PREVIOUS_SHA" --previous-commit "$PN_PREVIOUS_COMMIT" \
+            --candidate-zip "$RUNNER_TEMP/pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip" \
+            --candidate-sha "$PN_EXPECTED_PORTABLE" --candidate-commit "$PN_CURRENT_COMMIT" \
+            --previous-sequence 20 --candidate-sequence 21 --output "$RUNNER_TEMP/unsigned-packets"
+          python -B - <<'PY'
+          import json, os, pathlib, sys
+          sys.path.insert(0,'.github/scripts')
+          sys.path.insert(0,'Release3187Package')
+          import rust_candidate_receipt as proof
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          pins=dict(schema=proof.EXPLICIT_PINS_SCHEMA,scope='internal-test-only',
+            proof_commit=os.environ['GITHUB_SHA'],slots={
+              'A':dict(commit=os.environ['PN_PREVIOUS_COMMIT'],portable_sha256=os.environ['PN_PREVIOUS_SHA'],
+                       run_id=int(os.environ['PN_PREVIOUS_RUN']),sequence=20),
+              'B':dict(commit=os.environ['PN_CURRENT_COMMIT'],portable_sha256=os.environ['PN_EXPECTED_PORTABLE'],
+                       run_id=int(os.environ['PN_CURRENT_RUN']),sequence=21)})
+          out=root/'native-pins'
+          out.mkdir()
+          pin_path=out/'application-pins.json'
+          pin_path.write_text(json.dumps(pins,indent=2)+'\n',encoding='utf-8')
+          proof.configure_application_pins(pin_path,os.environ['GITHUB_SHA'])
+          packages=proof.package_inputs({role:root/'unsigned-packets'/name for role,name in proof.PACKAGE_NAMES.items()})
+          (out/'packages.json').write_text(json.dumps(proof.package_rows(packages),indent=2)+'\n',encoding='utf-8')
+          (out/'producer-artifacts.json').write_bytes((root/'producer-artifacts.json').read_bytes())
+          print(json.dumps(proof.package_rows(packages),indent=2))
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: exact-native-update-pins
           path: ${{ runner.temp }}/native-pins/
           if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-unsigned-test-packets
+          path: ${{ runner.temp }}/unsigned-packets/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable/
+          if-no-files-found: error
+          retention-days: 14
+  current-lessons:
+    needs: bind
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - name: All 100 actual native lessons on exact retained combined executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import hashlib, os, sys
+          from pathlib import Path
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          if hashlib.sha256(archive.read_bytes()).hexdigest()!=os.environ['PN_EXPECTED_PORTABLE']:
+              raise ValueError('Portable changed')
+          slots=root/'slots'
+          slots.mkdir()
+          stage_portable(archive,slots/'Студия A',os.environ['PN_CURRENT_COMMIT'])
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact lesson staging failed' }
+          python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" A "$env:RUNNER_TEMP/current-lessons.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Current Portable lesson gate failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-current-exact-lessons
+          path: ${{ runner.temp }}/current-lessons.json
           retention-days: 14
   windows:
     needs: [contract, bind]
