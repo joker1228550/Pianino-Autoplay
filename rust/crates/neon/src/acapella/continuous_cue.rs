@@ -63,24 +63,21 @@ impl ContinuousCuePlan {
         timeline: Timeline,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        ManualPlan::validate_continuous_cancellable(song, mapping, timeline, stop)?;
-        // Reserve for groups rather than individual notes. This remains
-        // bounded by MAX_NOTES but does not retain a 24-byte allocation
-        // for every member of a large chord. No Song or PCM is retained.
-        let mut group_limit = 0;
-        for _ in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
-            check_preparation(stop)?;
-            group_limit += 1;
-        }
+        let group_limit =
+            ManualPlan::validate_continuous_cancellable(song, mapping, timeline, stop)?;
+        // Reuse the validated group count, without another whole-note
+        // scan. A large chord still needs only one group allocation.
         let mut groups: Vec<Group> = Vec::new();
         groups
             .try_reserve_exact(group_limit)
             .map_err(|_| "Недостаточно памяти для подсказок MIDI.")?;
-        for notes in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+        let mut first = 0;
+        while first < song.notes.len() {
             check_preparation(stop)?;
+            let head = &song.notes[first];
             let onset = song
                 .tempo_map
-                .tick_to_frame(notes[0].start_tick, RATE)
+                .tick_to_frame(head.start_tick, RATE)
                 .ok_or(INVALID)?;
             if onset >= timeline.midi_frames() {
                 return Err(INVALID);
@@ -89,12 +86,14 @@ impl ContinuousCuePlan {
             // extends past the validated MIDI endpoint.
             let mut end = onset + 1;
             let mut pitches = 0;
-            for (i, note) in notes.iter().enumerate() {
-                if i % 256 == 0 {
+            let mut next = first;
+            while let Some(note) = song
+                .notes
+                .get(next)
+                .filter(|note| note.start_us == head.start_us)
+            {
+                if (next - first) % 256 == 0 {
                     check_preparation(stop)?;
-                }
-                if note.end_tick < note.start_tick || note.end_tick > song.duration_ticks {
-                    return Err(INVALID);
                 }
                 end = end.max(
                     song.tempo_map
@@ -102,7 +101,9 @@ impl ContinuousCuePlan {
                         .ok_or(INVALID)?,
                 );
                 pitches |= 1u64 << (note.pitch - 36);
+                next += 1;
             }
+            first = next;
             if let Some(previous) = groups.last_mut() {
                 if previous.onset > onset {
                     return Err(INVALID);
