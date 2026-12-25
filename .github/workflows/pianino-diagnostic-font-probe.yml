@@ -1,0 +1,267 @@
+name: Pianino diagnostic-only font release observation
+
+'on':
+  push:
+    branches: ['verification/diagnostic-font-oracle-20261225*']
+    paths:
+      - '.github/workflows/pianino-diagnostic-font-probe.yml'
+      - 'rust/progress/diagnostic-font-probe-20261225/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-diagnostic-font-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  CARGO_INCREMENTAL: '0'
+  CARGO_NET_OFFLINE: 'true'
+  RUST_BACKTRACE: '0'
+
+jobs:
+  diagnostic-only:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Record installed debugger availability without installation
+        shell: pwsh
+        run: |
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-font-observation'
+          New-Item -ItemType Directory -Path $proof -Force | Out-Null
+          $paths = @(
+            'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe',
+            'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\windbg.exe',
+            'C:\Program Files\Windows Kits\10\Debuggers\x64\cdb.exe'
+          )
+          $paths += @(Get-Command cdb.exe, windbg.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+          $rows = @($paths | Sort-Object -Unique | ForEach-Object {
+            $exists = Test-Path -LiteralPath $_ -PathType Leaf
+            [ordered]@{ path = $_; exists = $exists; file_version = $(if ($exists) { (Get-Item -LiteralPath $_).VersionInfo.FileVersion } else { $null }) }
+          })
+          [ordered]@{ diagnostic_only = $true; installation_performed = $false; binaries_executed = $false; debuggers = $rows } |
+            ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'debugger-availability.json')
+      - name: Observe two unselected unique fonts before Rust compilation
+        shell: python
+        run: |
+          import ctypes as c, ctypes.wintypes as w, json, os, pathlib
+          proof = pathlib.Path(os.environ['RUNNER_TEMP']) / 'pianino-font-observation'
+          proof.mkdir(parents=True, exist_ok=True)
+          gdi, user, kernel = c.WinDLL('gdi32'), c.WinDLL('user32'), c.WinDLL('kernel32')
+          gdi.CreateFontW.argtypes = [c.c_int] * 5 + [w.DWORD] * 8 + [w.LPCWSTR]
+          gdi.CreateFontW.restype = w.HANDLE
+          gdi.DeleteObject.argtypes, gdi.DeleteObject.restype = [w.HANDLE], w.BOOL
+          gdi.GetObjectType.argtypes, gdi.GetObjectType.restype = [w.HANDLE], w.DWORD
+          gdi.GetObjectW.argtypes, gdi.GetObjectW.restype = [w.HANDLE, c.c_int, c.c_void_p], c.c_int
+          gdi.GdiFlush.argtypes, gdi.GdiFlush.restype = [], w.BOOL
+          user.GetGuiResources.argtypes, user.GetGuiResources.restype = [w.HANDLE, w.DWORD], w.DWORD
+          kernel.GetCurrentProcess.argtypes, kernel.GetCurrentProcess.restype = [], w.HANDLE
+          process = kernel.GetCurrentProcess()
+          def snapshot(font):
+              words = (c.c_uint32 * 23)()
+              result = {'type_before_flush': gdi.GetObjectType(font), 'flush_result': gdi.GdiFlush()}
+              result.update(type_after_flush=gdi.GetObjectType(font), object_bytes=gdi.GetObjectW(font, 92, words),
+                            logfont_words=list(words), gdi_handles=user.GetGuiResources(process, 0))
+              return result
+          records = []
+          try:
+              for index in range(2):
+                  before_create = user.GetGuiResources(process, 0)
+                  font = gdi.CreateFontW(-37-index, 5+index, 137+index, 173+index, 463+index, 1, 1, 0, 1, 0, 0, 5, 0, 'Segoe UI')
+                  if not font:
+                      raise RuntimeError('Standalone control could not create a font')
+                  before = snapshot(font)
+                  deleted = gdi.DeleteObject(font)
+                  records.append({'font': font, 'gdi_before_create': before_create, 'before': before,
+                                  'delete_result': deleted, 'after': snapshot(font)})
+          finally:
+              receipt = {'schema': 'pianino.font-control.v1', 'diagnostic_only': True, 'product_pass': False, 'records': records}
+              raw = json.dumps(receipt, indent=2)
+              (proof / 'standalone-ctypes.json').write_text(raw, encoding='utf-8')
+              print(raw)
+      - name: Observe exact native release without replacing its strict assertion
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $base = 'd780abf8f0649897f15066525c6dd5f758de0cf0'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-font-source'
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-font-observation'
+          $logs = Join-Path $proof 'logs'
+          $sources = Join-Path $proof 'source'
+          New-Item -ItemType Directory -Path $logs, $sources -Force | Out-Null
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $diagPath = 'rust/crates/neon/src/win/diagnostic_export.rs'
+          $testPath = 'rust/crates/neon/src/win/diagnostic_export/lifetime_tests.rs'
+          $probePath = 'rust/crates/neon/src/win/diagnostic_export/font_probe.rs'
+          $probeInput = 'rust/progress/diagnostic-font-probe-20261225/font_probe.rs'
+          $testName = 'win::diagnostic_export::lifetime_tests::forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner'
+          $receipt = [ordered]@{
+            schema = 'pianino.font-release-observation.v1'
+            diagnostic_only = $true
+            product_pass = $false
+            strict_t34_accepted = $false
+            capture_complete = $false
+            source_commit = $base
+            probe_commit = $env:GITHUB_SHA
+            selected_test = $testName
+            toolchain = '1.88.0'
+          }
+          function Hash([string]$Path) {
+            return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant()
+          }
+          function Git-Value([string]$Root, [string[]]$Arguments) {
+            $value = & git -C $Root @Arguments
+            if ($LASTEXITCODE -ne 0) { throw "Git failed: $($Arguments -join ' ')" }
+            return ($value -join "`n").Trim()
+          }
+          function Replace-Once([string]$Text, [string]$Old, [string]$New) {
+            if ([regex]::Matches($Text, [regex]::Escape($Old)).Count -ne 1) { throw 'Instrumentation anchor must occur exactly once' }
+            return $Text.Replace($Old, $New)
+          }
+          function Build-Executable([string]$Name, [bool]$Test) {
+            $json = Join-Path $logs ($Name + '.cargo.jsonl')
+            $stderr = Join-Path $logs ($Name + '.cargo.stderr.log')
+            $arguments = @('build', '--release', '--frozen', '-p', 'pianino-neon', '--bin', $Name, '--message-format=json')
+            if ($Test) { $arguments = @('test', '--release', '--frozen', '-p', 'pianino-neon', '--bin', $Name, '--no-run', '--message-format=json') }
+            Push-Location (Join-Path $root 'rust')
+            try {
+              & cargo @arguments 1> $json 2> $stderr
+              $code = $LASTEXITCODE
+            } finally { Pop-Location }
+            Write-Host (Get-Content -LiteralPath $stderr -Raw)
+            if ($code -ne 0) { throw "$Name build failed with exit $code" }
+            $artifacts = @(Get-Content -LiteralPath $json | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object {
+              $_.reason -eq 'compiler-artifact' -and $_.target.name -eq $Name -and
+              $_.target.kind -contains 'bin' -and $_.profile.test -eq $Test -and $_.executable
+            })
+            if ($artifacts.Count -ne 1 -or -not (Test-Path -LiteralPath $artifacts[0].executable -PathType Leaf)) { throw "Cannot identify actual $Name executable" }
+            return [string]$artifacts[0].executable
+          }
+          try {
+            if ((Git-Value $env:GITHUB_WORKSPACE @('rev-parse', 'HEAD')) -cne $env:GITHUB_SHA -or
+                (Git-Value $env:GITHUB_WORKSPACE @('status', '--porcelain'))) { throw 'Probe checkout is not exact and clean' }
+            & git -C $env:GITHUB_WORKSPACE worktree add --detach $root $base
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot create pinned product worktree' }
+            if ((Git-Value $root @('rev-parse', 'HEAD')) -cne $base -or (Git-Value $root @('status', '--porcelain'))) { throw 'Product worktree is not exact and clean' }
+            $diag = Join-Path $root $diagPath
+            $test = Join-Path $root $testPath
+            $originalDiag = [System.IO.File]::ReadAllText($diag)
+            $originalTest = [System.IO.File]::ReadAllText($test)
+            Copy-Item -LiteralPath $diag -Destination (Join-Path $sources 'diagnostic-original.rs')
+            Copy-Item -LiteralPath $test -Destination (Join-Path $sources 'lifetime-original.rs')
+            $old = "        if self.font != 0 {`n            unsafe {`n                DeleteObject(self.font);`n            }`n        }"
+            $new = "        if self.font != 0 {`n            #[cfg(test)]`n            font_probe::release(self.font, self.serial);`n            #[cfg(not(test))]`n            unsafe {`n                DeleteObject(self.font);`n            }`n        }"
+            $include = "`n#[cfg(test)]`n#[path = `"diagnostic_export/font_probe.rs`"]`nmod font_probe;`n"
+            $instrumentedDiag = (Replace-Once $originalDiag $old $new) + $include
+            $oldStart = '    std::thread::spawn(|| {'
+            $newStart = $oldStart + "`n        font_probe::standalone_control();"
+            $instrumentedTest = Replace-Once $originalTest $oldStart $newStart
+            $assertion = 'assert_eq!(unsafe { GetObjectType(font) }, 0, "owned font leaked");'
+            if (-not $originalTest.Contains($assertion) -or -not $instrumentedTest.Contains($assertion) -or
+                $instrumentedTest.Replace($newStart, $oldStart) -cne $originalTest) { throw 'Original strict font assertion or scenario changed' }
+            [System.IO.File]::WriteAllText($diag, $instrumentedDiag, $utf8)
+            [System.IO.File]::WriteAllText($test, $instrumentedTest, $utf8)
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE $probeInput) -Destination (Join-Path $root $probePath)
+            $changed = @(Git-Value $root @('diff', '--name-only') | ForEach-Object { $_ -split "`n" })
+            if (($changed -join "`n") -cne (@($diagPath, $testPath) -join "`n") -or
+                (Git-Value $root @('ls-files', '--others', '--exclude-standard')) -cne $probePath) { throw 'Unexpected instrumentation file set' }
+            Copy-Item -LiteralPath $diag -Destination (Join-Path $sources 'diagnostic-instrumented.rs')
+            Copy-Item -LiteralPath $test -Destination (Join-Path $sources 'lifetime-instrumented.rs')
+            Copy-Item -LiteralPath (Join-Path $root $probePath) -Destination (Join-Path $sources 'font_probe.rs')
+            & git -C $root diff --binary --no-ext-diff 1> (Join-Path $sources 'instrumentation.patch')
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot retain exact instrumentation patch' }
+            $identity = [ordered]@{
+              source_commit = $base
+              source_tree = (Git-Value $root @('rev-parse', 'HEAD^{tree}'))
+              probe_commit = $env:GITHUB_SHA
+              diagnostic_original_blob = (Git-Value $root @('rev-parse', ('HEAD:' + $diagPath)))
+              diagnostic_original_sha256 = (Hash (Join-Path $sources 'diagnostic-original.rs'))
+              diagnostic_instrumented_sha256 = (Hash $diag)
+              test_original_blob = (Git-Value $root @('rev-parse', ('HEAD:' + $testPath)))
+              test_original_sha256 = (Hash (Join-Path $sources 'lifetime-original.rs'))
+              test_instrumented_sha256 = (Hash $test)
+              probe_source_sha256 = (Hash (Join-Path $root $probePath))
+              toolchain_file_sha256 = (Hash (Join-Path $root 'rust/rust-toolchain.toml'))
+              instrumentation_patch_sha256 = (Hash (Join-Path $sources 'instrumentation.patch'))
+              strict_font_assertion_preserved = $true
+              test_only_release_observation = $true
+              repeated_deletion = $false
+            }
+            $identity | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'source-identity.json')
+            Push-Location (Join-Path $root 'rust')
+            try {
+              & rustup show active-toolchain 1> (Join-Path $logs 'toolchain.log') 2>&1
+              if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain unavailable' }
+              $compiler = & rustc --version
+              if ($LASTEXITCODE -ne 0 -or $compiler -notmatch '^rustc 1\.88\.0 ') { throw 'Wrong Rust toolchain' }
+              & rustc -Vv 1> (Join-Path $logs 'rustc.log') 2>&1
+              if ($LASTEXITCODE -ne 0) { throw 'Rust identity unavailable' }
+            } finally { Pop-Location }
+            $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'pianino-font-target'
+            $testBinary = Build-Executable 'pianino-neon' $true
+            $helperBinary = Build-Executable 'pianino-profile' $false
+            $runtime = Join-Path $env:RUNNER_TEMP 'pianino-font-runtime'
+            New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+            $exe = Join-Path $runtime 'pianino-font-tests.exe'
+            $helper = Join-Path $runtime 'pianino-profile.exe'
+            Copy-Item -LiteralPath $testBinary -Destination $exe
+            Copy-Item -LiteralPath $helperBinary -Destination $helper
+            if ((Hash $exe) -cne (Hash $testBinary) -or (Hash $helper) -cne (Hash $helperBinary)) { throw 'Runtime binary identity differs' }
+            $stdoutPath = Join-Path $logs 'native.stdout.log'
+            $stderrPath = Join-Path $logs 'native.stderr.log'
+            $process = Start-Process -FilePath $exe -ArgumentList @('--exact', $testName, '--ignored', '--nocapture', '--test-threads=1') -WorkingDirectory $runtime -NoNewWindow -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+            if (-not $process.WaitForExit(120000)) {
+              $process.Kill($true)
+              $process.WaitForExit()
+              throw 'Native observation exceeded its bounded two-minute window'
+            }
+            $process.WaitForExit()
+            $code = $process.ExitCode
+            $stdout = Get-Content -LiteralPath $stdoutPath -Raw
+            $stderr = Get-Content -LiteralPath $stderrPath -Raw
+            Write-Host $stdout
+            Write-Host $stderr
+            $records = @([regex]::Matches($stderr, '(?m)^PIANINO_FONT_PROBE ([^\r\n]+)') | ForEach-Object { $_.Groups[1].Value | ConvertFrom-Json })
+            $records | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'font-observations.json')
+            $receipt.native_exit_code = $code
+            $receipt.native_test_pass = ($code -eq 0)
+            $receipt.executable_sha256 = Hash $exe
+            $receipt.helper_sha256 = Hash $helper
+            $receipt.stdout_sha256 = Hash $stdoutPath
+            $receipt.stderr_sha256 = Hash $stderrPath
+            $receipt.observed_panel_releases = @($records | Where-Object { $_.event -eq 'panel-drop' }).Count
+            $receipt.observed_same_thread_controls = @($records | Where-Object { $_.event -eq 'standalone' }).Count
+            if (-not [regex]::IsMatch($stdout, '(?m)^running 1 test\r?$') -or $code -notin @(0, 101) -or
+                $receipt.observed_panel_releases -lt 1 -or $receipt.observed_same_thread_controls -ne 2) { throw 'Incomplete native observation' }
+            if ((Hash $diag) -cne $identity.diagnostic_instrumented_sha256 -or (Hash $test) -cne $identity.test_instrumented_sha256 -or
+                (Hash (Join-Path $root $probePath)) -cne $identity.probe_source_sha256) { throw 'Instrumented source changed during execution' }
+            $receipt.capture_complete = $true
+            Write-Host 'Diagnostic capture complete. This workflow does not grant product or T34 acceptance.'
+          } catch {
+            $receipt.error = $_.Exception.Message
+            throw
+          } finally {
+            $receipt | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'result.json')
+          }
+      - name: Preserve original failure and all diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagnostic-font-observation-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/pianino-font-observation/
