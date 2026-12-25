@@ -1,0 +1,49 @@
+name: Pianino T43 cancellable manual and continuous onset validation
+on:
+  push:
+    branches: ['verification/p09-onset-validation-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatter control
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: All Neon library tests including P09 and manual regression
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib -- --test-threads=1 | tee "$RUNNER_TEMP/onset-tests.log"
+          grep -F 'manual_onset_walk_rejects_nonmonotone_clock_and_cancels_large_chords ... ok' "$RUNNER_TEMP/onset-tests.log"
+          grep -F 'both_manual_modes_refuse_invalid_note_extent_and_clock_before_arming ... ok' "$RUNNER_TEMP/onset-tests.log"
+          grep -F 'wide_unisons_and_same_frame_onsets_keep_every_physical_pitch ... ok' "$RUNNER_TEMP/onset-tests.log"
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-onset-${{ matrix.os }}
+          path: ${{ runner.temp }}/onset-tests.log
+          retention-days: 14

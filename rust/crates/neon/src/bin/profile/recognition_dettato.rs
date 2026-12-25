@@ -395,7 +395,7 @@ pub(super) fn run(
                     result.song.notes.retain(|_| mask.next().unwrap_or(false));
                     println!("quiet-tail.removed={}", before - result.song.notes.len());
                 }
-                let Some(midi) = result.song.midi()? else {
+                let Some(midi) = result.song.midi_cancellable(stop)? else {
                     return Ok(Analysis::Empty { samples });
                 };
                 let notes = result.song.notes.len();

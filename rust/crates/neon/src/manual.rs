@@ -40,23 +40,38 @@ impl Guide {
         if song.notes.is_empty() {
             return Err("В партии нет нот для ручной игры");
         }
-        for group in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+        if song.notes.len() > pianino_midi::MAX_NOTES {
+            return Err("Некорректная последовательность нот для ручной игры");
+        }
+        let mut first = 0;
+        let mut previous = None;
+        // Walk the chord once instead of using chunk_by, which first scans
+        // an entire equal-onset run before the cancellation callback.
+        while first < song.notes.len() {
             check()?;
+            let onset = &song.notes[first];
             let mut chord = 0u64;
-            for (i, n) in group.iter().enumerate() {
-                if i % 256 == 0 {
+            let mut end = first;
+            while let Some(n) = song.notes.get(end).filter(|n| n.start_us == onset.start_us) {
+                if (end - first) % 256 == 0 {
                     check()?;
                 }
+                if previous.is_some_and(|(us, tick)| n.start_us < us || n.start_tick < tick) {
+                    return Err("Некорректная последовательность нот для ручной игры");
+                }
+                previous = Some((n.start_us, n.start_tick));
                 if mapping.label(n.pitch).is_none() {
                     return Err("Для ноты нет клавиши. Проверьте раскладку");
                 }
                 chord |= bit(n.pitch);
+                end += 1;
             }
             let frame = song
                 .tempo_map
-                .tick_to_frame(group[0].start_tick, RATE)
+                .tick_to_frame(onset.start_tick, RATE)
                 .ok_or("Проверьте время начала аккорда")?;
             visit(Step { frame, chord });
+            first = end;
         }
         check()
     }
@@ -331,5 +346,37 @@ mod tests {
         guide.seek_frame(0);
         assert_eq!(guide.progress(), (0, 3));
         assert_eq!(guide.counts(), (0, 6, 0));
+    }
+
+    #[test]
+    fn manual_onset_walk_rejects_nonmonotone_clock_and_cancels_large_chords() {
+        use std::cell::Cell;
+
+        let mut song = plan();
+        song.notes.swap(0, 3);
+        assert!(Guide::new(&song, Mapping::Virtual).is_err());
+        assert!(Guide::validate(&song, Mapping::Virtual).is_err());
+
+        let mut song = plan();
+        let first = song.notes[0].clone();
+        song.notes = vec![first; 8192];
+        let checks = Cell::new(0);
+        let check = || {
+            let next = checks.get() + 1;
+            checks.set(next);
+            if next == 5 {
+                Err("cancelled wide chord")
+            } else {
+                Ok(())
+            }
+        };
+        assert!(matches!(
+            Guide::new_cancellable(&song, Mapping::Virtual, check),
+            Err("cancelled wide chord")
+        ));
+        assert_eq!(checks.get(), 5);
+        let guide = Guide::new(&song, Mapping::Virtual).unwrap();
+        assert_eq!(guide.progress(), (0, 1));
+        assert_eq!(guide.counts(), (0, 1, 0));
     }
 }

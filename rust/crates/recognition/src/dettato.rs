@@ -219,20 +219,16 @@ pub struct Stitched {
 impl Stitched {
     /// As in the worker, no notes means no MIDI file.
     pub fn midi(&self) -> Result<Option<writer::Dettato>, String> {
+        self.midi_cancellable(&AtomicBool::new(false))
+    }
+
+    pub fn midi_cancellable(&self, stop: &AtomicBool) -> Result<Option<writer::Dettato>, String> {
+        check(stop)?;
         if self.notes.is_empty() {
             return Ok(None);
         }
-        let rows = self
-            .notes
-            .iter()
-            .map(|row| writer::InstrumentNote {
-                note: row.note,
-                program: row.program,
-                drum: row.drum,
-                name: row.name.as_deref(),
-            })
-            .collect::<Vec<_>>();
-        writer::dettato(&rows, self.duration).map(Some)
+        let rows = self.writer_rows(stop)?;
+        writer::dettato_cancellable(&rows, self.duration, stop).map(Some)
     }
 
     /// Explicit source-interval-preserving archive; ordinary MIDI stays v1.
@@ -241,17 +237,26 @@ impl Stitched {
         if self.notes.is_empty() {
             return Ok(None);
         }
-        let rows = self
-            .notes
-            .iter()
-            .map(|row| writer::InstrumentNote {
+        let rows = self.writer_rows(stop)?;
+        writer::dettato_lossless(&rows, self.duration, stop).map(Some)
+    }
+
+    fn writer_rows(&self, stop: &AtomicBool) -> Result<Vec<writer::InstrumentNote<'_>>, String> {
+        check(stop)?;
+        let mut rows = Vec::new();
+        for (i, row) in self.notes.iter().enumerate() {
+            if i % 256 == 0 {
+                check(stop)?;
+            }
+            rows.push(writer::InstrumentNote {
                 note: row.note,
                 program: row.program,
                 drum: row.drum,
                 name: row.name.as_deref(),
-            })
-            .collect::<Vec<_>>();
-        writer::dettato_lossless(&rows, self.duration, stop).map(Some)
+            });
+        }
+        check(stop)?;
+        Ok(rows)
     }
 }
 

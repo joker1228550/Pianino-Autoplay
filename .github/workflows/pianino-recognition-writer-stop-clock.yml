@@ -1,0 +1,48 @@
+name: Pianino recognition writer source clock and cancellation
+on:
+  push:
+    branches: ['verification/recognition-writer-stop-clock-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatter control
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Writer regression golden bytes and caller compilation
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-recognition --test writer | tee "$RUNNER_TEMP/writer-tests.log"
+          grep -F 'recognition_writers_refuse_outside_source_and_preserve_subtick_end ... ok' "$RUNNER_TEMP/writer-tests.log"
+          grep -F 'recognition_writer_stop_wrappers_preserve_both_archive_outputs ... ok' "$RUNNER_TEMP/writer-tests.log"
+          cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: writer-stop-clock-${{ matrix.os }}
+          path: ${{ runner.temp }}/writer-tests.log
+          retention-days: 14
