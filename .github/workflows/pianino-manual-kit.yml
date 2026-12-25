@@ -1,0 +1,48 @@
+name: Pianino manual kit launcher isolation
+
+on:
+  push:
+    branches: ['verification/manual-kit-c3-20261225']
+    paths:
+      - '.github/workflows/pianino-manual-kit.yml'
+      - 'manual-kit/Start_Test.cmd'
+      - 'rust/baseline/tools/manual_kit/verify_launcher.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-manual-kit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-launcher:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the unchanged kit launcher in a temporary owned fixture
+        shell: pwsh
+        run: |
+          ./rust/baseline/tools/manual_kit/verify_launcher.ps1 -SourceRoot "$env:GITHUB_WORKSPACE" -OutputDir "$env:RUNNER_TEMP/pianino-manual-kit-proof"
+      - name: Retain launcher semantics and source identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-manual-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-manual-kit-proof/
+          if-no-files-found: error
+          retention-days: 14
