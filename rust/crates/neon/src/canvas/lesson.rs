@@ -112,7 +112,9 @@ impl Layout {
                 w - 186,
                 (64 + box_y(h)) / 2 - 11,
                 150,
-                if t.session.fixed_song() {
+                if t.normal_controls {
+                    "Сложность…"
+                } else if t.session.fixed_song() {
                     "К адаптации"
                 } else {
                     "На рекорд"

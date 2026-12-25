@@ -21,7 +21,7 @@ const FIELDS: &[&str] = &[
     "VerifiedChords",
 ];
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Skill {
     pub(super) rate: f64,
     pub(super) gap: f64,

@@ -1,0 +1,35 @@
+{
+  "schema": "pianino.native-lifetime.independent-readback.v1",
+  "kind": "audio",
+  "candidate_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "passed": true,
+  "physical_acceptance": false,
+  "archive_sha256": "45c756a213ee71de971938ab0e63fa0c37416cec98f58df67c2c2d44c13e9a8c",
+  "zip_crc_verified": true,
+  "source_files_verified": 5,
+  "raw_tests": [
+    {
+      "name": "win::audio_diagnostics::lifetime_tests::native_destroy_during_audio_update_reaps_only_after_callback",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::audio_diagnostics::lifetime_tests::native_audio_layout_during_update_does_not_reborrow_or_replace_font",
+      "arm": "before",
+      "exit_code": 101
+    },
+    {
+      "name": "win::audio_diagnostics::lifetime_tests::native_destroy_during_audio_update_reaps_only_after_callback",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::audio_diagnostics::lifetime_tests::native_audio_layout_during_update_does_not_reborrow_or_replace_font",
+      "arm": "after",
+      "exit_code": 0
+    }
+  ],
+  "actual_negative_controls": [],
+  "candidate_executable_sha256": "9ea9d69dab61047d26413565d2533ee90ee68079287b59b46ac473cb2463318c",
+  "baseline_adapter_verified": true
+}

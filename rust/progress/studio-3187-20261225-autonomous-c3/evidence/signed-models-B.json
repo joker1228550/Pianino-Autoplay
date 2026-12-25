@@ -1,0 +1,106 @@
+{
+  "schema": "pianino.signed-models.B.independent-readback.v1",
+  "passed": true,
+  "metadata": {
+    "run_id": 51830358844,
+    "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "artifacts": [
+      {
+        "id": 17866461585,
+        "name": "pinned-model-input-status-51830358844-1",
+        "digest": "sha256:d82dce07adc5fea77c5883bd72795bff73b29dd2fc018c74a15b7a204a0eaa3c",
+        "size_in_bytes": 687,
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      },
+      {
+        "id": 17866092880,
+        "name": "pianino-models-51830358844-1",
+        "digest": "sha256:5355d7f90a6ba18fe6ab8f6cd399bf96d1447f8328cdf638ae5cd16c6085a1c5",
+        "size_in_bytes": 36168377,
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      },
+      {
+        "id": 17865004721,
+        "name": "pianino-models-readback-51830358844-1",
+        "digest": "sha256:4f37069332f96b0d61a67032363615377c80a8b3a5a839ebe1681751a31f12d7",
+        "size_in_bytes": 384,
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 160237511057,
+        "name": "focused",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160241217255,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "all_archive_sha256_verified": true,
+  "all_zip_crc_verified": true,
+  "source_binary_binding": {
+    "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "passed": true,
+    "source_files": 43,
+    "reader_dependencies": [
+      "rust/baseline/tools/accessibility_fixture.py",
+      "rust/baseline/tools/accessibility_receipt.py",
+      "rust/baseline/tools/browser_receipt.py"
+    ],
+    "exe_sha256": "65e852da73ed6735ca0d914a1f7ba94e5816e390fee48fee8ba8d56ecfd6a6f6",
+    "worker_sha256": "5a6cbb6b3901611e39e912f11f02958bbf6fa98f6609ee7044a355709a0437e6",
+    "ordinary_worker_sha256": "d2d47aeaeac7d801dc23acfc93c42b2bb3926b9458b5f246d27e5a324a785a17"
+  },
+  "reader_result": {
+    "cli_cases": 31,
+    "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "fixture_trust_only": true,
+    "inference": false,
+    "native_observations": 9,
+    "native_test_runs": 8,
+    "negative_controls": 9,
+    "passed": true,
+    "production_acceptance": false,
+    "schema": "pianino.models.focused.v1.readback",
+    "signed_model_bytes": 230444,
+    "zip_container_cas": true,
+    "zip_sources": 6
+  },
+  "official_readback_identical": true,
+  "native_tests_passed": 37,
+  "native_tests_ignored": 1,
+  "ordinary_fixture_refusals": [
+    {
+      "label": "ordinary_plan",
+      "exit_code": 3,
+      "success": false
+    },
+    {
+      "label": "ordinary_runtime_anchor",
+      "exit_code": 3,
+      "success": false
+    },
+    {
+      "label": "zip_ordinary",
+      "exit_code": 3,
+      "success": false
+    }
+  ],
+  "package_preserved": true,
+  "owner_reenabled": true,
+  "queue_count_after": 0,
+  "captures_visually_reviewed": [
+    "planned",
+    "reselected"
+  ],
+  "production_acceptance": false,
+  "inference": false,
+  "physical_input": false,
+  "physical_sound": false
+}

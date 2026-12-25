@@ -1,0 +1,15 @@
+{
+  "cli_cases": 31,
+  "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "fixture_trust_only": true,
+  "inference": false,
+  "native_observations": 9,
+  "native_test_runs": 8,
+  "negative_controls": 9,
+  "passed": true,
+  "production_acceptance": false,
+  "schema": "pianino.models.focused.v1.readback",
+  "signed_model_bytes": 230444,
+  "zip_container_cas": true,
+  "zip_sources": 6
+}

@@ -1,0 +1,23 @@
+test_crc_refusal_is_not_replaced_by_matching_outer_hash (test_retained_c4.ArtifactAndPayload.test_crc_refusal_is_not_replaced_by_matching_outer_hash) ... ok
+test_extracts_only_the_exact_original_inner_zip (test_retained_c4.ArtifactAndPayload.test_extracts_only_the_exact_original_inner_zip) ... ok
+test_payload_inventory_rejects_modified_missing_and_extra_files (test_retained_c4.ArtifactAndPayload.test_payload_inventory_rejects_modified_missing_and_extra_files) ... ok
+test_unsafe_extra_member_and_duplicate_case_are_refused (test_retained_c4.ArtifactAndPayload.test_unsafe_extra_member_and_duplicate_case_are_refused) ... ok
+test_wrong_outer_or_inner_bytes_are_refused (test_retained_c4.ArtifactAndPayload.test_wrong_outer_or_inner_bytes_are_refused) ... ok
+test_only_post_m0_pin_change_is_allowed (test_retained_c4.GitBinding.test_only_post_m0_pin_change_is_allowed) ... ok
+test_uncommitted_and_ignored_import_shadow_are_refused (test_retained_c4.GitBinding.test_uncommitted_and_ignored_import_shadow_are_refused) ... ok
+test_wrong_proof_head_and_source_tree_are_refused (test_retained_c4.GitBinding.test_wrong_proof_head_and_source_tree_are_refused) ... ok
+test_completed_failure_calls_original_strict_reader_and_stays_failed (test_retained_c4.OriginalReaderBoundary.test_completed_failure_calls_original_strict_reader_and_stays_failed) ... ok
+test_disagreement_cannot_become_success (test_retained_c4.OriginalReaderBoundary.test_disagreement_cannot_become_success) ... ok
+test_original_success_is_retained_without_new_thresholds (test_retained_c4.OriginalReaderBoundary.test_original_success_is_retained_without_new_thresholds) ... ok
+test_unexpected_reader_failure_is_not_a_completed_resource_refusal (test_retained_c4.OriginalReaderBoundary.test_unexpected_reader_failure_is_not_a_completed_resource_refusal) ... ok
+test_each_external_identity_field_is_required (test_retained_c4.PinsAndProducer.test_each_external_identity_field_is_required) ... ok
+test_exact_success_with_explicit_skipped_dependencies_is_admitted (test_retained_c4.PinsAndProducer.test_exact_success_with_explicit_skipped_dependencies_is_admitted) ... ok
+test_expired_rebound_or_wrong_digest_artifact_is_refused (test_retained_c4.PinsAndProducer.test_expired_rebound_or_wrong_digest_artifact_is_refused) ... ok
+test_producer_refuses_failed_or_duplicate_native_jobs (test_retained_c4.PinsAndProducer.test_producer_refuses_failed_or_duplicate_native_jobs) ... ok
+test_producer_refuses_wrong_run_attempt_source_tree_or_workflow (test_retained_c4.PinsAndProducer.test_producer_refuses_wrong_run_attempt_source_tree_or_workflow) ... ok
+test_unbound_refuses_before_any_artifact_or_process (test_retained_c4.PinsAndProducer.test_unbound_refuses_before_any_artifact_or_process) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.829s
+
+OK

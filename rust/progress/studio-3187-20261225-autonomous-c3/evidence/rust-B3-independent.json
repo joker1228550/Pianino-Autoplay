@@ -1,0 +1,351 @@
+{
+  "schema": "pianino.autonomous-c3.rust-ci-independent-readback.v1",
+  "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "run_id": 51835570857,
+  "run_attempt": 1,
+  "jobs": [
+    {
+      "id": 160254134414,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160254134531,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160254134590,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160254134690,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160254134731,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160260875628,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "profiles": {
+    "linux": [
+      {
+        "section": "Run mkdir -p evidence",
+        "summaries": 51,
+        "passed": 2786,
+        "failed": 0,
+        "ignored": 83
+      },
+      {
+        "section": "Run cargo build --workspace --release --frozen",
+        "summaries": 51,
+        "passed": 2786,
+        "failed": 0,
+        "ignored": 83
+      }
+    ],
+    "windows": [
+      {
+        "section": "Run mkdir -p evidence",
+        "summaries": 51,
+        "passed": 3120,
+        "failed": 0,
+        "ignored": 105
+      },
+      {
+        "section": "Run cargo build --workspace --release --frozen",
+        "summaries": 51,
+        "passed": 3120,
+        "failed": 0,
+        "ignored": 105
+      }
+    ]
+  },
+  "archives": [
+    {
+      "id": 17868384857,
+      "name": "pianino-rust-windows-2022-51835570857-1",
+      "bytes": 12519766,
+      "sha256": "ac852325f79b2dc5a45b61589cf589de98e1b828afb9fa381952739ecfe8b06c",
+      "members": 890,
+      "raw_bytes": 57547320,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1"
+    },
+    {
+      "id": 17868067158,
+      "name": "pianino-format-51835570857-1",
+      "bytes": 3729651,
+      "sha256": "7ca75fd829eb6684bead7365db769e58cadb8bc15214f334a08686b895e1c986",
+      "members": 861,
+      "raw_bytes": 12904065,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-format-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-format-51835570857-1"
+    },
+    {
+      "id": 17867994664,
+      "name": "dettato-numeric-review-51835570857-1",
+      "bytes": 3837,
+      "sha256": "7287ddffc2bfa4a707788c94b15e35d3876f90b4ba24e2fa8e1f0f8e49c4b60a",
+      "members": 4,
+      "raw_bytes": 25996,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/dettato-numeric-review-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/dettato-numeric-review-51835570857-1"
+    },
+    {
+      "id": 17867689018,
+      "name": "pianino-rust-ubuntu-24.04-51835570857-1",
+      "bytes": 7071124,
+      "sha256": "0fa97287c07bd6863a695365ecd2a734524b994d36e67866855830541607588d",
+      "members": 844,
+      "raw_bytes": 25194515,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1"
+    },
+    {
+      "id": 17867674149,
+      "name": "pianino-historical-ubuntu-24.04-51835570857-1",
+      "bytes": 4017,
+      "sha256": "dc255fbfa0bdfa3fc0f69687d6f6c3579516f01219f81a66f06ad0068443ee87",
+      "members": 4,
+      "raw_bytes": 8997,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-ubuntu-24.04-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-ubuntu-24.04-51835570857-1"
+    },
+    {
+      "id": 17867588301,
+      "name": "pianino-historical-windows-2022-51835570857-1",
+      "bytes": 3985,
+      "sha256": "6dd3a66fc754f70b016e32a83ccf792ca6488abd103b9ee3f91a37ecd6f7d85d",
+      "members": 4,
+      "raw_bytes": 9184,
+      "crc_valid": true,
+      "safe_paths": true,
+      "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-windows-2022-51835570857-1.zip",
+      "folder": "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-windows-2022-51835570857-1"
+    }
+  ],
+  "source_and_numeric": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "sources_and_matrices": [
+      {
+        "os": "windows-2022",
+        "source_git_blobs_verified": 822,
+        "scope": "exact published rust/crates/**/*.rs artifact membership"
+      },
+      {
+        "os": "windows-2022",
+        "profile": "debug",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+        "newline_form": "LF"
+      },
+      {
+        "os": "windows-2022",
+        "profile": "release",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+        "newline_form": "LF"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "source_git_blobs_verified": 822,
+        "scope": "exact published rust/crates/**/*.rs artifact membership"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "profile": "debug",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+        "newline_form": "LF"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "profile": "release",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+        "newline_form": "LF"
+      }
+    ],
+    "numeric_readbacks": [
+      {
+        "file": "numeric-review.json",
+        "sha256": "c62280c0160086b3cb628feeb8d376700f35f8cbc0b913b131f7c89964e9f51a",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-numeric-review-v2",
+          "inputs_exact": true,
+          "root_cause_proven": false,
+          "historical_gate_changed": false,
+          "production_dispatch_changed": false,
+          "promoted": false,
+          "release_accepted": false,
+          "commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+        },
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-B",
+          "/workspace/scratch/a2933db35be2/Pianino-Autoplay/rust/baseline/tools/dettato_numeric_review.py",
+          "compare",
+          "--linux",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1/evidence",
+          "--windows",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1/evidence",
+          "--commit",
+          "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "--output",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/independent-numeric-review.json"
+        ],
+        "exit_code": 0
+      },
+      {
+        "file": "frontend-math-review.json",
+        "sha256": "1db8b55aa86623c05da9ef6e3f4bb3ab95758666c35fd64804ad8450e4120602",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-frontend-math-review-v1",
+          "candidate_requires_musical_ab": true,
+          "production_dispatch_changed": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+        },
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-B",
+          "/workspace/scratch/a2933db35be2/Pianino-Autoplay/rust/baseline/tools/dettato_frontend_math_review.py",
+          "compare",
+          "--linux",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1/evidence",
+          "--windows",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1/evidence",
+          "--commit",
+          "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "--output",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/independent-frontend-math-review.json"
+        ],
+        "exit_code": 0
+      },
+      {
+        "file": "tuning-review.json",
+        "sha256": "e2663bd74d116a751fdcafb37cef2619eb97544c0744ae52e21d00010c920cc8",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-tuning-review-v1",
+          "portable_all_exact": true,
+          "native_resampler": true,
+          "production_math_changed": false,
+          "historical_midi_verified": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "native_historical_controls_exact": true,
+          "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+        },
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-B",
+          "/workspace/scratch/a2933db35be2/Pianino-Autoplay/rust/baseline/tools/dettato_tuning_review.py",
+          "compare",
+          "--linux",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1/evidence",
+          "--windows",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1/evidence",
+          "--commit",
+          "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "--output",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/independent-tuning-review.json",
+          "--prior-linux",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-ubuntu-24.04-51835570857-1",
+          "--prior-windows",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-historical-windows-2022-51835570857-1"
+        ],
+        "exit_code": 0
+      },
+      {
+        "file": "arithmetic-review.json",
+        "sha256": "f8bb42bbc9e5c73b02d99e6760054a46aa320cc665c4c03f38c1973b7e271d9e",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-arithmetic-review-v1",
+          "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "inference": false,
+          "historical_midi_verified": false,
+          "production_math_changed": false,
+          "promoted": false,
+          "release_accepted": false
+        },
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-B",
+          "/workspace/scratch/a2933db35be2/Pianino-Autoplay/rust/baseline/tools/dettato_arithmetic_review.py",
+          "compare",
+          "--linux",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-ubuntu-24.04-51835570857-1/evidence",
+          "--windows",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/pianino-rust-windows-2022-51835570857-1/evidence",
+          "--commit",
+          "31200a25d22203023a32f539ea68419c6e5d81ca",
+          "--output",
+          "/workspace/scratch/a2933db35be2/evidence-c3-native/rust-B3/independent-arithmetic-review.json"
+        ],
+        "exit_code": 0
+      }
+    ],
+    "full_tz_accepted": false
+  },
+  "profile_counting": "Debug and release repeat the same suite; focused subsets are not added as unique tests.",
+  "new_inference_executed": false,
+  "production_math_promoted": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "m0_verification": "tracked separately",
+  "passed_within_stated_scope": true,
+  "log_files": [
+    {
+      "file": "linux-job.log",
+      "bytes": 1018604,
+      "sha256": "c7fd57a6dc549b368a0ab89bf665e07e32fbab3cc7a329504affa881f930b1bb",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    },
+    {
+      "file": "windows-job.log",
+      "bytes": 1148984,
+      "sha256": "398d00b55900f7262072dc4d545a20c1f474878333f09f6e2b23975e76ee47f3",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    },
+    {
+      "file": "numeric-job.log",
+      "bytes": 39186,
+      "sha256": "3ddc1da63242066b0f84bbc7c44804983cfaabc3f27929c6957027504b6a755d",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    }
+  ]
+}

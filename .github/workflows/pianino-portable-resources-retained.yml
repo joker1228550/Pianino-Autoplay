@@ -1,0 +1,117 @@
+name: Pianino retained C4 strict resource screens
+
+on:
+  push:
+    branches: ['verification/retained-c4-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Unchanged strict reader and retained input refusal controls
+        run: |
+          python -B .github/scripts/test_retained_c4.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          python -B .github/scripts/retained_c4.py preflight --proof-commit "$GITHUB_SHA"
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      RESOURCE_MODE: ${{ matrix.mode }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact published source binding before any artifact access
+        run: |
+          python -B .github/scripts/retained_c4.py preflight --proof-commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Final C4 source or pins refused' }
+      - name: Download exact retained successful M0 artifact
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            await require('./.github/scripts/retained_c4_download.js')({github, context, core});
+      - name: Original bounded 50 or 1000 native cycles without rebuilding
+        id: capture
+        run: |
+          python -B .github/scripts/portable_resources_retained.py run --proof-commit $env:GITHUB_SHA `
+            --mode $env:RESOURCE_MODE --work "$env:RUNNER_TEMP/retained-c4-work" `
+            --output "$env:RUNNER_TEMP/resource-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Original native resource screen failed; preserve actual evidence' }
+      - name: Original strict reader plus exact retained package readback
+        if: always() && steps.capture.outcome != 'skipped'
+        run: |
+          python -B .github/scripts/portable_resources_retained.py verify --proof-commit $env:GITHUB_SHA `
+            --mode $env:RESOURCE_MODE --output "$env:RUNNER_TEMP/resource-proof" `
+            --report "$env:RUNNER_TEMP/resource-proof/result-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native readback refused the strict resource screen' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-c4-resources-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/resource-proof/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: [controls, native]
+    if: always() && needs.controls.result == 'success' && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      RESOURCE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-c4-resources-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/resource-proof
+      - name: Detached original strict resource reader without PE execution
+        run: |
+          python -B .github/scripts/portable_resources_retained.py verify --proof-commit "$GITHUB_SHA" \
+            --mode "$RESOURCE_MODE" --output "$RUNNER_TEMP/resource-proof" \
+            --report "$RUNNER_TEMP/result-linux.json"
+      - name: Native and detached reports must agree byte for byte
+        if: always()
+        run: cmp "$RUNNER_TEMP/resource-proof/result-native.json" "$RUNNER_TEMP/result-linux.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-c4-resources-readback-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/result-linux.json
+          if-no-files-found: error
+          retention-days: 14

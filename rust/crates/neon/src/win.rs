@@ -2,6 +2,7 @@
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod accessibility;
 mod appearance;
+mod assist_settings;
 mod audio_diagnostics;
 mod browser;
 mod browser_window;
@@ -2206,6 +2207,7 @@ pub fn launch() -> Result<(), String> {
             self.cleaned = true;
             accessibility::shutdown();
             preparation_settings::close_all();
+            assist_settings::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
@@ -2307,6 +2309,7 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            assist_settings::drain();
             diagnostic_export::drain();
             audio_diagnostics::drain();
             model_manager::drain();
@@ -2327,7 +2330,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !catalog::transfer::dialog_message(&mut m)
+                    if !assist_settings::dialog_message(&mut m)
+                        && !catalog::transfer::dialog_message(&mut m)
                         && !legacy_timing::dialog_message(&mut m)
                         && !updates::dialog_message(&mut m)
                         && !playback_settings::dialog_message(&mut m)

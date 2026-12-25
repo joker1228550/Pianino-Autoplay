@@ -1,0 +1,327 @@
+{
+  "schema": "pianino.autonomous-c3.M0-B2-failure-readback.v1",
+  "source_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+  "source_tree": "a6799778fc2101033c8de1dc7176e646a9d6e51d",
+  "run_id": 51832856544,
+  "run_attempt": 1,
+  "native_job_id": 160245490680,
+  "original_run_conclusion": "failure",
+  "archive": {
+    "artifact_id": 17866952013,
+    "artifact_bytes": 11280331,
+    "artifact_sha256": "dd3c339208ece40bb6f9f6178fab0d74897bfdfbe01042c3ac678606c3ab74c3",
+    "members": 247,
+    "uncompressed_bytes": 99293963,
+    "safe_paths": true,
+    "crc_verified": true,
+    "source_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+    "source_tree": "a6799778fc2101033c8de1dc7176e646a9d6e51d",
+    "original_run_conclusion": "failure",
+    "original_native_step": 16,
+    "portable_produced": false,
+    "passed": false
+  },
+  "original_log": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/job.log",
+    "bytes": 241899,
+    "sha256": "0a226de9191524ee9cdd523b873ad4ee0481ff410ea2e1cb3b3cb62858acde9a"
+  },
+  "original_options_receipt": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51832856544-1/recognition-options/check.json",
+    "bytes": 88305,
+    "sha256": "fd53dc128e898fda3ae790917a9dbfa6b45e29042514a1a23d588e759bddb786"
+  },
+  "original_options_failure": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51832856544-1/recognition-options/failure.json",
+    "bytes": 88474,
+    "sha256": "7f36197e63be7ea18b56e89f2e04fcf97cc634211afc3ca46d3ed143dffaa0d7"
+  },
+  "producer_reported_passed": true,
+  "independent_reader_passed": false,
+  "failed_step": 16,
+  "error": {
+    "passed": false,
+    "error_type": "ValueError",
+    "message": "ready Verify/Export/Open/audition disabled by another worker"
+  },
+  "failed_observation": "ready_opened",
+  "ready_id_preserved": true,
+  "owned_worker": 1,
+  "child_alive": true,
+  "ready_buttons_disabled": [
+    114,
+    116,
+    124,
+    129
+  ],
+  "also_disabled_options": 128,
+  "exact_runtime_and_producer_sources_shared_with_B": 15,
+  "comparison": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/options-comparison.json",
+    "bytes": 25086,
+    "sha256": "7d8889e30487b4c9de48d5382205d819b3c404f09eb7ea48d69915ed81d84357"
+  },
+  "diagnosis": "Periodic list refresh can run between the producer settled wait and its individual Win32 reads. The original strict reader correctly rejects the resulting mixed observation.",
+  "fix_scope": [
+    "rust/baseline/tools/recognition_options_window.py",
+    "rust/baseline/tools/test_recognition_options_observation.py"
+  ],
+  "before_after": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/observe-before-after.json",
+    "bytes": 3310,
+    "sha256": "78e6fe2af24999f9521340ae163fc8e2bbc9bc1ba8caede6556e3b70227b5cb8"
+  },
+  "runtime_changed": false,
+  "reader_changed": false,
+  "native_after_pending": true,
+  "skipped_steps": [
+    {
+      "name": "Check the actual Neon client with a clocked test output",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 17
+    },
+    {
+      "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 18
+    },
+    {
+      "name": "Check reviewed legacy preparation settings and future-party application",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 19
+    },
+    {
+      "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 20
+    },
+    {
+      "name": "Check reviewed keyboard timings and immutable future preparation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 21
+    },
+    {
+      "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 22
+    },
+    {
+      "name": "Check accessible version selection, named copies and explicit restoration",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 23
+    },
+    {
+      "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 24
+    },
+    {
+      "name": "Check command and settings search with explicit native destinations",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 25
+    },
+    {
+      "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 26
+    },
+    {
+      "name": "Check idle draft recovery after a process exit and explicit restoration",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 27
+    },
+    {
+      "name": "Check path-free acapella transfer and explicit audio identity relinking",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 28
+    },
+    {
+      "name": "Check native checkbox painting and standard UI Automation behavior",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 29
+    },
+    {
+      "name": "Check natural Studio repeat and explicit playback settings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 30
+    },
+    {
+      "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 31
+    },
+    {
+      "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 32
+    },
+    {
+      "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 33
+    },
+    {
+      "name": "Check primary and backup draft transfer on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 34
+    },
+    {
+      "name": "Check explicit built-in bank selection on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 35
+    },
+    {
+      "name": "Check explicitly selected historical versions on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 36
+    },
+    {
+      "name": "Reopen saved archives on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 37
+    },
+    {
+      "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 38
+    },
+    {
+      "name": "Recover unapplied note, selection and track edits after owned crashes",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 39
+    },
+    {
+      "name": "Check system contrast roles on real Home Studio and Source frames",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 40
+    },
+    {
+      "name": "Check accessible group selection and track editing on exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 41
+    },
+    {
+      "name": "Check actual text scale reflow and persisted appearance settings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 42
+    },
+    {
+      "name": "Check explicit MIDI output ownership pause cue and stop",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 43
+    },
+    {
+      "name": "Check saved attempt details after restart and preserve existing scores",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 44
+    },
+    {
+      "name": "Check persisted update modes and exact unconfigured channel refusals",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 45
+    },
+    {
+      "name": "Package the exact tested portable binary",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 46
+    },
+    {
+      "name": "Verify the actual extracted Portable and its private fonts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 47
+    },
+    {
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 48
+    },
+    {
+      "name": "Check manual feedback on the exact extracted Portable",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 49
+    },
+    {
+      "name": "Inventory all real menu, submenu and settings frames",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 50
+    },
+    {
+      "name": "Bind this exact verified Portable for dependent acceptance jobs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 51
+    }
+  ],
+  "skipped_jobs": [
+    {
+      "id": 160248847329,
+      "name": "current-pin",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160248848097,
+      "name": "current-unsigned-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160248848569,
+      "name": "current-soak",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160248848596,
+      "name": "current-soak-readback",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160248848660,
+      "name": "current-lessons",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160248848823,
+      "name": "current-native-update",
+      "conclusion": "skipped"
+    }
+  ],
+  "portable_produced": false,
+  "main_window_suite_executed": false,
+  "slot_B_issued": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "passed": false
+}

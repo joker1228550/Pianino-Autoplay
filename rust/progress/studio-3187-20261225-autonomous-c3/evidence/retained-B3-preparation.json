@@ -1,0 +1,56 @@
+{
+  "schema": "pianino.autonomous-c3.retained-B3-preparation.v1",
+  "product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "product_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "binding_state": "unbound",
+  "remote_mutations": false,
+  "consumers": [
+    {
+      "name": "retained9",
+      "worktree": "/workspace/scratch/a2933db35be2/pianino-retained-final",
+      "branch": "verification/retained-candidate-c3-20261225",
+      "prior_head": "cb5946ffd4555407acae89ac45f9ca1416ac370b",
+      "checkpoint": "checkpoint/retained-candidate-before-b3-cb5946ff",
+      "head": "81554215a4ffe1fb793ac793e355b515d43ff5b6",
+      "tree": "87d15893c16fdb18419d3c0392500d266abc4ad4",
+      "parent": "b043e51a5cb7992dc7bb5f4a7056599db4c91555",
+      "exact_diff_count": 9,
+      "proof_files_byte_equal": true,
+      "clean": true,
+      "paths": {
+        ".github/scripts/portable_lessons_retained.py": "b8e21b050bdf58a027eac550c774cb9dfec6ab7bb416d92cf2560dac4e1a8ae9",
+        ".github/scripts/test_portable_lessons_retained.py": "25501613879517e14b45fe8ba9b2603b4779aa5c070864a10809056080e26bce",
+        ".github/workflows/pianino-portable-lessons-retained.yml": "be3dc2df4fb26f72be595b5ec2861131cb9b78c3ee2390737592c972b87148b2",
+        ".github/workflows/pianino-t23-retained-update.yml": "8139ca46016156e0a9c81a12edbab4050f63b8528008c077c37d0681dd730102",
+        "rust/baseline/portable-lessons-retained.json": "924843593ae307fbc058cf9c39ccfaa5a48c8dc222de7744eaaded31f3f7bc1a",
+        "rust/progress/t23_retained/README.md": "a83fffe9c060e55ed73879432d561af4f6945da42aa9f7e2ba6ed3b7c8eb7646",
+        "rust/progress/t23_retained/input.json": "c13ad2680bdebe180cc6bd5a3807adaf486018d1a47a4e93f34fbcece0a0dd6c",
+        "rust/progress/t23_retained/retained.py": "1e0d4857433a5d7e8afa6a30942432ef0809fd6f7e09d6544c9acb6e3b858c0f",
+        "rust/progress/t23_retained/test_retained.py": "55eae85b0f68d63d570f4666d53966e3acc2b8b78ad101c65cd5603e5efad908"
+      }
+    },
+    {
+      "name": "owner8",
+      "worktree": "/workspace/scratch/a2933db35be2/pianino-owner-final",
+      "branch": "verification/retained-owner-c3-20261225",
+      "prior_head": "96e0488999f003cece090c2e8b5c2e1b9cd5e147",
+      "checkpoint": "checkpoint/retained-owner-before-b3-96e04889",
+      "head": "3dc3738e04494e821a194d65fd7b1384aa73933c",
+      "tree": "b2d5c2893328d73aff92e4da5188c5d45b731c79",
+      "parent": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "exact_diff_count": 8,
+      "proof_files_byte_equal": true,
+      "clean": true,
+      "paths": {
+        ".github/workflows/pianino-retained-owner.yml": "0c21d5ddd65e8455e4ff8b71f160899318df703f295ecce66cccf7f4ecf918ff",
+        "Release3187Package/rust_full_inputs.json": "6bb1cfd2a7bcd5ea981df75fbffdff8d477eee5e2693440daf793dca671ef6a3",
+        "Release3187Package/rust_owner_handoff_inputs.json": "0966b720e16e818ef47953addf85675ed572e68c8a951d082385183663ea81d7",
+        "Release3187Package/rust_owner_return_inputs.json": "7e8ea50d48fe59bcfb7803440d31c5a0b97ae3c5cd10676831d3b492227685c7",
+        "rust/progress/owner_retained/README.md": "805306a94d0a311fd65c7b08cfc41b54cc304280331669002ce0465d07f91673",
+        "rust/progress/owner_retained/input.json": "6689829e985d6f2c8481a1db2cdb02894d8d9f2c7a1bfd767736931cc100e9e7",
+        "rust/progress/owner_retained/retained.py": "6ea5c95e1d00542ff9af1d94198d11731c9075debac2354085d44d8bf67abf83",
+        "rust/progress/owner_retained/test_retained.py": "1a98755c9daf5f8c0eeb2f133de507061e25c4add7de7edbfb370896f26f1d58"
+      }
+    }
+  ]
+}

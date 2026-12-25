@@ -1,0 +1,2718 @@
+{
+  "spec_sha": "d8d31f5d402fd2836624d41a7c36054a56d2b7b4",
+  "acceptance_sha": "b3ded13c20e6e9061506557c663e0bd9a8eb15b8",
+  "source_files": [
+    "RUST_MIGRATION_3.18.7_RU.md",
+    "rust/progress/ACCEPTANCE_RU.md",
+    "rust/progress/OPEN-TZ-BATCH-20261223.json"
+  ],
+  "stages": [
+    {
+      "id": "M0",
+      "title": "Эталон",
+      "line": 1125,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M1",
+      "title": "Самые рискованные участки",
+      "line": 1126,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M2",
+      "title": "Решения",
+      "line": 1127,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M3",
+      "title": "Форматы и данные",
+      "line": 1128,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M4",
+      "title": "Музыкальное ядро",
+      "line": 1129,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M5",
+      "title": "Полная оболочка",
+      "line": 1130,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M6",
+      "title": "Распознавание и обслуживание",
+      "line": 1131,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M7",
+      "title": "Поставка",
+      "line": 1132,
+      "state": "not_final_accepted"
+    },
+    {
+      "id": "M8",
+      "title": "Выпуск",
+      "line": 1133,
+      "state": "not_final_accepted"
+    }
+  ],
+  "active_routes": [
+    {
+      "line": 673,
+      "id": "T01",
+      "title": "Первый старт без сети",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "clean_build",
+          "bundle",
+          "migration",
+          "library_index"
+        ],
+        "remaining_external": [
+          "actual clean Windows 10/11 and genuine old/user profiles where required"
+        ]
+      }
+    },
+    {
+      "line": 674,
+      "id": "T02",
+      "title": "Импорт пользовательского профиля 3.18.7",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "clean_build",
+          "bundle",
+          "migration",
+          "library_index"
+        ],
+        "remaining_external": [
+          "actual clean Windows 10/11 and genuine old/user profiles where required"
+        ]
+      }
+    },
+    {
+      "line": 675,
+      "id": "T03",
+      "title": "Прежние профили 3.18.4–3.18.6",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "clean_build",
+          "bundle",
+          "migration",
+          "library_index"
+        ],
+        "remaining_external": [
+          "actual clean Windows 10/11 and genuine old/user profiles where required"
+        ]
+      }
+    },
+    {
+      "line": 676,
+      "id": "T04",
+      "title": "Сбой и повтор переноса",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "clean_build",
+          "bundle",
+          "migration",
+          "library_index"
+        ],
+        "remaining_external": [
+          "actual clean Windows 10/11 and genuine old/user profiles where required"
+        ]
+      }
+    },
+    {
+      "line": 677,
+      "id": "T05",
+      "title": "Форматы и сохранение оригинала",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "clean_build",
+          "bundle",
+          "migration",
+          "library_index"
+        ],
+        "remaining_external": [
+          "actual clean Windows 10/11 and genuine old/user profiles where required"
+        ]
+      }
+    },
+    {
+      "line": 678,
+      "id": "T06",
+      "title": "Карта времени, педаль, программы и аккорды",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 679,
+      "id": "T07",
+      "title": "Текстовый редактор и отмена",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 680,
+      "id": "T08",
+      "title": "Подготовка плотной партии",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 681,
+      "id": "T09",
+      "title": "Методы и адресаты исполнения",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 682,
+      "id": "T10",
+      "title": "Ручной аккорд, удержания и Shift",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 683,
+      "id": "T11",
+      "title": "Калибровка пользователя",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 684,
+      "id": "T12",
+      "title": "Распределение партий и адаптация",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 685,
+      "id": "T13",
+      "title": "Скорости и история",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "editor",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "physical keyboard/target/latency and complete end-to-end profile evidence"
+        ]
+      }
+    },
+    {
+      "line": 686,
+      "id": "T14",
+      "title": "HUD и доступность",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "accessibility",
+          "editor",
+          "help"
+        ],
+        "remaining_external": [
+          "physical DPI, Narrator, visual review"
+        ]
+      }
+    },
+    {
+      "line": 687,
+      "id": "T15",
+      "title": "Большая библиотека и обложки",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "browser",
+          "library_order",
+          "library_index",
+          "bundle",
+          "migration"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 688,
+      "id": "T16",
+      "title": "Каталоги и отказы сети",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "browser",
+          "library_order",
+          "library_index",
+          "bundle",
+          "migration"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 689,
+      "id": "T17",
+      "title": "Групповые действия и отмена",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "browser",
+          "library_order",
+          "library_index",
+          "bundle",
+          "migration"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 690,
+      "id": "T18",
+      "title": "Оба движка распознавания",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "basic_long",
+          "dettato_long",
+          "dettato_windows",
+          "musicnet30",
+          "urmp",
+          "quality",
+          "corpus_freeze",
+          "media",
+          "link",
+          "model_channel",
+          "dual_output"
+        ],
+        "remaining_external": [
+          "real quality acceptance, licensed source availability, production signed model delivery"
+        ]
+      }
+    },
+    {
+      "line": 691,
+      "id": "T19",
+      "title": "Смена аудиоустройства и частоты",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "calibration",
+          "sound",
+          "output",
+          "pcm"
+        ],
+        "remaining_external": [
+          "physical audio/MIDI devices and recorded loop"
+        ]
+      }
+    },
+    {
+      "line": 692,
+      "id": "T20",
+      "title": "Физическая петля и реальная запись",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "calibration",
+          "sound",
+          "output",
+          "pcm"
+        ],
+        "remaining_external": [
+          "physical audio/MIDI devices and recorded loop"
+        ]
+      }
+    },
+    {
+      "line": 693,
+      "id": "T21",
+      "title": "Уведомления и настройки",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "accessibility",
+          "editor",
+          "help"
+        ],
+        "remaining_external": [
+          "physical DPI, Narrator, visual review"
+        ]
+      }
+    },
+    {
+      "line": 694,
+      "id": "T22",
+      "title": "Освобождение места и прерывание",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "browser",
+          "library_order",
+          "library_index",
+          "bundle",
+          "migration"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 695,
+      "id": "T23",
+      "title": "Обновление и откат",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "update_fixture",
+          "deployment_fixture",
+          "return_fixture",
+          "dirty_fixture",
+          "abandon_fixture",
+          "download_fixture",
+          "resume_fixture"
+        ],
+        "remaining_external": [
+          "current signed production A/B acceptance and owner authorization; historical internal fixture is not current package proof"
+        ]
+      }
+    },
+    {
+      "line": 696,
+      "id": "T24",
+      "title": "Чистая Windows, доступность и 8 часов",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "strict_cycles",
+          "native_smoke",
+          "clean_build"
+        ],
+        "remaining_external": [
+          "continuous eight-hour physical/clean-OS gate, hosted continuous software screen 21000s only"
+        ]
+      }
+    },
+    {
+      "line": 697,
+      "id": "T25",
+      "title": "P01 · происхождение ноты",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "editor",
+          "review",
+          "piano_roll",
+          "output"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 698,
+      "id": "T26",
+      "title": "P02 · локальная тренировка",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "editor",
+          "review",
+          "piano_roll",
+          "output"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 699,
+      "id": "T27",
+      "title": "P03 · разбор исполнения",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "editor",
+          "review",
+          "piano_roll",
+          "output"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 700,
+      "id": "T28",
+      "title": "P04 · задержка и калибровка",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "calibration",
+          "sound",
+          "output",
+          "pcm"
+        ],
+        "remaining_external": [
+          "physical audio/MIDI devices and recorded loop"
+        ]
+      }
+    },
+    {
+      "line": 701,
+      "id": "T29",
+      "title": "P05 · MIDI-устройства и запись",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "calibration",
+          "sound",
+          "output",
+          "pcm"
+        ],
+        "remaining_external": [
+          "physical audio/MIDI devices and recorded loop"
+        ]
+      }
+    },
+    {
+      "line": 702,
+      "id": "T30",
+      "title": "P06 · выразительный рендер и WAV",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "editor",
+          "review",
+          "piano_roll",
+          "output"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 704,
+      "id": "T32",
+      "title": "P08 · неразрушающее редактирование",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "editor",
+          "review",
+          "piano_roll",
+          "output"
+        ],
+        "remaining_external": []
+      }
+    },
+    {
+      "line": 705,
+      "id": "T33",
+      "title": "Современный Neon во всей программе, плотность и доступность",
+      "status": "Открыт: отрицательный отзыв владельца о навигации",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "accessibility",
+          "editor",
+          "help"
+        ],
+        "remaining_external": [
+          "physical DPI, Narrator, visual review"
+        ]
+      },
+      "owner_feedback_blocking": true
+    },
+    {
+      "line": 706,
+      "id": "T34",
+      "title": "Смешанная нагрузка",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "m0",
+          "strict_cycles",
+          "native_smoke",
+          "clean_build"
+        ],
+        "remaining_external": [
+          "continuous eight-hour physical/clean-OS gate, hosted continuous software screen 21000s only"
+        ]
+      }
+    },
+    {
+      "line": 707,
+      "id": "T35",
+      "title": "100 сочетаний музыки, скорости и уровня",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 708,
+      "id": "T36",
+      "title": "Верхняя граница Assist",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 709,
+      "id": "T37",
+      "title": "Фиксация фраз и владение нотами",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 710,
+      "id": "T38",
+      "title": "Границы оценок",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 711,
+      "id": "T39",
+      "title": "Переходы и характер партии",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 712,
+      "id": "T40",
+      "title": "Достоверность достижений",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 713,
+      "id": "T41",
+      "title": "Темп и небольшие успехи",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 714,
+      "id": "T42",
+      "title": "Длительная работа Assist и остановка",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "review",
+          "output",
+          "calibration"
+        ],
+        "remaining_external": [
+          "current lessons job depends on M0; physical input/long practice remains"
+        ]
+      }
+    },
+    {
+      "line": 715,
+      "id": "T43",
+      "title": "P09 · Встроенный аналог Soundpad и исполнение с акапеллой",
+      "status": "Открыт: отрицательный отзыв владельца о навигации",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "m0",
+          "picker",
+          "p09",
+          "pcm",
+          "sound",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "all 46 P09 scenarios require their own acceptance; physical virtual audio cable, actual authorized Majestic RP and Windows 10/11 are not hosted software proofs"
+        ]
+      },
+      "owner_feedback_blocking": true
+    }
+  ],
+  "p09_scenarios": [
+    {
+      "line": 730,
+      "id": "T43.01",
+      "title": "Автоматическое исполнение без акапеллы",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 731,
+      "id": "T43.02",
+      "title": "Автоматическое исполнение с акапеллой",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 732,
+      "id": "T43.03",
+      "title": "Ручное непрерывное исполнение с акапеллой",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 733,
+      "id": "T43.04",
+      "title": "Ручное синхронизированное исполнение",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 734,
+      "id": "T43.05",
+      "title": "Привязка MP3 к MIDI-композиции",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 735,
+      "id": "T43.06",
+      "title": "Сохранение индивидуальных настроек",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 736,
+      "id": "T43.07",
+      "title": "Активация голосовой клавиши до нажатия E",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 737,
+      "id": "T43.08",
+      "title": "Соблюдение интервала 1000 мс перед нажатием E",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 738,
+      "id": "T43.09",
+      "title": "Непрерывное удержание голосовой клавиши",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 739,
+      "id": "T43.10",
+      "title": "Запрет назначения буквенных клавиш",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 740,
+      "id": "T43.11",
+      "title": "Запрет назначения цифровых клавиш",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 741,
+      "id": "T43.12",
+      "title": "Запрет назначения клавиши M",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 742,
+      "id": "T43.13",
+      "title": "Запрет назначения цифровых клавиш NumPad",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 743,
+      "id": "T43.14",
+      "title": "Проверка конфликтов с горячими клавишами",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 744,
+      "id": "T43.15",
+      "title": "Проверка конфликтов с музыкальной раскладкой",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 745,
+      "id": "T43.16",
+      "title": "Проверка ограничений при смене языка клавиатуры",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 746,
+      "id": "T43.17",
+      "title": "Проверка ограничений при изменении Num Lock",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 747,
+      "id": "T43.18",
+      "title": "Передача вокала через виртуальный микрофон",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "explicit external/physical gate remains open; software checks are supporting evidence only"
+        ]
+      }
+    },
+    {
+      "line": 748,
+      "id": "T43.19",
+      "title": "Независимое локальное прослушивание",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 749,
+      "id": "T43.20",
+      "title": "Положительное временное смещение",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 750,
+      "id": "T43.21",
+      "title": "Отрицательное временное смещение",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 751,
+      "id": "T43.22",
+      "title": "Отсутствие накопления рассинхронизации",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 752,
+      "id": "T43.23",
+      "title": "Пауза с сохранением удержания голосовой клавиши",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 753,
+      "id": "T43.24",
+      "title": "Продолжение без повторного нажатия E",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 754,
+      "id": "T43.25",
+      "title": "Полная остановка выступления",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 755,
+      "id": "T43.26",
+      "title": "Остановка во время подготовительной задержки",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 756,
+      "id": "T43.27",
+      "title": "Отключение аудиоустройства во время выступления",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 757,
+      "id": "T43.28",
+      "title": "Потеря фокуса игрового окна",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 758,
+      "id": "T43.29",
+      "title": "Закрытие приложения во время выступления",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "explicit external/physical gate remains open; software checks are supporting evidence only"
+        ]
+      }
+    },
+    {
+      "line": 759,
+      "id": "T43.30",
+      "title": "Отсутствие оставшихся зажатыми клавиш",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 760,
+      "id": "T43.31",
+      "title": "Проверка длительных композиций",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 761,
+      "id": "T43.32",
+      "title": "Проверка повторных запусков",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 762,
+      "id": "T43.33",
+      "title": "Корректная обработка разной длительности дорожек",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 763,
+      "id": "T43.34",
+      "title": "Проверка изменения темпа",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 764,
+      "id": "T43.35",
+      "title": "Проверка всех поддерживаемых аудиоформатов",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 765,
+      "id": "T43.36",
+      "title": "Проверка использования оперативной памяти и процессора",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 766,
+      "id": "T43.37",
+      "title": "Отсутствие регрессий MIDI-движка",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 767,
+      "id": "T43.38",
+      "title": "Отсутствие регрессий распознавания музыки",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 768,
+      "id": "T43.39",
+      "title": "Проверка соответствия интерфейсу Neon",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 769,
+      "id": "T43.40",
+      "title": "Проверка Windows 10",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "explicit external/physical gate remains open; software checks are supporting evidence only"
+        ]
+      }
+    },
+    {
+      "line": 770,
+      "id": "T43.41",
+      "title": "Проверка Windows 11",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "explicit external/physical gate remains open; software checks are supporting evidence only"
+        ]
+      }
+    },
+    {
+      "line": 771,
+      "id": "T43.42",
+      "title": "Проверка защиты от повторного запуска",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 772,
+      "id": "T43.43",
+      "title": "Проверка восстановления после аварийной остановки",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "strict_cycles"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 773,
+      "id": "T43.44",
+      "title": "Проверка отсутствия передачи звуков предварительного прослушивания в игру",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker",
+          "pcm"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 774,
+      "id": "T43.45",
+      "title": "Проверка взаимодействия с физическими нажатиями пользователя",
+      "status": "Частично",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "remaining physical/end-to-end verification where applicable"
+        ]
+      }
+    },
+    {
+      "line": 775,
+      "id": "T43.46",
+      "title": "Практическая проверка исполнения непосредственно в Majestic RP",
+      "status": "Открыт",
+      "full_accepted": false,
+      "previous_coverage": {
+        "related_runs": [
+          "core",
+          "p09",
+          "m0",
+          "picker"
+        ],
+        "remaining_external": [
+          "explicit external/physical gate remains open; software checks are supporting evidence only"
+        ]
+      }
+    }
+  ],
+  "historical_groups": [
+    {
+      "group": "audio-core3173",
+      "checks": 113,
+      "frames": 0,
+      "line": 1221,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "audio-ui3173",
+      "checks": 28,
+      "frames": 4,
+      "line": 1222,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "button-text3151",
+      "checks": 167,
+      "frames": 41,
+      "line": 1223,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "core",
+      "checks": 2924,
+      "frames": 0,
+      "line": 1224,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "core3161",
+      "checks": 102,
+      "frames": 0,
+      "line": 1225,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "core3162",
+      "checks": 45,
+      "frames": 0,
+      "line": 1226,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "diagnostics-ui",
+      "checks": 12,
+      "frames": 0,
+      "line": 1227,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "diagnostics-ui3174",
+      "checks": 64,
+      "frames": 10,
+      "line": 1228,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-compact-startup",
+      "checks": 34,
+      "frames": 5,
+      "line": 1229,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-manual-ui31710",
+      "checks": 149,
+      "frames": 24,
+      "line": 1230,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-manual31710",
+      "checks": 95,
+      "frames": 0,
+      "line": 1231,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-overlay-ui31710",
+      "checks": 56,
+      "frames": 15,
+      "line": 1232,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-overlay31710",
+      "checks": 102,
+      "frames": 0,
+      "line": 1233,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-pause-ui31710",
+      "checks": 99,
+      "frames": 1,
+      "line": 1234,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-pause31710",
+      "checks": 73,
+      "frames": 0,
+      "line": 1235,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-playback",
+      "checks": 177,
+      "frames": 0,
+      "line": 1236,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-preparation-ui",
+      "checks": 165,
+      "frames": 14,
+      "line": 1237,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-preview-volume",
+      "checks": 6334,
+      "frames": 20,
+      "line": 1238,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-tempo-consent",
+      "checks": 51,
+      "frames": 0,
+      "line": 1239,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "focused-usability",
+      "checks": 6675,
+      "frames": 27,
+      "line": 1240,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-CatalogAutomationGuiRegressionTests",
+      "checks": 32,
+      "frames": 3,
+      "line": 1241,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-CatalogBrowsing310GuiRegressionTests",
+      "checks": 9,
+      "frames": 0,
+      "line": 1242,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-CollectionCatalog38GuiRegressionTests",
+      "checks": 23,
+      "frames": 0,
+      "line": 1243,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-DraftHistoryGuiRegressionTests",
+      "checks": 19,
+      "frames": 0,
+      "line": 1244,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-FullWorkflowRegressionTests",
+      "checks": 19,
+      "frames": 0,
+      "line": 1245,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-InterfaceAuditRegressionTests",
+      "checks": 278,
+      "frames": 12,
+      "line": 1246,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-MetadataCollections39GuiRegressionTests",
+      "checks": 21,
+      "frames": 0,
+      "line": 1247,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-MusicWorkspaceGuiRegressionTests",
+      "checks": 48,
+      "frames": 0,
+      "line": 1248,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-NotationEditorGuiRegressionTests",
+      "checks": 35,
+      "frames": 0,
+      "line": 1249,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-OnlineCatalogGuiRegressionTests",
+      "checks": 40,
+      "frames": 0,
+      "line": 1250,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-OnlineCatalogPreviewRegressionTests",
+      "checks": 41,
+      "frames": 0,
+      "line": 1251,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-PlaybackUiRegressionTests",
+      "checks": 11,
+      "frames": 0,
+      "line": 1252,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-PlaylistGuiRegressionTests",
+      "checks": 27,
+      "frames": 0,
+      "line": 1253,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-StudioBackgroundHotkeyRegressionTests",
+      "checks": 34,
+      "frames": 0,
+      "line": 1254,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-StudioDocumentTransitionGuiRegressionTests",
+      "checks": 13,
+      "frames": 0,
+      "line": 1255,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-StudioGuide39GuiRegressionTests",
+      "checks": 19,
+      "frames": 4,
+      "line": 1256,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-StudioHotkeyRegressionTests",
+      "checks": 47,
+      "frames": 0,
+      "line": 1257,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-StudioResponsivenessGuiRegressionTests",
+      "checks": 12,
+      "frames": 0,
+      "line": 1258,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "full-ui-Workbench38GuiRegressionTests",
+      "checks": 21,
+      "frames": 0,
+      "line": 1259,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "game-ui",
+      "checks": 51,
+      "frames": 0,
+      "line": 1260,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "neon-catalog3180",
+      "checks": 41,
+      "frames": 13,
+      "line": 1261,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "neon-overlay3180",
+      "checks": 49,
+      "frames": 1,
+      "line": 1262,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "neon-ui3180",
+      "checks": 132,
+      "frames": 34,
+      "line": 1263,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "painting",
+      "checks": 1643,
+      "frames": 8,
+      "line": 1264,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "performance-ui3187",
+      "checks": 178,
+      "frames": 28,
+      "line": 1265,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "playback-fixes3175",
+      "checks": 177,
+      "frames": 0,
+      "line": 1266,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "playback-ui3175",
+      "checks": 165,
+      "frames": 14,
+      "line": 1267,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "playlist-view",
+      "checks": 22,
+      "frames": 6,
+      "line": 1268,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "preview-concurrency-repeat3172",
+      "checks": 106,
+      "frames": 19,
+      "line": 1269,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "queue-maintenance3175",
+      "checks": 49,
+      "frames": 0,
+      "line": 1270,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "queue-ui3175",
+      "checks": 43,
+      "frames": 3,
+      "line": 1271,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "recognition",
+      "checks": 188,
+      "frames": 0,
+      "line": 1272,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "recognition-storage3175",
+      "checks": 31,
+      "frames": 0,
+      "line": 1273,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "runtime-maintenance3176",
+      "checks": 39,
+      "frames": 0,
+      "line": 1274,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "runtime-size3175",
+      "checks": 11,
+      "frames": 0,
+      "line": 1275,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "settings-preview",
+      "checks": 53,
+      "frames": 14,
+      "line": 1276,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "song-ui",
+      "checks": 106,
+      "frames": 19,
+      "line": 1277,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "sources-core",
+      "checks": 11,
+      "frames": 0,
+      "line": 1278,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "sources-ui",
+      "checks": 60,
+      "frames": 0,
+      "line": 1279,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "startup-ui",
+      "checks": 40,
+      "frames": 0,
+      "line": 1280,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "storage-core3174",
+      "checks": 105,
+      "frames": 0,
+      "line": 1281,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "studio-layout-stability3124",
+      "checks": 6284,
+      "frames": 37,
+      "line": 1282,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "tempo-ui",
+      "checks": 51,
+      "frames": 0,
+      "line": 1283,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "usability",
+      "checks": 6675,
+      "frames": 27,
+      "line": 1284,
+      "final_exact_candidate_evidence": "required"
+    },
+    {
+      "group": "visible-startup3150",
+      "checks": 34,
+      "frames": 5,
+      "line": 1285,
+      "final_exact_candidate_evidence": "required"
+    }
+  ],
+  "final_conditions": [
+    {
+      "id": 1,
+      "line": 1319,
+      "condition": "Исходники, ресурсы, обезличенные примеры и все возможности 3.18.7 зафиксированы. Нет необъяснённых строк в реестре соответствия.",
+      "accepted": false
+    },
+    {
+      "id": 2,
+      "line": 1320,
+      "condition": "Состав собственных программ полностью на Rust. Все внешние исполняемые компоненты явно учтены. Подтверждены запуск на чистой Windows и отсутствие скрытой установки старых сред.",
+      "accepted": false
+    },
+    {
+      "id": 3,
+      "line": 1321,
+      "condition": "Пройдены 42 действующих маршрута T01–T30 и T32–T43, включая все 46 сценариев T43. К каждой из 65 прежних групп проверок приложен результат соответствующего испытания Rust.",
+      "accepted": false
+    },
+    {
+      "id": 4,
+      "line": 1322,
+      "condition": "Реализованы и проверены восемь улучшений. Для каждого из них есть связанный тест из числа T25–T30, T32 и T43, воспроизводимый пример, фактический результат и доказательство.",
+      "accepted": false
+    },
+    {
+      "id": 5,
+      "line": 1323,
+      "condition": "Проверены все поверхности 11.1 по единому оформлению Neon из 11.2, включая вспомогательные состояния и оверлей. Сверены команды и плотность главного окна, показаны обычные и компактные состояния, пройден T33. Нет открытых споров, затрагивающих выпуск. Ответы владельца отражены в реализации и тестах.",
+      "accepted": false
+    },
+    {
+      "id": 6,
+      "line": 1324,
+      "condition": "Для каждого этапа есть отчёт, дефекты и результаты повторных проверок. Сняты показатели раздела 16 до и после изменений, выполнены T34 и длительная проверка. Ускорение подтверждено там, где оно заявлено.",
+      "accepted": false
+    },
+    {
+      "id": 7,
+      "line": 1325,
+      "condition": "Проверены все 65 активных композиций актуального плейлиста, сохранность 90 записей корзины и дополнительные фикстуры. Целостен оригинальный MIDI, черновики и обратный экспорт. Согласованные расширения не теряются.",
+      "accepted": false
+    },
+    {
+      "id": 8,
+      "line": 1326,
+      "condition": "Все режимы, раскладки, профили, пауза и продолжение, оценка, HUD и клавиши прошли программные и аппаратные сценарии.",
+      "accepted": false
+    },
+    {
+      "id": 9,
+      "line": 1327,
+      "condition": "В полуавтоматическом режиме пройдены 100 сочетаний T35 и сценарии T36–T42. Потолок действует всю песню, повышение предлагается только по итогам. На снимках и по журналу атак подтверждены честные сообщения об успехах без перегрузки Neon.",
+      "accepted": false
+    },
+    {
+      "id": 10,
+      "line": 1328,
+      "condition": "P09: завершены все T43.01–T43.46, включая физический аудиомаршрут, длительную синхронизацию, отмену на каждом этапе, сохранение голосового удержания при паузе, Windows 10/11 и разрешённую практическую проверку Majestic RP. Нет блокеров P09.17.",
+      "accepted": false
+    },
+    {
+      "id": 11,
+      "line": 1329,
+      "condition": "Пройдены оба режима распознавания, качество на отложенном корпусе, локальное аудио, разрешённая ссылка, восстановление, очередь и очистка.",
+      "accepted": false
+    },
+    {
+      "id": 12,
+      "line": 1330,
+      "condition": "Пройдены все страницы, диалоги, меню, состояния ошибок, реальные масштабы, экранный диктор, скролл и доступность управления. Просмотрены снимки и видео.",
+      "accepted": false
+    },
+    {
+      "id": 13,
+      "line": 1331,
+      "condition": "Пройдены сравнение звучания, физическая задержка, смена устройств, реальная проверка целевого окна и длительный прогон.",
+      "accepted": false
+    },
+    {
+      "id": 14,
+      "line": 1332,
+      "condition": "Подтверждены чистая установка, импорт и возврат с 3.18.7 и исторических профилей. После отказов сохранены данные обеих версий.",
+      "accepted": false
+    },
+    {
+      "id": 15,
+      "line": 1333,
+      "condition": "Проверены подпись, управление доверием, целостность, A/B-обновление Rust, откат и блокировка плохой поставки.",
+      "accepted": false
+    },
+    {
+      "id": 16,
+      "line": 1334,
+      "condition": "Принят полный журнал ручной проверки по §16.5: трасса, читаемый итог, восстановление после сбоя и длительный прогон на реальном Windows, без регрессии тайминга и звука.",
+      "accepted": false
+    },
+    {
+      "id": 17,
+      "line": 1335,
+      "condition": "Нет открытых блокирующих дефектов. Согласованные ограничения названы в отчёте. Нет фиктивных успешных статусов.",
+      "accepted": false
+    },
+    {
+      "id": 18,
+      "line": 1336,
+      "condition": "Выпущены точный Full и Update, манифест, SHA-256, перечень зависимостей и лицензий, русские инструкции запуска, переноса и восстановления, журнал изменений и проверяемый отчёт.",
+      "accepted": false
+    },
+    {
+      "id": 19,
+      "line": 1337,
+      "condition": "Владелец проверил конкретный кандидат, принял результаты и санкционировал публикацию конкретных файлов. Отдельно протоколировать чтение файлов и проверку возврата после публикации.",
+      "accepted": false
+    },
+    {
+      "id": 20,
+      "line": 1339,
+      "condition": "Визуальная приёмка движения §11.5: студия, HUD и список сравнены на реальном Windows при 100% и 125%; режим без декоративной анимации, фокус, звук и тайминг не деградировали.",
+      "accepted": false
+    }
+  ],
+  "excluded": [
+    "T31",
+    "P07"
+  ],
+  "schema": "pianino.open-tz.continuation.v1",
+  "date": "2026-12-25",
+  "product_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "product_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "ci_only_successor": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "inherited_ledger": {
+    "path": "rust/progress/CURRENT-OPEN-TZ-20261225-CONTINUATION.json",
+    "journal_commit": "65b8b7280936171af08e14b705852b81d0a50dd1",
+    "bytes": 69115,
+    "sha256": "235c716883b3f81a1c63b2e6a601eaa9fa8c4a961f1c0ca6c72e3a576b5096e2",
+    "requirement_entries_preserved": true
+  },
+  "session_report": "rust/progress/studio-3187-20261225-continuation-2/README.md",
+  "session_evidence": "rust/progress/studio-3187-20261225-continuation-2/evidence.json",
+  "full_acceptance_claimed": false,
+  "publisher_authorized": false,
+  "stable_channel_changed": false,
+  "working_draft": false,
+  "new_software_evidence": [
+    {
+      "routes": [
+        "T18"
+      ],
+      "result": "Basic Pitch cancellation/recovery and attempt bounds implemented; exact final workspace/focused native tests passed. Original model and quality thresholds unchanged.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T43"
+      ],
+      "result": "MIDI-only precise pause, fractional frames and confirmed key release fixed; exact final workspace/focused tests passed.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T33"
+      ],
+      "result": "Actual compact ruler overlap fixed and native 100/110/125-percent frames checked; full owner/DPI/UI acceptance remains open.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T02",
+        "T04",
+        "T05"
+      ],
+      "result": "11/11 actual production CLI operations per d780 release and local debug; 65 active +90 trash and 1406 user files unchanged. No complete user settings profile supplied.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "result": "Original strict 50/1000 resource checks failed. First htrace control stopped at31/open32. New stage-observed replacement50 and reuse50 complete; both resource screens failed. Old ElementNotAvailable did not reproduce; its original stage remains unknown.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "result": "Native diagnostic-panel lifetime regression: retained-borrow destruction fails baseline PANEL and passes exact candidate, including worker join, font deletion, owner restoration and reopening. This separate defect is not claimed as the cause of the strict T34 resource failures.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T01",
+        "T05",
+        "T16",
+        "T33"
+      ],
+      "result": "Exact 0a43 M0 producer and independent readback passed: 15-file Portable, 9 negative controls, 25 browser snapshots, stock 128 receipt-only, 570 decoded PNGs, 837 Git-matched source files. Six conditional closure jobs skipped; physical and full visual acceptance remain false.",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "result": "Exact 2b7 idle diagnostic completed all 3 jobs and independent readback: 70 controls, 50 cycles, 303 responses, 25 idle samples with 38 commands at both boundaries. Idle growth absent; cycle median handles 264 to 266 still fails. Event +2 visible COM/RPC/UIAutomationCore stacks do not establish product ownership or a safe fix.",
+      "source_commit": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T18"
+      ],
+      "result": "Separate opt-in stage identity observer published at d4f3457c on the old experimental 59fb: 259 package tests passed, 26 ignored; 15 Python checks and 11 actual Rust-to-Python cases passed. Retained 414 events differ by one release; unchanged NoteOn and changed NoteOff stream rule out pure FIFO-only reassociation. No inference, model/threshold/default promotion or change to strict 26/30.",
+      "source_commit": "d4f3457c36455373d817bd09cba66ebc2fc4aaad",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T33"
+      ],
+      "result": "Eight additional exact 0a compact screenshots manually reviewed. Current selected scope is 15 directly viewed frames plus 8 byte-identical prior frames; no full visual or physical DPI acceptance.",
+      "source_commit": "0a43ddfb091603b657160e6c3cfbd7a95edf0138",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T43"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "P09 reads the live source clock before each physical edge, including after Shift restoration/ACK; stale/end/backward/failed source reads cleanly release keys and voice. MIDI-only transport preserves fractional live-clock timing. Three identical primary assertions fail 21cb and pass 934 on Windows/Linux.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-same-tests.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T18"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "Dettato validates cancellable resume admission before model loading and again before publishing state. Attempt 65 is inspection-only. Empty prefixes and complete source geometry are checked. Seven identical recovery assertions fail baseline and pass 934 on Windows/Linux; no new musical inference or quality promotion.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-same-tests.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T26",
+        "T27"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "P02/P03 freezes scored take context and preserves review/CSV provenance after local and saved clip return. Windows debug and release each execute all eight controls successfully. Direct API invariants are tested; all mutable configurations are not claimed to be reachable GUI sequences.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-windows-p03.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T01",
+        "T05",
+        "T16",
+        "T33"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "Exact 934 M0 artifact and independent readback passed: 2325 files, 15-file Portable, 9 negative controls, browser25, stock128 receipt-only, text-scale12, 570 decoded PNGs and 840 Git-matched source files. Producer53 successful steps and1 conditional skip;6 closure jobs skipped. Exact EXE/Portable differ from f08 and have their own pins.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-m0.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T33"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "Seven current PNG paths/six unique rasters directly reviewed, including all four changed P03 screenshots. With exact byte-identical old observations, selected union is21 paths/20 rasters. No full visual, physical DPI or owner acceptance.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-visual-union.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "result": "Exact owned-publication workflow passed all3 jobs. Windows27 scene+32 native+1 measured; Linux24 scene+1 measured. Exact10002-node publication identity maintained. Component checks do not close strict T34 resource failures.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/934-owned-publication.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T35"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "proof_commit": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "run_id": 51769096705,
+      "result": "The exact original934 M0 Portable passed the unchanged native driver100-case grid:5 simple synthetic textures x4 speeds x5 levels,100 starts/stops/clean exits. Independent root and agent raw readbacks verify original ZIP, all source identities, matrix/fixture hashes, stdout/stderr, exit0 and15-file before/after inventory. No rebuild or physical input/audio; saved-review Return not exercised.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/retained-lessons-root-readback.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+      "run_id": 51770089992,
+      "result": "Diagnostic-only loaded-module identity implemented and verified:107 controls,50 original reuse cycles,303 UIA responses,12 raw frame-bound sidecars. All46 settled50 modules have RSDS; both observed Event records map to exact metadata. Three jobs and independent source/raw readbacks pass. New instrumented resource medians264->264 already include the2 Event records in baseline6; prior strict failures remain unchanged. No symbols, allocation-generation ownership or safe product fix claimed.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-module-aggregate.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T23"
+      ],
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "proof_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+      "run_id": 51772484318,
+      "result": "Original native13 recovery trials passed on retained f08/934 packages;21 observations,37 states,3 crash boundaries,10 clean exits,9 profile inventories/5 protected files. Independent root original-reader replay passed; all3 archives and457 source files exact. Original workflow failure preserved: new wrapper wrongly required0ignored for59PASS/1expected childignored. Corrected detached Windows/Linux readers completed2/2; result JSON byte-identical, actual ignored remains1 and parentPASS. No native replay, application rebuild or production signatures.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t23-root-native-readback.json",
+      "full_route_accepted": false,
+      "delivery_commit": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+      "delivery_run": 51774970374,
+      "delivery_evidence": "studio-3187-20261225-continuation-2/evidence/t23-delivery-root-readback.json"
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+      "run_id": 51773774092,
+      "result": "Typed direct-PDB mismatch diagnostic completed37 Windows controls. All9 modules have SymPdb3, raw PdbUnmatched1/DbgUnmatched0 and all45 loaded GUID/age/base/size/hash comparisons true. Guards unchanged;0 accepted symbols/29 unavailable. Initial path-control failure and previous untyped unavailable lookup preserved. No app replay, ownership or strict T34 fix claimed.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-symbol-observation-native-independent.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+      "run_id": 51776012121,
+      "result": "Expected GUID/age input experiment completed with actual installed Windows SDK120-value agreement. All27 native loads return captured base and PdbUnmatched1;18 negative guard refusals do not prove API identity enforcement. Positive9 refused,0 PC lookups/29 unavailable.Initial hosted raw log404 preserved; later read of same job independently confirms54/54 actual Windows controls with exact Git AST names and unchanged native results. CVMISC retained RSDS inputs verified57/57, but documented buffer contract insufficient: no speculative implementation or CI. Next same-run real-image implementation under review.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-expected-identity-native-independent.json",
+      "full_route_accepted": false,
+      "late_log_evidence": "studio-3187-20261225-continuation-2/evidence/t34-expected-identity-late-log.json"
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+      "run_id": 51779996397,
+      "result": "Implemented isolated same-run held-image input and strict post-exit symbol resolver;213 local controls and52 actual Windows controls pass with exact source closure40/old32/baseline340. Original initial run fails before Studio due missing historical PRODUCT Git object in depth2 checkout;0 cycles and no request denominator. Same-tick monotonic timestamps observed; original artifacts preserved. Narrow provenance and clock corrections under implementation.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-owned-image-initial-failure.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+      "run_id": 51781360089,
+      "result": "Historical Git checkout and nondecreasing raw-clock corrections published with 219 Linux/58 Windows controls, SDK120 and exact40/340/831 source binding. Original50 cycles/303 UIA responses/12 frames plus sidecars/normal qd and Studio exit0 complete. New disk pool refused first selected exact retained Pianino EXE under system-DLL-only scope before any file opened. Full fresh10 modules/57PC/264refs retained;0 held images/no PDB or resolver invocation. Medians262 to271 handles,USER14 to15: diagnostic resource failure preserved; no product fix or ownership proven. Narrow pinned-owned-EXE extension in progress.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-owned-image-second-failure-root.json",
+      "independent_evidence": "studio-3187-20261225-continuation-2/evidence/t34-owned-image-second-failure-independent.json",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "source_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+      "run_id": 51784057734,
+      "result": "Published narrow retained EXE support/observed ImageBase comparison/private-PC preservation,243 local+independent and actual Linux controls,82 actual Windows controls/SDK120 pass. New raw capture completes50 cycles/303 responses/12frames+sidecars, normal qd/Studio exit0, fresh10modules/64PC/390refs (app2PC4refs). One image accepted by collector before disk/mapped metadata refusal at next module (UIAutomationCore by source-flow inference); no manifest/resolver/PDB lookup. Held record/direct8 contents and failed disk metadata were not retained, so differing DLL field unknown. Medians264 to275 handles,USER14 to15 remain FAIL. Exact failure retained; bounded per-file observation journal now under development without changing admission.",
+      "evidence": "studio-3187-20261225-continuation-2/evidence/t34-owned-image-target-native-root.json",
+      "independent_evidence": "studio-3187-20261225-continuation-2/evidence/t34-owned-image-target-native-independent.json",
+      "full_route_accepted": false
+    }
+  ],
+  "blockers": [
+    "T34 strict resource checks and original open_32 remain failed. Latest ad1 instrumented capture has10modules/64PC/390refs (app2PC/4refs),medians264 to275handles/USER14 to15. File collector accepts1image then refuses disk/mapped metadata before resolver; next UIAutomationCore attribution is source-flow inference because precise failed disk metadata and held record/direct8 content were not retained. DLL field difference, symbol/ownership/causality and safe product fix remain unproven. All older run-specific failures preserved.",
+    "T18 annotated quality remains 26/30 strict. Instrumentation d4f3457c is locally verified and separately published; exact retained 2382 shows one release changed, but raw local/window/pre-stitch inputs were not retained. New native inference and final original-weight musical A/B are not claimed. Ordinary uninterrupted maximum-duration run and cross-OS numeric divergence remain open.",
+    "Physical Windows 10/11, real MIDI/audio/cable/target game, owner MP3, Narrator/IME, physical multi-monitor DPI and eight-hour acceptance are not available from hosted Windows Server CI.",
+    "Provided private corpus integrity was actually rechecked on d780; complete user settings and historical 3.18.4-3.18.6 profiles were not supplied.",
+    "All 42 routes, 46 P09 scenarios, 65 historical groups and 20 final conditions require final exact-candidate closure; owner acceptance and publication authorization are not inferred from tests."
+  ],
+  "checkpoint_status": "Current934 production/core/M0/retained100-case and retained13-trial Full/Update software verification complete. T34 original failures and three real-image runs preserved. Latestad1 has243Linux/82Windows controls, full original50 capture, but file collection refuses after1held image on unretained disk/mapped metadata mismatch. Fresh10/64/390 and resourceFAIL retained. Implementing bounded per-image failure observations; no symbol/ownership/full-TZ acceptance promoted.",
+  "current_candidate_history": {
+    "production_change": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+    "test_fixture_correction": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "production_behavior_unchanged_by_fixture_successor": true,
+    "original_failed_rust_run": 51763063077,
+    "required_current_runs": {
+      "rust": 51764298599,
+      "same_tests": 51764298544,
+      "owned_publication": 51764298551,
+      "m0": 51764298577
+    },
+    "original_failure_preserved": true,
+    "current_native_results": {
+      "full_rust": {
+        "run": 51764298599,
+        "conclusion": "success",
+        "jobs_success": 6,
+        "windows_each_profile": {
+          "passed": 3085,
+          "failed": 0,
+          "ignored": 93,
+          "cargo_summaries": 51
+        },
+        "linux_each_profile": {
+          "passed": 2726,
+          "failed": 0,
+          "ignored": 83,
+          "cargo_summaries": 51
+        },
+        "counts_are_executions_not_unique_scenarios": true,
+        "frontend_exact_cross_os": false
+      },
+      "same_tests": {
+        "run": 51764298544,
+        "conclusion": "success",
+        "jobs_success": 2,
+        "linux_expected_fail_then_pass": 10,
+        "windows_expected_fail_then_pass": 12,
+        "ignored": 0
+      },
+      "owned_publication": {
+        "run": 51764298551,
+        "conclusion": "success",
+        "jobs_success": 3
+      },
+      "m0": {
+        "run": 51764298577,
+        "producer_job": 160026491574,
+        "conclusion": "success",
+        "producer_success_steps": 53,
+        "producer_skipped_steps": 1,
+        "closure_jobs_skipped": 6,
+        "independent_readback_passed": true
+      },
+      "retained_lessons": {
+        "run": 51769096705,
+        "proof_commit": "1fd9b831237d701647808b6e73ddc881663e1d22",
+        "conclusion": "success",
+        "jobs_success": 1,
+        "cases": 100,
+        "starts": 100,
+        "stops": 100,
+        "clean_exits": 100,
+        "ignored": 0,
+        "controls": 15,
+        "independent_root_readback": true,
+        "independent_agent_readback": true,
+        "artifact_id": 17842511326,
+        "artifact_sha256": "18169db2e41de1dd780b97cddc9e53d2adc301dcc96ff61f048f140f44294e66"
+      },
+      "retained_t23_full_update": {
+        "original_run": 51772484318,
+        "original_workflow_conclusion": "failure",
+        "native_trials": 13,
+        "native_trial_step": "success",
+        "observations": 21,
+        "raw_states": 37,
+        "crash_boundaries": 3,
+        "protected_profile_files": 5,
+        "helper_tests": {
+          "passed": 59,
+          "failed": 0,
+          "ignored": 1,
+          "ignored_names": [
+            "selector::tests::child"
+          ],
+          "ignored_counted_as_pass": false
+        },
+        "original_delivery_job": "skipped",
+        "delivery_commit": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+        "delivery_run": 51774970374,
+        "delivery_jobs_success": 2,
+        "result_json_byte_equal": true,
+        "result_sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0",
+        "native_trials_repeated": 0,
+        "independent_root_and_second_readback": true,
+        "production_accepted": false
+      }
+    }
+  },
+  "ci_only_successor_scope": "Five reader-only files beyond fb6607. Actual Windows/Linux retained delivery completed successfully with identical result JSON. Original13 native trials and expected59PASS/1named childignored are verified without replay; original fb workflowFAIL and dependent deliverySKIPPED preserved. Product source and EXE remain934. Full T23/T35 acceptance false.",
+  "diagnostic_successors": [
+    {
+      "commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+      "tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+      "run_id": 51770089992,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "scope": "Existing retained d780 only; new metadata does not close934 or prior strict T34."
+    },
+    {
+      "commit": "348e9160fb665e28ecf663933dac4b16105a81cc",
+      "run_id": 51771502343,
+      "scope": "Initial symbol harness failed path controls before lookup; original failure preserved.",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    {
+      "commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+      "run_id": 51772220958,
+      "scope": "Path correction only; actual9 unmatched modules,0 symbols/29 unavailable.",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    {
+      "commit": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+      "run_id": 51773774092,
+      "scope": "Typed refusal observation only; actual9 PdbUnmatched1 while all45 loaded comparisons match.0 symbols/29 unavailable.",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    {
+      "commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+      "tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+      "run_id": 51776012121,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "scope": "Explicit expected PDB identity API experiment: installed Windows SDK120 values match;27 native loads succeed with PdbUnmatched1. All18 negative and9 positive strict guard refusals,0 symbols/29 unavailable; API enforcement inconclusive. Initial raw hosted job log404 preserved. Later successful retrieval independently confirms54/54 actual Windows controls; no rerun.",
+      "late_log_evidence": "studio-3187-20261225-continuation-2/evidence/t34-expected-identity-late-log.json"
+    },
+    {
+      "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+      "tree": "893a225bd34cf772c1515cd70266403408ca6448",
+      "run_id": 51779996397,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "scope": "Initial same-run image harness:213 local controls,52 actual Windows controls, SDK120 and helper complete. Constructor refused unavailable historical PRODUCT Git objects before Studio/cycles/image/PDB lookup. Initial failure preserved; actual supervisor equal monotonic ticks reveal a separate strict-growth assumption. Narrow history/clock correction pending."
+    },
+    {
+      "commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+      "tree": "33381649a060135bf01313b8c58cd1a59b54f8cd",
+      "run_id": 51781360089,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "scope": "History+raw-clock correction; original capture now complete50 cycles, fresh10 modules57PC264refs. System-DLL-only file scope refuses exact retained app EXE; no held files/manifest/resolver. Controls219Linux/58Windows and120SDK pass. Original run and downstream empty readback remain FAILURE."
+    },
+    {
+      "commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+      "tree": "44d2a11f5a136f6e0d5983344582bb6d8a2bf7a4",
+      "run_id": 51784057734,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "scope": "Exact retained EXE/observed one-field comparison and explicit private-PC route implemented.243 Linux/82 Windows controls andSDK120 pass. Original50 complete, fresh10/64/390,1held image then disk/mapped mismatch (next UIAutomationCore by published source-flow); missing intermediate record contents prohibit field attribution. No resolver/PDB. Resource264 to275 handles/USER14 to15 FAIL; new bounded failure observations required."
+    }
+  ],
+  "publication_scope": "Verified current934 production fixes and complete reported software checks; diagnostic history through actual ad1 run51784057734. Observation-journal successor is in development and is not included in this checkpoint."
+}

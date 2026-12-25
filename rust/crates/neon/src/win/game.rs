@@ -321,9 +321,19 @@ pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
-    let result = source::Take::switch_assist(app);
+    if app.practice.is_none() {
+        if let Err(error) = super::assist_settings::open(hwnd, app) {
+            app.hud_error = Some(error);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    let result = source::Take::leave_assist(app);
     match result {
         Ok(take) => {
+            if let Some(training) = &mut app.practice {
+                training.close_history();
+            }
             take.activate(app);
             app.focus = None;
             app.hover = None;

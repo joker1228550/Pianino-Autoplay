@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "receipt": {
+    "schema": "pianino.stock-import.v1",
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "source_sha256": "97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220",
+    "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "kit_sha256": "a7262bb696298bf3b2dd58f4cd28ce19c477c1e010ca4ae4ce704e269859bf7e",
+    "formats": {
+      "3.2": 98,
+      "3.0": 22,
+      "2.2c": 8
+    },
+    "imported_bytes": 42838423,
+    "checked_zip": 128,
+    "checked_folder": 128,
+    "checked_rust_folder": 128,
+    "packaged_window_samples": {
+      "3.2": {
+        "sha256": "0743436e0defd4921afa3ed26b66e850820f0dbc5be2698bfcd6e7f42fe897d0",
+        "attacks": 855
+      },
+      "3.0": {
+        "sha256": "cd2ee7b9f8e1c75d06ad0658d2a338afb1d6680aa94d4240c65e9160225f092f",
+        "attacks": 4464
+      },
+      "2.2c": {
+        "sha256": "532c6fea3a8dfe7be8f1592b8a23b17ea2a0f4a79caa8bf61ca18ebc2a1a3e6d",
+        "attacks": 484
+      }
+    },
+    "overwrite_refused": true,
+    "tamper_refused": true,
+    "music_redistributed": false,
+    "physical_playback_verified": false,
+    "release_accepted": false
+  },
+  "supplementary": {
+    "corpus": {
+      "bytes": 1333,
+      "sha256": "f208893f04e75caf6f869c2279412c388ddb228fd727f9fff51e96c0bd453dd1"
+    },
+    "kit": {
+      "bytes": 19382,
+      "sha256": "a7262bb696298bf3b2dd58f4cd28ce19c477c1e010ca4ae4ce704e269859bf7e"
+    },
+    "exact_source_identities": 128,
+    "actual_uia_commands": 33,
+    "actual_uia_observations": 22,
+    "clean_exits": 2,
+    "transcript": {
+      "bytes": 119558,
+      "sha256": "4de853adeab7855f2c1797e9ca2b4732387b1a50453218afc985bf4339a48657"
+    }
+  },
+  "physical_acceptance": false,
+  "production_acceptance": false
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "pianino.native-lifetime.independent-readback.v1",
+  "kind": "model",
+  "candidate_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "passed": true,
+  "physical_acceptance": false,
+  "archive_sha256": "2cfd856a8f3782c807ee75c1a12406d9501f4351e9c3bf952339ae0f774aa5dc",
+  "zip_crc_verified": true,
+  "source_files_verified": 5,
+  "raw_tests": [
+    {
+      "name": "win::model_manager::lifetime_tests::native_destroy_during_model_update_retains_worker_until_callback_returns",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::model_manager::lifetime_tests::native_forced_model_close_keeps_cancel_folder_until_worker_finishes",
+      "arm": "before",
+      "exit_code": 101
+    },
+    {
+      "name": "win::model_manager::lifetime_tests::native_model_layout_during_update_preserves_live_font",
+      "arm": "before",
+      "exit_code": 101
+    },
+    {
+      "name": "win::model_manager::lifetime_tests::native_destroy_during_model_update_retains_worker_until_callback_returns",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::model_manager::lifetime_tests::native_forced_model_close_keeps_cancel_folder_until_worker_finishes",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::model_manager::lifetime_tests::native_model_layout_during_update_preserves_live_font",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::model_manager::tests::retired_model_generation_cannot_cancel_a_replacement_with_the_same_hwnd",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::model_manager::tests::retired_model_cleanup_waits_for_borrow_layout_open_and_outer_drain",
+      "arm": "after",
+      "exit_code": 0
+    }
+  ],
+  "actual_negative_controls": [
+    "native_destroy_during_model_update_retains_worker_until_callback_returns: missing actual thread timer",
+    "native_forced_model_close_keeps_cancel_folder_until_worker_finishes: missing actual thread timer"
+  ],
+  "candidate_executable_sha256": "9ea9d69dab61047d26413565d2533ee90ee68079287b59b46ac473cb2463318c",
+  "baseline_adapter_verified": true
+}

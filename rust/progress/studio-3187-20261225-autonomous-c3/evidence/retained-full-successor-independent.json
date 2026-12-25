@@ -1,0 +1,145 @@
+{
+  "schema": "pianino.autonomous-c3.corrected-owner-case-readback.v1",
+  "case": "full",
+  "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+  "source_tree": "f92d59277674e139ee60ddd38b7b49460499c3e5",
+  "command": [
+    "python",
+    "-B",
+    "rust/progress/owner_retained/retained.py",
+    "verify-case",
+    "--proof-commit",
+    "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+    "--input",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-inputs-51841811531-1",
+    "--native",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-full-51841811531-1",
+    "--case",
+    "full",
+    "--output",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/full-delivery-local.json"
+  ],
+  "exit_code": 0,
+  "windows_linux_local_json_byte_equal": true,
+  "reader_result": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/full-delivery-local.json",
+    "bytes": 335737,
+    "sha256": "d00b267facf18b5da48992654c669ac15086cc3e2af6c929f5a25e48383c1538"
+  },
+  "native_summary": {
+    "accessibility_accepted": false,
+    "application": {
+      "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+      "portable_bytes": 30352210,
+      "portable_schema": "pianino-rust-portable-15-v1",
+      "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+    },
+    "application_ci_mode": true,
+    "application_recompiled": false,
+    "duplicate_restore_unchanged": true,
+    "existing_profile_unchanged": true,
+    "full_sha256": "90e3bbe4bca75e5a6b804ae8d22501bd228204568e7c58a6bdb6f49693d2c2a4",
+    "inference": false,
+    "initial_music": {
+      "archive_sha256": "e338d4f7234fa7ccfe774c9fadd79020bb77327cac4f8fd2dc784c42ff99cfba",
+      "bytes": 26559,
+      "covers": 0,
+      "manifest_sha256": "08170f03671986908e011dd0c1c69e82adcdd7688724b2c3a1b60e8ace9fcd57",
+      "metadata_files": 2,
+      "optional_auto_missing": 1,
+      "originals": 0,
+      "package_manifest_sha256": "59bf31ca48dd9b12c19dccaf02048a85ce5d890920881930b3614b760b06917c",
+      "tracks": 1,
+      "trash": 2
+    },
+    "initial_profile_index_verified": true,
+    "installed_reopen_verified": true,
+    "native_music_actions": 27,
+    "native_music_observations": 17,
+    "ordinary_channel_configured": false,
+    "passed": true,
+    "pending_queue_preserved_inactive": true,
+    "personal_full_accepted": false,
+    "personal_music_used": false,
+    "physical_audio": false,
+    "physical_input": false,
+    "private_full_accepted": false,
+    "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+    "raw_music_origin_verified": true,
+    "release_accepted": false,
+    "restore_cancel_unchanged": true,
+    "schema": "pianino.rust-full.readback.v2",
+    "seed_failure_halts_before_studio": true,
+    "synthetic_initial_music": true,
+    "two_distinct_trash_ids_restored": true,
+    "unchanged_portable": true,
+    "update_seed_absent": true
+  },
+  "negative_controls": [
+    "personal-acceptance",
+    "personal-full-acceptance",
+    "accessibility-overclaim",
+    "ordinary-trust",
+    "wrong-actual-row-count",
+    "library-loaded-document",
+    "library-autoplay",
+    "library-not-open",
+    "update-seeded",
+    "studio-wrong-image",
+    "companion-did-not-exit",
+    "missing-source-binding",
+    "race-accepted",
+    "ordinary-created-install",
+    "missing-user-consent",
+    "lost-original-metadata-backup",
+    "cancel-wrote-library",
+    "implicit-trash-activation",
+    "same-native-id-for-two-trash-records",
+    "pending-queue-activated",
+    "reopen-lost-restored-state",
+    "duplicate-restore-added-records",
+    "missing-native-restore-confirmation",
+    "foreign-restore-window",
+    "companion-reports-old-trash",
+    "reopen-profile-changed"
+  ],
+  "ci_sources": 11,
+  "unchanged_legacy_sources": 1296,
+  "actual_native_coverage": {
+    "trials": 6,
+    "wizard_clean_exits": 7,
+    "profile_stages": 16,
+    "native_music_actions": 27,
+    "native_music_observations": 17,
+    "native_music_listings": 3,
+    "wizard_captures": 4,
+    "application_captures": 5
+  },
+  "native_raw": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-full-51841811531-1/proof/rust-full-native.json",
+    "bytes": 302130,
+    "sha256": "c6d9ab99827f67232ab090d67686cb189dc23901e0bcc6350812159975d2147f"
+  },
+  "visual_spot_checks": [
+    {
+      "image": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-full-51841811531-1/proof/new-plan.png",
+        "bytes": 33547,
+        "sha256": "01845c83e16e169875c8bf34ac23bea17ba6bf5c9b94f5bb5ad1637b3b62b9d9"
+      },
+      "observation": "Native Setup identifies internal CI-only key and actual B3 sequence 2 / retained Portable SHA; initial music requires confirmation."
+    },
+    {
+      "image": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-full-51841811531-1/proof/race-failed.png",
+        "bytes": 26229,
+        "sha256": "e2957e61b946e43d3330f20bf62666e1b1a139b8d165354fdaeb59b498788c70"
+      },
+      "observation": "Native Setup refuses changed library after plan and requires a new plan; launch remains unavailable."
+    }
+  ],
+  "application_recompiled": false,
+  "fixture_full_state": "UNCONFIGURED",
+  "full_tz_accepted": false
+}

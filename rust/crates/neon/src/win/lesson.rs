@@ -300,6 +300,12 @@ fn command(hwnd: Handle, app: &mut App, k: usize) {
     t.cancel_clear();
     if k == 0x703 && !app.state.busy() && app.pending.is_none() {
         t.history_status = None;
+        if t.normal_controls {
+            if let Err(error) = super::assist_settings::open(hwnd, app) {
+                app.hud_error = Some(error);
+            }
+            return;
+        }
         if !running(app) {
             prepare(hwnd, app, Setup::SwitchMode);
         }

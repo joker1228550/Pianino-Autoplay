@@ -1,0 +1,87 @@
+{
+  "schema": "pianino.manual-panel-admission.independent.v1",
+  "passed": true,
+  "proof_commit": "ab9ea64db88ef6635dbe70c27a670beea83fab40",
+  "proof_tree": "1652192d3b70be67eb562bca27aaa58002f0d258",
+  "proof_parent": "bcb148ea35be7266ec5198d7f195a4bdbeab9cf5",
+  "product_base": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+  "run_id": 51838077053,
+  "attempt": 1,
+  "job_id": 160262204687,
+  "prior_failures": [
+    {
+      "run_id": 51834602228,
+      "readback_sha256": "ad5fd2e85b079f2ef06ea40fb8426cddb0e521f2f38bff96f644fcb35f66fb00"
+    },
+    {
+      "run_id": 51835293839,
+      "readback_sha256": "8aa90bcfb8703c0e641e176f7a2737f311e9df136188225a5739ec08a4be78d2"
+    },
+    {
+      "run_id": 51836739259,
+      "readback_sha256": "718abfc3615c91df89209ff0fbf3c147c4378a38011fddb3d2eaaf3536601473"
+    },
+    {
+      "run_id": 51837588231,
+      "readback_sha256": "0ca2849ff7cf7e1058055c42776283f09bca067048dc9c50af42a821a1bac256"
+    }
+  ],
+  "artifact_id": 17869455428,
+  "archive_bytes": 10513579,
+  "archive_sha256": "0d69f450d598f954de600b7a93f4e7940cab3eeb67ba7b9bdc6879a17dfb7d8a",
+  "zip_crc_passed": true,
+  "zip_members": 30,
+  "source_git_blobs_verified": 33,
+  "exact_four_proof_paths": {
+    ".github/workflows/pianino-manual-admission.yml": "A",
+    "rust/baseline/tools/autonomous_manual_admission.py": "A",
+    "rust/crates/neon/src/win/game/acapella/manual_admission_tests.rs": "A",
+    "rust/crates/neon/src/win/game/acapella/manual_target_tests.rs": "M"
+  },
+  "production_runtime_changed": false,
+  "normal_panel_ci_false": true,
+  "normal_picker": true,
+  "native_consent_choices": [
+    7,
+    6,
+    6,
+    6
+  ],
+  "default_no": true,
+  "panel_stages": 16,
+  "joined_manual_jobs": 3,
+  "controller_edges": 22,
+  "received_tagged_edges": 22,
+  "unmarked_edges": 0,
+  "owned_activation_acknowledgements": 7,
+  "native_dialog_phase_boundaries": 16,
+  "observer_errors": 0,
+  "durable_record_clean": true,
+  "lease_exclusive_during_jobs": true,
+  "lease_ready_after_each_stop": true,
+  "capture": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/manual-admission-51838077053/artifact/owned-target/panel-partial-live-strip.bmp",
+    "sha256": "05e9ce295e6089490e9f5ce97d400d535c24ca8b07140c7aa8923636ce8e6539",
+    "width": 376,
+    "height": 159,
+    "distinct_rgb_colors": 71,
+    "actual_owned_hwnd_pixels": true,
+    "visual_inspection_pending": false,
+    "visual_inspection": {
+      "reviewed_actual_artifact": true,
+      "findings": "The actual 376x159 HWND capture shows readable manual-mode title, Pause/Stop labels, accepted first T and two remaining keys including Shift+T and U, without overlap. No renderer reconstruction was used.",
+      "physical_visibility_in_real_game_verified": false
+    }
+  },
+  "executable_sha256": "b6b47f5486adef515c3ba3803134e5ddd1696619d2e62c6b29f8b4980b5140e4",
+  "result_sha256": "cdab3a6758d731332fe4cd8470a4e2d12815922b2127dc3b66edac84650350ab",
+  "drawn_arm_button_mouse_click": false,
+  "physical_keyboard_acceptance": false,
+  "real_game_acceptance": false,
+  "physical_audio_acceptance": false,
+  "full_acceptance": false,
+  "strict_t34_accepted": false,
+  "strict_t43_accepted": false,
+  "elapsed_seconds": 2.2339999999999804,
+  "native_exit_code": 0
+}

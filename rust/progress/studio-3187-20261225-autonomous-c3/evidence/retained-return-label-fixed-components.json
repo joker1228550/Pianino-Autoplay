@@ -1,0 +1,38 @@
+{
+  "schema": "pianino.owner-return.prepared-label-fix-components.v1",
+  "source_parent": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+  "reader_sha256": "d262ecedf1e75472c74080671ecaf94e5ae14b9720209d9955ab256aa77b8630",
+  "original_raw_sha256": "add75cda8c92f011ad3862e8c27ff75122e845840b4db48d640d13f33b06b449",
+  "original_raw_unchanged": true,
+  "original_record_passed": false,
+  "panel_component_cases": [
+    {
+      "case": "unchanged-captured-explicit-Restart",
+      "accepted": true
+    },
+    {
+      "case": "prepared-owner-old-implicit-close",
+      "accepted": false,
+      "error": "actual prepared page explanation 1014 differs"
+    },
+    {
+      "case": "prepared-owner-empty-explanation",
+      "accepted": false,
+      "error": "actual prepared page explanation 1014 differs"
+    },
+    {
+      "case": "prepared-owner-no-offer-explanation",
+      "accepted": false,
+      "error": "actual prepared page explanation 1014 differs"
+    }
+  ],
+  "negative_mutators_executed_from_candidate_AST": true,
+  "self_test_existing_negative_controls": 145,
+  "new_actual_negative_control_count": 3,
+  "whole_original_report_refusal": "prepared-return scope passed differs",
+  "whole_original_report_accepted": false,
+  "original_native_run_success_claimed": false,
+  "native_successor_required": true,
+  "native_executed": false,
+  "product_modified": false
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.autonomous-c3.B-B2-source-equivalence.v1",
+  "original_B": {
+    "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd"
+  },
+  "corrected_B2": {
+    "commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+    "tree": "a6799778fc2101033c8de1dc7176e646a9d6e51d",
+    "parent": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+  },
+  "changed_paths": [
+    {
+      "path": "rust/baseline/tools/check_window.ps1",
+      "change": "M",
+      "new_blob": "845d10ccfb0defdad55535af7f3cc605113f7886",
+      "new_sha256": "8dc657ace2ae8239a2506fafc58eb9d861f5472a17c8ee70756f43649df75efa"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/README.md",
+      "change": "M",
+      "new_blob": "f743e3b4ec22ca72ab11f73e5c564f58ef71ab56",
+      "new_sha256": "12bc96af14c68f629ecf79683e9eb1ca1d31ca9c0ae0d76fa5b7540135754038"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/m0-d9d1dfc5-failure.json",
+      "change": "A",
+      "new_blob": "efd9df84e995aeea72d0d1b81cee1b53c909c2f0",
+      "new_sha256": "a15d92d0e0baec67dd449500082f95a2498f623d3c09d616442b4b7c3e4a58c1"
+    }
+  ],
+  "all_other_tracked_files_unchanged": true,
+  "rust_crates_files": 856,
+  "rust_crates_git_tree": "d9bad45bc6d5de0e5fe9bdb69a591839d351c6e0",
+  "rust_crates_manifest_sha256": "2f8537897141b708a2328202511a1900f2bfdb9b572348c44b47edae772c552c",
+  "runtime_source_modified": false,
+  "binary_identity_claimed": false,
+  "scope": "Only two stale selected=active M0 assertions and their labels plus docs/evidence changed; exact B native/models/migration/Rust runs remain bound to d9, not relabelled B2."
+}

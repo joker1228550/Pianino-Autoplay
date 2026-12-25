@@ -1,0 +1,166 @@
+{
+  "schema": "pianino.autonomous-c3.native-options-readback.v1",
+  "run_id": 51828267713,
+  "job_id": 160230861218,
+  "artifact_id": 17864594022,
+  "artifact_bytes": 20741583,
+  "artifact_sha256": "5cbb19cfce28707f5d6c449af94b5c8a1c646540a40ac0a9372c8583c494c67a",
+  "archive_crc_verified": true,
+  "source_files_verified": 6,
+  "native_executables_verified": 2,
+  "raw_native_tests_revalidated": 9,
+  "original_before_only_failure_preserved": true,
+  "native_result": {
+    "schema": "pianino.recognition-options-lifetime.v1",
+    "passed": true,
+    "phase": "before-and-after",
+    "before_proven": true,
+    "candidate_passed": true,
+    "candidate_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+    "baseline_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "arms": [
+      {
+        "name": "before",
+        "source_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+        "executable_sha256": "59b7747e39cc360063e0e6702bba8a6e69b3824401fd20f79abf2d1a3dd8ce2c",
+        "tests": [
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_escape_uses_dialog_translation_without_borrow_abort",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.5310000000000059,
+            "stdout_sha256": "c4105d983507e430971a945332126ccf1d88aebb5d9e18614c41b702f229c200",
+            "stderr_sha256": "4aa444b4e5f4554cf1615054fa853d143f7d78bc11eaf8291cc8c1216cdd91fc",
+            "passed": true,
+            "expected_baseline_failure": true,
+            "expected_failure_kind": "keyboard"
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_enter_returns_validation_and_cancel_button_remains_usable",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.06200000000001182,
+            "stdout_sha256": "8dd047056dcef41d8ccd8041b038005bf307e6005a7df6e3e5b8fa9a4102fb6d",
+            "stderr_sha256": "b9180de763667d6a6af86a1fc1971f69fc104f0cbce44d24ca29ddc8a9bf1134",
+            "passed": true,
+            "expected_baseline_failure": true,
+            "expected_failure_kind": "keyboard"
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.07900000000000773,
+            "stdout_sha256": "a73ffc74e1b8d9ff3fbbc811a38e3a24a958e66f1c2f0a0453c3f520d66683ac",
+            "stderr_sha256": "f3226208d0ee2336fba9aea5a1657b1ac7aabe3b489135f97e3d660b000cca50",
+            "passed": true,
+            "expected_baseline_failure": true,
+            "expected_failure_kind": "close"
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_dpi_during_paint_preserves_font_until_outer_dispatch",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.06200000000001182,
+            "stdout_sha256": "70b30b7128623918c38d5523bb2e0c926c6bcea4a374e13c7e5b49a1ea7b665b",
+            "stderr_sha256": "7d8ff74a87ead6cf1b1ecf6545a1055613550506334f33cc860235c4cded0da2",
+            "passed": true,
+            "expected_baseline_failure": true,
+            "expected_failure_kind": "dpi"
+          }
+        ]
+      },
+      {
+        "name": "after",
+        "source_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+        "executable_sha256": "06d989a9dcfc59fe2ff767b216254b42dc84c1ddae61d1a1a86676c10629a5e8",
+        "tests": [
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_escape_uses_dialog_translation_without_borrow_abort",
+            "exit_code": 0,
+            "elapsed_seconds": 0.18700000000001182,
+            "stdout_sha256": "205fc33176a1aa3e300926a5d74c958c0e1dda1a2f463ed10f09ec0f92de7e42",
+            "stderr_sha256": "417e11286ca0860086b4a2a914d917bb80a12de35f2a47573325bceb352c4ad6",
+            "passed": true,
+            "expected_baseline_failure": false,
+            "expected_failure_kind": null
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_enter_returns_validation_and_cancel_button_remains_usable",
+            "exit_code": 0,
+            "elapsed_seconds": 0.06299999999998818,
+            "stdout_sha256": "4acd6eb8824da750ed3448dccaa6c45e30d5de4cb87c4666184a19eecfc466d2",
+            "stderr_sha256": "8d14693f0c74e3628190f5bdbae0040264288d24ad99ef0c557b2a34f4ed304e",
+            "passed": true,
+            "expected_baseline_failure": false,
+            "expected_failure_kind": null
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends",
+            "exit_code": 0,
+            "elapsed_seconds": 0.1560000000000059,
+            "stdout_sha256": "e1cfcb0cd9826a4418d2b56531ca55931ed0a490cfd39a6a705e689c08557430",
+            "stderr_sha256": "4c7e0398c493afa55270bf72ff5771a1acb8ed2576bcd5345112ea21aa28e4bf",
+            "passed": true,
+            "expected_baseline_failure": false,
+            "expected_failure_kind": null
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_dpi_during_paint_preserves_font_until_outer_dispatch",
+            "exit_code": 0,
+            "elapsed_seconds": 0.03100000000000591,
+            "stdout_sha256": "50a49c6de5d88ffec35e28347e2a15838679497890af5ae10e5dc6f38332753e",
+            "stderr_sha256": "e35433e9ed524c8c45bd9226532e277a7990c1c4590e5cb36ccda10e98e40dc4",
+            "passed": true,
+            "expected_baseline_failure": false,
+            "expected_failure_kind": null
+          },
+          {
+            "name": "win::recognition::options::native_tests::native_apply_and_keyboard_preserve_cancelled_and_captured_settings",
+            "exit_code": 0,
+            "elapsed_seconds": 0.11000000000001364,
+            "stdout_sha256": "fb3e52e4b1a919fdcc2e1931f78edfbbb709ad872cb6da1307036524e06f77f6",
+            "stderr_sha256": "2b862f39a39b06cc67602769db70106a56a02d348e33b1de125e949f885849a8",
+            "passed": true,
+            "expected_baseline_failure": false,
+            "expected_failure_kind": null,
+            "queued_dpi_observed": true,
+            "settings_readback": [
+              {
+                "future_threads": 2,
+                "captured_threads": 1
+              },
+              {
+                "future_threads": 2,
+                "captured_threads": 1
+              },
+              {
+                "future_threads": 2,
+                "captured_threads": 1
+              },
+              {
+                "future_threads": 5,
+                "captured_threads": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+    "source_sha256": {
+      "rust/crates/neon/src/win/recognition/options.rs": "02d1b0ba5cd133e57e542b7c7cf5b4482edf2a927604d2416d1393ddb8c31bf6",
+      "rust/crates/neon/src/win/recognition/options/lifetime_tests.rs": "cc0de2d9cc2ff033f14337b6def46113320f3c86df6311f9ad0771c9f02204a2",
+      "rust/crates/neon/src/win/recognition/options/native_tests.rs": "06db3058c1a03d7073405a187b011686102791f09094dd3534dc575d2999c466",
+      "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4",
+      "rust/crates/neon/src/win/recognition.rs": "a80e4a2aa8530af2c4cbe06f1a453e5dd5d09a53ea5883b9ab27a38f838e3fe7",
+      "rust/rust-toolchain.toml": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    "baseline_adapter": {
+      "commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+      "test_sha256": "cc0de2d9cc2ff033f14337b6def46113320f3c86df6311f9ad0771c9f02204a2",
+      "original_panel_sha256": "c983e3e261d19aad2010ce5f71fc36daddc8a23d9c9943b5aa935ba8f0c4899d",
+      "test_adapter_panel_sha256": "b72d5d74d7762fd495e964959a6f34254370b5789c03a5322f52a0d3e6da527d",
+      "adaptation": "identical test module plus cfg(test) module declaration only"
+    }
+  },
+  "full_tz_accepted": false
+}

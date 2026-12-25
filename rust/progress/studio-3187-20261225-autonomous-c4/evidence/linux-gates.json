@@ -1,0 +1,63 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "code": 0,
+    "elapsed_s": 3.502
+  },
+  {
+    "name": "linux-debug",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--frozen"
+    ],
+    "code": 0,
+    "elapsed_s": 85.756
+  },
+  {
+    "name": "linux-release",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--release",
+      "--frozen"
+    ],
+    "code": 0,
+    "elapsed_s": 77.652
+  },
+  {
+    "name": "linux-release-build",
+    "command": [
+      "cargo",
+      "build",
+      "--workspace",
+      "--release",
+      "--frozen"
+    ],
+    "code": 0,
+    "elapsed_s": 0.029
+  },
+  {
+    "name": "linux-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--frozen",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "code": 0,
+    "elapsed_s": 18.23
+  }
+]

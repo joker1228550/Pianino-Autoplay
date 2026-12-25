@@ -1,0 +1,11 @@
+{
+  "scope": "derived-local-audit-helper-only",
+  "producer_failed": false,
+  "slot_created": false,
+  "command_phase": "bind",
+  "exception": "ValueError: one original M0 step was not executed successfully",
+  "boundary": "read_m0_artifact.py producer() initial all1..52-success assumption",
+  "cause": "API step33 is skipped by the exact branch-only workflow condition; actual main31/32 succeed",
+  "original_producer_unchanged": true,
+  "original_strict_readers_unchanged": true
+}

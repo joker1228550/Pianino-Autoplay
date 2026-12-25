@@ -52,6 +52,9 @@ class Proof(NativeProof):
         for attempt in range(3):
             response = self.call(step, "snapshot", allow_error=True)
             if response.get("ok") is True:
+                if getattr(self, "assist_native", False):
+                    from assist_owner_receipt import native_tree
+                    return native_tree(response["result"], self.process.pid)
                 return tree(response["result"], self.process.pid)
             require(response.get("error") == "System.Windows.Automation.ElementNotAvailableException"
                     and response.get("hresult") == -2147220991,
@@ -97,6 +100,31 @@ class Proof(NativeProof):
     def idle(self, step):
         require(self.metric(0) == self.metric(43) == 0 and self.sound(141) in (-1, 0),
                 "navigation started playback or game input: " + step)
+
+    def assist_choices(self, step, refusal=None):
+        # The ordinary Assist action now prepares a native, owner-modal choice.
+        # Keep the old source refusals and test the actual disabled Start, then
+        # accept a valid plan with the same visible native button as the user.
+        from assist_owner_window import AssistPanel
+        from assist_owner_receipt import PANEL_CLASS
+        self.wait(lambda: len(self.ui.find(self.process, PANEL_CLASS)) == 1, step, 20)
+        hwnd = self.ui.find(self.process, PANEL_CLASS)[0]
+        panel = AssistPanel(self.process, hwnd, self.hwnd)
+        panel.geometry()
+        self.call(step + " bind native choices", "bind-native-settings", pid=self.process.pid, hwnd=int(hwnd))
+        self.assist_native = True
+        rows = self.until(step + " choices", lambda n: "1006" in n and "1007" in n and "1005" in n)
+        require(rows["1006"]["enabled"] == (refusal is None)
+                and (refusal is None or refusal in rows["1005"]["name"]), "Assist plan refusal differs")
+        self.idle(step + " preparation")
+        self.evidence["observations"].append(dict(step=step, native_panel=int(hwnd),
+            owner=int(self.hwnd), preview=rows["1004"]["name"], status=rows["1005"]["name"],
+            start_enabled=rows["1006"]["enabled"], command=len(self.evidence["commands"])))
+        self.evidence["captures"].append(panel.capture(self.output / (step + "-native.png")))
+        self.invoke("1006" if refusal is None else "1007", step + " accept" if refusal is None else step + " cancel")
+        self.wait(lambda: not self.ui.find(self.process, PANEL_CLASS), step + " closed", 20)
+        self.call(step + " rebind Studio", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.assist_native = False
 
     def run(self):
         work = self.output.parent / "owner-fixture"
@@ -160,9 +188,9 @@ class Proof(NativeProof):
             self.invoke("library.song.42", "open prior split-refusal song")
             self.until("playable studio", lambda rows: "studio.assist" in rows and self.metric(286) == 42)
             self.invoke("studio.assist", "unpartitioned source refusal")
+            self.assist_choices("assist-split-refusal", "партии игрока и сопровождения")
             self.until("unpartitioned source kept", lambda rows: self.metric(981) == 0
-                       and self.metric(286) == 42
-                       and "обе партии" in rows.get("screen.status", {}).get("name", ""))
+                       and self.metric(286) == 42 and "studio.assist" in rows)
             require(unpartitioned_song.read_bytes() == unpartitioned, "split refusal rewrote MIDI")
             self.idle("unpartitioned source")
             self.capture("assist-split-refusal-880.png")
@@ -171,9 +199,16 @@ class Proof(NativeProof):
             self.invoke("library.song.43", "open separately validated chord song")
             self.until("chord studio", lambda rows: "studio.assist" in rows and self.metric(286) == 43)
             self.invoke("studio.assist", "enter local Assist from visible button")
+            self.assist_choices("assist-valid-plan")
+            self.until("accepted Assist starts", lambda rows: self.metric(981) == 1
+                       and self.ui.text(self.hwnd).split(" | ")[-1].strip() == "Playing"
+                       and "studio.stop" in rows)
+            self.invoke("studio.stop", "stop selected local Assist")
+            self.until("selected Assist stopped", lambda rows:
+                       self.ui.text(self.hwnd).split(" | ")[-1].strip() == "Stopped"
+                       and self.metric(29) == 1 and self.metric(9) == 2)
             rows = self.until("assist", lambda rows: self.metric(981) == 1 and "studio.assist" in rows)
             require(rows["studio.assist"]["name"] == "Выйти из Assist", "local Assist exit missing")
-            self.idle("assist")
             self.capture("local-assist-880.png")
             self.invoke("studio.assist", "exit local Assist")
             self.until("return studio", lambda rows: self.metric(981) == 0 and "studio.performance" in rows)

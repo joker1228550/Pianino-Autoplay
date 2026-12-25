@@ -1,0 +1,227 @@
+{
+  "schema": "pianino.autonomous-c3.m0-independent-readback.v1",
+  "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "passed": true,
+  "scope": "internal-software-tests-only",
+  "producer": {
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "native_job_id": 160254135036,
+    "artifact_id": 17869646791,
+    "artifact_name": "windows-piano-proof-51835570954-1",
+    "artifact_bytes": 85256197,
+    "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936"
+  },
+  "producer_conclusion": "success",
+  "native_step_results": {
+    "numbered_steps_1_through_52": 52,
+    "successful": 51,
+    "branch_conditioned_skipped": [
+      {
+        "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 33,
+        "started_at": "2026-12-25T19:46:02Z",
+        "completed_at": "2026-12-25T19:46:02Z"
+      }
+    ],
+    "full_repeated_modal_lifecycle_claim": false
+  },
+  "skipped_jobs": [
+    {
+      "id": 160266375763,
+      "name": "current-pin",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376238,
+      "name": "current-unsigned-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376308,
+      "name": "current-lessons",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376922,
+      "name": "current-soak",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266377175,
+      "name": "current-native-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266377193,
+      "name": "current-soak-readback",
+      "conclusion": "skipped"
+    }
+  ],
+  "artifact": {
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "artifact_id": 17869646791,
+    "artifact_name": "windows-piano-proof-51835570954-1",
+    "artifact_bytes": 85256197,
+    "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+    "archive": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1.zip",
+    "extracted_root": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1",
+    "members": 2327,
+    "files": 2327,
+    "uncompressed_bytes": 162900722,
+    "safe_paths": true,
+    "crc_verified": true,
+    "download_count": 1
+  },
+  "original_api": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/producer-api-original.json",
+    "bytes": 41948,
+    "sha256": "991ad212b6798da66c0fbcef892121f4d442f8cd33557c9653447ad51647f2d9"
+  },
+  "decoded_job_log": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/job.log",
+    "bytes": 725350,
+    "sha256": "b09b69b5e06297b86d5ca7d605b4067d4fa30f63277540dd7ccb507ff52cf3a7"
+  },
+  "source_binding": {
+    "files": 857,
+    "receipt": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/source-git-binding.json",
+      "bytes": 207170,
+      "sha256": "0046ec4cbafe3b12c7071b5c53fe8a2cc9138c776bed6a33148cd8f3df8da53a"
+    }
+  },
+  "portable": {
+    "bytes": 30352210,
+    "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "extracted_files": 15,
+    "font_assets": 7,
+    "native_processes": 2,
+    "clean_exits": 2,
+    "frames": 3,
+    "commands": 22,
+    "dpi": 96,
+    "text_scale": 125,
+    "negative_controls": 9,
+    "original_reader_unchanged": true,
+    "readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/portable-readback.json",
+      "bytes": 21394,
+      "sha256": "00f5be3001f6579df5b0b709dbc98b4afadc663fbbb2080a672996af58489dd2"
+    }
+  },
+  "stock": {
+    "checked_zip": 128,
+    "checked_folder": 128,
+    "checked_native": 128,
+    "overwrite_refused": true,
+    "tamper_refused": true,
+    "actual_uia_commands": 33,
+    "actual_uia_observations": 22,
+    "readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/stock-readback.json",
+      "bytes": 1855,
+      "sha256": "a7eaa3a8fb10a2389e1fd5fddb1781905da6db88450d9270fb64d383b677ea7d"
+    }
+  },
+  "recognition": {
+    "readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/recognition-options-readback.json",
+      "bytes": 14100,
+      "sha256": "069fd8e57845dae01f65ecda4a2ead2a4d64d990f20ee2a7e96ddc17761738c9"
+    },
+    "source_files": 27,
+    "original_strict_reader_unchanged": true,
+    "original_strict_reader_terminal_marker_present": true,
+    "original_terminal_readback_equal": true,
+    "negative_controls": 35,
+    "actual_inputs": {
+      "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+      "worker_sha256": "002f0104eb6d9f66f62c0c7e7e6808d44e2919a791941448ed2384c5d37ab56b",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    "observation_reads": 29,
+    "accepted": 12,
+    "rejected": 17,
+    "rejection_stage": "worker_cancelled",
+    "rejection_reason": "before-not-settled",
+    "rejections_after_child_exit": true,
+    "ready_opened_accepted_first_complete_read": true,
+    "actual_between_read_rejection_observed": false,
+    "between_read_regression_scope": "the seven committed AST scheduling tests; native this-run ready actions did not need such a retry",
+    "captured_selected_index_independently_reconstructed": false
+  },
+  "visual": {
+    "captured_frames": 572,
+    "required_frames": 106,
+    "groups": 19,
+    "fresh_inventory_equals_original": true,
+    "original_window_native_captures": 304,
+    "original_window_clean_exit_records": 161,
+    "p09_manual_check_count": 16,
+    "required_queue_observations_replayed": true,
+    "sampled_original_frames": 5,
+    "sample_readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/visual-samples-readback.json",
+      "bytes": 2838,
+      "sha256": "60fb96141b0206aaeffd543334124210881fdaae97bec2c6c136f2cfd57d56f9"
+    },
+    "inventory_readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/visual-inventory-readback.json",
+      "bytes": 127021,
+      "sha256": "81fa03e76c4d4c81c0022346b6e7e77ea461e23be596c761714b82a48f5b0d44"
+    },
+    "window_route_readback": {
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/window-route-readback.json",
+      "bytes": 4581,
+      "sha256": "cfc932c94a11b21ffbbff222eb90545d58f6ac3e031ddf06806738c8099d38ce"
+    }
+  },
+  "retained_slot": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-31200a25-slot.json",
+    "bytes": 837,
+    "sha256": "9d2a5ed713d8d2cdcfe5622c4f20496f2a913edd983792d2c7d1f935f8463f26"
+  },
+  "retained_binding": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-31200a25-binding.json",
+    "bytes": 54517,
+    "sha256": "a7ec4bdaf796ae6f37bb1ee7dd365624d83475aa9e3430f039e17e1d79d3e74c"
+  },
+  "fixture_pins": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-31200a25-fixtures.json",
+    "bytes": 1783,
+    "sha256": "eb1d9c8856b4271dd0dfcda646afe27a4b619f41c2c6d4f2f66f4adef56b1728"
+  },
+  "derived_helper_original_refusal": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/audit-helper-first-read-refusal.json",
+    "bytes": 484,
+    "sha256": "1cd271d2fb714fe09b3c427b2bc82d9da6d7e5054ef198bccf6e344691567d55"
+  },
+  "derived_helper_recipe": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-recognition/read_m0_artifact.py",
+    "bytes": 26845,
+    "sha256": "b6efb917ac48f07367c79f121f3a60e358d9b8ff7bcd702ee162f9023a9913ca"
+  },
+  "original_B_failure_preserved": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B-failed/independent-readback.json",
+    "bytes": 14728,
+    "sha256": "a15d92d0e0baec67dd449500082f95a2498f623d3c09d616442b4b7c3e4a58c1"
+  },
+  "original_B2_failure_preserved": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/independent-readback.json",
+    "bytes": 10078,
+    "sha256": "b69dcaf72fa0aa2b7d508cf18c862b7f4f91c2188edc32d151eadc05e3ac28ea"
+  },
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "real_game_acceptance": false,
+  "production_acceptance": false
+}

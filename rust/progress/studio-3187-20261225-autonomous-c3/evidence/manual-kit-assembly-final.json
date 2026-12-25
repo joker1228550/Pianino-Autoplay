@@ -1,0 +1,31 @@
+{
+  "schema": "pianino.manual-test-kit.assembly.v1",
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "archive": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+  "bytes": 30386151,
+  "sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560",
+  "app_files": 15,
+  "app_bytes_unchanged": true,
+  "crc_verified": true,
+  "all_kit_bytes_read_back": true,
+  "empty_profile_folders_retained": true,
+  "source": {
+    "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+    "bytes": 96178689,
+    "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+    "git_commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+  },
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  }
+}

@@ -1,0 +1,1132 @@
+{
+  "scope": "read-only bounded audit; no new capture and no production modification",
+  "run": 51794483950,
+  "proof_commit": "19428145366f3328a3029a7ef66d490b20c7692c",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "archive": {
+    "path": "/workspace/scratch/a2933db35be2/t34-owner-readback-51794483950.zip",
+    "bytes": 154723,
+    "sha256": "cbc0809df7b00665990d41c14d29c122e31eaee9010fbb42596f6c26febb32ce"
+  },
+  "readback_sha256": "25c37123d0250608a7f290aea2fab3fe07d083a2805925dead14d31f18db6be4",
+  "observation_readback_sha256": "51e0e856d8aa56bc9b7d28a463b4b483b8f12937c00b89f41786b1f2b8637941",
+  "resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 52371456,
+      "working_set_bytes": 71581696,
+      "handles": 266,
+      "gdi": 47,
+      "user_objects": 14
+    },
+    "final": {
+      "private_bytes": 52744192,
+      "working_set_bytes": 72044544,
+      "handles": 273,
+      "gdi": 47,
+      "user_objects": 15
+    },
+    "private_growth": 0.007117159393086188,
+    "private_growth_within_10_percent": true,
+    "handle_medians_not_increased": false,
+    "measured_process_cpu_seconds": 3.8125
+  },
+  "resource_comparison": "median cycles 4..6 versus 48..50 after three warmups; not after_final_exit",
+  "symbols": {
+    "lookup_status": "complete",
+    "requested_images": 9,
+    "requested_pcs": 49,
+    "actual_event_pc_references": 208,
+    "native_image_loads": 9,
+    "actual_pc_lookup_results": 49,
+    "matching_pdb_modules": 9,
+    "matching_pdb_symbols": 49,
+    "unavailable_pcs": 0,
+    "function_extents_proven": 34,
+    "private_pdb_images_unavailable": 0,
+    "private_pdb_pcs_unavailable": 0,
+    "native_negative_identity_probes": 0,
+    "native_identity_enforcement_proven": false,
+    "full_mapped_image_byte_match": false,
+    "mapped_backing_file_id_proven": false,
+    "allocation_time_module_generation_proven": false,
+    "ownership_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false,
+    "diagnostic_only": true
+  },
+  "owner_thread": {
+    "evidence": {
+      "bytes": 15912,
+      "sha256": "c22fb05915df4f865b214db64f46870b701c47e57b2b3472bbe8f33f3436af25"
+    },
+    "native": {
+      "status": "verified-owner-thread",
+      "owner_pid": 3460,
+      "owner_hwnd": 393296,
+      "owner_tid": 1408,
+      "process_creation_filetime": 134426800040273479,
+      "thread_creation_filetime": 134426800040273499,
+      "samples": 12,
+      "held_thread_handle_closed": true,
+      "owner_live_before_htrace_and_through_detach": true,
+      "additional_target_messages": 0,
+      "additional_uia_calls": 0,
+      "apartment_observed": false,
+      "cache_policy_proven": false,
+      "event_ownership_proven": false,
+      "root_cause_proven": false,
+      "full_T34_accepted": false
+    },
+    "owner_thread_id": 1408,
+    "references": 208,
+    "owner_thread_references": 28,
+    "other_thread_references": 180,
+    "owner_thread_generation_held_across_capture": true,
+    "other_thread_generations_proven": false,
+    "apartment_measured": false,
+    "event_ownership_proven": false,
+    "cache_policy_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false
+  },
+  "phase_groups": [
+    {
+      "phase": "settled_50",
+      "observed_event_slots": 4,
+      "events": [
+        {
+          "handle_slot": 1076,
+          "handle_hex": "0x434",
+          "allocation_tid": 5704,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "win32u.dll",
+              "rva": 4644,
+              "symbol": "NtUserPostMessage",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "USER32.dll",
+              "rva": 156276,
+              "symbol": "PostMessageW",
+              "displacement": 84,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 663554,
+              "symbol": "CComApartment::ClassicSTAPostMessage",
+              "displacement": 190,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 662890,
+              "symbol": "OXIDEntry::PostCall",
+              "displacement": 362,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1132,
+          "handle_hex": "0x46c",
+          "allocation_tid": 5704,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 270457,
+              "symbol": "??0EVENT@@QEAA@PEAJH@Z",
+              "displacement": 45,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 269970,
+              "symbol": "THREAD::THREAD",
+              "displacement": 42,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 503948,
+              "symbol": "NdrServerInitialize",
+              "displacement": 154236,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 803647,
+              "symbol": "NdrExtStubInitialize",
+              "displacement": 31,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 891335,
+              "symbol": "?Ndr64StubWorker@@YAJPEAX0PEAU_RPC_MESSAGE@@PEAU_MIDL_SERVER_INFO_@@PEBQ6AJXZPEAU_MIDL_SYNTAX_INFO@@PEAK@Z",
+              "displacement": 1175,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 60050,
+              "symbol": "NdrStubCall3",
+              "displacement": 210,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 788437,
+              "symbol": "CStdStubBuffer_Invoke",
+              "displacement": 101,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 704173,
+              "symbol": "ObjectMethodExceptionHandlingAction<<lambda_c9f3956a20c9da92a64affc24fdd69ec> >",
+              "displacement": 77,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 703550,
+              "symbol": "DefaultStubInvoke",
+              "displacement": 622,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 809158,
+              "symbol": "SyncServerCall::StubInvoke",
+              "displacement": 38,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 441325,
+              "symbol": "ServerCall::ContextInvoke",
+              "displacement": 1181,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 781489,
+              "symbol": "DefaultInvokeInApartment",
+              "displacement": 193,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1064,
+          "handle_hex": "0x428",
+          "allocation_tid": 1408,
+          "owner_gui_thread": true,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 675949,
+              "symbol": "CacheCreateThread",
+              "displacement": 197,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 663166,
+              "symbol": "OXIDEntry::PostCall",
+              "displacement": 638,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 655139,
+              "symbol": "CSyncClientCall::TransmitCall",
+              "displacement": 175,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 654881,
+              "symbol": "ClassicSTAThreadDispatchCrossApartmentCall",
+              "displacement": 81,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 629820,
+              "symbol": "CSyncClientCall::SendReceive2",
+              "displacement": 1980,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 664274,
+              "symbol": "ClassicSTAThreadSendReceive",
+              "displacement": 162,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 564661,
+              "symbol": "CSyncClientCall::SendReceive",
+              "displacement": 405,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 660168,
+              "symbol": "CClientChannel::SendReceive",
+              "displacement": 152,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 788728,
+              "symbol": "NdrExtpProxySendReceive",
+              "displacement": 88,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 896141,
+              "symbol": "NdrpClientCall3",
+              "displacement": 1021,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 781996,
+              "symbol": "ObjectStublessClient",
+              "displacement": 332,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 1323442,
+              "symbol": "ObjectStubless",
+              "displacement": 66,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1036,
+          "handle_hex": "0x40c",
+          "allocation_tid": 3024,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195186,
+              "symbol": "CEventCache::Get",
+              "displacement": 126,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195020,
+              "symbol": "CachedEvent::GetOne",
+              "displacement": 32,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 353064,
+              "symbol": "CClientChannel::InitCallObject",
+              "displacement": 1912,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 752848,
+              "symbol": "CClientChannel::NegotiateSyntax",
+              "displacement": 48,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 412691,
+              "symbol": "NdrExtNegotiateTransferSyntax",
+              "displacement": 275,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 895625,
+              "symbol": "NdrpClientCall3",
+              "displacement": 505,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 889408,
+              "symbol": "NdrClientCall3",
+              "displacement": 240,
+              "extent_proven": true
+            },
+            {
+              "module": "OneCoreCommonProxyStub.dll",
+              "rva": 18626,
+              "symbol": "IServiceProvider_QueryService_Proxy",
+              "displacement": 50,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 185167,
+              "symbol": "?CallTarget@ComInvoker@@UEAAJP6AJPEAX@Z0@Z",
+              "displacement": 1151,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 520092,
+              "symbol": "?InvokePatternMethodOnCorrectContext@@YAXPEAUIWeakReference@@PEAU?$BasicArrayPair@H@@PEAUITargetContextInvoker@@PEAVIServerConnection@@W4Protocol_MethodId@@AEBVPatternMethodRequestMsg@UIAutomationCoreProto@@AEAVPatternMethodResponseMsg@7@PEAVReleaseCollection@@@Z",
+              "displacement": 192,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 523808,
+              "symbol": "`anonymous namespace'::ProcessIncomingRequestNoThrow",
+              "displacement": 968,
+              "extent_proven": true
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 522624,
+              "symbol": "?ProcessIncomingRequest@@YAJAEBVUiaCoreRequestMsg@UIAutomationCoreProto@@AEAVUiaCoreResponseMsg@2@PEAVIServerConnection@@IW4Protocol_MethodId@@PEAVReleaseCollection@@@Z",
+              "displacement": 48,
+              "extent_proven": false
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "after_final_exit",
+      "observed_event_slots": 7,
+      "events": [
+        {
+          "handle_slot": 1120,
+          "handle_hex": "0x460",
+          "allocation_tid": 236,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "win32u.dll",
+              "rva": 4644,
+              "symbol": "NtUserPostMessage",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "USER32.dll",
+              "rva": 156276,
+              "symbol": "PostMessageW",
+              "displacement": 84,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 663554,
+              "symbol": "CComApartment::ClassicSTAPostMessage",
+              "displacement": 190,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 662890,
+              "symbol": "OXIDEntry::PostCall",
+              "displacement": 362,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 976,
+          "handle_hex": "0x3d0",
+          "allocation_tid": 236,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 270457,
+              "symbol": "??0EVENT@@QEAA@PEAJH@Z",
+              "displacement": 45,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 269970,
+              "symbol": "THREAD::THREAD",
+              "displacement": 42,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 898451,
+              "symbol": "NdrpClientCall3",
+              "displacement": 3331,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 889408,
+              "symbol": "NdrClientCall3",
+              "displacement": 240,
+              "extent_proven": true
+            },
+            {
+              "module": "OneCoreCommonProxyStub.dll",
+              "rva": 18626,
+              "symbol": "IServiceProvider_QueryService_Proxy",
+              "displacement": 50,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 185167,
+              "symbol": "?CallTarget@ComInvoker@@UEAAJP6AJPEAX@Z0@Z",
+              "displacement": 1151,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224714,
+              "symbol": "?DispatchReleases@ReleaseCollection@@QEAAXXZ",
+              "displacement": 74,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224399,
+              "symbol": "?ReleaseObjects@ChannelBasedServerConnection@@SAXAEAVObjectReferenceManager@@@Z",
+              "displacement": 71,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224190,
+              "symbol": "?ReleaseObjectsThreadCallback@ChannelBasedServerConnection@@SAKPEAX@Z",
+              "displacement": 14,
+              "extent_proven": false
+            },
+            {
+              "module": "ntdll.dll",
+              "rva": 21794,
+              "symbol": "RtlpTpWorkCallback",
+              "displacement": 498,
+              "extent_proven": false
+            },
+            {
+              "module": "ntdll.dll",
+              "rva": 47910,
+              "symbol": "TppWorkerThread",
+              "displacement": 1670,
+              "extent_proven": true
+            },
+            {
+              "module": "KERNEL32.DLL",
+              "rva": 85888,
+              "symbol": "BaseThreadInitThunk",
+              "displacement": 16,
+              "extent_proven": false
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 972,
+          "handle_hex": "0x3cc",
+          "allocation_tid": 236,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195186,
+              "symbol": "CEventCache::Get",
+              "displacement": 126,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195020,
+              "symbol": "CachedEvent::GetOne",
+              "displacement": 32,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 353064,
+              "symbol": "CClientChannel::InitCallObject",
+              "displacement": 1912,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 752848,
+              "symbol": "CClientChannel::NegotiateSyntax",
+              "displacement": 48,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 412691,
+              "symbol": "NdrExtNegotiateTransferSyntax",
+              "displacement": 275,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 895625,
+              "symbol": "NdrpClientCall3",
+              "displacement": 505,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 889408,
+              "symbol": "NdrClientCall3",
+              "displacement": 240,
+              "extent_proven": true
+            },
+            {
+              "module": "OneCoreCommonProxyStub.dll",
+              "rva": 18626,
+              "symbol": "IServiceProvider_QueryService_Proxy",
+              "displacement": 50,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 185167,
+              "symbol": "?CallTarget@ComInvoker@@UEAAJP6AJPEAX@Z0@Z",
+              "displacement": 1151,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224714,
+              "symbol": "?DispatchReleases@ReleaseCollection@@QEAAXXZ",
+              "displacement": 74,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224399,
+              "symbol": "?ReleaseObjects@ChannelBasedServerConnection@@SAXAEAVObjectReferenceManager@@@Z",
+              "displacement": 71,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 224190,
+              "symbol": "?ReleaseObjectsThreadCallback@ChannelBasedServerConnection@@SAKPEAX@Z",
+              "displacement": 14,
+              "extent_proven": false
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1076,
+          "handle_hex": "0x434",
+          "allocation_tid": 5704,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "win32u.dll",
+              "rva": 4644,
+              "symbol": "NtUserPostMessage",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "USER32.dll",
+              "rva": 156276,
+              "symbol": "PostMessageW",
+              "displacement": 84,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 663554,
+              "symbol": "CComApartment::ClassicSTAPostMessage",
+              "displacement": 190,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 662890,
+              "symbol": "OXIDEntry::PostCall",
+              "displacement": 362,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1132,
+          "handle_hex": "0x46c",
+          "allocation_tid": 5704,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 270457,
+              "symbol": "??0EVENT@@QEAA@PEAJH@Z",
+              "displacement": 45,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 269970,
+              "symbol": "THREAD::THREAD",
+              "displacement": 42,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 503948,
+              "symbol": "NdrServerInitialize",
+              "displacement": 154236,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 803647,
+              "symbol": "NdrExtStubInitialize",
+              "displacement": 31,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 891335,
+              "symbol": "?Ndr64StubWorker@@YAJPEAX0PEAU_RPC_MESSAGE@@PEAU_MIDL_SERVER_INFO_@@PEBQ6AJXZPEAU_MIDL_SYNTAX_INFO@@PEAK@Z",
+              "displacement": 1175,
+              "extent_proven": false
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 60050,
+              "symbol": "NdrStubCall3",
+              "displacement": 210,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 788437,
+              "symbol": "CStdStubBuffer_Invoke",
+              "displacement": 101,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 704173,
+              "symbol": "ObjectMethodExceptionHandlingAction<<lambda_c9f3956a20c9da92a64affc24fdd69ec> >",
+              "displacement": 77,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 703550,
+              "symbol": "DefaultStubInvoke",
+              "displacement": 622,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 809158,
+              "symbol": "SyncServerCall::StubInvoke",
+              "displacement": 38,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 441325,
+              "symbol": "ServerCall::ContextInvoke",
+              "displacement": 1181,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 781489,
+              "symbol": "DefaultInvokeInApartment",
+              "displacement": 193,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1064,
+          "handle_hex": "0x428",
+          "allocation_tid": 1408,
+          "owner_gui_thread": true,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 675949,
+              "symbol": "CacheCreateThread",
+              "displacement": 197,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 663166,
+              "symbol": "OXIDEntry::PostCall",
+              "displacement": 638,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 655139,
+              "symbol": "CSyncClientCall::TransmitCall",
+              "displacement": 175,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 654881,
+              "symbol": "ClassicSTAThreadDispatchCrossApartmentCall",
+              "displacement": 81,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 629820,
+              "symbol": "CSyncClientCall::SendReceive2",
+              "displacement": 1980,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 664274,
+              "symbol": "ClassicSTAThreadSendReceive",
+              "displacement": 162,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 564661,
+              "symbol": "CSyncClientCall::SendReceive",
+              "displacement": 405,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 660168,
+              "symbol": "CClientChannel::SendReceive",
+              "displacement": 152,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 788728,
+              "symbol": "NdrExtpProxySendReceive",
+              "displacement": 88,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 896141,
+              "symbol": "NdrpClientCall3",
+              "displacement": 1021,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 781996,
+              "symbol": "ObjectStublessClient",
+              "displacement": 332,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 1323442,
+              "symbol": "ObjectStubless",
+              "displacement": 66,
+              "extent_proven": true
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1036,
+          "handle_hex": "0x40c",
+          "allocation_tid": 3024,
+          "owner_gui_thread": false,
+          "frames": [
+            {
+              "module": "ntdll.dll",
+              "rva": 658564,
+              "symbol": "NtCreateEvent",
+              "displacement": 20,
+              "extent_proven": false
+            },
+            {
+              "module": "KERNELBASE.dll",
+              "rva": 434642,
+              "symbol": "CreateEventW",
+              "displacement": 146,
+              "extent_proven": false
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195186,
+              "symbol": "CEventCache::Get",
+              "displacement": 126,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 195020,
+              "symbol": "CachedEvent::GetOne",
+              "displacement": 32,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 353064,
+              "symbol": "CClientChannel::InitCallObject",
+              "displacement": 1912,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 752848,
+              "symbol": "CClientChannel::NegotiateSyntax",
+              "displacement": 48,
+              "extent_proven": true
+            },
+            {
+              "module": "combase.dll",
+              "rva": 412691,
+              "symbol": "NdrExtNegotiateTransferSyntax",
+              "displacement": 275,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 895625,
+              "symbol": "NdrpClientCall3",
+              "displacement": 505,
+              "extent_proven": true
+            },
+            {
+              "module": "RPCRT4.dll",
+              "rva": 889408,
+              "symbol": "NdrClientCall3",
+              "displacement": 240,
+              "extent_proven": true
+            },
+            {
+              "module": "OneCoreCommonProxyStub.dll",
+              "rva": 18626,
+              "symbol": "IServiceProvider_QueryService_Proxy",
+              "displacement": 50,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 185167,
+              "symbol": "?CallTarget@ComInvoker@@UEAAJP6AJPEAX@Z0@Z",
+              "displacement": 1151,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 520092,
+              "symbol": "?InvokePatternMethodOnCorrectContext@@YAXPEAUIWeakReference@@PEAU?$BasicArrayPair@H@@PEAUITargetContextInvoker@@PEAVIServerConnection@@W4Protocol_MethodId@@AEBVPatternMethodRequestMsg@UIAutomationCoreProto@@AEAVPatternMethodResponseMsg@7@PEAVReleaseCollection@@@Z",
+              "displacement": 192,
+              "extent_proven": false
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 523808,
+              "symbol": "`anonymous namespace'::ProcessIncomingRequestNoThrow",
+              "displacement": 968,
+              "extent_proven": true
+            },
+            {
+              "module": "UIAutomationCore.DLL",
+              "rva": 522624,
+              "symbol": "?ProcessIncomingRequest@@YAJAEBVUiaCoreRequestMsg@UIAutomationCoreProto@@AEAVUiaCoreResponseMsg@2@PEAVIServerConnection@@IW4Protocol_MethodId@@PEAVReleaseCollection@@@Z",
+              "displacement": 48,
+              "extent_proven": false
+            }
+          ],
+          "allocation_slot_generation_proven": false,
+          "ownership_proven": false
+        }
+      ]
+    }
+  ],
+  "source_check": [
+    {
+      "path": "rust/crates/neon/src/diagnostics_resources.rs",
+      "d780_sha256": "627cff462b9564a512876568d09739fb5b4d2382223bdd15f58900fc0664a87d",
+      "current_same_as_d780": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility.rs",
+      "d780_sha256": "1da93e4a212df78fa935aa2c5d819cdd51dd7f602d385ac777f9765bea406cb6",
+      "current_same_as_d780": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "d780_sha256": "497892a39503a7881b4e3c535eb46727bb166bd07adc8cf251292a47fecf8a95",
+      "current_same_as_d780": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "d780_sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e",
+      "current_same_as_d780": true
+    }
+  ],
+  "findings": [
+    "Owner GUI 28 references are 14 frames repeated in two checkpoint observations, not 28 allocations.",
+    "All 49 resolved PCs lie in 9 system DLLs; no selected Pianino caller.34 function extents proven,15 not proven.",
+    "The owner-thread Event path is CacheCreateThread / OXIDEntry::PostCall / ClassicSTA cross-apartment send. Captured tail ends at 14 frames, without proof this is a complete unwind.",
+    "The three additional final-exit slots on TID 236 involve DispatchReleases/ReleaseObjects, but do not account for or equal the earlier +7 resource-median delta.",
+    "Provider registry and COM cleanup paths inspected are byte-identical to bound d780 sources; no direct product-owned unbalanced allocation established.",
+    "USER 14->15 remains an untyped aggregate; Event handle traces cannot identify the extra USER object."
+  ],
+  "next_discriminating_observation": {
+    "proposal_only": true,
+    "action": "Bounded allocation-time backtrace and returned Event handle/generation receipt on the continuously held owner GUI thread at the observed CacheCreateThread path. Capture up to 64 frames with explicit truncation/unwind status, source/build identity, action/call ordinal and actual created handle; correlate open/close lifetime, never reuse naked slot value across phases.",
+    "purpose": "Identify whether a Pianino-owned UIA call is in the live caller chain and distinguish call causality from COM cache lifetime.",
+    "scope_limit": "A new observation/instrumented run, not a T34 PASS or proof of allocator ownership. Existing d780 resource screen remains FAIL. Do not repeat unchanged reuse/replace/idle/client-exit arms.",
+    "separate_missing_observation": "Process/thread-scoped USER object identity/lifecycle for the +1 USER delta; no equivalence inferred from Event handles."
+  },
+  "strict_T34_accepted": false,
+  "root_cause_proven": false,
+  "source_urls": [
+    "https://github.com/joker1228550/Pianino-Autoplay/blob/19428145366f3328a3029a7ef66d490b20c7692c/rust/progress/t34_owned_image/README.md",
+    "https://github.com/joker1228550/Pianino-Autoplay/blob/19428145366f3328a3029a7ef66d490b20c7692c/rust/progress/t34_owned_image/owner_thread.py"
+  ],
+  "api_references": [
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-htrace",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/k--kb--kc--kd--kp--kp--kv--display-stack-backtrace-"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.migration-diagnostics.independent-readback.v1",
+  "passed": true,
+  "product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "workflow_run": 51830358813,
+  "attempt": 1,
+  "native_job_id": 160237510898,
+  "readback_job_id": 160239417580,
+  "artifact_id": 17865143766,
+  "artifact_bytes": 31260610,
+  "artifact_sha256": "93686e6744b16b282f80f2d921cc8ee1a7d2119cd66b9cdb2428121354fdc862",
+  "zip_crc_verified": true,
+  "source_git_blobs_verified": 848,
+  "original_reader": {
+    "commands": 22,
+    "frames": 4,
+    "negative_controls": 25,
+    "independent_dependency_failures": 3,
+    "source_preserved": true,
+    "staging_blocked": true,
+    "objects": 3,
+    "pages": 2,
+    "valid": 1,
+    "plan_sha256": "0124aac1be19b0432f71d239dd9d8011fdd71fec21c692b2172746298e995105"
+  },
+  "physical_input_verified": false,
+  "physical_sound_verified": false,
+  "full_tz_accepted": false
+}

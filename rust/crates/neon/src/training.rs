@@ -17,6 +17,7 @@ use std::time::Instant;
 mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;
+pub(crate) mod setup;
 use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
 use pianino_preview::practice::ReviewOutcome;
 pub(crate) use review_binding::ReviewBinding;
@@ -81,6 +82,9 @@ pub(crate) fn combo_progress(combo: u64) -> (u64, u64) {
 }
 
 pub struct Training {
+    /// Ordinary Studio entry exposes explicit difficulty setup. Command-line
+    /// fixtures retain their explicitly supplied preparation contract.
+    pub normal_controls: bool,
     pub session: Session,
     pub layout: keys::Mapping,
     pub skill: Option<pianino_assist::fixed::Skill>,
@@ -133,6 +137,7 @@ impl Training {
         let mut session = Session::new(song, name, speed)?;
         session.set_hints(hints);
         Ok(Self {
+            normal_controls: false,
             session,
             layout: keys::Mapping::Studio,
             skill: None,
@@ -267,6 +272,19 @@ impl Training {
         self.attempt_binding = attempt_binding;
         Ok(duration)
     }
+    /// A precomputed first take must bind the selected timing before apply
+    /// freezes its identity. Endpoint validation can still reject the applied
+    /// offset later without rewriting the user's selected calibration.
+    pub(crate) fn apply_start(
+        &mut self,
+        chart: &mut Chart,
+        player: &mut Player,
+        selected_timing: (i64, u64),
+    ) -> Result<u64, &'static str> {
+        self.calibrate(selected_timing.0, selected_timing.1);
+        self.apply(chart, player)
+    }
+
     pub fn apply(&mut self, chart: &mut Chart, player: &mut Player) -> Result<u64, &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");

@@ -1,0 +1,15 @@
+test_adaptive_needs_editable_visible_ceiling_and_start (test_assist_owner_receipt.Refusals.test_adaptive_needs_editable_visible_ceiling_and_start) ... ok
+test_main_control_must_fit_actual_client_at_both_sizes (test_assist_owner_receipt.Refusals.test_main_control_must_fit_actual_client_at_both_sizes) ... ok
+test_native_modal_has_real_numeric_children_without_canvas_parent (test_assist_owner_receipt.Refusals.test_native_modal_has_real_numeric_children_without_canvas_parent) ... ok
+test_ordinary_startup_rejects_hidden_practice_or_positional_source (test_assist_owner_receipt.Refusals.test_ordinary_startup_rejects_hidden_practice_or_positional_source) ... ok
+test_own_passed_flag_is_not_native_evidence (test_assist_owner_receipt.Refusals.test_own_passed_flag_is_not_native_evidence) ... ok
+test_preview_rejects_overlapping_native_pointer_targets (test_assist_owner_receipt.Refusals.test_preview_rejects_overlapping_native_pointer_targets) ... ok
+test_preview_requires_exact_source_count_and_decimal_percentages (test_assist_owner_receipt.Refusals.test_preview_requires_exact_source_count_and_decimal_percentages) ... ok
+test_selection_requires_actual_pattern_item_inventory_and_selected_label (test_assist_owner_receipt.Refusals.test_selection_requires_actual_pattern_item_inventory_and_selected_label) ... ok
+test_transcript_rejects_changed_reply_hash_or_unowned_rebind (test_assist_owner_receipt.Refusals.test_transcript_rejects_changed_reply_hash_or_unowned_rebind) ... ok
+test_transcript_rejects_foreign_control_choice_and_success_instead_of_refusal (test_assist_owner_receipt.Refusals.test_transcript_rejects_foreign_control_choice_and_success_instead_of_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.009s
+
+OK

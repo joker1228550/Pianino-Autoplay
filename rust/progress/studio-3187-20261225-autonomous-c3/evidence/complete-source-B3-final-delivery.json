@@ -1,0 +1,29 @@
+{
+  "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "archive": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+  "bytes": 96178689,
+  "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+  "members": 15887,
+  "files": 13006,
+  "uncompressed_bytes": 254049830,
+  "zip_crc_verified": true,
+  "delivery_state": "ready_for_manual_test",
+  "exact_git_blob_membership": true,
+  "git_blobs_verified": 13006,
+  "git_submodules_present": false,
+  "export_substitutions_or_omissions": false,
+  "verified_m0": {
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "independent_readback_sha256": "68c31892ce29ca08eec06a8821006c76218aefb023878ca1f395596bea1d5e5f"
+  },
+  "retained_owner_successor": {
+    "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+    "run_id": 51841811531,
+    "run_attempt": 1,
+    "conclusion": "success",
+    "independent_readback_sha256": "f42b3180a5fcb659845a8f7e84d11e88d4b6c40497bf37b3102cdbbcbaa4430a"
+  },
+  "full_tz_accepted": false
+}

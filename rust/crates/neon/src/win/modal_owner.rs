@@ -185,6 +185,7 @@ pub(super) fn drain() {
         // borrow. Reap the retired record before allowing another open.
         super::legacy_timing::reap(modal.panel);
         super::playback_settings::reap(modal.panel);
+        super::assist_settings::reap(modal.panel);
         if unsafe { IsWindow(modal.owner) != 0 } {
             unsafe {
                 EnableWindow(modal.owner, 1);

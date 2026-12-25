@@ -1,0 +1,102 @@
+{
+  "case": null,
+  "full_tz_accepted": false,
+  "local_pe_execution": false,
+  "mode": "lessons",
+  "original_readers_unchanged": true,
+  "originals": [
+    {
+      "bytes": 2792,
+      "path": "evidence-c3-native/retained-ci-lessons-51840373329/retained-practice-51840373329-1/result.json",
+      "sha256": "5dfc6c3f5ac7cd9b7e275bd85caefc48a5784bb8ff94cd4e9a921c17b98e98e5"
+    },
+    {
+      "bytes": 5696,
+      "path": "/workspace/scratch/a2933db35be2/pianino-retained-final/.github/scripts/portable_lessons.py",
+      "sha256": "506e41946fa2d5f6c067bbb3e0b85b01cfac0968ade50b3655ab45398c48fe66"
+    }
+  ],
+  "proof_commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+  "readback_passed": true,
+  "result": {
+    "cases": 100,
+    "clean_exits": 100,
+    "evidence": {
+      "exit.json": {
+        "bytes": 16,
+        "sha256": "3c428e5243c0204d43e459c60941a1f70059b39087ec6e0a385bb6780caa0c8a"
+      },
+      "lessons.json": {
+        "bytes": 25314,
+        "sha256": "dca68b14d84046f32d6cc76b448a42bc8a4f92a4e6e07f5bd8529c2cdb441a0b"
+      },
+      "stderr.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout.log": {
+        "bytes": 2496,
+        "sha256": "67cba1b8fb3291f462ef09683f3b5c881372eeb753ec42141583e787f5b0d94a"
+      }
+    },
+    "fixture_sha256": {
+      "chords": "2cf01b36e3ad8eda46d014d572a3d8eb56783a9a0746ffc67df716c461993632",
+      "legato": "f996305d47ac9e0481eb4526b6853e8e384e0c653cb3f5862da12aa8242cbc4f",
+      "repeats": "b2aa1b4f220b8cb0e2edb95e1741cd8c4e5ff3457fe090dd9907a56a38171da3",
+      "single": "d4db3ec6669b248c290ebab4480bddad716dba90d5c115c157929028fe5ca78b",
+      "tempo": "1fc6c7eff35c5c0c0e64ecb9aea1fd2b98656ceb91a04b4b15d0b5efac142908"
+    },
+    "full_T35_accepted": false,
+    "ignored": 0,
+    "inventory_after": {
+      "bytes": 2014,
+      "sha256": "b8f021579c591394216b3b0f4ffb70583c53401383a493252478c1b0bfec447b"
+    },
+    "inventory_before": {
+      "bytes": 2014,
+      "sha256": "b8f021579c591394216b3b0f4ffb70583c53401383a493252478c1b0bfec447b"
+    },
+    "levels": 5,
+    "passed": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "portable": {
+      "bytes": 30352210,
+      "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+      "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+      "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e"
+    },
+    "portable_files": 15,
+    "producer": {
+      "artifact_bytes": 85256197,
+      "artifact_id": 17869646791,
+      "artifact_name": "windows-piano-proof-51835570954-1",
+      "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+      "native_job_id": 160254135036,
+      "run_attempt": 1,
+      "run_id": 51835570954,
+      "workflow_path": ".github/workflows/pianino-rust3187-reference.yml"
+    },
+    "producer_api": {
+      "bytes": 1858,
+      "sha256": "bd732621f9510e3c77c426fb6368b706352c836bdfdf37d28117f3f6123c1df7"
+    },
+    "production_changed": false,
+    "proof_commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+    "rebuilt": false,
+    "saved_review_return_exercised": false,
+    "schema": "pianino.retained-lessons.result.v1",
+    "source_binding": {
+      "bytes": 4512,
+      "sha256": "d73c39d7abba15e270c5c64d927bd61ad6af746d4bedf11c3c39a41613c3c121"
+    },
+    "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+    "speeds": 4,
+    "starts": 100,
+    "stops": 100,
+    "synthetic": true,
+    "textures": 5
+  },
+  "schema": "pianino.autonomous-c3.retained-detached-readback.v1"
+}

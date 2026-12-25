@@ -1,0 +1,21 @@
+{
+  "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "sequence": 2,
+  "producer": {
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "native_job_id": 160254135036,
+    "artifact_id": 17869646791,
+    "artifact_name": "windows-piano-proof-51835570954-1",
+    "artifact_bytes": 85256197,
+    "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936"
+  },
+  "portable": {
+    "bytes": 30352210,
+    "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615"
+  }
+}

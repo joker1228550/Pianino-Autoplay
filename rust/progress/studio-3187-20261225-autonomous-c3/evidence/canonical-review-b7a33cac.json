@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.autonomous-c3.canonical-retained-independent-review.v1",
+  "commit": "b7a33cac787c4af65dcd293a48ff3f2ccfe02fb3",
+  "read_only": true,
+  "readonly_validator_passed": true,
+  "changed_paths": 89,
+  "copied_receipts": 64,
+  "historical_files": 12,
+  "requirement_counts": {
+    "stages": 9,
+    "active_routes": 42,
+    "p09_scenarios": 46,
+    "historical_groups": 65,
+    "final_conditions": 20
+  },
+  "first_attempts_fields_match_original": true,
+  "original_full_and_return_failures_preserved": true,
+  "successor_native_status_pending": true,
+  "manual_browser_scope": "document-qa-only",
+  "full_acceptance_claimed": false,
+  "blocking_findings": []
+}

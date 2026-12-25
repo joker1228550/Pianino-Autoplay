@@ -1,0 +1,172 @@
+{
+  "schema": "pianino.t34.calibration-history.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "scope": "owned-calibration-fixture-only",
+  "product_source_for_future_adapter": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "independent_from_product_B": true,
+  "rows": [
+    {
+      "run_id": 51830557915,
+      "run_attempt": 1,
+      "proof_commit": "96746e2b724cd0eda999fb1c13a527dce86f47c9",
+      "proof_tree": "6d495b46a823ca1114bf0f60a8d266ed63094d5d",
+      "workflow_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51830557915",
+      "artifact_id": 17866525772,
+      "artifact": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51830557915-1.zip",
+        "bytes": 80081,
+        "sha256": "bcfd32c71b87d27f6eec9d74ffaaebbb244950bbed12000e13baabd54bf1745e"
+      },
+      "native_job_id": 160238256522,
+      "native_job_conclusion": "failure",
+      "readback_job_id": 160238692008,
+      "readback_job_conclusion": "failure",
+      "calibration": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51830557915-1/calibration.json",
+        "bytes": 235780,
+        "sha256": "53f38201d635e69965893c83b28b64f8dc5a67bc583028e84ff333a875fca26e"
+      },
+      "native_status": "unsupported",
+      "native_error": "ValueError: CDB deadline: command completion",
+      "pending_observation": null,
+      "accepted_cases": 0,
+      "cleanup_errors": [
+        "debugger: Command '['C:\\\\Users\\\\RUNNER~1\\\\AppData\\\\Local\\\\Temp\\\\pianino-allocation-fixture-qz6qk_qw\\\\allocation_fixture.exe']' timed out after 10 seconds"
+      ],
+      "supervisor": null,
+      "supervisor_status": null,
+      "job_closed": null,
+      "temporary_cleanup": null,
+      "analysis": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-calibration-first-failure-analysis.json",
+        "bytes": 1189,
+        "sha256": "28eb4f6b552819f27a3d745e8b2ee85ba9cddecd4a6aa0ad1bcabc91414ded87"
+      },
+      "actual_qualification": false,
+      "product_executed": false,
+      "strict_T34_accepted": false
+    },
+    {
+      "run_id": 51831339771,
+      "run_attempt": 1,
+      "proof_commit": "e9dfb72dd348a87adadb3c8e8a5664310652069a",
+      "proof_tree": "1cb60ee609f9e0796754783678bece3ea1836ace",
+      "workflow_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51831339771",
+      "artifact_id": 17866276306,
+      "artifact": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51831339771-1.zip",
+        "bytes": 82229,
+        "sha256": "0af068053746b0afa4547c83350041b78a904f6b3491117443c2be78bbb2c2da"
+      },
+      "native_job_id": 160240722861,
+      "native_job_conclusion": "failure",
+      "readback_job_id": 160241094544,
+      "readback_job_conclusion": "failure",
+      "calibration": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51831339771-1/calibration.json",
+        "bytes": 236737,
+        "sha256": "2ded883dd3446670f644d414514eaf9dc9c2f2edf4b440690bb8ce1061350840"
+      },
+      "native_status": "unsupported",
+      "native_error": "ValueError: entry field count/API",
+      "pending_observation": {
+        "operation": "create",
+        "negative": "wrong-tid",
+        "stage": "entry-arm"
+      },
+      "accepted_cases": 0,
+      "cleanup_errors": [],
+      "supervisor": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51831339771-1/supervisor.json",
+        "bytes": 546,
+        "sha256": "d7c61f73c5b9cbc9760f3ce6bfeed42a01ddd366e8286dc4f0fd4193ed58b7a7"
+      },
+      "supervisor_status": "unsupported",
+      "job_closed": true,
+      "temporary_cleanup": {
+        "attempts": 1,
+        "removed": true,
+        "last_error": null
+      },
+      "analysis": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-calibration-second-failure-analysis.json",
+        "bytes": 13593,
+        "sha256": "c00ca854e24312301445526b769e3efea5b3cb9999a5f4d798826fea6d175078"
+      },
+      "actual_qualification": false,
+      "product_executed": false,
+      "strict_T34_accepted": false
+    },
+    {
+      "run_id": 51832181999,
+      "run_attempt": 1,
+      "proof_commit": "31ced27022fec66742151c9f7ae52092076a1083",
+      "proof_tree": "57a9af79f4ce96e4f82c673263af236784135df8",
+      "workflow_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51832181999",
+      "artifact_id": 17866712616,
+      "artifact": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51832181999-1.zip",
+        "bytes": 84338,
+        "sha256": "25a73e6e11d4032fc143a30928f6c7a69f2d9791ab0b78f769b96a8eee8e753a"
+      },
+      "native_job_id": 160243429015,
+      "native_job_conclusion": "failure",
+      "readback_job_id": 160243703131,
+      "readback_job_conclusion": "failure",
+      "calibration": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51832181999-1/calibration.json",
+        "bytes": 237137,
+        "sha256": "111cd575e4c8ae458b3b2d3183a22ac3938d3394afd1f62cdb52a57973f077e1"
+      },
+      "native_status": "unsupported",
+      "native_error": "ValueError: stack ordinal/depth bound",
+      "pending_observation": {
+        "operation": "create",
+        "negative": "wrong-tid",
+        "stage": "live-stack",
+        "ordinal": 1
+      },
+      "accepted_cases": 0,
+      "cleanup_errors": [],
+      "supervisor": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-allocation-calibration-51832181999-1/supervisor.json",
+        "bytes": 546,
+        "sha256": "5702e21bf21f4ccf4b7c3e7c4578762c363ea9e214d6685dcde94f175ff499b4"
+      },
+      "supervisor_status": "unsupported",
+      "job_closed": true,
+      "temporary_cleanup": {
+        "attempts": 1,
+        "removed": true,
+        "last_error": null
+      },
+      "analysis": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/t34-calibration-third-failure-analysis.json",
+        "bytes": 4283,
+        "sha256": "150414840f66ed30039bbf2fb6c55780ed504c041090ffe128c3a3ab38c77547"
+      },
+      "actual_qualification": false,
+      "product_executed": false,
+      "strict_T34_accepted": false
+    }
+  ],
+  "latest_local_successor": {
+    "commit": "6b5fe55ec0abc5e7b4166d5246faa5d71189d0ce",
+    "parent": "31ced27022fec66742151c9f7ae52092076a1083",
+    "tree": "48da434a201caa476d3829b3019807b959c74971",
+    "local_controls_passed": 42,
+    "actual_native_result": null,
+    "changes": "Explicit .inline 0 before knL 0x40; parser unchanged"
+  },
+  "original_strict_comparison": {
+    "handles_before": 266,
+    "handles_after": 273,
+    "USER_before": 14,
+    "USER_after": 15,
+    "status": "FAIL",
+    "accepted": false
+  },
+  "native_observer_qualified": false,
+  "product_capture_permitted_by_history": false,
+  "release_acceptance": false
+}

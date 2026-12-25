@@ -1,0 +1,81 @@
+{
+  "schema": "pianino.native-lifetime.independent-readback.v1",
+  "kind": "options",
+  "candidate_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "passed": true,
+  "physical_acceptance": false,
+  "archive_sha256": "d15a28ada9c37d18f5d61874a078b1ea4022af165ff65ff9a2b6137c1209b8c6",
+  "zip_crc_verified": true,
+  "source_files_verified": 6,
+  "settings_readback": [
+    {
+      "future_threads": 2,
+      "captured_threads": 1
+    },
+    {
+      "future_threads": 2,
+      "captured_threads": 1
+    },
+    {
+      "future_threads": 2,
+      "captured_threads": 1
+    },
+    {
+      "future_threads": 5,
+      "captured_threads": 1
+    }
+  ],
+  "raw_tests": [
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_escape_uses_dialog_translation_without_borrow_abort",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_enter_returns_validation_and_cancel_button_remains_usable",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_dpi_during_paint_preserves_font_until_outer_dispatch",
+      "arm": "before",
+      "exit_code": 3221226505
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_escape_uses_dialog_translation_without_borrow_abort",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_enter_returns_validation_and_cancel_button_remains_usable",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::recognition::options::lifetime_tests::native_options_dpi_during_paint_preserves_font_until_outer_dispatch",
+      "arm": "after",
+      "exit_code": 0
+    },
+    {
+      "name": "win::recognition::options::native_tests::native_apply_and_keyboard_preserve_cancelled_and_captured_settings",
+      "arm": "after",
+      "exit_code": 0
+    }
+  ],
+  "actual_negative_controls": [
+    "options: missing PN_OPTIONS_QUEUED_DPI_OBSERVED",
+    "options: missing captured=1"
+  ],
+  "candidate_executable_sha256": "9ea9d69dab61047d26413565d2533ee90ee68079287b59b46ac473cb2463318c",
+  "baseline_adapter_verified": true
+}
