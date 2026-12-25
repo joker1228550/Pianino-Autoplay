@@ -3,6 +3,9 @@
 use super::*;
 use pianino_recognition::options::{BasicPitch, Dettato, Milliseconds, Options, Probability};
 
+#[cfg(test)]
+mod lifetime_tests;
+
 const WIDTH: i32 = 700;
 const HEIGHT: i32 = 492;
 const ONSET: usize = 1001;

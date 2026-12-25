@@ -1,0 +1,57 @@
+name: Pianino options keyboard baseline reproduction
+
+on:
+  push:
+    branches: ['verification/options-keyboard-before-c3-20261225']
+    paths:
+      - '.github/workflows/pianino-options-keyboard-before.yml'
+      - 'rust/crates/neon/src/win/recognition/options.rs'
+      - 'rust/crates/neon/src/win/recognition/options/**'
+      - 'rust/baseline/tools/autonomous_options_lifetime.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-options-keyboard-before-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-options-before:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_NET_OFFLINE: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Verify exact unchanged options baseline
+        shell: bash
+        run: git cat-file -e 944f51d4fdb05e626276927faf7b96e5b7910b17^{commit}
+      - name: Reproduce ordinary Esc and Enter before editing production
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/autonomous_options_lifetime.py --root "$env:GITHUB_WORKSPACE" --output "$env:RUNNER_TEMP/pianino-options-keyboard-before" --before-only
+          if ($LASTEXITCODE -ne 0) { throw 'Expected native keyboard baseline failures were not established' }
+      - name: Retain baseline failures and exact executable identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-options-keyboard-before-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-options-keyboard-before/
+          if-no-files-found: error
+          retention-days: 14
