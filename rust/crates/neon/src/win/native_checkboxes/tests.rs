@@ -409,12 +409,7 @@ fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
     }
 }
 
-fn legacy_button_tile(
-    pixels: &mut Vec<u32>,
-    size: (i32, i32),
-    colors: [u32; 3],
-    focus: bool,
-) {
+fn legacy_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
     let count = (size.0 * size.1) as usize;
     pixels.resize(count, colors[0]);
     // Retain both clears from the immediately preceding native renderer.
@@ -423,12 +418,7 @@ fn legacy_button_tile(
     button_layers(pixels, size, [colors[1], colors[2]], focus);
 }
 
-fn current_button_tile(
-    pixels: &mut Vec<u32>,
-    size: (i32, i32),
-    colors: [u32; 3],
-    focus: bool,
-) {
+fn current_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
     assert!(reset_tile(pixels, (size.0 * size.1) as usize, colors[0]));
     button_layers(pixels, size, [colors[1], colors[2]], focus);
 }
