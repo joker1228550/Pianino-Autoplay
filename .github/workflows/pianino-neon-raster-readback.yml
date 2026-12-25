@@ -1,0 +1,51 @@
+name: Retained native Neon raster measurement readback
+on:
+  push:
+    branches: ['verification/neon-raster-readback-*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read exact retained archive from original measurement run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/17815480135/zip > measurement.zip
+          echo '72d5de27b5eb8ef57cc5648408100eb74d3f3acd17c363552bd2963374992e50  measurement.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile, re, statistics, json
+          with zipfile.ZipFile("measurement.zip") as archive:
+              assert archive.testzip() is None
+              assert archive.namelist() == ["neon-raster-timing.log"]
+              log = archive.read("neon-raster-timing.log").decode()
+          # libtest prefixes the first measurement with the test name.
+          rows = [tuple(map(int, m)) for m in re.findall(
+              r"PN_NEON_RASTER_PAIR width=(\d+) height=(\d+) pair=(\d+) iterations=(\d+) legacy_ns=(\d+) smooth_ns=(\d+) legacy_cpu_100ns=(\d+) smooth_cpu_100ns=(\d+) geometry_checked=true", log)]
+          assert len(rows) == 21
+          assert re.search(r"test result: ok\. 1 passed; 0 failed;", log)
+          groups = []
+          for w, h in [(880,520),(1320,780),(1760,1040)]:
+              group = [row for row in rows if row[:2] == (w,h)]
+              assert len(group) == 7 and sorted(row[2] for row in group) == list(range(7))
+              assert all(row[3] == 20 and row[4] > 0 and row[5] > 0 for row in group)
+              groups.append({"size":[w,h],"pairs":7,"iterations":20,
+                  "legacy_ms":statistics.median(row[4]/row[3]/1e6 for row in group),
+                  "smooth_ms":statistics.median(row[5]/row[3]/1e6 for row in group)})
+          gui = [tuple(map(int,m)) for m in re.findall(
+              r"PN_NEON_RASTER_GUI width=(\d+) height=(\d+) before_gdi=(\d+) after_gdi=(\d+) before_user=(\d+) after_user=(\d+)",log)]
+          assert sorted(row[:2] for row in gui) == [(880,520),(1320,780),(1760,1040)]
+          assert all(row[2]==row[3] and row[4]==row[5] for row in gui)
+          report = {"source_commit":"f838b6e02f7f37e998c27cfd423e9a1df6e2a40a","measurement_commit":"d53b458f661d21dc26a2d17d06fe2cea170a6987","original_run":51700413070,"original_workflow_conclusion":"failure","original_failure":"line-anchored grep missed libtest prefix on first measurement","artifact_id":17815480135,"groups":groups,"gui":gui,"whole_application_benchmark":False,"t34_strict_accepted":False}
+          print(json.dumps(report,indent=2))
+          with open("neon-raster-readback.json","w",encoding="utf-8") as f: json.dump(report,f,indent=2)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: neon-raster-readback
+          path: neon-raster-readback.json
