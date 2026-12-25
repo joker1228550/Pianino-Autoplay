@@ -518,6 +518,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
             if !allowed() {
                 break;
             }
+            // A background decoder can fail while this cached/rendered
+            // block is being produced. Its earlier health poll cannot
+            // authorize new device writes after that terminal publication.
+            self.source.check_health()?;
             // The fresh pass observation plus every acknowledged write
             // bounds actual queued frames from above. A sink may opt in
             // without an additional padding query for every 512-frame packet.
@@ -609,6 +613,13 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if !allowed() || !ready() {
             self.stop()?;
             return Ok(false);
+        }
+        // Priming and endpoint observations may take time independently of
+        // the decoder. Revalidate at the Start/Resume boundary, even when
+        // a retained paused queue needed no newly rendered samples.
+        if let Err(error) = self.source.check_health() {
+            self.clean_failure();
+            return Err(error);
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -746,6 +757,13 @@ impl<R: Source, S: Sink> Engine<R, S> {
         }
         if !ready() {
             return self.supersede_pump();
+        }
+        // The last padding/clock observation can overlap a background
+        // source failure when there is no remaining block to fill. Such a
+        // failed source must not become a successful natural completion.
+        if let Err(error) = self.source.check_health() {
+            self.clean_failure();
+            return Err(error);
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence

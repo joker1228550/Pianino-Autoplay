@@ -1,0 +1,1365 @@
+{
+  "schema": "pianino.autonomous-c3.local-evidence.v1",
+  "date": "2026-12-25",
+  "timezone": "Europe/Moscow",
+  "baseline_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "product_commit": "62e645e7032f2b5491eaa36ac37552f28270962e",
+  "local_branch": "implementation/autonomous-cycle-20261225-c3",
+  "remote_reference_observed": "16c241f04ecf675ff69154951540526263a24426",
+  "remote_branch_created": false,
+  "publication_block": {
+    "mechanism": "automatic approval review",
+    "attempts": 2,
+    "repository_owner_verified": "joker1228550",
+    "authenticated_user_verified": "joker1228550",
+    "repository_id": "1306090009",
+    "push_permission_verified": true,
+    "reason": "Direct end-user authorization to publish this new public implementation branch is required by automatic review. No alternate write route attempted."
+  },
+  "toolchain": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+  "format_passed": true,
+  "whitespace_passed": true,
+  "integrated_tests": {
+    "linux_debug": {
+      "passed": 2769,
+      "failed": 0,
+      "ignored": 83
+    },
+    "linux_release": {
+      "passed": 2769,
+      "failed": 0,
+      "ignored": 83
+    },
+    "linux_clippy_all_targets": true,
+    "windows_msvc_clippy_all_targets": true,
+    "baseline_native_fixture_windows_cross_compile": true
+  },
+  "source_files": [
+    {
+      "path": ".github/workflows/pianino-autonomous-c3.yml",
+      "bytes": 1982,
+      "sha256": "8e26941e815e6fc91bd53b5fc31ccf2eeadc8e4b3a301b6ded5c6f412043afe8"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 74011,
+      "sha256": "105b2ec9a8c59097f7f517120ec8220ed9860d07df23dcb53d8197d907fc9d54"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "bytes": 18103,
+      "sha256": "efdcc930092848e07526946d5b443bde94a19512323b2a3d87356d33e68b2528"
+    },
+    {
+      "path": "rust/baseline/tools/autonomous_audio_lifetime.py",
+      "bytes": 9554,
+      "sha256": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/output.rs",
+      "bytes": 70651,
+      "sha256": "5b1911945830134d753038e8881ccbc262a0b21dd9afaaded7bb381ca13aafbf"
+    },
+    {
+      "path": "rust/crates/neon/src/main.rs",
+      "bytes": 5254,
+      "sha256": "be67cc0f4d0d33a4960ea7485bfdd7f6799f8280761604e61d406e2cafd86f4e"
+    },
+    {
+      "path": "rust/crates/neon/src/model.rs",
+      "bytes": 9225,
+      "sha256": "b582937761056495d1d35b67c4fbc9e4cf30cfd398fe9ff9ff1073db4c86aef1"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 59877,
+      "sha256": "759f71c31aecf1c2a2d72d2d4036368daaf9ae2c8889e9998e8920ebe2236e5f"
+    },
+    {
+      "path": "rust/crates/neon/src/training.rs",
+      "bytes": 46765,
+      "sha256": "d6e55fd7af04df326ed2ecfa368f06b7c73c9c1ecac4bfb3e5424cb23a5e7a4c"
+    },
+    {
+      "path": "rust/crates/neon/src/training/clip_tests.rs",
+      "bytes": 4744,
+      "sha256": "1929c23f3050b04cffc11cfa7a777a346d8bcbfbbfcd571541c83fc4b33485e1"
+    },
+    {
+      "path": "rust/crates/neon/src/training/reviews.rs",
+      "bytes": 25615,
+      "sha256": "ee885d5844e76d3f7febc199af5c3db74607c7b13c9e3c428064efcdb36eb9fe"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 84594,
+      "sha256": "1f332fe4ac15ad0afb7841a5974ee40e7814df63527a2b7728ddd750c6b6b3d1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics.rs",
+      "bytes": 29691,
+      "sha256": "0fed12d80e2a0a39bde5d3ef379f4e57f221e817f143b097f3fea383e6172d32"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/lifetime_tests.rs",
+      "bytes": 4506,
+      "sha256": "1820284d33afb256bb0879af27140ed7f262469bcd6fdec99fba1845add20a76"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/tests.rs",
+      "bytes": 6289,
+      "sha256": "d31c53d6d7177328f789ca85e7738392e124eb44bc180ce2d7798bf73b5825b1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/view.rs",
+      "bytes": 11237,
+      "sha256": "9c33a841f270de5db3403c7225a859024d029f8d081b68f5a6be32580d5396b9"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "bytes": 36702,
+      "sha256": "77b3147a12a10a37b97ffc1e0f7fb36388444e7bde70f9d4c6be455858ced538"
+    },
+    {
+      "path": "rust/crates/output/tests/transport.rs",
+      "bytes": 27148,
+      "sha256": "a53d429e44cd60acc98202d00351709712bc2a83dc60476becb849eac8204468"
+    },
+    {
+      "path": "rust/crates/output/tests/transport/source_health.rs",
+      "bytes": 5936,
+      "sha256": "768535af98473e3f4b9bc636673d4f55fd39559d3c9df096cedea4e317e41dc9"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 22255,
+      "sha256": "5d103aad3e5e85d6f489f9a38ce2139bf51c24048dae09c4ed924866439c8850"
+    },
+    {
+      "path": "rust/crates/recognition/src/quiet_tail.rs",
+      "bytes": 18610,
+      "sha256": "63a9b99b01e7d2e1407d69efb1282980da9124dee1d9ce3e8df81d068b8166df"
+    }
+  ],
+  "logs": [
+    {
+      "path": "baseline-linux-tests.log",
+      "size": 307100,
+      "sha256": "b9b02a35e3ab05134f273a31927360696fa545bf57a2d55f847c772fdcbbfc5b",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 38,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 64,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 501,
+          "failed": 0,
+          "ignored": 8
+        },
+        {
+          "state": "ok",
+          "passed": 826,
+          "failed": 0,
+          "ignored": 21
+        },
+        {
+          "state": "ok",
+          "passed": 725,
+          "failed": 0,
+          "ignored": 19
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 25,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 86,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 222,
+          "failed": 0,
+          "ignored": 25
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "integrated-linux-tests.log",
+      "size": 310920,
+      "sha256": "31e8742e9a1b3e6017f29555a64ac2c6d65580b04784d24fcb5edef44cf59ab4",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 38,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 64,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 502,
+          "failed": 0,
+          "ignored": 8
+        },
+        {
+          "state": "ok",
+          "passed": 861,
+          "failed": 0,
+          "ignored": 21
+        },
+        {
+          "state": "ok",
+          "passed": 725,
+          "failed": 0,
+          "ignored": 19
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 86,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 225,
+          "failed": 0,
+          "ignored": 25
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "integrated-linux-release-tests.log",
+      "size": 311618,
+      "sha256": "7986c4db964fc5153cf7402dad5b6054dd7559c6c43eac78975a89e078c33f92",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 38,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 64,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 502,
+          "failed": 0,
+          "ignored": 8
+        },
+        {
+          "state": "ok",
+          "passed": 861,
+          "failed": 0,
+          "ignored": 21
+        },
+        {
+          "state": "ok",
+          "passed": 725,
+          "failed": 0,
+          "ignored": 19
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 86,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 225,
+          "failed": 0,
+          "ignored": 25
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "integrated-linux-clippy.log",
+      "size": 13947,
+      "sha256": "6b1d26355cfdca0c3a0018d8a2048c380c5327711b06973ef0fcdca96c599f20",
+      "results": []
+    },
+    {
+      "path": "integrated-windows-clippy.log",
+      "size": 13326,
+      "sha256": "68736669f41869eeb378fdc121a0de5ddc6356a5edd6f3792ba90837dc88d4b3",
+      "results": []
+    },
+    {
+      "path": "native-baseline-windows-check.log",
+      "size": 13967,
+      "sha256": "d9e914e79b7007151e802a394476667674f52d7d0d91ef84733fc87d698851ac",
+      "results": []
+    },
+    {
+      "path": "p09-source-health-before.log",
+      "size": 1760,
+      "sha256": "ebb52e91a4fe053e4638179ab4a0436b04b65e4bee605026da6e1edd49f01323",
+      "results": [
+        {
+          "state": "FAILED",
+          "passed": 1,
+          "failed": 3,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "p09-source-health-after.log",
+      "size": 749,
+      "sha256": "a8c377f093f505556b9969f116d3b124aa8509640032f1f82ed3f35bd3d5337a",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "p09-routed-after.log",
+      "size": 13352,
+      "sha256": "fd7ea0fce50c60399076a02bc5fcf06fedb8b49988cfb69f73b33dea9cce6028",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "p09-output-all.log",
+      "size": 6226,
+      "sha256": "44092172feb4d9eadff56ccdc4d101d51e50850c402a73e4da232e048fa84ff1",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 29,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "p09-acapella-all.log",
+      "size": 41526,
+      "sha256": "cda5bd2d70eecb5f25e8f54b2d8a8ffe17366026c22222a27ed82f0758dd9161",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 266,
+          "failed": 0,
+          "ignored": 5
+        }
+      ]
+    },
+    {
+      "path": "p09-clippy.log",
+      "size": 474,
+      "sha256": "451307360991bc139e954723bb5ebda934148c52a91f1c4e2c7ba5323f5e6df1",
+      "results": []
+    },
+    {
+      "path": "p09-neon-clippy.log",
+      "size": 13494,
+      "sha256": "6afa6d1f3ac9d08d169fa2b67734b8ea1b5296f367c20fde68957b0789df10da",
+      "results": []
+    },
+    {
+      "path": "evidence-recognition/quiet-tail-baseline-regressions.log",
+      "size": 2247,
+      "sha256": "32a2727b6280deb8904e9500f90b25c1d332647b668cc4c571401abbb4b5dbdb",
+      "results": [
+        {
+          "state": "FAILED",
+          "passed": 3,
+          "failed": 3,
+          "ignored": 1
+        }
+      ]
+    },
+    {
+      "path": "evidence-recognition/recognition-fixed-debug.log",
+      "size": 30087,
+      "sha256": "92dfcd932270a157cd433a79cde438c7c623c0c3c3fa4550b0d5731cfa45aff9",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 225,
+          "failed": 0,
+          "ignored": 25
+        },
+        {
+          "state": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "state": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "state": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "evidence-recognition/quiet-tail-fixed-release.log",
+      "size": 1444,
+      "sha256": "651cf71174b63236d8a5d8d91ba2aa54bd0f0b21cb3c64a4ec37f6c0db3c9165",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        }
+      ]
+    },
+    {
+      "path": "evidence-recognition/recognition-fixed-clippy.log",
+      "size": 516,
+      "sha256": "f6943bf6576e789818cd8e74344bc68637f7ee010eed7c43734024c542f2ead4",
+      "results": []
+    },
+    {
+      "path": "training-clip-baseline.log",
+      "size": 15240,
+      "sha256": "3afe2f38707b6e37ceee346fcecdd687e9fa13caa256729f0af0d8264cb70401",
+      "results": [
+        {
+          "state": "FAILED",
+          "passed": 1,
+          "failed": 3,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "training-clip-fixed.log",
+      "size": 13846,
+      "sha256": "99e0fabf02dc0a02f06f495e7dec576e11cc3eca1388e4928ec3e79dd8a333c1",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "training-suite.log",
+      "size": 16632,
+      "sha256": "2cf4b624b9700959954483f6b6bdfd6e6ceac8da3dcb6a2d839eca7e26d79e2a",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "training-desk.log",
+      "size": 13318,
+      "sha256": "42aa050e2980af36f2715f35acda1c73675adb14dba55df20759b8390106b251",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "path": "training-preview.log",
+      "size": 3489,
+      "sha256": "bdd45a06da5a1364f26dcc78310b5f53150a75f0d32425ae858e4299bbdc8464",
+      "results": [
+        {
+          "state": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    }
+  ],
+  "native_baseline_adapter": {
+    "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "test_sha256": "1820284d33afb256bb0879af27140ed7f262469bcd6fdec99fba1845add20a76",
+    "original_panel_sha256": "0770aa78598c429e1b2e2419fa508a7ad8a567fdd38d514c4a10fd1152360470",
+    "test_adapter_panel_sha256": "a798b6c66ef3fd1239997abc285f4229d0a8437e37d80003c71a2161b350c625",
+    "adaptation": "identical test module; App.ci passed through a function wrapper"
+  },
+  "limitations": {
+    "windows_execution_performed": false,
+    "new_CI_started": false,
+    "M0_candidate_readback_performed": false,
+    "full_spec_accepted": false,
+    "T18_model_accuracy_accepted": false,
+    "T34_resource_accepted": false,
+    "physical_devices_accepted": false,
+    "release_published": false,
+    "owner_acceptance": false
+  },
+  "t24_active_requirement_seconds": 21000,
+  "next_steps": [
+    "explicit permission for this working-branch push",
+    "push without force after checking remote heads",
+    "await exact Rust/M0/native before-after CI",
+    "inspect logs and fix actual failures",
+    "independent artifact readback",
+    "update canonical journal only after exact results"
+  ]
+}

@@ -827,3 +827,6 @@ fn persistent_reset_failure_has_one_bounded_drop_retry() {
 
 #[path = "transport/bounded_padding.rs"]
 mod bounded_padding;
+
+#[path = "transport/source_health.rs"]
+mod source_health;

@@ -20,8 +20,18 @@ mod saved_clip;
 use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
 use pianino_preview::practice::ReviewOutcome;
 pub(crate) use review_binding::ReviewBinding;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(crate) use saved_clip::tests::opened as saved_clip_fixture;
+
+#[cfg(windows)]
+use crate::win::history_waker;
+
+// Portable tests exercise the real training/history state transitions by
+// polling the worker. They do not create a Windows message loop or output.
+#[cfg(all(test, not(windows)))]
+fn history_waker(_ci: bool) -> impl Fn() + Send + 'static {
+    || {}
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ComboEvent {
@@ -216,12 +226,9 @@ impl Training {
             d.attempt_binding = self.attempt_binding.take();
             d.ladder = Default::default();
         } else {
-            self.session.restart(d.speed)?;
-            player.configure_range(
-                d.speed,
-                self.session.assigned().to_vec(),
-                Some(range.clone()),
-            )?;
+            self.session.restart_with(d.speed, |assigned| {
+                player.configure_range(d.speed, assigned.to_vec(), Some(range.clone()))
+            })?;
         }
         player.rehearse = d.count;
         d.page = Page::Playing;
@@ -370,11 +377,23 @@ impl Training {
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
-                    } else if self.session.fixed_song()
-                        && self.layout == keys::Mapping::Virtual
+                    } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
+                        && (self.session.fixed_song()
+                            || self
+                                .desk
+                                .as_ref()
+                                .and_then(|desk| desk.backup.as_ref())
+                                .is_some_and(Session::fixed_song))
                     {
-                        self.session.stage_skill(skill.offset_ms())?;
+                        if self.session.fixed_song() {
+                            self.session.stage_skill(skill.offset_ms())?;
+                        } else {
+                            // A local fragment of a fixed Virtual Piano take
+                            // uses the same fractional skill correction. It
+                            // remains an exercise and never gains ranking.
+                            self.session.stage_exercise_timing(skill.offset_ms(), 0)?;
+                        }
                     } else {
                         self.session.stage_timing(self.timing.0, self.timing.1)?;
                     }
@@ -572,7 +591,7 @@ impl Training {
         self.reviews.attach(dir.clone(), ci);
         self.set_title(title);
         self.source = digest;
-        let notify = crate::win::history_waker(ci);
+        let notify = history_waker(ci);
         self.journal = dir.and_then(|path| crate::session::attempts::Journal::open(path, notify));
     }
 
@@ -932,6 +951,10 @@ impl Training {
 #[cfg(test)]
 #[path = "training/review_binding_tests.rs"]
 mod review_binding_tests;
+
+#[cfg(test)]
+#[path = "training/clip_tests.rs"]
+mod clip_tests;
 
 #[cfg(test)]
 mod tests {

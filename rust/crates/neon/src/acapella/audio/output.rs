@@ -1069,6 +1069,97 @@ mod tests {
     }
 
     #[test]
+    fn terminal_reader_fault_after_render_resets_both_routes_without_submitting_the_block() {
+        struct TerminalReader {
+            failed: Rc<Cell<bool>>,
+            fail_on_read: Rc<Cell<bool>>,
+        }
+
+        impl VocalRead for TerminalReader {
+            fn frames(&self) -> u64 {
+                4096
+            }
+
+            fn check_health(&self) -> Result<(), String> {
+                if self.failed.get() {
+                    Err("fixture asynchronous decoder failure".into())
+                } else {
+                    Ok(())
+                }
+            }
+
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                for (i, sample) in dst.iter_mut().enumerate() {
+                    *sample = (start + i as u64 + 1) as i16;
+                }
+                if self.fail_on_read.replace(false) {
+                    self.failed.set(true);
+                }
+                Ok(dst.len())
+            }
+        }
+
+        let failed = Rc::new(Cell::new(false));
+        let fail_on_read = Rc::new(Cell::new(false));
+        let reader = TerminalReader {
+            failed: Rc::clone(&failed),
+            fail_on_read: Rc::clone(&fail_on_read),
+        };
+        let vocal = TestSink::new();
+        let monitor = TestSink::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut output = VocalOutput::prepare(
+            reader,
+            Timeline::new(4096, 4096, 0).unwrap(),
+            vocal.clone(),
+            Some(monitor.clone()),
+            gate,
+            session,
+            Arc::clone(&cancel),
+        )
+        .unwrap();
+        assert!(output.start().unwrap());
+        for _ in 0..7 {
+            vocal.drain();
+            monitor.drain();
+            assert!(!output.pump().unwrap());
+        }
+        // All 2048 initial cached samples have now been submitted exactly
+        // once. The next read returns a full block as a background error
+        // becomes visible; neither endpoint may accept that new block.
+        assert_eq!(vocal.0.borrow().accepted.len(), PREFILL);
+        fail_on_read.set(true);
+        vocal.drain();
+        monitor.drain();
+        assert_eq!(
+            output.pump().unwrap_err(),
+            "fixture asynchronous decoder failure"
+        );
+        assert!(failed.get());
+        assert_eq!(output.status().state, State::Failed);
+        assert!(output.faults().contains(Fault::Decoder));
+        assert_eq!(output.signal_peak(), 0);
+        assert!(!cancel.load(Ordering::Acquire));
+        for endpoint in [&vocal, &monitor] {
+            let device = endpoint.0.borrow();
+            assert_eq!(device.accepted, (1..=PREFILL as i16).collect::<Vec<_>>());
+            assert_eq!(device.starts, 1);
+            assert_eq!(device.resets, 1);
+            assert!(!device.running);
+            assert_eq!(device.queue, 0);
+        }
+        output.stop().unwrap();
+        assert!(output.faults().contains(Fault::Decoder));
+    }
+
+    #[test]
     fn explicit_test_opens_only_primary_and_meter_reports_submitted_pcm() {
         use super::super::{Route, test_signal};
         let route = Route::new("cable".into(), Some("monitor".into())).unwrap();

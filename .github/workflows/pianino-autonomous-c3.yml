@@ -1,0 +1,56 @@
+name: Pianino audio diagnostic native lifetime before and after
+
+on:
+  push:
+    branches: ['implementation/autonomous-cycle-20261225-c3']
+    paths:
+      - '.github/workflows/pianino-autonomous-c3.yml'
+      - 'rust/crates/**'
+      - 'rust/baseline/tools/autonomous_audio_lifetime.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-autonomous-c3-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-lifetime:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_NET_OFFLINE: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Verify baseline history before native build
+        shell: bash
+        run: git cat-file -e 934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb^{commit}
+      - name: Execute exact native destruction and nested layout regressions
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/autonomous_audio_lifetime.py --root "$env:GITHUB_WORKSPACE" --output "$env:RUNNER_TEMP/pianino-audio-lifetime"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual before/after audio lifetime regression failed' }
+      - name: Retain failures, native results and exact executable identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-audio-lifetime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-audio-lifetime/
+          if-no-files-found: error
+          retention-days: 14

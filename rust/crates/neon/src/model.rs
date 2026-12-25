@@ -93,7 +93,7 @@ impl Chart {
             high,
         }
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, test))]
     pub fn retime(&mut self, original: &[(u64, u64)], speed: u8, crop: std::ops::Range<u64>) {
         let mut last = 0;
         for ((n, end), &(on, off)) in self.notes.iter_mut().zip(&mut self.ends).zip(original) {

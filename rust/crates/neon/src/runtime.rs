@@ -1194,12 +1194,12 @@ impl Sink for TimedSink {
 #[cfg(test)]
 mod repeat_tests;
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 pub(crate) fn idle_player_fixture() -> Player {
     tests::fixture()
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 pub(crate) fn training_player_fixture(duration: u64, assigned: Vec<bool>) -> Player {
     // Training opens a player with an existing part mask. Keep that real
     // constructor contract while leaving the fixture's worker unscheduled.

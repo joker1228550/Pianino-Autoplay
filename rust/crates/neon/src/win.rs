@@ -2308,6 +2308,7 @@ pub fn launch() -> Result<(), String> {
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
             diagnostic_export::drain();
+            audio_diagnostics::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,

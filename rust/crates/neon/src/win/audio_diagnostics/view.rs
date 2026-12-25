@@ -17,6 +17,7 @@ unsafe extern "system" {
     pub(super) fn IsWindow(hwnd: Handle) -> i32;
     pub(super) fn IsWindowEnabled(hwnd: Handle) -> i32;
     pub(super) fn DestroyWindow(hwnd: Handle) -> i32;
+    pub(super) fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     pub(super) fn SetForegroundWindow(hwnd: Handle) -> i32;
     pub(super) fn SetFocus(hwnd: Handle) -> Handle;
     pub(super) fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
@@ -236,6 +237,23 @@ pub(super) fn controls() -> [Control; 26] {
 }
 
 pub(super) fn layout(hwnd: Handle) {
+    let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) else {
+        return;
+    };
+    if RETIRED.get() == Some(identity)
+        || LAYOUT_ACTIVE.get()
+        || PANEL.with(|s| s.try_borrow_mut().is_err())
+    {
+        return;
+    }
+    struct LayoutGuard;
+    impl Drop for LayoutGuard {
+        fn drop(&mut self) {
+            LAYOUT_ACTIVE.set(false);
+        }
+    }
+    LAYOUT_ACTIVE.set(true);
+    let _guard = LayoutGuard;
     let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
     let scale = |n: i32| ((i64::from(n) * i64::from(dpi) + 48) / 96) as i32;
     let mut rect = Rect {
@@ -247,6 +265,10 @@ pub(super) fn layout(hwnd: Handle) {
     unsafe {
         AdjustWindowRectExForDpi(&mut rect, STYLE, 0, EX, dpi);
         SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+    }
+    let alive = || IDENTITY.get() == Some(identity) && RETIRED.get() != Some(identity);
+    if !alive() {
+        return;
     }
     let font = unsafe {
         CreateFontW(
@@ -267,6 +289,9 @@ pub(super) fn layout(hwnd: Handle) {
         )
     };
     for control in controls() {
+        if !alive() {
+            break;
+        }
         let [x, y, w, h] = control.rect;
         unsafe {
             MoveWindow(
@@ -277,6 +302,11 @@ pub(super) fn layout(hwnd: Handle) {
                 scale(if control.class == "COMBOBOX" { 220 } else { h }),
                 1,
             );
+        }
+        if !alive() {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -285,14 +315,18 @@ pub(super) fn layout(hwnd: Handle) {
             );
         }
     }
-    let old = PANEL.with(|s| {
-        s.borrow_mut()
-            .as_mut()
-            .map_or(0, |p| std::mem::replace(&mut p.font, font))
+    let adopted = PANEL.with(|s| {
+        let mut s = s.try_borrow_mut().ok()?;
+        s.as_mut()
+            .filter(|p| p.identity() == identity && RETIRED.get() != Some(identity))
+            .map(|p| std::mem::replace(&mut p.font, font))
     });
-    if old != 0 {
+    // A synchronous MoveWindow/WM_SETFONT can destroy the native dialog.
+    // An unadopted new font still belongs to this invocation.
+    let discard = adopted.unwrap_or(font);
+    if discard != 0 {
         unsafe {
-            DeleteObject(old);
+            DeleteObject(discard);
         }
     }
 }
