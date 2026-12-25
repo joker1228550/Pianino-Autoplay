@@ -63,8 +63,9 @@ The producer/reader use v2 schemas and retain exact frame equality. They do not
 silently accept the old incomplete parsed frames. The original cfc source and
 v1 receipts remain pinned; a separate supplemental readback may derive the
 missing types from preserved raw bytes without rewriting those receipts.
-`binding.HARNESS_FILES` inventories all 16 diagnostic source/fixture/workflow
-files. Capture and detached reader require this complete byte/hash manifest,
+The stage commit inventories 16 diagnostic source/fixture/workflow files.
+With the separate idle experiment below, `binding.HARNESS_FILES` inventories
+all 21 current files. Capture and detached reader require this complete byte/hash manifest,
 in addition to the unchanged original baseline and retained-product bindings.
 
 ## Evidence that motivates this experiment
@@ -157,3 +158,75 @@ echo, truncation, duplicate markers, trace prerequisites, handle reuse,
 bounds, metadata identity and refusal to break an unattached process. They
 do not establish that native CDB invocation works on the Windows runner;
 the actual helper preflight is the required native proof.
+
+## One resource-only idle counterfactual
+
+The separate `pianino-t34-idle.yml` workflow is triggered by
+`verification/t34-idle-*` branches. It starts from stage commit
+`661cd645967020d233e67f4720621d0b66e4301b` and reuses the same retained d780
+artifact, stage-observed client, source bindings, installed CDB and actual
+synthetic helper. It runs one fresh Studio process with one UIA client for
+50 ordinary cycles. The resource screen still uses only the original cycle
+samples. Idle samples are never inserted into its baseline or final medians.
+The previous two-arm run was on another VM and is not a matched performance
+comparison for this new experiment.
+
+The question is narrow: can handle or USER growth, including the observed
+seven-handle/one-USER step, occur while explicit UIA commands and provider
+counters stay constant? After the sixth close and the fully resumed
+`baseline_6` checkpoint, the collector records a provider/resource boundary.
+It then performs exactly one nominal 12-second idle window with 25 native
+resource samples at offsets 0, 0.5, ..., 12 seconds. Each sample has its actual
+UTC and monotonic start/end times. Scheduling lateness is limited to one
+second; a late sample or a window longer than 13 seconds fails the diagnostic.
+The implementation sleeps in intervals of at most 0.5 seconds.
+
+During this window there is no `Client.call`, Find, GetCurrentPattern, Invoke,
+snapshot, target window message, CDB break/command, client replacement, quit,
+forced collection or COM apartment change. The callbacks use the retained
+process handle for GetProcessMemoryInfo, GetProcessHandleCount,
+GetGuiResources, GetProcessTimes and the bounded numeric
+NtQueryInformationProcess histogram. Guard calls verify the retained Studio
+process, the original HWND's PID/existence/enabled state, the live client and
+its unchanged command count, and the resumed persistent debugger. These
+checks do not send target window messages. Resource counters and the optional
+histogram are separate observations, so an allocation between them is
+preserved instead of forcing their counts to agree.
+
+The seven read-only provider metric messages run only at the boundaries,
+outside the measured idle interval. Their actual counts and timestamps are
+retained. The transcript has exactly 38 completed commands at both idle
+boundaries, between `close_6` and `owner_bind_7`; all 303 calls through final
+quit retain before/after anchors and response hashes. The reader binds those
+anchors to the actual transcript and refuses any UIA call or debugger
+checkpoint overlapping the idle window. Zero explicit UIA calls does not
+mean that UIAutomationCore has no background activity.
+
+Process and client creation times come from GetProcessTimes FILETIME values
+on handles already retained for these owned children. The raw 100 ns values,
+their exact UTC conversion and observation anchors are stored separately
+from launch/bootstrap brackets. Launch brackets include the original host's
+startup waits and are not represented as exact process creation times. The
+first bind, debugger attach, first resumed observation, every checkpoint and
+idle boundaries have explicit UTC and monotonic anchors. Debugger pauses
+therefore remain visible instead of being counted as an unobserved idle
+start. No debugger operation occurs inside the measured interval.
+
+The checkpoint order is warmup 3, baseline 6, after idle, settled 25, owner 26,
+panel 26, settled 26, settled 50 and after final client exit. There is no
+cycle-26 replacement or artificial transition delay. Existing owned-target
+guards, helper OPEN/CLOSE proof, byte/time limits, failure observations and
+normal `qd` detach are retained. Unavailable CDB still produces exit 2 and
+cannot become a successful observation. Failed or partial capture remains
+failed and its raw evidence is uploaded.
+
+`idle_receipt.py` independently verifies the original retained inputs, source
+closure, helper, all 50 cycles, 303 response hashes, actual CDB frames and
+normal process exits before reading the idle window. It recomputes maximum
+and final changes from the 25 samples; a transient increase followed by a
+return is still recorded as observed growth. The specific seven-handle and
+one-USER pattern must coexist in the same sample, not in separate maxima.
+An unchanged window is reported as no growth observed in this window and
+does not establish that UIA commands are necessary for growth. Both outcomes
+leave `root_cause_proven`, `full_T34_accepted` and comparative performance
+acceptance false; the original strict T34 refusal remains unchanged.

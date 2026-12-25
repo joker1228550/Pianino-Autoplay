@@ -33,6 +33,8 @@ def make_workload(repo):
     ordinary.Client = Client
 
     class TraceCycles(Proof):
+        checkpoint_phases = PHASES
+
         def __init__(self, retained, output, cdb, arm, proof_commit, delays=None):
             self.command_limit = 256 if arm == "replace" else 8192
             super().__init__(retained / "bin/pianino-neon.exe", retained / "bin/piano.bin",
@@ -58,7 +60,7 @@ def make_workload(repo):
 
         def checkpoint(self, phase, *, snapshot=False):
             self.bounded()
-            require(phase == PHASES[len(self.evidence["checkpoints"])], "htrace checkpoint order")
+            require(phase == self.checkpoint_phases[len(self.evidence["checkpoints"])], "htrace checkpoint order")
             before = self.detailed()
             started = time.monotonic()
             frame = self.debugger.checkpoint(phase,
@@ -73,6 +75,9 @@ def make_workload(repo):
                 "client_pid": self.client.process.pid if self.client else None,
                 "elapsed_ms": round((time.monotonic() - started) * 1000)})
             self.save()
+
+        def open_debugger(self):
+            return Controller(self.cdb, self.debug_target, self.output / "debugger")
 
         def save(self):
             (self.output / "htrace-arm.json").write_text(
@@ -137,7 +142,7 @@ def make_workload(repo):
                 self.resources = Resources(self.debug_target.handle)
                 self.types = OwnedHandleTypes(self.debug_target.handle)
                 self.evidence["before_attach"] = self.detailed()
-                self.debugger = Controller(self.cdb, self.debug_target, self.output / "debugger")
+                self.debugger = self.open_debugger()
                 self.debugger.resume()
                 self.evidence["after_attach"] = self.detailed()
                 self.evidence["client_pids"] = [self.client.process.pid]

@@ -96,7 +96,7 @@ def transcript(root, evidence, expected, bound, repo):
     return len(commands)
 
 
-def verify_arm(folder, arm, proof_commit, repo):
+def verify_arm(folder, arm, proof_commit, repo, *, phases=PHASES):
     sys.path.insert(0, str(Path(repo) / "rust/baseline/tools"))
     from diagnostic_cycle_receipt import validate_detail, screen_summary
     from diagnostic_export_receipt import sources
@@ -153,8 +153,8 @@ def verify_arm(folder, arm, proof_commit, repo):
             require(first["op"] == "bind" and first["pid"] == pid and first["hwnd"] == owner
                     and last["op"] == "bind-native-settings" and last["pid"] == pid
                     and last["hwnd"] == cycle["panel"], "ordinary reopen ownership differs")
-    trace = frames(Path(folder) / "debugger", pid, EXE_SHA, ("attached",) + PHASES + ("detach",))
-    require([row["phase"] for row in data["checkpoints"]] == list(PHASES), "checkpoint sequence differs")
+    trace = frames(Path(folder) / "debugger", pid, EXE_SHA, ("attached",) + tuple(phases) + ("detach",))
+    require([row["phase"] for row in data["checkpoints"]] == list(phases), "checkpoint sequence differs")
     for checkpoint, frame in zip(data["checkpoints"], trace[1:-1]):
         require(checkpoint["pid"] == pid and checkpoint["frame"] == f'{frame["ordinal"]:02d}-{frame["phase"]}.raw'
                 and checkpoint["frame_sha256"] == frame["sha256"], "checkpoint trace binding differs")
