@@ -1,0 +1,16 @@
+{
+  "schema": "pianino.t34-symbol-input.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "capture": {
+    "commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+    "tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+    "run_id": 51770089992,
+    "run_attempt": 1,
+    "native_job_id": 160045183028,
+    "workflow_path": ".github/workflows/pianino-t34-module-identity.yml",
+    "artifact_id": 17841429147,
+    "artifact_name": "t34-module-identity-51770089992-1",
+    "artifact_bytes": 31356387,
+    "artifact_sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef"
+  }
+}

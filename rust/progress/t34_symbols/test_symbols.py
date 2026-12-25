@@ -1,0 +1,373 @@
+"""Offline refusal/ABI/supervisor controls; never contact a symbol server or app."""
+import copy
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from unittest.mock import patch
+
+import resolve
+import symbol_receipt as r
+
+
+def request():
+    value = dict(base=0x10000000, size=0x10000,
+                 pdb=dict(guid="12345678-1234-5678-9ABC-123456789ABC", age=1, pdb_name="demo.pdb"),
+                 pcs=[0x10000030])
+    return dict(id=r.request_id(value), **value)
+
+
+def file_index():
+    return dict(guid=request()["pdb"]["guid"], age=1, bytes=64, sha256="a" * 64, format="MSF7")
+
+
+def loaded():
+    return dict(base=request()["base"], size=request()["size"], guid=request()["pdb"]["guid"], age=1,
+                sym_type=3, pdb_unmatched=False, dbg_unmatched=False, pdb_sha256="a" * 64)
+
+
+def symbol():
+    return dict(name="FixtureFunction", address=0x10000020, mod_base=request()["base"],
+                size=0x20, tag=5, flags=0x800, displacement=0x10)
+
+
+def wanted():
+    return dict(schema="pianino.t34-symbol-requests.v1", requests=[request()],
+                references=[dict(status="requested", request_id=request()["id"], pc=request()["pcs"][0])])
+
+
+def lookup():
+    req = request()
+    return dict(schema="pianino.t34-symbol-lookup.v1", requests_sha256=r.digest(r.canonical(wanted())),
+                server=r.SERVER, invade_process=False, load_anything=False, app_executed=False, cache_deleted=True,
+                limits=dict(seconds=r.MAX_SECONDS, cache_bytes=r.MAX_CACHE_BYTES,
+                            cache_files=r.MAX_CACHE_FILES, pdb_bytes=r.MAX_PDB_BYTES),
+                engine=dict(status="completed", sdk={name: dict(bytes=1000, sha256="f" * 64)
+                    for name in ("dbghelp.dll", "symsrv.dll")}, abi=resolve.layouts(), options=resolve.OPTIONS,
+                    session_cleanup=True, single_thread=True),
+                monitor=dict(reason=None, exit_code=0, elapsed_ms=10, cache_peak_observed=dict(bytes=64, files=1)),
+                modules=[dict(id=req["id"], status="matching-PDB", file=file_index(), module=loaded(),
+                    symbols=[r.accept_symbol(req, req["pcs"][0], symbol())])])
+
+
+class Contracts(unittest.TestCase):
+    def test_fixed_windows_layouts_and_guid_byte_order(self):
+        self.assertEqual(C.sizeof(resolve.FileIndex), 1608)
+        self.assertEqual(resolve.FileIndex.guid.offset, 1584)
+        self.assertEqual(resolve.FileIndex.age.offset, 1604)
+        self.assertEqual(C.sizeof(resolve.ModuleInfo), 3264)
+        self.assertEqual(resolve.ModuleInfo.CVData.offset, 1640)
+        self.assertEqual(resolve.ModuleInfo.PdbSig70.offset, 3204)
+        self.assertEqual(resolve.ModuleInfo.PdbAge.offset, 3220)
+        self.assertEqual(C.sizeof(resolve.SymbolInfo), 88)
+        self.assertEqual(resolve.SymbolInfo.Name.offset, 84)
+        raw = bytes.fromhex("78563412341278569abc123456789abc")
+        self.assertEqual(resolve.guid(resolve.GUID.from_buffer_copy(raw)), request()["pdb"]["guid"])
+
+    def test_positive_matching_pdb_is_not_ownership_or_t34_acceptance(self):
+        result = r.validate_lookup(wanted(), lookup())
+        self.assertEqual((result["matching_pdb_modules"], result["matching_pdb_symbols"], result["function_extents_proven"]),
+                         (1, 1, 1))
+        self.assertFalse(result["ownership_proven"])
+        self.assertFalse(result["full_T34_accepted"])
+        self.assertFalse(result["allocation_time_module_generation_proven"])
+
+    def test_file_guid_or_age_mismatch_refused(self):
+        for key, value in (("guid", "87654321-1234-5678-9ABC-123456789ABC"), ("age", 2), ("age", True), ("age", 1.0)):
+            with self.subTest(key=key, value=value), self.assertRaises(r.Unavailable):
+                r.accept_module(request(), dict(file_index(), **{key: value}), loaded())
+
+    def test_loaded_identity_geometry_and_numeric_substitution_refused(self):
+        changes = {"guid": "87654321-1234-5678-9ABC-123456789ABC", "age": 2, "base": 0x20000000,
+                   "size": 2, "pdb_sha256": "b" * 64}
+        for key, value in changes.items():
+            with self.subTest(key=key), self.assertRaises(r.Unavailable):
+                r.accept_module(request(), file_index(), dict(loaded(), **{key: value}))
+        for key in ("age", "base", "size", "sym_type"):
+            with self.subTest(float_key=key), self.assertRaises(r.Unavailable):
+                r.accept_module(request(), file_index(), dict(loaded(), **{key: float(loaded()[key])}))
+        with self.assertRaises(r.Unavailable):
+            r.accept_module(request(), file_index(), dict(loaded(), age=True))
+
+    def test_exports_deferred_dia_virtual_and_unmatched_are_unavailable(self):
+        for kind in (0, 1, 2, 4, 5, 6, 7, 8):
+            with self.subTest(kind=kind), self.assertRaises(r.Unavailable):
+                r.accept_module(request(), file_index(), dict(loaded(), sym_type=kind))
+        for key in ("pdb_unmatched", "dbg_unmatched"):
+            for value in (True, 0, 0.0):
+                with self.subTest(key=key, value=value), self.assertRaises(r.Unavailable):
+                    r.accept_module(request(), file_index(), dict(loaded(), **{key: value}))
+
+    def test_zero_size_public_label_and_large_displacement_never_prove_extent(self):
+        for changes in (dict(size=0), dict(tag=10), dict(size=0x10), dict(size=0xfffffff0)):
+            result = r.accept_symbol(request(), request()["pcs"][0], dict(symbol(), **changes))
+            self.assertEqual(result["status"], "matching-PDB-symbol")
+            self.assertFalse(result["extent_proven"])
+        item = dict(symbol(), address=request()["base"], size=0, displacement=0x30)
+        self.assertFalse(r.accept_symbol(request(), request()["pcs"][0], item)["extent_proven"])
+
+    def test_symbol_export_flags_and_invalid_pc_or_address_refused(self):
+        for changes in (dict(flags=0x200), dict(flags=0x400), dict(flags=0x1000), dict(mod_base=0),
+                        dict(address=0x10000031), dict(address=0), dict(displacement=15), dict(name="x\ny"),
+                        dict(name="x" * 513), dict(size=True), dict(mod_base=float(request()["base"]))):
+            with self.subTest(changes=changes), self.assertRaises(r.Unavailable):
+                r.accept_symbol(request(), request()["pcs"][0], dict(symbol(), **changes))
+        with self.assertRaises(r.Unavailable):
+            r.accept_symbol(request(), request()["base"] + request()["size"], symbol())
+
+    def test_request_span_duplicate_guid_name_and_age_bounds(self):
+        bad = [dict(request(), pcs=[request()["base"] + request()["size"]]),
+               dict(request(), pcs=request()["pcs"] * 2), dict(request(), size=True)]
+        for changes in (dict(age=True), dict(guid=request()["pdb"]["guid"].lower()), dict(pdb_name="../demo.pdb")):
+            bad.append(dict(request(), pdb=dict(request()["pdb"], **changes)))
+        for row in bad:
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                r.requests([row])
+        with self.assertRaises(ValueError):
+            r.requests([request(), request()])
+
+    def test_missing_engine_limits_monitor_or_sdk_refused(self):
+        for key in ("engine", "monitor", "limits"):
+            value = lookup(); del value[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), value)
+        for changes in (dict(options=resolve.OPTIONS | 0x40), dict(options=float(resolve.OPTIONS)),
+                        dict(sdk={}), dict(abi={}), dict(single_thread=False), dict(session_cleanup=False)):
+            value = lookup(); value["engine"].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), value)
+
+    def test_engine_unavailable_cannot_retain_matching_modules(self):
+        value = lookup(); value["engine"] = r.unavailable("sdk-unavailable")
+        with self.assertRaises(ValueError):
+            r.validate_lookup(wanted(), value)
+        value["modules"] = [r.unavailable("sdk-unavailable", id=request()["id"])]
+        self.assertEqual(r.validate_lookup(wanted(), value)["unavailable_pcs"], 1)
+
+    def test_timeout_cache_and_child_failure_are_all_unavailable(self):
+        for reason in ("time-bound", "cache-bound", "child-unavailable"):
+            value = lookup()
+            value["monitor"].update(reason=reason, exit_code=-9)
+            value["engine"] = r.unavailable(reason)
+            value["modules"] = [r.unavailable(reason, id=request()["id"])]
+            self.assertEqual(r.validate_lookup(wanted(), value)["matching_pdb_symbols"], 0)
+            value["modules"][0]["reason"] = "file-unavailable"
+            with self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), value)
+
+    def test_missing_extra_pc_or_claim_drift_refused(self):
+        for mutation in (lambda v: v["modules"].clear(), lambda v: v["modules"][0]["symbols"].clear(),
+                         lambda v: v["modules"][0]["symbols"].append(v["modules"][0]["symbols"][0]),
+                         lambda v: v["modules"][0]["symbols"][0].update(ownership_proven=True),
+                         lambda v: v.update(requests_sha256="b" * 64), lambda v: v.update(cache_deleted=False)):
+            value = lookup(); mutation(value)
+            with self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), value)
+
+    def test_duplicate_json_and_nonfinite_refused(self):
+        for raw in (b'{"age":1,"age":2}', b'{"age":NaN}', b'{"age":Infinity}'):
+            with self.assertRaises(ValueError):
+                r.parse(raw)
+
+    def test_environment_removes_inherited_symbol_paths_and_tokens(self):
+        with patch.dict(os.environ, {"_NT_SYMBOL_PATH": "elsewhere", "_NT_ALT_SYMBOL_PATH": "x", "DBGHELP_LOG": "x",
+                                     "SYMSRV_PROXY": "x", "PYTHONPATH": "x", "GH_TOKEN": "fixture"}):
+            value = resolve.sanitized_environment()
+            self.assertFalse(any(k.upper().startswith(("_NT_", "DBGHELP", "SYMSRV")) for k in value))
+            self.assertNotIn("PYTHONPATH", value)
+            self.assertNotIn("GH_TOKEN", value)
+            self.assertEqual(value["PYTHONDONTWRITEBYTECODE"], "1")
+
+    def test_cache_path_format_and_size_refusal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); cache = root / "cache"; cache.mkdir()
+            file = cache / "demo.pdb"; file.write_bytes(resolve.MSF7 + bytes(32))
+            self.assertEqual(resolve.cached_file(file, cache, "demo.pdb")["bytes"], 64)
+            other = root / "demo.pdb"; other.write_bytes(file.read_bytes())
+            with self.assertRaises(r.Unavailable):
+                resolve.cached_file(other, cache, "demo.pdb")
+            file.write_bytes(b"Portable PDB" + bytes(40))
+            with self.assertRaises(r.Unavailable):
+                resolve.cached_file(file, cache, "demo.pdb")
+            file.write_bytes(b"x")
+            with self.assertRaises(r.Unavailable):
+                resolve.cached_file(file, cache, "demo.pdb")
+
+    def test_actual_bounded_child_timeout_and_cache_limit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); cache = root / "cache"; cache.mkdir()
+            command = [sys.executable, "-c", "import time; time.sleep(20)"]
+            result = resolve.supervise(command, root, cache, timeout=0.05)
+            self.assertEqual(result["reason"], "time-bound")
+            self.assertLess(result["elapsed_ms"], 5000)
+            (cache / "oversize").write_bytes(bytes(8193))
+            with patch.object(resolve, "MAX_CACHE_BYTES", 8192):
+                result = resolve.supervise(command, root, cache, timeout=1)
+            self.assertEqual(result["reason"], "cache-bound")
+
+    def test_actual_ctypes_file_index_mismatch_stops_before_load(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder); file = cache / "demo.pdb"; file.write_bytes(resolve.MSF7 + bytes(32))
+            class Api:
+                def SymFindFileInPathW(self, handle, search, name, key, age, unused, flags, found, callback, context):
+                    self.args = (resolve.guid(key._obj), age, unused, flags)
+                    found.value = str(file)
+                    return 1
+
+                def SymSrvGetFileIndexInfoW(self, path, info, flags):
+                    info._obj.guid = resolve.GUID.from_buffer_copy(uuid.UUID(request()["pdb"]["guid"]).bytes_le)
+                    info._obj.age = 2
+                    return 1
+            native = resolve.Native.__new__(resolve.Native)
+            native.cache, native.handle, native.search, native.dll = cache, None, "fixture", Api()
+            with self.assertRaisesRegex(r.Unavailable, "file-index-mismatch"):
+                native.find(request())
+            self.assertEqual(native.dll.args, (request()["pdb"]["guid"], 1, 0, 8))
+
+    def test_symbol_server_offline_is_unavailable_without_fallback(self):
+        class Api:
+            def SymFindFileInPathW(self, *args): return 0
+        native = resolve.Native.__new__(resolve.Native)
+        native.handle, native.search, native.dll = None, "fixture", Api()
+        with patch.object(resolve.C, "get_last_error", return_value=12029, create=True):
+            with self.assertRaises(r.Unavailable) as caught:
+                native.find(request())
+        self.assertEqual((caught.exception.reason, caught.exception.error), ("file-unavailable", 12029))
+
+    def test_actual_ctypes_direct_load_rejects_export_type_and_unloads(self):
+        class Api:
+            def SymLoadModuleExW(self, handle, file, path, name, base, size, data, flags):
+                self.args = (base, size, flags)
+                return base
+            def SymGetModuleInfoW64(self, handle, base, info):
+                info._obj.SymType = 4
+                return 1
+            def SymUnloadModule64(self, handle, base):
+                self.unloaded = base
+                return 1
+        native = resolve.Native.__new__(resolve.Native)
+        native.handle, native.dll = None, Api()
+        with self.assertRaisesRegex(r.Unavailable, "symbol-type-unavailable"):
+            native.load(Path("demo.pdb"), request(), file_index())
+        self.assertEqual(native.dll.args, (request()["base"], request()["size"], 0))
+        self.assertEqual(native.dll.unloaded, request()["base"])
+
+    def test_module_cleanup_runs_after_pc_lookup_failure(self):
+        class Backend:
+            def find(self, req): return None, file_index()
+            def load(self, path, req, file): return loaded()
+            def symbol(self, req, pc): raise r.Unavailable("symbol-unavailable", 487)
+            def unload(self, req): self.unloaded = True
+        native = Backend()
+        result = resolve.resolve_module(native, request())
+        self.assertTrue(native.unloaded)
+        self.assertEqual(result["symbols"][0], r.unavailable("symbol-unavailable", 487, pc=request()["pcs"][0]))
+
+    def test_real_pins_and_terminal_producer_mutations(self):
+        pin = r.pins(r.read(r.ROOT / r.PIN_FILE)); c = pin["capture"]
+        value = dict(schema="pianino.t34-symbol-producer.v1", repository=pin["repository"],
+            run=dict(id=c["run_id"], run_attempt=1, head_sha=c["commit"], tree_id=c["tree"],
+                status="completed", conclusion="success", path=c["workflow_path"], repository=pin["repository"],
+                head_repository=pin["repository"]),
+            jobs=[dict(id=i, name=name, status="completed", conclusion="success")
+                  for i, name in ((1, "controls"), (c["native_job_id"], "native"), (3, "readback"))],
+            artifact=dict(id=c["artifact_id"], name=c["artifact_name"], size_in_bytes=c["artifact_bytes"],
+                digest="sha256:" + c["artifact_sha256"], expired=False,
+                workflow_run=dict(id=c["run_id"], head_sha=c["commit"])))
+        r.producer(value, pin)
+        for mutation in (lambda v: v["run"].update(status="in_progress"),
+                         lambda v: v["run"].update(run_attempt=True),
+                         lambda v: v["artifact"].update(id=float(c["artifact_id"])),
+                         lambda v: v["artifact"]["workflow_run"].update(head_sha="0" * 40),
+                         lambda v: v["jobs"][2].update(conclusion="skipped"),
+                         lambda v: v["jobs"].append(v["jobs"][1])):
+            changed = copy.deepcopy(value); mutation(changed)
+            with self.assertRaises(ValueError):
+                r.producer(changed, pin)
+
+    def test_collect_uses_only_exact_same_checkpoint_event_pcs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); sidecars = root / "module-identities"; sidecars.mkdir()
+            req = request()
+            mapped = dict(pc=req["pcs"][0], status="metadata-bound", module_base=req["base"], rva=0x30, pdb=req["pdb"])
+            metadata = dict(status="complete", allocation_time_module_generation_proven=False,
+                phases=[dict(phase="settled_50", event_records=[dict(stack=[mapped])])])
+            module = dict(base=req["base"], size=req["size"], path=r"C:\Windows\System32\demo.dll",
+                          status="observed", codeview=dict(status="rsds", **req["pdb"]))
+            path = sidecars / "09-settled_50.json"
+            r.write(path, dict(identity=dict(modules=[module])))
+            index = dict(entries=[dict(ordinal=9, phase="settled_50", file=path.name, **r.record(path))])
+            r.write(sidecars / "index.json", index)
+            result = r.collect(metadata, root)
+            self.assertEqual(result["requests"], [req])
+            self.assertEqual(result["references"][0]["module"], "demo.dll")
+            changed = copy.deepcopy(metadata)
+            changed["phases"][0]["event_records"][0]["stack"][0]["pdb"]["age"] = 2
+            with self.assertRaisesRegex(ValueError, "RSDS"):
+                r.collect(changed, root)
+            path.write_bytes(path.read_bytes() + b" ")
+            with self.assertRaisesRegex(ValueError, "bytes changed"):
+                r.collect(metadata, root)
+
+    def test_missing_or_unavailable_metadata_never_requests_symbols(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                r.collect(dict(status="unavailable", allocation_time_module_generation_proven=False), Path(folder))
+            for value in ([], [dict(request(), pcs=[])], [dict(request(), id="0" * 64)]):
+                with self.assertRaises(ValueError):
+                    r.requests(value)
+
+
+class SourceBinding(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        def git(*args):
+            return subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, check=True).stdout.decode().strip()
+        self.git = git
+        git("init", "-q"); git("config", "user.name", "Fixture"); git("config", "user.email", "fixture@example.invalid")
+        git("config", "core.autocrlf", "false")
+        (self.root / ".gitignore").write_text("shadow.py\n")
+        (self.root / "old-source").write_text("bound source\n")
+        git("add", "."); git("commit", "-qm", "capture fixture")
+        self.pin = dict(capture=dict(commit=git("rev-parse", "HEAD"), tree=git("rev-parse", "HEAD^{tree}")))
+        for name in r.FILES:
+            file = self.root / name; file.parent.mkdir(parents=True, exist_ok=True); file.write_text("bound proof\n")
+        git("add", "."); git("commit", "-qm", "proof fixture")
+        self.head = git("rev-parse", "HEAD")
+
+    def test_exact_source_positive(self):
+        self.assertEqual(len(r.source_binding(self.root, self.pin, self.head)["files"]), 5)
+
+    def test_staged_and_unstaged_drift_refused(self):
+        file = self.root / r.FILES[2]; file.write_text("drift\n")
+        with self.assertRaisesRegex(ValueError, "Dirty"):
+            r.source_binding(self.root, self.pin, self.head)
+        self.git("add", r.FILES[2])
+        with self.assertRaisesRegex(ValueError, "Dirty"):
+            r.source_binding(self.root, self.pin, self.head)
+
+    def test_untracked_and_ignored_import_shadow_refused(self):
+        file = self.root / "extra.py"; file.write_text("# fixture\n")
+        with self.assertRaisesRegex(ValueError, "Untracked"):
+            r.source_binding(self.root, self.pin, self.head)
+        file.unlink()
+        file = self.root / "rust/progress/t34_symbols/shadow.py"; file.write_text("# fixture\n")
+        with self.assertRaisesRegex(ValueError, "Ignored"):
+            r.source_binding(self.root, self.pin, self.head)
+
+    def test_changed_capture_source_cannot_hide_in_new_head(self):
+        (self.root / "old-source").write_text("changed capture\n")
+        self.git("add", "."); self.git("commit", "-qm", "changed source fixture")
+        with self.assertRaisesRegex(ValueError, "unexpected files"):
+            r.source_binding(self.root, self.pin, self.git("rev-parse", "HEAD"))
+
+
+if __name__ == "__main__":
+    unittest.main()
