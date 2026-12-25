@@ -81,7 +81,7 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
         println!(r#"{{"status":"no_notes","notes":0}}"#);
         return Ok(3);
     }
-    let midi = writer::basic(&notes, pcm.len() as f64 / SAMPLE_RATE as f64)?;
+    let midi = writer::basic_cancellable(&notes, pcm.len() as f64 / SAMPLE_RATE as f64, stop)?;
     if pianino_midi::parse(&midi).map(|s| s.notes.len()) != Ok(notes.len()) {
         return Err("Ошибка проверки результата MIDI".into());
     }
@@ -584,7 +584,7 @@ fn dettato_task_mode(
     // Keep raw intended intervals, not an attempted reconstruction from MIDI.
     if lossless_proof {
         cancelled(stop)?;
-        let ordinary = result.song.midi()?;
+        let ordinary = result.song.midi_cancellable(stop)?;
         let hex = diagnostic_midi_hex(
             ordinary.as_ref().map(|midi| midi.transcription.as_slice()),
             stop,
@@ -610,7 +610,7 @@ fn dettato_task_mode(
     let midi = if lossless {
         result.song.midi_lossless(stop)?
     } else {
-        result.song.midi()?
+        result.song.midi_cancellable(stop)?
     };
     let Some(midi) = midi else {
         println!(r#"{{"status":"no_notes","engine":"{engine_name}","notes":0}}"#);

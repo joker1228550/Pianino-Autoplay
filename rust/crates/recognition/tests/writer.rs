@@ -5,7 +5,7 @@
 use pianino_midi::{parse, project_file::sha256};
 use pianino_recognition::{
     Note,
-    writer::{InstrumentNote, basic, dettato, dettato_lossless},
+    writer::{InstrumentNote, basic, basic_cancellable, dettato, dettato_cancellable, dettato_lossless},
 };
 use std::{collections::BTreeMap, fmt::Write, sync::atomic::AtomicBool};
 
@@ -500,4 +500,45 @@ fn interval_preserving_writer_validates_boundaries_and_cancellation() {
         dettato_lossless(&[], 1., &stop).unwrap_err(),
         pianino_recognition::CANCELLED
     );
+}
+
+#[test]
+fn recognition_writers_refuse_outside_source_and_preserve_subtick_end() {
+    let stop = AtomicBool::new(false);
+    let tiny = note(9599.9, 9600., 60, 80);
+    let expected = basic(&[tiny], 1.).unwrap();
+    assert_eq!(basic_cancellable(&[tiny], 1., &stop).unwrap(), expected);
+    assert_eq!(parse(&expected).unwrap().duration_ticks, 9601);
+    for invalid in [
+        note(9599., 9600.01, 60, 80),
+        note(9600., 9601., 60, 80),
+        note(0., 1., 60, 80),
+    ] {
+        let duration = if invalid.start == 0. { 0. } else { 1. };
+        assert!(basic_cancellable(&[invalid], duration, &stop).is_err());
+    }
+}
+
+#[test]
+fn recognition_writer_stop_wrappers_preserve_both_archive_outputs() {
+    let stop = AtomicBool::new(false);
+    let notes = (0..16)
+        .map(|p| instrument(p, note(0., 100., 60 + p, 80)))
+        .collect::<Vec<_>>();
+    let legacy = dettato(&notes, 1.).unwrap();
+    let checked = dettato_cancellable(&notes, 1., &stop).unwrap();
+    assert_eq!(checked.transcription, legacy.transcription);
+    assert_eq!(checked.studio, legacy.studio);
+    assert_eq!(checked.channel_masks, legacy.channel_masks);
+    assert_eq!(checked.melodic_notes, legacy.melodic_notes);
+    assert_eq!(checked.merged_unisons, legacy.merged_unisons);
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    for err in [
+        basic_cancellable(&[], 1., &stop).unwrap_err(),
+        basic_cancellable(&[notes[0].note], 1., &stop).unwrap_err(),
+        dettato_cancellable(&notes, 1., &stop).unwrap_err(),
+        dettato_lossless(&notes, 1., &stop).unwrap_err(),
+    ] {
+        assert_eq!(err, pianino_recognition::CANCELLED);
+    }
 }

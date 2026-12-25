@@ -131,39 +131,75 @@ impl Events {
         self.0.push((end, [0x80, pitch, 0]));
     }
 
-    fn append(mut self, out: &mut Vec<u8>, mut track: Vec<u8>, channel: u8, end: u32) {
+    fn append(
+        mut self,
+        out: &mut Vec<u8>,
+        mut track: Vec<u8>,
+        channel: u8,
+        end: u32,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        crate::check(stop)?;
         self.0.sort_unstable();
+        crate::check(stop)?;
         let mut previous = 0;
-        for (tick, [status, pitch, velocity]) in self.0 {
+        for (i, (tick, [status, pitch, velocity])) in self.0.into_iter().enumerate() {
+            if i % 256 == 0 {
+                crate::check(stop)?;
+            }
             vlq(&mut track, tick - previous);
             track.extend([status | channel, pitch, velocity]);
             previous = tick;
         }
         // Basic Pitch lets a one-tick minimum release extend the source.
+        crate::check(stop)?;
         finish(out, track, end.saturating_sub(previous));
+        crate::check(stop)
     }
 }
 
 /// Encode Basic Pitch in SMF 0. Empty input yields a valid empty track for
 /// testing. A worker should report no_notes and skip publication in that case.
 pub fn basic(notes: &[Note], duration: f64) -> Result<Vec<u8>, String> {
+    basic_cancellable(notes, duration, &AtomicBool::new(false))
+}
+
+/// Check source-time bounds before rounding and observe cancellation while
+/// preparing and emitting events. The historical one-tick final release is
+/// still permitted when a valid sub-tick note ends at the source boundary.
+pub fn basic_cancellable(
+    notes: &[Note],
+    duration: f64,
+    stop: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    crate::check(stop)?;
     let end = limit(duration, notes.len(), MAX_BASIC)?;
     let mut events = Events::default();
-    for &n in notes {
+    for (i, &n) in notes.iter().enumerate() {
+        if i % 256 == 0 {
+            crate::check(stop)?;
+        }
+        if n.end > duration {
+            return Err("Нота находится за пределами исходной записи".into());
+        }
         events.push(n, None)?;
     }
     let mut out = header(0, 1);
     let mut track = named("Recognized notes - source timing");
     track.extend(TEMPO);
     track.extend([0, 0xc0, 0]);
-    events.append(&mut out, track, 0, end);
+    events.append(&mut out, track, 0, end, stop)?;
     Ok(out)
 }
 
 type Groups<'a> = BTreeMap<(bool, u8), (Option<&'a str>, Events)>;
 
-fn smf1(groups: Groups<'_>, end: u32) -> (Vec<u8>, Vec<u16>) {
-    smf1_routes(groups.into_iter(), end)
+fn smf1(
+    groups: Groups<'_>,
+    end: u32,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, Vec<u16>), String> {
+    smf1_routes(groups.into_iter(), end, stop)
 }
 
 type Route<'a> = ((bool, u8), (Option<&'a str>, Events));
@@ -171,11 +207,14 @@ type Route<'a> = ((bool, u8), (Option<&'a str>, Events));
 fn smf1_routes<'a>(
     groups: impl ExactSizeIterator<Item = Route<'a>>,
     end: u32,
-) -> (Vec<u8>, Vec<u16>) {
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, Vec<u16>), String> {
+    crate::check(stop)?;
     let mut out = header(1, 1 + groups.len() as u16);
     finish(&mut out, TEMPO.to_vec(), end);
     let mut masks = Vec::new();
     for (index, ((drum, program), (label, events))) in groups.enumerate() {
+        crate::check(stop)?;
         let (port, channel) = if drum {
             (0, 9)
         } else {
@@ -194,19 +233,34 @@ fn smf1_routes<'a>(
         if !drum {
             track.extend([0, 0xc0 | channel, program]);
         }
-        events.append(&mut out, track, channel, end);
+        events.append(&mut out, track, channel, end, stop)?;
     }
-    (out, masks)
+    crate::check(stop)?;
+    Ok((out, masks))
 }
 
-fn projection(notes: &[InstrumentNote<'_>], duration: f64) -> Result<(Vec<u8>, usize), String> {
-    let mut piano: Vec<_> = notes.iter().filter(|n| !n.drum).map(|n| n.note).collect();
+fn projection(
+    notes: &[InstrumentNote<'_>],
+    duration: f64,
+    stop: &AtomicBool,
+) -> Result<(Vec<u8>, usize), String> {
+    let mut piano = Vec::new();
+    for (i, n) in notes.iter().enumerate() {
+        if i % 256 == 0 {
+            crate::check(stop)?;
+        }
+        if !n.drum {
+            piano.push(n.note);
+        }
+    }
+    crate::check(stop)?;
     piano.sort_unstable_by(|a, b| {
         a.pitch
             .cmp(&b.pitch)
             .then(a.start.total_cmp(&b.start))
             .then(a.end.total_cmp(&b.end))
     });
+    crate::check(stop)?;
     let before = piano.len();
     // Use rounded source times here, before the one-tick SMF minimum.
     // Strict overlap keeps a fresh attack on the exact release tick.
@@ -218,23 +272,40 @@ fn projection(notes: &[InstrumentNote<'_>], duration: f64) -> Result<(Vec<u8>, u
         prior.velocity = prior.velocity.max(next.velocity);
         true
     });
+    crate::check(stop)?;
     let merged = before - piano.len();
     let mut events = Events::default();
-    for n in piano {
+    for (i, n) in piano.into_iter().enumerate() {
+        if i % 256 == 0 {
+            crate::check(stop)?;
+        }
         events.push(n, Some(duration))?;
     }
     let groups = BTreeMap::from([((false, 0), (Some("Piano"), events))]);
-    Ok((smf1(groups, ticks(duration)).0, merged))
+    Ok((smf1(groups, ticks(duration), stop)?.0, merged))
 }
 
 /// Encode Dettato in SMF 1, with one conductor and a track per GM program.
 /// Only the separate piano projection merges overlapping unisons. Never
 /// replace an existing archive with the projection or drop a drum-only MIDI.
 pub fn dettato(notes: &[InstrumentNote<'_>], duration: f64) -> Result<Dettato, String> {
+    dettato_cancellable(notes, duration, &AtomicBool::new(false))
+}
+
+/// Ordinary archive writer, with the same grouping, clock and bytes as v1.
+pub fn dettato_cancellable(
+    notes: &[InstrumentNote<'_>],
+    duration: f64,
+    stop: &AtomicBool,
+) -> Result<Dettato, String> {
+    crate::check(stop)?;
     let end = limit(duration, notes.len(), MAX_DETTATO)?;
     let mut groups = Groups::new();
     let mut melodic_notes = 0;
-    for n in notes {
+    for (i, n) in notes.iter().enumerate() {
+        if i % 256 == 0 {
+            crate::check(stop)?;
+        }
         if n.program > 127 {
             return Err("Некорректный номер инструмента GM".into());
         }
@@ -245,13 +316,14 @@ pub fn dettato(notes: &[InstrumentNote<'_>], duration: f64) -> Result<Dettato, S
         events.push(n.note, Some(duration))?;
         melodic_notes += usize::from(!n.drum);
     }
-    let (transcription, channel_masks) = smf1(groups, end);
+    let (transcription, channel_masks) = smf1(groups, end, stop)?;
     let (studio, merged_unisons) = if channel_masks.len() > 1 {
-        let (bytes, merged) = projection(notes, duration)?;
+        let (bytes, merged) = projection(notes, duration, stop)?;
         (Some(bytes), merged)
     } else {
         (None, 0)
     };
+    crate::check(stop)?;
     Ok(Dettato {
         transcription,
         studio,
@@ -343,12 +415,12 @@ pub fn dettato_lossless(
         );
     }
     crate::check(stop)?;
-    let (transcription, channel_masks) = smf1_routes(routes.into_iter(), end);
+    let (transcription, channel_masks) = smf1_routes(routes.into_iter(), end, stop)?;
     // Verify the actual serialization, not only the assignment invariant.
     // This is an explicit archive route, not the fast ordinary writer.
     verify_intervals(&transcription, notes, duration, stop)?;
     let (studio, merged_unisons) = if channel_masks.len() > 1 {
-        let (bytes, merged) = projection(notes, duration)?;
+        let (bytes, merged) = projection(notes, duration, stop)?;
         (Some(bytes), merged)
     } else {
         (None, 0)
